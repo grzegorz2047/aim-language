@@ -1,0 +1,6 @@
+# Osiem bajtów na rybę, jedna cyfra ASCII z kierunkiem ruchu.
+immutable model rudder from "rudder.safetensors"
+
+frame fish: [u8; 8] output 1 {
+    print rudder(fish)
+}

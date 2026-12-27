@@ -1,0 +1,72 @@
+{
+  "gcc": "gcc (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0",
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-march=native",
+    "-ffast-math",
+    "-Wall",
+    "-Wextra",
+    "-fPIC",
+    "-shared"
+  ],
+  "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.6",
+  "numpy": "2.5.5",
+  "onnx": "1.24.0",
+  "ort": "1.32.0",
+  "blas": "scipy-openblas",
+  "blas_version": "0.3.34.237.2",
+  "threads": 1,
+  "compile_load_us": 843792.5,
+  "rounds": 11,
+  "results": [
+    {
+      "problem": "frames",
+      "batch": 32,
+      "export_us": null,
+      "goals": 5,
+      "calls": 621,
+      "methods": {
+        "onnx": {
+          "prepare_us": 1647.1,
+          "rounds_us": [
+            22.151,
+            20.662,
+            21.5308,
+            22.2114,
+            23.7866,
+            22.175,
+            22.806,
+            22.4454,
+            25.1491,
+            19.9481,
+            19.4726
+          ],
+          "median_us": 22.175
+        },
+        "steer": {
+          "prepare_us": 121.7,
+          "rounds_us": [
+            0.8188,
+            0.8156,
+            1.0461,
+            0.8536,
+            1.2224,
+            0.8884,
+            0.8776,
+            0.8081,
+            1.0317,
+            1.2138,
+            1.3114
+          ],
+          "median_us": 0.8884
+        }
+      },
+      "best_c": "steer",
+      "ratio": 0.04006313416009019,
+      "wins": 0
+    }
+  ]
+}

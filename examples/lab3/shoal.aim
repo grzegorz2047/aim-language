@@ -1,0 +1,15 @@
+# Wejściem jest osiem przesuniętych o 128 składowych wektora jednej ryby.
+# Wynik to jeden znak ASCII od 0 do 7. Niepełna końcówka daje !.
+immutable model rudder from "rudder.safetensors"
+
+let fish: [u8; 8] = [0; 8]
+let i: u4 = 0
+for b in input {
+    fish[i] = b
+    i = wrap(i + 1)
+    if i == 8 {
+        print rudder(fish)
+        i = 0
+    }
+}
+if i != 0 { print "!" }

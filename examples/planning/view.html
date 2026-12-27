@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Dwie drukarki · Plan AIM</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e31;--sub:#526a6b;--green:#00675e;--gold:#eab64a;--line:#d5dfda;--soft:#f4f6f2}
+body{margin:0;color:var(--ink);background:var(--soft);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main,header{width:min(1210px,94%);margin:auto}
+header,.head,.pair,.brand,button{display:flex;align-items:center}
+header,.head,.pair{justify-content:space-between;gap:14px}
+header{height:82px;border-bottom:1px solid var(--line)}
+.brand{gap:12px;font-weight:650;font-size:17px}
+.logo{background:var(--ink);color:white;letter-spacing:1px;font-weight:800;padding:6px 12px;border-radius:7px}
+button,select{font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:white;color:var(--ink);min-height:42px}
+button,select,textarea{border-radius:8px;border:1px solid #bdceca;padding:9px 13px}
+button{gap:9px;justify-content:center}
+button:hover{background:#e2eee8}
+button:disabled{opacity:.5;cursor:default}
+.primary{color:white;background:var(--green);border-color:var(--green)}
+.primary:hover{background:#084d49}
+:focus-visible{outline:3px solid #177bda;outline-offset:3px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,4vw,48px);letter-spacing:-.04em;line-height:1.15}
+h2{font-size:21px;letter-spacing:-.025em}
+.head{margin:34px 0 26px;flex-wrap:wrap}
+.head p{margin-top:5px;color:var(--sub)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(295px,30%);gap:22px;align-items:start}
+section,aside{background:white;border:1px solid var(--line);border-radius:16px;padding:26px}
+section+section{margin-top:18px}
+aside{display:grid;gap:14px}
+.small,label,summary,.duration,.legend,th{font-size:14px}
+label,summary{font-weight:600}
+aside p,.small,.duration,.legend,th{color:var(--sub)}
+aside select,aside button{width:100%}
+label{display:grid;gap:7px}
+textarea{width:100%;height:268px;resize:vertical;font:14px/1.55 ui-monospace,Consolas,monospace;background:#f7faf8;color:#194846}
+summary{cursor:pointer}
+code{font:14px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding-top:14px}
+details p{font-size:14px;margin:9px 0}
+.result{font-size:15px;display:inline-flex;align-items:center;gap:8px;background:#dff4e9;color:#08634b;padding:6px 12px;border-radius:24px;font-weight:650}
+.result:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.wait{color:#86510a;background:#fff0d4}
+.fail{color:#963329;background:#ffebe7}
+#message{margin-top:12px}
+#message:empty{display:none}
+.metadata{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0 18px;gap:12px}
+.metadata div+div{border-left:1px solid var(--line);padding-left:22px}
+.metadata strong{display:block;font-size:clamp(24px,2.1vw,31px);letter-spacing:-.035em;font-weight:650}
+.stats{font-variant-numeric:tabular-nums}
+.timeline{border-top:1px solid var(--line);padding-top:23px;margin-top:24px}
+.scale,.lane{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
+.axis{display:flex;justify-content:space-between;color:var(--sub);font-size:13px}
+.lane{margin:14px 0}
+.machine{font-weight:650;font-size:15px}
+.duration{display:block;font-weight:400}
+.track{display:flex;height:63px;background:repeating-linear-gradient(130deg,#f3f5f2,#f3f5f2 4px,#dfe8e4 5px,#dfe8e4 6px);border-radius:8px;overflow:hidden}
+.block{container-type:inline-size;overflow:hidden;white-space:nowrap;display:grid;align-content:center;justify-items:center;min-width:0;background:#08776c;color:white;font-size:13px}
+.block b{font-size:16px}
+.block:nth-child(even){background:#005b56}
+@container(max-width:62px){.block span{display:none}}
+@container(max-width:34px){.block b{display:none}}
+.b .block{background:#f5c762;color:#433110}
+.b .block:nth-child(even){background:var(--gold)}
+.block+.block{box-shadow:inset 1px 0 #ffffff66}
+.legend{margin-top:20px}
+.table{padding-bottom:18px}
+table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:13px}
+td,th{padding:10px 4px;border-bottom:1px solid #e4eae7}
+th{font-weight:500}
+td:last-child,th:last-child{text-align:right}
+tr:last-child td{border-bottom:none}
+td b{display:inline-block;border-radius:5px;color:var(--green);background:#dff4e9;font-size:14px;padding:1px 11px}
+td b.b{background:#fff0cd;color:#785012}
+footer{padding:20px 0 40px}
+[hidden]{display:none!important}
+@media(max-width:890px){
+ .layout{grid-template-columns:1fr}
+ header{height:72px}
+ .head{margin:24px 0}
+ aside{grid-row:2}
+}
+@media(max-width:575px){
+ .brand{gap:7px;font-size:14px}
+ .logo{padding:5px 8px}
+ button{padding:7px 10px}
+ header .pair{gap:6px}
+ #print svg{display:none}
+ .head p{font-size:15px}
+ .layout{gap:14px}
+ section,aside{padding:17px}
+ .pair{flex-wrap:wrap;gap:8px}
+ .metadata{gap:5px}
+ .metadata div+div{padding-left:10px}
+ .metadata strong{font-size:clamp(16px,5vw,21px)}
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .metadata{grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr)}
+ .scale,.lane{grid-template-columns:76px 1fr;gap:7px}
+ .machine,.duration,.block,.small,.legend{font-size:13px}
+ .block b{font-size:14px}
+ .track{height:52px}
+ th,td{font-size:14px}
+}
+@media print{
+ body{background:white}
+ header button,aside,footer{display:none!important}
+ header{height:45px}
+ .layout{display:block}
+ section{break-inside:avoid}
+ .table{break-inside:auto}
+ tr{break-inside:avoid}
+ .track,td b{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .block{border:1px solid #666}
+}
+</style>
+<header>
+ <div class="brand"><span class="logo">AIM</span>Planowanie</div>
+ <button id="print" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/></svg>Drukuj plan</button>
+</header>
+<main>
+ <div class="head">
+  <div><h1>Dwie drukarki</h1><p>Przydział zleceń i czas pracy każdej drukarki.</p></div>
+  <button type="button" class="primary" id="load"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></svg>Wczytaj plik JSON</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+ </div>
+ <div class="layout">
+  <div class="stats">
+   <section aria-label="Wynik AIM">
+    <div aria-live="polite">
+     <div class="pair"><span class="result" id="status"></span><span class="small" id="path"></span></div>
+     <p id="message"></p>
+    </div>
+    <div class="metadata" id="metadata" hidden>
+     <div><span class="small">Czas partii</span><strong id="minutes"></strong></div>
+     <div><span class="small">Zlecenia</span><strong id="count"></strong></div>
+     <div><span class="small">Termin</span><strong id="deadline"></strong></div>
+    </div>
+    <div class="timeline" id="timeline" hidden>
+     <h2>Czas pracy</h2>
+     <div class="scale"><span></span><div class="axis" id="axis"></div></div>
+     <div id="lanes"></div>
+     <p class="legend">Numery zleceń odpowiadają ich kolejności na wejściu. Paski w skos oznaczają wolny czas.</p>
+    </div>
+   </section>
+   <section class="table" id="list" hidden>
+    <div class="pair"><h2>Zlecenia</h2><span class="small" id="mask"></span></div>
+    <table><thead><tr><th>Numer</th><th>Czas pracy</th><th>Drukarka</th></tr></thead><tbody id="rows"></tbody></table>
+   </section>
+  </div>
+  <aside>
+   <h2>Wynik z AIM</h2>
+   <label>Przykład
+    <select id="example">
+     <option value="0">Podział po równo</option><option value="1">Partia z terminem</option>
+     <option value="2">Brak rozstrzygnięcia</option><option value="3">Termin niewykonalny</option>
+     <option value="4">Pusta kolejka</option><option value="" disabled>Własne dane</option>
+    </select>
+   </label>
+   <label>Wklej JSON<textarea id="source" spellcheck="false" autocomplete="off"></textarea></label>
+   <p class="small">Widok odświeża się po zmianie danych. Wszystko działa lokalnie. Przydział pochodzi z AIM.</p>
+   <details><summary>Jak uzyskać wynik?</summary>
+    <p>W katalogu projektu uruchom polecenie z gotowym modelem.</p>
+    <code>python aim.py run examples/planning/shop.onnx --jobs 3 3 2 2 2 --json</code>
+    <p>Skopiuj zwrócony obiekt JSON do pola powyżej albo wczytaj plik UTF-8. Limit pliku to 64 KiB.</p>
+    <p>Bit 0 maski dotyczy zlecenia nr 1. Jedynka kieruje pracę do A, zero do B. Drukarki wykonują przydzielone prace w kolejności z wejścia.</p>
+   </details>
+  </aside>
+ </div>
+ <footer class="small">Podgląd sprawdza spójność przydziału. Tylko planista AIM rozstrzyga o optymalności i wykonalności.</footer>
+</main>
+<noscript>Włącz JavaScript w przeglądarce lokalnej, aby odczytać wynik.</noscript>
+<script id="model">
+"use strict";
+const samples = [
+  {jobs:[3,3,2,2,2], deadline:null, verdict:"OPTIMAL", mask:28, a:6, b:6, minutes:6, path:"REPAIR", status:0},
+  {jobs:[7,5,4,4,3,2], deadline:16, verdict:"OPTIMAL", mask:41, a:13, b:12, minutes:13, path:"LPT", status:0},
+  {jobs:[3,3,4], deadline:5, verdict:"UNKNOWN", mask:0, a:0, b:0, minutes:0, path:"NONE", status:0},
+  {jobs:[3,3,4], deadline:5, verdict:"INFEASIBLE", mask:0, a:0, b:0, minutes:0, path:"EXACT", status:0},
+  {jobs:[], deadline:null, verdict:"OPTIMAL", mask:0, a:0, b:0, minutes:0, path:"LPT", status:0}
+];
+
+function readPlan(text) {
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  function integer(v, low, high) {
+    return Number.isInteger(v) && v >= low && v <= high;
+  }
+  check(text.length <= 65536, "Wklej pojedynczy wynik do 65 536 znaków.");
+  let p;
+  try { p = JSON.parse(text.replace(/^\uFEFF/, "")); }
+  catch { throw new Error("Wklej jeden pełny obiekt JSON z polecenia aim run --json."); }
+  check(p && typeof p === "object" && !Array.isArray(p), "Oczekiwano jednego wyniku JSON.");
+  check(p.status === 0, "Pole status musi wynosić 0. Sprawdź wejście programu AIM.");
+  check(["OPTIMAL","UNKNOWN","INFEASIBLE"].includes(p.verdict), "Nie rozpoznano pola verdict.");
+  check(Array.isArray(p.jobs) && p.jobs.length <= 24 && p.jobs.every(t => integer(t, 1, 255)),
+        "Pole jobs wymaga listy do 24 całkowitych czasów od 1 do 255 minut.");
+  check(p.deadline === null || integer(p.deadline, 0, 65534),
+        "Pole deadline musi mieć wartość null lub liczbę całkowitą od 0 do 65 534.");
+  check(["NONE","DEADLINE","LPT","REPAIR","LEARNED","EXACT"].includes(p.path),
+        "Niepoprawna nazwa ścieżki w polu path.");
+  function checkIndices(assignments) {
+    if (!("jobs_a" in p) && !("jobs_b" in p)) return;
+    for (const printer of ["A","B"]) {
+      const field = "jobs_" + printer.toLowerCase();
+      const expected = assignments.filter(j => j.printer === printer).map(j => j.number - 1);
+      const indices = p[field];
+      check(Array.isArray(indices) && indices.length === expected.length &&
+            indices.every((id,i) => id === expected[i]), "Niespójne indeksy w polu " + field + ".");
+    }
+  }
+  if (p.verdict !== "OPTIMAL") {
+    check(["mask","a","b","minutes"].every(k => p[k] === 0 || p[k] === null),
+          "Wynik bez potwierdzonego planu nie może zawierać przydziału ani czasu.");
+    check(p.verdict !== "INFEASIBLE" || p.deadline !== null, "Brak terminu w wyniku INFEASIBLE.");
+    checkIndices([]);
+    return {p, assignments:[]};
+  }
+  check(integer(p.mask, 0, 2 ** p.jobs.length - 1), "Maska odwołuje się do nieistniejących zleceń.");
+  // Wyłącznie odczyt przydziału z maski i kontrola liczb podanych w JSON.
+  const loads = {A:0, B:0};
+  const assignments = p.jobs.map((minutes, i) => {
+    const printer = (p.mask & (1 << i)) ? "A" : "B";
+    loads[printer] += minutes;
+    return {number:i+1, minutes, printer};
+  });
+  check(p.a === loads.A && p.b === loads.B, "Obciążenia A lub B nie zgadzają się z maską i czasami zleceń.");
+  check(p.minutes === Math.max(p.a,p.b), "Czas partii jest sprzeczny z obciążeniami drukarek.");
+  check(p.deadline === null || p.minutes <= p.deadline, "Czas planu OPTIMAL przekracza termin.");
+  checkIndices(assignments);
+  return {p, assignments};
+}
+</script>
+<script id="ui">
+"use strict";
+const get = id => document.getElementById(id);
+function append(parent, tag, text="", cls="") {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  if (cls) item.className = cls;
+  parent.append(item);
+  return item;
+}
+
+function result(title, style="", note="") {
+  get("status").className = "result " + style;
+  get("status").textContent = title;
+  get("message").textContent = note;
+}
+function reset() {
+  for (const id of ["list","timeline","metadata"]) get(id).hidden = true;
+  for (const id of ["axis","rows","lanes","path","mask","minutes","count","deadline"]) get(id).replaceChildren();
+  get("print").disabled = true;
+}
+function render() {
+  reset();
+  let plan;
+  try { plan = readPlan(get("source").value); }
+  catch (error) {
+    result("Błąd danych", "fail", error.message);
+    return;
+  }
+  const {p, assignments} = plan;
+  const valid = p.verdict === "OPTIMAL";
+  get("metadata").hidden = false;
+  get("minutes").textContent = valid ? p.minutes + " min" : "—";
+  get("count").textContent = p.jobs.length;
+  get("deadline").textContent = p.deadline === null ? "Brak" : p.deadline + " min";
+  get("path").textContent = p.verdict + " · " + p.path;
+  if (!valid) {
+    if (p.verdict === "UNKNOWN") {
+      result("Brak rozstrzygnięcia", "wait",
+             "AIM nie potwierdził przydziału. Sprawdź tę samą kolejkę i termin modelem exact lub reference.");
+    } else {
+      result("Termin niewykonalny", "fail",
+             "AIM potwierdził, że obie drukarki nie zdążą. Zmień termin i ponownie uruchom planistę.");
+    }
+    return;
+  }
+  if (!assignments.length) {
+    result("Pusta kolejka", "", "Nie ma zleceń do przydzielenia.");
+    return;
+  }
+  result("Optymalny przydział");
+  get("timeline").hidden = get("list").hidden = get("print").disabled = false;
+  get("mask").textContent = "Maska " + p.mask;
+  append(get("axis"),"span","0 min");
+  append(get("axis"),"span",p.minutes + " min");
+  for (const printer of ["A","B"]) {
+    const lane = append(get("lanes"),"div","","lane " + printer.toLowerCase());
+    const label = append(lane,"div","Drukarka " + printer,"machine");
+    append(label,"span",p[printer.toLowerCase()] + " min","duration");
+    const track = append(lane,"div","","track");
+    track.setAttribute("aria-hidden","true");
+    for (const job of assignments.filter(row => row.printer === printer)) {
+      const block = append(track,"div","","block");
+      const fraction = job.minutes / p.minutes;
+      block.style.flex = "0 0 " + fraction*100 + "%";
+      block.title = "Zlecenie " + job.number + " · " + job.minutes + " min";
+      append(block,"b","#" + job.number);
+      append(block,"span",job.minutes + " min");
+    }
+  }
+  for (const job of assignments) {
+    const row = append(get("rows"),"tr");
+    append(row,"td","#" + job.number);
+    append(row,"td",job.minutes + " min");
+    append(append(row,"td"),"b",job.printer,job.printer.toLowerCase());
+  }
+}
+let change = 0;
+function sample() {
+  ++change;
+  const p = samples[Number(get("example").value)];
+  get("source").value = JSON.stringify(p, null, 2)
+    .replace(/\[[^\]]*\]/, JSON.stringify(p.jobs));
+  render();
+}
+get("example").addEventListener("change", sample);
+get("source").addEventListener("input", () => {
+  ++change;
+  get("example").value = "";
+  render();
+});
+get("load").addEventListener("click", () => get("file").click());
+get("file").addEventListener("change", async () => {
+  const file = get("file").files[0];
+  if (!file) return;
+  const current = ++change;
+  get("file").value = get("example").value = get("source").value = "";
+  reset();
+  result("Odczyt pliku", "wait");
+  try {
+    if (file.size > 65536) throw new Error();
+    const text = await file.text();
+    if (change !== current) return;
+    get("source").value = text;
+    render();
+  } catch {
+    if (change === current) result("Błąd odczytu", "fail", "Wybierz plik JSON w UTF-8 o rozmiarze do 64 KiB.");
+  }
+});
+get("print").addEventListener("click", () => window.print());
+sample();
+</script>
+</html>

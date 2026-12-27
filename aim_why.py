@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-from aim_extensions import Artifact, compile_pair
+from aim_extensions import Artifact
 from aim_records import Record, tokens
 from axes import CANDIDATE, NUMBER, ROW, dependencies, evaluate, schedule
 from contracts import load_tensors
@@ -17,11 +17,18 @@ MISSING = {"<=": lambda a, b: a - b, "<": lambda a, b: a - b + 1, ">=": lambda a
            ">": lambda a, b: b - a + 1, "==": lambda a, b: abs(a - b)}
 
 
-def _prepare(source, root):
-    parser = Record(source, root)
+def _compile(source, root):
+    from aim_resolve import ResolveRecord, has_unknowns
+    parser = ResolveRecord(source, root) if has_unknowns(source) else Record(source, root)
     if not parser.decision:
         raise ValueError("Wyjaśnienie dotyczy programów decide.")
-    program = Artifact(compile_decision(parser)[0], ".safetensors")
+    raw = compile_decision(parser, domains=getattr(parser, "domains", None), safe_only=True)[0]
+    return parser, raw
+
+
+def _prepare(source, root):
+    parser, raw = _compile(source, root)
+    program = Artifact(raw, ".safetensors")
     return program, _split(source, parser.check_span, parser.objective_span)
 
 
@@ -56,7 +63,7 @@ def _split(source, check_span, objective_span):
 
 class Condition:
     def __init__(self, program, root):
-        tensors = load_tensors(compile_pair(program, root)[0])
+        tensors = load_tensors(_compile(program, root)[1])
         self.info = json.loads(tensors.pop(CONFIG).tobytes())
         self.plan, self.networks, _ = decode_plan(tensors)
         plan, ops = self.plan, self.plan.ops
@@ -106,7 +113,7 @@ def _explain(program, fragments, rows, root):
     report = []
     for start in range(0, len(rows), step):
         block = rows[start:start+step]
-        answers, statuses = program.run(block)
+        answers, statuses, *extra = program.run(block)
         choices = parts[0][1].candidates(block)
         ids = np.broadcast_to(choices, (len(block), choices.shape[1]))
         checked = [part.run(block, choices) for _, part in parts]
@@ -126,6 +133,8 @@ def _explain(program, fragments, rows, root):
                 raise ValueError(f"Wiersz {start+i}: warunki nie zgadzają się z wynikiem programu.")
             if answer[0] in (1, 2):
                 item["reason"] = "found"
+                if extra:
+                    item["choices"] = np.flatnonzero(extra[0][i]).tolist()
                 continue
             item["reason"] = "check"
             item["conditions"] = []

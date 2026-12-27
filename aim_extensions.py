@@ -41,6 +41,9 @@ def compile_pair(source, root=".", *, targets=()):
             deps = generation_dependencies(source, root)
         compiler = compile_generation
     elif language == "record":
+        from aim_resolve import has_unknowns, compile_resolve
+        if has_unknowns(source):
+            return compile_resolve(source, root, targets=targets)
         from aim_records import compile_record, Record
         if targets:
             deps = Record(source, root).dependencies
@@ -131,6 +134,8 @@ class Artifact:
         elif self.kind == "decide":
             from decisions import decision_spec, prepare_decision, VERDICTS
             self.spec.update(decision_spec(self.meta), verdicts=list(VERDICTS))
+            if "aim.resolve" in self.meta:
+                self.spec.update(domains=json.loads(self.meta["aim.resolve"]))
             self.width, self.limit = self.spec["width"], self.spec["max_batch"]
             if suffix == FORMATS[0]:
                 self.run = prepare_decision(raw)
@@ -174,6 +179,8 @@ class Artifact:
             ok = verdict in (1, 2)
             fields = {"verdict": name, "choice": int(choice) if ok else None,
                       "cost": int(cost) if ok else None}
+            if "aim.resolve" in self.meta:
+                fields["choices"] = np.flatnonzero(ports[2][i]).tolist()
             line = f"{name} {choice} {cost}\n" if ok else f"{name}\n"
             return b"" if status else line.encode(), status, fields
         output, length, status, *other = ports

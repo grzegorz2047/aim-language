@@ -49,7 +49,7 @@ def _proposals(p):
             "count": p.bounded_literal("limit", 1, min(field.size, 8))}
 
 
-def compile_decision(p):
+def compile_decision(p, *, domains=None, safe_only=False):
     p.expect("{")
     p.expect("propose")
     variable = p.local()
@@ -57,9 +57,13 @@ def compile_decision(p):
     config = _proposals(p)
     p.accept(";")
     ready = p.true
+    if domains is not None:
+        from aim_resolve import domain_guard
+        ready = domain_guard(p, config, domains)
     if p.accept("require"):
-        ready = p.expression(p.true)
-        p.boolean(ready)
+        condition = p.expression(ready)
+        p.boolean(condition)
+        ready = p.both(ready, condition)
         p.accept(";")
     p.locals[variable] = p.node("field", p.width)
     p.expect("check")
@@ -95,7 +99,9 @@ def compile_decision(p):
     info = spec(p.plan, config)
     meta = {"aim.kind": "decide", "aim.format": "6", "aim.decide": json.dumps(info, sort_keys=True),
             "aim.layout": json.dumps(p.layout(), separators=(",", ":"))}
-    return save(p.tensors, metadata=meta), export(p, config, meta)
+    if domains is not None:
+        meta["aim.resolve"] = json.dumps(domains, separators=(",", ":"))
+    return save(p.tensors, metadata=meta), None if safe_only else export(p, config, meta)
 
 
 def spec(plan, cfg):
@@ -177,7 +183,8 @@ def decision_spec(meta):
 def prepare_decision(raw):
     from frame_io import metadata
 
-    declared = decision_spec(metadata(raw, ".safetensors"))
+    meta = metadata(raw, ".safetensors")
+    declared = decision_spec(meta)
     tensors = load(raw)
     cfg = json.loads(tensors.pop(CONFIG).tobytes())
     plan, networks, _ = decode_plan(tensors)
@@ -222,6 +229,9 @@ def prepare_decision(raw):
                                   chosen * 256 * sign - best, chosen)).astype(np.int64)
         result[~found, 1:] = 0
         result[status != 0] = 0
+        if "aim.resolve" in meta:
+            ties = found[:, None] & (flag == 1) & (cost == result[:, 2:3])
+            return result, status, ties.astype(np.uint8)
         return result, status
     return run
 
@@ -290,9 +300,15 @@ def export(p, cfg, meta):
     verdict = op("Where", found, c(2 if full else 1), c(3 if full else 0))
     values = [op("Where", found, x, c(0)) for x in (pick, chosen)]
     op("Where", op("Equal", bad, c(0)), g.concat([verdict, *values]), c(0), name="output")
+    ports = [port("output", T.INT64, ["B", 3]), port("status", T.INT64, ["B"])]
+    if "aim.resolve" in meta:
+        valid = op("And", found, op("Equal", bad, c(0)))
+        wins = op("And", op("Equal", flag, number(1)), op("Equal", cost, chosen))
+        g.cast(op("Expand", op("And", valid, wins), shape), T.UINT8, name="ties")
+        ports.append(port("ties", T.UINT8, ["B", k]))
     used = {name for node in g.nodes for name in node.input}
     model = make_model(make_graph(g.nodes, "AIM decision", [port("input", T.UINT8, ["B", p.width])],
-        [port("output", T.INT64, ["B", 3]), port("status", T.INT64, ["B"])],
+        ports,
         initializer=[from_array(v, name) for name, v in g.params.items() if name in used]),
         opset_imports=[make_opsetid("", 17)], ir_version=8)
     onnx.helper.set_model_props(model, meta)

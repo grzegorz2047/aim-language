@@ -17,6 +17,10 @@ Przykłady „Wybieramy sad” i „Wybieramy paczki” należą do zbiorów ćw
 2. Zachowaj osobny plik JSONL dla każdej rundy. Przy kolejnym `aim text tune` jako model wskaż bieżący rejestr. Odłóż materiał kontrolny niezależny od treningu i wcześniejszych wersji. Nie podawaj dziennika ponownie w każdej rundzie.
 3. Porównaj zmianę, zwłaszcza trafność na starszych przykładach, i samodzielnie wybierz `activate` albo pozostaw dotychczasowe wagi. [Polecenia i cofanie](../tekst-strojenie.md).
 
+## Dwie rundy w rozmowie
+
+W [czacie z planem podróży](../czat-podroz.md) nauczysz model dwóch lokalnych słów, sprawdzisz wynik na innym wyjeździe i usuniesz wybraną lekcję. W tym przykładzie warianty modelu żyją tylko w pamięci podczas sesji. [Propozycja 11.0](../plan-11.0.md) oddziela ten mechanizm od ogólnego uczenia rozpoznawania próśb.
+
 ## Dalszy eksperyment
 
 Proponuję osobny tryb dla zadań ze sprawdzalnym wynikiem, np. planowania pracy. Program wylicza propozycję, a niezależna procedura sprawdza poprawność i rzeczywisty koszt. Do następnej rundy trafiają zweryfikowane wejścia i rozwiązania. Samo zwiększenie pewności sieci nie jest dowodem jakości. Kolejna wersja musi zachować reguły, przejść kontrolę na świeżych danych i pokazać poprawę na potwierdzonych przypadkach. Po wyczerpaniu limitu rund lub braku poprawy proces się zatrzymuje. W tym wydaniu strojenie uruchamia użytkownik. Model nie zmienia samodzielnie aktywnych wag.

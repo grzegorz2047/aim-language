@@ -1,0 +1,39 @@
+# Nocna zmiana. Wszystkie czasy to całkowite minuty, bez zmiany strefy.
+record Shift {
+    start: u16le, finish: u16le, pause_start: u16le,
+    end_clock: u16le, end_day: u8, taken: u8
+}
+
+frame s: Shift output 96 {
+    let gross = s.finish - s.start
+    let domain = s.start < 1440 && gross > 0 && gross < 1440 &&
+                 s.pause_start < 2880 && s.end_clock < 1440 &&
+                 s.end_day <= 2 && s.taken <= 2
+
+    # Zmiana jest krótsza od doby. W jej obrębie wskazana godzina
+    # może być końcem dodatniej przerwy najwyżej raz.
+    let duration = (s.end_clock + 1440 - s.pause_start % 1440) % 1440
+    let stop = s.pause_start + duration
+    let day_ok = s.end_day == 2 || s.end_day == stop / 1440
+
+    let yes = domain && s.taken != 0 && day_ok && duration > 0 &&
+              s.start <= s.pause_start && stop <= s.finish
+    let no = domain && s.taken != 1
+    let net = gross - duration
+
+    if yes && no && net != gross {
+        print "ASK Czy była przerwa? TAK "
+        print net
+        print " min, NIE "
+        print gross
+        print " min"
+    } else {
+        if yes || no {
+            print "OK "
+            if yes { print net } else { print gross }
+            print " min"
+        } else {
+            print "REFUSE"
+        }
+    }
+}

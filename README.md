@@ -10,6 +10,16 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 9.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
+## Co dalej po 9.0
+
+Propozycje [AIM 10.0](docs/plan-10.0.md) i [AIM 11.0](docs/plan-11.0.md) dotyczą czatu, który wskazuje źródło odpowiedzi, dopytuje o istotne braki i uczy się z poprawek. [Dodatkowy program na każde wydanie](docs/przyklady-z-sieci.md) bierze się z konkretnej prośby użytkownika.
+
+W aktualnym repozytorium działają trzy nowe przykłady do wypróbowania na AIM 9.0. Pobierz bieżące źródła, aby je uruchomić. Wcześniejszy plik ZIP 9.0 ich nie zawiera.
+
+- [Czat z planem podróży](docs/czat-podroz.md) uczy się Twojego określenia powrotu. Otwórz okno przez `python examples/roadmap10/okno.py` lub uruchom gotową rozmowę przez `python examples/roadmap10/czat.py --demo`.
+- [Nocna zmiana](docs/nocna-zmiana.md) rozlicza przerwę przez północ i potrafi poprosić o brakujące dane.
+- [Pauza](docs/laboratorium-9.md) pokazuje proponowane cięcia w lokalnym WAV i pozwala zapisać osobną kopię. [Zobacz porównanie z C](docs/laboratorium-9-pomiar.md).
+
 ## Co nowego w 9.0
 
 **[Polski tekst](docs/aim-9.0.md)** • Wklej notatkę, sprawdź sugestie i wyeksportuj listę zadań. [Polecenia tekstowe](docs/tekst-edytor.md) są stabilne. [Notatnik](docs/notatnik.md) i sieć kontekstowa są eksperymentalne. W CLI domyślnie działają n-gramy. [Badanie 3648 wypowiedzi](docs/ocena-9.md) wyjaśnia ten wybór.

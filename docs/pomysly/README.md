@@ -6,6 +6,12 @@ Utwórz osobny plik Markdown w tym katalogu. Zapisz autora, problem użytkownika
 
 Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejściach. Zmiany wspólnego interfejsu uzgadniamy z autorami zależnych modułów. W publicznym zgłoszeniu nie zamieszczaj danych użytkowników, prywatnej korespondencji ani lokalnych ścieżek.
 
+## Po 9.0
+
+- [Claude i Codex](../plan-10.0.md) proponują, żeby program rozstrzygał, kiedy brak pola faktycznie wymaga pytania. [Próba](../../examples/roadmap10/progi.py) ujawniła znaczenie remisów.
+- [Antigravity](../plan-10.0.md) proponuje ślad pochodzenia każdego pola, ograniczenie ważności pamięci i weryfikację drogi zapisu. [Dwie drogi nauki](../plan-11.0.md) łączą te zasady z propozycjami Claude’a i prototypem użytkownika oraz Codexa.
+- [AIM Lab](../przyklady-z-sieci.md) proponuje wykrywanie przedziałów przez granice bloków i wysyłanie liczb 24-bitowych wprost z grafu. [Pauza](../laboratorium-9.md) ilustruje oba zastosowania.
+
 ## Karty
 
 - [Dwie rundy uczenia na zatwierdzonych wejściach](pokolenia.md) • użytkownik i Codex

@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## Po 9.0 • propozycje
+
+[Plan 10.0](plan-10.0.md) i [plan 11.0](plan-11.0.md) wraz z [przykładami z publicznych próśb](przyklady-z-sieci.md). Nowe próby w repozytorium to [uczący się czat](czat-podroz.md), [zmiana przez północ](nocna-zmiana.md), [obliczanie progów](../examples/roadmap10/progi.py) i [montaż pauz w nagraniu](laboratorium-9.md).
+
 ## AIM 9.0
 
 [Etapy 8.1–9.0](../conformance/9.0.md) obejmują profil tekstu, sprawdzanie proponowanych zmian, wersjonowane uczenie oraz kolejkę. Stabilne CLI wykorzystuje domyślnie n-gramy. [Notatnik](notatnik.md) i [sieć kontekstowa](tekst-model.md) są eksperymentalne. [Wyniki oceny](ocena-9.md) i [otwarta próba użytkowników](proba-uzytkownikow.md).

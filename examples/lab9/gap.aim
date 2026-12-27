@@ -1,0 +1,50 @@
+# Pauza • montaż mowy. 1 = środek, 2 = początek, 4 = koniec, 0 = cały plik.
+record Gap {
+    duration_ms: u16le
+    minimum_ms: u16le
+    keep_ms: u16le
+    hz: u16le
+    part: u8
+    enabled: u8
+}
+
+frame g: Gap output 7 {
+    # Jedna odpowiedź niezależnie od liczby kanałów. Zaokrąglamy w górę.
+    let samples = ((g.keep_ms % 8192) * g.hz + 999) / 1000
+    let half = samples / 2
+    let rest = (samples + 1) / 2
+    if g.minimum_ms < 20 || g.keep_ms < 1 || g.keep_ms > 8000 || g.keep_ms >= g.minimum_ms || g.hz < 8000 || g.enabled > 7 || (g.part != 0 && g.part != 1 && g.part != 2 && g.part != 4) {
+        emit 255
+    } else {
+        if g.duration_ms < g.minimum_ms || g.part == 0 || (g.part == 1 && bit(g.enabled,0) == 0) || (g.part == 2 && bit(g.enabled,1) == 0) || (g.part == 4 && bit(g.enabled,2) == 0) {
+            emit 0
+        } else {
+            # Zostawione ramki PCM na lewym i prawym brzegu, po 24 bity.
+            emit g.part
+            if g.part == 1 {
+                emit half % 256
+                emit half / 256 % 256
+                emit half / 65536
+                emit rest % 256
+                emit rest / 256 % 256
+                emit rest / 65536
+            } else {
+                if g.part == 2 {
+                    emit 0
+                    emit 0
+                    emit 0
+                    emit samples % 256
+                    emit samples / 256 % 256
+                    emit samples / 65536
+                } else {
+                    emit samples % 256
+                    emit samples / 256 % 256
+                    emit samples / 65536
+                    emit 0
+                    emit 0
+                    emit 0
+                }
+            }
+        }
+    }
+}

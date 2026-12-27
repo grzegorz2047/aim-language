@@ -1,0 +1,15 @@
+# Jedna flaga na słowo. Nieznane lub sprzeczne pytanie wymaga doprecyzowania.
+record Question {
+    topic: u8
+    unknown: u8
+    words: [u8; 64]
+}
+model intent from "intencje.safetensors"
+
+frame q: Question output 1 {
+    if q.topic != 1 || q.unknown != 0 || max(q.words) > 1 || sum(q.words) != 1 {
+        emit 0
+    } else {
+        emit intent(q.words)
+    }
+}

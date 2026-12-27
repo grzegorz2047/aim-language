@@ -1,0 +1,23 @@
+scenario,step,event,persisted_run,note
+A_reconnect_false,1,1,0,Stan poczatkowy gotowosc
+A_reconnect_false,2,0,0,Utrata polaczenia z pralka
+A_reconnect_false,3,7,0,Ponowne polaczenie wysyla kod 7 bez pracy
+A_reconnect_false,4,7,0,Drugi kod 7 bez potwierdzonej pracy nadal ignorowany
+B_normal_cycle,1,1,0,Gotowosc przed praniem
+B_normal_cycle,2,2,1,Pralka rusza i aplikacja zapisuje stan pracy
+B_normal_cycle,3,7,1,Pierwszy kod 7 czeka na potwierdzenie
+B_normal_cycle,4,7,1,Drugi kolejny kod 7 wyzwala pojedynczy alarm
+B_normal_cycle,5,7,1,Trzeci kod 7 nie dubluje alarmu
+B_normal_cycle,6,1,0,Koniec cyklu zamyka stan
+C_offline_mid_cycle,1,2,1,Potwierdzona praca
+C_offline_mid_cycle,2,0,1,Chwilowa przerwa sieci w trakcie prania
+C_offline_mid_cycle,3,7,1,Pierwszy kod 7 po powrocie czeka na potwierdzenie
+C_offline_mid_cycle,4,7,1,Drugi kod 7 po stabilnym polaczeniu wyzwala alarm
+D_restart_with_persist,1,2,1,Praca zapisana trwale przed restartem HA
+D_restart_with_persist,2,8,1,Restart HA z odtworzonym znacznikiem pracy
+D_restart_with_persist,3,7,1,Pierwszy kod 7 po restarcie
+D_restart_with_persist,4,7,1,Drugi kod 7 wyzwala alarm mimo restartu
+D_restart_without_persist,1,2,1,Praca bez trwalego zapisu
+D_restart_without_persist,2,8,0,Restart HA traci znacznik pracy (0)
+D_restart_without_persist,3,7,0,Pierwszy kod 7 po restarcie bez pamieci
+D_restart_without_persist,4,7,0,Drugi kod 7 bez pamieci - utracony alarm

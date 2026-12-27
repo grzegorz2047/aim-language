@@ -1,0 +1,15 @@
+# Skroty opakowan (11.0): osobny rekord adaptacyjny (1 slowo -> 1 kolumna wag).
+# Nie dotyka regul porownywania cen w koszyk.aim.
+record PackAlias {
+    unknown: u8,
+    words: [u8; 32]
+}
+model alias from "skroty.safetensors"
+
+frame p: PackAlias output 1 {
+    if p.unknown != 0 || max(p.words) > 1 || sum(p.words) != 1 {
+        emit 0
+    } else {
+        emit alias(p.words)
+    }
+}

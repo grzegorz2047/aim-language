@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "10.0"
+version = "10.1"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -24,6 +24,11 @@ py-modules = [
   "aim_evidence",
   "aim_resolve",
   "aim_offers",
+  "aim_chat",
+  "aim_chat_model",
+  "aim_memory",
+  "aim_memory_candidate",
+  "aim_memory_bundle",
   "aim_bundle",
   "aim_cost",
   "aim_cost_eval",

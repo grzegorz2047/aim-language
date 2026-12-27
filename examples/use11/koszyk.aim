@@ -1,0 +1,167 @@
+# Koszyk na jednostke (11.0): dokladne porownanie cen za 100 g, 100 ml lub 1 szt.
+# Jednostki: 1=g, 2=ml, 3=szt. Sklepy: 1..6. Ceny w groszach (1..30000), ilosci (1..30000).
+record Basket {
+    unit_a: u8,
+    price_a: u16le,
+    qty_a: u16le,
+    shop_a: u8,
+    unit_b: u8,
+    price_b: u16le,
+    qty_b: u16le,
+    shop_b: u8,
+    unit_c: u8,
+    price_c: u16le,
+    qty_c: u16le,
+    shop_c: u8
+}
+
+frame b: Basket output 128 {
+    let a_ok = b.unit_a >= 1 && b.unit_a <= 3 &&
+               b.price_a >= 1 && b.price_a <= 30000 &&
+               b.qty_a >= 1 && b.qty_a <= 30000 &&
+               b.shop_a >= 1 && b.shop_a <= 6
+    let b_ok = b.unit_b >= 1 && b.unit_b <= 3 &&
+               b.price_b >= 1 && b.price_b <= 30000 &&
+               b.qty_b >= 1 && b.qty_b <= 30000 &&
+               b.shop_b >= 1 && b.shop_b <= 6
+    let c_empty = b.unit_c == 0 && b.price_c == 0 && b.qty_c == 0 && b.shop_c == 0
+    let c_full = b.unit_c >= 1 && b.unit_c <= 3 &&
+                 b.price_c >= 1 && b.price_c <= 30000 &&
+                 b.qty_c >= 1 && b.qty_c <= 30000 &&
+                 b.shop_c >= 1 && b.shop_c <= 6
+    let domain = a_ok && b_ok && (c_empty || c_full)
+    let mismatch = b.unit_a != b.unit_b || (c_full && b.unit_c != b.unit_a)
+
+    # Zawezenie zakresu czynnikow zapewnia brak przepelnienia int32 przy mnozeniu na krzyz.
+    let pa = b.price_a % 30001
+    let qa = b.qty_a % 30001
+    let pb = b.price_b % 30001
+    let qb = b.qty_b % 30001
+    let pc = b.price_c % 30001
+    let qc = b.qty_c % 30001
+
+    if !domain {
+        print "REFUSE"
+    } else {
+        if mismatch {
+            print "REFUSE rozne jednostki"
+        } else {
+            let ab = pa * qb
+            let ba = pb * qa
+            let a_best = ab <= ba && (!c_full || pa * qc <= pc * qa)
+            let b_best = ba <= ab && (!c_full || pb * qc <= pc * qb)
+            let c_best = c_full && pc * qa <= pa * qc && pc * qb <= pb * qc
+            let is_pcs = b.unit_a == 3
+
+            let win_ab = a_best && b_best && !c_best
+            let win_ac = a_best && !b_best && c_best
+            let win_bc = !a_best && b_best && c_best
+            let win_abc = a_best && b_best && c_best
+            let is_tie = win_ab || win_ac || win_bc || win_abc
+
+            if is_tie {
+                print "REMIS "
+            } else {
+                print "WYBOR "
+            }
+
+            if a_best {
+                if b.shop_a == 1 { print "Sklep A" } else {
+                if b.shop_a == 2 { print "Sklep B" } else {
+                if b.shop_a == 3 { print "Sklep C" } else {
+                if b.shop_a == 4 { print "Dyskont" } else {
+                if b.shop_a == 5 { print "Osiedlowy" } else { print "Bazarek" } } } } }
+            } else {
+                if b_best {
+                    if b.shop_b == 1 { print "Sklep A" } else {
+                    if b.shop_b == 2 { print "Sklep B" } else {
+                    if b.shop_b == 3 { print "Sklep C" } else {
+                    if b.shop_b == 4 { print "Dyskont" } else {
+                    if b.shop_b == 5 { print "Osiedlowy" } else { print "Bazarek" } } } } }
+                } else {
+                    if b.shop_c == 1 { print "Sklep A" } else {
+                    if b.shop_c == 2 { print "Sklep B" } else {
+                    if b.shop_c == 3 { print "Sklep C" } else {
+                    if b.shop_c == 4 { print "Dyskont" } else {
+                    if b.shop_c == 5 { print "Osiedlowy" } else { print "Bazarek" } } } } }
+                }
+            }
+
+            if win_ab || win_abc {
+                print " = "
+                if b.shop_b == 1 { print "Sklep A" } else {
+                if b.shop_b == 2 { print "Sklep B" } else {
+                if b.shop_b == 3 { print "Sklep C" } else {
+                if b.shop_b == 4 { print "Dyskont" } else {
+                if b.shop_b == 5 { print "Osiedlowy" } else { print "Bazarek" } } } } }
+            }
+            if win_ac || win_bc || win_abc {
+                print " = "
+                if b.shop_c == 1 { print "Sklep A" } else {
+                if b.shop_c == 2 { print "Sklep B" } else {
+                if b.shop_c == 3 { print "Sklep C" } else {
+                if b.shop_c == 4 { print "Dyskont" } else {
+                if b.shop_c == 5 { print "Osiedlowy" } else { print "Bazarek" } } } } }
+            }
+
+            print " | "
+            if a_best {
+                if is_pcs {
+                    let per_a = (pa + qa / 2) / qa
+                    print per_a / 100
+                    print ","
+                    if per_a % 100 < 10 { print "0" }
+                    print per_a % 100
+                } else {
+                    let per_a = (pa * 100 + qa / 2) / qa
+                    print per_a / 100
+                    print ","
+                    if per_a % 100 < 10 { print "0" }
+                    print per_a % 100
+                }
+            } else {
+                if b_best {
+                    if is_pcs {
+                        let per_b = (pb + qb / 2) / qb
+                        print per_b / 100
+                        print ","
+                        if per_b % 100 < 10 { print "0" }
+                        print per_b % 100
+                    } else {
+                        let per_b = (pb * 100 + qb / 2) / qb
+                        print per_b / 100
+                        print ","
+                        if per_b % 100 < 10 { print "0" }
+                        print per_b % 100
+                    }
+                } else {
+                    if c_full {
+                        if is_pcs {
+                            let per_c = (pc + qc / 2) / qc
+                            print per_c / 100
+                            print ","
+                            if per_c % 100 < 10 { print "0" }
+                            print per_c % 100
+                        } else {
+                            let per_c = (pc * 100 + qc / 2) / qc
+                            print per_c / 100
+                            print ","
+                            if per_c % 100 < 10 { print "0" }
+                            print per_c % 100
+                        }
+                    }
+                }
+            }
+
+            if b.unit_a == 1 {
+                print " zl / 100 g"
+            } else {
+                if b.unit_a == 2 {
+                    print " zl / 100 ml"
+                } else {
+                    print " zl / 1 szt"
+                }
+            }
+        }
+    }
+}

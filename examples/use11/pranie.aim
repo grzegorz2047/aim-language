@@ -1,0 +1,71 @@
+# Pranie gotowe (10.1): filtr falszywych alarmow po ponownym polaczeniu (np. Haier hOn).
+# Kod zdarzenia: 0=offline, 1=idle, 2=running, 7=kod 7 (cycle finished), 8=restart HA.
+record WashStep {
+    prev_confirmed_run: u8,
+    prev_finish_streak: u8,
+    prev_alarm_sent: u8,
+    was_offline: u8,
+    persisted_run: u8,
+    event: u8
+}
+
+frame w: WashStep output 48 {
+    let flags_ok = w.prev_confirmed_run <= 1 &&
+                   w.prev_finish_streak <= 2 &&
+                   w.prev_alarm_sent <= 1 &&
+                   w.was_offline <= 1 &&
+                   w.persisted_run <= 1
+    let event_ok = w.event == 0 || w.event == 1 || w.event == 2 || w.event == 7 || w.event == 8
+    let consistent = !(w.prev_confirmed_run == 0 && (w.prev_finish_streak > 0 || w.prev_alarm_sent == 1))
+
+    if !(flags_ok && event_ok && consistent) {
+        print "REFUSE"
+    } else {
+        if w.event == 0 {
+            print "WAIT state="
+            print w.prev_confirmed_run
+            print ",0,"
+            print w.prev_alarm_sent
+            print ",1"
+        } else {
+            if w.event == 8 {
+                print "SYNC state="
+                print w.persisted_run
+                print ",0,"
+                if w.persisted_run == 1 && w.prev_alarm_sent == 1 {
+                    print "1"
+                } else {
+                    print "0"
+                }
+                print ",0"
+            } else {
+                if w.event == 1 {
+                    print "WAIT state=0,0,0,0"
+                } else {
+                    if w.event == 2 {
+                        print "WAIT state=1,0,0,0"
+                    } else {
+                        # w.event == 7
+                        if w.prev_confirmed_run == 0 {
+                            if w.was_offline == 1 {
+                                print "IGNORE state=0,0,0,0"
+                            } else {
+                                print "WAIT state=0,0,0,0"
+                            }
+                        } else {
+                            if w.prev_alarm_sent == 1 {
+                                print "WAIT state=1,2,1,0"
+                            } else {
+                                if w.was_offline == 0 && w.prev_finish_streak >= 1 {
+                                    print "ALARM state=1,2,1,0"
+                                } else {
+                                    print "PENDING state=1,1,0,0"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

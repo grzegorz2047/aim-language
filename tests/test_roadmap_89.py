@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 from examples.roadmap import porty, kontekst
-from examples.roadmap.ogonek_check import (damage, evaluate, interval, key, lookup, main, plain, sample,
+from examples.roadmap.ogonek_check import (by_frequency, coverage, damage, evaluate, interval, key, lookup, main, plain, sample,
                                            study, vocabulary)
 
 
@@ -65,6 +65,19 @@ class LanguageStudy(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate("Łódź, kat.", "Łódź, KAT.")
         self.assertEqual(interval(np.array([1, 2]), np.array([2, 4])), [50, 50])
+
+    def test_missing_form_is_not_a_ranking_error(self):
+        got = coverage(["Sąd, lek, żółw, pączki."], "sad żółw paczki pączki")
+        self.assertEqual((got["marked"], got["known"], got["available"], got["correct"]), (3, 3, 2, 1))
+        self.assertEqual((got["ambiguous"], got["intact"], got["unnecessary"]), (1, 1, 0))
+
+        class Example:
+            def restore(self, text):
+                return text.replace("kot", "kót")
+
+        buckets = by_frequency(["Dom sad kot."], "Dom dom sąd", Example())
+        self.assertEqual([r["intact"] for r in buckets.values()], [1, 1, 1])
+        self.assertEqual(buckets["absent"]["unnecessary"], 1)
 
     def test_partial_loss_and_intact_text(self):
         text = "Pójdę w środę po śliwki. " * 20

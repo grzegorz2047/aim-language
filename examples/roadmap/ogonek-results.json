@@ -165,5 +165,42 @@
       "sentences": 2000,
       "exact_pct": 51.8
     }
+  },
+  "frequency": {
+    "absent": {
+      "intact": 4031,
+      "unnecessary": 918
+    },
+    "once": {
+      "intact": 662,
+      "unnecessary": 21
+    },
+    "multiple": {
+      "intact": 2690,
+      "unnecessary": 3
+    }
+  },
+  "coverage": {
+    "extra_sentences": 7718,
+    "small": {
+      "sentences": 2000,
+      "marked": 4548,
+      "known": 1294,
+      "available": 1266,
+      "ambiguous": 97,
+      "correct": 1253,
+      "intact": 7283,
+      "unnecessary": 44
+    },
+    "larger": {
+      "sentences": 2000,
+      "marked": 4548,
+      "known": 2996,
+      "available": 2937,
+      "ambiguous": 659,
+      "correct": 2842,
+      "intact": 7283,
+      "unnecessary": 56
+    }
   }
 }

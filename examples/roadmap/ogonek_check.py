@@ -33,7 +33,7 @@ def sample(sentences, training, count=2000):
         normalized = key(sentence)
         if normalized and normalized not in known:
             unique.setdefault(normalized, unicodedata.normalize("NFC", sentence))
-    if len(unique) < count:
+    if count is not None and len(unique) < count:
         raise ValueError("Za mało niezależnych zdań.")
     selected = sorted(unique, key=lambda x: sha256(x.encode("utf8")).digest())[:count]
     return [unique[x] for x in selected]
@@ -122,13 +122,60 @@ def study(lines, training, model, percent=100):
     return results
 
 
+def by_frequency(lines, training, editor):
+    frequency = Counter(plain(w).lower() for _, w in words(training))
+    groups = {k: {"intact": 0, "unnecessary": 0} for k in ("absent", "once", "multiple")}
+    for line in lines:
+        src = plain(line)
+        prediction = editor.restore(src)
+        for start, original in words(src):
+            part = slice(start, start + len(original))
+            if line[part] != original:
+                continue
+            n = frequency[original.lower()]
+            group = groups["absent" if n == 0 else "once" if n == 1 else "multiple"]
+            group["intact"] += 1
+            group["unnecessary"] += int(prediction[part] != original)
+    return groups
+
+
+def coverage(lines, training):
+    """Distinguish a missing key, a missing correct variant and a ranking error."""
+    table = vocabulary(training)
+    forms = defaultdict(set)
+    for _, word in words(training):
+        forms[plain(word).lower()].add(word.lower())
+    marked = correct = known = available = ambiguous = clean = damage_count = 0
+    for line in lines:
+        src = plain(line)
+        prediction = lookup(src, table)
+        m, c, n, errors, _ = evaluate(line, prediction, src)
+        marked += m
+        correct += c
+        clean += n
+        damage_count += errors
+        for start, original in words(src):
+            expected = line[start:start+len(original)]
+            if original == expected:
+                continue
+            variants = forms.get(original.lower(), ())
+            known += int(bool(variants))
+            available += int(expected.lower() in variants)
+            ambiguous += int(len(variants) > 1)
+    return dict(sentences=len(lines), marked=marked, known=known, available=available, ambiguous=ambiguous,
+                correct=correct, intact=clean, unnecessary=damage_count)
+
+
 def main(path):
     raw = Path(path).read_bytes()
     if sha256(raw).hexdigest() != DIGEST:
         raise ValueError("Nieznany plik lub zmienione końce wierszy. Użyj oryginalnego wydania r2.19.")
     lines = (s[9:] for s in raw.decode("utf8").splitlines() if s.startswith("# text = "))
     training = (HERE / "train.txt").read_text("utf8")
-    chosen = sample(lines, training)
+    ordered = sample(lines, training, count=None)
+    chosen = ordered[:2000]
+    # The next 2000 were used for threshold selection in the independent review.
+    other, extra = ordered[4000:6000], ordered[6000:]
     editor = Editor()
     result = {"source": SOURCE, "source_sha256": DIGEST,
               "sample_sha256": sha256("\n".join(chosen).encode("utf8")).hexdigest(),
@@ -136,7 +183,11 @@ def main(path):
               "train_sha256": sha256(training.encode("utf8")).hexdigest(),
               "results": study(chosen, training, editor),
               "partial_40": study(chosen, training, editor, 40),
-              "original": study(chosen, training, editor, 0)}
+              "original": study(chosen, training, editor, 0),
+              "frequency": by_frequency(chosen, training, editor),
+              "coverage": {"extra_sentences": len(extra),
+                           "small": coverage(other, training),
+                           "larger": coverage(other, training + "\n" + "\n".join(extra))}}
     print(json.dumps(result, indent=2))
 
 

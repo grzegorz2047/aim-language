@@ -32,6 +32,23 @@ Po pierwszej próbie, na wniosek Antigravity, powtórzyliśmy ocenę tych samych
 
 **Przy częściowych brakach słownik wygrał o 73 całe zdania**, choć odtworzył znacznie mniej słów. Przy wczytaniu tekstu oryginalnego edytor zaproponował co najmniej jedną zbędną zmianę w 964 z 2000 zdań. Wszystkie porównania dotyczą wyjścia przed zatwierdzeniem. Program nie nadpisuje pliku źródłowego. Zacznij od tekstu, w którym naprawdę brakuje polskich znaków, i przejrzyj podpowiedzi.
 
+## Gdzie model popełnia błędy
+
+W pierwszej próbie z pełnym usunięciem znaków podzieliliśmy poprawne słowa według częstości ich uproszczonego zapisu w treningu. W 4031 przypadkach zapis był nieznany. Model niepotrzebnie zmienił 918 z nich (22,77%). Dla wyrazów odnotowanych raz zmienił 21 z 662 (3,17%), a dla częstszych 3 z 2690 (0,11%). **918 z 942 zbędnych zmian dotyczyło wyrazów niewidzianych w treningu.** To wskazówka, gdzie potrzebna jest ostrożność. Sam podział nie dowodzi przyczyny.
+
+## Druga próba • ile daje powiększenie słownika
+
+W niezależnej recenzji Claude sprawdził mocniejszą metodę odniesienia. Odtworzyliśmy porównanie słowników osobnym obliczeniem. Używamy tej samej kolejności unikatowych zdań. Pierwsze 2000 to poprzednia próba. Kolejne 2000 zarezerwowano do wyboru progu w recenzji. Pozycje 4001–6000 to druga próba, a ostatnie 7718 zdań posłużyło wyłącznie do powiększenia słownika. Usunęliśmy wszystkie polskie znaki diakrytyczne w wejściu. Obydwa słowniki działają według tej samej reguły najczęstszej formy.
+
+| Wynik drugiej próby | Tylko materiał autora | Materiał autora i 7718 zdań |
+|---|---:|---:|
+| Znaleziono uproszczony zapis wśród 4548 wyrazów z brakami | 1294 | 2996 |
+| Na liście była dokładnie potrzebna forma | 1266 | 2937 |
+| Trafna najczęstsza forma | 1253 (27,55%) | 2842 (62,49%) |
+| Zbędnie zmienione słowa z 7283 poprawnych | 44 (0,60%) | 56 (0,77%) |
+
+Przy zamrożonej liście większego słownika prawidłowy wariant był dostępny, lecz nie wygrał, tylko w 95 przypadkach. Sam wybór lepszego wariantu może więc zyskać najwyżej 95 / 4548 = 2,09 pp. W pozostałych 1611 brakowało prawidłowej formy. Plan 9.0 rozdziela pracę nad listą form i ocenę modelu kontekstowego. Dodatkowe zdania słownika pochodzą z tego samego korpusu co test. Tego wyniku nie przenosimy na inną dziedzinę. Plik wyników zawiera tylko liczby zbiorcze, bez treści zdań i powiększonego słownika.
+
 ## Co mierzymy w kolejnym eksperymencie
 
 Przed próbą ustaliliśmy próg odzyskiwania brakujących znaków. Co najmniej 5 punktów procentowych ponad słownik i dodatnia dolna granica 95-procentowego przedziału dla różnicy. Wynik edytora to **+36,81 pp** (35,35 do 38,29 pp). Próbkowaliśmy ze zwracaniem 2000 całych zdań, w każdej próbie te same zdania dla obu metod, 5000 powtórzeń z ziarnem 89. Przedział opisuje zmienność na tej próbie przy założeniu niezależności zdań. Nie obejmuje zmiany domeny i autorów.

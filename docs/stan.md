@@ -19,10 +19,10 @@ rest = resumed.feed(bytes([55, 42, 71, 238]), final=True)
 print((first + rest).decode("utf-8"), end="")
 ```
 
-Jeśli współdzielisz jedną sesję ONNX między wieloma logicznymi strumieniami, przekaż `program_hash` oraz `program_format`.
+Metoda `fork()` tworzy nowy strumień w stanie początkowym. Współdzieli sesję ONNX lub wczytane tensory. Każdy strumień ma własną pozycję i własne zmiany wyuczonych wag. Aby przejść do zapisanego miejsca, wczytaj stan w nowym strumieniu.
 
 ```python
-worker = Stream(s.session, program_hash=s.program_hash, program_format=s.program_format)
+worker = s.fork()
 worker.load_state("stan.safetensors")
 ```
 
@@ -48,7 +48,7 @@ if odd {
 
 ## Format pliku stanu (SafeTensors)
 
-Zapis nie narzuca stałego rozszerzenia pliku (np. `.safetensors` lub `.aimstate`). Zawiera dokładnie dwa tensory i cztery pola metadanych.
+Użyj rozszerzenia `.safetensors` lub `.aimstate`. Plik zawiera dokładnie dwa tensory i cztery pola metadanych.
 
 | Element | Typ / wartość | Znaczenie |
 |---|---|---|
@@ -61,7 +61,8 @@ Zapis nie narzuca stałego rozszerzenia pliku (np. `.safetensors` lub `.aimstate
 
 ## Gwarancje i odrzucane błędy
 
-- Zapis powstaje najpierw w katalogu tymczasowym obok pliku docelowego. Po zapisaniu danych operacja `replace` zastępuje poprzedni plik. W API Pythona wybieraj ścieżkę przeznaczoną na stan. `save_state` odrzuci próbę nadpisania pliku używanego programu.
+- Zapis powstaje najpierw w katalogu tymczasowym obok pliku docelowego. Po zapisaniu danych operacja `replace` zastępuje poprzedni plik. Wybierz osobną ścieżkę dla każdego zapisu, który chcesz zachować.
+- `save_state` odrzuca rozszerzenie `.onnx`, ścieżkę programu oraz istniejące pliki bez struktury zapisu stanu AIM. W API Pythona ponowne użycie nazwy wcześniejszego stanu zastąpi go, nawet jeśli pochodził z innego programu.
 - Jeśli po kompilacji albo wymianie wag zmieniły się bajty pliku, rozpocznij nowy strumień. Skrót pozwala rozpoznać wersję programu. Sam zapis stanu musi pochodzić z zaufanego źródła.
 - Po błędzie `save_state` zgłasza `ValueError`. Poprawne `load_state` odtwarza wcześniejszy stan i czyści flagę `failed`. Odtworzenie zatrzymanego strumienia ustawia `halted = True`, a kolejne wywołania `feed()` zwracają `b""`.
 - Przed zmianą stanu w pamięci `load_state` sprawdza rozmiar, metadane, zgodność z programem, typy, kształty i skończoność liczb. W razie błędu dotychczasowe dane pozostają w pamięci.

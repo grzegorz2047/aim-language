@@ -128,11 +128,7 @@ class PersistenceTests(unittest.TestCase):
                 self.assertEqual(reopened.feed(b"101", final=True), expected)
 
                 if program == graph:
-                    worker = Stream(
-                        s.session,
-                        program_hash=s.program_hash,
-                        program_format=s.program_format,
-                    )
+                    worker = s.fork()
                     worker.load_state(state_file)
                     self.assertEqual(worker.feed(b"111", final=True), infer(weights, b"111"))
 
@@ -230,6 +226,65 @@ class PersistenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Stream.open"):
                 stream.load_state(dummy)
         self.assertFalse(dummy.exists())
+
+    def test_state_only_replaces_other_state_files_and_fork_starts_fresh(self):
+        _, safe, graph = self.build_pair("fresh", (EXAMPLES / "parity.aim").read_text("utf-8"))
+        target = self.root / "other.bin"
+        for path in (safe, graph):
+            base = Stream.open(path)
+            base.feed(b"1")
+            fresh = base.fork()
+            self.assertEqual(fresh.feed(final=True), b"parzysta")
+            self.assertEqual(base.feed(final=True), b"nieparzysta")
+            for raw in (b"customer data", save({"x": np.zeros(2)}, metadata={"aim.state": "1"})):
+                target.write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    base.save_state(target)
+                self.assertEqual(target.read_bytes(), raw)
+
+    def test_fork_and_manual_shared_session_cannot_overwrite_programs(self):
+        _, safe, graph = self.build_pair("protect", 'for b in input { print b }')
+        _, other_safe, _ = self.build_pair("other-prog", 'print "x"')
+        bin_copy = self.root / "program-copy.bin"
+        bin_copy.write_bytes(graph.read_bytes())
+
+        for program in (safe, graph):
+            with self.subTest(ext=program.suffix):
+                original = program.read_bytes()
+                base = Stream.open(program)
+                base.feed(b"a")
+                worker_fork = base.fork()
+                self.assertEqual(worker_fork.feed(b"b"), b"b")
+                self.assertEqual(base.feed(b"c", final=True), b"c")
+                self.assertFalse(worker_fork.halted)
+                with self.assertRaises(ValueError):
+                    worker_fork.save_state(program)
+                self.assertEqual(program.read_bytes(), original)
+
+                if program == graph:
+                    worker_manual = Stream(
+                        base.session,
+                        program_hash=base.program_hash,
+                        program_format=base.program_format,
+                    )
+                    worker_manual.feed(b"a")
+                    with self.assertRaises(ValueError):
+                        worker_manual.save_state(program)
+                    self.assertEqual(program.read_bytes(), original)
+                    with self.assertRaises(ValueError):
+                        worker_manual.save_state(bin_copy)
+                    self.assertEqual(bin_copy.read_bytes(), original)
+
+                other_original = other_safe.read_bytes()
+                with self.assertRaises(ValueError):
+                    worker_fork.save_state(other_safe)
+                self.assertEqual(other_safe.read_bytes(), other_original)
+
+                state_file = self.root / f"fork-{program.suffix[1:]}.state"
+                worker_fork.save_state(state_file)
+                resumed = base.fork()
+                resumed.load_state(state_file)
+                self.assertEqual(resumed.feed(b"d", final=True), b"d")
 
     def test_mismatched_program_hash_format_and_replaced_weights_rejected(self):
         _, safe_a, onnx_a = self.build_pair("same-a", 'print "a"')

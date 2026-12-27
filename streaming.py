@@ -28,6 +28,31 @@ def _validate_state_vector(state, width):
         raise ValueError("Nieprawidłowy wektor stanu strumienia.")
 
 
+def _check_save_target(target, source_path):
+    if target.exists() and target.is_dir():
+        raise ValueError(f"Ścieżka stanu {target} prowadzi do katalogu.")
+    if target.suffix.lower() == ".onnx":
+        raise ValueError("Ścieżka stanu nie może wskazywać ani nadpisywać pliku ONNX.")
+    if source_path is not None and (
+        target.resolve() == source_path
+        or (target.exists() and source_path.exists() and target.samefile(source_path))
+    ):
+        raise ValueError("Ścieżka stanu nie może nadpisywać pliku programu.")
+    if target.is_file():
+        from safetensors import SafetensorError, safe_open
+
+        try:
+            with safe_open(str(target), framework="numpy") as reader:
+                metadata = reader.metadata() or {}
+                is_state = (metadata.keys() == STATE_METADATA_KEYS
+                            and metadata["aim.state"] == STATE_FORMAT
+                            and set(reader.keys()) == STATE_TENSOR_KEYS)
+        except SafetensorError:
+            is_state = False
+        if not is_state:
+            raise ValueError("Nie można nadpisywać pliku, który nie jest zapisem stanu AIM.")
+
+
 def _write_atomic(path, data):
     if path.exists() and path.is_dir():
         raise ValueError(f"Ścieżka stanu {path} prowadzi do katalogu.")
@@ -106,6 +131,22 @@ class Stream:
         self.halted = False
         self.failed = False
 
+    def fork(self):
+        """Utwórz niezależny strumień współdzielący wczytany model i metadane pochodzenia."""
+        other = Stream.__new__(Stream)
+        other.session = self.session
+        if self.session is None:
+            other.cell = self.cell
+            other.budget = self.budget
+            other.checked = self.checked
+        other.initial = self.initial
+        other.width = self.width
+        other.program_hash = self.program_hash
+        other.program_format = self.program_format
+        other._source_path = self._source_path
+        other.reset()
+        return other
+
     def _snapshot_state(self):
         if self.failed:
             raise ValueError("Nie można zapisać stanu po błędzie strumienia.")
@@ -138,13 +179,7 @@ class Stream:
         from safetensors.numpy import save
 
         target = Path(path)
-        if target.exists() and target.is_dir():
-            raise ValueError(f"Ścieżka stanu {target} prowadzi do katalogu.")
-        if self._source_path is not None and (
-            target.resolve() == self._source_path
-            or (target.exists() and self._source_path.exists() and target.samefile(self._source_path))
-        ):
-            raise ValueError("Ścieżka stanu nie może nadpisywać pliku programu.")
+        _check_save_target(target, self._source_path)
         state = self._snapshot_state()
         blob = save(
             {"state": state, "halted": np.array(self.halted, dtype=np.bool_)},

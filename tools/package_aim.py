@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo
 MODULES = (
     "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",
     "models.py", "network.py", "onnx_export.py", "optimizer.py", "runtime.py",
-    "syntax.py", "training.py", "sparse.py", "streaming.py", "contracts.py", "evaluation.py", "profiling.py",
+    "syntax.py", "training.py", "sparse.py", "streaming.py", "contracts.py", "evaluation.py", "replacement.py", "profiling.py",
 )
 
 # Uruchom oryginalny punkt wejścia, łącznie z ustawieniami UTF-8 dla obu strumieni.

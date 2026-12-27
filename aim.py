@@ -209,7 +209,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.7")
+    parser.add_argument("--version", action="version", version="AIM Language 1.8")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -243,6 +243,11 @@ def main():
     evaluator.add_argument("--model", help="Nazwa klasyfikatora wewnątrz programu")
     evaluator.add_argument("--threshold", type=int, default=0, help="Minimalna ocena 0…100")
     evaluator.add_argument("--json", action="store_true", help="Wypisz raport JSON")
+    replacer = commands.add_parser("replace", help="Zapisz kopię programu z nowymi wagami sieci")
+    replacer.add_argument("program", type=Path, help="Gotowy program ONNX lub SafeTensors")
+    replacer.add_argument("name", help="Nazwa klasyfikatora w programie")
+    replacer.add_argument("candidate", type=Path, help="Sam klasyfikator z nowymi wagami")
+    replacer.add_argument("-o", "--output", type=Path, help="Nowy plik w formacie programu")
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
@@ -276,6 +281,10 @@ def main():
                                          args.repeat, args.optimize, args.layout)))
             else:
                 profile(args)
+        elif args.command == "replace":
+            from replacement import replace
+
+            print(replace(args.program, args.name, args.candidate, output=args.output))
         elif args.command == "evaluate":
             from evaluation import evaluate, format_report
 

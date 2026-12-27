@@ -1,0 +1,117 @@
+"""Wymień warstwy jednego nazwanego klasyfikatora bez źródła programu AIM."""
+
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from evaluation import embedded
+from models import load_artifact, load_classifier
+
+
+def _copy_parameters(artifact, name, candidate):
+    _, current, expected = embedded(artifact, name)
+    fresh, actual = load_classifier(candidate)
+    if actual is None:
+        raise ValueError("Nowy klasyfikator wymaga opisu. Dodaj classes w train i nazwy cech w CSV.")
+    if actual.features != expected.features:
+        raise ValueError("Niezgodne nazwy lub kolejność cech. Sprawdź nagłówki CSV.")
+    if actual.classes != expected.classes:
+        raise ValueError("Niezgodne nazwy lub kolejność klas. Sprawdź listę classes.")
+    if [w.shape for w, _ in fresh] != [w.shape for w, _ in current.layers]:
+        raise ValueError("Niezgodna architektura. Liczba i rozmiary warstw muszą pozostać bez zmian.")
+    # Oba zestawy przeszły przez read_layers, które wymaga float32 i zgodnych przesunięć.
+    params = {}
+    for i, (weight, bias) in enumerate(fresh):
+        prefix = f"{current.prefix}layers.{i}."
+        params[prefix + "weight"] = weight
+        params[prefix + "bias"] = bias
+    return params
+
+
+def _safetensors(path, name, candidate):
+    from safetensors import SafetensorError, safe_open
+    from safetensors.numpy import save
+
+    from runtime import classifiers
+
+    try:
+        with safe_open(str(path), framework="numpy") as file:
+            metadata = file.metadata()
+            tensors = {k: file.get_tensor(k) for k in file.keys()}
+    except (SafetensorError, TypeError, KeyError) as error:
+        raise ValueError("Nie można odczytać programu SafeTensors.") from error
+    if "h0" not in tensors or "b" not in tensors:
+        raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
+    classifiers(tensors)
+    tensors.update(_copy_parameters(tensors, name, candidate))
+    return save(tensors, metadata=metadata)
+
+
+def _require_inline_tensors(model):
+    """Przejrzyj również tensory w podgrafach przed przekazaniem pliku do sprawdzenia."""
+    from google.protobuf.message import Message
+    from onnx import TensorProto
+
+    stack = [model]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, TensorProto):
+            if item.external_data or item.data_location != TensorProto.DEFAULT:
+                raise ValueError("Program ONNX musi zawierać wszystkie dane wewnątrz pliku.")
+            continue
+        for field, value in item.ListFields():
+            if field.type == field.TYPE_MESSAGE:
+                if isinstance(value, Message):
+                    stack.append(value)
+                else:
+                    stack.extend(value)
+
+
+def _onnx(path, name, candidate):
+    import onnx
+
+    model = load_artifact(path)
+    _require_inline_tensors(model)
+    if not any(node.op_type == "Loop" for node in model.graph.node):
+        raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
+    changes = _copy_parameters(model, name, candidate)
+    for tensor in model.graph.initializer:
+        if tensor.name in changes:
+            tensor.CopyFrom(onnx.numpy_helper.from_array(changes[tensor.name], tensor.name))
+    try:
+        onnx.checker.check_model(model, full_check=True)
+    except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError,
+            ValueError, RuntimeError) as error:
+        raise ValueError("Niepoprawny graf programu ONNX.") from error
+    return model.SerializeToString()
+
+
+def _publish(staged, dest):
+    # W Windows rename odmawia nadpisania istniejącego pliku, inaczej niż w POSIX.
+    if os.name == "nt":
+        staged.rename(dest)
+    else:
+        dest.hardlink_to(staged)
+
+
+def replace(program, name, candidate, *, output=None):
+    """Zapisz nowy plik tego samego formatu. Nie nadpisuj istniejących ścieżek."""
+    program = Path(program)
+    dest = Path(output) if output is not None else program.with_suffix(".updated" + program.suffix)
+    if dest.suffix.lower() != program.suffix.lower():
+        raise ValueError("Rozszerzenie kopii musi być takie samo jak rozszerzenie programu.")
+    if dest.exists() or dest.is_symlink():
+        raise ValueError(f"Plik {dest} już istnieje. Podaj nową nazwę przez --output.")
+    if program.suffix.lower() == ".safetensors":
+        data = _safetensors(program, name, candidate)
+    elif program.suffix.lower() == ".onnx":
+        data = _onnx(program, name, candidate)
+    else:
+        raise ValueError("Podaj program .safetensors lub .onnx.")
+    # Przenieś całą kopię jednocześnie. Jeśli ktoś zdążył już utworzyć dest,
+    # operacja przerwie się, zachowując istniejący plik.
+    with TemporaryDirectory(dir=dest.parent, prefix=".aim-") as directory:
+        staged = Path(directory) / "copy"
+        staged.write_bytes(data)
+        _publish(staged, dest)
+    return dest

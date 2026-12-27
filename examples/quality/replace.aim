@@ -1,0 +1,22 @@
+# Krótki trening daje punkt odniesienia do wymiany wag.
+model rgb { input 3 hidden 12 relu output 6 }
+train rgb from "../data/colors.csv" {
+    classes ["czarny", "biały", "czerwony", "zielony", "niebieski", "żółty"]
+    epochs 1
+    learning_rate 0.5
+    seed 42
+}
+
+let pixel: [u8; 3] = [0; 3]
+let i: u2 = 0
+for b in input {
+    pixel[i] = b
+    i = wrap(i + 1)
+    if i == 3 {
+        print "klasa "
+        print rgb(pixel[0], pixel[1], pixel[2])
+        print "\n"
+        i = 0
+    }
+}
+if i != 0 { print "Brakuje bajtów\n" }

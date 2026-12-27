@@ -1,4 +1,4 @@
-# AIM Language 1.9
+# AIM Language 2.0
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -6,7 +6,15 @@ AIM to język programowania, w którym **programem wynikowym jest sieć neuronow
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 1.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 2.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+
+## Co można zbudować w AIM 2.0
+
+- [Czytnik znaków 8 × 8](docs/symbole.md) uczy się z CSV i odbiera obrazy w porcjach. Wymień wagi w kopii gotowego programu, zachowując reguły obsługi pustego obrazu i próg akceptacji.
+- [Sortowanie 32 bajtów](docs/skalowanie.md) pokazuje generowanie rzadkich sieci bez tworzenia wielkich macierzy. [Porównanie z wersją 1.1](docs/migracja.md) zawiera pomiary pamięci, czasu i rozmiarów plików.
+- [Kalkulator](docs/operatory.md) mnoży, dzieli i oblicza resztę. [Projekt w kilku plikach](docs/moduly.md) przekazuje całą tablicę jako argument funkcji lub klasyfikatora.
+
+[Przejście z 1.0](docs/migracja.md) · [Wagi rzadkie](docs/rzadkie-wagi.md) · [Strumienie](docs/strumienie.md) · [Ocena klasyfikatora](docs/ocena.md) · [Wymiana wag](docs/wymiana.md)
 
 ## Pierwszy program
 
@@ -354,17 +362,17 @@ w["V"][0, w["h0"].size] = 1            # najmłodszy bit pierwszego bajtu
 print(infer(w))                        # b'iello world'
 ```
 
-## Granice prototypu
+## Granice wykonania
 
 Część sterująca jest siecią rekurencyjną ze skończoną pamięcią. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
 
 Trening i import obejmują małe klasyfikatory o 1–8 warstwach w pełni połączonych z ReLU między warstwami. Dane wejściowe to liczby całkowite od 0 do 255. Klasyfikator zachowuje wagi z treningu i może się mylić. Przy bardzo bliskich wynikach klas zaokrąglenia `float32` mogą wpłynąć na wybór klasy lub wynik procentowy. AIM nie obsługuje dowolnych grafów ONNX ani dużych modeli językowych.
 
-Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Limit szerokości warstwy wynosi 2048 neuronów.
+Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. W [trybie strumieniowym](docs/strumienie.md) dotyczy to jednej porcji. Kompilator może wygenerować do 32 768 neuronów przy zachowaniu [budżetów zasobów](docs/skalowanie.md). Domyślnie powyżej 2048 neuronów przechodzi na zapis rzadki.
 
 ## Testy
 
-[Zestaw zgodności 1.0](conformance/README.md) zawiera 25 programów z oczekiwanymi bajtami wyjścia i kodami błędów. Plik [cases.json](conformance/cases.json) możesz wykorzystać przy tworzeniu własnego kompilatora lub środowiska wykonawczego AIM. Poniższe polecenie uruchamia ten zestaw wraz z pozostałymi testami.
+[Zestawy zgodności 1.0 i 2.0](conformance/README.md) zawierają łącznie 48 programów z oczekiwanymi bajtami wyjścia i kodami błędów. Pliki [cases.json](conformance/cases.json) i [cases-2.0.json](conformance/cases-2.0.json) możesz wykorzystać przy tworzeniu własnego kompilatora lub środowiska wykonawczego AIM. Poniższe polecenie uruchamia ten zestaw wraz z pozostałymi testami.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v

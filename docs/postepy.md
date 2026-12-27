@@ -14,3 +14,4 @@
 | 1.7 | [Etykiety cech, klasy, pomiar trafności i odrzuceń](ocena.md) |
 | 1.8 | [Wymiana zgodnego klasyfikatora w kopii programu](wymiana.md) |
 | 1.9 | [Czytnik znaków 8 × 8 i wymiana wyuczonej części](symbole.md) |
+| 2.0 | [Specyfikacja języka](specyfikacja.md), [format programu 2](format.md) i [migracja z 1.0](migracja.md) |

@@ -225,5 +225,5 @@ Możesz też uruchomić [gotowy licznik](../examples/count.aim) z katalogu proje
 | Wynik nie mieści się w typie | Wybierz szerszy typ docelowy lub pozwól kompilatorowi dobrać go przez `let`. Używaj `wrap` tylko wtedy, gdy chcesz odrzucić starsze bity. |
 | Błąd przy deklaracji w pętli | Przenieś `let` na najwyższy poziom programu. W pętli przypisuj nową wartość do istniejącej zmiennej. |
 | Zamiast liczby pojawia się znak | Użyj `print b + 0`, aby wypisać wartość liczbową bieżącego bajtu. |
-| Program przekracza limit 2048 neuronów | Ogranicz szerokość typów do potrzebnego zakresu, zmniejsz liczbę działań lub podziel program na mniejsze przykłady. |
+| Program przekracza limit 32 768 neuronów | Ogranicz szerokość typów do potrzebnego zakresu, zmniejsz liczbę działań lub podziel program na mniejsze przykłady. |
 | Model nadal zwraca poprzedni wynik | Sprawdź, czy `build` zakończył się pomyślnie. Aby prześledzić wykonanie, wywołaj `.\aim.cmd run .\wynik.safetensors --trace`. |

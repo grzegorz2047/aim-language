@@ -4,6 +4,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# Wersja układu programu. Niezależna od wersji kompilatora i schematu klas.
+FORMAT_VERSION = "2"
+
 
 def read_layers(params):
     """Wspólny format warstw klasyfikatora w pliku źródłowym i modelu wynikowym."""

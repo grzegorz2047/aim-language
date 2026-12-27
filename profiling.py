@@ -33,10 +33,14 @@ def inspect_file(path):
     try:
         if ext == ".safetensors":
             from safetensors.numpy import load
+            from safetensors import safe_open
             weights = load(raw)
+            with safe_open(str(path), framework="numpy") as handle:
+                version = (handle.metadata() or {}).get("aim.format")
         elif ext == ".onnx":
             import onnx
             proto = onnx.load_model_from_string(raw)
+            version = next((p.value for p in proto.metadata_props if p.key == "aim.format"), None)
             if any(onnx.external_data_helper.uses_external_data(t) for t in proto.graph.initializer):
                 raise ValueError("Oczekiwano samodzielnego pliku ONNX.")
             weights = {t.name: onnx.numpy_helper.to_array(t) for t in proto.graph.initializer}
@@ -46,7 +50,7 @@ def inspect_file(path):
         raise ValueError(f"Niepoprawny model {path}: {error}") from error
     if "h0" in weights:
         try:
-            return describe(weights, len(raw))
+            return dict(describe(weights, len(raw)), format_version=version)
         except KeyError as error:
             raise ValueError(f"Brak tensora AIM {error}.") from error
     layers, contract = load_classifier(path)
@@ -90,7 +94,8 @@ def measure(path, data, repeat, optimize, layout=None):
     import onnx
     import onnxruntime as ort
     import safetensors
-    from safetensors.numpy import save, load
+    from safetensors.numpy import load
+    from sparse import save_program
     from compiler import compile_source
     from onnx_export import export_onnx
     from runtime import infer, _check_status
@@ -100,7 +105,7 @@ def measure(path, data, repeat, optimize, layout=None):
     source = path.read_text("utf-8-sig")
     weights, compile_ms = measured(lambda: compile_source(
         source, base_dir=path.parent, optimize=optimize, layout=layout))
-    safe, safe_export = measured(lambda: save(weights))
+    safe, safe_export = measured(lambda: save_program(weights))
     graph, onnx_export = measured(lambda: export_onnx(weights))
     loaded, safe_start = measured(lambda: load(safe))
     opts = ort.SessionOptions()

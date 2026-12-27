@@ -1,4 +1,4 @@
-# Format i wykonanie modelu AIM 1.0
+# Format i wykonanie modelu AIM 2.0
 
 Kompilator tworzy po jednym pliku ONNX i SafeTensors dla programu. Oba zawierają komplet potrzebnych wag. Plik ONNX zawiera również graf wykonania. Do uruchomienia wersji SafeTensors służy funkcja `infer` z [runtime.py](../runtime.py), która korzysta z NumPy. Każde wywołanie zaczyna od stanu początkowego.
 
@@ -31,18 +31,19 @@ print(output.tobytes().decode("utf-8"), end="")
 
 Wynikiem są wiersze `czerwony 98%` i `nie wiem 33%`. Dla wyjścia binarnego zachowaj `output.tobytes()` bez dekodowania. Graf używa standardowych operatorów ONNX, zestawu 17 i IR 8. Środowisko wykonawcze musi obsługiwać m.in. `Loop` i `Compress`, a dla programów z klasyfikatorami także `If`. W obliczeniach ocen wykorzystywane są operacje `float64`. Przykłady sprawdzono na CPU.
 
-Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Programy z pętlą `while` lub indeksem dynamicznym zwracają także `status` typu `int64` o kształcie skalarnym. W przypadku błędu cały wynik bajtowy jest pusty. Poprawny program też może niczego nie wypisać.
+Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Programy z pętlą `while`, dzieleniem, resztą lub indeksem dynamicznym zwracają także `status` typu `int64` o kształcie skalarnym. W przypadku błędu cały wynik bajtowy jest pusty. Poprawny program też może niczego nie wypisać.
 
 | Status | Znaczenie |
 |---:|---|
 | 0 | Sukces |
 | 1 | Indeks poza zakresem |
 | 2 | Warunek pętli nadal jest prawdziwy po wyczerpaniu limitu |
+| 3 | Dzielenie lub reszta z dzielenia przez zero |
 | −1 | Sieć nie wykonała STOP przed końcem budżetu kroków |
 
 ## Samodzielne uruchomienie SafeTensors
 
-Wystarczy plik programu, [runtime.py](../runtime.py) i biblioteki NumPy oraz SafeTensors. Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
+Dla układu gęstego wystarczy plik programu, [runtime.py](../runtime.py) i biblioteki NumPy oraz SafeTensors. Dla układu rzadkiego skopiuj też plik [sparse.py](../sparse.py). Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
 
 ```python
 from safetensors.numpy import load_file
@@ -73,6 +74,14 @@ Pola w `p` występują w kolejności indeksów modeli z `steps`. Na każdą klas
 
 Gdy `h[steps[k]]` jest aktywne, `inputs[k]` wskazuje adresy bitów w `concat(h, x, [0, 1])`. Złóż każdą cechę z ośmiu bitów od najmłodszego. Podaj cechy sieci lub wszystkim członkom zespołu. Zastosuj [reguły predykcji](specyfikacja.md#7-klasyfikatory-zespoły-i-trening) i zapisz numer klasy, a następnie ewentualną ocenę. Obie liczby są zapisane od najmłodszego bitu.
 
+## Format programu 2
+
+Nowy kompilator zapisuje pole tekstowe `aim.format` o wartości `2` w metadanych SafeTensors i w ONNX `metadata_props`. To wersja formatu programu. Wersję kompilatora odczytasz przez `aim --version`. Wcześniejsze pliki bez oznaczenia nadal można uruchamiać. Pole `format_version` raportu `inspect --json` ma wtedy wartość `null`.
+
+- W wariancie gęstym obowiązują macierze W i V opisane powyżej. W wariancie rzadkim trzy wektory `.row`, `.col`, `.values` zastępują każdą macierz zgodnie z [opisem współrzędnych COO](rzadkie-wagi.md#jak-odczytać-plik). ONNX wykorzystuje wtedy również `ScatterElements` z sumowaniem.
+- ONNX z opcją `--stream` zawiera [porty do przekazywania stanu](strumienie.md#protokół-onnx-bez-aim). Zakończenie porcji bez flagi końca wejścia wstrzymuje wykonanie. Zwykłe uruchomienie nadal przetwarza całe wejście w jednym wywołaniu.
+- Pole `aim.contract` to opcjonalny opis modeli w programie. Zapisujemy JSON UTF-8 jako wektor uint8 w SafeTensors oraz jako tekst w metadanych ONNX. Schemat opisu ma własną wersję 1. Dla programu zawiera listę `models` z elementami `index`, `name` i `schema`. W `schema` znajdują się `input` o wartości `u8`, uporządkowane listy `features` i `classes`. Numer modelu wskazuje prefiks `model.i.layers.`. Obowiązują [reguły zgodności nazw i kolejności](ocena.md). Wymiana nie modyfikuje struktury programu ani tego opisu.
+
 ## Zgodność wersji
 
-Kryterium zgodności języka to zachowanie opisane w [specyfikacji](specyfikacja.md) i sprawdzane przez [przypadki testowe](../conformance/README.md). Dwie implementacje mogą mieć inne rozmiary sieci i układy wag. Zapis tensorów powyżej dotyczy referencyjnego kompilatora 1.0. Oprogramowanie korzystające wyłącznie z wejść i wyjść ONNX nie musi znać tego układu.
+Kryterium zgodności języka to zachowanie opisane w [specyfikacji](specyfikacja.md) i sprawdzane przez [przypadki testowe](../conformance/README.md). Dwie implementacje mogą mieć inne rozmiary sieci i układy wag. Zapis tensorów powyżej dotyczy [kompilatora 2.0](migracja.md). Oprogramowanie korzystające wyłącznie z wejść i wyjść ONNX nie musi znać tego układu.

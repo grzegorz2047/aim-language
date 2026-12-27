@@ -77,13 +77,20 @@ def read_sparse(weights, name, shape):
     return Sparse(shape, row.astype(np.intp), col.astype(np.intp), values.astype(np.float32, copy=False))
 
 
+def save_program(weights):
+    """Wersjonuj program bez dodawania sztucznych tensorów."""
+    from runtime import FORMAT_VERSION
+    from safetensors.numpy import save
+
+    return save(weights, metadata={"aim.format": FORMAT_VERSION})
+
+
 def output_pair(weights, layout=None, *, stream=False):
     """Wybór krótszej serializacji niezależnie dla każdego formatu."""
-    from onnx_export import export_onnx
-    from safetensors.numpy import save
     from functools import partial
+    from onnx_export import export_onnx
 
-    export_onnx = partial(export_onnx, stream=stream)
+    graph = partial(export_onnx, stream=stream)
 
     if layout not in (None, "sparse", "dense", "auto"):
         raise ValueError("Układ wag musi być jednym z dense, sparse lub auto.")
@@ -94,5 +101,5 @@ def output_pair(weights, layout=None, *, stream=False):
         weights = compress(weights)
     if layout == "auto" and dense:
         compact = compress(weights)
-        return tuple(min(encode(weights), encode(compact), key=len) for encode in (save, export_onnx))
-    return save(weights), export_onnx(weights)
+        return tuple(min(encode(weights), encode(compact), key=len) for encode in (save_program, graph))
+    return save_program(weights), graph(weights)

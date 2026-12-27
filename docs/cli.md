@@ -1,4 +1,4 @@
-# AIM Language 1.0 od instalacji do uruchomienia
+# AIM Language 2.0 od instalacji do uruchomienia
 
 Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
 
@@ -39,7 +39,12 @@ W poniższej tabeli `aim` oznacza `.\aim.cmd`, `python aim.py` albo `python aim.
 | `aim build -O program.aim` | Zapisuje [mniejsze pliki programu](optymalizacja.md) z końcówką `.opt.onnx` i `.opt.safetensors`. |
 | `aim train program.aim` | [Trenuje](trening.md) klasyfikatory i zapisuje po dwa pliki dla każdego, np. `program.rgb.onnx` i `program.rgb.safetensors`. |
 | `aim profile program.aim --json` | [Mierzy czas, rozmiar i pamięć procesu](profilowanie.md). |
-| `aim inspect program.rgb.onnx` | Sprawdza [klasyfikator do importu](modele.md) i podaje rozmiary warstw. |
+| `aim inspect program.onnx --json` | Podaje [właściwości programu lub klasyfikatora](profilowanie.md). |
+| `aim build -O --layout auto program.aim` | Wybiera [mniejszy wariant macierzy](rzadkie-wagi.md) dla każdego formatu. |
+| `aim build --stream program.aim` | Zapisuje [model do pracy porcjami](strumienie.md) z końcówką `.stream.onnx` i odpowiednik SafeTensors. |
+| `aim run program.stream.onnx --chunk-size 64 --stdin` | Czyta maksymalnie 64 bajty na porcję. Dodaj `--live`, jeśli dopuszczasz wcześniejsze wypisywanie. |
+| `aim evaluate program.onnx test.csv --model rgb --threshold 90` | [Ocenia klasyfikator](ocena.md) na niezależnych danych i liczy odrzucone decyzje. |
+| `aim replace program.onnx rgb nowy.safetensors` | Zapisuje [kopię z nowym klasyfikatorem](wymiana.md), zachowując oryginał. |
 | `aim run program.onnx "Łucja"` | Uruchamia sam model na tekście zakodowanym w UTF-8. |
 | `aim run program.safetensors --stdin --trace` | Czyta bajty do końca strumienia i osobno pokazuje kroki sieci. Śledzenie jest dostępne w SafeTensors. |
 
@@ -54,9 +59,9 @@ Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz na
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-1.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-1.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-1.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-2.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-2.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-2.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

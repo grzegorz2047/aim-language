@@ -1,0 +1,4 @@
+# Funkcja pomocnicza do testów zgodności języka AIM 2.0.
+fn pick(values: [u8; 2], index: u8) -> u8 {
+    return values[index]
+}

@@ -157,7 +157,7 @@ Liczba 4 występuje pod indeksem 1. Drugie wywołanie dochodzi do końca tablicy
 | Błąd inicjalizacji | Dopasuj liczbę wartości lub powtórzeń do długości tablicy. Każda wartość musi pasować do typu elementu. |
 | Pętla przekracza limit | Sprawdź, czy licznik zmienia się w każdej gałęzi i czy mieści wartość końcową. Zbyt wąski licznik może wrócić do zera przez `wrap`. |
 | Przekroczony budżet kroków | Kompilator dopuszcza do 10 000 000 kroków na token wejściowy. Zmniejsz limity pętli, zwłaszcza zagnieżdżonych, lub uprość ich ciała. |
-| Przekroczony limit 2048 neuronów | Ogranicz liczbę komórek lub szerokość typu elementów. Dopuszczalna długość 256 nie gwarantuje, że każda tablica zmieści się w modelu. |
+| Przekroczony limit 32 768 neuronów | Ogranicz liczbę komórek lub szerokość typu elementów. Dopuszczalna długość 256 nie gwarantuje, że każda tablica zmieści się w modelu. |
 
 ## Uruchamianie modelu poza AIM
 

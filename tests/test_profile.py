@@ -65,6 +65,7 @@ class ProfileTests(unittest.TestCase):
             result = inspect_file(path)
             self.assertEqual(result["layout"], "sparse")
             self.assertEqual(result["connections"], 458014)
+            self.assertEqual(result.pop("format_version"), "2")
             self.assertEqual(result, describe(weights, len(graph)))
 
     def test_bad_repeat(self):

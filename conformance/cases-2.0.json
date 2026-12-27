@@ -1,0 +1,231 @@
+{
+  "schema_version": 2,
+  "aim_version": "2.0",
+  "cases": [
+    {
+      "id": "product-widens-u8-to-u16",
+      "since": "1.4",
+      "source": "let p: u16 = 0\nfor b in input { p = b * b print p print \",\" }",
+      "runs": [
+        {"input_hex": "000110ff", "status": 0, "output_hex": "302c312c3235362c36353032352c"},
+        {"input_hex": "", "status": 0, "output_hex": ""}
+      ]
+    },
+    {
+      "id": "division-floors-and-resets-after-zero",
+      "since": "1.4",
+      "source": "print \"q=\"\nfor d in input { print 255 / d print \",\" }",
+      "runs": [
+        {"input_hex": "010203ff", "status": 0, "output_hex": "713d3235352c3132372c38352c312c"},
+        {"input_hex": "0200", "status": 3, "output_hex": ""},
+        {"input_hex": "0a", "status": 0, "output_hex": "713d32352c"}
+      ]
+    },
+    {
+      "id": "remainder-discards-partial-result",
+      "since": "1.4",
+      "source": "for d in input { print 253 % d print \",\" }",
+      "runs": [
+        {"input_hex": "010205ff", "status": 0, "output_hex": "302c312c332c3235332c"},
+        {"input_hex": "0100", "status": 3, "output_hex": ""},
+        {"input_hex": "fd", "status": 0, "output_hex": "302c"}
+      ]
+    },
+    {
+      "id": "literal-zero-is-runtime-error",
+      "since": "1.4",
+      "source": "print \"prefix\" print 1 / 0",
+      "runs": [
+        {"input_hex": "", "status": 3, "output_hex": ""}
+      ]
+    },
+    {
+      "id": "precedence-and-left-associativity",
+      "since": "1.4",
+      "source": "print 2 + 3 * 4 print \"/\" print (2 + 3) * 4 print \"/\" print 17 / 3 % 4",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "31342f32302f31"}
+      ]
+    },
+    {
+      "id": "short-circuit-divisor-and-precedence",
+      "since": "1.4",
+      "source": "for d in input { if d == 0 || 12 / d >= 2 && d % 2 == 0 { print \"Y\" } else { print \".\" } }",
+      "runs": [
+        {"input_hex": "00010203040608", "status": 0, "output_hex": "592e592e59592e"}
+      ]
+    },
+    {
+      "id": "short-circuit-dynamic-array",
+      "since": "1.4",
+      "source": "let a: [u8; 2] = [8, 0]\nfor i in input { if i < len(a) && a[i] > 0 { print \"Y\" } else { print \".\" } }",
+      "runs": [
+        {"input_hex": "000102ff", "status": 0, "output_hex": "592e2e2e"}
+      ]
+    },
+    {
+      "id": "short-circuit-suppresses-effects",
+      "since": "1.4",
+      "source": "fn mark() -> bool { print \"!\" return true }\nif !(false && mark()) && (true || mark()) { print \"A\" }\nif false || mark() { print \"B\" }",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "412142"}
+      ]
+    },
+    {
+      "id": "reject-out-of-range-multiplication",
+      "since": "1.4",
+      "source": "let x: i8 = 5 print x * 2",
+      "compile_error": true
+    },
+    {
+      "id": "reject-narrow-product",
+      "since": "1.4",
+      "source": "let x: u8 = 5 let result: u8 = x * x",
+      "compile_error": true
+    },
+    {
+      "id": "reject-wrong-type-in-skipped-condition",
+      "since": "1.4",
+      "source": "if true || 1 { print \"x\" }",
+      "compile_error": true
+    },
+    {
+      "id": "module-array-sees-caller-update",
+      "since": "1.5",
+      "files": [
+        "conformance/fixtures/pair.aim"
+      ],
+      "source": "import \"conformance/fixtures/pair.aim\"\nlet p: [u8; 2] = [7, 42]\nfor i in input { print pick(p, i) print \",\" p[0] = 9 }",
+      "runs": [
+        {"input_hex": "000100", "status": 0, "output_hex": "372c34322c392c"},
+        {"input_hex": "0102", "status": 1, "output_hex": ""},
+        {"input_hex": "00", "status": 0, "output_hex": "372c"}
+      ]
+    },
+    {
+      "id": "module-deduplicates-paths",
+      "since": "1.5",
+      "files": [
+        "conformance/fixtures/pair.aim"
+      ],
+      "source": "import \"conformance/fixtures/pair.aim\"\nimport \"conformance/fixtures/./pair.aim\"\nlet p: [u8; 2] = [4, 8]\nprint pick(p, 1)",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "38"}
+      ]
+    },
+    {
+      "id": "reject-module-name-collision",
+      "since": "1.5",
+      "files": [
+        "conformance/fixtures/pair.aim"
+      ],
+      "source": "import \"conformance/fixtures/pair.aim\"\nfn pick() {}",
+      "compile_error": true
+    },
+    {
+      "id": "reject-array-argument-length",
+      "since": "1.5",
+      "files": [
+        "conformance/fixtures/pair.aim"
+      ],
+      "source": "import \"conformance/fixtures/pair.aim\"\nlet p: [u8; 3] = [0; 3] print pick(p, 1)",
+      "compile_error": true
+    },
+    {
+      "id": "reject-mutating-array-argument",
+      "since": "1.5",
+      "source": "fn change(p: [u8; 2], i: u8) { p[i] = 9 }\nlet v: [u8; 2] = [1, 2] change(v, 0)",
+      "compile_error": true
+    },
+    {
+      "id": "classifier-accepts-array",
+      "since": "1.5",
+      "files": [
+        "examples/models/color.safetensors"
+      ],
+      "source": "model rgb from \"examples/models/color.safetensors\"\nfn read(p: [u8; 3]) -> u3 { return rgb(p) }\nlet a: [u8; 3] = [230, 32, 55]\nprint read(a)\na[0] = 42 a[1] = 71 a[2] = 238 print read(a)",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "3234"}
+      ]
+    },
+    {
+      "id": "reject-non-byte-classifier-array",
+      "since": "1.5",
+      "files": [
+        "examples/models/color.safetensors"
+      ],
+      "source": "model rgb from \"examples/models/color.safetensors\"\nlet a: [u4; 3] = [1; 3] print rgb(a)",
+      "compile_error": true
+    },
+    {
+      "id": "named-training-ordered-features",
+      "since": "1.7",
+      "files": [
+        "conformance/fixtures/xy.csv"
+      ],
+      "source": "model side { input 2 output 2 }\ntrain side from \"conformance/fixtures/xy.csv\" { classes [\"lewy\", \"prawy\"] epochs 80 learning_rate 0.3 seed 42 }\nlet a: [u8; 2] = [0, 255] print side(a)\na[0] = 255 a[1] = 0 print side(a)",
+      "contract": {
+        "version": 1,
+        "models": [
+          {
+            "name": "side",
+            "index": 0,
+            "schema": {
+              "input": "u8",
+              "features": [
+                "x",
+                "y"
+              ],
+              "classes": [
+                "lewy",
+                "prawy"
+              ]
+            }
+          }
+        ]
+      },
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "3031"}
+      ]
+    },
+    {
+      "id": "compatible-ensemble-contracts",
+      "since": "1.7",
+      "files": [
+        "conformance/fixtures/xy.csv"
+      ],
+      "source": "model side { input 2 output 2 }\ntrain side from \"conformance/fixtures/xy.csv\" { classes [\"lewy\", \"prawy\"] epochs 80 learning_rate 0.3 seed 42 }\nmodel second { input 2 output 2 }\ntrain second from \"conformance/fixtures/xy.csv\" { classes [\"lewy\", \"prawy\"] epochs 80 learning_rate 0.3 seed 42 }\nensemble pair = [side, second]\nprint pair(0,255)",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "30"}
+      ]
+    },
+    {
+      "id": "reject-ensemble-reversed-features",
+      "since": "1.7",
+      "files": [
+        "conformance/fixtures/xy.csv",
+        "conformance/fixtures/yx.csv"
+      ],
+      "source": "model side { input 2 output 2 }\ntrain side from \"conformance/fixtures/xy.csv\" { classes [\"lewy\", \"prawy\"] epochs 80 learning_rate 0.3 seed 42 }\nmodel second { input 2 output 2 }\ntrain second from \"conformance/fixtures/yx.csv\" { classes [\"lewy\", \"prawy\"] epochs 80 learning_rate 0.3 seed 42 }\nensemble pair = [side, second]\nprint pair(0,255)",
+      "compile_error": true
+    },
+    {
+      "id": "reject-ensemble-reversed-classes",
+      "since": "1.7",
+      "files": [
+        "conformance/fixtures/xy.csv"
+      ],
+      "source": "model side { input 2 output 2 }\ntrain side from \"conformance/fixtures/xy.csv\" { classes [\"lewy\", \"prawy\"] epochs 80 learning_rate 0.3 seed 42 }\nmodel second { input 2 output 2 }\ntrain second from \"conformance/fixtures/xy.csv\" { classes [\"prawy\", \"lewy\"] epochs 80 learning_rate 0.3 seed 42 }\nensemble pair = [side, second]\nprint pair(0,255)",
+      "compile_error": true
+    },
+    {
+      "id": "reject-duplicate-label-name",
+      "since": "1.7",
+      "files": [
+        "conformance/fixtures/xy.csv"
+      ],
+      "source": "model side { input 2 output 2 }\ntrain side from \"conformance/fixtures/xy.csv\" { classes [\"lewy\", \"lewy\"] epochs 80 learning_rate 0.3 seed 42 }\nprint side(0,255)",
+      "compile_error": true
+    }
+  ]
+}

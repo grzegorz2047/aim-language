@@ -136,6 +136,7 @@ def inspect_model(path, as_json=False):
         print(json.dumps(info, ensure_ascii=False))
     elif info["kind"] == "program":
         print(f"Program AIM: {path}  ({info['file_bytes']} B)")
+        print(f"Format programu: {info['format_version'] or 'bez oznaczenia'}")
         print(f"Układ wag: {info['layout']}")
         print(f"Stan: {info['state']}, neurony ReLU: {info['neurons']}")
         print(f"Niezerowe wagi W i V: {info['nonzero']} / {info['connections']}")
@@ -209,7 +210,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.9")
+    parser.add_argument("--version", action="version", version="AIM Language 2.0")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")

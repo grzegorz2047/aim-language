@@ -221,4 +221,4 @@ Kompilator sprawdza także nieużywane definicje, ale nie dołącza ich do wag. 
 | Wartość zwrotna została zignorowana | Użyj wyniku w wyrażeniu, przypisaniu lub warunku. Liczbę możesz też wypisać przez `print`. |
 | Procedura została użyta jako wartość | Zamiast `print show(42)` wywołaj samo `show(42)`. |
 | Funkcja nie widzi zmiennej z programu głównego | Dodaj parametr i przekaż wartość podczas wywołania. |
-| Program przekracza limit 2048 neuronów | Ogranicz liczbę miejsc wywołania lub dobierz mniejsze typy, które nadal mieszczą wszystkie potrzebne wartości. |
+| Program przekracza limit 32 768 neuronów | Ogranicz liczbę miejsc wywołania lub dobierz mniejsze typy, które nadal mieszczą wszystkie potrzebne wartości. |

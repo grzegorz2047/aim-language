@@ -41,3 +41,32 @@ Każda próba ma pola `input_hex`, `output_hex` i `status`. Dwa pierwsze zawiera
 4. Porównaj status wykonania i bajty wyjścia. Jeżeli interfejs zgłasza wyjątki, odwzoruj rodzaj wyjątku na odpowiedni status. Sprawdź również, czy przed błędem nie zwrócono częściowego wyniku.
 
 Przypadek treningowy sprawdza decyzje na wybranych próbkach i korzysta z dołączonych danych CSV. Różne środowiska mogą uzyskać nieco inne parametry po treningu. Przejście zestawu potwierdza zgodność w opisanych przypadkach, bez gwarancji zgodności dla wszystkich programów.
+
+## Zgodność z AIM Language 2.0
+
+Aby sprawdzić wersję 2.0, uruchom **oba zestawy**. Nowy plik [cases-2.0.json](cases-2.0.json) rozszerza listę programów. Poprzedni [cases.json](cases.json) nadal obowiązuje. W głównym katalogu projektu uruchom poniższe polecenie.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_conformance*.py" -v
+```
+
+W środowisku Linux z aktywnym środowiskiem Pythona użyj `python -m unittest discover -s tests -p "test_conformance*.py" -v`. Wyniki są zgrupowane w pięciu metodach testowych. [Program sprawdzający 2.0](../tests/test_conformance_v2.py) uzupełnia poprzednie testy o rzadkie wagi starszych programów i wszystkie warianty nowych programów.
+
+| Zestaw | Programy | Oczekiwane błędy kompilacji | Próby wykonania na jeden wariant i jedno środowisko |
+|---|---:|---:|---:|
+| Regresja 1.0 | 25 | 7 | 27 |
+| Rozszerzenia 2.0 | 23 | 10 | 20 |
+| Łącznie | 48 | 17 | 47 |
+
+Wykonawca referencyjny sprawdza każdą kombinację układu wag (`dense` lub `sparse`) i optymalizacji (z `-O` lub bez). Daje to 192 próby kompilacji. Dla każdej kompilacji zakończonej sukcesem te same dane przechodzą przez zapisany i ponownie odczytany SafeTensors oraz przez samodzielny graf ONNX. Łącznie wykonywanych jest 376 prób, w tym przypadki z oczekiwanym statusem błędu.
+
+### Dodatkowe reguły dla autora własnego kompilatora
+
+1. Odczytaj `cases-2.0.json` jako UTF-8. Pole `schema_version` wynosi `2`, a `aim_version` wynosi `"2.0"`. Pozostają w mocy reguły bajtów i kompilacji zestawu 1.0. Programy z różnych zestawów mają różne identyfikatory.
+2. Przygotuj osobny katalog dla każdej próby kompilacji. Umieść w nim źródło i kopie plików z `files`, zachowując ścieżki z listy. Na przykład [pair.aim](fixtures/pair.aim) udostępnia funkcję `pick` czytającą wskazany element dwuelementowej tablicy. Wywołujący może aktualizować tablicę między wywołaniami. Zapis do parametru wewnątrz funkcji ma zostać odrzucony. Po kompilacji sprawdź, czy wykonanie działa bez dostępu do plików wejściowych.
+3. Obsłuż dodatkowy **status modelu 3**. Dzielenie lub modulo przez zero powoduje błąd podczas wykonywania, również dla stałego dzielnika zero. W trybie jednorazowym usuń cały dotychczasowy wynik. Przypadek `division-floors-and-resets-after-zero` zawiera najpierw prawidłowe wejście, potem błąd i kolejne prawidłowe wejście. Sprawdź każdy status osobno. Kody zakończenia procesu CLI są odrębne od statusów modelu.
+4. Sprawdź priorytety działań i skrócone obliczanie warunków. W `short-circuit-suppresses-effects` tylko jedno wywołanie funkcji ma dopisać znak `!`. Kompilator nadal musi odrzucić niepoprawne typy w pomijanym wyrażeniu.
+5. Gdy przypadek zawiera pole `contract`, porównaj również opis klasyfikatora. W SafeTensors odczytaj wektor `uint8` o nazwie `aim.contract` jako JSON w UTF-8. W ONNX odczytaj tekst z wpisu `metadata_props` o tym samym kluczu. Porównuj zdekodowane obiekty JSON. Kolejność pól obiektu jest dowolna, kolejność list cech i klas ma znaczenie. Wewnętrzna wersja opisu `version` wynosi `1`. Zobacz [nazwy i kolejność cech](../docs/ocena.md).
+6. [xy.csv](fixtures/xy.csv) i [yx.csv](fixtures/yx.csv) opisują te same cztery obserwacje z inną kolejnością kolumn. Zespół musi odrzucić taką parę opisanych modeli. Przypadek `compatible-ensemble-contracts` sprawdza też, czy taki sam porządek jest akceptowany.
+
+Zestaw dotyczy kompilacji i jednorazowego wykonania. Nie rozstrzyga o wydajności urządzenia, trafności dowolnego wytrenowanego modelu ani zachowaniu interfejsu strumieniowego przy podziale wejścia na porcje.

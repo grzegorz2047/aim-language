@@ -15,6 +15,12 @@ SCHEMA_VERSION = 1
 PACK_FORMAT = "aim.eval_pack/1"
 MAX_PACK_BYTES = 8 * 1024 * 1024
 TEXT_EXTENSIONS = frozenset({".aim", ".txt", ".csv", ".tsv", ".json", ".md"})
+RESERVED_ROLES = frozenset({"source", "weights", "model_safetensors", "model_onnx"})
+REQUIRED_EXTENSIONS = {
+    "source": ".aim",
+    "model_safetensors": ".safetensors",
+    "model_onnx": ".onnx",
+}
 
 
 def _is_int(value: Any) -> bool:
@@ -108,6 +114,9 @@ def _record_artifact(
     file_path = Path(path)
     if not file_path.is_file():
         raise ValueError(f"Brak pliku artefaktu ({role}): {file_path}")
+    expected_ext = REQUIRED_EXTENSIONS.get(role)
+    if expected_ext is not None and file_path.suffix.lower() != expected_ext:
+        raise ValueError(f"Artefakt {role} wymaga pliku z rozszerzeniem {expected_ext}: {file_path}")
     is_text = file_path.suffix.lower() in TEXT_EXTENSIONS
     hash_mode = "text-lf" if is_text else "raw"
     digest, size = sha256_file(file_path, text_lf=is_text)
@@ -200,10 +209,17 @@ def build_pack(
         for idx, item in enumerate(items):
             if isinstance(item, dict):
                 role = item.get("role") or f"{list_key}[{idx}]"
+                if role in RESERVED_ROLES:
+                    raise ValueError(
+                        f"Zarezerwowana rola {role!r} nie może być użyta w artifacts.{list_key}."
+                    )
                 recorded_list.append(_record_artifact(item["path"], role, base, version=item.get("version")))
             else:
                 recorded_list.append(_record_artifact(item, f"{list_key}[{idx}]", base))
         recorded[list_key] = recorded_list
+    all_roles = [role for role, _ in _iter_artifact_entries(recorded)]
+    if len(set(all_roles)) != len(all_roles):
+        raise ValueError("Powtórzona nazwa roli w artifacts pakietu oceny.")
 
     clean_cases = [_normalize_case(case, idx) for idx, case in enumerate(cases)]
     ids = [c["id"] for c in clean_cases]
@@ -245,6 +261,10 @@ def _iter_artifact_entries(artifacts: dict[str, Any]) -> list[tuple[str, dict[st
             raise ValueError(f"Pole artifacts.{list_key} musi być listą.")
         for idx, item in enumerate(items):
             role = item.get("role") if isinstance(item, dict) and item.get("role") else f"{list_key}[{idx}]"
+            if role in RESERVED_ROLES:
+                raise ValueError(
+                    f"Zarezerwowana rola {role!r} nie może być użyta w artifacts.{list_key}."
+                )
             entries.append((role, item))
     return entries
 
@@ -296,18 +316,24 @@ def verify_pack(pack_path: str | Path, *, base_dir: str | Path | None = None) ->
         raise ValueError("Pakiet musi zawierać co najmniej jeden ręczny przypadek kontrolny.")
     cases = [_normalize_case(case, idx) for idx, case in enumerate(raw_cases)]
 
+    artifact_entries = _iter_artifact_entries(artifacts)
+    all_roles = [role for role, _ in artifact_entries]
+    if len(set(all_roles)) != len(all_roles):
+        raise ValueError("Powtórzona nazwa roli w artifacts pakietu oceny.")
+
     base = Path(base_dir).resolve() if base_dir is not None else path.resolve().parent
     artifact_checks: list[dict[str, Any]] = []
-    resolved_paths: dict[str, Path] = {}
     missing_files = 0
     version_mismatches = 0
     artifacts_ok = 0
 
-    for role, entry in _iter_artifact_entries(artifacts):
+    for role, entry in artifact_entries:
         if not isinstance(entry, dict) or not isinstance(entry.get("path"), str) or not isinstance(entry.get("sha256"), str):
             raise ValueError(f"Niepoprawny wpis artefaktu: {role}.")
         target = _resolve_ref_path(entry["path"], base)
-        resolved_paths[role] = target
+        expected_ext = REQUIRED_EXTENSIONS.get(role)
+        if expected_ext is not None and target.suffix.lower() != expected_ext:
+            raise ValueError(f"Artefakt {role} wymaga pliku z rozszerzeniem {expected_ext}: {entry['path']}")
         expected_sha = entry["sha256"].lower()
         if not target.is_file():
             missing_files += 1
@@ -354,8 +380,11 @@ def verify_pack(pack_path: str | Path, *, base_dir: str | Path | None = None) ->
     executor_mismatches = 0
     execution_errors = 0
 
-    st_path = resolved_paths["model_safetensors"]
-    onnx_path = resolved_paths["model_onnx"]
+    # Pobieramy ścieżki wyłącznie z dedykowanych pól, nigdy ze współdzielonego słownika ról.
+    st_path = _resolve_ref_path(artifacts["model_safetensors"]["path"], base)
+    onnx_path = _resolve_ref_path(artifacts["model_onnx"]["path"], base)
+    if st_path.resolve() == onnx_path.resolve():
+        raise ValueError("model_safetensors i model_onnx muszą wskazywać różne pliki.")
     if st_path.is_file() and onnx_path.is_file():
         from aim_extensions import Artifact
 
@@ -363,8 +392,8 @@ def verify_pack(pack_path: str | Path, *, base_dir: str | Path | None = None) ->
         onnx_art = None
         load_error: str | None = None
         try:
-            st_art = Artifact.open(st_path)
-            onnx_art = Artifact.open(onnx_path)
+            st_art = Artifact(st_path.read_bytes(), ".safetensors")
+            onnx_art = Artifact(onnx_path.read_bytes(), ".onnx")
         except (ValueError, KeyError, OSError) as exc:
             load_error = str(exc)
 

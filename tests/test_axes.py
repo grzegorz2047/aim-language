@@ -5,11 +5,13 @@ import random
 import re
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
 from aim_extensions import Artifact, FORMATS
 from aim_records import compile_record
+import axes
 from axes import CANDIDATE, ROW, cost_source, dependencies, needed, schedule
 from contracts import load_tensors, save_tensors
 from decisions import Grid
@@ -337,6 +339,29 @@ class AxisTests(unittest.TestCase):
                     answer, status = self.ports(source, rows)
                 self.assertEqual(answer.tolist(), [[2, 3, 3]]*successes + [[3, 0, 0]]*(4-successes))
                 self.assertFalse(status.any())
+
+    def test_subtracted_rest_next_to_a_matrix_product(self):
+        rows = np.zeros((2, WIDTH), np.uint8)
+        rows[:, :3] = [[3, 2, 100], [1, 0, 7]]
+        # 5m > 100 oraz m > 7, a z odjętym kandydatem 4m > 100 i brak rozwiązania.
+        for check, expected in (("r.a*m + r.b*m - r.w > 0", [[2, 21, 21], [2, 8, 8]]),
+                                ("r.a*m + r.b*m - (r.w + m) > 0", [[2, 26, 26], [3, 0, 0]])):
+            with self.subTest(check=check):
+                source = rule("m", check, "0..256", "minimize")
+                dots = [s for s in grid(source)[1].steps if isinstance(s, tuple)]
+                self.assertEqual([{sign for _, sign in s[3]} for s in dots], [{-1}])
+                answer, status = self.ports(source, rows)
+                self.assertEqual(answer.tolist(), expected)
+                self.assertFalse(status.any())
+
+    def test_long_sum_is_taken_apart_once(self):
+        tail = " + r.a" * 300
+        for goal, walks in (("m" + tail, 0), ("r.a*m" + tail, 0), ("r.a*m + r.b*m" + tail, 1)):
+            source = rule(goal, source="0..4")
+            with self.subTest(walks=walks), mock.patch("axes._terms", wraps=axes._terms) as terms:
+                grid(source)
+                # Kompilator i wykonawca układają plan osobno, ale zawsze od tej samej sumy.
+                self.assertEqual(len({call.args[3] for call in terms.call_args_list}), walks)
 
     def test_empty_slice_before_rows_and_concatenated_with_a_full_axis(self):
         rows = records(13, 9)

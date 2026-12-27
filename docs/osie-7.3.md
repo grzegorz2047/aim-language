@@ -4,6 +4,8 @@ W [Skrzyni](../examples/decisions/crate.aim) podajesz limit masy, pojemność i 
 
 AIM 8.0 rozpoznaje te trzy przypadki podczas kompilacji. Dla B rekordów i K kandydatów używa odpowiednio kształtów [B,1], [1,K] i [B,K]. Może też złożyć sumę iloczynów w jedno mnożenie macierzowe. Wtedy sprawdza dokładność iloczynu i zakres sum częściowych wraz z pozostałymi składnikami. Gdy nie może tego zagwarantować, pomija tę zamianę. Zapobiega to przepełnieniu nawet wtedy, gdy ostateczny wynik po odjęciu stałej jest mały.
 
+Od 9.0.1 kompilator wylicza granice sum częściowych w jednym przejściu po planie obliczeń. Długie sumy bez możliwego scalenia nie wymagają ponownego rozłożenia całego prefiksu przy każdym dodawaniu. Własne wyniki sprawdzisz przez `aim verify` i testy opisane w [liście kontroli](../conformance/9.0.1.md).
+
 ## Jak pisać regułę
 
 - Oddziel dane rekordu od kandydata, jak w `sum(i in 0..8, r.v[i] * bit(m, i))`. Taka suma staje się iloczynem macierzy.

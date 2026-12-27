@@ -70,6 +70,31 @@ def _terms(plan, axes, uses, root):
     return products, rest
 
 
+def _bounds(plan, axes, uses):
+    """Dla każdej sumy: liczba iloczynów, granica ich sumy i granica całości, jak w _terms.
+
+    Jedno przejście przez plan, więc długa suma nie jest rozkładana od nowa dla każdego składnika.
+    """
+    size = [max(abs(t.low), abs(t.high)) for t in plan.types]
+    result = [None] * len(plan.ops)
+    for i, (op, *args) in enumerate(plan.ops):
+        if op not in ("+", "-") or axes[i] != ROW | CANDIDATE:
+            continue
+        count = bound = total = 0
+        for k in args:
+            inner, *factors = plan.ops[k]
+            if result[k] and uses[k] == 1:
+                part = result[k]
+            elif inner == "*" and sorted(axes[j] for j in factors) == [ROW, CANDIDATE]:
+                product = size[factors[0]] * size[factors[1]]
+                part = 1, product, product
+            else:
+                part = 0, 0, size[k]
+            count, bound, total = count + part[0], bound + part[1], total + part[2]
+        result[i] = count, bound, total
+    return result
+
+
 def schedule(plan, axes, roots):
     """Kolejność obliczeń. ("dot", i, …) zastępuje sumę iloczynów osi jednym iloczynem macierzy.
 
@@ -80,6 +105,7 @@ def schedule(plan, axes, roots):
     for i in needed(plan, roots):
         for k in inputs(plan.ops[i]):
             uses[k] += 1
+    bounds = _bounds(plan, axes, uses)
     dots, steps, done, stack = {}, [], set(), [(i, False) for i in reversed(roots)]
     while stack:
         i, ready = stack.pop()
@@ -90,15 +116,12 @@ def schedule(plan, axes, roots):
             steps.append(dots.get(i, i))
             continue
         parents = inputs(plan.ops[i])
-        if plan.ops[i][0] in ("+", "-") and axes[i] == ROW | CANDIDATE:
-            products, rest = _terms(plan, axes, uses, i)
-            bound = sum(max(map(abs, (plan.types[a].low, plan.types[a].high)))
-                        * max(map(abs, (plan.types[b].low, plan.types[b].high))) for a, b, _ in products)
+        if bounds[i]:
+            count, bound, total = bounds[i]
             # Np. (a - 10**9) + b mieści się w int32, ale samo a + b już nie musi.
             # Konserwatywna granica obejmuje każdą kolejność i oba znaki składników.
-            total = bound + sum(max(abs(plan.types[k].low), abs(plan.types[k].high))
-                                for k, _ in rest)
-            if len(products) > 1 and total <= np.iinfo(NUMBER).max:
+            if count > 1 and total <= np.iinfo(NUMBER).max:
+                products, rest = _terms(plan, axes, uses, i)
                 dots[i] = ("dot", i, products, rest, np.float32 if bound <= 2 ** 24 else np.float64)
                 parents = [k for a, b, _ in products for k in (a, b)] + [k for k, _ in rest]
         stack.append((i, True))

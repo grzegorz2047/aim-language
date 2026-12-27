@@ -80,21 +80,30 @@ def _write_new_atomic(path: Path, blob: bytes) -> Path:
     return path
 
 
+def _check_precision(precision: str) -> str:
+    if precision not in ("f32", "f64"):
+        raise ValueError("Precyzja musi mieć wartość 'f32' albo 'f64'.")
+    return precision
+
+
 def prove_classifier(
     layers: list[tuple[np.ndarray, np.ndarray]],
     *,
     input_max: int = 255,
     semantics: str = "aim",
+    precision: str = "f64",
 ) -> dict[str, Any]:
-    """Sprawdź całkowitość wag i wyznacz ścisłe przedziały sum dla każdej warstwy."""
+    """Sprawdź całkowitość wag i wyznacz ścisłe, niezależne od kolejności przedziały sum."""
     input_max = _check_input_max(input_max)
     semantics = _check_semantics(semantics)
+    precision = _check_precision(precision)
     if not layers:
         return {
             "eligible": False,
             "mode": "none",
             "input_max": input_max,
             "semantics": semantics,
+            "precision": precision,
             "reason": "Klasyfikator nie zawiera żadnych warstw.",
             "layers": [],
         }
@@ -108,6 +117,7 @@ def prove_classifier(
                 "mode": "none",
                 "input_max": input_max,
                 "semantics": semantics,
+                "precision": precision,
                 "reason": f"Warstwa {idx} zawiera wartości nieskończone lub NaN.",
                 "layers": [],
             }
@@ -117,6 +127,7 @@ def prove_classifier(
                 "mode": "none",
                 "input_max": input_max,
                 "semantics": semantics,
+                "precision": precision,
                 "reason": f"Wagi lub przesunięcia w warstwie {idx} zawierają wartości ułamkowe.",
                 "layers": [],
             }
@@ -129,6 +140,7 @@ def prove_classifier(
             "mode": "none",
             "input_max": input_max,
             "semantics": semantics,
+            "precision": precision,
             "reason": (
                 f"Wagi pierwszej warstwy [{w0_min}, {w0_max}] wykraczają poza "
                 f"zakres int8 ({INT8_MIN}…{INT8_MAX})."
@@ -144,27 +156,47 @@ def prove_classifier(
         out_dim, in_dim = int(w.shape[0]), int(w.shape[1])
         if in_dim != len(prev_lo):
             raise ValueError(f"Niezgodny wymiar wejścia warstwy {idx}.")
+        # Czyste inty Pythona — brak ostrzeżeń i przepełnień przy dowolnie dużych float32/float64.
         w_int = [[int(v) for v in row] for row in w.tolist()]
         b_int = [int(v) for v in b.tolist()]
+        w_max_abs = max((abs(wk) for row in w_int for wk in row), default=0)
+        b_max_abs = max((abs(bj) for bj in b_int), default=0)
+
         cur_lo: list[int] = []
         cur_hi: list[int] = []
+        dot_neg_bound = 0
+        dot_pos_bound = 0
         for j in range(out_dim):
-            lo = b_int[j]
-            hi = b_int[j]
+            bj = b_int[j]
             row = w_int[j]
+            dot_lo = 0
+            dot_hi = 0
+            neg_sum = 0
+            pos_sum = 0
             for k in range(in_dim):
                 wk = row[k]
-                if wk >= 0:
-                    lo += wk * prev_lo[k]
-                    hi += wk * prev_hi[k]
-                else:
-                    lo += wk * prev_hi[k]
-                    hi += wk * prev_lo[k]
-            cur_lo.append(lo)
-            cur_hi.append(hi)
+                p1 = wk * prev_lo[k]
+                p2 = wk * prev_hi[k]
+                lo_k = p1 if p1 < p2 else p2
+                hi_k = p2 if p1 < p2 else p1
+                dot_lo += lo_k
+                dot_hi += hi_k
+                if lo_k < 0:
+                    neg_sum += lo_k
+                if hi_k > 0:
+                    pos_sum += hi_k
+            if abs(neg_sum) > dot_neg_bound:
+                dot_neg_bound = abs(neg_sum)
+            if abs(pos_sum) > dot_pos_bound:
+                dot_pos_bound = abs(pos_sum)
+            cur_lo.append(dot_lo + bj)
+            cur_hi.append(dot_hi + bj)
+
         min_sum = min(cur_lo)
         max_sum = max(cur_hi)
         max_abs = max(abs(min_sum), abs(max_sum))
+        # Uwzględniamy operandy, sumy cząstkowe PRZED biasem (niezależnie od kolejności) i wynik z biasem.
+        peak_abs = max(w_max_abs, b_max_abs, dot_neg_bound, dot_pos_bound, max_abs)
         layer_reports.append({
             "layer": idx,
             "in_features": in_dim,
@@ -172,24 +204,28 @@ def prove_classifier(
             "min_sum": min_sum,
             "max_sum": max_sum,
             "max_abs": max_abs,
-            "fits_int32": max_abs <= INT32_LIMIT,
-            "fits_float32_exact": max_abs <= F32_EXACT_LIMIT,
-            "fits_float64_exact": max_abs <= F64_EXACT_LIMIT,
+            "peak_abs": peak_abs,
+            "w_max_abs": w_max_abs,
+            "b_max_abs": b_max_abs,
+            "fits_int32": peak_abs <= INT32_LIMIT,
+            "fits_float32_exact": peak_abs <= F32_EXACT_LIMIT,
+            "fits_float64_exact": peak_abs <= F64_EXACT_LIMIT,
         })
         if idx < len(layers) - 1:
             prev_lo = [0 if v < 0 else v for v in cur_lo]
             prev_hi = [0 if v < 0 else v for v in cur_hi]
 
     if not all(item["fits_int32"] for item in layer_reports):
-        worst = max(layer_reports, key=lambda item: item["max_abs"])
+        worst = max(layer_reports, key=lambda item: item["peak_abs"])
         return {
             "eligible": False,
             "mode": "none",
             "input_max": input_max,
             "semantics": semantics,
+            "precision": precision,
             "reason": (
-                f"Suma pośrednia w warstwie {worst['layer']} (max|s|={worst['max_abs']}) "
-                f"przekracza zakres int32 (±{INT32_LIMIT})."
+                f"Operand lub suma pośrednia w warstwie {worst['layer']} "
+                f"(peak|s|={worst['peak_abs']}) przekracza zakres int32 (±{INT32_LIMIT})."
             ),
             "layers": layer_reports,
         }
@@ -200,7 +236,22 @@ def prove_classifier(
             "mode": "exact_i8_f32",
             "input_max": input_max,
             "semantics": semantics,
+            "precision": precision,
             "reason": None,
+            "layers": layer_reports,
+        }
+
+    if semantics == "aim" and precision == "f32":
+        return {
+            "eligible": False,
+            "mode": "none",
+            "input_max": input_max,
+            "semantics": semantics,
+            "precision": precision,
+            "reason": (
+                "Precyzja f32 może zaokrąglać sumy pośrednie powyżej 2^24; "
+                "brak dowodu równoważności w arytmetyce całkowitej."
+            ),
             "layers": layer_reports,
         }
 
@@ -211,6 +262,7 @@ def prove_classifier(
             "mode": "none",
             "input_max": input_max,
             "semantics": semantics,
+            "precision": precision,
             "reason": (
                 "Warstwa ukryta przekracza dokładny zakres float32 (±2^24); "
                 "brak dowodu równoważności w semantyce AIM."
@@ -223,6 +275,7 @@ def prove_classifier(
         "mode": "exact_i32",
         "input_max": input_max,
         "semantics": semantics,
+        "precision": precision,
         "reason": None,
         "layers": layer_reports,
     }
@@ -363,15 +416,19 @@ def analyze_model(
 
     if suffix == ".safetensors" and meta.get("aim.kind") in ("record", "frames"):
         tensors = load_tensors(raw)
-        _, networks, _ = decode_plan(tensors)
+        plan, networks, _ = decode_plan(tensors)
         for name, layers in networks.items():
             entry: dict[str, Any] = {
                 "name": name,
                 "parameters": int(sum(w.size + b.size for w, b in layers)),
-                "proof": prove_classifier(layers, input_max=input_max, semantics=semantics),
+                "proof": prove_classifier(
+                    layers, input_max=input_max, semantics=semantics, precision=plan.precision
+                ),
             }
             if input_max != 255:
-                entry["proof_unconstrained_u8"] = prove_classifier(layers, input_max=255, semantics=semantics)
+                entry["proof_unconstrained_u8"] = prove_classifier(
+                    layers, input_max=255, semantics=semantics, precision=plan.precision
+                )
             report["classifiers"].append(entry)
     elif suffix == ".onnx":
         import onnx
@@ -386,15 +443,20 @@ def analyze_model(
             "ops": dict(sorted(op_counts.items())),
         }
         if isinstance(frames_info, dict):
+            precision = frames_info.get("precision", "f64")
             extracted = _extract_onnx_classifiers(model, frames_info)
             for name, layers in extracted.items():
                 entry = {
                     "name": name,
                     "parameters": int(sum(w.size + b.size for w, b in layers)),
-                    "proof": prove_classifier(layers, input_max=input_max, semantics=semantics),
+                    "proof": prove_classifier(
+                        layers, input_max=input_max, semantics=semantics, precision=precision
+                    ),
                 }
                 if input_max != 255:
-                    entry["proof_unconstrained_u8"] = prove_classifier(layers, input_max=255, semantics=semantics)
+                    entry["proof_unconstrained_u8"] = prove_classifier(
+                        layers, input_max=255, semantics=semantics, precision=precision
+                    )
                 report["classifiers"].append(entry)
 
     if measure:
@@ -504,19 +566,30 @@ def build_integer_onnx(
 
     proofs: dict[str, dict[str, Any]] = {}
     for name, layers in networks.items():
-        proof = prove_classifier(layers, input_max=input_max, semantics=semantics)
+        proof = prove_classifier(
+            layers, input_max=input_max, semantics=semantics, precision=plan.precision
+        )
         if not proof["eligible"]:
             raise ValueError(f"Klasyfikator {name}: {proof['reason']}")
         proofs[name] = proof
 
-    if semantics == "exact-int":
-        for op, *args in plan.ops:
-            if op == "score":
-                target_op = plan.ops[args[0]]
-                if target_op[0] == "call" and proofs[target_op[1]]["mode"] == "exact_i32":
-                    raise ValueError(
-                        "Semantyka exact-int nie obsługuje operacji score na wyjściu int32."
-                    )
+    for op, *args in plan.ops:
+        if op == "call":
+            call_args = args[1:]
+            if call_args and not (len(call_args) == 1 and plan.ops[call_args[0]][0] == "vector"):
+                for ref in call_args:
+                    t = plan.type(ref)
+                    if t.kind != "int" or not (0 <= t.low <= t.high <= input_max):
+                        raise ValueError(
+                            f"Argument klasyfikatora {args[0]} wykracza poza zakres 0…{input_max}; "
+                            "brak dowodu bezpieczeństwa rzutowania do uint8."
+                        )
+        if semantics == "exact-int" and op == "score":
+            target_op = plan.ops[args[0]]
+            if target_op[0] == "call" and proofs[target_op[1]]["mode"] == "exact_i32":
+                raise ValueError(
+                    "Semantyka exact-int nie obsługuje operacji score na wyjściu int32."
+                )
 
     graph = _IntegerGraph(plan, tensors, info, proofs, semantics)
     graph.finish()
@@ -561,10 +634,33 @@ def build_integer_onnx(
 
 
 def _verify_exact_oracle(plan: Any, networks: dict[str, Any], rows: np.ndarray, int_ports: tuple[np.ndarray, ...]) -> tuple[bool, str | None]:
-    """Niezależna weryfikacja w int64 dla prostych programów z jednym klasyfikatorem `emit m(...)`."""
+    """Ścisła weryfikacja w int64 — wyłącznie dla bezpośredniego planu emit label(model(wiersz))."""
+    unsupported = (
+        False,
+        "Semantyka exact-int obsługuje wyłącznie bezpośredni plan "
+        "emit label(model(wiersz)) bez dodatkowych reguł i slotów.",
+    )
     if len(networks) != 1 or len(plan.slots) != 1:
-        return True, None
-    name, layers = next(iter(networks.items()))
+        return unsupported
+    if plan.ops[plan.failure] != ("false",):
+        return unsupported
+    code_ref, flag_ref = plan.slots[0]
+    if plan.ops[flag_ref] != ("true",):
+        return unsupported
+    code_op = plan.ops[code_ref]
+    if code_op[0] != "label":
+        return unsupported
+    call_op = plan.ops[code_op[1]]
+    if call_op[0] != "call":
+        return unsupported
+    name = call_op[1]
+    call_args = call_op[2:]
+    if call_args and not (
+        len(call_args) == 1 and plan.ops[call_args[0]] == ("vector", 0, plan.width)
+    ):
+        return unsupported
+
+    layers = networks[name]
     x = rows.astype(np.int64)
     for i, (w, b) in enumerate(layers):
         if i:
@@ -597,6 +693,7 @@ def measure_pair(
     trials: int = 21,
     warmup: int = 3,
     seed: int = 707,
+    check_parity: bool = True,
 ) -> dict[str, Any]:
     """Zmierz parę ONNX oryginalny vs całkowity na co najmniej dwóch rozmiarach partii."""
     clean_batches = tuple(dict.fromkeys(batches))
@@ -669,9 +766,10 @@ def measure_pair(
                     elapsed = perf_counter_ns() - ts
                 if step >= 0:
                     timings[key].append(elapsed)
-            diff = _compare_ports("orig", out_orig, "int", out_int)
-            if diff is not None:
-                raise ValueError(diff)
+            if check_parity:
+                diff = _compare_ports("orig", out_orig, "int", out_int)
+                if diff is not None:
+                    raise ValueError(diff)
 
         orig_sorted = sorted(timings["orig"])
         int_sorted = sorted(timings["int"])
@@ -680,6 +778,8 @@ def measure_pair(
         int_p50 = median(int_sorted) / 1000.0
         orig_p95 = orig_sorted[p95_idx] / 1000.0
         int_p95 = int_sorted[p95_idx] / 1000.0
+        raw_sp50 = orig_p50 / int_p50 if int_p50 > 0 else float("inf")
+        raw_sp95 = orig_p95 / int_p95 if int_p95 > 0 else float("inf")
         measured.append({
             "batch": size,
             "trials": trials,
@@ -687,8 +787,10 @@ def measure_pair(
             "orig_p95_us": round(orig_p95, 3),
             "int_p50_us": round(int_p50, 3),
             "int_p95_us": round(int_p95, 3),
-            "speedup_p50": round(orig_p50 / int_p50, 3) if int_p50 > 0 else float("inf"),
-            "speedup_p95": round(orig_p95 / int_p95, 3) if int_p95 > 0 else float("inf"),
+            "speedup_p50": round(raw_sp50, 3),
+            "speedup_p95": round(raw_sp95, 3),
+            "_raw_speedup_p50": raw_sp50,
+            "_raw_speedup_p95": raw_sp95,
         })
 
     return {
@@ -757,6 +859,10 @@ def optimize_integer(
     )
     if not isinstance(data, np.ndarray) or data.dtype != np.uint8 or data.ndim != 2 or data.shape[1] != width:
         raise ValueError(f"Oczekiwano tablicy testowej uint8[N, {width}].")
+    if data.size and int(data.max()) > input_max:
+        raise ValueError(
+            f"Dane wejściowe zawierają wartość {int(data.max())} przekraczającą warunek input_max={input_max}."
+        )
 
     orig_session = ort_session(orig_bytes)
     int_session = ort_session(int_bytes)
@@ -774,6 +880,21 @@ def optimize_integer(
         orig_ports = tuple(orig_session.run(["output", "length", "status"], {"input": chunk}))
         int_ports = tuple(int_session.run(["output", "length", "status"], {"input": chunk}))
         if check_exact_int:
+            # Niezależnie od trybu semantyki nowego grafu oba oryginały muszą zgadzać się ze sobą.
+            orig_diff = _compare_ports("SafeTensors", st_ports, "ONNX oryg", orig_ports)
+            if orig_diff is not None:
+                return {
+                    "accepted": False,
+                    "selected": "original",
+                    "reason": orig_diff,
+                    "input_max": input_max,
+                    "semantics": semantics,
+                    "orig_bytes": len(orig_bytes),
+                    "int_bytes": len(int_bytes),
+                    "build_ms": round(build_ms, 3),
+                    "output": None,
+                    "batches": [],
+                }
             ok_oracle, oracle_err = _verify_exact_oracle(plan, networks, chunk, int_ports)
             if not ok_oracle:
                 return {
@@ -808,72 +929,26 @@ def optimize_integer(
                         "batches": [],
                     }
 
-    if check_exact_int:
-        # Przy semantyce exact-int celowo różnimy się na remisach >2^24, więc nie porównujemy z orig w pętli czasu.
-        t0 = perf_counter_ns()
-        load_safe_ms = (perf_counter_ns() - t0) / 1e6
-        t0 = perf_counter_ns()
-        load_orig_ms = (perf_counter_ns() - t0) / 1e6
-        t0 = perf_counter_ns()
-        load_int_ms = (perf_counter_ns() - t0) / 1e6
-        measured = []
-        for size in clean_batches:
-            rng = np.random.default_rng(seed + size)
-            order = Random(seed + size)
-            buf = np.empty((size, width), dtype=np.uint8)
-            samples = {"orig": [], "int": []}
-            names = ["orig", "int"]
-            for step in range(-warmup, trials):
-                idx = (int(rng.integers(0, len(data))) + np.arange(size)) % len(data)
-                buf[:] = data[idx]
-                order.shuffle(names)
-                for key in names:
-                    sess = orig_session if key == "orig" else int_session
-                    ts = perf_counter_ns()
-                    sess.run(["output", "length", "status"], {"input": buf})
-                    el = perf_counter_ns() - ts
-                    if step >= 0:
-                        samples[key].append(el)
-            os_ = sorted(samples["orig"])
-            is_ = sorted(samples["int"])
-            p95_idx = ceil(0.95 * trials) - 1
-            op50, ip50 = median(os_) / 1000.0, median(is_) / 1000.0
-            op95, ip95 = os_[p95_idx] / 1000.0, is_[p95_idx] / 1000.0
-            measured.append({
-                "batch": size,
-                "trials": trials,
-                "orig_p50_us": round(op50, 3),
-                "orig_p95_us": round(op95, 3),
-                "int_p50_us": round(ip50, 3),
-                "int_p95_us": round(ip95, 3),
-                "speedup_p50": round(op50 / ip50, 3) if ip50 > 0 else float("inf"),
-                "speedup_p95": round(op95 / ip95, 3) if ip95 > 0 else float("inf"),
-            })
-        perf = {
-            "orig_bytes": len(orig_bytes),
-            "int_bytes": len(int_bytes),
-            "load_safetensors_ms": round(load_safe_ms, 3),
-            "load_orig_onnx_ms": round(load_orig_ms, 3),
-            "load_int_onnx_ms": round(load_int_ms, 3),
-            "peak_process_bytes": _peak_process_bytes(),
-            "batches": measured,
-        }
-    else:
-        perf = measure_pair(
-            safe_file,
-            orig_bytes,
-            int_bytes,
-            data,
-            batches=clean_batches,
-            trials=trials,
-            warmup=warmup,
-            seed=seed,
-        )
+    perf = measure_pair(
+        safe_file,
+        orig_bytes,
+        int_bytes,
+        data,
+        batches=clean_batches,
+        trials=trials,
+        warmup=warmup,
+        seed=seed,
+        check_parity=not check_exact_int,
+    )
 
     modes = cost_meta["modes"]
     mode_label = modes[0] if len(modes) == 1 else ",".join(modes)
-    p50_ok = all(row["speedup_p50"] >= min_speedup for row in perf["batches"])
-    p95_ok = perf["batches"][-1]["speedup_p95"] >= 1.0
+    p50_ok = all(row.get("_raw_speedup_p50", row["speedup_p50"]) >= min_speedup for row in perf["batches"])
+    largest_batch = max(perf["batches"], key=lambda row: row["batch"])
+    p95_ok = largest_batch.get("_raw_speedup_p95", largest_batch["speedup_p95"]) >= 1.0
+    for row in perf["batches"]:
+        row.pop("_raw_speedup_p50", None)
+        row.pop("_raw_speedup_p95", None)
     accepted = bool(p50_ok and p95_ok)
     reason = None
     saved_path: str | None = None

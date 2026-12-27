@@ -79,7 +79,7 @@ Pomiar `marks.onnx` po przejściu bramki (czasy `p50 / p95 [µs]` na całą part
 
 Czasy przygotowania: budowa grafu `22,61 ms` (`exact_i32`) / `3,42 ms` (`exact_i8_f32`), otwarcie `SafeTensors` `0,91–1,18 ms`, otwarcie oryginalnego ONNX `2,83–5,29 ms`, całkowitego ONNX `1,62–2,62 ms`. Szczyt RAM procesu pomiarowego: `118,3–119,1 MB` (`118 325 248–119 078 912 B`).
 
-> Uwaga: obniżenie `exact_i8_f32` jest dowiedzione wyłącznie przy wejściach binarnych (`0…1`). Dla nieograniczonych bajtów `uint8` (`0…255`) właściwy jest wariant `exact_i32`. Zoptymalizowane C z [Laboratorium 07](laboratorium-7-pomiar.md) nadal pozostaje znacznie szybsze od obu grafów ONNX.
+> Uwaga: obniżenie `exact_i8_f32` jest dowiedzione wyłącznie przy wejściach binarnych (`0…1`) — wartość `input_max` stanowi **warunek użycia** wygenerowanego grafu całkowitego (wyższe wartości bajtowe wejścia należy wykluczyć lub użyć `input_max = 255` / `exact_i32`). Zoptymalizowane C z [Laboratorium 07](laboratorium-7-pomiar.md) nadal pozostaje znacznie szybsze od obu grafów ONNX.
 
 ### Polecenia i odtworzenie
 

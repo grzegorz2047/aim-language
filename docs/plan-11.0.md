@@ -1,4 +1,6 @@
-# Propozycja AIM 11.0 • Czat, który uczy się z poprawek
+# Plan AIM 11.0 • Czat, który uczy się z poprawek
+
+**Realizacja** · [Pamięć](pamiec-10.1.md), [kandydat](kandydat-10.2.md), [przenoszenie](wersje-11.md) i [protokół oceny](proba-11.md). Próba z użytkownikami pozostaje otwarta. Zmiana wag po pojedynczej lekcji wymaga potwierdzenia. Uogólnianie na nowe prośby pozostaje eksperymentalne, a awans N+1 jest zablokowany. Poniżej pierwotny plan.
 
 **Cel** • Po miesiącu używania użytkownik rzadziej poprawia ten sam błąd. Potrafi wskazać, z czego model się nauczył, usunąć jedną lekcję i wrócić do poprzedniego programu. Mierzymy poprawę na nowych zadaniach. Przykład dwóch zmian wag działa już w [czacie z planem podróży](czat-podroz.md), na razie w jednej sesji. [Plan 10.0](plan-10.0.md) wprowadza pola ze źródłem i rozumowanie o brakujących danych.
 

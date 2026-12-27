@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 11.0 • wagi po korekcie i kompilator w przeglądarce
+
+[Playground](playground.md) tworzy dwa formaty otwartych wag. [Oferty](oferty.md) obliczają próg przy nieznanej cenie. [Czat](pamiec-10.1.md) zapamiętuje pojedyncze lekcje i pozwala je cofać. [Tryb N+1](kandydat-10.2.md) pozostaje eksperymentalny. Zespół nie ma jeszcze danych z [próby z uczestnikami](proba-11.md). [Rysik](laboratorium-10.md) rozpoznaje 12 kształtów i eksportuje SVG. [Testy i instrukcje dla wersji 9.0.1–11.0](../conformance/11.0.md).
+
 ## Po 9.0 • propozycje
 
 [Plan 10.0](plan-10.0.md) i [plan 11.0](plan-11.0.md) wraz z [przykładami z publicznych próśb](przyklady-z-sieci.md). Nowe próby w repozytorium to [uczący się czat](czat-podroz.md), [zmiana przez północ](nocna-zmiana.md), [obliczanie progów](../examples/roadmap10/progi.py) i [montaż pauz w nagraniu](laboratorium-9.md).

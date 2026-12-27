@@ -1,5 +1,7 @@
 # Testy zgodności z AIM Language
 
+[Zestaw 9.0.1–11.0](11.0.md) obejmuje źródła, decyzje przy brakach, oferty, pamięć, cofanie, badanie i Playground.
+
 [Zestaw 9.0](9.0.md) obejmuje edycję, strojenie, przenoszenie wag i powrót do poprzedniego modelu.
 
 [Zestaw 8.0](8.0.md) sprawdza pakiety, partie, wydruk i pracę po ponownym otwarciu bez sieci.

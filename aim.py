@@ -286,7 +286,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 10.2")
+    parser.add_argument("--version", action="version", version="AIM Language 11.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
     aim_evidence.register(commands)
@@ -296,6 +296,8 @@ def main():
     aim_offers.register(commands)
     import aim_chat
     aim_chat.add_chat_parser(commands)
+    import aim_study
+    aim_study.register(commands)
     commands.add_parser("why", help="Wyjaśnij, które warunki decide blokują rozwiązanie")
     if sys.argv[1:2] == ["why"]:
         from aim_why import main as explain_cli
@@ -423,6 +425,8 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
+        if args.command == "study":
+            raise SystemExit(aim_study.command(args))
         if args.command == "chat":
             raise SystemExit(aim_chat.run_chat(args))
         if args.command == "offers":

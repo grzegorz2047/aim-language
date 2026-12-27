@@ -1,8 +1,8 @@
 # Dodatkowy program dla każdego wydania AIM
 
-**Proponowana zasada od 9.0.1.** Oprócz głównej funkcji języka i prac AIM Lab do wydania dołączamy jeden nowy, uruchamialny przykład na podstawie aktualnie sprawdzonej prośby człowieka. Kandydatów poniżej zweryfikowaliśmy 27 grudnia 2026 r. W dniu rozpoczęcia prac nad daną wersją ponownie sprawdzimy wątek, poszukamy świeższych zgłoszeń i w razie potrzeby zmienimy zadanie. Zamknięte pytanie może być dobrym przykładem do nauki. Nie traktujemy pojedynczego wątku jako badania rynku ani jako dowodu, że inne programy nadal mają tę usterkę.
+**Zasada od 9.0.1.** Oprócz głównej funkcji języka i prac AIM Lab do wydania dołączamy jeden nowy, uruchamialny przykład na podstawie aktualnie sprawdzonej prośby człowieka. Kandydatów poniżej zweryfikowaliśmy 27 grudnia 2026 r. W dniu rozpoczęcia prac nad daną wersją ponownie sprawdzimy wątek, poszukamy świeższych zgłoszeń i w razie potrzeby zmienimy zadanie. Zamknięte pytanie może być dobrym przykładem do nauki. Nie traktujemy pojedynczego wątku jako badania rynku ani jako dowodu, że inne programy nadal mają tę usterkę.
 
-| Planowana wersja | Program i źródło potrzeby | Jak użyć i co sprawdzić |
+| Wersja | Program i źródło potrzeby | Jak użyć i co sprawdzić |
 |---|---|---|
 | 9.0.1 | **[Nocna zmiana](nocna-zmiana.md)**, gotowa na AIM 9.0. [Arkusz z przerwą przez północ](https://www.reddit.com/r/excel/comments/1wg67l6/formulas_with_time_past_midnight/) | Podaj godziny pracy i przerwy. Zmiana 22:00–06:00 z przerwą 23:45–00:15 daje 450 minut. Gdy nie wiadomo, czy wykorzystano przerwę, pokaż 450 i 480 oraz zapytaj. Sprzeczne dane wymagają odmowy. |
 | 9.1 | **Gdzie to napisano?** [Pytanie o fizyczne strony PDF w Firecrawl](https://github.com/firecrawl/firecrawl/issues/3800) | Wczytaj tekst z podziałem na strony. Podświetl źródło odpowiedzi. Dokument z pustą drugą stroną ma wskazać stronę 3. Zmiana pliku wymaga odświeżenia cytatu. Dekoder PDF dostarcza aplikacja. |
@@ -12,7 +12,7 @@
 | 10.2 | **Tylko ten raport**. [Utrata wybranego źródła po skróceniu rozmowy](https://github.com/odysseus-dev/odysseus/issues/4005) | Przypnij dokument i jego wersję. Po skróceniu historii zapytaj o liczbę, która jest inna w sąsiednim raporcie. Odpowiedź ma prowadzić do przypiętej wersji. Po jej usunięciu program prosi o nowe źródło. |
 | 11.0 | **Koszyk na jednostkę**. [Porównanie cen w sklepach wraz z nazwą najlepszego sklepu](https://www.reddit.com/r/googlesheets/comments/1tz1ga6/grocery_price_comparison_help/) | Wczytaj ceny i gramatury. Wskaż nazwę sklepu i cenę za 100 g. Przy 6 zł za 300 g i 9 zł za 500 g wybierz drugi sklep. Nie mieszaj gramów i sztuk. Naucz skrótu opakowania, wycofaj go i sprawdź, czy stare porównania pozostały poprawne. |
 
-Z tych siedmiu pozycji pierwsza jest gotowa. Pozostałe są propozycjami. Wymienione wartości, kryteria odbioru i ograniczenia są naszymi przykładami testowymi. Na użytkownika nie przenosimy obowiązku dostarczenia swoich plików.
+Wszystkie siedem programów działa w [katalogu](katalog.md). Zobacz instrukcje dla [zmiany nocnej](nocna-zmiana.md), [9.1–10.0](uzytkowe-10.md) oraz [10.1–11.0](uzytkowe-11.md). Wymienione wartości, kryteria odbioru i ograniczenia są naszymi przykładami testowymi. Na użytkownika nie przenosimy obowiązku dostarczenia swoich plików.
 
 ## Co trafia do repozytorium
 

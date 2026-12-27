@@ -1,4 +1,6 @@
-# Propozycja rozwoju AIM do 10.0
+# Plan rozwoju AIM do 10.0
+
+**Realizacja** · [Źródła](dowody.md), [pola nieznane](braki.md) i [porównywanie ofert](oferty.md) są dostępne. Rozmowa pozostaje eksperymentalna. [Wyniki i polecenia dla każdego etapu](../conformance/11.0.md). Poniżej pierwotny plan.
 
 **Stan na 27 grudnia 2026 r.** Stabilnym wydaniem jest [9.0](https://github.com/grzegorz2047/aim-language/releases/tag/v9.0). Ten plan i [dalszy kierunek 11.0](plan-11.0.md) czekają na decyzję. Nowe słowa w przykładach składni są szkicem. Dołączone demonstracje uruchomisz z bieżących źródeł na kompilatorze 9.0.
 

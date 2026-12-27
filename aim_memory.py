@@ -6,15 +6,16 @@ import os
 from pathlib import Path
 import re
 import secrets
-import tempfile
+import stat
 import time
 
-from aim_chat_model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, valid_word, vocabulary
+from aim_chat_model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, revision, valid_word, vocabulary
 
 DAY = 86400
 MAX_FILE = 256 * 1024
 MAX_GRANTS = WIDTH - len(WORDS)
 MAX_CLOSED = 512
+REMOVED_VERSION = "0" * 64
 KINDS = {"lesson": "lekcja", "default": "domyślny wyjazd", "grant": "kandydat"}
 ACTIONS = {"accepted": "zgoda", "withdrawn": "wycofanie", "expired": "wygaśnięcie",
            "undo": "cofnięcie", "replaced": "zastąpienie"}
@@ -50,40 +51,55 @@ def _read(path):
     return raw
 
 
-def _write(path, before, raw):
-    """Współpracujący autorzy używają tej samej krótkiej blokady podczas zamiany."""
-    lock = path.with_name(path.name + ".lock")
+def _lock(path):
+    return path.with_name(path.name + ".lock")
+
+
+def _owns(path, identity):
+    """Nie usuwaj obcego pliku, nawet jeśli zajmie tę samą nazwę po zamianie."""
     try:
-        with lock.open("xb"):
-            pass
+        entry = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISREG(entry.st_mode) and os.path.samestat(entry, identity)
+
+
+def _write(path, before, raw):
+    """Jeden plik jest blokadą i zapisem roboczym. Awaria nie zostawia osobnego tmp."""
+    lock = _lock(path)
+    try:
+        staging = open(lock, "xb", opener=lambda name, flags: os.open(name, flags, 0o600))
     except FileExistsError:
         raise ValueError("Profil zablokowany. Sprawdź drugi proces lub przerwany zapis.") from None
+    identity = None
     try:
-        if _read(path) != before:
-            raise ValueError("Inna sesja zmieniła profil. Otwórz go ponownie.")
+        with staging:
+            identity = os.fstat(staging.fileno())
+            if _read(path) != before:
+                raise ValueError("Inna sesja zmieniła profil. Otwórz go ponownie.")
+            if raw is not None:
+                staging.write(raw)
+                staging.flush()
+                os.fsync(staging.fileno())
+        if not _owns(lock, identity) or _read(path) != before:
+            raise ValueError("Zmieniona blokada lub profil. Przerwano zapis.")
         if raw is None:
             if before is not None:
                 path.unlink()
-            return
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
-            temporary = Path(tmp.name)
-            try:
-                tmp.write(raw)
-                tmp.flush()
-                os.fsync(tmp.fileno())
-            except BaseException:
-                tmp.close()
-                temporary.unlink(missing_ok=True)
-                raise
-        try:
-            if before is None:
-                os.link(temporary, path)  # utworzenie bez nadpisywania obcego pliku
-            else:
-                os.replace(temporary, path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        elif before is None:
+            os.link(lock, path)  # pierwszy zapis bez nadpisywania istniejącego pliku
+        else:
+            os.replace(lock, path)
+            identity = None  # nazwa blokady jest już wolna dla innej sesji
     finally:
-        lock.unlink(missing_ok=True)
+        if identity is not None and _owns(lock, identity):
+            lock.unlink(missing_ok=True)
+
+
+def _retained_versions(items):
+    """Pochodzenie zachowujemy tylko dla nadal odtwarzalnych wersji słownika."""
+    lessons = [(r["word"], r["label"], r["column"]) for r in items if r["kind"] == "lesson"]
+    return {revision(lessons[:n]) for n in range(len(lessons) + 1)}
 
 
 class Profile:
@@ -99,6 +115,8 @@ class Profile:
             raise ValueError("Ważność wpisów to od 1 do 365 dni.")
         self.ttl_days, self.clock = ttl_days, clock
         self.path = Path(path).absolute() if path is not None else None
+        if self.path and self.path.name.lower().endswith(".lock"):
+            raise ValueError("Nazwa .lock jest zarezerwowana dla zapisu roboczego.")
         self.aliases = {a: t.line for a, t in aliases.items()}
         self.header = {"schema": "aim.chat.profile/1", "project": project,
                        "source": source_hash, "rules": RULE_ID}
@@ -113,7 +131,12 @@ class Profile:
             except (TypeError, RecursionError, UnicodeError, KeyError, json.JSONDecodeError):
                 raise ValueError("Nie można odczytać profilu czatu. Plik pozostał bez zmian.") from None
             self._data = data
-            self.refresh()
+        self.refresh()
+        if self._raw is not None:
+            # Migracja wcześniejszych profili bez ujawniania dawnych identyfikatorów w panelu.
+            known = _retained_versions(self._data["items"]) | {REMOVED_VERSION}
+            if any(row["version"] not in known for row in self._data["items"]):
+                self.change()
 
     @staticmethod
     def _serialize(data):
@@ -197,9 +220,13 @@ class Profile:
                     version=version, origin="operator", **fields)
 
     def refresh(self):
+        if self.path is not None and os.path.lexists(_lock(self.path)):
+            raise ValueError("Profil zablokowany. Sprawdź drugi proces lub przerwany zapis.")
         if self.path is not None and _read(self.path) != self._raw:
             raise ValueError("Profil zmieniono poza sesją. Otwórz go ponownie.")
         at = self.now()
+        if any(e["at"] > at for e in self._data["history"]):
+            raise ValueError("Zegar wskazuje czas sprzed zapisu zgody. Sprawdź datę komputera.")
         expired = {r["id"] for r in self.rows() if r["until"] <= at}
         if expired:
             self.change(remove=expired, action="expired")
@@ -218,6 +245,10 @@ class Profile:
             _require(add["at"] <= at < add["until"])
             items.append(add.copy())
             history.append(dict(id=add["id"], kind=add["kind"], at=add["at"], action="accepted"))
+        known = _retained_versions(items)
+        for row in items:
+            if row["version"] not in known:
+                row["version"] = REMOVED_VERSION
         # Najstarsze zakończone pary znikają razem. Wszystkie aktywne zgody zostają.
         closed = [e["id"] for e in history if e["action"] != "accepted"]
         discard = set(closed[:-MAX_CLOSED])

@@ -18,6 +18,7 @@ MODULES = (
     "aim_memory.py",
     "aim_memory_candidate.py",
     "aim_memory_bundle.py",
+    "aim_study.py",
     "aim_bundle.py",
     "aim_cost.py",
     "aim_cost_eval.py",

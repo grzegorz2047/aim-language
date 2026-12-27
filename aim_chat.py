@@ -1,5 +1,5 @@
 """Lokalny czat z jednym planem podróży. Kontrolowany polski i jawne zgody."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -10,7 +10,7 @@ import time
 from aim_chat_model import (BLOCKED, ENGINES, FILLER, SLOTS, WIDTH, WORDS, Version,
                             key, valid_word)
 from aim_evidence import Document
-from aim_memory import ACTIONS, KINDS, Profile, utc
+from aim_memory import ACTIONS, KINDS, REMOVED_VERSION, Profile, utc
 from aim_memory_bundle import open_bundle, preview, write_preview
 from aim_memory_candidate import Limits, describe, train_candidate
 
@@ -49,6 +49,17 @@ class Trip:
     line: int
     title: str
     values: tuple
+
+
+@dataclass
+class _Context:
+    topic: Trip | None = None
+    require_name: bool = False
+
+    def reject(self):
+        # Odmowa nie może niejawnie przełączyć rozmowy na inny, domyślny wyjazd.
+        self.topic = None
+        self.require_name = True
 
 
 def _read_plan(path):
@@ -113,16 +124,29 @@ class Chat:
             raise ValueError("Kolizja nazwy wyjazdu ze słownikiem.")
         self._reset()
 
-    def _reset(self):
-        self.topic = self.unknown = self.pending = None
-        self._candidate = self._report = None
+    def _new_topic(self):
+        self._operator, self._questions = _Context(), _Context()
         self._evidence = None
+        self._trial = False
+
+    @property
+    def topic(self):
+        return self._operator.topic
+
+    def _reset(self):
+        self._new_topic()
+        self.unknown = self.pending = None
+        self._candidate = self._report = None
 
     def _sync(self):
         if self._file and _read_plan(self._file) != self._document.raw:
             self._reset()
             raise ValueError("Plan zmienił się w czasie rozmowy. Otwórz aktualne źródło.")
-        expired = self.profile.refresh()
+        try:
+            expired = self.profile.refresh()
+        except (ValueError, OSError):
+            self._reset()
+            raise
         if not self.read_only and (expired or self.profile.lessons != self._active.lessons):
             self._reset()
             self._active = Version.restore(self.profile.lessons)
@@ -136,6 +160,11 @@ class Chat:
     def evidence(self):
         self._sync()
         return self._evidence
+
+    @property
+    def evidence_is_trial(self):
+        self._sync()
+        return self._trial
 
     @property
     def candidate(self):
@@ -180,8 +209,11 @@ class Chat:
                 value = f"{row['word']} → {DISPLAY[row['label']-1]}"
                 if kind == "lesson":
                     value += f" · kolumna {row['column']}"
+            origin = "usunięta" if row["version"] == REMOVED_VERSION else row["version"][:12]
+            if kind == "grant" and row["version"] != self._active.key:
+                value += " · zgoda nie dotyczy bieżącej wersji"
             lines.append(f"{row['id']} · {KINDS[kind]} · {value}\n"
-                         f"  Operator · wersja źródłowa {row['version'][:12]} · do {utc(row['until'])}")
+                         f"  Operator · wersja źródłowa {origin} · do {utc(row['until'])}")
         if len(lines) == 2:
             lines.append("Brak lokalnych wpisów.")
         return "\n".join(lines)
@@ -194,6 +226,7 @@ class Chat:
         return "\n".join(lines) if len(lines) > 1 else "Brak historii zgód."
 
     def _remove(self, rows, action="withdrawn"):
+        rows = tuple(rows)
         ids = {row["id"] for row in rows}
         if not ids:
             return "Nie znaleziono takiego wpisu."
@@ -204,7 +237,8 @@ class Chat:
         self.profile.change(remove=ids, action=action)
         self._reset()
         self._active = after
-        return "Usunięto wpis. Odtworzono wagi i słownik.\n" + self._state()
+        message = f"Usunięto lekcję „{rows[0]['word']}”." if action == "undo" else "Usunięto wpis."
+        return message + " Odtworzono wagi i słownik.\n" + self._state()
 
     def _approve(self, pending, command):
         if not pending or pending[0] == "erase":
@@ -217,7 +251,7 @@ class Chat:
         self.profile.change(add=entry, remove=previous, action="replaced")
         self._active = version
         if kind == "default":
-            self.topic = None
+            self._new_topic()
         else:
             self._candidate = self._report = None
         message = {"lesson": "Zmieniono wagi i słownik.", "default": "Przyjęto domyślny wyjazd.",
@@ -262,13 +296,14 @@ class Chat:
             return self._state()
         if query == "/zrodlo":
             proof = self._evidence
+            prefix = "Próba N+1 · " if self._trial else ""
             if not proof:
-                return "Brak pola do sprawdzenia. Najpierw zadaj pytanie o wyjazd."
-            return (f"{proof.field} = {proof.quote}\n{proof.document} · wiersz {proof.line} · "
+                return prefix + "Brak pola do sprawdzenia. Najpierw zadaj pytanie o wyjazd."
+            return (f"{prefix}{proof.field} = {proof.quote}\n{proof.document} · wiersz {proof.line} · "
                     f"kolumna {proof.column} · bajty UTF-8 [{proof.start},{proof.end}) · "
                     f"wersja pliku {proof.revision[:12]}")
         if query == "/nowa":
-            self.topic = self._evidence = None
+            self._new_topic()
             return "Temat i propozycje usunięte. Zatwierdzone wpisy nadal działają."
         if self.read_only:
             return "Pakiet tylko do odczytu. Możesz pytać, użyć /stan albo /nowa."
@@ -314,12 +349,9 @@ class Chat:
             return "Podaj pole i nazwę wyjazdu, np. /popraw powrot Toruń."
         if command == "/proba":
             if self._candidate is None:
+                self._evidence, self._trial = None, False
                 return "Brak kandydata. Sprawdź /kandydat."
-            old_topic = self.topic
-            try:
-                return "Próba N+1 · " + self._answer(argument, self._candidate, False)
-            finally:
-                self.topic = old_topic
+            return "Próba N+1 · " + self._answer(argument, self._candidate, False, replace(self._operator))
         return "Nieznane polecenie. Wpisz /pomoc."
 
     def send(self, text):
@@ -327,25 +359,29 @@ class Chat:
         return self._receive(text, True)
 
     def ask(self, text):
-        """Kanał pytań. Nigdy nie tworzy ani nie potwierdza propozycji."""
+        """Osobny temat pytań. Nigdy nie tworzy ani nie potwierdza propozycji."""
         return self._receive(text, False)
 
     def _receive(self, text, trusted):
         self._sync()
+        context = self._operator if trusted else self._questions
         if not isinstance(text, str) or len(text) > 300 or not text.isprintable():
-            self.unknown = self.pending = self.topic = None
-            self._evidence = None
+            self.unknown = self.pending = None
+            self._evidence, self._trial = None, False
+            context.reject()
             return "Wpisz jedno krótkie pytanie."
         query = key(text.strip())
         if trusted and query.startswith("/"):
             return self._command(query)
         self.unknown = self.pending = None
-        return self._answer(query, self._active, trusted and not self.read_only)
+        return self._answer(query, self._active, trusted and not self.read_only, context)
 
-    def _answer(self, query, model, trusted):
+    def _answer(self, query, model, trusted, context=None):
+        context = context or self._operator
+        self._trial = model.provisional
         self._evidence = None
         if not query or re.search(r"[^a-z ,?!.]", query):
-            self.topic = None
+            context.reject()
             return "Podaj jedno pytanie po polsku, bez liczb i dodatkowych poleceń."
         tokens = re.findall("[a-z]+", query)
         # Like the browser, accept an initial question marker without allowing alternatives.
@@ -357,14 +393,14 @@ class Chat:
                 del tokens[home-1:home+1]
         topics = {self.aliases[t] for t in tokens if t in self.aliases}
         if len(topics) > 1 or BLOCKED.intersection(tokens):
-            self.topic = None
+            context.reject()
             return "Nie rozstrzygam porównań, poleceń ani zaprzeczeń. Wskaż jeden wyjazd i jedno pytanie."
         if topics:
-            self.topic = next(iter(topics))
+            context.topic, context.require_name = next(iter(topics)), False
         terms = {t for t in tokens if t not in self.aliases and t not in FILLER}
         extra = terms.difference(model.names)
-        default = self.profile.rows("default") if self.topic is None else ()
-        trip = self.aliases[default[0]["topic"]] if default else self.topic
+        default = self.profile.rows("default") if not context.topic and not context.require_name else ()
+        trip = self.aliases[default[0]["topic"]] if default else context.topic
         label = model.classify(terms, trip is not None, self.engine)
         if not trip:
             return "O który wyjazd chodzi? Powtórz pytanie z nazwą: " + ", ".join(t.title for t in self.trips)
@@ -378,7 +414,7 @@ class Chat:
                     return (f"Nie znam słowa „{word}”. Jeśli to określenie rodzaju pytania, wybierz /ucz "
                             "i jedną etykietę: wyjazd, powrot, nocleg, miejsce.")
             if extra:
-                self.topic = None
+                context.reject()
                 return "Nie rozpoznaję całego pytania. Powtórz je z nazwą wyjazdu i jednym znanym określeniem."
             return f"{trip.title}. Wybierz jedną rzecz: wyjazd, powrót, nocleg lub miejsce zbiórki."
         directions = {before for before, after in zip(tokens, tokens[1:]) if after in self.aliases}

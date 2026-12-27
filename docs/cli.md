@@ -1,4 +1,8 @@
-# AIM Language 9.0 od instalacji do uruchomienia
+# AIM Language 11.0 od instalacji do uruchomienia
+
+**AIM 11.0** · [aim chat](pamiec-10.1.md) uczy się nazw po potwierdzeniu. [Sprawdź kandydata](kandydat-10.2.md), [wyeksportuj wagi lub cofnij zmianę](wersje-11.md). [aim study](proba-11.md) służy do odrębnej oceny użyteczności. Czat i uczenie ogólne są eksperymentalne.
+
+**AIM 10.0** · [aim offers](oferty.md) porównuje koszty, [aim resolve](braki.md) wyjaśnia wpływ braków w danych, [aim evidence](dowody.md) sprawdza cytaty. W przeglądarce wypróbuj [Playground](playground.md) lub [pełny katalog](katalog.md).
 
 **AIM 9.0** · [Wyjaśnienia decyzji przez aim why](dlaczego-nie.md) · [Stabilne polecenia aim text](tekst-edytor.md) i [trenowanie z deklaracji .aim](tekst-model.md). `aim text studio` otwiera eksperymentalny [Notatnik](notatnik.md). Sieć kontekstowa jest eksperymentalna. Szczegóły opcji wyświetlisz przez `aim text --help` i `aim text scan --help`.
 

@@ -69,6 +69,9 @@ class PackageTests(unittest.TestCase):
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
+            "aim_evidence.py", "aim_resolve.py", "aim_offers.py",
+            "aim_chat.py", "aim_chat_model.py", "aim_memory.py",
+            "aim_memory_candidate.py", "aim_memory_bundle.py", "aim_study.py",
             "aim_bundle.py",
             "aim_cost.py",
             "aim_cost_eval.py",
@@ -105,6 +108,13 @@ class PackageTests(unittest.TestCase):
             for filename in modules:
                 expected = (ROOT / filename).read_text("utf-8").encode()
                 self.assertEqual(package.read(filename), expected)
+
+    def test_chat_from_isolated_archive(self):
+        for backend in ("dictionary", "onnx", "safetensors"):
+            answer = self.python("-I", self.archive, "chat", "--engine", backend,
+                                 "--ask", "Czy jest nocleg w Toruniu?").decode("utf-8")
+            self.assertIn("Hostel Nad Wisłą", answer)
+            self.assertIn("wiersz 3", answer)
 
     def test_why_from_isolated_archive(self):
         source = ROOT / "examples/decisions/crate.aim"

@@ -20,7 +20,7 @@ Kima w Toruniu?
 1. Czat pokaże nieznane słowo. `/przyklad nocleg` wyświetli przed zgodą cały wybrany fragment po normalizacji, czyli **kima**, oczekiwane pole **nocleg**, wersję źródłową, zakres i czas ważności. Sprawdź znaczenie i pisownię. Inne pytanie anuluje propozycję.
 2. `/zgoda` pozwala użyć tylko tej pary do lokalnej próby N+1. Pozostałe słowa pytania i informacje o noclegu nie są danymi treningowymi. `/przyjmij` dotyczy oddzielnej [lekcji lub ustawienia](pamiec-10.1.md). Odpowiedź „OK”, poprawienie bieżącego pola i sam brak skargi niczego nie zatwierdzają.
 3. `/kandydat` uruchamia jedną rundę. Polecenie kończy się raportem. W czasie pracy terminal czeka na wynik. Nie ma usługi działającej po zamknięciu programu.
-4. `/proba` używa N+1 bez zmiany tematu aktywnej rozmowy. W próbie zobaczysz **Hostel Nad Wisłą**. `/źródło` wskaże wiersz 3 i pole `nocleg`. Zwykłe pytanie nadal wywoła w N prośbę o wyjaśnienie słowa „kima”.
+4. `/proba` używa N+1 bez zmiany tematu aktywnej rozmowy. W próbie zobaczysz **Hostel Nad Wisłą**. `/źródło` wskaże wiersz 3 i pole `nocleg` z oznaczeniem **Próba N+1**. W Pythonie `chat.evidence_is_trial` przyjmie wartość `True`. Jeśli kandydat odmówi, zobaczysz brak cytatu z próby. Kolejne zwykłe pytanie wraca do tematu operatora. Zwykłe pytanie nadal wywoła w N prośbę o wyjaśnienie słowa „kima”.
 5. `/raport` pokazuje poprzedni wynik bez kolejnego treningu. `/awans` pozostaje zablokowany.
 
 Ten sam eksperyment można odtworzyć z fikcyjnymi danymi w jednej zaufanej komendzie. Nie używaj `--send` do treści z dokumentu ani zewnętrznego modelu.
@@ -50,7 +50,7 @@ Próby sprawdzają wybór etykiety po przygotowaniu słów. Ta sama cecha „kim
 
 Użyj `aim chat --profile urlop.json --project lato`, aby zachować dziennik po zamknięciu. `/pamiec` pokazuje aktywne wpisy, `/zgody` także wycofania i wygaśnięcia. Każdy wpis ma losowy identyfikator, źródło operatora, datę, wersję modelu i termin ważności. Projekt i wersja planu dotyczą całego profilu. Po ponownym otwarciu możesz odtworzyć kandydata z ważnych zgód. Wersja próbna i jej czasy są tylko w pamięci bieżącej sesji.
 
-`/wycofaj ID` usuwa wybrany przykład i unieważnia kandydata oraz raport. `/zapomnij kima` usuwa wpis po słowie. `/cofnij` dotyczy wyłącznie przyjętych lekcji aktywnego modelu. Po zmianie N starsze zgody z innym identyfikatorem wersji nie służą do treningu na nowych wagach. Wycofaj nieaktualne wpisy i ponownie sprawdź każdy fragment przed udzieleniem zgody.
+`/wycofaj ID` usuwa wybrany przykład i unieważnia kandydata oraz raport. `/zapomnij kima` usuwa wpis po słowie. `/cofnij` dotyczy wyłącznie przyjętych lekcji aktywnego modelu. Po zmianie N starsze zgody z innym identyfikatorem wersji nie służą do treningu na nowych wagach. Wycofaj nieaktualne wpisy i ponownie sprawdź każdy fragment przed udzieleniem zgody. Jeżeli po usunięciu lekcji pojawi się „wersja źródłowa usunięta”, stara zgoda pozostaje nieważna nawet po ponownym nauczeniu tego samego słowa.
 
 Jedna próba wykorzystuje maksymalnie 35 wpisów i wolne kolumny. Zmienia tylko wskazane kolumny kopii macierzy. Stałe reguły, słownik bazowy, przesunięcia klas i pozostałe kolumny przechodzą osobną kontrolę. Puste, sprzeczne, nieaktualne lub pochodzące z dokumentu dane nie uruchamiają treningu. Aktywny model pozostaje bez zmian również po przerwaniu próby.
 

@@ -45,11 +45,11 @@ Profil zaczyna istnieć na dysku przy pierwszym potwierdzonym wpisie. Jest przyp
 
 ## Korekta, termin ważności i usuwanie
 
-- Aby zastąpić wartość domyślną, powtórz `/domyslny Toruń` i `/przyjmij`. `/zapomnij domyslny` usuwa odwołanie do wyjazdu.
-- `/zapomnij zawijamy` usuwa wskazane słowo nawet ze środka historii. Możesz ponownie nauczyć je innego znaczenia. `/cofnij` usuwa ostatnią zachowaną lekcję słowa. Nie przywróci wcześniej usuniętej lekcji.
-- `/wycofaj ID` usuwa pojedynczy wpis z panelu. `/zgody` pokazuje identyfikatory, działania i daty. Po usunięciu pozostaje informacja o wycofaniu bez treści wpisu. Przechowujemy aktywne zgody i maksymalnie 512 zamkniętych par zdarzeń.
+- Aby zastąpić wartość domyślną, powtórz `/domyslny Toruń` i `/przyjmij`. `/zapomnij domyslny` usuwa odwołanie do wyjazdu. Po odrzuceniu zaprzeczenia lub pytania o kilka wyjazdów czat poprosi o nazwę miasta. Aby wznowić używanie ustawienia domyślnego, wpisz `/nowa`.
+- `/zapomnij zawijamy` usuwa wskazane słowo nawet ze środka historii. Możesz ponownie nauczyć je innego znaczenia. `/cofnij` usuwa ostatnią zachowaną lekcję i wyświetla jej słowo w odpowiedzi. Nie przywróci wcześniej usuniętej lekcji.
+- `/wycofaj ID` usuwa pojedynczy wpis z panelu. `/zgody` pokazuje identyfikatory, działania i daty. Po usunięciu pozostaje informacja o wycofaniu bez treści wpisu. Po usunięciu lekcji AIM usuwa również identyfikatory dawnych wersji słownika, których nie da się już odtworzyć z zachowanych lekcji. Powiązane wpisy pokazują „wersja źródłowa usunięta”. Starszy profil jest z tego powodu aktualizowany przy ponownym otwarciu. Przechowujemy aktywne zgody i maksymalnie 512 zamkniętych par zdarzeń.
 - `/wyczysc`, `/usun profil` i przepisanie kodu usuwają cały plik profilu, historię zgód oraz bieżące zmiany w pamięci. Oddzielne kopie i [wcześniejsze eksporty](wersje-11.md) pozostają u ich właścicieli.
-- `--ttl-days` przyjmuje 1–365 dni, domyślnie 30. Dotyczy nowych wpisów. Każdy dzień to 86 400 sekund od przyjęcia. Przy otwieraniu i przed kolejną operacją AIM usuwa wygasłe wpisy i odbudowuje wersję. Gdy program jest zamknięty, plik pozostaje na dysku do następnego otwarcia. Liczy się zegar komputera.
+- `--ttl-days` przyjmuje 1–365 dni, domyślnie 30. Dotyczy nowych wpisów. Każdy dzień to 86 400 sekund od przyjęcia. Przy otwieraniu i przed kolejną operacją AIM usuwa wygasłe wpisy i odbudowuje wersję. Gdy program jest zamknięty, plik pozostaje na dysku do następnego otwarcia. Liczy się zegar komputera. Cofnięcie go przed datę zdarzenia w historii zgód wstrzymuje używanie profilu. Sprawdź datę i godzinę, potem otwórz profil ponownie. Nie każdą zmianę zegara da się wykryć.
 
 ## Granice i prywatność
 
@@ -57,10 +57,14 @@ Przewidziano jedno pytanie do 300 znaków, jeden wyjazd i jedno znaczące słowo
 
 Plik JSON zawiera jawne wpisy i historię zgód. Wybierz lokalizację dostępną tylko Tobie. Kontrola spójności wykrywa przypadkowe uszkodzenia. Osoba z prawem zapisu pliku mogłaby zmienić jego treść i przeliczyć sumę kontrolną. Czat nie prowadzi pliku z całą rozmową. Terminal, kopie zapasowe i historia poleceń mogą zachować część tekstu. Kompilator na czas przebudowy zapisuje w katalogu tymczasowym samą warstwę liczbową.
 
+Po awarii sprawdź, czy obok profilu pozostał plik `.lock`. To robocza kopia mogąca zawierać dane wpisów. [Instrukcja odzyskiwania](wersje-11.md#kontrola-i-odzyskiwanie) opisuje, jak postąpić bez kasowania cudzych plików.
+
 W integracji programowej używaj `chat.ask(tekst)` lub `--ask` do cudzych danych. Tak samo działa przekierowane standardowe wejście. Polecenia operatora działają przez `chat.send(tekst)` albo powtarzalne `--send`. To jawne, zaufane kanały automatyzacji bez dodatkowego kodu z terminala. Nie podstawiaj do nich treści dokumentu, modelu ani odpowiedzi z sieci.
 
+`ask()` i `send()` zachowują osobne tematy w ramach tego samego projektu. Jeśli operator rozmawia o Gdańsku, pytanie o Toruń przez `ask()` nie przekieruje jego kolejnego pytania na Toruń. `/nowa` zeruje oba tematy. Nowe pytanie z dowolnego kanału anuluje oczekującą propozycję. `chat.evidence` dotyczy ostatniego pytania, także z drugiego kanału.
+
 ```sh
-python -m unittest tests.test_memory101
+python -m unittest tests.test_memory101 tests.test_memory_forget
 ```
 
 [Osobna próba N+1](kandydat-10.2.md) · [Przenoszenie i odzyskiwanie](wersje-11.md)

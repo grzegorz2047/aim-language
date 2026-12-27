@@ -1,8 +1,10 @@
-# AIM Language 9.0
+# AIM Language 11.0
+
+**[Napisz program w AIM Playground](https://grzegorz2047.pl/aim-language/playground.html#hello.aim)** · [Porównaj oferty](https://grzegorz2047.pl/aim-language/oferty.html) · [Narysuj ikonę i zapisz SVG](https://grzegorz2047.pl/aim-language/rysik.html)
 
 **[Uruchom dowolny przykład w przeglądarce](https://grzegorz2047.pl/aim-language/katalog.html)** · [AIM Studio](https://grzegorz2047.pl/aim-language/) · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
 
-[75 przykładów i instrukcja pracy offline](docs/katalog.md) · [Czat z planem podróży](https://grzegorz2047.pl/aim-language/pracownia.html#czat) · [Montaż WAV](https://grzegorz2047.pl/aim-language/pracownia.html#pauza) · [Porównanie zdjęć](https://grzegorz2047.pl/aim-language/pracownia.html#dublety)
+[84 przykłady i instrukcja pracy offline](docs/katalog.md) · [Czat z planem podróży](https://grzegorz2047.pl/aim-language/pracownia.html#czat) · [Montaż WAV](https://grzegorz2047.pl/aim-language/pracownia.html#pauza) · [Porównanie zdjęć](https://grzegorz2047.pl/aim-language/pracownia.html#dublety)
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -10,13 +12,28 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 9.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 11.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Co dalej po 9.0
+## Co nowego w 11.0
 
-Propozycje [AIM 10.0](docs/plan-10.0.md) i [AIM 11.0](docs/plan-11.0.md) dotyczą czatu, który wskazuje źródło odpowiedzi, dopytuje o istotne braki i uczy się z poprawek. [Dodatkowy program na każde wydanie](docs/przyklady-z-sieci.md) bierze się z konkretnej prośby użytkownika.
+W [Playground](docs/playground.md) zmień `print "hello world"` na własny tekst i wybierz **Kompiluj i uruchom**. Pobierz kod, ONNX i SafeTensors. Kompilator i model działają w przeglądarce. Możesz edytować 35 samodzielnych szablonów, użyć własnych plików lub uruchomić każdy z 84 gotowych programów w [katalogu](docs/katalog.md).
 
-W aktualnym repozytorium działają trzy nowe przykłady do wypróbowania na AIM 9.0. Uruchom je w przeglądarce lub pobierz bieżące źródła. Wcześniejszy plik ZIP 9.0 ich nie zawiera.
+Po [instalacji](docs/cli.md) zapytaj o fikcyjny wyjazd. Następnie otwórz czat i naucz go własnego określenia noclegu.
+
+```sh
+aim chat --ask "Czy jest nocleg w Toruniu?" --ask "Kiedy wracamy do domu?"
+aim chat
+```
+
+Wpisz kolejno `Kima w Gdańsku?`, `/ucz nocleg`, `/przyjmij` i potwierdź wyświetlonym kodem. Zapytaj o kimę w Toruniu. Polecenie `/źródło` pokazuje cytat. Polecenie `/cofnij` odwołuje ostatnią zmianę. Bez profilu lekcja znika po zamknięciu programu.
+
+- [Pamięć projektu](docs/pamiec-10.1.md) · [Próba następnych wag](docs/kandydat-10.2.md) · [Wersje i przenoszenie](docs/wersje-11.md)
+- [Źródło pola](docs/dowody.md) · [Nieznane wartości w decide](docs/braki.md) · [Formularz i rozmowa o abonamencie](docs/oferty.md)
+- [Siedem zadań z publicznych zgłoszeń](docs/przyklady-z-sieci.md) · [Rysik i porównanie z C](docs/laboratorium-10-pomiar.md) · [Testy każdego etapu](conformance/11.0.md)
+
+Czat obsługuje ograniczone pytania o plan podróży. Oferty korzystają z odrębnego zestawu pól. Rozumienie wypowiedzi i uczenie ogólne są eksperymentalne. Brakuje [badania z uczestnikami](docs/proba-11.md), dlatego automatyczna podmiana aktywnego modelu jest zablokowana.
+
+## Więcej zastosowań
 
 - [Czat z planem podróży](docs/czat-podroz.md) uczy się Twojego określenia powrotu. Otwórz okno przez `python examples/roadmap10/okno.py` lub uruchom gotową rozmowę przez `python examples/roadmap10/czat.py --demo`.
 - [Nocna zmiana](docs/nocna-zmiana.md) rozlicza przerwę przez północ i potrafi poprosić o brakujące dane.

@@ -1,4 +1,14 @@
-# AIM Language 4.0 — specyfikacja języka
+# AIM Language 5.0 — specyfikacja języka
+
+**Format 5** · [Deklaracja planowania](aim-5.0.md) wypełnia cały plik. Poniżej zapis kolejności klauzul. Każdy średnik w klauzulach oraz po końcowym nawiasie jest opcjonalny. `nat` w tej deklaracji składa się z najwyżej dziesięciu cyfr ASCII o wartości do 4 294 967 295. Limit `workspace` w trybach `reference` i `exact` musi wynosić co najmniej 3061. Tryb `reference` nie przyjmuje propozycji.
+
+```text
+plan-program = "plan" id "{" "jobs" "24" [";"] "machines" "2" [";"]
+               "minimize" "makespan" [";"] "mode" ("fast" | "reference" | "exact") [";"]
+               "workspace" nat [";"] [proposal [";"]] "}" [";"] .
+proposal     = "proposer" "from" string
+             | "train" "proposer" "from" string "validate" string "seed" nat .
+```
 
 **Format 4** · Program z deklaracją `frame nazwa: [u8; F] output M { ... }` ma niezależne rekordy. Obowiązują [reguły ramek](ramki.md) i [obsługa porcji danych](aim-4.0.md). Poniższe rozdziały opisują programy sekwencyjne.
 

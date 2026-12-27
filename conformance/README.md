@@ -1,5 +1,7 @@
 # Testy zgodności z AIM Language
 
+[Zestaw 5.0](5.0.md) dodaje 15 przypadków planowania. Łącznie pięć zestawów obejmuje 88 przypadków.
+
 [Zestaw 4.0](4.0.md) dodaje sześć testów partii z pełnym dopełnieniem, długościami i statusami każdej ramki.
 
 [Zestaw 3.0](3.0.md) rozszerza wcześniejsze przypadki o trwały stan, uczenie na korektach, niezmienne modele oraz przekazywanie decyzji nauczyciela. Trzy zestawy obejmują łącznie 67 przypadków.

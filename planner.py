@@ -13,7 +13,7 @@ from safetensors.numpy import load
 from frame_io import metadata, ort_session
 from planner_graph import (MAX_JOBS, MODES, PROPOSER, SLOTS, _mode, build_plan,
                            run_plan, verify_masks)
-from planner_training import _dataset, load_proposer, score_proposer, train_proposer
+from planner_training import _dataset, group_ids, load_proposer, score_proposer, train_proposer
 from syntax import TOKEN, Tokens
 
 
@@ -223,14 +223,33 @@ def improve_plan(program, candidate, validate, output=None):
     dest = Path(output) if output else program.with_suffix(".updated" + ext)
     if dest.suffix.lower() != ext or dest.is_symlink() or dest.exists():
         raise ValueError("Wskaż nową ścieżkę o rozszerzeniu takim jak oryginał.")
+    if not dest.parent.is_dir():
+        raise ValueError(f"Nie istnieje katalog docelowy {dest.parent}.")
     original = program.read_bytes()
     mode, tensors, _ = _artifact(original, ext)
     if PROPOSER not in tensors:
         raise ValueError("Plan nie zawiera warstwy proposer.")
-    weights = load_proposer(candidate.read_bytes())
+    raw_weights = candidate.read_bytes()
+    weights = load_proposer(raw_weights)
+    data = _dataset(validate)
+    provenance = json.loads(metadata(raw_weights, ".safetensors").get("aim.proposer", "{}"))
+    warnings = []
+    if not isinstance(provenance, dict):
+        raise ValueError("Niepoprawne metadane pochodzenia propozycji.")
+    if data.digest == provenance.get("train_sha256"):
+        raise ValueError("Plik walidacyjny jest kopią treningowego.")
+    groups = provenance.get("train_groups")
+    if groups is None:
+        warnings.append("Brak informacji o grupach treningowych. Sprawdź rozłączność zbiorów.")
+    elif not isinstance(groups, list) or not all(isinstance(s, str) and len(s) == 64 for s in groups):
+        raise ValueError("Błędna lista grup treningowych.")
+    elif group_ids(data).intersection(groups):
+        raise ValueError("Walidacja zawiera grupy z treningu, również po zmianie kolejności prac.")
+    if len(data.groups) < len(data.rows):
+        warnings.append("Walidacja zawiera powtórzenia lub permutacje tych samych kolejek.")
     baseline = score_proposer({PROPOSER: tensors[PROPOSER]}, validate)
     updated = score_proposer(weights, validate)
-    if baseline["sha256"] != updated["sha256"]:
+    if not data.digest == baseline["sha256"] == updated["sha256"]:
         raise ValueError("Zmieniono dane w czasie walidacji.")
     losses = sorted(set(baseline["confirmed_rows"]) - set(updated["confirmed_rows"]))
     if losses:
@@ -247,7 +266,8 @@ def improve_plan(program, candidate, validate, output=None):
         if program.read_bytes() != original:
             raise ValueError("Zmieniono oryginał po rozpoczęciu walidacji.")
         _publish(staged, dest)
-    return dict(output=str(dest), rows=updated["rows"], before=baseline["confirmed"],
+    return dict(ok=True, output=str(dest), rows=updated["rows"], groups=updated["groups"],
+                warnings=warnings, before=baseline["confirmed"],
                 after=updated["confirmed"], regressions=losses, sha256=updated["sha256"], audit=report)
 
 

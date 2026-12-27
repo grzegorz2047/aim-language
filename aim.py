@@ -435,12 +435,20 @@ def main():
         elif args.command == "improve-plan":
             import json
             from planner import improve_plan
-            result = improve_plan(args.program, args.candidate, args.validate, args.output)
+            try:
+                result = improve_plan(args.program, args.candidate, args.validate, args.output)
+            except (OSError, ValueError, KeyError) as error:
+                if not args.json:
+                    raise
+                print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+                parser.exit(1)
             if args.json:
                 print(json.dumps(result, ensure_ascii=False))
             else:
                 print(f"{result['output']} · potwierdzenia {result['before']} → {result['after']}"
-                      f" / {result['rows']}, brak regresji, audyt OK")
+                      f" / {result['rows']}, grupy {result['groups']}, brak regresji, audyt OK")
+                for warning in result["warnings"]:
+                    print(warning, file=sys.stderr)
         elif args.command == "replace":
             from replacement import replace
 

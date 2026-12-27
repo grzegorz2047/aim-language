@@ -1,4 +1,4 @@
-# AIM Language 4.0 od instalacji do uruchomienia
+# AIM Language 5.0 od instalacji do uruchomienia
 
 Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
 
@@ -7,6 +7,8 @@ Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requ
 Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip install .`. Z dowolnego katalogu możesz potem uruchamiać `aim --version` i `aim build plik.aim`. Przykłady pozostają w katalogu projektu. Po zmianie źródeł ponów instalację. Warianty poniżej korzystają bezpośrednio z plików projektu.
 
 [Praca na ramkach](aim-4.0.md) obejmuje `--target frames`, `--rows PLIK.csv`, `--rows-json`, `--precision`, zapis stanu oraz `train --batch N`.
+
+[Planowanie](aim-5.0.md) obejmuje `check`, `build --target plan`, `train`, `run` i `verify` z `--jobs` oraz opcjonalnym `--deadline`. Wynik `--json` można wczytać do [widoku drukarek](widok-planu.md). Wagi zaktualizujesz przez `improve-plan`, a wynik sprawdzisz przez `audit --model proposer`.
 
 ## Windows i PowerShell
 
@@ -70,9 +72,9 @@ Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz na
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-4.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-4.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-4.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-5.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-5.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-5.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

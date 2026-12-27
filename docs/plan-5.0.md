@@ -1,6 +1,6 @@
 # Propozycja AIM 5.0 • Program, który sprawdza własne decyzje
 
-**Stan projektu** · To propozycja kolejnego etapu po [AIM 4.0](plan-4.0.md). Możesz dziś uruchomić [model odniesienia w Pythonie](../examples/roadmap/balance.py). Kompilator 3.0 nie obsługuje jeszcze opisanych niżej konstrukcji.
+**Plan archiwalny** · [Wdrożenie i poradnik AIM 5.0](aim-5.0.md) · [Pomiar jakości oraz kosztów](pomiar-planu.md)
 
 ## Co będzie można zrobić
 

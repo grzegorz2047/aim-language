@@ -34,7 +34,7 @@ def _constants(mode, propose):
 
 def _check_weight(w):
     if (not isinstance(w, np.ndarray) or w.shape != (8, MAX_JOBS) or w.dtype != np.float32
-            or not np.isfinite(w).all() or w.min() < 0 or w.max() > 255 or (w != np.trunc(w)).any()):
+            or not np.isfinite(w).all() or np.signbit(w).any() or w.max() > 255 or (w != np.trunc(w)).any()):
         raise ValueError(f"{PROPOSER} wymaga float32[8,24] z wartościami całkowitymi 0…255.")
 
 

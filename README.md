@@ -1,4 +1,4 @@
-# AIM Language 4.0
+# AIM Language 5.0
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -6,7 +6,20 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 4.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 5.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+
+## Co nowego w 5.0
+
+[Zaplanuj pracę dwóch drukarek](docs/aim-5.0.md) na podstawie czasów wykonania zleceń. Wystarczy jeden gotowy model. Sprawdź oba polecenia w aktywnym środowisku z katalogu projektu.
+
+```sh
+python aim.py run examples/planning/shop.onnx --jobs 3 3 2 2 2 --deadline 6
+python aim.py verify examples/planning/shop.aim --jobs 3 3 4 --deadline 5 --json
+```
+
+Pierwsza kolejka zajmuje sześć minut. Drugiej nie da się wykonać w pięć. Model weryfikuje przydziały i potrafi sam przeprowadzić dokładne obliczenia. Zakres obejmuje do 24 niepodzielnych prac na dwóch identycznych stanowiskach.
+
+[Podgląd i wydruk planu](docs/widok-planu.md) · [Uczenie propozycji](docs/uczenie-planu.md) · [Pomiary](docs/pomiar-planu.md) · [Nowe funkcje wektorowe](docs/ramki.md)
 
 ## Co nowego w 4.0
 

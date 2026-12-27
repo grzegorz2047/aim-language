@@ -29,6 +29,14 @@
 | 3.2–3.6 | [Ramki, klasyfikacja partii, ONNX i SafeTensors, statusy](ramki.md) |
 | 3.7–3.9 | [Wznawianie, wymiana, pomiary całych programów](aim-4.0.md) |
 | 4.0 | [Zgodność](../conformance/4.0.md) i [AIM Lab 03, gra 2D i porównanie z C](laboratorium-3.md) |
+| 4.1 | [Rekord planowania dla dwóch stanowisk](aim-5.0.md) |
+| 4.2 | [Wycinki, redukcje i maski](ramki.md) |
+| 4.3–4.4 | [Budżet pamięci, przydział i rozwiązanie dokładne](planista-graf.md) |
+| 4.5 | [Dobór ośmiu propozycji](uczenie-planu.md) i [porównanie z decyzjami binarnymi](binarne.md) |
+| 4.6–4.7 | [Weryfikacja, odmowa i pełne przeliczenie w grafie](planista-graf.md) |
+| 4.8 | [Walidacja i audyt nowych propozycji](aim-5.0.md) |
+| 4.9 | [Wyniki 10 000 kolejek i trudniejszych przypadków](pomiar-planu.md) |
+| 5.0 | [Instrukcja planisty](aim-5.0.md), [podgląd i wydruk](widok-planu.md) oraz [zgodność](../conformance/5.0.md) |
 
 ## Założenia projektowe
 

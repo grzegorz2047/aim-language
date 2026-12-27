@@ -1,4 +1,6 @@
-# Format i wykonanie modelu AIM 4.0
+# Format i wykonanie modelu AIM 5.0
+
+**Format 5** · Program z `aim.kind=plan` przechowuje `aim.mode`, stałe ograniczeń i opcjonalnie `proposer.weight`. [Opis portów i reguły rozstrzygania](planista-graf.md) oraz [weryfikacja zmian](aim-5.0.md) obowiązują dla obu reprezentacji. Osobny graf kontrolny `aim.kind=verifier` służy wyłącznie do sprawdzenia dolnej granicy w ONNX Runtime.
 
 **Format 4** · Program z deklaracją `frame nazwa: [u8; F] output M { ... }` ma niezależne rekordy. Obowiązują [reguły ramek](ramki.md) i [obsługa porcji danych](aim-4.0.md). Poniższe rozdziały opisują programy sekwencyjne.
 

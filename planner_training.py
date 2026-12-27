@@ -49,6 +49,11 @@ def _dataset(path):
     return _Dataset(rows, groups, sha256(raw).hexdigest())
 
 
+def group_ids(dataset):
+    """Fingerprint duration multisets, including repeated times but ignoring job order."""
+    return {sha256(bytes(group)).hexdigest() for group in dataset.groups}
+
+
 def _check(weights):
     if not isinstance(weights, dict) or set(weights) != {PROPOSER}:
         raise ValueError(f"Oczekiwano jednego tensora {PROPOSER}.")
@@ -173,7 +178,8 @@ def train_proposer(train_path, valid_path, seed=42):
         raise ValueError("Niezgodność pokrycia treningowego z wybranymi wagami.")
     validation = _evidence(valid, weights)
     metadata = {"version": 1, "seed": seed, "train_sha256": train.digest,
-                "pool_size": POOL_SIZE, "chosen": chosen}
+                "pool_size": POOL_SIZE, "chosen": chosen,
+                "train_groups": sorted(group_ids(train))}
     safe = save({PROPOSER: weights}, metadata={"aim.proposer": json.dumps(metadata)})
     warnings = [] if sum(gains) else [
         "Brak zysku na treningu. Dodaj kolejki, gdzie poprawione LPT nie osiąga dostępnej granicy."

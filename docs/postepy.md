@@ -8,3 +8,4 @@
 | 1.1 | [Inspekcja, pomiar czasu i pamięci w osobnych procesach](profilowanie.md) |
 | 1.2 | [Wykonanie rzadkich wag i wybór układu](rzadkie-wagi.md) |
 | 1.3 | [Większe sieci i sortowanie do 32 bajtów](skalowanie.md) |
+| 1.4 | [Mnożenie, dzielenie, reszta i warunki logiczne](operatory.md) |

@@ -83,6 +83,8 @@ print roznica
 ```
 <!-- output: "-245" -->
 
+Więcej przykładów znajdziesz w przewodniku [Mnożenie, dzielenie i warunki złożone](operatory.md).
+
 ## Co zrobić z przepełnieniem
 
 Jeśli `x` ma typ `u8`, przypisanie `x = x + 1` może próbować zapisać `256`. Kompilator zgłosi błąd nawet wtedy, gdy początkowa wartość `x` jest mała. Masz dwie możliwości.

@@ -31,6 +31,30 @@ class AddBit:
 
 
 @dataclass(frozen=True)
+class ByteStart:
+    slot: int
+    left: tuple[Test, ...]
+    right: tuple[Test, ...]
+    divide: bool
+
+
+@dataclass(frozen=True)
+class Digit:
+    slot: int
+    shift: int
+    target: int | None
+    # Pusty dzielnik oznacza odczyt bitu akumulatora (dzielenie przez 1).
+    divisor: tuple[Test, ...] = ()
+
+
+@dataclass(frozen=True)
+class SubtractDigit:
+    slot: int
+    shift: int
+    divisor: tuple[Test, ...] = ()
+
+
+@dataclass(frozen=True)
 class DecimalStart:
     digits: tuple[int, ...]  # indeksy stanu od jedności do najwyższej pozycji
     bits: int
@@ -89,7 +113,7 @@ def step_budget(ops):
     checked = False
     for op in ops:
         end = cost[-1] + 1
-        if isinstance(op, Access):
+        if isinstance(op, Access) or (isinstance(op, ByteStart) and op.divide):
             checked = True
         elif isinstance(op, LoopBack):
             checked = True
@@ -271,6 +295,57 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None):
             connect(unit, n + op.carry, sign)
             connect(unit, n + op.target, -2 * sign)
 
+    def byte_terms(bits):
+        terms = []
+        bias = 0
+        for i, bit in enumerate(bits):
+            if bit.kind == "true":
+                if not bit.invert:
+                    bias += 1 << i
+            else:
+                terms.append((bit_address(bit), 1 << i))
+        return terms, bias
+
+    def byte_start(pc, op):
+        # Jeden rejestr na iloczyn lub dzielną. Wyczyść także przy powrocie pętli.
+        dst = n + op.slot
+        connect(relu([pc], [(dst, 1)], bound=255 if op.divide else 255 * 255), dst, -1)
+        connect(pc, pc + 1)
+        if op.divide:
+            terms, bias = byte_terms(op.left)
+            connect(relu([pc], terms, bias, 255), dst)
+            terms, bias = byte_terms(op.right)
+            zero = relu([pc], [(k, -w) for k, w in terms], 1 - bias)
+            connect(zero, pc + 1, -1)
+            connect(zero, H + 10, 4)  # status 3, dzielenie przez zero
+        else:
+            # Suma częściowych iloczynów bitów. Wynik mieści się w 0…65025.
+            for i, a in enumerate(op.left):
+                for j, b in enumerate(op.right):
+                    if any(bit.kind == "true" and bit.invert for bit in (a, b)):
+                        continue
+                    terms = [(bit_address(bit), 1) for bit in (a, b) if bit.kind != "true"]
+                    connect(relu([pc], terms, 1 - len(terms)), dst, 1 << (i + j))
+
+    def digit(pc, op):
+        # Dla całkowitego d różnica ReLU(d+1) - ReLU(d) wynosi 1, gdy d >= 0.
+        # Przy dzieleniu porównaj resztę z przesuniętym dzielnikiem i pomiń
+        # odejmowanie, jeśli dzielnik jest większy od reszty.
+        place = 1 << op.shift
+        divisor, literal = byte_terms(op.divisor) if op.divisor else ([], 1)
+        terms = [(n + op.slot, 1)] + [(k, -w * place) for k, w in divisor]
+        bias = -literal * place
+        bound = 256 if op.divisor else 255 * 255 + 1 - place
+        if op.target is not None:
+            connect(gate(pc, Test("flag", op.target)), n + op.target, -1)
+        connect(pc, pc + 2)
+        for offset, sign in ((1, 1), (0, -1)):
+            hit = relu([pc], terms, bias + offset, bound)
+            if op.target is not None:
+                connect(hit, n + op.target, sign)
+            connect(hit, pc + 2, -sign)
+            connect(hit, pc + 1, sign)
+
     def decimal_start(pc, op):
         # Wyzeruj cyfry, potem przy każdym bicie podwajaj wartość dziesiętną.
         # Dla cyfry d >= 5 przenieś 1 do kolejnej pozycji i odejmij 10.
@@ -321,6 +396,19 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None):
         elif isinstance(op, AddBit):
             connect(pc, pc + 1)
             add_bit(pc, op)
+        elif isinstance(op, ByteStart):
+            byte_start(pc, op)
+        elif isinstance(op, Digit):
+            digit(pc, op)
+        elif isinstance(op, SubtractDigit):
+            # Oddzielny krok utrzymuje również sumy częściowe w precyzji float32.
+            if op.divisor:
+                terms, bias = byte_terms(op.divisor)
+                unit = relu([pc], terms, bias, 255)
+            else:
+                unit = pc
+            connect(unit, n + op.slot, -(1 << op.shift))
+            connect(pc, pc + 1)
         elif isinstance(op, DecimalStart):
             connect(pc, pc + 1)
             decimal_start(pc, op)

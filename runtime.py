@@ -171,6 +171,8 @@ def _check_status(status):
         raise ValueError("Nieprawidłowy indeks tablicy.")
     if status == 2:
         raise ValueError("Przekroczono limit iteracji pętli while.")
+    if status == 3:
+        raise ValueError("Dzielenie przez zero w działaniu / lub %.")
     if status == -1:
         raise ValueError("Model nie zwrócił sygnału STOP w limicie kroków.")
     raise ValueError(f"Nieznany status modelu AIM: {status}.")

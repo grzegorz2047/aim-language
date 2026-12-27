@@ -349,12 +349,27 @@ class Parser(Tokens):
             return self.math.calculate(Value.literal(0), "-", self.atom(depth + 1))
         self.error("Oczekiwano liczby całkowitej, zmiennej liczbowej lub nawiasu.")
 
-    def expression(self, depth=0):
-        left = self.atom(depth)
+    def product(self, depth, left=None):
+        if left is None:
+            left = self.atom(depth)
+        while self.token in ("*", "/", "%"):
+            operator, pos = self.token, self.pos
+            self.advance()
+            right = self.atom(depth)
+            for operand in (left, right):
+                if operand.low < 0 or operand.high > 255:
+                    self.error(f"Operator {operator} wymaga operandów z zakresu 0…255. "
+                               f"Otrzymano {operand.low}…{operand.high}.", pos)
+            left = self.math.byte_operation(left, operator, right)
+            self.check_size()
+        return left
+
+    def expression(self, depth=0, left=None):
+        left = self.product(depth, left)
         while self.token in ("+", "-"):
             operator = self.token
             self.advance()
-            left = self.math.calculate(left, operator, self.atom(depth))
+            left = self.math.calculate(left, operator, self.product(depth))
             self.check_size()
         return left
 
@@ -380,7 +395,9 @@ class Parser(Tokens):
         test = self.math.compare(left, operator, right)
         return Test(test.kind, test.value, test.invert != invert)
 
-    def test(self, depth=0):
+    def predicate(self, depth):
+        if depth > 64:
+            self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
         invert = self.accept("!")
         if self.accept("true"):
             return Test("true", invert=invert)
@@ -396,7 +413,48 @@ class Parser(Tokens):
             flag = self.flags[self.token]
             self.advance()
             return Test("flag", flag, invert)
-        return self.comparison(self.expression(depth), invert, depth)
+        # Nawias może otwierać zarówno warunek, jak i lewą stronę porównania.
+        left = None
+        if self.accept("("):
+            left = self.logic(depth + 1)
+            self.expect(")")
+            if isinstance(left, Test):
+                return Test(left.kind, left.value, left.invert != invert)
+        left = self.expression(depth, left)
+        if invert or self.token in COMPARISONS:
+            return self.comparison(left, invert, depth)
+        return left
+
+    def require_test(self, result):
+        if not isinstance(result, Test):
+            self.error("Warunek wymaga porównania, np. x > 0.")
+        return result
+
+    def logical_chain(self, depth, operator, operand):
+        left = operand(depth)
+        while self.accept(operator):
+            self.require_test(left)
+            # Zapisz wynik przed ewentualnym pominięciem prawej strony. Skok
+            # omija także jej wywołania funkcji, odczyty tablic i dzielenie.
+            slot, = self.math.allocate(1)
+            self.ops.append(Op("set", slot, left))
+            branch = Op("branch", test=Test("flag", slot, operator == "||"))
+            self.ops.append(branch)
+            right = self.require_test(operand(depth))
+            self.ops.append(Op("set", slot, right))
+            branch.arg = len(self.ops)
+            left = Test("flag", slot)
+            self.check_size()
+        return left
+
+    def conjunction(self, depth):
+        return self.logical_chain(depth, "&&", self.predicate)
+
+    def logic(self, depth=0):
+        return self.logical_chain(depth, "||", self.conjunction)
+
+    def test(self, depth=0):
+        return self.require_test(self.logic(depth))
 
     def declare_flag(self, name, test):
         self.flags[name] = len(self.initial)
@@ -424,18 +482,19 @@ class Parser(Tokens):
             target = self.declared_type()
         self.expect("=")
         start = self.pos
-        boolean = (self.token in ("true", "false", "!") or self.bool_call() or self.bool_array()
-                   or (self.token in self.flags and not self.is_call()))
-        if first and (target == "bool" or (target is None and boolean)):
+        if first and target == "bool":
             self.declare_flag(name, self.test())
             return
 
-        value, wrap = self.numeric_rhs()
-        if wrap and first and target is None:
-            self.error("wrap wymaga jawnego typu zmiennej docelowej.", start)
-        if first and target is None and self.token in COMPARISONS:
-            self.declare_flag(name, self.comparison(value))
-            return
+        if first and target is None:
+            if self.token == "wrap" and self.peek() == "(":
+                self.error("wrap wymaga jawnego typu zmiennej docelowej.", start)
+            value, wrap = self.logic(), False
+            if isinstance(value, Test):
+                self.declare_flag(name, value)
+                return
+        else:
+            value, wrap = self.numeric_rhs()
         if first:
             if target is None:
                 target = bounds(len(value.bits), value.low < 0)

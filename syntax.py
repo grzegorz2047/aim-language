@@ -10,7 +10,7 @@ from network import CompileError
 
 
 TOKEN = re.compile(
-    r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|<=|>=|->|[^\W\d]\w*|\d+|.'
+    r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|<=|>=|->|&&|\|\||[^\W\d]\w*|\d+|.'
 )
 KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
 Type = str | tuple[int, int]  # "bool" lub zakres liczby całkowitej

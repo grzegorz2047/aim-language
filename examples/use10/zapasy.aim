@@ -1,0 +1,99 @@
+# Zużyj zapasy. Sześć dań z Twojej listy i sześć produktów, ilości na jedną osobę.
+# Najpierw jak najmniej rodzajów produktów do kupienia, potem jak najwięcej pilnych
+# do zużycia, potem jak najwięcej innych zapasów. Przy remisie wygrywa niższy numer.
+record Kitchen {
+    people: u8, minutes: u8, oven: u8,
+    stock: [u8; 6], urgent: [u8; 6], time: [u8; 6], needs_oven: [u8; 6],
+    dish1: [u8; 6], dish2: [u8; 6], dish3: [u8; 6], dish4: [u8; 6], dish5: [u8; 6], dish6: [u8; 6]
+}
+
+# 1, gdy a < b, w przeciwnym razie 0.
+immutable fn less(a: u24, b: u24) -> u8 {
+    return (b + 16777215 - a) / 16777216
+}
+immutable fn filled(x: u16) -> u8 {
+    return 1 - 1 / (x + 1)
+}
+# Im mniej, tym lepiej. 1000 oznacza danie niemożliwe bez względu na czas.
+immutable fn cost(stock: [u8; 6], urgent: [u8; 6], need: [u8; 6],
+                  people: u8, time: u8, needs: u8, oven: u8) -> u16 {
+    let buy = sum(p in 0..6, less(stock[p], need[p] * people))
+    let soon = sum(p in 0..6, filled(need[p]) * filled(stock[p]) * filled(urgent[p]))
+    let used = sum(p in 0..6, filled(need[p]) * filled(stock[p]))
+    let ready = filled(time) * filled(sum(p in 0..6, need[p])) * (1 - less(oven, needs))
+    return ready * (buy * 49 + (6 - soon) * 7 + 6 - used) + (1 - ready) * 1000
+}
+# Danie za długie na dziś dostaje dodatkowe 1000 punktów. Numer rozstrzyga remis.
+immutable fn today(score: u16, time: u8, minutes: u8, n: u8) -> u16 {
+    return (score + less(minutes, time) * 1000) * 8 + n
+}
+# Najwcześniejsza poprawa przy dłuższym czasie. Reszta dań trafia na koniec.
+immutable fn later(score: u16, time: u8, minutes: u8, best: u16, n: u8) -> u24 {
+    let better = less(score, 1000) * less(minutes, time) * less(score, best)
+    return better * (time * 8192 + score * 8 + n) + (1 - better) * (4000000 + n)
+}
+# 1 dla najmniejszego z sześciu różnych kluczy, w przeciwnym razie 0.
+immutable fn first(x: u24, a: u24, b: u24, c: u24, d: u24, e: u24, f: u24) -> u8 {
+    return 1 - filled(less(a, x) + less(b, x) + less(c, x) + less(d, x) + less(e, x) + less(f, x))
+}
+
+frame r: Kitchen output 256 {
+    let a = cost(r.stock, r.urgent, r.dish1, r.people, r.time[0], r.needs_oven[0], r.oven)
+    let b = cost(r.stock, r.urgent, r.dish2, r.people, r.time[1], r.needs_oven[1], r.oven)
+    let c = cost(r.stock, r.urgent, r.dish3, r.people, r.time[2], r.needs_oven[2], r.oven)
+    let d = cost(r.stock, r.urgent, r.dish4, r.people, r.time[3], r.needs_oven[3], r.oven)
+    let e = cost(r.stock, r.urgent, r.dish5, r.people, r.time[4], r.needs_oven[4], r.oven)
+    let f = cost(r.stock, r.urgent, r.dish6, r.people, r.time[5], r.needs_oven[5], r.oven)
+    let ka = today(a, r.time[0], r.minutes, 0)
+    let kb = today(b, r.time[1], r.minutes, 1)
+    let kc = today(c, r.time[2], r.minutes, 2)
+    let kd = today(d, r.time[3], r.minutes, 3)
+    let ke = today(e, r.time[4], r.minutes, 4)
+    let kf = today(f, r.time[5], r.minutes, 5)
+    let wa = first(ka, ka, kb, kc, kd, ke, kf)
+    let wb = first(kb, ka, kb, kc, kd, ke, kf)
+    let wc = first(kc, ka, kb, kc, kd, ke, kf)
+    let wd = first(kd, ka, kb, kc, kd, ke, kf)
+    let we = first(ke, ka, kb, kc, kd, ke, kf)
+    let wf = first(kf, ka, kb, kc, kd, ke, kf)
+    let key = ka * wa + kb * wb + kc * wc + kd * wd + ke * we + kf * wf
+    let best = key / 8
+    # Inne danie z tym samym wynikiem. Różnica kluczy bez numeru wynosi wtedy zero.
+    let same = 1 - less(best, ka / 8) + 1 - less(best, kb / 8) + 1 - less(best, kc / 8) + 1 - less(best, kd / 8) + 1 - less(best, ke / 8) + 1 - less(best, kf / 8)
+    let na = later(a, r.time[0], r.minutes, best, 0)
+    let nb = later(b, r.time[1], r.minutes, best, 1)
+    let nc = later(c, r.time[2], r.minutes, best, 2)
+    let nd = later(d, r.time[3], r.minutes, best, 3)
+    let ne = later(e, r.time[4], r.minutes, best, 4)
+    let nf = later(f, r.time[5], r.minutes, best, 5)
+    let next = na * first(na, na, nb, nc, nd, ne, nf) + nb * first(nb, na, nb, nc, nd, ne, nf) + nc * first(nc, na, nb, nc, nd, ne, nf) + nd * first(nd, na, nb, nc, nd, ne, nf) + ne * first(ne, na, nb, nc, nd, ne, nf) + nf * first(nf, na, nb, nc, nd, ne, nf)
+    if r.people == 0 || r.minutes == 0 || r.oven > 1 {
+        print "REFUSE Podaj liczbę osób, czas w minutach i piekarnik 0 albo 1."
+    } else {
+        if best >= 1000 {
+            print "BRAK Żadne danie nie pasuje."
+        } else {
+            print "Danie "
+            print key % 8 + 1
+            if same > 1 { print " (remis, wybrano niższy numer)" }
+            if best < 49 { print ". Nic nie kupuj." } else { print ". Dokup:" }
+            for p in 0..6 {
+                let portion = (r.dish1[p] * wa + r.dish2[p] * wb + r.dish3[p] * wc + r.dish4[p] * wd + r.dish5[p] * we + r.dish6[p] * wf) * r.people
+                if portion > r.stock[p] {
+                    print " "
+                    print "produkt "
+                    print p + 1
+                    print " × "
+                    print portion - r.stock[p]
+                    print ";"
+                }
+            }
+        }
+        if next < 4000000 {
+            print "\nOd "
+            print next / 8192
+            print " min: danie "
+            print next % 8 + 1
+        }
+    }
+}

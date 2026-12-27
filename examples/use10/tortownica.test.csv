@@ -1,0 +1,4 @@
+80 0 60 0 1 1 160 0 125 0 100 0 5 0 3 0 0 0 0 0 0 0,"Mnożnik 0,56\n160 → 90\n125 → 70,3\n100 → 56,3\n5 → 2,8\n3 → 1,7"
+200 0 240 0 0 0 44 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0,"Mnożnik 1,44\n300 → 432\n1 → 1,4"
+80 0 200 0 1 0 160 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"REFUSE Podaj obie średnice w tej samej jednostce."
+0 0 60 0 0 0 160 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"REFUSE Średnica od 5 do 60, jednostka 0 (cm) albo 1 (cale)."

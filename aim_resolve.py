@@ -185,11 +185,12 @@ def _decide(missing, accepted, labels, costs):
                                   **_selection(options, costs[usable & mask])))
             return dict(report, status="SPLIT", field=name, intervals=parts, threshold=domain[right])
 
-        # Jeśli dla ustalonych pozostałych pól zawsze wystarczy ten sam wybór,
-        # a pole nie wpływa nawet na require, jego znajomość niczego nie wnosi.
-        matters = (not rows.all(axis=1).any(axis=-1).all()
-                   or (valid != valid[:, :1]).any())
-        key = (not matters, int(counts.max()))
+        # Najpierw pola wpływające na wybór przy ustalonych pozostałych
+        # danych. Gdy require wiąże pola (np. x == y), pytanie może być
+        # informacyjne pośrednio. Wartość wykluczona zawsze nic nie wnosi.
+        direct = not rows.all(axis=1).any(axis=-1).all()
+        linked = (valid[:, used] != valid[:, used[0]:used[0]+1]).any()
+        key = (0 if direct else 1 if linked else 2, int(counts.max()))
         if best is None or key < best[0]:
             best = (key, name)
     name = best[1]

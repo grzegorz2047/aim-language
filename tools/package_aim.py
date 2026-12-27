@@ -12,6 +12,7 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
 MODULES = (
     "aim_evidence.py",
     "aim_resolve.py",
+    "aim_offers.py",
     "aim_bundle.py",
     "aim_cost.py",
     "aim_cost_eval.py",

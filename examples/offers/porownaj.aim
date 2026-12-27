@@ -1,0 +1,10 @@
+record Offers { current: u16le, proposed: u16le, months: u8, activation: u16le, router: u16le? in 0..16384, monthly: u8? in 0..2 }
+decide b: Offers {
+    propose x from 0..2
+    require b.months > 0
+    check x < 2
+    minimize (1 - bit(x,0)) * b.current * b.months +
+         bit(x,0) * (b.proposed * b.months + b.activation +
+                     b.router * (1 - bit(b.monthly,0) + bit(b.monthly,0) * b.months))
+    else infeasible
+}

@@ -109,9 +109,11 @@ mogą to być punkty. Brak wyniku liczbowego oznaczamy `null`.
 `intervals` ma przy `SPLIT` dwie pozycje z **domkniętymi** końcami `low`, `high`.
 Wszystkie zalecenia dotyczą tylko wartości dopuszczonych przez `require`.
 Dla kilku możliwych progów program wybiera pierwsze pole w kolejności deklaracji
-i najdłuższy pierwszy przedział. Przy `ASK` pomija pola, których znajomość
-niczego nie zmieni, i wybiera pytanie o najmniejszej największej liczbie
-pozostałych uzupełnień (`largest_group`). Remis rozstrzyga kolejność deklaracji.
+i najdłuższy pierwszy przedział. Przy `ASK` pierwszeństwo mają pola mogące
+zmienić wybór przy ustalonych pozostałych danych. Gdy `require` wiąże pola tak,
+że żadne z osobna nie może się zmienić, program uwzględnia też zależności
+pośrednie. Wśród równorzędnych pytań wybiera to, które w najgorszym przypadku
+pozostawi najmniej uzupełnień (`largest_group`). Remis rozstrzyga kolejność deklaracji.
 `accepted` i `excluded` liczą uzupełnienia przyjęte i odrzucone.
 `variants` zawiera tylko przyjęte uzupełnienia.
 

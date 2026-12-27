@@ -1,0 +1,48 @@
+# Zmień tortownicę. Średnice w dziesiątych częściach cm albo cala, np. 240 = 24 cm.
+# Zakładamy okrągłe formy, tę samą wysokość ciasta i tyle samo warstw.
+record Cake {
+    old: u16le, new: u16le, old_unit: u8, new_unit: u8, amount: [u16le; 8]
+}
+
+# Zwraca tę samą liczbę dla średnic 50–600. Dla innych daje inną, również z zakresu 50–600,
+# dzięki czemu dzielenie jest zawsze określone, a porównanie z wejściem wykrywa błąd.
+immutable fn valid(x: u16) -> u16 {
+    return 50 + (x + 501) % 551
+}
+
+frame c: Cake output 256 {
+    let o = valid(c.old)
+    let n = valid(c.new)
+    if o != c.old || n != c.new || c.old_unit > 1 || c.new_unit > 1 {
+        print "REFUSE Średnica od 5 do 60, jednostka 0 (cm) albo 1 (cale)."
+    } else {
+        if c.old_unit != c.new_unit {
+            print "REFUSE Podaj obie średnice w tej samej jednostce."
+        } else {
+            let square = o * o
+            let hundred = (200 * n * n + square) / (2 * square)
+            print "Mnożnik "
+            print hundred / 100
+            print ","
+            print hundred / 10 % 10
+            print hundred % 10
+            for i in 0..8 {
+                # Dokładne amount * n * n / (o * o) w granicach int32. Zaokrąglamy raz, na końcu.
+                let a = c.amount[i] * n
+                let first = a / o * n + a % o * n / o
+                let rest = first % o * o + a % o * n % o
+                let tenths = first / o * 10 + (20 * rest + square) / (2 * square)
+                if c.amount[i] > 0 {
+                    print "\n"
+                    print c.amount[i]
+                    print " → "
+                    print tenths / 10
+                    if tenths % 10 != 0 {
+                        print ","
+                        print tenths % 10
+                    }
+                }
+            }
+        }
+    }
+}

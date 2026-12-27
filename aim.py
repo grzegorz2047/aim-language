@@ -286,12 +286,14 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 9.2")
+    parser.add_argument("--version", action="version", version="AIM Language 10.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
     aim_evidence.register(commands)
     import aim_resolve
     aim_resolve.register(commands)
+    import aim_offers
+    aim_offers.register(commands)
     commands.add_parser("why", help="Wyjaśnij, które warunki decide blokują rozwiązanie")
     if sys.argv[1:2] == ["why"]:
         from aim_why import main as explain_cli
@@ -419,6 +421,8 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
+        if args.command == "offers":
+            raise SystemExit(aim_offers.command(args))
         if args.command == "resolve":
             raise SystemExit(aim_resolve.command(args))
         if args.command == "evidence":

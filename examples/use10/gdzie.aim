@@ -1,0 +1,33 @@
+# Gdzie to napisano? Jeden rekord to jedno miejsce w tekście, od którego może zaczynać się cytat.
+# Aplikacja wyrównuje wielkość liter i odstępy oraz podaje stronę i wiersz. Zero kończy cytat.
+# before i after to 1, gdy słowo z cytatu ma w tekście dalszy ciąg, np. „kot” w „kotwica”.
+# Brak odpowiedzi oznacza, że w tym miejscu cytatu nie ma.
+record Place {
+    page: u16le, line: u16le, before: u8, after: u8,
+    saved: [u8; 8], current: [u8; 8], quote: [u8; 48], text: [u8; 48]
+}
+# 1 dla dwóch różnych bajtów, 0 dla równych.
+immutable fn differs(a: u8, b: u8) -> u8 {
+    return (a + 255 - b) / 256 + (b + 255 - a) / 256
+}
+immutable fn filled(a: u8) -> u8 {
+    return 1 - 1 / (a + 1)
+}
+
+frame p: Place output 64 {
+    let wrong = sum(i in 0..48, filled(p.quote[i]) * differs(p.quote[i], p.text[i]))
+    # Skrót wcześniej zapisanej wersji pliku. Same zera oznaczają pierwsze wyszukiwanie.
+    let known = max(p.saved) > 0
+    let changed = sum(i in 0..8, differs(p.saved[i], p.current[i])) > 0
+    if p.quote[0] > 0 && wrong == 0 {
+        if p.before > 0 || p.after > 0 {
+            print "CZĘŚĆ SŁOWA "
+        } else {
+            if known && changed { print "ODŚWIEŻ " } else { print "OK " }
+        }
+        print "strona "
+        print p.page
+        print ", wiersz "
+        print p.line
+    }
+}

@@ -146,6 +146,17 @@ class ResolveTests(unittest.TestCase):
         known = resolve(source, {"a": 0})
         self.assertEqual((known["status"], known["field"]), ("SPLIT", "b"))
 
+    def test_require_cannot_make_irrelevant_question_more_important(self):
+        source = program("dummy: u8? in 0..7, x: u8? in 0..3",
+                         require="require r.dummy > 0", check="r.x == i")
+        result = resolve(source, {})
+        self.assertEqual((result["status"], result["field"], result["largest_group"]), ("ASK", "x", 6))
+        # Żadnego z dwóch równych pól nie da się zmienić przy drugim
+        # ustalonym. Ich znajomość wciąż wyznacza wynik, w odróżnieniu od dummy.
+        linked = source.replace("x: u8?", "x: u8? in 0..3, y: u8?").replace(
+            "r.dummy > 0", "r.dummy > 0 && r.x == r.y")
+        self.assertEqual(resolve(linked, {})["field"], "x")
+
     def test_meal_independent_full_enumeration(self):
         # Maska optymalna dla pojedynczego pełnego wiersza pochodzi z porównania
         # ośmiu dań w Pythonie, bez korzystania z osi, wag lub reguły AIM.

@@ -8,6 +8,9 @@ Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejśc
 
 ## Karty
 
+- [Dwie rundy uczenia na zatwierdzonych wejściach](pokolenia.md) • użytkownik i Codex
+- [Przenośna ocena i próba użytkowników](antigravity-aim.md) • Antigravity
+
 - [Wspólne obliczenia dla kandydatów](claude-aim.md) • Claude
 
 - [Porównywanie dwóch kolekcji zdjęć](aim-lab.md) • AIM Lab

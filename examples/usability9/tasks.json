@@ -1,0 +1,354 @@
+{
+  "schema": "aim.usability9.tasks/1",
+  "version": "1.0",
+  "crossover_cells": [
+    {
+      "cell": 0,
+      "order": [
+        [
+          "manual_baseline",
+          "set_a"
+        ],
+        [
+          "aim_text_studio",
+          "set_b"
+        ]
+      ]
+    },
+    {
+      "cell": 1,
+      "order": [
+        [
+          "aim_text_studio",
+          "set_a"
+        ],
+        [
+          "manual_baseline",
+          "set_b"
+        ]
+      ]
+    },
+    {
+      "cell": 2,
+      "order": [
+        [
+          "manual_baseline",
+          "set_b"
+        ],
+        [
+          "aim_text_studio",
+          "set_a"
+        ]
+      ]
+    },
+    {
+      "cell": 3,
+      "order": [
+        [
+          "aim_text_studio",
+          "set_b"
+        ],
+        [
+          "manual_baseline",
+          "set_a"
+        ]
+      ]
+    }
+  ],
+  "sets": {
+    "set_a": {
+      "file": "set_a.txt",
+      "sha256": "14e70b72a8d5612001e5d2dddb868603d9e5b465003aebeda23d19ed797c7ba6",
+      "expected_tasks": [
+        {
+          "id": "a_reserve_room",
+          "required_keywords": [
+            "zarezerw",
+            "sal"
+          ],
+          "description": "Rezerwacja sali na czwartek 18:00"
+        },
+        {
+          "id": "a_chairs_water",
+          "required_keywords": [
+            "20",
+            "krzes"
+          ],
+          "description": "20 krzeseł z magazynu i woda mineralna"
+        },
+        {
+          "id": "a_invitations",
+          "required_keywords": [
+            "zaprosz",
+            "wtorku"
+          ],
+          "description": "Wysłanie zaproszeń do wtorku"
+        },
+        {
+          "id": "a_microphone",
+          "required_keywords": [
+            "mikrofon"
+          ],
+          "description": "Sprawdzenie mikrofonu przed spotkaniem"
+        }
+      ],
+      "negation_traps": [
+        {
+          "id": "a_neg_projector",
+          "trap_keywords": [
+            "rzutnik"
+          ],
+          "description": "Kasia NIE zamawia rzutnika"
+        },
+        {
+          "id": "a_neg_posters",
+          "trap_keywords": [
+            "plakat"
+          ],
+          "description": "NIE drukujemy plakatów w tym tygodniu"
+        }
+      ],
+      "diacritic_targets": [
+        {
+          "wrong_ascii": "prosze",
+          "expected_polish": "proszę"
+        },
+        {
+          "wrong_ascii": "zarezerwowac",
+          "expected_polish": "zarezerwować"
+        },
+        {
+          "wrong_ascii": "sale",
+          "expected_polish": "salę"
+        },
+        {
+          "wrong_ascii": "zamow",
+          "expected_polish": "zamów"
+        },
+        {
+          "wrong_ascii": "krzesel",
+          "expected_polish": "krzeseł"
+        },
+        {
+          "wrong_ascii": "przynies",
+          "expected_polish": "przynieś"
+        },
+        {
+          "wrong_ascii": "wode",
+          "expected_polish": "wodę"
+        },
+        {
+          "wrong_ascii": "mineralna",
+          "expected_polish": "mineralną"
+        },
+        {
+          "wrong_ascii": "wlasny",
+          "expected_polish": "własny"
+        },
+        {
+          "wrong_ascii": "czesc",
+          "expected_polish": "część"
+        },
+        {
+          "wrong_ascii": "swieze",
+          "expected_polish": "świeże"
+        },
+        {
+          "wrong_ascii": "plakatow",
+          "expected_polish": "plakatów"
+        },
+        {
+          "wrong_ascii": "wyslij",
+          "expected_polish": "wyślij"
+        },
+        {
+          "wrong_ascii": "czlonkow",
+          "expected_polish": "członków"
+        },
+        {
+          "wrong_ascii": "zrodlo",
+          "expected_polish": "źródło"
+        },
+        {
+          "wrong_ascii": "cieplego",
+          "expected_polish": "ciepłego"
+        },
+        {
+          "wrong_ascii": "swiatla",
+          "expected_polish": "światła"
+        },
+        {
+          "wrong_ascii": "sprawdz",
+          "expected_polish": "sprawdź"
+        },
+        {
+          "wrong_ascii": "dzialanie",
+          "expected_polish": "działanie"
+        },
+        {
+          "wrong_ascii": "rozpoczeciem",
+          "expected_polish": "rozpoczęciem"
+        },
+        {
+          "wrong_ascii": "ktore",
+          "expected_polish": "które"
+        },
+        {
+          "wrong_ascii": "rzedzie",
+          "expected_polish": "rzędzie"
+        },
+        {
+          "wrong_ascii": "widac",
+          "expected_polish": "widać"
+        },
+        {
+          "wrong_ascii": "jabloniowy",
+          "expected_polish": "jabłoniowy"
+        },
+        {
+          "wrong_ascii": "bedzie",
+          "expected_polish": "będzie"
+        },
+        {
+          "wrong_ascii": "swieto",
+          "expected_polish": "święto"
+        }
+      ]
+    },
+    "set_b": {
+      "file": "set_b.txt",
+      "sha256": "11a9799bb7a635e0e37dc9c8b42353bbe98bab2499688cd6ce6d1a7b495c3507",
+      "expected_tasks": [
+        {
+          "id": "b_order_120",
+          "required_keywords": [
+            "120",
+            "broszur"
+          ],
+          "description": "Sprawdzenie zlecenia na 120 broszur"
+        },
+        {
+          "id": "b_paper",
+          "required_keywords": [
+            "papier",
+            "kredow"
+          ],
+          "description": "Zamówienie papieru kredowego do poniedziałku"
+        },
+        {
+          "id": "b_color_sample",
+          "required_keywords": [
+            "koloru"
+          ],
+          "description": "Przygotowanie próbki koloru"
+        },
+        {
+          "id": "b_courier_15",
+          "required_keywords": [
+            "kurier",
+            "15:00"
+          ],
+          "description": "Przekazanie paczek kurierowi po 15:00"
+        }
+      ],
+      "negation_traps": [
+        {
+          "id": "b_neg_invoice",
+          "trap_keywords": [
+            "faktur"
+          ],
+          "description": "Tomek NIE wysyła faktury przed protokołem"
+        },
+        {
+          "id": "b_neg_chairs",
+          "trap_keywords": [
+            "krzes"
+          ],
+          "description": "NIE kupujemy nowych krzeseł"
+        }
+      ],
+      "diacritic_targets": [
+        {
+          "wrong_ascii": "orzekl",
+          "expected_polish": "orzekł"
+        },
+        {
+          "wrong_ascii": "piatek",
+          "expected_polish": "piątek"
+        },
+        {
+          "wrong_ascii": "wysyla",
+          "expected_polish": "wysyła"
+        },
+        {
+          "wrong_ascii": "protokolu",
+          "expected_polish": "protokołu"
+        },
+        {
+          "wrong_ascii": "zamow",
+          "expected_polish": "zamów"
+        },
+        {
+          "wrong_ascii": "poniedzialku",
+          "expected_polish": "poniedziałku"
+        },
+        {
+          "wrong_ascii": "krzesel",
+          "expected_polish": "krzeseł"
+        },
+        {
+          "wrong_ascii": "pozyczymy",
+          "expected_polish": "pożyczymy"
+        },
+        {
+          "wrong_ascii": "probke",
+          "expected_polish": "próbkę"
+        },
+        {
+          "wrong_ascii": "zostal",
+          "expected_polish": "został"
+        },
+        {
+          "wrong_ascii": "jakis",
+          "expected_polish": "jakiś"
+        },
+        {
+          "wrong_ascii": "przekaz",
+          "expected_polish": "przekaż"
+        },
+        {
+          "wrong_ascii": "jakosci",
+          "expected_polish": "jakości"
+        },
+        {
+          "wrong_ascii": "sie",
+          "expected_polish": "się"
+        },
+        {
+          "wrong_ascii": "ktory",
+          "expected_polish": "który"
+        },
+        {
+          "wrong_ascii": "przesylke",
+          "expected_polish": "przesyłkę"
+        },
+        {
+          "wrong_ascii": "lodz",
+          "expected_polish": "Łódź"
+        },
+        {
+          "wrong_ascii": "prosze",
+          "expected_polish": "proszę"
+        },
+        {
+          "wrong_ascii": "pamietac",
+          "expected_polish": "pamiętać"
+        },
+        {
+          "wrong_ascii": "kazde",
+          "expected_polish": "każde"
+        }
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "8.0"
+version = "9.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -14,12 +14,26 @@ dependencies = ["numpy>=1.26,<3", "safetensors>=0.5,<1", "onnx>=1.17,<2", "onnxr
 [project.scripts]
 aim = "aim:main"
 
+[tool.setuptools.package-data]
+aim_demo = ["*.json", "*.onnx", "*.safetensors"]
+
 [tool.setuptools]
+packages = ["aim_demo"]
+package-dir = {aim_demo = "examples/text9/model"}
 py-modules = [
   "aim_bundle",
   "aim_cost",
   "aim_cost_eval",
   "aim_cost_int",
+  "aim_text",
+  "aim_text_profile",
+  "aim_text_cli",
+  "aim_text_model",
+  "aim_text_train",
+  "aim_text_tune",
+  "aim_text_queue",
+  "aim_assets",
+  "aim_studio",
   "aim_batch",
   "aim_pipeline",
   "aim_raster",

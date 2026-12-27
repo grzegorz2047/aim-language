@@ -30,6 +30,11 @@ jobs:
       - run: python aim.py profile -O examples/hello.aim examples/sort.aim --bytes 7 0 2 --repeat 2 --json
       - run: python -m pip install . --no-deps
       - run: aim verify examples/frames/press.aim --bytes 100 5
+      - run: aim text scan examples/text9/notatka.txt --method network --backend onnx
+      - run: aim build examples/text9/context.aim
+      - run: aim inspect examples/text9/context.model
+      - run: python examples/text9/pokolenia.py
+      - run: python -I dist/aim.pyz text scan examples/text9/notatka.txt
       - run: aim verify examples/planning/shop.aim --jobs 3 3 4 --deadline 5 --json
       - run: aim test examples/frames/ratio.aim examples/frames/ratio.test.csv
       - run: aim verify examples/decisions/crate.aim --rows examples/decisions/crate.csv --json

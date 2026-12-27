@@ -6,11 +6,23 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo
 
 
+DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "language.onnx",
+        "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
+
 MODULES = (
     "aim_bundle.py",
     "aim_cost.py",
     "aim_cost_eval.py",
     "aim_cost_int.py",
+    "aim_text.py",
+    "aim_text_profile.py",
+    "aim_text_cli.py",
+    "aim_text_model.py",
+    "aim_text_train.py",
+    "aim_text_tune.py",
+    "aim_text_queue.py",
+    "aim_assets.py",
+    "aim_studio.py",
     "aim_batch.py",
     "aim_pipeline.py",
     "aim_raster.py",
@@ -57,6 +69,11 @@ def build(output: Path) -> None:
                 entry.create_system = 3
                 entry.external_attr = 0o100644 << 16
                 package.writestr(entry, source)
+            for name in DEMO:
+                entry = ZipInfo("aim_demo/" + name)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                package.writestr(entry, (root / "examples/text9/model" / name).read_bytes())
         archive.replace(output)
 
 

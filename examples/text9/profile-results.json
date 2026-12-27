@@ -1,0 +1,11 @@
+{
+  "cases": 1000000,
+  "seed": 901,
+  "mismatches": 0,
+  "features": 16,
+  "inputs_sha256": "abfda7192c9b771612060147d5e56e797f7244911770905712889cae36facec2",
+  "flags_u16le_sha256": "e356abbc8bdaaf0aec480a37084a621002e5f14044ca20213bb01b6c3086f5d7",
+  "python": "3.14.6",
+  "node": "v24.18.0",
+  "gcc": "16.2.0"
+}

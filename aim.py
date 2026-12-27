@@ -286,8 +286,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 8.0")
+    parser.add_argument("--version", action="version", version="AIM Language 9.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("text", help="Pisownia, nauka, wycofanie zmian i eksperymentalny Notatnik")
+    if sys.argv[1:2] == ["text"]:
+        from aim_text import main as text_cli
+        raise SystemExit(text_cli(sys.argv[2:]))
     bundle = commands.add_parser("bundle", help="Przenieś skompilowany program do nowego katalogu")
     bundle.add_argument("source", type=Path)
     bundle.add_argument("dest", type=Path)
@@ -407,6 +411,19 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
+        if args.command == "build" and args.source.suffix.lower() == ".aim":
+            from syntax import TOKEN
+            source = args.source.read_text("utf-8-sig")
+            significant = (m.group() for m in TOKEN.finditer(source) if not m.group().isspace() and not m.group().startswith("#"))
+            if next(significant, "") == "text" and next(significant, "").isidentifier():
+                if any(getattr(args,k,None) for k in ("target","layout","optimize","stream","precision","batch")):
+                    raise ValueError("Użyj aim text build dla programu tekstowego.")
+                from aim_text import main as text_cli
+                raise SystemExit(text_cli(["build", str(args.source), "-o", str(args.source.with_suffix(".model"))]))
+        if args.command == "inspect" and args.model.is_dir():
+            if (args.model / "language.onnx").is_file() or (args.model / "active.json").is_file():
+                from aim_text import main as text_cli
+                raise SystemExit(text_cli(["audit", str(args.model)]))
         if args.command == "bundle" or args.command == "inspect" and args.model.is_dir():
             from aim_bundle import create, inspect_bundle
             import json

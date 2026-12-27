@@ -73,6 +73,15 @@ class PackageTests(unittest.TestCase):
             "aim_cost.py",
             "aim_cost_eval.py",
             "aim_cost_int.py",
+            "aim_text.py",
+            "aim_text_profile.py",
+            "aim_text_cli.py",
+            "aim_text_model.py",
+            "aim_text_train.py",
+            "aim_text_tune.py",
+            "aim_text_queue.py",
+            "aim_assets.py",
+            "aim_studio.py",
             "aim_batch.py", "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
             "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
             "decisions.py", "axes.py", "axes_onnx.py", "onnx_safety.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",
@@ -87,10 +96,21 @@ class PackageTests(unittest.TestCase):
             "profiling.py",
         )
         with ZipFile(other) as package:
-            self.assertCountEqual(package.namelist(), ("__main__.py", *modules))
+            assets = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "language.onnx",
+                      "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
+            self.assertCountEqual(package.namelist(), ("__main__.py", *modules,
+                                                      *("aim_demo/" + n for n in assets)))
+            for name in assets:
+                self.assertEqual(package.read("aim_demo/" + name), (ROOT/"examples/text9/model"/name).read_bytes())
             for filename in modules:
                 expected = (ROOT / filename).read_text("utf-8").encode()
                 self.assertEqual(package.read(filename), expected)
+
+    def test_text_without_source_tree(self):
+        src = self.directory / "sample.txt"
+        src.write_text("W tej sprawie orzekl sad okregowy.", "utf8")
+        rows = json.loads(self.python("-I", self.archive, "text", "scan", src, "--json"))
+        self.assertIn("sąd", [r["suggestion"] for r in rows])
 
     def test_packaged_version_matches_source(self):
         expected = self.python("-B", ROOT / "aim.py", "--version")

@@ -1,4 +1,4 @@
-# AIM Language 8.0
+# AIM Language 9.0
 
 **[Uruchom AIM w przeglądarce](https://grzegorz2047.pl/aim-language/)** · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
 
@@ -8,7 +8,18 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 8.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 9.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+
+## Co nowego w 9.0
+
+**[Polski tekst](docs/aim-9.0.md)** • Wklej notatkę, sprawdź sugestie i wyeksportuj listę zadań. [Polecenia tekstowe](docs/tekst-edytor.md) są stabilne. [Notatnik](docs/notatnik.md) i sieć kontekstowa są eksperymentalne. W CLI domyślnie działają n-gramy. [Badanie 3648 wypowiedzi](docs/ocena-9.md) wyjaśnia ten wybór.
+
+```sh
+python aim.py text scan examples/text9/notatka.txt
+python aim.py text studio
+```
+
+[Zbuduj własny model](docs/tekst-model.md) · [Dostrój i przywróć wersję](docs/tekst-strojenie.md) · [Wypróbuj dwie rundy nauki](docs/pomysly/pokolenia.md) · [Przejdź testy i migrację](conformance/9.0.md)
 
 ## Co nowego w 8.0
 

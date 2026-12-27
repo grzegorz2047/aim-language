@@ -1,0 +1,11 @@
+# Deklaracja profilu kontekstowego. Ścieżki względem tego pliku.
+text Notatka {
+    profile pl
+    train "train.txt"
+    validate "valid.txt"
+    window 2
+    candidates 8
+    embedding 16
+    margin 32
+    seed 901
+}

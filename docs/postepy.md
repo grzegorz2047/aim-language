@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 9.0
+
+[Etapy 8.1–9.0](../conformance/9.0.md) obejmują profil tekstu, sprawdzanie proponowanych zmian, wersjonowane uczenie oraz kolejkę. Stabilne CLI wykorzystuje domyślnie n-gramy. [Notatnik](notatnik.md) i [sieć kontekstowa](tekst-model.md) są eksperymentalne. [Wyniki oceny](ocena-9.md) i [otwarta próba użytkowników](proba-uzytkownikow.md).
+
 ## AIM 8.0
 
 [Etapy 7.0.1–8.0](../conformance/8.0.md) obejmują nazwane porty, długości, mapowanie partii, histogramy, ocenę kosztu i przenoszenie modeli. [Mozaika](strona-mozaika.md) działa po ponownym otwarciu bez sieci. [Dublety](laboratorium-8.md) porównują zdjęcia.

@@ -1,0 +1,31 @@
+{
+  "python": "3.14.6",
+  "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+  "system": "Windows",
+  "method": "ngram",
+  "txt": {
+    "rows": 10000,
+    "suggestions": 13336,
+    "review": 1666,
+    "p95_ms": 0.3071,
+    "processed": 9863,
+    "complete": true,
+    "first": 137,
+    "seconds": 4.1984,
+    "database_bytes": 6856704,
+    "verified_in_order": 10000
+  },
+  "csv": {
+    "rows": 10000,
+    "suggestions": 13336,
+    "review": 1666,
+    "p95_ms": 0.3036,
+    "processed": 9863,
+    "complete": true,
+    "first": 137,
+    "seconds": 2.9989,
+    "database_bytes": 6856704,
+    "verified_in_order": 10000
+  },
+  "process_peak_bytes": 73576448
+}

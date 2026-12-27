@@ -1,10 +1,10 @@
-# Propozycja AIM 9.0 • Lokalny model językowy do poprawiania tekstu
+# Plan historyczny AIM 9.0 • Lokalny model językowy do poprawiania tekstu
 
 [Plan 8.0](plan-8.0.md) · [Działający Ogonek](laboratorium-7.md) · [Próba 2000 zdań](proba-ogonka.md)
 
 **Cel użytkownika** — wklej notatkę bez polskich znaków. Model proponuje, co zmienić, zaznacza miejsce w oryginale i pokazuje alternatywy. Ty decydujesz. Po zatwierdzeniu tekstu możesz wyodrębnić listę zadań, zachować zdania źródłowe i wyeksportować Markdown. Osobno możesz zezwolić na dopasowanie modelu do wskazanych przykładów. Otwórz poprzedni model, jeżeli nowy działa gorzej.
 
-To projekt rozwoju po 8.0. Antigravity zaproponował lokalne douczanie, przetwarzanie wielu wierszy i kontrolę zmian wag. Claude zalecił zamrożenie niezależnej próby, mocne porównanie ze słownikiem i oddzielenie poprawności reguł od jakości językowej. Proponujemy zacząć od wyboru pisowni na podstawie sąsiednich wyrazów. To zadanie można sprawdzić słowo po słowie.
+[AIM 9.0](aim-9.0.md) udostępnia stabilne CLI, eksperymentalny edytor i eksperymentalną sieć. [Próba z udziałem użytkowników](proba-uzytkownikow.md) wymaga jeszcze wyników. Poniższe założenia spisano przed realizacją. Antigravity zaproponował lokalne douczanie, przetwarzanie wielu wierszy i kontrolę zmian wag. Claude zalecił zamrożenie niezależnej próby, mocne porównanie ze słownikiem i oddzielenie poprawności reguł od jakości językowej. Proponujemy zacząć od wyboru pisowni na podstawie sąsiednich wyrazów. To zadanie można sprawdzić słowo po słowie.
 
 ## Dlaczego potrzebny jest kontekst
 

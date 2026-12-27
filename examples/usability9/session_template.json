@@ -1,0 +1,30 @@
+{
+  "schema": "aim.usability9.session/1",
+  "origin": "human",
+  "participant_id": "P01",
+  "cell": 0,
+  "offline_verified": false,
+  "app_version": "",
+  "runs": [
+    {
+      "position": 1,
+      "workflow": "manual_baseline",
+      "set": "set_a",
+      "duration_s": null,
+      "reverted_edits": null,
+      "missed_tasks": null,
+      "false_negation_promises": null,
+      "remaining_diacritic_errors": null
+    },
+    {
+      "position": 2,
+      "workflow": "aim_text_studio",
+      "set": "set_b",
+      "duration_s": null,
+      "reverted_edits": null,
+      "missed_tasks": null,
+      "false_negation_promises": null,
+      "remaining_diacritic_errors": null
+    }
+  ]
+}

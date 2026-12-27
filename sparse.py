@@ -82,7 +82,8 @@ def save_program(weights):
     from runtime import FORMAT_VERSION
     from safetensors.numpy import save
 
-    return save(weights, metadata={"aim.format": FORMAT_VERSION})
+    version = "3" if any(k.endswith(".teach") for k in weights) else FORMAT_VERSION
+    return save(weights, metadata={"aim.format": version})
 
 
 def output_pair(weights, layout=None, *, stream=False):

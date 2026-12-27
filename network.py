@@ -82,6 +82,7 @@ class Predict:
     inputs: tuple[tuple[Test, ...], ...]
     dest: tuple[int, ...]
     confidence: bool
+    target: tuple[Test, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,8 @@ def step_budget(ops):
     checked = False
     for op in ops:
         end = cost[-1] + 1
-        if isinstance(op, Access) or (isinstance(op, ByteStart) and op.divide):
+        if (isinstance(op, Access) or (isinstance(op, ByteStart) and op.divide)
+                or isinstance(op, Op) and op.kind == "halt" and op.arg):
             checked = True
         elif isinstance(op, LoopBack):
             checked = True
@@ -154,6 +156,7 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None, contrac
     # Przy wielu wywołaniach jednego modelu wystarczy jedna kopia warstw.
     calls = {op.name: op for op in ops if isinstance(op, Predict)}
     scored = {op.name for op in ops if isinstance(op, Predict) and op.confidence}
+    teaching = {op.name: [] for op in ops if isinstance(op, Predict) and op.target}
     networks = dict.fromkeys(alias for op in calls.values() for alias in op.members)
     indices = {name: i for i, name in enumerate(dict.fromkeys([*calls, *networks]))}
     model_inputs, model_tensors = {}, {}
@@ -232,12 +235,15 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None, contrac
 
     def predict(pc, op):
         nonlocal routing_bytes
-        routing_bytes += 8 * (1 + 8 * len(op.inputs))
+        routing_bytes += 8 * (1 + 8 * len(op.inputs) + (9 if op.name in teaching else 0))
         if routing_bytes > MAX_ROUTING_BYTES:
             raise CompileError("Adresy wywołań klasyfikatorów przekraczają 32 MiB.")
         _, offset, steps, inputs = model_inputs[op.name]
         steps.append(pc)
         inputs.append([[feature_bit(bit) for bit in arg] for arg in op.inputs])
+        if op.name in teaching:
+            row = [1, *(feature_bit(bit) for bit in op.target)] if op.target else [0] * 9
+            teaching[op.name].append(row)
         # Wynik klasyfikatora trafia do wskazanego rejestru tylko przy tym wywołaniu.
         for i, slot in enumerate(op.dest):
             connect(gate(pc, Test("flag", slot)), n + slot, -1)
@@ -425,7 +431,7 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None, contrac
             connect(pc, pc + 1)
             decimal_output(pc, op)
         elif op.kind == "halt":
-            connect(pc, H + 10)
+            connect(pc, H + 10, 1 + op.arg)
         elif op.kind == "branch":
             yes, no = pc + 1, op.arg
             if op.test.invert:
@@ -498,6 +504,8 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None, contrac
     for prefix, _, steps, inputs in model_inputs.values():
         model_tensors[prefix + "steps"] = np.asarray(steps, dtype=np.int64)
         model_tensors[prefix + "inputs"] = np.asarray(inputs, dtype=np.int64)
+    for name, rows in teaching.items():
+        model_tensors[model_inputs[name][0] + "teach"] = np.asarray(rows, dtype=np.int64)
     tensors.update(model_tensors)
     if budget is not None:
         tensors["steps_per_token"] = np.array(budget, dtype=np.int64)

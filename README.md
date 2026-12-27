@@ -1,4 +1,4 @@
-# AIM Language 2.5
+# AIM Language 2.6
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 

@@ -8,22 +8,26 @@ from onnx.helper import make_tensor_value_info as value
 from onnx.numpy_helper import from_array
 
 from contracts import KEY, write_onnx_contract
+from onnx_learning import head, learn, pack_state, resume_graphs
 from runtime import FORMAT_VERSION, classifiers, prepare_cell, steps_per_token
 
 
-def _logits(branch, member, features, prefix):
+def _logits(branch, member, features, prefix, adaptive):
     """Wagi są wspólne dla wszystkich wywołań tej samej sieci."""
     x = features
     for i in range(len(member.layers)):
         weights = f"{member.prefix}layers.{i}."
+        if weights + "weight" in adaptive:
+            weights = "current." + weights
         layer = f"{prefix}layers.{i}."
         if i:
             branch.append(op("Relu", [x], [layer + "relu"]))
             x = layer + "relu"
+        last_input = x
         branch.append(op("MatMul", [weights + "weight", x], [layer + "linear"]))
         branch.append(op("Add", [layer + "linear", weights + "bias"], [layer + "output"]))
         x = layer + "output"
-    return x
+    return x, last_input
 
 
 def _softmax(branch, logits, p):
@@ -39,18 +43,18 @@ def _softmax(branch, logits, p):
     return p + "probabilities"
 
 
-def _scores(branch, model):
+def _scores(branch, model, adaptive):
     p = model.prefix
     features = p + "features"
     if len(model.members) == 1:
-        logits = _logits(branch, model.members[0], features, p)
+        logits, last_input = _logits(branch, model.members[0], features, p, adaptive)
         # Pojedynczy model nadal wybiera klasę bezpośrednio z logitów.
-        return logits, _softmax(branch, logits, p) if model.confidence else None
+        return logits, _softmax(branch, logits, p) if model.confidence else None, last_input
 
     distributions = []
     for i, member in enumerate(model.members):
         prefix = f"{p}member.{i}."
-        logits = _logits(branch, member, features, prefix)
+        logits, _ = _logits(branch, member, features, prefix, adaptive)
         distributions.append(_softmax(branch, logits, prefix))
     branch.extend([
         op("Sum", distributions, [p + "sum"]),
@@ -58,10 +62,10 @@ def _scores(branch, model):
         op("Cast", [p + "count"], [p + "divisor"], to=T.DOUBLE),
         op("Div", [p + "sum", p + "divisor"], [p + "mean"]),
     ])
-    return p + "mean", p + "mean"
+    return p + "mean", p + "mean", None
 
 
-def classifier_step(model, tensors):
+def classifier_step(model, tensors, adaptive):
     """Wywołuj warstwy tylko w kroku predykcji. Jedna kopia wag obsługuje wiele miejsc."""
     p = model.prefix
     width = model.width
@@ -73,7 +77,7 @@ def classifier_step(model, tensors):
         op("Gather", ["feature_source", p + "addresses"], [p + "bits"]),
         op("MatMul", [p + "bits", "powers"], [p + "features"]),
     ]
-    scores, probabilities = _scores(branch, model)
+    scores, probabilities, last_input = _scores(branch, model, adaptive)
     class_bits = p + ("class_bits" if model.confidence else "bits_out")
     branch.extend([
         op("ArgMax", [scores], [p + "class"], axis=0, keepdims=0),
@@ -89,14 +93,24 @@ def classifier_step(model, tensors):
             op("Gather", ["confidence_table", p + "confidence"], [p + "confidence_bits"]),
             op("Concat", [class_bits, p + "confidence_bits"], [p + "bits_out"], axis=0),
         ])
-    infer = make_graph(branch, p + "infer", [], [value(p + "bits_out", T.FLOAT, [width])])
-    skip = make_graph([op("Identity", [p + "idle"], [p + "zeros"])],
-                      p + "skip", [], [value(p + "zeros", T.FLOAT, [width])])
+    predictions = [p + "prediction"]
+    inferred = [value(p + "bits_out", T.FLOAT, [width])]
+    idle = [op("Identity", [p + "idle"], [p + "zeros"])]
+    skipped = [value(p + "zeros", T.FLOAT, [width])]
+    if model.teach is not None:
+        params = learn(branch, tensors, model, scores, last_input)
+        for key, shape in params.items():
+            predictions.append("next." + key)
+            inferred.append(value("selected." + key, T.FLOAT, shape))
+            idle.append(op("Identity", ["current." + key], ["unchanged." + key]))
+            skipped.append(value("unchanged." + key, T.FLOAT, shape))
+    infer = make_graph(branch, p + "infer", [], inferred)
+    skip = make_graph(idle, p + "skip", [], skipped)
     return [
         op("Gather", ["h", p + "steps"], [p + "active"]),
         op("ReduceMax", [p + "active"], [p + "enabled"], keepdims=0),
         op("Cast", [p + "enabled"], [p + "call"], to=T.BOOL),
-        op("If", [p + "call"], [p + "prediction"], then_branch=infer, else_branch=skip),
+        op("If", [p + "call"], predictions, then_branch=infer, else_branch=skip),
     ]
 
 
@@ -104,6 +118,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
     """Build a byte-stream model. Checked programs also return an int64 status."""
     width = weights["h0"].size
     models = classifiers(weights)
+    adaptive = {k: shape for m in models for k, shape in head(m).items()}
     sparse = "W" not in weights
     if sparse:
         prepare_cell(weights)
@@ -171,7 +186,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
             ).astype(np.float32)
         step.append(op("Concat", ["h", "x", "literal_bits"], ["feature_source"], axis=0))
         for model in models:
-            step.extend(classifier_step(model, tensors))
+            step.extend(classifier_step(model, tensors, adaptive))
             cell_inputs.append(model.prefix + "prediction")
     step.extend([
         op("Concat", cell_inputs, ["hx"], axis=0),
@@ -219,6 +234,11 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         step.append(op("Cast", ["halt"], ["next_halt"], to=T.INT64))
         loop_inputs.append("zero")
         loop_outputs.append("final_halt")
+    for key, shape in adaptive.items():
+        inputs.append(value("current." + key, T.FLOAT, shape))
+        outputs.append(value("next." + key, T.FLOAT, shape))
+        loop_inputs.append("incoming." + key if stream else key)
+        loop_outputs.append("final." + key)
     outputs.extend([value("byte", T.UINT8, []), value("write", T.BOOL, [])])
     loop_outputs.extend(["bytes", "writes"])
     body = make_graph(step, "cell", inputs, outputs)
@@ -234,22 +254,28 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         ports.extend([value("state", T.FLOAT, ["S"]), value("final", T.BOOL, [])])
         # A zero-length state selects h0, so no external model reader is needed.
         tensors.pop("start")
-        tensors["state_shape"] = np.array([width], dtype=np.int64)
-        initial = make_graph([op("Identity", ["h0"], ["init"])],
-                             "init", [], [value("init", T.FLOAT, [width])])
-        resume = make_graph([op("Reshape", ["state", "state_shape"], ["resumed"])],
-                            "resume", [], [value("resumed", T.FLOAT, [width])])
+        incoming = ["incoming"]
+        if adaptive:
+            initial, resume, state_width = resume_graphs(tensors, width, adaptive)
+            incoming.extend("incoming." + k for k in adaptive)
+        else:
+            state_width = width
+            tensors["state_shape"] = np.array([width], dtype=np.int64)
+            initial = make_graph([op("Identity", ["h0"], ["init"])],
+                                 "init", [], [value("init", T.FLOAT, [width])])
+            resume = make_graph([op("Reshape", ["state", "state_shape"], ["resumed"])],
+                                "resume", [], [value("resumed", T.FLOAT, [width])])
+            loop_outputs[0] = "state_out"
         run.extend([
             op("Size", ["state"], ["saved"]),
             op("Equal", ["saved", "zero"], ["reset"]),
-            op("If", ["reset"], ["incoming"], then_branch=initial, else_branch=resume),
+            op("If", ["reset"], incoming, then_branch=initial, else_branch=resume),
             op("Size", ["data"], ["chunk_size"]),
             op("Cast", ["final"], ["extra_token"], to=T.INT64),
             op("Add", ["chunk_size", "extra_token"], ["count"]),
             op("Greater", ["count", "zero"], ["start"]),
         ])
         loop_inputs[2] = "incoming"
-        loop_outputs[0] = "state_out"
     else:
         run.append(op("Size", ["tokens"], ["count"]))
     run.extend([
@@ -280,7 +306,9 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         results.append(value("status", T.INT64, []))
         mask = "valid_writes"
         if stream:
-            results.extend([value("state_out", T.FLOAT, [width]), value("halted", T.BOOL, [])])
+            if adaptive:
+                run.extend(pack_state(adaptive))
+            results.extend([value("state_out", T.FLOAT, [state_width]), value("halted", T.BOOL, [])])
     run.append(op("Compress", ["bytes", mask], ["output"]))
     graph = make_graph(
         run,
@@ -290,7 +318,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         initializer=[from_array(np.asarray(a), name) for name, a in tensors.items()],
     )
     model = make_model(graph, opset_imports=[make_opsetid("", 17)], ir_version=8)
-    model.metadata_props.add(key="aim.format", value=FORMAT_VERSION)
+    model.metadata_props.add(key="aim.format", value="3" if adaptive else FORMAT_VERSION)
     if KEY in weights:
         write_onnx_contract(model, weights[KEY])
     onnx.checker.check_model(model, full_check=True)

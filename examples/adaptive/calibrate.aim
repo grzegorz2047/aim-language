@@ -1,0 +1,26 @@
+# Miernik z korektą operatora. Dwa bajty to pomiar i etykieta.
+# 255 oznacza odczyt bez uczenia, 0 lub 1 to potwierdzona klasa.
+adaptive model sensor { input 1 output 2 }
+train sensor from "factory.csv" {
+    epochs 50
+    learning_rate 0.3
+    classes ["spoczynek", "ruch"]
+}
+
+let value: u8 = 0
+let waiting = false
+for b in input {
+    if waiting {
+        if b == 255 {
+            print sensor(value)
+            print "\n"
+        } else {
+            learn sensor(value) = b
+        }
+        waiting = false
+    } else {
+        value = b
+        waiting = true
+    }
+}
+if waiting { print "INCOMPLETE\n" }

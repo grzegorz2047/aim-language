@@ -360,7 +360,7 @@ def _looks_like_function(cursor):
     return False
 
 
-def _split_file(source, module=None, warn=None):
+def _split_file(source, module=None, warn=None, policies=None):
     def position(offset):
         return offset if module is None else ModulePosition(module, source, offset)
 
@@ -380,6 +380,11 @@ def _split_file(source, module=None, warn=None):
     script = []
     depth = 0
     while cursor.token:
+        policy = None
+        if (cursor.token == "adaptive" and cursor.peek() == "model"
+                and cursor.peek(2).isidentifier() and cursor.peek(3) in ("{", "from")):
+            policy = cursor.token
+            cursor.advance()
         # W starszych programach fn może być nazwą zmiennej lub bajtu.
         following = cursor.peek()
         named = following.isidentifier() and following not in KEYWORDS
@@ -414,6 +419,8 @@ def _split_file(source, module=None, warn=None):
                 cursor.error(f"Zajęta nazwa modelu {name!r}.", pos)
             declarations = models if is_model else ensembles
             declarations[name] = (spec, pos)
+            if policy and policies is not None:
+                policies[name] = policy
             if script:
                 script.append(("<fn>", pos))
         elif _looks_like_function(cursor):
@@ -437,9 +444,10 @@ def _split_file(source, module=None, warn=None):
     return functions, script, models, ensembles, training, imports
 
 
-def split_program(source, *, base_dir=".", dependencies=None, warn=None):
+def split_program(source, *, base_dir=".", dependencies=None, warn=None, policies=None):
     """Rozwiąż importy w jednej przestrzeni nazw przed rozwinięciem wywołań."""
-    functions, script, models, ensembles, training, imports = _split_file(source, warn=warn)
+    functions, script, models, ensembles, training, imports = _split_file(
+        source, warn=warn, policies=policies)
     loaded = set()
     visiting = []
 
@@ -465,7 +473,8 @@ def split_program(source, *, base_dir=".", dependencies=None, warn=None):
             text = path.read_text(encoding="utf-8-sig")
         except (OSError, ValueError) as error:
             fail(f"Nie można odczytać modułu {spec!r}. {error}")
-        fns, statements, nets, groups, plans, links = _split_file(text, path, warn=warn)
+        fns, statements, nets, groups, plans, links = _split_file(
+            text, path, warn=warn, policies=policies)
         for nested, pos in links:
             load(path.parent, nested, pos)
         if statements or "main" in fns:

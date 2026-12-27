@@ -22,8 +22,10 @@ class Program:
         self.warnings = []
         self._seen_warnings = set()
         self.dependencies = set()
+        self.policies = {}
         self.functions, self.script, declarations, groups, self.training = split_program(
-            source, base_dir=base_dir, dependencies=self.dependencies, warn=self.warn
+            source, base_dir=base_dir, dependencies=self.dependencies, warn=self.warn,
+            policies=self.policies
         )
         self.base = Path(base_dir)
         self.checked = set()
@@ -207,6 +209,8 @@ class Parser(Tokens):
         fn = self.program.functions.get(name)
         names = self.program.ensembles.get(name, (name,))
         model = self.program.sizes.get(names[0])
+        if kind == "learn" and self.program.policies.get(name) != "adaptive":
+            self.error(f"Instrukcja learn wymaga deklaracji adaptive model {name}.", start)
         if kind == "pair" and model is None:
             self.error("Parę (klasa, pewność) zwraca wywołanie modelu lub zespołu.")
         if fn is None and model is None:
@@ -254,12 +258,25 @@ class Parser(Tokens):
         if not self.accept(")"):
             self.error(f"Funkcja {name!r} oczekuje {len(params)} argumentów i nawiasu ')'.")
         if model is not None:
+            target = ()
+            if kind == "learn":
+                self.expect("=")
+                pos = self.pos
+                label = self.expression(depth + 1)
+                self.check_range(label, (0, 255), pos, "Etykieta o zakresie")
+                if label.low >= model[-1]:
+                    self.error(f"Etykieta musi należeć do zakresu 0…{model[-1] - 1}.", pos)
+                if label.high >= model[-1]:
+                    # Dynamiczny indeks musi być poprawny, zanim graf obliczy korektę.
+                    invalid = self.math.compare(label, ">=", Value.literal(model[-1]))
+                    self.ops.extend([Op("branch", len(self.ops) + 2, invalid), Op("halt", 4)])
+                target = tuple(label.bit(i) for i in range(8))
             out = self.math.register(*result)
             confidence = self.math.register(0, 100) if kind == "pair" else None
             inputs = tuple(tuple(value.bit(i) for i in range(8)) for value in values)
             bits = out.bits + (confidence.bits if confidence is not None else ())
             self.ops.append(Predict(name, names, inputs, tuple(bit.value for bit in bits),
-                                    confidence is not None))
+                                    confidence is not None, target))
             self.check_size()
             return (out, confidence) if confidence is not None else out
         return Parser(self.program, fn, self, depth).expand(values)
@@ -684,6 +701,9 @@ class Parser(Tokens):
             elif self.token == "return" and self.peek() != "=":
                 self.return_statement()
                 always_returns = True
+            elif self.token == "learn" and self.peek().isidentifier() and self.peek(2) == "(":
+                self.advance()
+                self.call("learn")
             elif self.is_call():
                 self.call("statement")
             elif self.token in self.flags:

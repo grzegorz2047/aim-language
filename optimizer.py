@@ -68,7 +68,8 @@ def _optimize_sparse(weights):
     from runtime import prepare_cell
     from sparse import coalesce, coordinates
 
-    h0, W, b, V, _ = prepare_cell(weights)
+    _, W, b, V, _ = prepare_cell(weights)
+    h0 = weights["h0"]
     # Tak samo jak w wariancie gęstym nie zmieniaj kolejności sumowania po ręcznej
     # zmianie wag na ułamki lub przy ryzyku utraty precyzji.
     can_merge = (

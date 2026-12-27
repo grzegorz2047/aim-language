@@ -49,12 +49,38 @@ class Network:
     def shape(self):
         return self.layers[0][0].shape[1], self.layers[-1][0].shape[0]
 
-    def logits(self, values):
-        for i, (w, bias) in enumerate(self.layers):
-            if i:
-                values = np.maximum(0, values)
-            values = w @ values + bias
-        return values
+    def logits(self, values, head=None, *, target=None):
+        for w, bias in self.layers[:-1]:
+            values = np.maximum(0, w @ values + bias)
+        w, bias = self.layers[-1] if head is None else head
+        scores = w @ values + bias
+        if target is not None:
+            if head is None:
+                raise ValueError("Uczenie wymaga prywatnej kopii ostatniej warstwy.")
+            _correct(w, bias, values, scores, target)
+        return scores
+
+
+def _correct(w, bias, values, scores, target):
+    """Zmień dwa wiersze ostatniej warstwy. Bieżące wywołanie widzi stare logity."""
+    if not 0 <= target < scores.size:
+        _check_status(4)
+    guessed = scores.argmax()
+    if guessed == target:
+        return
+    x = values.astype(np.float64)
+    gap = float(scores[guessed]) - float(scores[target])
+    norm2 = 1 + (x * x).sum()
+    # Ogranicz długość zmiany każdego wiersza wraz z przesunięciem.
+    tau = min((1 + gap) / (2 * norm2), 8 / np.sqrt(norm2))
+    rows = [target, guessed]
+    delta = np.array([tau, -tau])
+    with np.errstate(over="ignore", invalid="ignore"):
+        changed = (w[rows] + delta[:, None] * x).astype(np.float32)
+        offsets = (bias[rows] + delta).astype(np.float32)
+    if not (np.isfinite(changed).all() and np.isfinite(offsets).all()):
+        raise ValueError("Aktualizacja ostatniej warstwy przekroczyła zakres float32.")
+    w[rows], bias[rows] = changed, offsets
 
 
 def softmax(logits):
@@ -71,12 +97,13 @@ class Classifier:
     members: tuple[Network, ...]
     labels: np.ndarray
     confidence: bool
+    teach: np.ndarray | None = None
 
     @property
     def width(self):
         return self.labels.shape[1] + (7 if self.confidence else 0)
 
-    def predict(self, h, source, powers):
+    def predict(self, h, source, powers, learned):
         # Aktywna pozycja wybiera jeden zestaw argumentów wspólnych wag.
         active = h[self.steps]
         call = active.argmax()
@@ -84,12 +111,17 @@ class Classifier:
             return np.zeros(self.width, dtype=np.float32)
         values = source[self.inputs[call]] @ powers
         if len(self.members) == 1:
-            scores = self.members[0].logits(values)
+            target = None
+            if self.teach is not None and self.teach[call, 0]:
+                target = int(source[self.teach[call, 1:]] @ powers)
+            member = self.members[0]
+            scores = member.logits(values, learned.get(member.prefix), target=target)
             if self.confidence:
                 probabilities = softmax(scores)
         else:
             # Każdy model ma równy głos niezależnie od skali jego logitów.
-            scores = sum(softmax(m.logits(values)) for m in self.members) / len(self.members)
+            scores = sum(softmax(m.logits(values, learned.get(m.prefix)))
+                         for m in self.members) / len(self.members)
             probabilities = scores
         label = self.labels[scores.argmax()]
         if not self.confidence:
@@ -138,6 +170,7 @@ def classifiers(weights):
         steps = params.pop("steps", None)
         inputs = params.pop("inputs", None)
         percent = params.pop("percent", None)
+        teach = params.pop("teach", None)
         if params or (percent is not None and (percent.shape != () or percent.dtype != np.float64
                                                or percent.item() != 100.0)):
             raise ValueError(f"Niepoprawne parametry predykcji {prefix}")
@@ -149,12 +182,33 @@ def classifiers(weights):
                 or inputs.shape != (steps.size, features, 8)
                 or inputs.min() < 0 or inputs.max() >= width + 11):
             raise ValueError(f"Niepoprawne adresy argumentów {prefix}inputs.")
+        if teach is not None and (
+                len(members) != 1 or teach.dtype != np.int64 or teach.shape != (steps.size, 9)
+                or teach.min() < 0 or teach.max() >= width + 11 or teach[:, 0].max() != 1):
+            raise ValueError(f"Niepoprawne pozycje lub adresy uczenia {prefix}teach.")
         bits = np.arange((classes - 1).bit_length())
         labels = ((np.arange(classes)[:, None] >> bits) & 1).astype(np.float32)
-        models.append(Classifier(prefix, steps, inputs, members, labels, percent is not None))
+        models.append(Classifier(prefix, steps, inputs, members, labels, percent is not None, teach))
     if used != networks.keys():
         raise ValueError("Model bez wywołań lub powiązania z zespołem.")
     return models
+
+
+def learned_heads(models, tail):
+    """Widoki wag i przesunięć ostatnich warstw w części stanu przeznaczonej na naukę."""
+    heads = {}
+    offset = 0
+    for model in models:
+        if model.teach is None:
+            continue
+        w, bias = model.members[0].layers[-1]
+        split = offset + w.size
+        end = split + bias.size
+        heads[model.prefix] = (tail[offset:split].reshape(w.shape), tail[split:end])
+        offset = end
+    if offset != tail.size:
+        raise ValueError("Długość pamięci uczenia nie pasuje do modelu.")
+    return heads
 
 
 def steps_per_token(weights):
@@ -176,6 +230,8 @@ def _check_status(status):
         raise ValueError("Przekroczono limit iteracji pętli while.")
     if status == 3:
         raise ValueError("Dzielenie przez zero w działaniu / lub %.")
+    if status == 4:
+        raise ValueError("Etykieta uczenia poza zakresem klas modelu.")
     if status == -1:
         raise ValueError("Model nie zwrócił sygnału STOP w limicie kroków.")
     raise ValueError(f"Nieznany status modelu AIM: {status}.")
@@ -208,6 +264,10 @@ def prepare_cell(weights):
         from sparse import read_sparse
         W, V = (read_sparse(weights, k, shape)
                 for k, shape in zip(("W", "V"), shapes, strict=True))
+    # Sterowanie używa wyłącznie h0. Wyuczone parametry mają własne miejsce w stanie.
+    learned = [t.ravel() for m in models if m.teach is not None for t in m.members[0].layers[-1]]
+    if learned:
+        h = np.concatenate([h, *learned])
     return h, W, b.astype(np.float32, copy=False), V, models
 
 
@@ -221,22 +281,29 @@ def infer(weights, data: bytes = b"", trace=None) -> bytes:
 
 def run_chunk(cell, h, data, final, budget, checked, trace=None):
     """Stop immediately after consuming the last byte of a non-final chunk."""
-    _, W, b, V, models = cell
-    H = h.size
+    initial, W, b, V, models = cell
+    H = V.shape[1] - 11
+    if h.shape != initial.shape or h.dtype != np.float32:
+        raise ValueError("Niepoprawny stan programu AIM.")
     if not data and not final:
         return b"", h, False
+    # Uczymy tylko kopię z bieżącej porcji. Po błędzie poprzedni stan pozostaje bez zmian.
+    saved = h.copy() if h.size > H else None
+    learned = learned_heads(models, saved[H:]) if saved is not None else {}
+    h = h[:H]
     # 0..255 to bajty, 256 oznacza koniec wejścia. Najmłodszy bit jest pierwszy.
     bits = ((np.arange(257)[:, None] >> np.arange(9)) & 1).astype(np.float32)
     powers = (1 << np.arange(8)).astype(np.float32)
     result = bytearray()
     cursor = 0
+    stopped = False
     status = -1  # Wyczerpanie budżetu, jeżeli model nie wyśle sygnału STOP.
     for step in range(budget * (len(data) + int(final))):
         token = data[cursor] if cursor < len(data) else 256
         x = np.concatenate((h, bits[token]))
         if models:
             source = np.concatenate((x, np.array([0, 1], dtype=np.float32)))
-            predictions = [model.predict(h, source, powers) for model in models]
+            predictions = [model.predict(h, source, powers, learned) for model in models]
             x = np.concatenate([x, *predictions])
         hidden = np.maximum(0, x @ W + b)
         z = hidden @ V
@@ -253,11 +320,16 @@ def run_chunk(cell, h, data, final, budget, checked, trace=None):
             cursor += 1
         if halt:
             status = int(halt) - 1 if checked else 0
+            stopped = True
             break
         if not final and cursor == len(data):
-            return bytes(result), h, False
+            status = 0
+            break
     _check_status(status)
-    return bytes(result), h, True
+    if saved is not None:
+        saved[:H] = h
+        h = saved
+    return bytes(result), h, stopped
 
 
 def infer_onnx(path, data: bytes) -> bytes:

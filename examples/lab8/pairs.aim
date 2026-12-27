@@ -1,0 +1,17 @@
+# Dwie siatki 8×8. Najpierw różnice jasności względem tła,
+# następnie największa różnica jednego z kanałów RGB.
+record Pair { delta: [u8; 128] }
+model compare from "weights.safetensors"
+
+frame p: Pair output 1 {
+    let peak = max(p.delta)
+    if peak > 63 {
+        emit 255
+    } else {
+        if peak == 0 {
+            emit 2
+        } else {
+            emit compare(p.delta)
+        }
+    }
+}

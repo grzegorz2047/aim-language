@@ -1,0 +1,102 @@
+{
+  "generator_seed": 8888,
+  "confusion": [
+    [
+      2028,
+      20
+    ],
+    [
+      0,
+      2048
+    ]
+  ],
+  "grades_per_group": [
+    [
+      0,
+      512,
+      0
+    ],
+    [
+      0,
+      507,
+      5
+    ],
+    [
+      0,
+      512,
+      0
+    ],
+    [
+      0,
+      512,
+      0
+    ],
+    [
+      512,
+      0,
+      0
+    ],
+    [
+      512,
+      0,
+      0
+    ],
+    [
+      511,
+      1,
+      0
+    ],
+    [
+      493,
+      19,
+      0
+    ]
+  ],
+  "artwork": {
+    "replica": {
+      "pairs": 10,
+      "shown": 10,
+      "close": 10
+    },
+    "half_size": {
+      "pairs": 10,
+      "shown": 10,
+      "close": 0
+    },
+    "exposure_plus_18": {
+      "pairs": 10,
+      "shown": 10,
+      "close": 10
+    },
+    "posterize": {
+      "pairs": 10,
+      "shown": 10,
+      "close": 0
+    },
+    "crop": {
+      "pairs": 10,
+      "shown": 0,
+      "close": 0
+    },
+    "mirror": {
+      "pairs": 10,
+      "shown": 0,
+      "close": 0
+    },
+    "boat_removed": {
+      "pairs": 10,
+      "shown": 10,
+      "close": 0
+    },
+    "different_harbor": {
+      "pairs": 10,
+      "shown": 9,
+      "close": 0
+    },
+    "different_subject": {
+      "pairs": 10,
+      "shown": 0,
+      "close": 0
+    }
+  }
+}

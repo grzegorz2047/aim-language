@@ -1,0 +1,172 @@
+{
+  "version": "aim.dublety/1",
+  "mode": "A",
+  "photos": 6,
+  "pairs": 15,
+  "detected": 7,
+  "reported": 7,
+  "skipped": [],
+  "matches": [
+    {
+      "left": {
+        "collection": "A",
+        "name": "Latarnia.png",
+        "width": 800,
+        "height": 520,
+        "bytes": 95150
+      },
+      "right": {
+        "collection": "A",
+        "name": "Widok-z-telefonu.png",
+        "width": 400,
+        "height": 260,
+        "bytes": 44502
+      },
+      "grade": "Podobna para",
+      "distance": 60,
+      "detail": "Bliska para",
+      "peak": 12,
+      "average": 0.59,
+      "tint": 0,
+      "decision": "To samo zdjęcie"
+    },
+    {
+      "left": {
+        "collection": "A",
+        "name": "Latarnia.png",
+        "width": 800,
+        "height": 520,
+        "bytes": 95150
+      },
+      "right": {
+        "collection": "A",
+        "name": "Port-bez-zaglowki.png",
+        "width": 480,
+        "height": 312,
+        "bytes": 54201
+      },
+      "grade": "Podobna para",
+      "distance": 117,
+      "detail": "Sprawdź detale",
+      "peak": 122,
+      "average": 1.05,
+      "tint": 0,
+      "decision": "Różne zdjęcia"
+    },
+    {
+      "left": {
+        "collection": "A",
+        "name": "Widok-z-telefonu.png",
+        "width": 400,
+        "height": 260,
+        "bytes": 44502
+      },
+      "right": {
+        "collection": "A",
+        "name": "Port-bez-zaglowki.png",
+        "width": 480,
+        "height": 312,
+        "bytes": 54201
+      },
+      "grade": "Podobna para",
+      "distance": 149,
+      "detail": "Sprawdź detale",
+      "peak": 115,
+      "average": 1.28,
+      "tint": 0,
+      "decision": "Do sprawdzenia"
+    },
+    {
+      "left": {
+        "collection": "A",
+        "name": "Widok-z-telefonu.png",
+        "width": 400,
+        "height": 260,
+        "bytes": 44502
+      },
+      "right": {
+        "collection": "A",
+        "name": "Inny-brzeg.png",
+        "width": 520,
+        "height": 338,
+        "bytes": 60862
+      },
+      "grade": "Podobna para",
+      "distance": 491,
+      "detail": "Sprawdź detale",
+      "peak": 133,
+      "average": 4.77,
+      "tint": 0,
+      "decision": "Do sprawdzenia"
+    },
+    {
+      "left": {
+        "collection": "A",
+        "name": "Latarnia.png",
+        "width": 800,
+        "height": 520,
+        "bytes": 95150
+      },
+      "right": {
+        "collection": "A",
+        "name": "Inny-brzeg.png",
+        "width": 520,
+        "height": 338,
+        "bytes": 60862
+      },
+      "grade": "Podobna para",
+      "distance": 492,
+      "detail": "Sprawdź detale",
+      "peak": 133,
+      "average": 4.8,
+      "tint": 0,
+      "decision": "Do sprawdzenia"
+    },
+    {
+      "left": {
+        "collection": "A",
+        "name": "Port-bez-zaglowki.png",
+        "width": 480,
+        "height": 312,
+        "bytes": 54201
+      },
+      "right": {
+        "collection": "A",
+        "name": "Inny-brzeg.png",
+        "width": 520,
+        "height": 338,
+        "bytes": 60862
+      },
+      "grade": "Podobna para",
+      "distance": 513,
+      "detail": "Sprawdź detale",
+      "peak": 133,
+      "average": 5.42,
+      "tint": 0,
+      "decision": "Do sprawdzenia"
+    },
+    {
+      "left": {
+        "collection": "A",
+        "name": "Tukan.png",
+        "width": 640,
+        "height": 480,
+        "bytes": 12378
+      },
+      "right": {
+        "collection": "A",
+        "name": "Pocztowka.png",
+        "width": 320,
+        "height": 240,
+        "bytes": 5602
+      },
+      "grade": "Podobna para",
+      "distance": 898,
+      "detail": "Bliska para",
+      "peak": 18,
+      "average": 1.15,
+      "tint": 13,
+      "decision": "To samo zdjęcie"
+    }
+  ]
+}

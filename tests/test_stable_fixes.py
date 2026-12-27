@@ -201,6 +201,32 @@ class StableFixes(unittest.TestCase):
                     self.assertGreater(len(expected.getvalue()), 30)
                     self.assertEqual(got.getvalue(), expected.getvalue())
 
+    def test_unbuffered_text_output_is_complete(self):
+        import aim
+
+        class Raw(io.RawIOBase):
+            data = b""
+
+            def writable(self):
+                return True
+
+            def write(self, data):
+                self.data += bytes(data[:1])
+                return 1
+
+        raw = Raw()
+        stdout = io.TextIOWrapper(raw, encoding="cp1250", write_through=True)
+        program = ROOT / "examples/decisions/crate.aim"
+        with mock.patch.object(sys, "stdout", stdout), mock.patch.object(sys, "argv", ["aim", "check", str(program)]):
+            aim.main()
+            sys.stdout.flush()
+            self.assertIn(f"OK: {program}", raw.data.decode("utf-8"))
+        # Prawdziwy proces z -u oddaje tekst i bajty w tej samej kolejności co zwykły.
+        for args in (("check", program), ("run", FRAMES / "press.aim", "--rows-json", "--bytes", "1", "2")):
+            plain, unbuffered = (subprocess.run([sys.executable, *flag, "-B", ROOT / "aim.py", *args],
+                                                capture_output=True, timeout=60) for flag in ((), ("-u",)))
+            self.assertEqual((plain.returncode, plain.stdout), (unbuffered.returncode, unbuffered.stdout))
+
     def test_closed_pipe_does_not_skip_rows(self):
         path = next(self.press())
         state = self.root / "pipe"

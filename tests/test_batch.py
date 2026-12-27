@@ -1,10 +1,14 @@
+from contextlib import redirect_stdout
+import io
+import json
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
 import numpy as np
 
 from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_batch import count_ids
+from aim_batch import PORTS, count_ids, render_batch
 
 HERE = Path(__file__).resolve().parents[1] / "examples/batch"
 
@@ -12,6 +16,13 @@ HERE = Path(__file__).resolve().parents[1] / "examples/batch"
 def open_pair(name):
     src = (HERE / (name + ".aim")).read_text("utf8")
     return [Artifact(raw, ext) for raw, ext in zip(compile_pair(src, HERE), FORMATS)]
+
+
+class Tiny(io.BytesIO):
+    """Każdy zapis przyjmuje jeden bajt."""
+
+    def write(self, data):
+        return super().write(data[:1])
 
 
 class BatchTests(unittest.TestCase):
@@ -93,6 +104,19 @@ class BatchTests(unittest.TestCase):
         empty = self.both(self.pair, rows, np.zeros(24, np.uint8))
         self.assertFalse(empty[3].any())
         self.assertTrue((empty[2] == 8).all())
+
+    def test_partial_writes_deliver_complete_answers(self):
+        for option in ("json", "rows_json", None):
+            args = SimpleNamespace(rows=None, shared=None, json=option == "json", rows_json=option == "rows_json")
+            answers = []
+            for sink in (io.BytesIO(), Tiny()):
+                with redirect_stdout(io.TextIOWrapper(sink, encoding="utf-8", write_through=True)):
+                    render_batch(self.marks, args, bytes(18))
+                    answers.append(sink.getvalue())
+            with self.subTest(option=option):
+                self.assertEqual(answers[0], answers[1])
+                if option:
+                    self.assertEqual(json.loads(answers[1]).keys(), set(PORTS))
 
     def test_74_limits(self):
         for model in self.pair:

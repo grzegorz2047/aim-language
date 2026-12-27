@@ -73,8 +73,8 @@ def _terms(plan, axes, uses, root):
 def schedule(plan, axes, roots):
     """Kolejność obliczeń. ("dot", i, …) zastępuje sumę iloczynów osi jednym iloczynem macierzy.
 
-    Każda suma częściowa mieści się w sumie największych modułów składników. Jeśli ta granica
-    nie przekracza zakresu dokładnych liczb całkowitych float32 lub float64, wynik jest ścisły.
+    Iloczyn macierzy musi być dokładny. Po konwersji do int32 dodajemy resztę
+    składników w innej kolejności niż w źródle. Sprawdź również te sumy częściowe.
     """
     uses = [0] * len(plan.ops)
     for i in needed(plan, roots):
@@ -94,7 +94,11 @@ def schedule(plan, axes, roots):
             products, rest = _terms(plan, axes, uses, i)
             bound = sum(max(map(abs, (plan.types[a].low, plan.types[a].high)))
                         * max(map(abs, (plan.types[b].low, plan.types[b].high))) for a, b, _ in products)
-            if len(products) > 1 and bound <= 2 ** 53:
+            # Np. (a - 10**9) + b mieści się w int32, ale samo a + b już nie musi.
+            # Konserwatywna granica obejmuje każdą kolejność i oba znaki składników.
+            total = bound + sum(max(abs(plan.types[k].low), abs(plan.types[k].high))
+                                for k, _ in rest)
+            if len(products) > 1 and total <= np.iinfo(NUMBER).max:
                 dots[i] = ("dot", i, products, rest, np.float32 if bound <= 2 ** 24 else np.float64)
                 parents = [k for a, b, _ in products for k in (a, b)] + [k for k, _ in rest]
         stack.append((i, True))
@@ -127,6 +131,9 @@ def check_grid(plan, last):
 
 def _reduce(op, x, other):
     if not x.shape[2]:
+        if op == "count" and other is not None:
+            # Wartość jest zerem, lecz jej oś musi pasować do pozostałych kolumn dot.
+            return np.zeros_like(other, dtype=NUMBER)
         return np.full(x.shape[:2], -1 if op in ("argmin", "argmax") else 0, NUMBER)
     if op == "count":
         x, op = (x != 0 if other is None else x == other[:, :, None]), "sum"
@@ -160,7 +167,9 @@ def evaluate(plan, steps, values, rows, candidates, last):
         elif op == "field":
             value = candidates if args[0] == last else rows[:, args[0]:args[0]+1].astype(NUMBER)
         elif op == "vector":
-            value = rows[:, None, args[0]:args[1]].astype(NUMBER)
+            # Pusty zakres nie czyta żadnej osi. Można go przygotować przed podaniem rekordów.
+            value = (np.empty((1, 1, 0), NUMBER) if args[0] == args[1]
+                     else rows[:, None, args[0]:args[1]].astype(NUMBER))
         elif op in REDUCTIONS:
             value = _reduce(op, values[args[0]], values[args[1]] if len(args) == 2 else None)
         elif op in BINARY:

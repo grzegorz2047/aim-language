@@ -1,0 +1,207 @@
+{
+ "rounds": 40,
+ "onnx_bytes": {
+  "before": 12367,
+  "after": 9312
+ },
+ "results": [
+  {
+   "batch": 1,
+   "method": "onnx",
+   "before_us": {
+    "median": 518.73,
+    "q1": 296.43,
+    "q3": 592.69
+   },
+   "after_us": {
+    "median": 183.55,
+    "q1": 100.03,
+    "q3": 198.5
+   },
+   "ratio": {
+    "median": 2.912,
+    "q1": 2.593,
+    "q3": 5.033
+   }
+  },
+  {
+   "batch": 1,
+   "method": "safetensors",
+   "before_us": {
+    "median": 585.88,
+    "q1": 477.31,
+    "q3": 637.64
+   },
+   "after_us": {
+    "median": 450.3,
+    "q1": 249.54,
+    "q3": 493.31
+   },
+   "ratio": {
+    "median": 1.344,
+    "q1": 1.167,
+    "q3": 1.791
+   }
+  },
+  {
+   "batch": 1,
+   "method": "numpy",
+   "before_us": {
+    "median": 45.6,
+    "q1": 42.44,
+    "q3": 49.38
+   },
+   "after_us": {
+    "median": 46.1,
+    "q1": 43.39,
+    "q3": 48.74
+   },
+   "ratio": {
+    "median": 0.991,
+    "q1": 0.922,
+    "q3": 1.106
+   }
+  },
+  {
+   "batch": 1,
+   "method": "c",
+   "after_us": {
+    "median": 3.05,
+    "q1": 2.73,
+    "q3": 3.34
+   }
+  },
+  {
+   "batch": 32,
+   "method": "onnx",
+   "before_us": {
+    "median": 20522.8,
+    "q1": 15492.85,
+    "q3": 25274.08
+   },
+   "after_us": {
+    "median": 337.02,
+    "q1": 265.0,
+    "q3": 375.6
+   },
+   "ratio": {
+    "median": 67.264,
+    "q1": 42.054,
+    "q3": 84.973
+   }
+  },
+  {
+   "batch": 32,
+   "method": "safetensors",
+   "before_us": {
+    "median": 35873.5,
+    "q1": 27655.76,
+    "q3": 43893.86
+   },
+   "after_us": {
+    "median": 631.92,
+    "q1": 518.06,
+    "q3": 719.66
+   },
+   "ratio": {
+    "median": 56.295,
+    "q1": 44.946,
+    "q3": 77.251
+   }
+  },
+  {
+   "batch": 32,
+   "method": "numpy",
+   "before_us": {
+    "median": 310.23,
+    "q1": 289.24,
+    "q3": 324.69
+   },
+   "after_us": {
+    "median": 295.7,
+    "q1": 241.9,
+    "q3": 303.24
+   },
+   "ratio": {
+    "median": 1.074,
+    "q1": 0.984,
+    "q3": 1.442
+   }
+  },
+  {
+   "batch": 32,
+   "method": "c",
+   "after_us": {
+    "median": 42.53,
+    "q1": 40.94,
+    "q3": 43.49
+   }
+  },
+  {
+   "batch": 256,
+   "method": "onnx",
+   "before_us": {
+    "median": 54990.22,
+    "q1": 49964.4,
+    "q3": 70287.39
+   },
+   "after_us": {
+    "median": 1485.53,
+    "q1": 1389.01,
+    "q3": 1841.19
+   },
+   "ratio": {
+    "median": 35.35,
+    "q1": 30.636,
+    "q3": 43.885
+   }
+  },
+  {
+   "batch": 256,
+   "method": "safetensors",
+   "before_us": {
+    "median": 73040.82,
+    "q1": 65884.78,
+    "q3": 95350.15
+   },
+   "after_us": {
+    "median": 3133.38,
+    "q1": 2557.17,
+    "q3": 3977.69
+   },
+   "ratio": {
+    "median": 22.013,
+    "q1": 20.497,
+    "q3": 28.1
+   }
+  },
+  {
+   "batch": 256,
+   "method": "numpy",
+   "before_us": {
+    "median": 2421.65,
+    "q1": 2089.52,
+    "q3": 3508.29
+   },
+   "after_us": {
+    "median": 2952.78,
+    "q1": 2544.18,
+    "q3": 3745.52
+   },
+   "ratio": {
+    "median": 0.843,
+    "q1": 0.718,
+    "q3": 1.009
+   }
+  },
+  {
+   "batch": 256,
+   "method": "c",
+   "after_us": {
+    "median": 256.02,
+    "q1": 252.01,
+    "q3": 260.44
+   }
+  }
+ ]
+}

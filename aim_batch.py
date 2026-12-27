@@ -175,6 +175,7 @@ class Batch:
 
 def render_batch(programs, args, raw):
     from frame_io import csv_batches
+    from streaming import write_all
     import sys
     p = programs[0]
     if args.rows:
@@ -193,11 +194,11 @@ def render_batch(programs, args, raw):
             raise ValueError("Rozbieżność batch.")
     failed = bool(ports[2].any())
     if args.json or args.rows_json:
-        print(json.dumps({key: value.tolist() for key, value in zip(PORTS, ports, strict=True)}))
+        report = {key: value.tolist() for key, value in zip(PORTS, ports, strict=True)}
+        write_all(sys.stdout.buffer, (json.dumps(report) + "\n").encode())
     elif failed:
         raise ValueError("Odrzucony rekord w partii. Dodaj --json.")
     else:
-        from streaming import write_all
         write_all(sys.stdout.buffer, ports[0].tobytes())
     if failed:
         raise SystemExit(1)

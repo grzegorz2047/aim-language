@@ -70,6 +70,9 @@ class GridGraph(Graph):
 
     def reduction(self, op, x, width):
         if not width:
+            if op == "count" and len(x) == 2:
+                # Zachowaj oś argumentu wyszukiwanego również dla pustego wycinka.
+                return self.op("Expand", self.number([[0]]), self.op("Shape", x[1]))
             return self.number([[-1 if op in ("argmin", "argmax") else 0]])
         if op in ("argmin", "argmax"):
             best = self.op("ArgMin" if op == "argmin" else "ArgMax", x[0], axis=2, keepdims=0,

@@ -271,7 +271,17 @@ def run(args):
     write_all(sys.stdout.buffer, result)
 
 
+def buffer_output():
+    """Przy python -u tekst trafia do surowego pliku, a wtedy reszta po krótkim zapisie przepada."""
+    import io
+    if isinstance(getattr(sys.stdout, "buffer", None), io.RawIOBase):
+        sys.stdout.flush()
+        sys.stdout = io.TextIOWrapper(io.BufferedWriter(sys.stdout.detach()), encoding="utf-8",
+                                      line_buffering=True)
+
+
 def main():
+    buffer_output()
     # Również przy przekierowaniu do pliku lub potoku w Windows.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")

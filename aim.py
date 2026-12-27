@@ -209,6 +209,8 @@ def input_bytes(args):
 def run(args):
     from runtime import infer, infer_onnx
     import frame_io
+    if not args.model.is_file() and args.rows is not None:
+        raise ValueError(f"Nie znaleziono modelu {args.model}.")
     kind = frame_io.kind(args.model)
     if kind == "plan":
         from planner import run as run_planner
@@ -271,6 +273,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    tester = commands.add_parser("test", help="Sprawdź program względem przypadków testowych CSV")
+    tester.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    tester.add_argument("cases", type=Path, metavar="TESTY.csv")
     verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
@@ -340,6 +345,9 @@ def main():
     update.add_argument("candidate", type=Path)
     update.add_argument("--validate", type=Path, required=True, metavar="CSV")
     update.add_argument("-o", "--output", type=Path)
+    update.add_argument("--min-groups", type=int, default=32, help="Minimum grup walidacji (domyślnie 32)")
+    update.add_argument("--max-regressions", type=int, default=0,
+                        help="Liczba dopuszczonych strat przy poprawie netto (domyślnie 0)")
     update.add_argument("--json", action="store_true")
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
@@ -382,7 +390,11 @@ def main():
                 return
             if getattr(args, "precision", None) or getattr(args, "rows_json", False):
                 raise ValueError("--precision i --rows-json są przeznaczone do ramek.")
-        if args.command == "check":
+        if args.command == "test":
+            from program_tests import test_program
+            count = test_program(args.source, args.cases)
+            print(f"{count}/{count} zgodne")
+        elif args.command == "check":
             check(args.source)
         elif args.command == "verify":
             sys.stdout.buffer.write(verify(args.source, input_bytes(args), layout=args.layout))
@@ -436,17 +448,18 @@ def main():
             import json
             from planner import improve_plan
             try:
-                result = improve_plan(args.program, args.candidate, args.validate, args.output)
+                result = improve_plan(args.program, args.candidate, args.validate, args.output,
+                                      min_groups=args.min_groups, max_regressions=args.max_regressions)
             except (OSError, ValueError, KeyError) as error:
                 if not args.json:
                     raise
-                print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+                print(json.dumps({"ok": False, "error": str(error), **getattr(error, "details", {})}, ensure_ascii=False))
                 parser.exit(1)
             if args.json:
                 print(json.dumps(result, ensure_ascii=False))
             else:
                 print(f"{result['output']} · potwierdzenia {result['before']} → {result['after']}"
-                      f" / {result['rows']}, grupy {result['groups']}, brak regresji, audyt OK")
+                      f" / {result['rows']}, grupy {result['groups']}, regresje {len(result['regressions'])}, audyt OK")
                 for warning in result["warnings"]:
                     print(warning, file=sys.stderr)
         elif args.command == "replace":

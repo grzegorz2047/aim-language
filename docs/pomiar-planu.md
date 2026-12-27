@@ -15,6 +15,8 @@
 
 Udział potwierdzeń z wyuczonymi wagami przekroczył cel 85%. Poprawa względem LPT po jednym ruchu wyniosła 33,38 punktu procentowego przy celu 10 punktów. Największą różnicę dała możliwość sprawdzenia dodatkowych przydziałów. W porównaniu z ośmioma losowymi propozycjami dobór wag dał o 20 potwierdzeń więcej w tej konkretnej próbie, czyli 0,20 punktu procentowego. Przy braku potwierdzenia tryb `fast` zwrócił `UNKNOWN`, a tryb `exact` uruchomił obliczenie tabeli i wyznaczył optimum. Dla każdej z 10 000 kolejek głównej próby to optimum osiągało dolne ograniczenie.
 
+[Dodatkowe kontrole](kontrola-nauki.md) obejmują 20 zestawów losowych, podstawienie kontrolne i metodę Karmarkara–Karpa na trzech rozkładach.
+
 ### Trudniejsze dane
 
 Każda grupa dodatkowa zawiera 128 wejść. Poniżej wyniki dla wyuczonych wag. Rozstrzygnięcie szybkiej ścieżki obejmuje także dowód niewykonalności terminu.

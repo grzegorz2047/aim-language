@@ -170,8 +170,8 @@ class Workflow(unittest.TestCase):
             csv.write_text("0,0\n9,3\n4,0\n", "utf-8-sig")
             data = self.cli("run", path, "--rows", csv, rc=1)
             self.assertEqual(list(map(json.loads, data.splitlines())),
-                             [dict(row=1, status=0, bytes=[]), dict(row=2, status=0, bytes=[51, 10]),
-                              dict(row=3, status=3, bytes=[])])
+                             [dict(row=0, line=1, status=0, bytes=[]), dict(row=1, line=2, status=0, bytes=[51, 10]),
+                              dict(row=2, line=3, status=3, bytes=[])])
             for row in ("1,256", "1", "3,3,1", "1,2.1"):
                 csv.write_text("1,1\n" + row, "utf8")
                 proc = subprocess.run([sys.executable, ROOT / "aim.py", "run", path, "--rows", csv],
@@ -179,6 +179,34 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1)
                 self.assertEqual(proc.stdout, b"")
                 self.assertIn(b"Wiersz 2", proc.stderr)
+
+    def test_incomplete_json_preserves_completed_rows(self):
+        for path in self.files("ratio"):
+            for options in ((), ("--live",)):
+                data = self.cli("run", path, "--rows-json", *options, "--bytes",
+                                "8", "2", "10", "3", "4", rc=1)
+                self.assertEqual([json.loads(r)["row"] for r in data.splitlines()], [0, 1])
+            self.assertEqual(self.cli("run", path, "--bytes", "8", "2", "4", rc=1), b"")
+        data = self.cli("verify", FRAMES / "ratio.aim", "--rows-json", "--bytes", "8", "2", "4", rc=1)
+        self.assertEqual(json.loads(data)["bytes"], [52, 10])
+        proc = subprocess.run([sys.executable, ROOT / "aim.py", "run", self.root / "no.onnx",
+                               "--rows", "input.csv"], capture_output=True, timeout=30)
+        self.assertIn(b"Nie znaleziono modelu", proc.stderr)
+
+    def test_user_cases_in_packaged_compiler(self):
+        archive = self.root / "aim.pyz"
+        from tools.package_aim import build
+        build(archive)
+        cases = FRAMES / "ratio.test.csv"
+        self.assertEqual(self.cli("test", FRAMES / "ratio.aim", cases, cli=archive).strip(), b"5/5 zgodne")
+        invalid = self.root / "bad.csv"
+        invalid.write_text('8 2,"9\\n"\n', encoding="utf8")
+        proc = subprocess.run([sys.executable, "-I", archive, "test", FRAMES / "ratio.aim", invalid],
+                              capture_output=True, cwd=self.root, timeout=30)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn(b"wiersz 1", proc.stderr)
+        self.assertIn(b"SafeTensors", proc.stderr)
+        self.assertIn(b"ONNX", proc.stderr)
 
     def test_reject_altered_constants(self):
         for path in self.files("signal"):

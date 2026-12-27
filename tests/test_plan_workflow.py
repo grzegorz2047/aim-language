@@ -167,8 +167,42 @@ class PlanWorkflow(unittest.TestCase):
         raw = load((DEMO / "proposer.safetensors").read_bytes())
         empty_meta = self.root / "other.safetensors"
         empty_meta.write_bytes(save(raw))
-        stats = improve_plan(args[0], empty_meta, val, out)
-        self.assertEqual((stats["rows"], stats["groups"], len(stats["warnings"])), (3, 1, 2))
+        with self.assertRaisesRegex(ValueError, "minimum"):
+            improve_plan(args[0], empty_meta, val, out)
+        val.write_text(first * 3 + "3,3,4\n", "ascii")
+        stats = improve_plan(args[0], empty_meta, val, out, min_groups=2)
+        self.assertEqual((stats["rows"], stats["groups"], len(stats["warnings"])), (4, 2, 2))
+
+    def test_explicit_budget_accepts_only_positive_net_change(self):
+        val = self.root / "sample.csv"
+        val.write_text("1,3,3,3,5,5\n2,3,4\n4,3,7\n", "ascii")
+        from planner_training import _dataset
+        from planner import RejectedUpdate
+        data = _dataset(val)
+        args = DEMO / "starter.safetensors", DEMO / "proposer.safetensors", val, self.root / "new.safetensors"
+        def score(ids):
+            return dict(sha256=data.digest, confirmed_rows=ids, confirmed=len(ids), rows=3, groups=3)
+        with patch("planner.score_proposer", side_effect=[score([1]), score([2, 3])]):
+            with self.assertRaises(RejectedUpdate) as caught:
+                improve_plan(*args, min_groups=3)
+            self.assertEqual(caught.exception.details["regressions"], [1])
+            self.assertFalse(args[3].exists())
+        with patch("planner.score_proposer", side_effect=[score([1]), score([2])]):
+            with self.assertRaisesRegex(ValueError, "Brak dodatkowych"):
+                improve_plan(*args, min_groups=3, max_regressions=1)
+        with patch("planner.score_proposer", side_effect=[score([1]), score([2, 3])]):
+            stats = improve_plan(*args, min_groups=3, max_regressions=1)
+            self.assertEqual(stats["regressions"], [1])
+            self.assertTrue(stats["audit"]["ok"])
+        self.assertTrue(args[3].exists())
+
+    def test_training_split_ignores_units_and_order(self):
+        from planner_training import train_proposer
+        a, b = self.root / "a.csv", self.root / "b.csv"
+        a.write_text("3,3,2,2,2\n", "ascii")
+        b.write_text("4,6,6,4,4\n", "ascii")
+        with self.assertRaisesRegex(ValueError, "grupy"):
+            train_proposer(a, b)
 
     def test_mutated_verifier_is_rejected_even_before_validation(self):
         for ext in (".safetensors", ".onnx"):

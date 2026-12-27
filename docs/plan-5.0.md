@@ -4,7 +4,7 @@
 
 ## Co będzie można zrobić
 
-W [pierwszej drukarni AIM Lab](laboratorium.md) pytaliśmy, ile stanowisk potrzeba do wykonania jednakowych odbitek. Teraz mamy dwie drukarki, a każde zlecenie ma inny czas wykonania. Chcemy przekazać kolejkę i uzyskać konkretny podział pracy oraz najkrótszy możliwy czas realizacji. Po dodaniu nowego zlecenia można ponownie przydzielić prace, których jeszcze nie rozpoczęto.
+W [pierwszej drukarni AIM Lab](laboratorium.md) pytaliśmy, ile stanowisk potrzeba do wykonania jednakowych odbitek. Teraz mamy dwie drukarki, a każde zlecenie ma inny czas wykonania. Chcemy przekazać kolejkę i uzyskać konkretny podział pracy oraz najkrótszy możliwy czas realizacji. Po dodaniu nowego zlecenia można przeliczyć całą kolejkę, o ile obie drukarki są wolne i żadna praca się jeszcze nie rozpoczęła.
 
 **Cel języka** · Autor dostarcza przykłady albo funkcję obliczającą dobre rozwiązania, opisuje ograniczenia i warunek uznania wyniku. Na tej podstawie przygotowuje model proponujący kilka przydziałów. Skompilowany program sam je sprawdza, potrafi uruchomić dokładny algorytm i jawnie zgłosić brak rozstrzygnięcia. Do przeniesienia wystarcza jeden ONNX lub SafeTensors z ogólnym wykonawcą. Wagi modelu, stałe ograniczeń i struktura obliczeń są dostępne do inspekcji.
 

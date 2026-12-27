@@ -52,7 +52,7 @@ W AIM z obsługą `frame` uruchom [pięć przykładowych wierszy CSV](../example
 .\aim.cmd run examples/lab3/shoal.frame.safetensors --rows examples/lab3/sensory.csv
 ```
 
-W obu formatach pierwsza odpowiedź to `{"row": 1, "status": 0, "bytes": [48]}`. Pierwsze cztery wiersze dają kolejno bajty 48, 52, 50 i 54, czyli cyfry `0`, `4`, `2` i `6`. W ostatnim wierszu światło jest z prawej jak w pierwszym, lecz meduza pojawia się na wprost. Ster wybiera wtedy bajt 51, czyli kierunek `3`.
+W obu formatach pierwsza odpowiedź to `{"row": 0, "status": 0, "bytes": [48], "line": 1}`. Pierwsze cztery wiersze dają kolejno bajty 48, 52, 50 i 54, czyli cyfry `0`, `4`, `2` i `6`. W ostatnim wierszu światło jest z prawej jak w pierwszym, lecz meduza pojawia się na wprost. Ster wybiera wtedy bajt 51, czyli kierunek `3`.
 
 ### Przebuduj ster
 

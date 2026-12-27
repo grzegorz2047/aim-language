@@ -31,3 +31,4 @@ jobs:
       - run: python -m pip install . --no-deps
       - run: aim verify examples/frames/press.aim --bytes 100 5
       - run: aim verify examples/planning/shop.aim --jobs 3 3 4 --deadline 5 --json
+      - run: aim test examples/frames/ratio.aim examples/frames/ratio.test.csv

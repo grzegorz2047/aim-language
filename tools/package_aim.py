@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 MODULES = (
-    "planner.py", "planner_graph.py", "planner_graph_onnx.py", "planner_training.py",
+    "program_tests.py", "planner.py", "planner_graph.py", "planner_graph_onnx.py", "planner_training.py",
     "LICENSE", "frame_io.py", "frame_ir.py", "frame_compiler.py", "frame_onnx.py",
     "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",
     "models.py", "network.py", "onnx_export.py", "optimizer.py", "runtime.py",

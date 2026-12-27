@@ -214,8 +214,18 @@ def compare(before, after, name):
     return n, {PROPOSER}, {PROPOSER: changed} if changed else {}
 
 
-def improve_plan(program, candidate, validate, output=None):
-    """Never publish a model that loses even one previously proved validation row."""
+class RejectedUpdate(ValueError):
+    def __init__(self, message, **details):
+        super().__init__(message)
+        self.details = details
+
+
+def improve_plan(program, candidate, validate, output=None, *, min_groups=32, max_regressions=0):
+    """Require a net gain on an independent set under an explicit regression budget."""
+    if type(min_groups) is not int or min_groups < 2:
+        raise ValueError("Potrzebne są co najmniej dwie różne grupy walidacyjne.")
+    if type(max_regressions) is not int or max_regressions < 0:
+        raise ValueError("Limit regresji nie może być ujemny.")
     from replacement import _publish
     from audit import audit
     program, candidate = Path(program), Path(candidate)
@@ -245,6 +255,9 @@ def improve_plan(program, candidate, validate, output=None):
         raise ValueError("Błędna lista grup treningowych.")
     elif group_ids(data).intersection(groups):
         raise ValueError("Walidacja zawiera grupy z treningu, również po zmianie kolejności prac.")
+    if len(data.groups) < min_groups:
+        raise RejectedUpdate(f"Walidacja ma {len(data.groups)} grup, minimum to {min_groups}.",
+                             rows=len(data.rows), groups=len(data.groups), min_groups=min_groups)
     if len(data.groups) < len(data.rows):
         warnings.append("Walidacja zawiera powtórzenia lub permutacje tych samych kolejek.")
     baseline = score_proposer({PROPOSER: tensors[PROPOSER]}, validate)
@@ -252,10 +265,14 @@ def improve_plan(program, candidate, validate, output=None):
     if not data.digest == baseline["sha256"] == updated["sha256"]:
         raise ValueError("Zmieniono dane w czasie walidacji.")
     losses = sorted(set(baseline["confirmed_rows"]) - set(updated["confirmed_rows"]))
-    if losses:
-        raise ValueError(f"Regresja na {len(losses)} kolejkach, pierwszy wiersz {losses[0]}.")
+    if len(losses) > max_regressions:
+        raise RejectedUpdate(f"Regresja na {len(losses)} kolejkach przy limicie {max_regressions}, "
+                             f"pierwszy wiersz {losses[0]}.", regressions=losses,
+                             max_regressions=max_regressions, before=baseline["confirmed"],
+                             after=updated["confirmed"], groups=len(data.groups))
     if updated["confirmed"] <= baseline["confirmed"]:
-        raise ValueError("Brak dodatkowych potwierdzeń w walidacji.")
+        raise RejectedUpdate("Brak dodatkowych potwierdzeń w walidacji.", regressions=losses,
+                             before=baseline["confirmed"], after=updated["confirmed"])
     raw = build_plan(mode=mode, proposal=weights)[int(ext == ".onnx")]
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".aim-") as directory:
         staged = Path(directory) / dest.name
@@ -267,7 +284,8 @@ def improve_plan(program, candidate, validate, output=None):
             raise ValueError("Zmieniono oryginał po rozpoczęciu walidacji.")
         _publish(staged, dest)
     return dict(ok=True, output=str(dest), rows=updated["rows"], groups=updated["groups"],
-                warnings=warnings, before=baseline["confirmed"],
+                warnings=warnings, min_groups=min_groups, max_regressions=max_regressions,
+                before=baseline["confirmed"],
                 after=updated["confirmed"], regressions=losses, sha256=updated["sha256"], audit=report)
 
 
@@ -297,7 +315,7 @@ def _render(result, as_json):
             print(f"{key.upper()} · {result[key]} min · zlecenia {jobs or '—'}")
         print(f"Czas {result['minutes']} min · maska {result['mask']}")
     elif result["verdict"] == "UNKNOWN":
-        print("Brak dowodu. Powtórz z modelem exact lub reference.")
+        print("Brak dowodu optimum. Termin może być osiągalny. Powtórz z modelem exact lub reference.")
 
 
 def _execute(raw, ext, record):

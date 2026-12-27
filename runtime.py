@@ -227,22 +227,30 @@ def steps_per_token(weights):
     return limit.item()
 
 
+class ProgramStatus(ValueError):
+    """Program-level failure with its numeric code for API consumers."""
+
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = int(status)
+
+
 def _check_status(status):
     if status == 0:
         return
     if status == 1:
-        raise ValueError("Nieprawidłowy indeks tablicy.")
+        raise ProgramStatus(status, "Nieprawidłowy indeks tablicy.")
     if status == 2:
-        raise ValueError("Przekroczono limit iteracji pętli while.")
+        raise ProgramStatus(status, "Przekroczono limit iteracji pętli while.")
     if status == 3:
-        raise ValueError("Dzielenie przez zero w działaniu / lub %.")
+        raise ProgramStatus(status, "Dzielenie przez zero w działaniu / lub %.")
     if status == 4:
-        raise ValueError("Etykieta uczenia poza zakresem klas modelu.")
+        raise ProgramStatus(status, "Etykieta uczenia poza zakresem klas modelu.")
     if status == 5:
-        raise ValueError("Model adaptacyjny przekroczył zakres float32. Przywróć poprawny stan.")
+        raise ProgramStatus(status, "Model adaptacyjny przekroczył zakres float32. Przywróć poprawny stan.")
     if status == -1:
-        raise ValueError("Model nie zwrócił sygnału STOP w limicie kroków.")
-    raise ValueError(f"Nieznany status modelu AIM: {status}.")
+        raise ProgramStatus(status, "Model nie zwrócił sygnału STOP w limicie kroków.")
+    raise ProgramStatus(status, f"Nieznany status modelu AIM: {status}.")
 
 
 def prepare_cell(weights):

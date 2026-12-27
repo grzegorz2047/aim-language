@@ -10,6 +10,8 @@ Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip in
 
 [Planowanie](aim-5.0.md) obejmuje `check`, `build --target plan`, `train`, `run` i `verify` z `--jobs` oraz opcjonalnym `--deadline`. Wynik `--json` można wczytać do [widoku drukarek](widok-planu.md). Wagi zaktualizujesz przez `improve-plan`, a wynik sprawdzisz przez `audit --model proposer`.
 
+[Testy własnego programu](test-programu.md) przez `aim test PROGRAM.aim TESTY.csv` porównują oba formaty z oczekiwanymi wynikami zapisanymi w pliku.
+
 ## Windows i PowerShell
 
 ```powershell

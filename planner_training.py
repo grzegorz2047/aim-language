@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 import io
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +42,8 @@ def _dataset(path):
             jobs = tuple(map(int, values))
             rows.append(jobs)
             # Tożsamość grupy zachowuje liczbę wystąpień każdego czasu.
-            groups.add(tuple(sorted(jobs)))
+            divisor = math.gcd(*jobs)
+            groups.add(tuple(sorted(v // divisor for v in jobs)))
     except csv.Error as error:
         raise ValueError(f"{path}, wiersz {reader.line_num}: błędny format CSV.") from error
     if not rows:
@@ -50,7 +52,7 @@ def _dataset(path):
 
 
 def group_ids(dataset):
-    """Fingerprint duration multisets, including repeated times but ignoring job order."""
+    """Fingerprint duration multisets, independent of job order and scale."""
     return {sha256(bytes(group)).hexdigest() for group in dataset.groups}
 
 
@@ -179,7 +181,7 @@ def train_proposer(train_path, valid_path, seed=42):
     validation = _evidence(valid, weights)
     metadata = {"version": 1, "seed": seed, "train_sha256": train.digest,
                 "pool_size": POOL_SIZE, "chosen": chosen,
-                "train_groups": sorted(group_ids(train))}
+                "train_groups": sorted(group_ids(train)), "grouping": "sorted-gcd"}
     safe = save({PROPOSER: weights}, metadata={"aim.proposer": json.dumps(metadata)})
     warnings = [] if sum(gains) else [
         "Brak zysku na treningu. Dodaj kolejki, gdzie poprawione LPT nie osiąga dostępnej granicy."

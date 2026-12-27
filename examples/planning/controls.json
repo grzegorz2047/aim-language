@@ -1,0 +1,167 @@
+{
+  "proposal_sha256": "05a29e196140ef684e0e4d6fd993b8060db756d33de6afa282525eceb9a18c69",
+  "control_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "placebo_seed": 2026,
+  "groups": {
+    "uniform24": {
+      "seed": 501,
+      "rows": 10000,
+      "attainable": 10000,
+      "lpt": 1797,
+      "repair": 6645,
+      "kk": 9794,
+      "candidate": {
+        "confirmed": 9983,
+        "random_tied_or_better": 3,
+        "above_random_max": false
+      },
+      "placebo": {
+        "confirmed": 9970,
+        "random_tied_or_better": 19,
+        "above_random_max": false
+      },
+      "random": {
+        "counts": [
+          9974,
+          9974,
+          9974,
+          9977,
+          9976,
+          9976,
+          9984,
+          9978,
+          9975,
+          9969,
+          9983,
+          9971,
+          9972,
+          9984,
+          9971,
+          9979,
+          9978,
+          9980,
+          9974,
+          9975
+        ],
+        "min": 9969,
+        "median": 9975.5,
+        "max": 9984
+      }
+    },
+    "medium9_14": {
+      "seed": 502,
+      "rows": 3000,
+      "attainable": 2510,
+      "lpt": 244,
+      "repair": 740,
+      "kk": 1389,
+      "candidate": {
+        "confirmed": 2174,
+        "random_tied_or_better": 4,
+        "above_random_max": false
+      },
+      "placebo": {
+        "confirmed": 2137,
+        "random_tied_or_better": 17,
+        "above_random_max": false
+      },
+      "random": {
+        "counts": [
+          2160,
+          2144,
+          2145,
+          2159,
+          2136,
+          2184,
+          2144,
+          2122,
+          2157,
+          2181,
+          2163,
+          2140,
+          2178,
+          2161,
+          2139,
+          2164,
+          2146,
+          2152,
+          2178,
+          2127
+        ],
+        "min": 2122,
+        "median": 2154.5,
+        "max": 2184
+      }
+    },
+    "long23": {
+      "seed": 503,
+      "rows": 3000,
+      "attainable": 2938,
+      "lpt": 0,
+      "repair": 0,
+      "kk": 0,
+      "candidate": {
+        "confirmed": 781,
+        "random_tied_or_better": 0,
+        "above_random_max": true
+      },
+      "placebo": {
+        "confirmed": 637,
+        "random_tied_or_better": 11,
+        "above_random_max": false
+      },
+      "random": {
+        "counts": [
+          569,
+          768,
+          608,
+          721,
+          611,
+          677,
+          676,
+          690,
+          689,
+          574,
+          613,
+          725,
+          669,
+          651,
+          612,
+          745,
+          626,
+          636,
+          703,
+          570
+        ],
+        "min": 569,
+        "median": 660.0,
+        "max": 768
+      }
+    }
+  },
+  "consistent_advantage": {
+    "candidate": false,
+    "placebo": false
+  }
+}

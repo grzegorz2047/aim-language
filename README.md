@@ -21,6 +21,12 @@ Pierwsza kolejka zajmuje sześć minut. Drugiej nie da się wykonać w pięć. M
 
 [Podgląd i wydruk planu](docs/widok-planu.md) · [Uczenie propozycji](docs/uczenie-planu.md) · [Pomiary](docs/pomiar-planu.md) · [Nowe funkcje wektorowe](docs/ramki.md)
 
+[Sprawdź własne odpowiedzi](docs/test-programu.md) także wtedy, gdy oba wykonania są ze sobą zgodne.
+
+```sh
+python aim.py test examples/frames/ratio.aim examples/frames/ratio.test.csv
+```
+
 ## Co nowego w 4.0
 
 [Uruchom wiele zapytań w jednym wywołaniu](docs/aim-4.0.md). Jedna ramka drukarni to dwa bajty. Program może także czytać [wiersze CSV](examples/frames/press.csv). Po instalacji w aktywnym środowisku sprawdź pierwszy przykład.

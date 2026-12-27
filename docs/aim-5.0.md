@@ -66,11 +66,11 @@ assert certifies_lower_bound([3, 3, 2, 2, 2], [3, 28, 1]) == [True, True, False]
 assert certifies_lower_bound([3, 3, 4], [4], deadline=6) == [False]
 ```
 
-Dla 3, 3, 4 dolne ograniczenie wynosi pięć minut. Żaden podział nie osiąga pięciu minut. Ostatnie `False` informuje więc tylko o braku tego konkretnego dowodu. Do rozstrzygnięcia potrzeba tu pełnego obliczenia. [Osobny weryfikator ONNX](../examples/planning/verify.onnx) przyjmuje dowolną liczbę proponowanych masek.
+Szybki tryb szuka dowodu optimum. Nawet przy terminie sześciu minut dla 3, 3, 4 zwraca `UNKNOWN`. Wykonalny podział sam w sobie nie jest takim dowodem. Użyj `exact`, żeby dostać maskę i potwierdzony koszt. Dla 3, 3, 4 dolne ograniczenie wynosi pięć minut. Żaden podział nie osiąga pięciu minut. Ostatnie `False` informuje więc tylko o braku tego konkretnego dowodu. Do rozstrzygnięcia potrzeba tu pełnego obliczenia. [Osobny weryfikator ONNX](../examples/planning/verify.onnx) przyjmuje dowolną liczbę proponowanych masek.
 
 ## 4.5 • Naucz program proponowania przydziałów
 
-[fit.aim](../examples/planning/fit.aim) zawiera `train proposer from "train.csv" validate "valid.csv" seed 42`. Umieść po jednej kolejce w wierszu, bez nagłówka i bez zer dopełnienia. Wszystkie permutacje tej samej kolejki zachowaj w jednym zbiorze. Na potrzeby własnego wdrożenia zostaw jeszcze osobny zbiór testowy. Pliki źródłowe odwołują się do ścieżek względem swojego katalogu.
+[fit.aim](../examples/planning/fit.aim) zawiera `train proposer from "train.csv" validate "valid.csv" seed 42`. Umieść po jednej kolejce w wierszu, bez nagłówka i bez zer dopełnienia. Wszystkie permutacje i proporcjonalne przeskalowania tej samej kolejki zachowaj w jednym zbiorze. Na potrzeby własnego wdrożenia zostaw jeszcze osobny zbiór testowy. Pliki źródłowe odwołują się do ścieżek względem swojego katalogu.
 
 ```sh
 python aim.py check examples/planning/fit.aim
@@ -106,7 +106,7 @@ python aim.py audit examples/planning/starter.onnx examples/planning/starter.upd
 python aim.py run examples/planning/starter.updated.onnx --jobs 1 3 3 3 5 5
 ```
 
-W tym przykładzie liczba potwierdzeń bez dokładnej tabeli wzrasta ze 154 do 245 na 256 kolejek. Każda wcześniej potwierdzona kolejka musi pozostać potwierdzona i przynajmniej jedna nowa musi uzyskać dowód. Walidacja mierzy jakość szybkiej ścieżki, nie gwarantuje zmiany czasu wykonania. Dobierając własne wagi, odłóż niezależne dane do odbioru.
+W tym przykładzie liczba potwierdzeń bez dokładnej tabeli wzrasta ze 154 do 245 na 256 kolejek. Domyślnie walidacja wymaga 32 różnych grup i zachowania wszystkich wcześniejszych potwierdzeń. Próg 32 to zabezpieczenie przed wnioskowaniem z pojedynczego przykładu. Nie stanowi gwarancji reprezentatywności. Dla małego eksperymentu ustaw np. `--min-groups 8` (minimum 2). Jeśli liczy się poprawa netto, `--max-regressions 1` pozwala stracić jedną kolejkę, ale wymaga wtedy co najmniej dwóch nowych potwierdzeń. `--json` podaje numery utraconych wierszy w `regressions`. Obie wersje wciąż muszą przestrzegać tych samych warunków dowodu. Walidacja mierzy jakość szybkiej ścieżki, nie gwarantuje zmiany czasu wykonania. Dobierając własne wagi, odłóż niezależne dane do odbioru.
 
 Raport wymienia też liczbę różnych grup czasów. AIM odrzuca ten sam plik treningowy oraz kolejki z treningu podane w zmienionej kolejności, jeśli dołączono identyfikatory grup. Obce wagi bez tych metadanych powodują ostrzeżenie. Powtórzone kolejki zwiększają liczbę wierszy i wywołują ostrzeżenie. Sprawdź pochodzenie własnych danych. W trybie `--json` błędy walidacji zwracają obiekt z `ok=false` i polem `error`, a kod procesu wynosi 1.
 
@@ -114,9 +114,9 @@ Nowy model powstaje po sprawdzeniu obu wersji względem wzorca kompilatora oraz 
 
 ## 4.9–5.0 • Wybór wariantu i migracja
 
-Na [10 000 niezależnych kolejek po 24 prace](pomiar-planu.md) wariant `exact` z uczonymi propozycjami potwierdził 9983 przydziały bez tabeli. Pozostałe 17 rozstrzygnął dokładnie. Propozycje losowe potwierdziły 9963. W krótkich kolejkach wynik bez tabeli to 69 ze 128. W pomiarze CPU najszybszy był [algorytm bitowy Pythona](../examples/roadmap/balance.py). Jeśli wymagasz pojedynczego grafu, wybierz `shop.onnx` dla pełnego rozstrzygnięcia lub `fast.onnx`, gdy możesz obsłużyć `UNKNOWN`. W wersji SafeTensors w tym pomiarze najszybszy dokładny wariant to `direct.safetensors`.
+Na [10 000 niezależnych kolejek po 24 prace](pomiar-planu.md) wariant `exact` z uczonymi propozycjami potwierdził 9983 przydziały bez tabeli. Pozostałe 17 rozstrzygnął dokładnie. W pojedynczej próbie propozycje losowe potwierdziły 9963. W [szerszej kontroli z metodą Karmarkara–Karpa i 20 losowymi zestawami wag](kontrola-nauki.md) trzy zestawy co najmniej dorównały wyuczonemu modelowi na tych samych 10 000 kolejek. Tylko dla 23 długich prac model przekroczył wszystkie 20 wyników losowych. Nie przypisujemy więc całego zysku uczeniu. W krótkich kolejkach wynik bez tabeli to 69 ze 128. W pomiarze CPU najszybszy był [algorytm bitowy Pythona](../examples/roadmap/balance.py). Jeśli wymagasz pojedynczego grafu, wybierz `shop.onnx` dla pełnego rozstrzygnięcia lub `fast.onnx`, gdy możesz obsłużyć `UNKNOWN`. W wersji SafeTensors w tym pomiarze najszybszy dokładny wariant to `direct.safetensors`.
 
-Programy 4.0 zachowują dotychczasowe porty i wykonanie. Nowych redukcji wektorowych używaj z wykonawcą 5.0. Deklaracja `plan` stanowi osobny program. Do jego uruchomienia nie przekazuj stanu strumieniowego. [Testy zgodności](../conformance/5.0.md) obejmują starsze wersje i nowe decyzje planisty.
+Programy 4.0 zachowują porty. Przy migracji **CSV** użyj `line` zamiast `row` jako numeru linii w pliku. Od 5.0 `row` zawsze oznacza indeks od zera, także dla wejścia binarnego. `--rows-json` przy urwanym wejściu publikuje pełne rekordy i zgłasza osobny błąd rozmiaru. Własne oczekiwane odpowiedzi i kody błędów możesz zapisać w [testach programu](test-programu.md). Nowych redukcji wektorowych używaj z wykonawcą 5.0. Deklaracja `plan` stanowi osobny program. Do jego uruchomienia nie przekazuj stanu strumieniowego. [Testy zgodności](../conformance/5.0.md) obejmują starsze wersje i nowe decyzje planisty.
 
 ```sh
 python -m unittest tests.test_plan_workflow tests.test_plan_view tests.test_planner_graph tests.test_planner_training tests.test_planner_graph_benchmark tests.test_frame_compiler_vectors tests.test_binary_proposals

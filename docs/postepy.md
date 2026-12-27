@@ -35,8 +35,8 @@
 | 4.5 | [Dobór ośmiu propozycji](uczenie-planu.md) i [porównanie z decyzjami binarnymi](binarne.md) |
 | 4.6–4.7 | [Weryfikacja, odmowa i pełne przeliczenie w grafie](planista-graf.md) |
 | 4.8 | [Walidacja i audyt nowych propozycji](aim-5.0.md) |
-| 4.9 | [Wyniki 10 000 kolejek i trudniejszych przypadków](pomiar-planu.md) |
-| 5.0 | [Instrukcja planisty](aim-5.0.md), [podgląd i wydruk](widok-planu.md) oraz [zgodność](../conformance/5.0.md) |
+| 4.9 | [Wyniki 10 000 kolejek i trudniejszych przypadków](pomiar-planu.md) i [20 kontroli](kontrola-nauki.md) |
+| 5.0 | [Testy użytkownika](test-programu.md), [instrukcja planisty](aim-5.0.md), [podgląd i wydruk](widok-planu.md) oraz [zgodność](../conformance/5.0.md) |
 
 ## Założenia projektowe
 

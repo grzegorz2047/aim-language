@@ -16,6 +16,7 @@ aim = "aim:main"
 
 [tool.setuptools]
 py-modules = [
+  "program_tests",
   "planner",
   "planner_graph",
   "planner_graph_onnx",

@@ -194,11 +194,13 @@ def frame_bytes(program, data):
     return FrameStream(program).feed(data, final=True)
 
 
-def render(rows, sink, as_json, start=0):
+def render(rows, sink, as_json, start=0, *, csv_input=False):
     failed = False
     for i, (output, status) in enumerate(rows, start):
         if as_json:
             item = {"row": i, "status": status, "bytes": list(output)}
+            if csv_input:
+                item["line"] = i + 1
             sink.write((json.dumps(item) + "\n").encode())
             failed |= status != 0
         elif status:
@@ -228,6 +230,10 @@ def execute(args, source, output):
         while True:
             data = read(size)
             start = stream.rows
+            if not data and dest is None and stream.tail and args.rows_json and not args.live:
+                # A truncated tail is a transport error. Preserve completed JSON records.
+                buffer.seek(0)
+                shutil.copyfileobj(buffer, output)
             rows = stream.feed(data, final=not data and dest is None)
             failed |= render(rows, sink, args.rows_json, start)
             if args.live:
@@ -268,11 +274,11 @@ def execute_csv(args, output):
                     raise ValueError(f"Wiersz {line}, kolumna {col}: oczekiwano bajtu z zakresu 0…255.")
                 batch.append(int(v))
             if len(batch) >= 1024 * width:
-                start = stream.rows + 1
-                failed |= render(stream.feed(bytes(batch)), buffer, True, start)
+                start = stream.rows
+                failed |= render(stream.feed(bytes(batch)), buffer, True, start, csv_input=True)
                 batch.clear()
-        start = stream.rows + 1
-        failed |= render(stream.feed(bytes(batch), final=True), buffer, True, start)
+        start = stream.rows
+        failed |= render(stream.feed(bytes(batch), final=True), buffer, True, start, csv_input=True)
         buffer.seek(0)
         shutil.copyfileobj(buffer, output)
     return not failed
@@ -335,6 +341,9 @@ def command(args, data, write):
     if args.command == "build":
         write(targets, blobs)
         return
+    tail = len(data) % frame_spec(metadata(blobs[0], ".safetensors"))["width"] if args.rows_json else 0
+    if tail:
+        data = data[:-tail]
     a, b = [frame_bytes(FrameProgram(raw, target.suffix), data)
             for target, raw in zip(targets, blobs, strict=True)]
     if a != b:
@@ -343,5 +352,8 @@ def command(args, data, write):
     if not args.rows_json and any(code for _, code in a):
         i = next(i for i, (_, code) in enumerate(a) if code)
         raise ValueError(f"Błąd ramki {i}, status {a[i][1]}.")
-    if render(a, sys.stdout.buffer, args.rows_json):
+    failed = render(a, sys.stdout.buffer, args.rows_json)
+    if tail:
+        raise ValueError(f"Niepełna ramka {len(a)}, pozostałe bajty: {tail}.")
+    if failed:
         raise SystemExit(1)

@@ -124,6 +124,7 @@ class BaselineTests(unittest.TestCase):
                 timeout=120,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(proc.stdout, "Raport CLI musi być czytelny jako UTF-8.")
             self.assertTrue(report_path.is_file())
             report = json.loads(report_path.read_text(encoding="utf-8"))
             self.assertEqual(report["environment"]["threads"], 1)

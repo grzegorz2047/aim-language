@@ -37,6 +37,15 @@ def _copy_parameters(artifact, name, candidate):
     return params
 
 
+def _reject_kind(meta):
+    """Nazwij rodzaj programu, którego sieci nie wymienia się przez replace i audit."""
+    kind = (meta or {}).get("aim.kind")
+    if kind == "recognize":
+        raise ValueError("To czytnik recognize. Użyj aim reader update lub aim reader audit.")
+    if kind in ("record", "decide", "generate", "raster", "pipeline"):
+        raise ValueError(f"Program {kind} ma stałe wagi. Zmień model źródłowy i zbuduj program ponownie.")
+
+
 def load_safe_program(path):
     from safetensors import SafetensorError, safe_open
 
@@ -54,6 +63,7 @@ def load_safe_program(path):
         if validate_frames(tensors) != frame_spec(metadata):
             raise ValueError("Niepoprawny opis ramek.")
         return tensors, metadata
+    _reject_kind(metadata)
     if "h0" not in tensors or "b" not in tensors:
         raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
     prepare_cell(tensors)
@@ -95,6 +105,7 @@ def load_onnx_program(path):
         from frame_io import frame_spec
         frame_spec(meta)
         return model
+    _reject_kind(meta)
     if not any(node.op_type == "Loop" for node in model.graph.node):
         raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
     return model

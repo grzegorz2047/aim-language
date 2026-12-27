@@ -1,9 +1,9 @@
 """Stateful execution of AIM programs with an explicit end-of-input signal."""
-from contextlib import contextmanager, nullcontext
 import hashlib
 from pathlib import Path
 import shutil
 import tempfile
+from contextlib import contextmanager, nullcontext
 
 import numpy as np
 
@@ -55,7 +55,7 @@ def _check_save_target(target, source_path):
 
 
 def check_writable(path):
-    """Wykryj błędną ścieżkę stanu, zanim program odda jakikolwiek wynik."""
+    """Wykryj ścieżkę, na której zapis się nie uda, zanim program odda jakikolwiek wynik."""
     if path.exists() and path.is_dir():
         raise ValueError(f"Ścieżka stanu {path} prowadzi do katalogu.")
     if not path.parent.is_dir():
@@ -63,14 +63,23 @@ def check_writable(path):
     if path.exists():
         with path.open("r+b"):
             pass
+        # W Windows podmiana wymaga prawa usunięcia, którego nie ma, gdy plik czyta inny proces.
+        path.replace(path)
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-state-") as directory:
+        if not path.exists():
+            # Niedozwoloną lub zbyt długą nazwę wykrywa dopiero zmiana nazwy pliku. Próba odbywa się
+            # w katalogu tymczasowym, więc przerwanie nie zostawi pustego pliku pod nazwą stanu.
+            trial = Path(directory) / "trial"
+            trial.touch()
+            trial.replace(Path(directory) / path.name)
 
 
 @contextmanager
 def staged_state(path, data):
-    """Zapisz stan obok celu i podmień go dopiero po udanym zakończeniu bloku.
+    """Zapisz cały stan obok celu i podmień go dopiero po udanym zakończeniu bloku.
 
-    W bloku oddaj i opróżnij wynik. Gdy odbiorca go nie przyjmie, poprzedni stan
-    pozostaje bez zmian i te same dane można przetworzyć ponownie.
+    W bloku oddaj i opróżnij wynik. Brak miejsca na stan przerywa pracę przed wynikiem.
+    Gdy odbiorca nie przyjmie wyniku, poprzedni stan pozostaje bez zmian.
     """
     check_writable(path)
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-state-") as directory:
@@ -335,6 +344,7 @@ def run_stream(path, source, output, size=64, *, live=False, resume=None, save_s
             return nullcontext()
         return staged_state(stream.check_save_target(save_state), stream.state_bytes())
 
+    # Zapisz stan obok celu, oddaj i opróżnij wynik, na końcu tylko podmień plik.
     if live:
         transfer(output)
         with commit():

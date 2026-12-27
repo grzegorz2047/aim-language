@@ -41,9 +41,9 @@ def inspect_file(path):
             return dict(kind="frames", file_bytes=len(raw), format_version="4", **frame_spec(meta))
     try:
         if ext == ".safetensors":
-            from safetensors.numpy import load
+            from contracts import load_tensors
             from safetensors import safe_open
-            weights = load(raw)
+            weights = load_tensors(raw)
             with safe_open(str(path), framework="numpy") as handle:
                 version = (handle.metadata() or {}).get("aim.format")
         elif ext == ".onnx":

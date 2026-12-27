@@ -51,7 +51,10 @@ def ort_session(raw):
     opts.intra_op_num_threads = opts.inter_op_num_threads = 1
     try:
         _require_inline_tensors(onnx.load_model_from_string(raw))
-        return ort.InferenceSession(raw, opts, providers=["CPUExecutionProvider"])
+        # Ta optymalizacja psuje dzielenie całkowite: 1 / 2 * 6 daje 3. Dotyczy też plików
+        # zbudowanych przed wersją 7.0.1, zobacz onnx_safety.
+        return ort.InferenceSession(raw, opts, providers=["CPUExecutionProvider"],
+                                    disabled_optimizers=["DivMulFusion"])
     except Exception as exc:
         raise ValueError(f"Błąd ładowania ONNX: {exc}") from exc
 
@@ -229,8 +232,8 @@ def render(rows, sink, as_json, start=0, *, csv_input=False):
 
 
 def execute(args, source, output):
-    from contextlib import nullcontext
     import shutil
+    from contextlib import nullcontext
     from streaming import staged_state
     if args.trace:
         raise ValueError("Ramki nie mają śladu kroków maszyny sekwencyjnej.")
@@ -335,6 +338,11 @@ def require_sequential(path, action):
     """Pomiar i dobór dotyczą programów sekwencyjnych. Nazwij rodzaj zamiast błędu składni."""
     if path.suffix.lower() != ".aim":
         return
+    from aim_extensions import source_kind
+    language = source_kind(path.read_text(encoding="utf-8-sig"))
+    if language:
+        raise ValueError(f"Polecenie {action} nie obsługuje programu {language}. {path} pomiń "
+                         "albo użyj programu sekwencyjnego.")
     for found, label in ((plan_source, "planu"), (frame_source, "programu ramkowego")):
         if found(path):
             raise ValueError(f"Polecenie {action} nie obsługuje {label}. {path} pomiń "

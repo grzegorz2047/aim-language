@@ -74,6 +74,8 @@ else:
 
 `aim.kind=pipeline`, `aim.format=7`. Metadane `aim.pipeline` opisują źródła pól, warunki i nazwy kroków. SafeTensors zawiera tablice kroków z prefiksami `s1.`, `s2.` i kolejnymi. ONNX ma standardowe operacje zestawu 17. Wejście `input` ma typ `uint8[W]`. Poniżej podano stałą kolejność zwracanych portów.
 
+ONNX Runtime 1.32 przy domyślnej optymalizacji zamienia całkowite `(1 / x) * y` na `y / x`. Dla x=2 i y=6 daje to 3 zamiast 0. Od wersji 7.0.1 rastry i potoki mają w grafie ONNX zabezpieczenie przed tą zamianą, a AIM wyłącza ją także przy odczycie starszych plików. Jeśli Twój raster lub potok zawiera takie wyrażenie i uruchamiasz plik ONNX bez AIM, zbuduj go ponownie.
+
 | Port | Typ | Odczyt |
 |---|---|---|
 | output | uint8[N] | Bajty odpowiedzi, w karcie UTF-8. |

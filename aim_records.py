@@ -265,6 +265,8 @@ class Record(Parser):
 
     def atom(self, active, depth):
         if self.token == "bit" and self.peek() == "(":
+            if "bit" in self.functions or "bit" in self.sizes:
+                self.error("Wywołanie bit(…) oznacza wbudowany odczyt bitu. Zmień nazwę własnej funkcji lub modelu bit.")
             self.advance()
             self.expect("(")
             value = self.expression(active, depth+1)

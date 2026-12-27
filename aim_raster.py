@@ -556,6 +556,7 @@ def _export_onnx(plan: RasterPlan, source_sha256: str) -> bytes:
     """Wyeksportuj iteracyjnie plan rastra do samodzielnego grafu ONNX (opset 17)."""
     import onnx
     from onnx import TensorProto as T, helper as h
+    from onnx_safety import protect_division
     from onnx.numpy_helper import from_array
 
     compact = plan.prune()
@@ -622,6 +623,7 @@ def _export_onnx(plan: RasterPlan, source_sha256: str) -> bytes:
             "source.sha256": source_sha256,
         },
     )
+    protect_division(model)
     onnx.checker.check_model(model, full_check=True)
     return model.SerializeToString()
 

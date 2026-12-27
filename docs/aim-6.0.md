@@ -45,7 +45,7 @@ Rekord ma 1…4096 bajtów. Tablice mają do czterech wymiarów i stałe rozmiar
 
 W [programie zlecenia](../examples/decisions/order.aim) obliczenie godzin przenieśliśmy do `immutable fn hours(minutes: u16) -> u16`. Funkcje zawierają lokalne deklaracje `let` oraz jeden końcowy `return`. Używają jawnych argumentów. Tablica przekazywana jako argument funkcji musi być wektorem do 256 bajtów.
 
-- `for i in 0..6` rozwija sześć kopii ciała z indeksami od 0 do 5. W `sum(i in 0..8, items[i] * bit(mask, i))` dodawane są wartości wybranych pozycji. `bit(n, i)` odczytuje bit i od najmłodszego, indeks 0…30.
+- `for i in 0..6` rozwija sześć kopii ciała z indeksami od 0 do 5. W `sum(i in 0..8, items[i] * bit(mask, i))` dodawane są wartości wybranych pozycji. `bit(n, i)` odczytuje bit i od najmłodszego, indeks 0…30. Własnej funkcji lub modelowi nadaj inną nazwę, bo wyrażenie `bit(…)` zgłosi wtedy błąd.
 - Przedział ma od 1 do 256 kroków. Rekurencja jest zabroniona. Rozwinięcie ma budżet 65 536 tokenów, 16 poziomów wywołań i 4096 operacji. Po przekroczeniu budżetu podziel zadanie.
 - `*`, `/` i `%` w rekordach obsługują nieujemne liczby spoza zakresu bajtu. Dzielenie zaokrągla w dół. Kompilator sprawdza, czy przedziały wyników mieszczą się między −2147483647 a 2147483647. Wykonane dzielenie przez zero zwraca status 3 i zeruje odpowiedź tego wiersza. Pominięta gałąź nie powoduje błędu.
 
@@ -72,7 +72,7 @@ Zapisz jako `oferty.aim` i uruchom `python aim.py verify oferty.aim --bytes 20 8
 | `r.picks limit 2` | Pierwsze dwie wartości z osobnej tablicy `picks: [u8; 2]`. Limit 1…8. Powtórzenie nie daje dowodu kompletności. |
 | `top(net(r.data), 3)` | Trzy klasy o największych surowych ocenach modelu zadeklarowanego po rekordzie przez `model net from "net.safetensors"`. Pole bajtowe ma długość wejścia sieci. Remis wygrywa mniejszy indeks klasy. |
 
-`require` po `propose` to opcjonalny warunek poprawności wejścia. Fałsz sygnalizuje status 1. `check` sprawdza każdą propozycję. `maximize` albo `minimize` oblicza całkowity, nieujemny cel na podstawie faktów z wejścia i identyfikatora propozycji. W remisie wybieramy najmniejszy identyfikator. Klasyfikator nie może podać kosztu ani limitu, wywołać się w regule lub przekazać wyniku przez argument funkcji niezmiennej. Pole z listą sugestii jest niedostępne dla reguły. Dane podstawowe, np. masa, muszą pochodzić z wiarygodnego źródła w aplikacji.
+`require` po `propose` to opcjonalny warunek poprawności wejścia. Fałsz sygnalizuje status 1. `check` sprawdza każdą propozycję. `maximize` albo `minimize` oblicza całkowity, nieujemny cel na podstawie faktów z wejścia i identyfikatora propozycji. W remisie wybieramy najmniejszy identyfikator. Klasyfikator nie może podać kosztu ani limitu, wywołać się w regule lub przekazać wyniku przez argument funkcji niezmiennej. Pole z listą sugestii jest niedostępne dla reguły. W zwykłym programie `frame` gwarancja jest węższa. Model nie może podać argumentu funkcji `immutable`, ale warunek zależny od modelu może wybrać, którą regułę wywołać, albo ją pominąć. Jeśli decyzja musi zawsze przejść kontrolę, użyj `decide`. Dane podstawowe, np. masa, muszą pochodzić z wiarygodnego źródła w aplikacji.
 
 Drugi rodzaj zadania, [odczyt numerów](odczyt.md), używa `recognize`. Tam wiele pól ma własne rankingi i sprawdzamy łączny wynik. Zmiana odczytu trafia do osobnego pola sugestii. Nawet zgodny numer może być pomyłką.
 
@@ -109,7 +109,7 @@ output, status = program.run(rows)
 print(output.tolist(), status.tolist())
 ```
 
-Zastąp rozszerzenie przez `.onnx` i porównaj. Bez AIM możesz uruchomić ONNX bezpośrednio w ONNX Runtime. Dane dziel zgodnie z `program.limit`. W CLI `--rows` oznacza CSV bez nagłówka. `--json` zwraca jeden obiekt na wiersz, z `row` od zera i numerem linii CSV `line` od 1. `verify` porównuje także pola diagnostyczne.
+Zastąp rozszerzenie przez `.onnx` i porównaj. Bez AIM możesz uruchomić ONNX bezpośrednio w ONNX Runtime. Dane dziel zgodnie z `program.limit`. W CLI `--rows` oznacza CSV bez nagłówka. `--json` zwraca jeden obiekt na wiersz, z `row` od zera i numerem linii CSV `line` od 1. `verify` porównuje także pola diagnostyczne. Gdy `--stdin --json` kończy się niepełnym rekordem, otrzymasz wszystkie ukończone wiersze, obiekt `{"ok": false, …}` z numerem brakującego rekordu i kod 1. Z `--rows-json` ten błąd trafia na stderr. Puste wejście daje zero wierszy i kod 0.
 
 ## 5.8–6.0 • Wdrożenie i ograniczenia
 

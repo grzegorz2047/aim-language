@@ -1,0 +1,93 @@
+"""Dzielenie całkowite w ONNX Runtime z domyślną optymalizacją, poza wykonawcą AIM."""
+from pathlib import Path
+import tempfile
+import unittest
+
+import numpy as np
+import onnx
+from onnx import TensorProto as T, helper as h, numpy_helper as n
+import onnxruntime as ort
+
+from aim_extensions import Artifact, FORMATS, compile_pair
+from frame_io import ort_session
+from onnx_safety import protect_division
+
+
+def plain(raw, **inputs):
+    """Zwykły odbiorca modelu: bez AIM i z ustawieniami domyślnymi."""
+    return ort.InferenceSession(raw, providers=["CPUExecutionProvider"]).run(None, inputs)
+
+
+def quotient(dtype=np.int32, one=1, outer=False):
+    kind = h.np_dtype_to_tensor_dtype(np.dtype(dtype))
+    body = [h.make_node("Div", ["one", "x"], ["q"]), h.make_node("Mul", ["q", "y"], ["z"])]
+    extra = [n.from_array(np.full((1, 1), one, dtype), "one")]
+    ports = [h.make_tensor_value_info(k, kind, ["B", 1]) for k in "xy"]
+    out = h.make_tensor_value_info("z", kind, ["B", 1])
+    if outer:
+        branch = h.make_graph(body, "then", [], [out])
+        other = h.make_graph([h.make_node("Identity", ["y"], ["z"])], "else", [], [out])
+        body = [h.make_node("If", ["flag"], ["result"], then_branch=branch, else_branch=other)]
+        ports.append(h.make_tensor_value_info("flag", T.BOOL, []))
+        out = h.make_tensor_value_info("result", kind, ["B", 1])
+    return h.make_model(h.make_graph(body, "g", ports, [out], extra),
+                        opset_imports=[h.make_opsetid("", 17)], ir_version=8)
+
+
+class DivisionTests(unittest.TestCase):
+    def test_graph_is_protected_for_every_consumer(self):
+        x, y = np.array([[1], [2], [3], [9]]), np.array([[6], [6], [9], [9]])
+        for dtype in (np.int32, np.int64):
+            for outer in (False, True):
+                with self.subTest(dtype=dtype.__name__, outer=outer):
+                    model = quotient(dtype, outer=outer)
+                    self.assertEqual(protect_division(model), 1)
+                    onnx.checker.check_model(model, full_check=True)
+                    self.assertEqual(protect_division(model), 0)
+                    feed = dict(x=x.astype(dtype), y=y.astype(dtype), **({"flag": np.array(True)} if outer else {}))
+                    self.assertEqual(plain(model.SerializeToString(), **feed)[0].tolist(), [[6], [0], [0], [0]])
+        model = quotient(np.float32)
+        before = model.SerializeToString()
+        self.assertEqual(protect_division(model), 0)
+        self.assertEqual(model.SerializeToString(), before)
+
+    def test_only_possible_constant_one_is_changed(self):
+        for one in (2, 0):
+            self.assertEqual(protect_division(quotient(one=one)), 0)
+        model = quotient()
+        model.graph.node[0].input[0] = "y"  # Licznik z wejścia modelu.
+        self.assertEqual(protect_division(model), 0)
+        model = quotient()
+        model.graph.node[0].input[0] = "late"  # Jedynka powstaje przy wczytaniu: 5 % 4.
+        model.graph.initializer.extend(n.from_array(np.array([[v]], np.int32), k) for k, v in (("a", 5), ("b", 4)))
+        model.graph.node.insert(0, h.make_node("Mod", ["a", "b"], ["late"]))
+        self.assertEqual(protect_division(model), 1)
+
+    def test_runtime_also_corrects_files_built_by_release_70(self):
+        feed = {"x": np.array([[2]], np.int32), "y": np.array([[6]], np.int32)}
+        self.assertEqual(ort_session(quotient().SerializeToString()).run(None, feed)[0].tolist(), [[0]])
+
+    def test_raster_and_pipeline_match_safetensors(self):
+        rasters = [f"raster p: [u8; 4] size {size} {{ emit {code} }}" for size, code in (
+            ("4 4", "1 / (p[2] + 1) * p[3]"), ("4 4", "p[3] * (1 / (p[0] + 1))"),
+            ("4 4", "(5 % 4) / (p[1] + 1) * p[3] % 256"), ("1 1", "(p[0] + 1) / (p[2] + 1) * p[3]"))]
+        data = np.array([1, 6], np.uint8)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.aim").write_text("record R { a:u8 b:u8 } frame r: R output 8 { print 1 / (r.a + 1) * r.b }", "utf-8")
+            (root / "d.aim").write_text("record R { a:u8 b:u8 } decide r: R { propose m from 0..3 check true "
+                                        "maximize 1 / (r.a + 1) * r.b else infeasible }", "utf-8")
+            (root / "last.aim").write_text("record R { a:u8 b:u8 } frame r: R output 8 { print r.b }", "utf-8")
+            pipelines = ['pipeline P input 2 { step t from "a.aim" (input[0:2]) return t }',
+                         'pipeline P input 2 { step d from "d.aim" (input[0:2]) step t from "last.aim" '
+                         '(d[0] as u8, d[2] as u8) return t report d }']
+            for source in (*rasters, *pipelines):
+                with self.subTest(source=source):
+                    safe, graph = compile_pair(source, root)
+                    wanted = Artifact(safe, FORMATS[0]).run(data)
+                    for got, port in zip(plain(graph, input=data), wanted, strict=True):
+                        np.testing.assert_array_equal(got, port)
+
+
+if __name__ == "__main__":
+    unittest.main()

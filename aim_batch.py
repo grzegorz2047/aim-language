@@ -125,6 +125,8 @@ def export(raw, spec, width, meta):
     graph = h.make_graph(g.nodes, spec["name"], inputs, outputs, g.constants)
     model = h.make_model(graph, opset_imports=[h.make_opsetid("", 17)], ir_version=8)
     h.set_model_props(model, meta)
+    from onnx_safety import protect_division
+    protect_division(model)
     onnx.checker.check_model(model)
     return model.SerializeToString()
 

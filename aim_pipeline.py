@@ -453,6 +453,7 @@ def prepare_pipeline(safe):
 def compile_pipeline(source, root=".", *, targets=()):
     import onnx
     from onnx import helper
+    from onnx_safety import protect_division
     spec, models = Parser(source, tokens(source)).parse(root, targets)
     types = validate(spec)
     meta = {"aim.kind": "pipeline", "aim.format": "7",
@@ -476,5 +477,7 @@ def compile_pipeline(source, root=".", *, targets=()):
                               outputs, builder.constants)
     model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=8)
     helper.set_model_props(model, meta)
+    # W potoku partia ma stały rozmiar, więc stałe rekordów są znane już przy wczytaniu.
+    protect_division(model)
     onnx.checker.check_model(model)
     return safe, model.SerializeToString()

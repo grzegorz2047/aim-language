@@ -126,11 +126,11 @@ class Artifact:
             self.width, self.limit = int(self.meta["aim.width"]), 1024
             self.spec.update(output=int(self.meta["aim.output"]), grammar=self.meta["aim.grammar_sha256"])
             if suffix == FORMATS[0]:
-                self.run = prepare_generation(raw)
+                self.run = self._checked(prepare_generation(raw))
                 return
         elif self.kind == "decide":
-            from decisions import prepare_decision, VERDICTS
-            self.spec.update(json.loads(self.meta["aim.decide"]), verdicts=list(VERDICTS))
+            from decisions import decision_spec, prepare_decision, VERDICTS
+            self.spec.update(decision_spec(self.meta), verdicts=list(VERDICTS))
             self.width, self.limit = self.spec["width"], self.spec["max_batch"]
             if suffix == FORMATS[0]:
                 self.run = prepare_decision(raw)
@@ -138,7 +138,22 @@ class Artifact:
         else:
             raise ValueError("Nieznany rodzaj modelu AIM.")
         session = ort_session(raw)
-        self.run = lambda rows: tuple(session.run(None, {"input": rows}))
+        shape = session.get_inputs()[0].shape
+        if shape[-1] != self.width:
+            raise ValueError("Opis programu nie zgadza się z wejściem grafu.")
+
+        self.run = self._checked(lambda rows: tuple(session.run(None, {"input": rows})))
+
+    def _checked(self, execute):
+        """Te same warunki wejścia dla SafeTensors i ONNX."""
+        def run(rows):
+            if (not isinstance(rows, np.ndarray) or rows.dtype != np.uint8
+                    or rows.ndim != (1 if self.single else 2) or rows.shape[-1] != self.width
+                    or not self.single and len(rows) > self.limit):
+                raise ValueError(f"Podaj uint8[{self.width}]." if self.single else
+                                 f"Podaj uint8[B,{self.width}] i najwyżej {self.limit} wierszy.")
+            return execute(rows)
+        return run
 
     def result(self, ports, i=0):
         """Raw user bytes, application status, additional JSON fields."""
@@ -198,8 +213,6 @@ def _batches(program, args, data):
             for start in range(0, len(block), step):
                 yield np.frombuffer(block[start:start+step], np.uint8).reshape(-1, program.width)
     else:
-        if not data or len(data) % program.width:
-            raise ValueError(f"Podaj pełne rekordy po {program.width} bajtów.")
         for start in range(0, len(data), step):
             yield np.frombuffer(data[start:start+step], np.uint8).reshape(-1, program.width)
 
@@ -209,6 +222,10 @@ def render(programs, args, data):
     first = programs[0]
     count, failed = 0, False
     as_json = args.json or args.rows_json
+    tail = 0 if first.single or getattr(args, "rows", None) else len(data) % first.width
+    if tail and not as_json:
+        raise ValueError(f"Podaj pełne rekordy po {first.width} bajtów.")
+    data = data[:len(data)-tail]
     with tempfile.SpooledTemporaryFile(max_size=1048576) as sink:
         for rows in _batches(first, args, data):
             try:
@@ -239,8 +256,12 @@ def render(programs, args, data):
                 count += 1
         sink.seek(0)
         shutil.copyfileobj(sink, sys.stdout.buffer)
+        sys.stdout.buffer.flush()
     if len(programs) > 1:
         print(f"OK: SafeTensors i ONNX, zgodne rekordy: {count}.", file=sys.stderr)
+    if tail:
+        # Ukończone wiersze już przekazano. Podaj numer pierwszego brakującego.
+        raise ValueError(f"Niepełny rekord {count}, oczekiwano {first.width} bajtów.")
     if failed:
         raise SystemExit(1)
 

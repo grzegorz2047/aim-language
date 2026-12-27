@@ -62,8 +62,8 @@ def _load_layers(path):
 
 
 class Parser(Tokens):
-    def __init__(self, source, script, sizes, precision):
-        super().__init__(source, script)
+    def __init__(self, source, script, sizes, precision, *, warn=None):
+        super().__init__(source, script, warn=warn)
         self.sizes = sizes
         self.expect("frame")
         self.row = self.identifier()
@@ -372,7 +372,8 @@ def _prepare(source, base_dir, precision, checking, *, trained=None, warnings=No
                 raise source_error(source, pos, f"Model {name!r}: {error}") from error
             sizes[name] = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
             networks[name] = layers
-    plan = Parser(source, script, sizes, precision).parse()
+    plan = Parser(source, script, sizes, precision, warn=warn).parse()
+    plan.encode({})  # Limit opisu obowiązuje przy zapisie, zgłoś go przed treningiem.
     for name, config in training.items():
         if name not in sizes or name in networks:
             raise source_error(source, config.position, "Trening wymaga lokalnej deklaracji modelu.")
@@ -423,9 +424,7 @@ def frame_dependencies(source, base_dir="."):
 
 def check_frames(source, base_dir=".", *, precision="f64", warnings=None):
     """Sprawdź kod, parametry i dane treningowe bez uczenia ani zapisywania plików."""
-    plan, _, info = _prepare(source, base_dir, precision, True, warnings=warnings)
-    plan.encode({})  # Limit opisu obowiązuje przy zapisie, zgłoś go przed treningiem.
-    return json.loads(json.dumps(info))
+    return json.loads(json.dumps(_prepare(source, base_dir, precision, True, warnings=warnings)[2]))
 
 
 def compile_frames(source, base_dir=".", *, precision="f64", trained=None, warnings=None):

@@ -3,9 +3,9 @@ import json
 
 import numpy as np
 from safetensors.numpy import load
-from contracts import save_tensors as save
+from contracts import KEY, save_tensors as save, write_onnx_contract
 
-from frame_ir import decode_plan, execute, logits, require
+from frame_ir import REDUCTIONS, decode_plan, execute, logits, require
 
 
 CONFIG = "decision.policy"
@@ -95,10 +95,11 @@ def compile_decision(p):
 def spec(plan, cfg):
     width = plan.width - 1
     require(1 <= width <= 4095 and plan.version == 2 and plan.output == 5)
-    require(isinstance(cfg, dict) and cfg.get("source") in ("range", "top", "list")
-            and cfg.get("objective") in ("maximize", "minimize"))
-    k = cfg.get("count")
-    require(type(k) is int and 1 <= k <= (256 if cfg["source"] == "range" else 8))
+    check_policy(cfg)
+    require(len(plan.slots) == 5 and all(plan.ops[on][0] == "true" for _, on in plan.slots),
+            "Reguła decyzji musi zawsze zwracać werdykt i cztery bajty kosztu.")
+    k = cfg["count"]
+    require(all(len(op) > 1 for op in plan.ops if op[0] in REDUCTIONS), "Reguła nie może czytać propozycji.")
     # Neither a direct model operation nor an alias of the proposal list is a fact.
     require(not any(op[0] in ("call", "label", "score") for op in plan.ops))
     if cfg["source"] == "top":
@@ -110,6 +111,10 @@ def spec(plan, cfg):
         start = cfg.get("offset")
         length = k if cfg["source"] == "list" else plan.sizes[cfg["model"]][0]
         require(type(start) is int and 0 <= start <= width-length)
+        if cfg["source"] == "list":
+            read = [(op[1], op[2] if op[0] == "vector" else op[1] + 1)
+                    for op in plan.ops if op[0] in ("field", "vector")]
+            require(all(b <= start or a >= start+k for a, b in read), "Reguła nie może czytać propozycji.")
     units = 8 * (plan.width + len(plan.ops) + 32)
     batch = min(4096, plan.max_batch() // k, 128 * 1024**2 // (k * units))
     if plan.sizes:
@@ -118,11 +123,42 @@ def spec(plan, cfg):
     return {**cfg, "width": width, "max_batch": batch}
 
 
+def check_policy(cfg):
+    """Pola niezależne od reguły. Te same warunki dla tensorów i dla opisu w metadanych."""
+    require(isinstance(cfg, dict) and cfg.get("source") in ("range", "top", "list")
+            and cfg.get("objective") in ("maximize", "minimize"), "Niepoprawna polityka decyzji.")
+    fields = {"range": set(), "list": {"offset"}, "top": {"offset", "model"}}[cfg["source"]]
+    require(set(cfg) == {"source", "count", "objective"} | fields, "Niepoprawna polityka decyzji.")
+    require(type(cfg["count"]) is int and 1 <= cfg["count"] <= (256 if cfg["source"] == "range" else 8),
+            "Niepoprawna liczba propozycji.")
+
+
+def decision_spec(meta):
+    """Opis z metadanych, wspólny dla obu formatów."""
+    require(meta.get("aim.kind") == "decide" and meta.get("aim.format") == "6",
+            "Oczekiwano programu decide AIM 6.")
+    info = json.loads(meta["aim.decide"])
+    layout = json.loads(meta["aim.layout"])
+    end = 0
+    for field in layout.values():
+        require(field["offset"] == end and type(field["size"]) is int and field["size"] > 0,
+                "Niepoprawny układ pól rekordu.")
+        end += field["size"]
+    require(isinstance(info, dict) and info.get("width") == end, "Opis decyzji nie zgadza się z układem pól.")
+    check_policy({key: value for key, value in info.items() if key not in ("width", "max_batch")})
+    require(type(info.get("max_batch")) is int and 1 <= info["max_batch"] <= 4096, "Niepoprawny limit partii decyzji.")
+    return info
+
+
 def prepare_decision(raw):
+    from frame_io import metadata
+
+    declared = decision_spec(metadata(raw, ".safetensors"))
     tensors = load(raw)
     cfg = json.loads(tensors.pop(CONFIG).tobytes())
     plan, networks, _ = decode_plan(tensors)
     info = spec(plan, cfg)
+    require(info == declared, "Opis decyzji nie zgadza się z regułą i polityką w tensorach.")
     k = info["count"]
     full = info["source"] == "range"
     start = info.get("offset", 0)
@@ -229,5 +265,7 @@ def export(p, cfg, meta):
         initializer=[from_array(v, name) for name, v in g.params.items()]),
         opset_imports=[make_opsetid("", 17)], ir_version=8)
     onnx.helper.set_model_props(model, meta)
+    if KEY in params:
+        write_onnx_contract(model, params[KEY])
     onnx.checker.check_model(model, full_check=True)
     return model.SerializeToString()

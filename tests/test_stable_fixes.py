@@ -1,5 +1,6 @@
 """Poprawki stabilności po 5.0. Każdy test odtwarza błąd widoczny dla użytkownika."""
 
+import errno
 import hashlib
 import io
 import json
@@ -10,17 +11,20 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 import numpy as np
 from safetensors import safe_open
 from safetensors.numpy import load
 
 from contracts import load_tensors, save_tensors
-from frame_compiler import check_frames, compile_frames
+from compiler import compile_source
+from frame_compiler import check_frames, compile_frames, export_batch
 from frame_io import FrameProgram, FrameStream, execute, metadata
 from planner import inspect_plan
 from planner_graph import build_plan
-from streaming import Stream, run_stream
+from replacement import _safetensors
+from streaming import Stream, check_writable, run_stream
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +93,17 @@ class StableFixes(unittest.TestCase):
         path.write_bytes(raw)
         with safe_open(str(path), framework="numpy") as f:
             self.assertEqual(f.metadata(), meta)
+        self.source("t.csv", "x,label\n" + MAX)
+        source = ('model m { input 1 output 2 }\ntrain m from "t.csv" { epochs 1 learning_rate 0.1 classes ["a", "b"] }\n'
+                  'frame r: [u8; 1] output 1 { print m(r) }')
+        from training import fit
+        weights = fit(self.root / "t.csv", (1, 2), epochs=1, learning_rate=0.1, seed=1,
+                      classes=("a", "b"))
+        self.assertEqual(len({export_batch(weights.layers, weights.contract, 4)[0] for _ in range(12)}), 1)
+        program, candidate = self.root / "p.safetensors", self.root / "c.safetensors"
+        program.write_bytes(compile_frames(source, self.root)[0])
+        candidate.write_bytes(export_batch(weights.layers, weights.contract, 4)[0])
+        self.assertEqual(len({_safetensors(program, "m", candidate) for _ in range(12)}), 1)
         for name, value in load(raw).items():
             self.assertEqual((value.dtype, value.tolist()), (tensors[name].dtype, tensors[name].tolist()))
 
@@ -123,7 +138,8 @@ class StableFixes(unittest.TestCase):
         self.assertFalse(list(self.root.glob(".aim-state-*")))
 
     def test_sequential_state_moves_only_after_output(self):
-        src = self.source("echo.aim", "for c in input { print c }\n")
+        # Licznik zmienia stan po każdym bajcie. Samo echo ma zawsze taki sam zapis.
+        src = self.source("echo.aim", "let n: u8 = 0\nfor c in input { n = wrap(n + 1) print n }\n")
         self.cli("build", "--stream", src)
         for ext in (".stream.onnx", ".stream.safetensors"):
             path = src.with_suffix(ext)
@@ -137,6 +153,11 @@ class StableFixes(unittest.TestCase):
                             run_stream(path, io.BytesIO(b"B"), sink(), resume=state, save_state=state,
                                        live=live)
                         self.assertEqual(state.read_bytes(), before)
+                        out = io.BytesIO()
+                        run_stream(path, io.BytesIO(b"B"), out, resume=state, save_state=state, live=live)
+                        self.assertEqual(out.getvalue(), b"2")
+                        self.assertNotEqual(state.read_bytes(), before)
+        self.assertFalse(list(self.root.glob(".aim-state-*")))
 
     def test_closed_pipe_does_not_skip_rows(self):
         path = next(self.press())
@@ -155,17 +176,72 @@ class StableFixes(unittest.TestCase):
         out, _ = self.cli(*command[3:], data=bytes([100, 5]))
         self.assertEqual(json.loads(out)["row"], 1)
 
+    def test_full_disk_is_reported_before_output(self):
+        # Wynik oddany bez zapisu stanu wróciłby drugi raz przy każdym powtórzeniu.
+        src = self.source("n.aim", "let n: u8 = 0\nfor c in input { n = wrap(n + 1) print n }\n")
+        self.cli("build", "--stream", src)
+        frames, stream = next(self.press()), src.with_suffix(".stream.safetensors")
+
+        def sequential(data, out, state, resume):
+            run_stream(stream, io.BytesIO(data), out, resume=resume, save_state=state)
+
+        def framed(data, out, state, resume):
+            execute(SimpleNamespace(trace=False, chunk_size=None, model=frames, resume=resume,
+                                    save_state=state, live=False, rows_json=True), io.BytesIO(data), out)
+
+        for name, run in (("sequential", sequential), ("frames", framed)):
+            state = self.root / name
+            for resume in (None, state):
+                with self.subTest(run=name, resume=resume is not None):
+                    before = state.read_bytes() if resume else None
+                    out = io.BytesIO()
+                    with mock.patch.object(Path, "write_bytes", side_effect=OSError(errno.ENOSPC, "brak miejsca")):
+                        with self.assertRaises(OSError):
+                            run(b"dd", out, state, resume)
+                    self.assertEqual(out.getvalue(), b"")
+                    self.assertEqual(state.read_bytes() if state.exists() else None, before)
+                    run(b"dd", out, state, resume)
+                    self.assertTrue(out.getvalue())
+        self.assertFalse(list(self.root.glob(".aim-state-*")))
+
+    def test_checking_a_new_state_name_never_creates_it(self):
+        target, seen, replace = self.root / "nowy", [], Path.replace
+
+        def watched(path, other):
+            result = replace(path, other)
+            seen.append(target.exists())
+            return result
+
+        with mock.patch.object(Path, "replace", watched):
+            check_writable(target)
+        self.assertEqual(seen, [False])
+        self.assertEqual(list(self.root.iterdir()), [])
+
     def test_bad_state_target_is_reported_before_any_output(self):
         path = next(self.press())
         src = self.source("echo.aim", "for c in input { print c }\n")
         self.cli("build", "--stream", src)
         (self.root / "folder").mkdir()
         for model, data in ((path, ["--bytes", "100", "0"]), (src.with_suffix(".stream.onnx"), ["ab"])):
-            for target in ("brak/stan", "folder"):
+            for target in ("brak/stan", "folder", "s" * 300, *(["stan-12:30", "stan?"] * (os.name == "nt"))):
                 with self.subTest(model=model.name, target=target):
                     out, err = self.cli("run", model, "--live", "--save-state", target, *data, rc=1)
                     self.assertEqual(out, "")
                     self.assertIn("aim: ", err)
+                    out, _ = self.cli("run", model, "--save-state", target, *data, rc=1)
+                    self.assertEqual(out, "")
+        self.assertFalse([p.name for p in self.root.iterdir() if p.name.startswith((".aim-state-", "stan", "sss"))])
+
+    @unittest.skipUnless(os.name == "nt", "Blokada podmiany otwartego pliku dotyczy Windows.")
+    def test_state_opened_by_another_program_is_reported_before_output(self):
+        path = next(self.press())
+        state = self.root / "stan"
+        self.cli("run", path, "--save-state", state, "--bytes", "100", "0")
+        with state.open("rb"):
+            out, _ = self.cli("run", path, "--resume", state, "--save-state", state, "--bytes", "100", "5", rc=1)
+            self.assertEqual(out, "")
+        self.assertEqual(self.cli("run", path, "--resume", state, "--save-state", state,
+                                  "--bytes", "100", "5")[0], "4\n")
 
     # 413.3
     def test_verify_reads_csv_rows_and_options_need_full_names(self):
@@ -200,7 +276,9 @@ class StableFixes(unittest.TestCase):
             self.assertIn("Trening m: 4/4", out)
             self.assertIn("Walidacja m: 0/4", out)
             self.assertIn("cyfry spoza ASCII", err)
-        for args in (("check", src), ("verify", src, "--bytes", "9")):
+        body = self.source("body.aim", "frame j: [u8; ٢] output 1 { if j[١] > 0 { print \"a\" } }\n")
+        for args in (("check", src), ("verify", src, "--bytes", "9"),
+                     ("check", body), ("verify", body, "--bytes", "9", "0")):
             self.assertIn("cyfry spoza ASCII", self.cli(*args)[1])
 
     # 413.5
@@ -249,13 +327,18 @@ class StableFixes(unittest.TestCase):
         nested = json.dumps({"__metadata__": {"aim.kind": "frames", "aim.format": "4",
                                               "aim.frames": "[" * 100_000}}).encode()
         bf16 = b'{"h0":{"dtype":"BF16","shape":[2],"data_offsets":[0,4]}}'
+        frame = metadata(next(self.press()).read_bytes(), ".safetensors")
+        frame_bf16 = json.dumps({"__metadata__": frame, **json.loads(bf16)}).encode()
+        with self.assertRaisesRegex(ValueError, "BF16"):
+            FrameProgram(raw(frame_bf16, b"\0" * 4), ".safetensors")
         cases = {"deep": raw(b'{"aim.kind":' + deep + b"}"), "nested": raw(nested), "bf16": raw(bf16, b"\0" * 4)}
         for name, data in cases.items():
             path = self.root / f"{name}.safetensors"
             path.write_bytes(data)
             for command in ("run", "inspect"):
                 with self.subTest(name=name, command=command):
-                    self.assertIn("aim: ", self.cli(command, path, rc=1)[1])
+                    self.assertIn("Nieobsługiwany typ danych BF16" if name == "bf16" else "aim: ",
+                                  self.cli(command, path, rc=1)[1])
         with self.assertRaisesRegex(ValueError, "BF16"):
             load_tensors(cases["bf16"])
 
@@ -282,6 +365,8 @@ class StableFixes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "else { if"):
             compile_frames('frame r: [u8; 1] output 1 { if r[0] > 1 { print "a" } else if r[0] > 0 '
                            '{ print "b" } }')
+        with self.assertRaisesRegex(ValueError, "else { if"):
+            compile_source('let a = 1 if a > 1 { print "a" } else if a > 0 { print "b" }')
         text = (ROOT / "docs/ramki.md").read_text("utf-8")
         source = text.split("<!-- suma kontrolna -->")[1].split("```text\n")[1].split("```")[0]
         r = np.random.default_rng(3)

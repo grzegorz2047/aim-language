@@ -222,7 +222,7 @@ def run(args):
         from planner import run as run_planner
         return run_planner(args)
     if args.jobs is not None or args.deadline is not None or args.json:
-        raise ValueError("--jobs, --deadline i --json wymagają planu.")
+        raise ValueError("--jobs i --deadline wymagają planu, a --json planu albo programu AIM 6 lub 7.")
     if kind in ("frames", "record"):
         import io
         if args.rows is not None:
@@ -416,7 +416,7 @@ def main():
                 planner.command(args, write_outputs)
                 return
             if args.command == "verify" and (args.jobs is not None or args.deadline is not None or args.json):
-                raise ValueError("--jobs, --deadline i --json wymagają planu.")
+                raise ValueError("--jobs i --deadline wymagają planu, a --json planu albo programu AIM 6 lub 7.")
             if target == "frames" or frame_io.frame_source(args.source):
                 frame_io.command(args, input_bytes(args) if args.command == "verify" else None,
                                  write_outputs)

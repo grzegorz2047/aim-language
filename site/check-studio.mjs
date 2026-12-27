@@ -70,7 +70,9 @@ async function start() {
 async function ready(page) {
   await page.locator('#board,#message').filter({visible:true}).first().waitFor();
   assert.ok(await page.locator('#board').isVisible(),await page.locator('#message').textContent());
-  await page.locator('#offline:enabled').waitFor();
+  // Firefox can restore a previously enabled button while the worker is still
+  // checking this page's cache. Wait for the result of init(), including false.
+  await page.locator('#offline[data-ready]:enabled').waitFor();
   assert.equal(await page.locator('#total').innerText(),'2352');
   assert.equal(await page.locator('#used').innerText(),'21');
 }
@@ -406,7 +408,8 @@ async function faults(page) {
     await context.setOffline(true);
     await page.reload();
     await ready(page);
-    assert.ok((await page.locator('#offline-status').innerText()).includes(original.version.slice(0,8)));
+    const status=await page.locator('#offline-status').innerText();
+    assert.ok(status.includes(original.version.slice(0,8)),kind+' '+status);
     await context.setOffline(false);
   }
   stage='upgrade';

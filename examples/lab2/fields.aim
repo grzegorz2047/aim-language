@@ -1,0 +1,29 @@
+# Jedno gotowe do odczytu pole ma 64 bajty o wartościach 0…16.
+# Zawsze oddaj cyfrę, bez progu pewności. Niepełna końcówka daje znak !.
+model digit {
+    input 64
+    hidden 128 relu
+    hidden 128 relu
+    hidden 128 relu
+    hidden 128 relu
+    hidden 128 relu
+    output 10
+}
+train digit from "train.csv" {
+    epochs 120
+    learning_rate 0.1
+    seed 42
+    classes ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+}
+
+let pixels: [u8; 64] = [0; 64]
+let i: u7 = 0
+for b in input {
+    pixels[i] = b
+    i = wrap(i + 1)
+    if i == 64 {
+        print digit(pixels)
+        i = 0
+    }
+}
+if i != 0 { print "!" }

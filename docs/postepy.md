@@ -35,4 +35,6 @@
 
 ## AIM Lab
 
+[Odczyt czterech cyfr](laboratorium-2.md) zawiera model, pokaz z rysunkiem użytkownika, testy i pomiary porównawcze z czterema wersjami NumPy.
+
 [Planer drukarni](laboratorium.md) pokazuje, jak przenieść kosztowne obliczenia do etapu przygotowania wag. Zawiera kalkulator offline, gotowe modele, pomiary czasu i testy wszystkich 4096 kombinacji.

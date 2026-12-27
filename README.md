@@ -31,7 +31,8 @@ Obie propozycje zawierają etapy, kryteria odbioru oraz ćwiczenia, które możn
 
 [Jak połączyć reguły i rozpoznawanie w jednym pliku ONNX](docs/zastosowanie.md)
 
-- [AIM Lab • Planer drukarni](docs/laboratorium.md) dobiera liczbę stanowisk przy zadanym ryzyku przestojów. Otwórz [kalkulator offline](examples/lab/press.html) po pobraniu lub uruchom [gotowy model ONNX](examples/lab/press.opt.stream.onnx).
+- [AIM Lab 02 • Odczyt czterech cyfr](docs/laboratorium-2.md) porównuje klasyfikator AIM z czterema wersjami NumPy. [Narysuj własne cyfry](examples/lab2/year.txt) i uruchom `python examples/lab2/demo.py` w środowisku AIM.
+- [AIM Lab 01 • Planer drukarni](docs/laboratorium.md) dobiera liczbę stanowisk przy zadanym ryzyku przestojów. Otwórz [kalkulator offline](examples/lab/press.html) po pobraniu lub uruchom [gotowy model ONNX](examples/lab/press.opt.stream.onnx).
 - [Kalibracja po przesunięciu obrazu](docs/cyfry-uczenie.md) sprawdza naukę na odręcznych cyfrach. Dla 180 przesuniętych pól poprawiło się 51 decyzji, a 16 pogorszyło.
 - [Odczyt odręcznych cyfr z pól formularza](docs/cyfry.md) kieruje niepewne przypadki do sprawdzenia. Na 1797 polach UCI program zaakceptował 1574 odczyty, z których 9 było błędnych.
 - [Detektor zmian koloru](docs/wskaznik.md) filtruje zakłócenia w strumieniu RGB. [Pomiar](docs/pomiar-wskaznika.md) obejmuje 10 000 ramek.

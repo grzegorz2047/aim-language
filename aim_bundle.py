@@ -63,7 +63,7 @@ def inspect_bundle(root):
 def create(source, dest):
     from aim_extensions import source_kind, compile_pair
     from aim_records import tokens
-    from frame_io import metadata
+    from frame_io import metadata, frame_source
     source, dest = Path(source), Path(dest)
     if dest.exists() or dest.is_symlink() or source.suffix.lower() != ".aim":
         raise ValueError("Podaj źródło .aim i nowy katalog docelowy.")
@@ -73,6 +73,9 @@ def create(source, dest):
     elif next(tokens(text), ("",))[0] == "plan":
         from aim_pipeline import compile_step
         pair = compile_step(source, ())
+    elif frame_source(source):
+        from frame_compiler import compile_frames
+        pair = compile_frames(text, source.parent)
     else:
         from compiler import compile_source
         from sparse import output_pair

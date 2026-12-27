@@ -69,6 +69,17 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(ports[2][4:6].tolist(), [8, 8])
         self.assertEqual(ports[3].sum(), 98)
 
+    def test_bad_index_precedes_error_from_map(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/"rec.aim").write_text("record Row { x:[u8;2] } frame f: Row output 1 { emit 1 / max(f.x) }")
+            text = 'batch Probe limit 12 { map "rec.aim" indices 2 histogram 256 top 1 }'
+            pair = [Artifact(raw,ext) for raw,ext in zip(compile_pair(text,root),FORMATS)]
+            ports = self.both(pair,np.array([[0],[1],[2]],np.uint8))
+            self.assertEqual(ports[2].tolist(),[0,0,8])
+            self.assertEqual(ports[3][1],2)
+
     def test_74_counts(self):
         rows = np.zeros((300, 6), np.uint8)
         out = self.both(self.pair, rows, np.ones(24, np.uint8))

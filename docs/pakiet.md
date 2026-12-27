@@ -9,7 +9,7 @@ aim run dist/powitanie/model.onnx
 aim run dist/powitanie/model.safetensors
 ```
 
-Oba polecenia wykonania wypiszą `hello world`. Własny model zapakujesz tak samo. Działają m.in. zwykłe programy, record, decide, raster, pipeline, gotowy plan i [batch](partie-7.md). Dla osobnej deklaracji text użyj komendy treningu modelu tekstowego.
+Oba polecenia wykonania wypiszą `hello world`. Własny model zapakujesz tak samo. Działają m.in. zwykłe programy, frame, record, decide, raster, pipeline, gotowy plan i [batch](partie-7.md). Dla osobnej deklaracji text użyj komendy treningu modelu tekstowego.
 
 Przenieś cały katalog. Manifest wymienia typy, nazwy i kształty wejść oraz wyjść ONNX, rozmiary i skróty SHA-256 obu modeli. `aim inspect KATALOG` odczytuje opis, sprawdza pliki i graf bez uruchamiania obliczeń. Brak pliku, zmieniona wersja lub błędny port przerywa sprawdzenie. Przy błędzie skopiuj ponownie komplet z zaufanego miejsca. Manifest wykrywa niespójność, ale osoba, która zmieniła wszystkie pliki, może też podmienić manifest.
 

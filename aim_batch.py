@@ -110,7 +110,7 @@ def export(raw, spec, width, meta):
     indices = op("Cast", op("Squeeze", out, [1]), to=7)
     present = op("And", op("Equal", length, 1), op("Less", indices, bins))
     refused = op("Where", op("Equal", status, 0), 8, status)
-    status = op("Where", op("And", valid, present), status, refused)
+    status = op("Where", valid, op("Where", present, status, refused), 8)
     ok = op("Equal", status, 0)
     indices = op("Where", ok, indices, -1)
     flags = op("Equal", op("Unsqueeze", indices, [1]), np.arange(bins, dtype=np.int64))
@@ -166,8 +166,8 @@ class Batch:
             valid = np.max(rows, axis=1) < radix
             rows = (rows[:, :, None] == np.arange(radix)).astype(np.uint8).reshape(len(rows), -1)
         out, length, status = self.program.run(rows)
-        valid &= (length == 1) & (out[:, 0] < bins)
-        status = np.where(valid | (status != 0), status, 8)
+        present = (length == 1) & (out[:, 0] < bins)
+        status = np.where(valid & (present | (status != 0)), status, 8)
         valid &= status == 0
         summary = count_ids(out[valid, 0], bins, self.spec["top"])
         return np.where(valid[:, None], out, np.uint8(0)), np.where(valid, length, 0), status, *summary

@@ -18,6 +18,11 @@ class Bundles(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.dest = Path(tmp.name) / "Program"
 
+    def test_77_frame_bundle(self):
+        info = create(ROOT / "frames/press.aim", self.dest)
+        self.assertEqual(info["kind"], "frames")
+        self.assertEqual(inspect_bundle(self.dest), info)
+
     def test_77_batch_without_source(self):
         info = create(ROOT / "batch/palette.aim", self.dest)
         self.assertEqual(info["ports"]["inputs"][1], dict(name="shared", dtype="uint8", shape=[24]))

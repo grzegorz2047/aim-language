@@ -1,4 +1,4 @@
-# Wytrenowane klasyfikatory w AIM Language 0.5
+# Wytrenowane klasyfikatory w AIM Language
 
 W AIM możesz połączyć wytrenowaną sieć z własnymi regułami. Klasyfikator wybiera kategorię danych, a kod AIM decyduje, co zrobić z wynikiem. W tym przewodniku użyjemy małej sieci rozpoznającej sześć kolorów na podstawie wartości czerwieni, zieleni i błękitu.
 
@@ -57,6 +57,8 @@ if label == 4 {
 Każdy argument musi mieścić się w zakresie 0–255. Kompilator sprawdza cały możliwy zakres wyrażenia. Na przykład suma dwóch zmiennych `u8` może wynieść 510, więc nie można przekazać jej bezpośrednio jako jednego kanału.
 
 Sieć zwraca po jednej liczbie dla każdej klasy. Te surowe wyniki nazywamy logitami. AIM wybiera indeks największej wartości. Dla `C` klas otrzymasz liczbę od 0 do `C − 1`. Przy dokładnym remisie wygrywa niższy indeks. Jeśli dwa wyniki są bardzo bliskie, różnice zaokrągleń `float32` między środowiskami wykonawczymi mogą zmienić decyzję.
+
+Jeśli potrzebujesz również oceny procentowej, użyj zapisu `let (label, score) = color(42, 71, 238)`. [Przewodnik po decyzjach hybrydowych](hybrydy.md) pokazuje, jak połączyć modele i ustawić próg odpowiedzi.
 
 ## Własne dane bez ponownej kompilacji
 

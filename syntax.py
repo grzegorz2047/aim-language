@@ -79,11 +79,36 @@ class Tokens:
         self.advance()
         return bounds(width, signed)
 
-    def model(self):
-        self.expect("model")
+    def model_name(self):
         name = self.identifier()
         if name in ("fn", "main", "return", "wrap", "len", "while"):
             self.error(f"Zastrzeżona nazwa modelu {name!r}.")
+        return name
+
+    def ensemble(self):
+        self.expect("ensemble")
+        pos = self.pos
+        name = self.model_name()
+        self.expect("=")
+        self.expect("[")
+        members = []
+        seen = set()
+        while self.token != "]":
+            if members:
+                self.expect(",")
+            if self.token in seen:
+                self.error(f"Powtórzony model {self.token!r} w zespole.")
+            seen.add(self.token)
+            members.append(self.identifier())
+        self.expect("]")
+        if len(members) < 2:
+            self.error("Zespół wymaga co najmniej dwóch różnych modeli.", pos)
+        self.accept(";")
+        return name, members, pos
+
+    def model(self):
+        self.expect("model")
+        name = self.model_name()
         self.expect("from")
         pos = self.pos
         if not self.token.startswith('"'):
@@ -147,27 +172,32 @@ def split_program(source):
     ))
     functions = {}
     models = {}
+    ensembles = {}
     script = []
     depth = 0
     while cursor.token:
         # W starszych programach fn może być nazwą zmiennej lub bajtu.
         following = cursor.peek()
-        if (cursor.token == "model" and following.isidentifier() and following not in KEYWORDS
-                and cursor.peek(2) == "from" and cursor.peek(3).startswith('"')):
+        named = following.isidentifier() and following not in KEYWORDS
+        is_model = (cursor.token == "model" and named and cursor.peek(2) == "from"
+                    and cursor.peek(3).startswith('"'))
+        is_ensemble = (cursor.token == "ensemble" and named and cursor.peek(2) == "="
+                       and cursor.peek(3) == "[")
+        if is_model or is_ensemble:
             if depth:
-                cursor.error("Model zadeklaruj na najwyższym poziomie.")
-            name, path, pos = cursor.model()
-            if name in functions or name in models:
+                cursor.error("Model lub zespół zadeklaruj na najwyższym poziomie.")
+            name, spec, pos = cursor.model() if is_model else cursor.ensemble()
+            if name in functions or name in models or name in ensembles:
                 cursor.error(f"Zajęta nazwa modelu {name!r}.", pos)
-            models[name] = (path, pos)
+            declarations = models if is_model else ensembles
+            declarations[name] = (spec, pos)
             if script:
                 script.append(("<fn>", pos))
-        elif (cursor.token == "fn" and following.isidentifier()
-                and following not in KEYWORDS and cursor.peek(2) == "("):
+        elif cursor.token == "fn" and named and cursor.peek(2) == "(":
             if depth:
                 cursor.error("Funkcję zadeklaruj na najwyższym poziomie.")
             function = cursor.function()
-            if function.name in models:
+            if function.name in models or function.name in ensembles:
                 cursor.error(f"Nazwa {function.name!r} jest już nazwą modelu.", function.position)
             if function.name in functions:
                 cursor.error(f"Powtórzona funkcja {function.name!r}.", function.position)
@@ -181,4 +211,4 @@ def split_program(source):
             cursor.advance()
     if "main" in functions and script:
         cursor.error("Przenieś instrukcje z poziomu pliku do fn main().", script[0][1])
-    return functions, script, models
+    return functions, script, models, ensembles

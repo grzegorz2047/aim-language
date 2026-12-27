@@ -67,10 +67,13 @@ class DocumentationTests(unittest.TestCase):
     def test_models_guide(self):
         self.assertGreater(self.check_examples(ROOT / "docs" / "modele.md"), 0)
 
+    def test_hybrid_guide(self):
+        self.assertGreater(self.check_examples(ROOT / "docs" / "hybrydy.md"), 0)
+
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
-            if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md"):
+            if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md", "hybrydy.md"):
                 self.check_examples(path)

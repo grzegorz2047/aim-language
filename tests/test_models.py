@@ -136,3 +136,39 @@ class ModelTests(unittest.TestCase):
             self.assertEqual(infer(weights), b"0255")
             out, = session(export_onnx(weights)).run(None, {"input": np.array([], np.uint8)})
             self.assertEqual(out.tobytes(), b"0255")
+
+    def test_ensemble_shares_layers_with_individual_calls(self):
+        code = """
+            ensemble both = [a, b]
+            model a from "examples/models/color.onnx"
+            model b from "examples/models/color_alt.safetensors"
+            let (id, p) = both(128, 128, 128)
+            print id print p print a(128,128,128)
+            let (other, q) = b(128,128,128)
+            print other print q print both(230,32,55)
+        """
+        weights = compile_source(code, base_dir=ROOT)
+        self.assertEqual(sum(v.size for k, v in weights.items() if ".layers." in k), 150)
+        self.assertEqual(infer(weights), b"43341242")
+        out, = session(export_onnx(weights)).run(None, {"input": np.array([], np.uint8)})
+        self.assertEqual(out.tobytes(), b"43341242")
+
+    def test_invalid_ensemble_references_and_scale(self):
+        weights = compile_source(RGB + """
+            model b from "examples/models/color_alt.safetensors"
+            ensemble team = [rgb, b]
+            let (id, pct) = team(0,0,0)
+        """, base_dir=ROOT)
+        np.testing.assert_array_equal(weights["model.0.members"], [1, 2])
+        for field, corrupt in (
+            ("members", np.array([1, 1], np.int64)), ("members", np.array([0, 1], np.int64)),
+            ("members", np.array([1, 3], np.int64)), ("members", np.array([1, 2], np.float32)),
+            ("members", np.array([1], np.int64)), ("members", np.array([[1, 2]], np.int64)),
+            ("percent", np.array(50.0)), ("percent", np.array([100.0])),
+            ("percent", np.array(100, np.int64)), ("percent", np.array(np.nan)),
+        ):
+            bad = {**weights, "model.0." + field: corrupt}
+            with self.subTest(field=field, values=corrupt):
+                for action in (infer, export_onnx):
+                    with self.assertRaises(ValueError):
+                        action(bad)

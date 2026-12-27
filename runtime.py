@@ -38,52 +38,119 @@ def read_layers(params):
 
 
 @dataclass(frozen=True)
+class Network:
+    prefix: str
+    layers: tuple
+
+    @property
+    def shape(self):
+        return self.layers[0][0].shape[1], self.layers[-1][0].shape[0]
+
+    def logits(self, values):
+        for i, (w, bias) in enumerate(self.layers):
+            if i:
+                values = np.maximum(0, values)
+            values = w @ values + bias
+        return values
+
+
+def softmax(logits):
+    centered = logits.astype(np.float64) - logits.max()
+    exp = np.exp(centered)
+    return exp / exp.sum()
+
+
+@dataclass(frozen=True)
 class Classifier:
     prefix: str
     steps: np.ndarray
     inputs: np.ndarray
-    layers: tuple
+    members: tuple[Network, ...]
     labels: np.ndarray
+    confidence: bool
+
+    @property
+    def width(self):
+        return self.labels.shape[1] + (7 if self.confidence else 0)
 
     def predict(self, h, source, powers):
         # Aktywna pozycja wybiera jeden zestaw argumentów wspólnych wag.
         active = h[self.steps]
         call = active.argmax()
         if not active[call]:
-            return self.labels[0]
+            return np.zeros(self.width, dtype=np.float32)
         values = source[self.inputs[call]] @ powers
-        for i, (w, bias) in enumerate(self.layers):
-            if i:
-                values = np.maximum(0, values)
-            values = w @ values + bias
-        return self.labels[values.argmax()]
+        if len(self.members) == 1:
+            scores = self.members[0].logits(values)
+            if self.confidence:
+                probabilities = softmax(scores)
+        else:
+            # Każdy model ma równy głos niezależnie od skali jego logitów.
+            scores = sum(softmax(m.logits(values)) for m in self.members) / len(self.members)
+            probabilities = scores
+        label = self.labels[scores.argmax()]
+        if not self.confidence:
+            return label
+        percent = int(probabilities.max() * 100 + 0.5)
+        bits = ((percent >> np.arange(7)) & 1).astype(np.float32)
+        return np.concatenate((label, bits))
 
 
 def classifiers(weights):
     """Odtwórz klasyfikatory z tensorów, bez dostępu do plików importowanych."""
-    remaining = {key for key in weights if key.startswith("model.")}
+    groups = {}
+    for key, tensor in weights.items():
+        if key.startswith("model."):
+            index, _, field = key[6:].partition(".")
+            groups.setdefault(index, {})[field] = tensor
+    if set(groups) != {str(i) for i in range(len(groups))}:
+        raise ValueError("Nieciągła numeracja modeli AIM.")
+    # Sieć może być używana tylko w zespole albo także wywoływana samodzielnie.
+    networks = {}
+    for index, params in groups.items():
+        if "members" not in params:
+            layers = {k: v for k, v in params.items() if k.startswith("layers.")}
+            networks[int(index)] = Network(f"model.{index}.", read_layers(layers))
     width = weights["h0"].size
     models = []
-    while remaining:
-        prefix = f"model.{len(models)}."
-        group = {key for key in remaining if key.startswith(prefix)}
-        remaining -= group
-        params = {key[len(prefix):]: weights[key] for key in group}
+    used = set()
+    for index in range(len(groups)):
+        prefix = f"model.{index}."
+        params = groups[str(index)].copy()
+        if index in networks:
+            params = {k: v for k, v in params.items() if not k.startswith("layers.")}
+            if not params:
+                continue
+            members = (networks[index],)
+            used.add(index)
+        else:
+            refs = params.pop("members")
+            if (refs.dtype != np.int64 or refs.ndim != 1 or refs.size < 2
+                    or np.unique(refs).size != refs.size or not set(refs) <= networks.keys()):
+                raise ValueError(f"Niepoprawny skład zespołu {prefix}members.")
+            members = tuple(networks[i] for i in refs)
+            if len({member.shape for member in members}) != 1:
+                raise ValueError("Niezgodne liczby wejść lub klas w zespole.")
+            used.update(refs)
         steps = params.pop("steps", None)
         inputs = params.pop("inputs", None)
+        percent = params.pop("percent", None)
+        if params or (percent is not None and (percent.shape != () or percent.dtype != np.float64
+                                               or percent.item() != 100.0)):
+            raise ValueError(f"Niepoprawne parametry predykcji {prefix}")
         if (steps is None or steps.dtype != np.int64 or steps.ndim != 1 or not steps.size
                 or steps.min() < 0 or steps.max() >= width or np.unique(steps).size != steps.size):
             raise ValueError(f"Niepoprawne pozycje wywołań {prefix}steps.")
-        layers = read_layers(params)
-        features = layers[0][0].shape[1]
+        features, classes = members[0].shape
         if (inputs is None or inputs.dtype != np.int64
                 or inputs.shape != (steps.size, features, 8)
                 or inputs.min() < 0 or inputs.max() >= width + 11):
             raise ValueError(f"Niepoprawne adresy argumentów {prefix}inputs.")
-        classes = layers[-1][0].shape[0]
         bits = np.arange((classes - 1).bit_length())
         labels = ((np.arange(classes)[:, None] >> bits) & 1).astype(np.float32)
-        models.append(Classifier(prefix, steps, inputs, layers, labels))
+        models.append(Classifier(prefix, steps, inputs, members, labels, percent is not None))
+    if used != networks.keys():
+        raise ValueError("Model bez wywołań lub powiązania z zespołem.")
     return models
 
 
@@ -114,7 +181,7 @@ def infer(weights, data: bytes = b"", trace=None) -> bytes:
     h, W, b, V = (weights[name] for name in ("h0", "W", "b", "V"))
     H, R = h.size, b.size
     models = classifiers(weights)
-    extra = sum(model.labels.shape[1] for model in models)
+    extra = sum(model.width for model in models)
     if (h.shape != (H,) or b.shape != (R,) or W.shape != (H + 9 + extra, R)
             or V.shape != (R, H + 11) or not H or not R):
         raise ValueError("Kształty tensorów nie pasują do architektury AIM.")

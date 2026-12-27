@@ -10,31 +10,84 @@ from onnx.numpy_helper import from_array
 from runtime import classifiers, steps_per_token
 
 
+def _logits(branch, member, features, prefix):
+    """Wagi są wspólne dla wszystkich wywołań tej samej sieci."""
+    x = features
+    for i in range(len(member.layers)):
+        weights = f"{member.prefix}layers.{i}."
+        layer = f"{prefix}layers.{i}."
+        if i:
+            branch.append(op("Relu", [x], [layer + "relu"]))
+            x = layer + "relu"
+        branch.append(op("MatMul", [weights + "weight", x], [layer + "linear"]))
+        branch.append(op("Add", [layer + "linear", weights + "bias"], [layer + "output"]))
+        x = layer + "output"
+    return x
+
+
+def _softmax(branch, logits, p):
+    # Odejmij maksimum w float64, aby nawet bardzo duże logity nie przepełniły exp.
+    branch.extend([
+        op("Cast", [logits], [p + "logits"], to=T.DOUBLE),
+        op("ReduceMax", [p + "logits"], [p + "max"], keepdims=0),
+        op("Sub", [p + "logits", p + "max"], [p + "centered"]),
+        op("Exp", [p + "centered"], [p + "exp"]),
+        op("ReduceSum", [p + "exp"], [p + "total"], keepdims=0),
+        op("Div", [p + "exp", p + "total"], [p + "probabilities"]),
+    ])
+    return p + "probabilities"
+
+
+def _scores(branch, model):
+    p = model.prefix
+    features = p + "features"
+    if len(model.members) == 1:
+        logits = _logits(branch, model.members[0], features, p)
+        # Pojedynczy model nadal wybiera klasę bezpośrednio z logitów.
+        return logits, _softmax(branch, logits, p) if model.confidence else None
+
+    distributions = []
+    for i, member in enumerate(model.members):
+        prefix = f"{p}member.{i}."
+        logits = _logits(branch, member, features, prefix)
+        distributions.append(_softmax(branch, logits, prefix))
+    branch.extend([
+        op("Sum", distributions, [p + "sum"]),
+        op("Size", [p + "members"], [p + "count"]),
+        op("Cast", [p + "count"], [p + "divisor"], to=T.DOUBLE),
+        op("Div", [p + "sum", p + "divisor"], [p + "mean"]),
+    ])
+    return p + "mean", p + "mean"
+
+
 def classifier_step(model, tensors):
     """Wywołuj warstwy tylko w kroku predykcji. Jedna kopia wag obsługuje wiele miejsc."""
     p = model.prefix
-    width = model.labels.shape[1]
+    width = model.width
     tensors[p + "labels"] = model.labels
-    tensors[p + "idle"] = model.labels[0]
+    tensors[p + "idle"] = np.zeros(width, dtype=np.float32)
     branch = [
         op("ArgMax", [p + "active"], [p + "index"], axis=0, keepdims=0),
         op("Gather", [p + "inputs", p + "index"], [p + "addresses"]),
         op("Gather", ["feature_source", p + "addresses"], [p + "bits"]),
         op("MatMul", [p + "bits", "powers"], [p + "features"]),
     ]
-    x = p + "features"
-    for i in range(len(model.layers)):
-        layer = f"{p}layers.{i}."
-        if i:
-            branch.append(op("Relu", [x], [layer + "relu"]))
-            x = layer + "relu"
-        branch.append(op("MatMul", [layer + "weight", x], [layer + "linear"]))
-        branch.append(op("Add", [layer + "linear", layer + "bias"], [layer + "output"]))
-        x = layer + "output"
+    scores, probabilities = _scores(branch, model)
+    class_bits = p + ("class_bits" if model.confidence else "bits_out")
     branch.extend([
-        op("ArgMax", [x], [p + "class"], axis=0, keepdims=0),
-        op("Gather", [p + "labels", p + "class"], [p + "bits_out"]),
+        op("ArgMax", [scores], [p + "class"], axis=0, keepdims=0),
+        op("Gather", [p + "labels", p + "class"], [class_bits]),
     ])
+    if model.confidence:
+        branch.extend([
+            op("ReduceMax", [probabilities], [p + "best"], keepdims=0),
+            op("Mul", [p + "best", p + "percent"], [p + "scaled"]),
+            op("Add", [p + "scaled", "half"], [p + "rounded"]),
+            op("Floor", [p + "rounded"], [p + "whole"]),
+            op("Cast", [p + "whole"], [p + "confidence"], to=T.INT64),
+            op("Gather", ["confidence_table", p + "confidence"], [p + "confidence_bits"]),
+            op("Concat", [class_bits, p + "confidence_bits"], [p + "bits_out"], axis=0),
+        ])
     infer = make_graph(branch, p + "infer", [], [value(p + "bits_out", T.FLOAT, [width])])
     skip = make_graph([op("Identity", [p + "idle"], [p + "zeros"])],
                       p + "skip", [], [value(p + "zeros", T.FLOAT, [width])])
@@ -50,7 +103,7 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     """Build a byte-stream model. Checked programs also return an int64 status."""
     width = weights["h0"].size
     models = classifiers(weights)
-    if weights["W"].shape[0] != width + 9 + sum(m.labels.shape[1] for m in models):
+    if weights["W"].shape[0] != width + 9 + sum(m.width for m in models):
         raise ValueError("Szerokość W nie pasuje do wejść modelu AIM.")
     checked = "steps_per_token" in weights
     budget = "steps_per_token" if checked else "width"
@@ -79,6 +132,11 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     cell_inputs = ["h", "x"]
     if models:
         tensors["literal_bits"] = np.array([0, 1], dtype=np.float32)
+        if any(m.confidence for m in models):
+            tensors["half"] = np.float64(0.5)
+            tensors["confidence_table"] = (
+                (np.arange(101)[:, None] >> np.arange(7)) & 1
+            ).astype(np.float32)
         step.append(op("Concat", ["h", "x", "literal_bits"], ["feature_source"], axis=0))
         for model in models:
             step.extend(classifier_step(model, tensors))

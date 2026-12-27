@@ -54,9 +54,10 @@ class Access:
 @dataclass(frozen=True)
 class Predict:
     name: str
-    layers: tuple
+    members: tuple
     inputs: tuple[tuple[Test, ...], ...]
     dest: tuple[int, ...]
+    confidence: bool
 
 
 @dataclass(frozen=True)
@@ -106,9 +107,30 @@ def weights(ops, initial):
     budget = step_budget(ops)
     gates = []
     connections = []
-    model_inputs = {}
-    model_tensors = {}
+    # Najpierw wywołania w kolejności programu, później wagi używane tylko w zespołach.
+    # Przy wielu wywołaniach jednego modelu wystarczy jedna kopia warstw.
+    calls = {op.name: op for op in ops if isinstance(op, Predict)}
+    scored = {op.name for op in ops if isinstance(op, Predict) and op.confidence}
+    networks = dict(member for op in calls.values() for member in op.members)
+    indices = {name: i for i, name in enumerate(dict.fromkeys([*calls, *networks]))}
+    model_inputs, model_tensors = {}, {}
     input_width = H + 9
+    for name, index in indices.items():
+        prefix = f"model.{index}."
+        if name in networks:
+            for i, (w, bias) in enumerate(networks[name]):
+                model_tensors[f"{prefix}layers.{i}.weight"] = w
+                model_tensors[f"{prefix}layers.{i}.bias"] = bias
+        else:
+            ids = [indices[alias] for alias, _ in calls[name].members]
+            model_tensors[prefix + "members"] = np.array(ids, dtype=np.int64)
+        if name in calls:
+            model_inputs[name] = (prefix, input_width, [], [])
+            call = calls[name]
+            input_width += len(call.dest) - (7 if call.confidence else 0)
+            if name in scored:
+                model_tensors[prefix + "percent"] = np.array(100.0, dtype=np.float64)
+                input_width += 7
 
     def relu(steps, terms, bias=0, bound=1):
         # Poza wybranymi krokami odejmij maksymalną możliwą wartość.
@@ -154,15 +176,7 @@ def weights(ops, initial):
         return bit_address(wire)
 
     def predict(pc, op):
-        nonlocal input_width
-        if op.name not in model_inputs:
-            prefix = f"model.{len(model_inputs)}."
-            model_inputs[op.name] = (prefix, input_width, [], [])
-            input_width += len(op.dest)
-            for i, (w, bias) in enumerate(op.layers):
-                model_tensors[f"{prefix}layers.{i}.weight"] = w
-                model_tensors[f"{prefix}layers.{i}.bias"] = bias
-        prefix, offset, steps, inputs = model_inputs[op.name]
+        _, offset, steps, inputs = model_inputs[op.name]
         steps.append(pc)
         inputs.append([[feature_bit(bit) for bit in arg] for arg in op.inputs])
         # Wynik klasyfikatora trafia do wskazanego rejestru tylko przy tym wywołaniu.

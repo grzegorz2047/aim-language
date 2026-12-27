@@ -66,6 +66,31 @@ class ColorTests(unittest.TestCase):
         self.assertEqual(infer(weights, data), expected)
         self.assertEqual(infer_onnx(MODELS.parent / "color.onnx", data), expected)
 
+    def test_hybrid_predictions_and_abstentions_on_held_out_colors(self):
+        rgb, labels = held_out()
+        linear = load_file(str(MODELS / "color_alt.safetensors"))
+        raw = rgb.astype(np.float32) @ linear["layers.0.weight"].T + linear["layers.0.bias"]
+
+        def distribution(scores):
+            exp = np.exp(scores.astype(np.float64) - scores.max(axis=1, keepdims=True))
+            return exp / exp.sum(axis=1, keepdims=True)
+
+        mean = (distribution(raw) + distribution(logits(self.weights, rgb))) / 2
+        scores = np.floor(100 * mean.max(axis=1) + 0.5).astype(int)
+        for threshold, count in [(70, 349), (80, 197), (90, 115)]:
+            mask = scores >= threshold
+            self.assertEqual(mask.sum(), count)
+            np.testing.assert_array_equal(mean.argmax(axis=1)[mask], labels[mask])
+        names = ["czarny", "biały", "czerwony", "zielony", "niebieski", "żółty"]
+        expected = "".join(
+            f"{names[i] if score >= 80 else 'nie wiem'} {score}%\n"
+            for i, score in zip(labels, scores, strict=True)
+        ).encode()
+        data = rgb.astype(np.uint8).tobytes()
+        weights = load_file(str(MODELS.parent / "hybrid.safetensors"))
+        self.assertEqual(infer(weights, data), expected)
+        self.assertEqual(infer_onnx(MODELS.parent / "hybrid.onnx", data), expected)
+
     def test_onnx_matches_safetensors(self):
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1

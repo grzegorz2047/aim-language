@@ -114,7 +114,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(process.stderr.count(b"OUT "), len(data))
 
     def test_numeric_input_and_version(self):
-        self.assertIn(b"AIM Language 0.5", self.cli("--version"))
+        self.assertIn(b"AIM Language 0.6", self.cli("--version"))
         calc = CLI.parent / "examples" / "calc.aim"
         self.build(calc.read_text(encoding="utf-8"))
         for artifact in (self.onnx, self.weights):
@@ -197,6 +197,30 @@ class ArtifactTests(unittest.TestCase):
                     self.assertEqual(result.stdout, b"")
         # Also discard prefixes when a standalone caller only requests the byte vector.
         self.assertEqual(self.infer(self.session(), bytes([0])), b"")
+
+    def test_hybrid_program_without_imports_and_threshold_boundary(self):
+        examples = CLI.parent / "examples"
+        local = self.directory / "models"
+        local.mkdir()
+        for name in ("color.onnx", "color_alt.safetensors"):
+            (local / name).write_bytes((examples / "models" / name).read_bytes())
+        self.build((examples / "hybrid.aim").read_text(encoding="utf-8"))
+        for name in ("color.onnx", "color_alt.safetensors"):
+            (local / name).unlink()
+        cases = [
+            ([], ""),
+            ([230, 32, 55, 128, 128, 128, 42, 71, 238], "czerwony 98%\nnie wiem 33%\nniebieski 99%\n"),
+            ([78, 109, 12, 25, 30, 105, 240, 211, 45, 99],
+             "nie wiem 79%\nczarny 80%\nżółty 97%\nBrakuje składowych RGB\n"),
+        ]
+        model = self.session()
+        self.onnx.unlink()
+        for rgb, expected in cases:
+            with self.subTest(data=rgb):
+                result, status = model.run(None, {"input": np.array(rgb, dtype=np.uint8)})
+                self.assertEqual((result.tobytes(), status.item()), (expected.encode(), 0))
+                args = ["--bytes", *map(str, rgb)] if rgb else []
+                self.assertEqual(self.cli("run", self.weights, *args), expected.encode())
 
 
 if __name__ == "__main__":

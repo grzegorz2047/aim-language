@@ -19,7 +19,7 @@ DEFAULT_ITERATIONS = 256
 class Program:
     def __init__(self, source, base_dir, output_paths):
         self.source = source
-        self.functions, self.script, declarations = split_program(source)
+        self.functions, self.script, declarations, groups = split_program(source)
         self.checked = set()
         self.models = {}
         loaded = {}
@@ -35,6 +35,19 @@ class Program:
                 self.models[name] = loaded[path]
             except (OSError, ValueError) as error:
                 raise source_error(source, pos, f"Model {name!r} ({filename}): {error}") from error
+        self.ensembles = {}
+        for name, (members, pos) in groups.items():
+            shapes = set()
+            for member in members:
+                if member not in self.models:
+                    raise source_error(source, pos, f"Zespół {name!r} wymaga importowanego "
+                                       f"modelu {member!r}. Nie można zagnieżdżać zespołów.")
+                layers = self.models[member]
+                shapes.add((layers[0][0].shape[1], layers[-1][0].shape[0]))
+            if len(shapes) > 1:
+                raise source_error(source, pos, f"Modele w zespole {name!r} muszą mieć "
+                                   "taką samą liczbę wejść i klas.")
+            self.ensembles[name] = tuple(members)
 
 
 class Parser(Tokens):
@@ -78,7 +91,9 @@ class Parser(Tokens):
             self.error("Program przekracza rozmiar modelu.")
 
     def is_call(self):
-        return self.token.isidentifier() and self.peek() == "("
+        # W „print x (id, p) = model(...)” nawias otwiera następną instrukcję.
+        return (self.token.isidentifier() and self.peek() == "("
+                and not (self.peek(3) == "," and self.peek(5) == ")" and self.peek(6) == "="))
 
     def length_call(self):
         # Dotychczasowa funkcja len nadal obsługuje zwykłe argumenty skalarne.
@@ -102,7 +117,10 @@ class Parser(Tokens):
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
         name, start = self.token, self.pos
         fn = self.program.functions.get(name)
-        model = self.program.models.get(name)
+        names = self.program.ensembles.get(name, (name,))
+        model = self.program.models.get(names[0])
+        if kind == "pair" and model is None:
+            self.error("Parę (klasa, pewność) zwraca wywołanie modelu lub zespołu.")
         if fn is None and model is None:
             self.error(f"Nieznana funkcja {name!r}.")
         if name == "main":
@@ -140,10 +158,14 @@ class Parser(Tokens):
             self.error(f"Funkcja {name!r} oczekuje {len(params)} argumentów i nawiasu ')'.")
         if model is not None:
             out = self.math.register(*result)
+            confidence = self.math.register(0, 100) if kind == "pair" else None
             inputs = tuple(tuple(value.bit(i) for i in range(8)) for value in values)
-            self.ops.append(Predict(name, model, inputs, tuple(bit.value for bit in out.bits)))
+            members = tuple((alias, self.program.models[alias]) for alias in names)
+            bits = out.bits + (confidence.bits if confidence is not None else ())
+            self.ops.append(Predict(name, members, inputs, tuple(bit.value for bit in bits),
+                                    confidence is not None))
             self.check_size()
-            return out
+            return (out, confidence) if confidence is not None else out
         return Parser(self.program, fn, self, depth).expand(values)
 
     def expand(self, values):
@@ -389,6 +411,31 @@ class Parser(Tokens):
             self.check_range(value, (variable.low, variable.high), start)
         self.math.store(variable, value, first=first and not self.function)
 
+    def prediction_pair(self, first=False):
+        self.expect("(")
+        read_name = self.new_name if first else self.identifier
+        label = read_name()
+        self.expect(",")
+        if self.token == label:
+            self.error("Klasa i pewność wymagają dwóch różnych zmiennych.")
+        score = read_name()
+        self.expect(")")
+        self.expect("=")
+        start = self.pos
+        predictions = self.call("pair")
+        for name, value in zip((label, score), predictions, strict=True):
+            if first:
+                # Wynik już ma własny rejestr. Przypisania używają jego pełnej szerokości.
+                self.numbers[name] = Value(value.bits, *bounds(len(value.bits), False))
+            else:
+                if name not in self.numbers:
+                    self.error(f"Oczekiwano zadeklarowanej zmiennej liczbowej {name!r}.", start)
+                variable = self.numbers[name]
+                if variable.high < value.high:
+                    self.error(f"Zmienna {name!r} nie mieści wyniku 0…{value.high}. "
+                               f"Użyj typu u{len(value.bits)} lub szerszego.", start)
+                self.math.store(variable, value)
+
     def while_loop(self, depth):
         self.expect("while")
         counter, = self.math.allocate(1)
@@ -421,7 +468,12 @@ class Parser(Tokens):
             if self.accept("let"):
                 if depth:
                     self.error("Zmienne deklaruj na najwyższym poziomie.")
-                self.assign(self.new_name(), first=True)
+                if self.token == "(":
+                    self.prediction_pair(first=True)
+                else:
+                    self.assign(self.new_name(), first=True)
+            elif self.token == "(":
+                self.prediction_pair()
             elif self.accept("print"):
                 if self.token.startswith('"'):
                     data = self.literal()

@@ -20,7 +20,7 @@ from safetensors.numpy import load
 from contracts import load_tensors, save_tensors
 from compiler import compile_source
 from frame_compiler import check_frames, compile_frames, export_batch
-from frame_io import FrameProgram, FrameStream, execute, metadata
+from frame_io import FrameProgram, FrameStream, execute, execute_csv, metadata
 from planner import inspect_plan
 from planner_graph import build_plan
 from replacement import _safetensors
@@ -42,6 +42,27 @@ class Refusing(io.BytesIO):
 class RefusingAtFlush(io.BytesIO):
     def flush(self):
         raise OSError("odbiorca zamknięty")
+
+
+class Stalled(io.BytesIO):
+    """Surowy zapis bez czekania: brak miejsca w potoku to None."""
+
+    def write(self, data):
+        return None
+
+
+class Full(io.BytesIO):
+    """Przyjmuje jeden bajt, potem nic."""
+
+    def write(self, data):
+        return 0 if self.tell() else super().write(data[:1])
+
+
+class Tiny(io.BytesIO):
+    """Każdy zapis przyjmuje jeden bajt."""
+
+    def write(self, data):
+        return super().write(data[:1])
 
 
 class StableFixes(unittest.TestCase):
@@ -120,7 +141,7 @@ class StableFixes(unittest.TestCase):
     def test_state_moves_only_after_output_is_delivered(self):
         for path in self.press():
             for live in (False, True):
-                for sink in (Refusing, RefusingAtFlush):
+                for sink in (Refusing, RefusingAtFlush, Stalled, Full):
                     with self.subTest(path=path.suffix, live=live, sink=sink.__name__):
                         state = self.root / f"{path.name}-{live}-{sink.__name__}"
                         args = SimpleNamespace(trace=False, chunk_size=None, model=path, resume=None,
@@ -144,7 +165,7 @@ class StableFixes(unittest.TestCase):
         for ext in (".stream.onnx", ".stream.safetensors"):
             path = src.with_suffix(ext)
             for live in (False, True):
-                for sink in (Refusing, RefusingAtFlush):
+                for sink in (Refusing, RefusingAtFlush, Stalled):
                     with self.subTest(ext=ext, live=live, sink=sink.__name__):
                         state = self.root / f"{ext}-{live}-{sink.__name__}"
                         run_stream(path, io.BytesIO(b"A"), io.BytesIO(), save_state=state, live=live)
@@ -158,6 +179,27 @@ class StableFixes(unittest.TestCase):
                         self.assertEqual(out.getvalue(), b"2")
                         self.assertNotEqual(state.read_bytes(), before)
         self.assertFalse(list(self.root.glob(".aim-state-*")))
+
+    def test_partial_writes_deliver_the_whole_result(self):
+        src = self.source("n.aim", "let n: u8 = 0\nfor c in input { n = wrap(n + 1) print n }\n")
+        self.cli("build", "--stream", src)
+        table = self.root / "t.csv"
+        table.write_text("100,0\n100,5\n", "utf-8")
+        frames, stream = next(self.press()), src.with_suffix(".stream.safetensors")
+        for live in (False, True):
+            args = SimpleNamespace(trace=False, chunk_size=None, model=frames, resume=None, save_state=None,
+                                   live=live, rows_json=True, rows=table)
+            runs = [lambda out: run_stream(stream, io.BytesIO(bytes(30)), out, live=live),
+                    lambda out: execute(args, io.BytesIO(bytes([100, 0, 100, 5])), out)]
+            if not live:
+                runs.append(lambda out: execute_csv(args, out))
+            for i, run in enumerate(runs):
+                with self.subTest(live=live, run=i):
+                    expected, got = io.BytesIO(), Tiny()
+                    run(expected)
+                    run(got)
+                    self.assertGreater(len(expected.getvalue()), 30)
+                    self.assertEqual(got.getvalue(), expected.getvalue())
 
     def test_closed_pipe_does_not_skip_rows(self):
         path = next(self.press())

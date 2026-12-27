@@ -267,7 +267,8 @@ def run(args):
             raise ValueError(f"Błąd wykonania ONNX: {error}") from error
     else:
         raise ValueError("Podaj plik modelu .safetensors lub .onnx.")
-    sys.stdout.buffer.write(result)
+    from streaming import write_all
+    write_all(sys.stdout.buffer, result)
 
 
 def main():
@@ -275,7 +276,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 7.0")
+    parser.add_argument("--version", action="version", version="AIM Language 8.0")
     commands = parser.add_subparsers(dest="command", required=True)
     bundle = commands.add_parser("bundle", help="Przenieś skompilowany program do nowego katalogu")
     bundle.add_argument("source", type=Path)
@@ -431,7 +432,8 @@ def main():
         elif args.command == "check":
             check(args.source)
         elif args.command == "verify":
-            sys.stdout.buffer.write(verify(args.source, input_bytes(args), layout=args.layout))
+            from streaming import write_all
+            write_all(sys.stdout.buffer, verify(args.source, input_bytes(args), layout=args.layout))
         elif args.command in ("build", "train"):
             build(args.source, train_only=args.command == "train",
                   optimize=args.command == "build" and args.optimize,

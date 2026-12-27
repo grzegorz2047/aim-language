@@ -1,7 +1,10 @@
 """Zabezpieczenia gotowych grafów ONNX przed błędami optymalizatora."""
+from collections import ChainMap
 
 # Operacje, po których optymalizator może zobaczyć mnożenie bezpośrednio za dzieleniem.
+# Poza Mul nie zmieniają też wartości stałej podanej jako pierwszy argument.
 TRANSPARENT = {"Mul", "Identity", "Cast", "Expand", "Reshape", "Squeeze", "Unsqueeze"}
+VARIABLE, OTHER, MAYBE_ONE = range(3)
 
 
 def protect_division(model):
@@ -17,44 +20,8 @@ def protect_division(model):
     import onnx
     from onnx import AttributeProto, helper, numpy_helper
 
-    types, sources, large = {}, {}, set()
-
-    def collect(graph):
-        for item in (*graph.input, *graph.output, *graph.value_info):
-            types[item.name] = item.type.tensor_type.elem_type
-            if any(dim.HasField("dim_value") and dim.dim_value > 1 for dim in item.type.tensor_type.shape.dim):
-                large.add(item.name)
-        for node in graph.node:
-            for name in node.output:
-                sources[name] = node
-        for item in graph.input:
-            sources[item.name] = None
-        for item in graph.initializer:
-            types[item.name] = item.data_type
-            sources[item.name] = item
-        for sub in subgraphs(graph):
-            collect(sub)
-
-    def fixed(name, seen):
-        """Czy wartość może być znana już przy wczytaniu modelu."""
-        source = sources.get(name)
-        if name not in seen:
-            if source is None:
-                seen[name] = False
-            elif isinstance(source, onnx.TensorProto) or source.op_type in ("Shape", "Size", "If", "Loop", "Scan"):
-                seen[name] = True
-            else:
-                seen[name] = all(fixed(item, seen) for item in source.input if item)
-        return seen[name]
-
-    def one(name):
-        source = sources.get(name)
-        while isinstance(source, onnx.NodeProto) and source.op_type in TRANSPARENT - {"Mul"}:
-            source = sources.get(source.input[0])  # Te operacje nie zmieniają wartości stałej.
-        if isinstance(source, onnx.TensorProto):
-            value = numpy_helper.to_array(source)
-            return value.size == 1 and value.item() == 1 and name not in large
-        return name not in large and fixed(name, known)
+    floating = {onnx.TensorProto.FLOAT, onnx.TensorProto.DOUBLE, onnx.TensorProto.FLOAT16,
+                onnx.TensorProto.BFLOAT16}
 
     def subgraphs(graph):
         for node in graph.node:
@@ -64,24 +31,44 @@ def protect_division(model):
                 elif attr.type == AttributeProto.GRAPHS:
                     yield from attr.graphs
 
-    floating = {onnx.TensorProto.FLOAT, onnx.TensorProto.DOUBLE, onnx.TensorProto.FLOAT16,
-                onnx.TensorProto.BFLOAT16}
-    known = {}
-    collect(onnx.shape_inference.infer_shapes(model).graph)
-
-    def protect(graph):
-        count = sum(protect(sub) for sub in subgraphs(graph))
+    def protect(graph, inferred, types, states, large):
+        # Zagnieżdżony graf widzi nazwy zewnętrzne, ale jego własne nazwy nie obowiązują w sąsiednim.
+        types, states, large = types.new_child(), states.new_child(), large.new_child()
+        for item in (*inferred.input, *inferred.output, *inferred.value_info):
+            types[item.name] = item.type.tensor_type.elem_type
+            large[item.name] = any(dim.dim_value > 1 for dim in item.type.tensor_type.shape.dim)
+        for item in graph.input:
+            states[item.name] = VARIABLE
+        for item in graph.initializer:
+            types[item.name] = item.data_type
+            large[item.name] = any(dim > 1 for dim in item.dims)
+            one = not large[item.name] and numpy_helper.to_array(item).reshape(-1).tolist() == [1]
+            states[item.name] = MAYBE_ONE if one else OTHER
+        # ONNX wymaga kolejności topologicznej, więc argumenty są już ocenione.
         followers = {}
         for node in graph.node:
+            args = [states.get(name, VARIABLE) for name in node.input if name]
+            if node.op_type in ("Shape", "Size", "If", "Loop", "Scan"):
+                state = MAYBE_ONE
+            elif node.op_type in TRANSPARENT - {"Mul"}:
+                state = args[0]
+            else:
+                state = MAYBE_ONE if all(args) else VARIABLE
+            for name in node.output:
+                states[name] = state
             for name in node.input:
                 followers.setdefault(name, set()).add(node.op_type)
+        count = sum(protect(*pair, types, states, large)
+                    for pair in zip(subgraphs(graph), subgraphs(inferred), strict=True))
         nodes = []
         for node in graph.node:
             nodes.append(node)
-            name = node.output[0] if node.output else ""
-            if node.op_type != "Div" or not followers.get(name, set()) & TRANSPARENT or not one(node.input[0]):
+            if node.op_type != "Div" or not followers.get(node.output[0], set()) & TRANSPARENT:
                 continue
-            kind = types.get(name) or types.get(node.input[1]) or types.get(node.input[0])
+            numerator, name = node.input[0], node.output[0]
+            if states.get(numerator, VARIABLE) != MAYBE_ONE or large.get(numerator):
+                continue
+            kind = types.get(name) or types.get(node.input[1]) or types.get(numerator)
             if not kind:
                 raise ValueError(f"Nieznany typ dzielenia {name!r} w grafie ONNX.")
             if kind in floating:
@@ -98,4 +85,5 @@ def protect_division(model):
             graph.node.extend(fresh)
         return count
 
-    return protect(model.graph)
+    inferred = onnx.shape_inference.infer_shapes(model)
+    return protect(model.graph, inferred.graph, ChainMap(), ChainMap(), ChainMap())

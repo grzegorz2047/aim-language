@@ -1,4 +1,4 @@
-# AIM Language 7.0
+# AIM Language 8.0
 
 **[Uruchom AIM w przeglądarce](https://grzegorz2047.pl/aim-language/)** · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
 
@@ -8,11 +8,15 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 7.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 8.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Co dalej po 7.0
+## Co nowego w 8.0
 
-Proponujemy [AIM 8.0 z aplikacjami offline](docs/plan-8.0.md) oraz [AIM 9.0 z lokalnym modelem językowym i kontrolą zmian](docs/plan-9.0.md). Oba plany zawierają etapy, warunki odbioru i próby do wykonania już teraz.
+**[Pracownia mozaiki](https://grzegorz2047.pl/aim-language/mozaika.html)** zamienia zdjęcie we wzór do ułożenia z koralików. Sprawdź zapasy, zaznacz zrobione rzędy, zapisz projekt i wydrukuj arkusze A4. Wybierz **Pobierz offline**, żeby po zamknięciu karty móc wrócić nawet bez sieci.
+
+[Przewodnik po AIM 8.0](docs/aim-8.0.md) · [Porty i werdykty](docs/porty-7.md) · [Partie, histogramy i top K](docs/partie-7.md) · [Ocena kosztów](docs/koszt-modelu.md) · [Paczki](docs/pakiet.md) · [Testy i migracja](conformance/8.0.md)
+
+**[Dublety · AIM Lab 08](docs/laboratorium-8.md)** zestawiają podobne zdjęcia i pozwalają zapisać oceny bez usuwania plików. [Pomiary z C](docs/laboratorium-8-pomiar.md) · [Pomysły współautorów](docs/pomysly/README.md)
 
 **[Ogonek · AIM Lab 07](docs/laboratorium-7.md)** przywraca polskie znaki i pozwala poprawić każdą sugestię. W kopii repozytorium z gałęzi `main` po instalacji uruchom `python examples/lab7/ogonek.py`. [Wyniki na 2000 zdaniach](docs/proba-ogonka.md) · [Porównanie z C](docs/laboratorium-7-pomiar.md).
 

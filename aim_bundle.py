@@ -1,6 +1,7 @@
 """Portable inference pairs. Inspect verifies data without starting an inference session."""
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -35,6 +36,8 @@ def inspect_bundle(root):
     m = json.loads(manifest.read_bytes())
     if not isinstance(m, dict) or m.get("schema") != SCHEMA or not isinstance(m.get("files"), dict):
         raise ValueError("Nieobsługiwana wersja pakietu.")
+    if not isinstance(m.get("source_sha256"), str) or not re.fullmatch("[0-9a-f]{64}", m["source_sha256"]):
+        raise ValueError("Brak skrótu źródła lub nieprawidłowy format.")
     if set(m["files"]) != set(NAMES):
         raise ValueError("Pakiet wymaga dwóch modeli.")
     for name in NAMES:
@@ -46,7 +49,7 @@ def inspect_bundle(root):
             raise ValueError(f"Niezgodny rozmiar lub skrót {name}.")
         if name.endswith(".onnx"):
             actual = ports(raw)
-            if m.get("ports") != actual:
+            if json.dumps(m.get("ports"), sort_keys=True) != json.dumps(actual, sort_keys=True):
                 raise ValueError("Niezgodny typ, nazwa lub kształt portów.")
         else:
             from safetensors import safe_open, SafetensorError

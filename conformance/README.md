@@ -1,5 +1,7 @@
 # Testy zgodności z AIM Language
 
+[Zestaw 8.0](8.0.md) sprawdza pakiety, partie, wydruk i pracę po ponownym otwarciu bez sieci.
+
 [Zestaw 7.0](7.0.md) sprawdza składanie programów, potwierdzenie, obraz i przenośność.
 
 [Zestaw 6.0](6.0.md) dodaje testy rekordów, skrzyni i odczytu oraz instrukcję migracji.

@@ -63,6 +63,31 @@ class DivisionTests(unittest.TestCase):
         model.graph.node.insert(0, h.make_node("Mod", ["a", "b"], ["late"]))
         self.assertEqual(protect_division(model), 1)
 
+    def test_long_constant_expression(self):
+        for steps in (600, 1500):
+            source = ("raster p: [u8; 4] size 1 1 { emit (1" + " + 0" * steps + ") / (p[2] + 1) * p[3] }")
+            _, graph = compile_pair(source, ".")
+            with self.subTest(steps=steps):
+                self.assertEqual(plain(graph, input=np.array([1, 6], np.uint8))[0].tolist(), [[0]])
+
+    def test_same_local_name_in_two_branches(self):
+        x, y = (np.array([[v]], np.int32) for v in (2, 6))
+        for first in ("late", "y"):
+            branches = []
+            for source in (first, "y" if first == "late" else "late"):
+                nodes = [h.make_node("Identity", [source], ["n"]), h.make_node("Div", ["n", "x"], ["q"]),
+                         h.make_node("Mul", ["q", "y"], ["z"])]
+                branches.append(h.make_graph(nodes, "b", [], [h.make_tensor_value_info("z", T.INT32, ["B", 1])]))
+            ports = [h.make_tensor_value_info(k, T.INT32, ["B", 1]) for k in "xy"]
+            ports.append(h.make_tensor_value_info("flag", T.BOOL, []))
+            node = h.make_node("If", ["flag"], ["result"], then_branch=branches[0], else_branch=branches[1])
+            graph = h.make_graph([node], "g", ports, [h.make_tensor_value_info("result", T.INT32, ["B", 1])],
+                                 [n.from_array(np.ones((1, 1), np.int32), "late")])
+            model = h.make_model(graph, opset_imports=[h.make_opsetid("", 17)], ir_version=8)
+            self.assertEqual(protect_division(model), 1)
+            got = plain(model.SerializeToString(), x=x, y=y, flag=np.array(first == "late"))
+            self.assertEqual(got[0].tolist(), [[0]])
+
     def test_runtime_also_corrects_files_built_by_release_70(self):
         feed = {"x": np.array([[2]], np.int32), "y": np.array([[6]], np.int32)}
         self.assertEqual(ort_session(quotient().SerializeToString()).run(None, feed)[0].tolist(), [[0]])

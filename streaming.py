@@ -1,7 +1,6 @@
 """Stateful execution of AIM programs with an explicit end-of-input signal."""
 import hashlib
 from pathlib import Path
-import shutil
 import tempfile
 from contextlib import contextmanager, nullcontext
 
@@ -72,6 +71,21 @@ def check_writable(path):
             trial = Path(directory) / "trial"
             trial.touch()
             trial.replace(Path(directory) / path.name)
+
+
+def write_all(output, data):
+    """Oddaj wszystkie bajty. Pojedynczy zapis może przyjąć tylko ich część, na przykład przy python -u."""
+    data = memoryview(data).cast("B")
+    while data:
+        count = output.write(data)
+        if not count:
+            raise OSError("Odbiorca nie przyjął całego wyniku.")
+        data = data[count:]
+
+
+def copy_all(source, output):
+    while data := source.read(65536):
+        write_all(output, data)
 
 
 @contextmanager
@@ -335,7 +349,7 @@ def run_stream(path, source, output, size=64, *, live=False, resume=None, save_s
                 break
             result = stream.feed(chunk, final=not chunk)
             if result:
-                sink.write(result)
+                write_all(sink, result)
                 if live:
                     sink.flush()
 
@@ -354,5 +368,5 @@ def run_stream(path, source, output, size=64, *, live=False, resume=None, save_s
             transfer(buffer)
             buffer.seek(0)
             with commit():
-                shutil.copyfileobj(buffer, output)
+                copy_all(buffer, output)
                 output.flush()

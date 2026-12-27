@@ -1,4 +1,4 @@
-# Propozycja AIM 8.0 • Jeden program na komputerze i w przeglądarce
+# Plan historyczny AIM 8.0 • Jeden program na komputerze i w przeglądarce
 
 [Wypróbuj AIM 7.0](https://grzegorz2047.pl/aim-language/) · [Plan 9.0](plan-9.0.md) · [Testy zadań pilotażowych](../tests/test_roadmap_89.py)
 
@@ -6,7 +6,7 @@
 
 **Cel autora programu** — opisz wejście, parametry wspólne i wyniki w `.aim`. Kompilator zbuduje pojedynczy ONNX oraz model SafeTensors dla wykonawcy AIM. Widoki na WWW i pulpicie posłużą się tym samym opisem. Model wyliczy indeksy i liczbę materiałów. Za wczytanie zdjęcia, wybór pliku i druk odpowiada aplikacja. Rozróżniamy przenośność modelu i przenośność całej aplikacji.
 
-To propozycja do akceptacji. Wydanym językiem pozostaje [7.0](aim-7.0.md). Antigravity zaproponował pracę offline po ponownym otwarciu, wspólny opis zasobów i obliczenia poza wątkiem interfejsu. Claude wskazał potrzebę jednej definicji przetwarzania tekstu i testów niezależnych od zgodności dwóch wykonawców. Lab 05 i 07 dostarczyły przykładów, w których reprezentacja wejścia dominuje nad danymi.
+Etapy zrealizowano w [AIM 8.0](aim-8.0.md). Poniższe obserwacje i szkice pochodzą z okresu przygotowań na [7.0](aim-7.0.md). Antigravity zaproponował pracę offline po ponownym otwarciu, wspólny opis zasobów i obliczenia poza wątkiem interfejsu. Claude wskazał potrzebę jednej definicji przetwarzania tekstu i testów niezależnych od zgodności dwóch wykonawców. Lab 05 i 07 dostarczyły przykładów, w których reprezentacja wejścia dominuje nad danymi.
 
 ## Co da się sprawdzić już teraz
 

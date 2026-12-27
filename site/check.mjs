@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
 
@@ -31,8 +32,18 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'Viewport '+width);
     assert.ok(await page.locator('pre').evaluate(el=>el.scrollWidth <= el.clientWidth+1), 'Source width '+width);
   }
+  let lastDownload = 0;
   async function download(selector) {
-    const [download] = await Promise.all([page.waitForEvent('download'),page.locator(selector).click()]);
+    // Keep rapid CI activations below the browser's multiple-download throttle.
+    const link = page.locator(selector);
+    await link.scrollIntoViewIfNeeded();
+    await link.focus();
+    await delay(Math.max(0, lastDownload + 300 - Date.now()));
+    const name = await link.getAttribute('download');
+    console.log('Offline download', name);
+    const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+    lastDownload = Date.now();
+    assert.equal(download.suggestedFilename(), name);
     const path = download.suggestedFilename();
     const actual = await readFile(await download.path());
     const wanted = await readFile(new URL('../dist/site/examples/'+path,import.meta.url));

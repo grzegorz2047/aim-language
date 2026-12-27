@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 8.0
+
+[Etapy 7.0.1–8.0](../conformance/8.0.md) obejmują nazwane porty, długości, mapowanie partii, histogramy, ocenę kosztu i przenoszenie modeli. [Mozaika](strona-mozaika.md) działa po ponownym otwarciu bez sieci. [Dublety](laboratorium-8.md) porównują zdjęcia.
+
 ## Po wydaniu 7.0
 
 [AIM Lab 07](laboratorium-7.md) dostarcza model znakowy i lokalny edytor. [Ocena na zewnętrznym zbiorze](proba-ogonka.md) i [pomiar z C](laboratorium-7-pomiar.md) posłużyły do przygotowania [propozycji 8.0](plan-8.0.md) i [propozycji 9.0](plan-9.0.md). Przykłady Lab 07 są dostępne w gałęzi głównej. Archiwum wydania 7.0 pozostaje bez zmian.

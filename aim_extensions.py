@@ -218,7 +218,7 @@ def _batches(program, args, data):
 
 
 def render(programs, args, data):
-    import shutil
+    from streaming import copy_all
     first = programs[0]
     count, failed = 0, False
     as_json = args.json or args.rows_json
@@ -255,7 +255,7 @@ def render(programs, args, data):
                 failed |= status != 0
                 count += 1
         sink.seek(0)
-        shutil.copyfileobj(sink, sys.stdout.buffer)
+        copy_all(sink, sys.stdout.buffer)
         sys.stdout.buffer.flush()
     if len(programs) > 1:
         print(f"OK: SafeTensors i ONNX, zgodne rekordy: {count}.", file=sys.stderr)

@@ -1,4 +1,6 @@
-# AIM Language 7.0 od instalacji do uruchomienia
+# AIM Language 8.0 od instalacji do uruchomienia
+
+**AIM 8.0** · [Nazwane porty i długości](porty-7.md), [batch z parametrem --shared](partie-7.md), [aim cost](koszt-modelu.md), [aim bundle i aim inspect KATALOG](pakiet.md). [Migracja z 7.0](aim-7.0.1.md).
 
 **AIM 7.0** · [Łączenie kroków](aim-7.0.md), [generator](generowanie.md) i [raster](raster.md) działają z `check`, `build`, `test`, `verify`, `inspect` i `run`. Dla karty lub obrazu przekaż jeden rekord przez `--bytes` albo `--stdin`. Polecenie `aim writer --help` opisuje uczenie, śledzenie i audyt.
 

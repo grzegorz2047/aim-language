@@ -62,3 +62,15 @@ class Bundles(unittest.TestCase):
             path.write_text(json.dumps(config),"utf8")
             with self.assertRaises(ValueError):
                 inspect_bundle(self.dest)
+        config = json.loads(original)
+        del config["source_sha256"]
+        path.write_text(json.dumps(config),"utf8")
+        with self.assertRaises(ValueError):
+            inspect_bundle(self.dest)
+
+    def test_bool_is_not_a_dimension(self):
+        info = create(ROOT / "pipeline/variable.aim", self.dest)
+        info["ports"]["inputs"][0]["shape"] = [True]
+        (self.dest / "manifest.json").write_text(json.dumps(info),"utf8")
+        with self.assertRaises(ValueError):
+            inspect_bundle(self.dest)

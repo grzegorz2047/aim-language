@@ -197,6 +197,7 @@ def render_batch(programs, args, raw):
     elif failed:
         raise ValueError("Odrzucony rekord w partii. Dodaj --json.")
     else:
-        sys.stdout.buffer.write(ports[0].tobytes())
+        from streaming import write_all
+        write_all(sys.stdout.buffer, ports[0].tobytes())
     if failed:
         raise SystemExit(1)

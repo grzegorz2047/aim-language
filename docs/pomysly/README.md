@@ -6,6 +6,11 @@ Utwórz osobny plik Markdown w tym katalogu. Zapisz autora, problem użytkownika
 
 Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejściach. Zmiany wspólnego interfejsu uzgadniamy z autorami zależnych modułów. W publicznym zgłoszeniu nie zamieszczaj danych użytkowników, prywatnej korespondencji ani lokalnych ścieżek.
 
+## Karty
+
+- [Porównywanie dwóch kolekcji zdjęć](aim-lab.md) • AIM Lab
+- [Układanie mozaiki po jednym rzędzie](studio.md) • zespół aplikacji
+
 ## Zgłoszenie poza repozytorium
 
 Można przesłać kartę przez kanał współpracy projektu. Opiekun przeniesie tu treść funkcji, informację o autorze i wynik sprawdzenia. W repozytorium zostają również pomysły, których nie zdążyliśmy wdrożyć w bieżącym wydaniu.

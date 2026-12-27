@@ -216,25 +216,25 @@ def frame_bytes(program, data):
 
 
 def render(rows, sink, as_json, start=0, *, csv_input=False):
+    from streaming import write_all
     failed = False
     for i, (output, status) in enumerate(rows, start):
         if as_json:
             item = {"row": i, "status": status, "bytes": list(output)}
             if csv_input:
                 item["line"] = i + 1
-            sink.write((json.dumps(item) + "\n").encode())
+            write_all(sink, (json.dumps(item) + "\n").encode())
             failed |= status != 0
         elif status:
             raise ValueError(f"Błąd ramki {i}, status {status}.")
         else:
-            sink.write(output)
+            write_all(sink, output)
     return failed
 
 
 def execute(args, source, output):
-    import shutil
     from contextlib import nullcontext
-    from streaming import staged_state
+    from streaming import copy_all, staged_state
     if args.trace:
         raise ValueError("Ramki nie mają śladu kroków maszyny sekwencyjnej.")
     size = 65536 if args.chunk_size is None else args.chunk_size
@@ -258,7 +258,7 @@ def execute(args, source, output):
             if not data and dest is None and stream.tail and args.rows_json and not args.live:
                 # A truncated tail is a transport error. Preserve completed JSON records.
                 buffer.seek(0)
-                shutil.copyfileobj(buffer, output)
+                copy_all(buffer, output)
             rows = stream.feed(data, final=not data and dest is None)
             failed |= render(rows, sink, args.rows_json, start)
             if args.live:
@@ -272,7 +272,7 @@ def execute(args, source, output):
               staged_state(stream.check_save_target(dest), stream.state_bytes())):
             if not args.live:
                 buffer.seek(0)
-                shutil.copyfileobj(buffer, output)
+                copy_all(buffer, output)
             output.flush()
     return not failed
 
@@ -303,7 +303,7 @@ def csv_batches(path, width):
 
 def execute_csv(args, output):
     """Validate all lines before publishing results, including with a long CSV."""
-    import shutil
+    from streaming import copy_all
 
     if args.live or args.resume or args.save_state or args.chunk_size is not None or args.trace:
         raise ValueError("--rows wymaga kompletnych wierszy bez opcji strumieniowych.")
@@ -314,7 +314,7 @@ def execute_csv(args, output):
             start = stream.rows
             failed |= render(stream.feed(batch), buffer, True, start, csv_input=True)
         buffer.seek(0)
-        shutil.copyfileobj(buffer, output)
+        copy_all(buffer, output)
     return not failed
 
 

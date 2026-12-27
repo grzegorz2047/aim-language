@@ -1,0 +1,12 @@
+# Czy w tekście wystąpiła nieparzysta liczba jedynek?
+let odd = false
+for b in input {
+    if b == "1" {
+        odd = !odd
+    }
+}
+if odd {
+    print "nieparzysta"
+} else {
+    print "parzysta"
+}

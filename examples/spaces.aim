@@ -1,0 +1,12 @@
+# Zastąp każdą serię spacji jedną spacją.
+let space = false
+for b in input {
+    if b == " " {
+        if !space {
+            print b
+        }
+    } else {
+        print b
+    }
+    space = b == " "
+}

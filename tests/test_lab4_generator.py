@@ -1,4 +1,5 @@
 """AIM Lab 04. Prawdziwe grafy i obrazy, bez okna, sieci ani wymaganej szybkości."""
+from hashlib import sha256
 from io import BytesIO
 import struct
 import unittest
@@ -105,6 +106,7 @@ class NorthTests(unittest.TestCase):
 
     def test_animated_sample(self):
         sequence, frame = 0, -1
+        unique = set()
         for tag, payload in chunks((HERE / "night.png").read_bytes()):
             if tag == b"acTL":
                 self.assertEqual(struct.unpack(">II", payload), (256, 0))
@@ -114,10 +116,13 @@ class NorthTests(unittest.TestCase):
             if tag == b"fcTL":
                 frame += 1
                 self.assertEqual(struct.unpack_from(">HH", payload, 20), (1, 30))
-            if tag in (b"IDAT", b"fdAT") and frame in (0, 128, 255):
+            if tag in (b"IDAT", b"fdAT"):
                 pixels = unpack(payload if frame == 0 else payload[4:], 3)
-                np.testing.assert_array_equal(pixels[::3, ::3], self.north.render(41, frame))
+                rgb = self.raster.render(41, frame)
+                self.assertTrue(np.array_equal(pixels, rgb.repeat(3, 0).repeat(3, 1)), frame)
+                unique.add(sha256(rgb.tobytes()).digest())
         self.assertEqual((sequence, frame), (511, 255))
+        self.assertEqual(len(unique), 256)
 
     def test_export_cycle_starts_at_selected_phase(self):
         class Recorder:

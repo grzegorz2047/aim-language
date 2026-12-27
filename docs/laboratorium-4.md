@@ -74,7 +74,7 @@ Program AIM określa, gdzie leżą brzegi, śnieg, gwiazdy, księżyc i dom. Wys
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_lab4_generator.py" -v
 ```
 
-Pierwsze polecenie odtwarza `north.onnx` i `north.safetensors`. Jeżeli zmienisz program, odtwórz także wariant rastrowy zgodnie z [instrukcją generatora](eksperyment-raster.md). Testy porównują świeżo skompilowany graf z zapisanymi wagami na pełnej klatce, sprawdzają oba interfejsy ONNX, kontrolują wskazane piksele i odczytują przykładowe pliki PNG oraz APNG.
+Pierwsze polecenie odtwarza `north.onnx` i `north.safetensors`. Jeżeli zmienisz program, odtwórz także wariant rastrowy zgodnie z [instrukcją generatora](eksperyment-raster.md). Testy porównują świeżo skompilowany graf z zapisanymi wagami na pełnej klatce, sprawdzają oba interfejsy ONNX, kontrolują wskazane piksele i odczytują przykładowe pliki PNG oraz APNG. Każda z 256 klatek animacji jest inna. Test porównuje wszystkie z obrazami z szybkiego grafu.
 
 ## Ile klatek można uzyskać
 

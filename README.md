@@ -16,6 +16,12 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 11.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
+## Propozycje po 11.0.1
+
+[AIM 12.0](docs/plan-12.0.md) ma rozpoznawać rodzaj pytania i wskazywać, kiedy warto poprosić o poprawkę. [AIM 13.0](docs/plan-13.0.md) ma samodzielnie wybierać rozstrzygające pomiary i pokazywać zmianę decyzji przed zatwierdzeniem nowych wag. [Zadania dla kolejnych wersji](docs/przyklady-12-13.md) wynikają z publicznych próśb użytkowników.
+
+Wypróbuj [trzy pokolenia modelu w Playground](docs/paczki-13.md) lub sprawdź, [jak model wybiera następne pytanie](docs/proba-terminu-13.md). Oba doświadczenia działają na obecnym kompilatorze. Proponowana składnia czeka na decyzję o realizacji.
+
 ## Co nowego w 11.0
 
 W [Playground](docs/playground.md) zmień `print "hello world"` na własny tekst i wybierz **Kompiluj i uruchom**. Pobierz kod, ONNX i SafeTensors. Kompilator i model działają w przeglądarce. Możesz edytować 35 samodzielnych szablonów, użyć własnych plików lub uruchomić każdy z 84 gotowych programów w [katalogu](docs/katalog.md).

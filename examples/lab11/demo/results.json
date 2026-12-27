@@ -1,0 +1,729 @@
+{
+  "styles": [
+    [
+      0.45,
+      -0.18
+    ],
+    [
+      -0.42,
+      0.24
+    ],
+    [
+      0.22,
+      0.31
+    ]
+  ],
+  "margin": 25000.0,
+  "step_cap": 0.06,
+  "stream_count": 96,
+  "trials": [
+    {
+      "writer": 0,
+      "corrupt": false,
+      "selected": "replace",
+      "methods": {
+        "frozen": {
+          "stream_errors": 61,
+          "updates": 0,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 38,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 60
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 222,
+            "count": 768,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 407
+          }
+        },
+        "replace": {
+          "stream_errors": 30,
+          "updates": 30,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 256,
+            "count": 260,
+            "gained": 1,
+            "lost": 0,
+            "false_accept": 4,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 105,
+            "count": 120,
+            "gained": 68,
+            "lost": 1,
+            "false_accept": 0,
+            "false_reject": 10
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 668,
+            "count": 768,
+            "gained": 452,
+            "lost": 6,
+            "false_accept": 0,
+            "false_reject": 77
+          }
+        },
+        "pa": {
+          "stream_errors": 35,
+          "updates": 35,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 252,
+            "count": 260,
+            "gained": 0,
+            "lost": 3,
+            "false_accept": 8,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 96,
+            "count": 120,
+            "gained": 59,
+            "lost": 1,
+            "false_accept": 0,
+            "false_reject": 4
+          },
+          "old": {
+            "correct": 1011,
+            "count": 1040,
+            "gained": 0,
+            "lost": 16,
+            "false_accept": 29,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 610,
+            "count": 768,
+            "gained": 397,
+            "lost": 9,
+            "false_accept": 0,
+            "false_reject": 18
+          }
+        }
+      }
+    },
+    {
+      "writer": 0,
+      "corrupt": true,
+      "selected": "replace",
+      "methods": {
+        "frozen": {
+          "stream_errors": 61,
+          "updates": 0,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 38,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 60
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 222,
+            "count": 768,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 407
+          }
+        },
+        "replace": {
+          "stream_errors": 48,
+          "updates": 50,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 254,
+            "count": 260,
+            "gained": 1,
+            "lost": 2,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 79,
+            "count": 120,
+            "gained": 52,
+            "lost": 11,
+            "false_accept": 0,
+            "false_reject": 8
+          },
+          "old": {
+            "correct": 1021,
+            "count": 1040,
+            "gained": 1,
+            "lost": 7,
+            "false_accept": 16,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 521,
+            "count": 768,
+            "gained": 367,
+            "lost": 68,
+            "false_accept": 0,
+            "false_reject": 53
+          }
+        },
+        "pa": {
+          "stream_errors": 45,
+          "updates": 52,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 251,
+            "count": 260,
+            "gained": 0,
+            "lost": 4,
+            "false_accept": 9,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 87,
+            "count": 120,
+            "gained": 53,
+            "lost": 4,
+            "false_accept": 0,
+            "false_reject": 0
+          },
+          "old": {
+            "correct": 1010,
+            "count": 1040,
+            "gained": 0,
+            "lost": 17,
+            "false_accept": 29,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 553,
+            "count": 768,
+            "gained": 354,
+            "lost": 23,
+            "false_accept": 0,
+            "false_reject": 9
+          }
+        }
+      }
+    },
+    {
+      "writer": 1,
+      "corrupt": false,
+      "selected": "replace",
+      "methods": {
+        "frozen": {
+          "stream_errors": 71,
+          "updates": 0,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 31,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 56
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 214,
+            "count": 768,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 349
+          }
+        },
+        "replace": {
+          "stream_errors": 24,
+          "updates": 24,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 88,
+            "count": 120,
+            "gained": 57,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 19
+          },
+          "old": {
+            "correct": 1025,
+            "count": 1040,
+            "gained": 0,
+            "lost": 2,
+            "false_accept": 15,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 590,
+            "count": 768,
+            "gained": 377,
+            "lost": 1,
+            "false_accept": 0,
+            "false_reject": 89
+          }
+        },
+        "pa": {
+          "stream_errors": 39,
+          "updates": 39,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 251,
+            "count": 260,
+            "gained": 0,
+            "lost": 4,
+            "false_accept": 9,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 95,
+            "count": 120,
+            "gained": 64,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 7
+          },
+          "old": {
+            "correct": 1008,
+            "count": 1040,
+            "gained": 1,
+            "lost": 20,
+            "false_accept": 32,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 605,
+            "count": 768,
+            "gained": 394,
+            "lost": 3,
+            "false_accept": 0,
+            "false_reject": 27
+          }
+        }
+      }
+    },
+    {
+      "writer": 1,
+      "corrupt": true,
+      "selected": "replace",
+      "methods": {
+        "frozen": {
+          "stream_errors": 71,
+          "updates": 0,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 31,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 56
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 214,
+            "count": 768,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 349
+          }
+        },
+        "replace": {
+          "stream_errors": 40,
+          "updates": 39,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 77,
+            "count": 120,
+            "gained": 52,
+            "lost": 6,
+            "false_accept": 0,
+            "false_reject": 18
+          },
+          "old": {
+            "correct": 1026,
+            "count": 1040,
+            "gained": 1,
+            "lost": 2,
+            "false_accept": 14,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 528,
+            "count": 768,
+            "gained": 340,
+            "lost": 26,
+            "false_accept": 0,
+            "false_reject": 92
+          }
+        },
+        "pa": {
+          "stream_errors": 45,
+          "updates": 49,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 250,
+            "count": 260,
+            "gained": 0,
+            "lost": 5,
+            "false_accept": 10,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 74,
+            "count": 120,
+            "gained": 50,
+            "lost": 7,
+            "false_accept": 0,
+            "false_reject": 2
+          },
+          "old": {
+            "correct": 1002,
+            "count": 1040,
+            "gained": 1,
+            "lost": 26,
+            "false_accept": 38,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 432,
+            "count": 768,
+            "gained": 280,
+            "lost": 62,
+            "false_accept": 0,
+            "false_reject": 16
+          }
+        }
+      }
+    },
+    {
+      "writer": 2,
+      "corrupt": false,
+      "selected": "frozen",
+      "methods": {
+        "frozen": {
+          "stream_errors": 2,
+          "updates": 0,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 117,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 3
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 739,
+            "count": 768,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 26
+          }
+        },
+        "replace": {
+          "stream_errors": 3,
+          "updates": 3,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 117,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 3
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 755,
+            "count": 768,
+            "gained": 16,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 10
+          }
+        },
+        "pa": {
+          "stream_errors": 2,
+          "updates": 2,
+          "corrupted_labels": 0,
+          "guard": {
+            "correct": 254,
+            "count": 260,
+            "gained": 0,
+            "lost": 1,
+            "false_accept": 6,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 118,
+            "count": 120,
+            "gained": 1,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 2
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 751,
+            "count": 768,
+            "gained": 12,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 11
+          }
+        }
+      }
+    },
+    {
+      "writer": 2,
+      "corrupt": true,
+      "selected": "frozen",
+      "methods": {
+        "frozen": {
+          "stream_errors": 2,
+          "updates": 0,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 255,
+            "count": 260,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 117,
+            "count": 120,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 3
+          },
+          "old": {
+            "correct": 1027,
+            "count": 1040,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 13,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 739,
+            "count": 768,
+            "gained": 0,
+            "lost": 0,
+            "false_accept": 0,
+            "false_reject": 26
+          }
+        },
+        "replace": {
+          "stream_errors": 12,
+          "updates": 23,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 251,
+            "count": 260,
+            "gained": 0,
+            "lost": 4,
+            "false_accept": 5,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 98,
+            "count": 120,
+            "gained": 1,
+            "lost": 20,
+            "false_accept": 0,
+            "false_reject": 2
+          },
+          "old": {
+            "correct": 1014,
+            "count": 1040,
+            "gained": 0,
+            "lost": 13,
+            "false_accept": 14,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 584,
+            "count": 768,
+            "gained": 16,
+            "lost": 171,
+            "false_accept": 0,
+            "false_reject": 14
+          }
+        },
+        "pa": {
+          "stream_errors": 10,
+          "updates": 25,
+          "corrupted_labels": 16,
+          "guard": {
+            "correct": 252,
+            "count": 260,
+            "gained": 0,
+            "lost": 3,
+            "false_accept": 8,
+            "false_reject": 0
+          },
+          "validation": {
+            "correct": 106,
+            "count": 120,
+            "gained": 1,
+            "lost": 12,
+            "false_accept": 0,
+            "false_reject": 1
+          },
+          "old": {
+            "correct": 1012,
+            "count": 1040,
+            "gained": 0,
+            "lost": 15,
+            "false_accept": 25,
+            "false_reject": 0
+          },
+          "new": {
+            "correct": 688,
+            "count": 768,
+            "gained": 11,
+            "lost": 62,
+            "false_accept": 0,
+            "false_reject": 14
+          }
+        }
+      }
+    }
+  ]
+}

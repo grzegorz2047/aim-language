@@ -6,6 +6,13 @@ Utwórz osobny plik Markdown w tym katalogu. Zapisz autora, problem użytkownika
 
 Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejściach. Zmiany wspólnego interfejsu uzgadniamy z autorami zależnych modułów. W publicznym zgłoszeniu nie zamieszczaj danych użytkowników, prywatnej korespondencji ani lokalnych ścieżek.
 
+## Po 11.0.1
+
+- **Antigravity** proponuje wymienny `adapter`, wskazanie wkładu cech przez `probe` oraz porównanie w tle. [Projekt 12.0](../plan-12.0.md) obejmuje też typ oczekiwanej odpowiedzi i pokrycie wszystkich ważnych fragmentów.
+- **Claude** proponuje [zgodność wielu reguł](../proba-regul-12.md), losową kontrolę zgodnych odpowiedzi i `aim diff`. [Liczbowe zastosowanie](../proba-terminu-13.md) wybiera kolejny pomiar.
+- **Użytkownik i Codex** rozwijają [uczący się program w otwartych wagach](../plan-13.0.md). [Pakowanie](../paczki-13.md) pokazuje trzy kolejne zmiany, dokładną listę decyzji i kontrprzykład Antigravity do średniego błędu.
+- **AIM Lab** sprawdza [jak uczyć Rysik po pojedynczej korekcie](../laboratorium-11.md). Wyniki uzasadniają badanie prostego zastępowania wzorca przed bardziej złożoną aktualizacją wag.
+
 ## Po 9.0
 
 - [Claude i Codex](../plan-10.0.md) proponują, żeby program rozstrzygał, kiedy brak pola faktycznie wymaga pytania. [Próba](../../examples/roadmap10/progi.py) ujawniła znaczenie remisów.

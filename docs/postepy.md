@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## Propozycja po 11.0.1 • od korekty do następnej wersji
+
+[Plan 12.0](plan-12.0.md) i [plan 13.0](plan-13.0.md) wraz z [próbami fraz](proba-fraz-12.md), [reguł](proba-regul-12.md), [zmiany współczynników](paczki-13.md), [wyboru pomiaru](proba-terminu-13.md) oraz [dostrajania Rysika](laboratorium-11.md). Przykłady są badaniami na sztucznych danych. Wydany kompilator pozostaje w wersji 11.0.1.
+
 ## AIM 11.0.1 • kontrola nad danymi po zmianie zegara
 
 [Otwórz przykład](zegar.md). Gdy po korekcie czasu wpis ma datę w przyszłości, czat pozwala przejrzeć zgody, usunąć lekcję, wycofać zgodę lub usunąć cały profil. Testują to `python -m unittest tests.test_memory_forget tests.test_zegar`.

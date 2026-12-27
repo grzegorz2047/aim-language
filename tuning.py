@@ -48,6 +48,8 @@ def tune(source, *, name, hidden, output_prefix=None):
     source = Path(source)
     if source.suffix.lower() != ".aim":
         raise ValueError("Podaj plik źródłowy z rozszerzeniem .aim.")
+    from frame_io import require_sequential
+    require_sequential(source, "tune")
     program = Program(source.read_text(encoding="utf-8-sig"), source.parent)
     if name not in program.training:
         raise ValueError("Wskaż przez --model nazwę klasyfikatora z blokiem train.")

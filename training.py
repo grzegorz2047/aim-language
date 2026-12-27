@@ -25,6 +25,14 @@ class TrainingResult:
     contract: Contract | None = None
 
 
+def summary(name, result):
+    """Wiersze raportu treningu wspólne dla wszystkich rodzajów programów."""
+    lines = [f"Trening {name}: {result.correct}/{result.rows}, strata {result.loss:.6f}"]
+    if result.validation_rows:
+        lines.append(f"Walidacja {name}: {result.validation_correct}/{result.validation_rows}")
+    return lines
+
+
 def _read_csv(path, features, classes):
     # Jeden bajt na wartość, niezależnie od liczby kolumn i długości zapisu.
     data = bytearray()

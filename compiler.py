@@ -734,6 +734,8 @@ class Parser(Tokens):
                 self.ops.append(branch)
                 then_returns = self.block(depth + 1)
                 if self.accept("else"):
+                    if self.token == "if":
+                        self.error("Zagnieżdżony warunek zapisz jako else { if … { … } }.")
                     jump = Op("jump")
                     self.ops.append(jump)
                     branch.arg = len(self.ops)

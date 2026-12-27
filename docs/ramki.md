@@ -42,8 +42,26 @@ frame job: [u8; 2] output 2 {
 - Czytaj stały indeks, np. `job[0]`, albo użyj `len(job)`, `min(job)` lub `max(job)`. Przekazuj całą ramkę lub pojedyncze wyrażenia, np. `presses(job[0], job[1])`. Klasyfikator przyjmuje bajty w kolejności zdefiniowanej przez jego autora.
 - `let x = wyrażenie` i `let (id, score) = model(ramka)` wprowadzają nazwy dostępne do końca bloku. Możesz określić typ, np. `let x: u8 = job[0]`. Nazwane wartości są tylko do odczytu. Między wierszami nie ma stanu użytkownika.
 - Używaj `+`, `-`, `*`, `/`, `%`, nawiasów, porównań całkowitych, `!`, `&&`, `||` i `if ... else`. Mnożenie, dzielenie i reszta wymagają operandów o zakresie 0…255. Inne liczby i wyniki muszą mieścić się w zakresie od −2 147 483 647 do 2 147 483 647. `print` wypisuje tekst lub dziesiętny zapis liczby. Koniec wiersza dodaj jawnie.
-- Przed ramką podaj modele `model` lub `immutable model` i ewentualny `train`. Możesz je też zaimportować z pliku `.aim`. Obowiązuje jedna ramka, do 64 klasyfikatorów i do 4096 operacji w planie. Funkcje `fn`, pętle, zespoły `ensemble`, dynamiczne indeksy, `adaptive`, `learn` i `teach` są niedostępne w tym trybie. Dla reguł zależnych od historii wybierz [program sekwencyjny](strumienie.md).
+- Przed ramką podaj modele `model` lub `immutable model` i ewentualny `train`. Możesz je też zaimportować z pliku `.aim`. Obowiązuje jedna ramka, do 64 klasyfikatorów i do 4096 operacji w planie. Zagnieżdżony warunek zapisz jako `else { if … { … } }`, bez skrótu `else if`. Model o nazwie funkcji wbudowanej, np. `max` lub `sum`, zasłania tę funkcję, a kompilator wypisuje ostrzeżenie. Funkcje `fn`, pętle, zespoły `ensemble`, dynamiczne indeksy, `adaptive`, `learn` i `teach` są niedostępne w tym trybie. Dla reguł zależnych od historii wybierz [program sekwencyjny](strumienie.md).
 - `aim check` sprawdza kod i zbiory bez treningu. Kompilacja samego pliku z ramką rozpoznaje ten tryb automatycznie. Opcje `-O`, `--layout` i `--stream` dotyczą modelu sekwencyjnego.
+
+### Suma kontrolna modulo 256
+
+<!-- suma kontrolna -->
+Reszta `%` przyjmuje operandy 0…255, a suma dwóch bajtów może sięgać 510, dlatego `(a + b) % 256` nie skompiluje się. Zamiast reszty porównaj sumę z obiema możliwymi wartościami.
+
+```text
+frame job: [u8; 3] output 2 {
+    let total = job[0] + job[1]
+    if total == job[2] || total == job[2] + 256 {
+        print "OK"
+    } else {
+        print "?"
+    }
+}
+```
+
+Dla trzech składników dodaj warunek z 512, dla czterech także z 768.
 
 ## 3.3 • Wiele wektorów cech naraz
 
@@ -63,7 +81,9 @@ Otrzymasz `calibrate.sensor.batch4.onnx` z wejściem float32[4,1] i wyjściem fl
 
 W pliku ramki możesz wykorzystać taki klasyfikator ze stałym rozmiarem partii. AIM sprawdza zgodność portów i odczytuje liniowy łańcuch warstw, w którym kolejne wiersze są niezależne. Na tej podstawie buduje nowy graf z dynamicznym B.
 
-**Precyzja** · Wagi i wyniki poszczególnych warstw są float32. Domyślne `--precision f64` wykonuje mnożenie macierzowe i dodawanie przesunięcia w float64, po czym zaokrągla wynik do float32. `--precision f32` pozwala użyć szybszego mnożenia w float32. W obu wariantach remis rozstrzyga najniższy indeks. W SafeTensors z `f32` każdy wiersz jest liczony osobnym iloczynem, dlatego jego wynik nie zależy od pozycji i podziału partii. Między formatami i procesorami drobne różnice pozostają możliwe. Ocena to największa wartość softmax w float64 pomnożona przez 100 i zaokrąglona do najbliższej liczby całkowitej, z połówkami w górę. To nie gwarantuje prawdopodobieństwa poprawnej odpowiedzi. Przy niemal równych wynikach klas lub blisko progu oceny różna kolejność sumowania może zmienić decyzję. Użyj `verify` dla docelowych danych i porównaj jakość przed zmianą precyzji.
+**Precyzja** · Wagi i wyniki poszczególnych warstw są float32. Domyślne `--precision f64` wykonuje mnożenie macierzowe i dodawanie przesunięcia w float64, po czym zaokrągla wynik do float32. `--precision f32` pozwala użyć szybszego mnożenia w float32. Przy równych obliczonych wynikach wygrywa najniższy indeks. W `f32` klasy o identycznych wagach mogą otrzymać w SafeTensors wyniki różniące się ostatnim bitem, więc taki remis może wskazać inny indeks niż w ONNX. W `f64` identyczne wagi dały w naszych próbach ten sam wynik. W SafeTensors z `f32` każdy wiersz jest liczony osobnym iloczynem, dlatego jego wynik nie zależy od pozycji i podziału partii. Między formatami i procesorami drobne różnice pozostają możliwe. Ocena to największa wartość softmax w float64 pomnożona przez 100 i zaokrąglona do najbliższej liczby całkowitej, z połówkami w górę. To nie gwarantuje prawdopodobieństwa poprawnej odpowiedzi. Przy niemal równych wynikach klas lub blisko progu oceny różna kolejność sumowania może zmienić decyzję. Użyj `verify` dla docelowych danych i porównaj jakość przed zmianą precyzji.
+
+Polecenia `train` i `build` wypisują `Trening` i `Walidacja` z liczbą trafnych próbek. Sprawdź je przed użyciem modelu. Program z walidacją `0/4` zbuduje się poprawnie, ale będzie dawał złe odpowiedzi.
 
 ## 3.4 • Uruchomienie poza AIM
 

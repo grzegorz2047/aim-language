@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from safetensors import SafetensorError
-from safetensors.numpy import load, save
+from contracts import load_tensors, save_tensors
 
 from planner_graph import (MAX_JOBS, PROPOSER, _candidates, _check_weight, _constants,
                            _decode, _loads)
@@ -65,7 +65,7 @@ def _check(weights):
 def load_proposer(data_bytes):
     """Wczytaj same przesunięcia priorytetów dołączane do programu planisty."""
     try:
-        weights = load(data_bytes)
+        weights = load_tensors(data_bytes)
     except (SafetensorError, TypeError) as error:
         raise ValueError("Niepoprawny plik SafeTensors z wagami propozycji.") from error
     _check(weights)
@@ -182,7 +182,7 @@ def train_proposer(train_path, valid_path, seed=42):
     metadata = {"version": 1, "seed": seed, "train_sha256": train.digest,
                 "pool_size": POOL_SIZE, "chosen": chosen,
                 "train_groups": sorted(group_ids(train)), "grouping": "sorted-gcd"}
-    safe = save({PROPOSER: weights}, metadata={"aim.proposer": json.dumps(metadata)})
+    safe = save_tensors({PROPOSER: weights}, {"aim.proposer": json.dumps(metadata)})
     warnings = [] if sum(gains) else [
         "Brak zysku na treningu. Dodaj kolejki, gdzie poprawione LPT nie osiąga dostępnej granicy."
     ]

@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from contracts import policy_for
+from contracts import policy_for, save_tensors
 from evaluation import embedded
 from models import load_artifact, load_classifier
 
@@ -62,11 +62,9 @@ def load_safe_program(path):
 
 
 def _safetensors(path, name, candidate):
-    from safetensors.numpy import save
-
     tensors, metadata = load_safe_program(path)
     tensors.update(_copy_parameters(tensors, name, candidate))
-    return save(tensors, metadata=metadata)
+    return save_tensors(tensors, metadata)
 
 
 def _require_inline_tensors(model):
@@ -147,6 +145,9 @@ def replace(program, name, candidate, *, output=None):
         raise ValueError("Rozszerzenie kopii musi być takie samo jak rozszerzenie programu.")
     if dest.exists() or dest.is_symlink():
         raise ValueError(f"Plik {dest} już istnieje. Podaj nową nazwę przez --output.")
+    from frame_io import kind
+    if kind(program) == "plan":
+        raise ValueError("To program plan. Nowe propozycje wstaw poleceniem aim improve-plan.")
     if program.suffix.lower() == ".safetensors":
         data = _safetensors(program, name, candidate)
     elif program.suffix.lower() == ".onnx":

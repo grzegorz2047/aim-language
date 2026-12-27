@@ -1,4 +1,5 @@
 """Stateful execution of AIM programs with an explicit end-of-input signal."""
+from contextlib import contextmanager, nullcontext
 import hashlib
 from pathlib import Path
 import shutil
@@ -53,7 +54,8 @@ def _check_save_target(target, source_path):
             raise ValueError("Nie można nadpisywać pliku, który nie jest zapisem stanu AIM.")
 
 
-def _write_atomic(path, data):
+def check_writable(path):
+    """Wykryj błędną ścieżkę stanu, zanim program odda jakikolwiek wynik."""
     if path.exists() and path.is_dir():
         raise ValueError(f"Ścieżka stanu {path} prowadzi do katalogu.")
     if not path.parent.is_dir():
@@ -61,10 +63,26 @@ def _write_atomic(path, data):
     if path.exists():
         with path.open("r+b"):
             pass
+
+
+@contextmanager
+def staged_state(path, data):
+    """Zapisz stan obok celu i podmień go dopiero po udanym zakończeniu bloku.
+
+    W bloku oddaj i opróżnij wynik. Gdy odbiorca go nie przyjmie, poprzedni stan
+    pozostaje bez zmian i te same dane można przetworzyć ponownie.
+    """
+    check_writable(path)
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-state-") as directory:
         staged = Path(directory) / "state.safetensors"
         staged.write_bytes(data)
+        yield
         staged.replace(path)
+
+
+def _write_atomic(path, data):
+    with staged_state(path, data):
+        pass
 
 
 class Stream:
@@ -118,10 +136,10 @@ class Stream:
             except Exception as error:
                 raise ValueError(f"Błąd ładowania strumieniowego ONNX: {error}") from error
             return cls(session, program_hash=digest, program_format="onnx", source_path=path)
+        from contracts import load_tensors
         from safetensors import SafetensorError
-        from safetensors.numpy import load
         try:
-            tensors = load(raw)
+            tensors = load_tensors(raw)
         except SafetensorError as error:
             raise ValueError(f"Błędne wagi: {error}") from error
         return cls(tensors, program_hash=digest, program_format="safetensors", source_path=path)
@@ -174,23 +192,31 @@ class Stream:
         _validate_state_vector(state, self.width)
         return np.ascontiguousarray(state, dtype=np.float32)
 
-    def save_state(self, path):
-        """Zapisz bieżący stan strumienia jako plik SafeTensors przypięty do SHA-256 programu."""
-        from safetensors.numpy import save
-
+    def check_save_target(self, path):
+        """Sprawdź ścieżkę bez zapisywania."""
         target = Path(path)
         _check_save_target(target, self._source_path)
+        check_writable(target)
+        return target
+
+    def state_bytes(self):
+        """Bieżący stan jako bajty SafeTensors przypięte do SHA-256 programu."""
+        from contracts import save_tensors
+
         state = self._snapshot_state()
-        blob = save(
+        return save_tensors(
             {"state": state, "halted": np.array(self.halted, dtype=np.bool_)},
-            metadata={
+            {
                 "aim.state": STATE_FORMAT,
                 "aim.program_sha256": self.program_hash,
                 "aim.program_format": self.program_format,
                 "aim.width": str(self.width),
             },
         )
-        _write_atomic(target, blob)
+
+    def save_state(self, path):
+        """Zapisz bieżący stan strumienia jako plik SafeTensors przypięty do SHA-256 programu."""
+        _write_atomic(self.check_save_target(path), self.state_bytes())
 
     def load_state(self, path):
         """Wczytaj i zweryfikuj stan strumienia przed podmianą stanu w pamięci."""
@@ -290,6 +316,7 @@ def run_stream(path, source, output, size=64, *, live=False, resume=None, save_s
             raise ValueError("Nie można zastąpić programu plikiem stanu.")
         if target.exists() and (resume is None or not target.samefile(resume)):
             raise ValueError("Plik stanu już istnieje. Wybierz nową nazwę lub wznów ten stan.")
+        stream.check_save_target(target)
 
     def transfer(sink):
         read = getattr(source, "read1", source.read)
@@ -302,13 +329,20 @@ def run_stream(path, source, output, size=64, *, live=False, resume=None, save_s
                 sink.write(result)
                 if live:
                     sink.flush()
-        if save_state is not None:
-            stream.save_state(save_state)
+
+    def commit():
+        if save_state is None:
+            return nullcontext()
+        return staged_state(stream.check_save_target(save_state), stream.state_bytes())
 
     if live:
         transfer(output)
+        with commit():
+            output.flush()
     else:
         with tempfile.SpooledTemporaryFile(max_size=1024 * 1024) as buffer:
             transfer(buffer)
             buffer.seek(0)
-            shutil.copyfileobj(buffer, output)
+            with commit():
+                shutil.copyfileobj(buffer, output)
+                output.flush()

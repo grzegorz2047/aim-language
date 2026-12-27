@@ -25,6 +25,8 @@ print(output.tolist(), int(path), int(status))
 
 Łącznie mamy 20 minut pracy. Najlepszy przydział to dwie prace po 5 minut na jednej drukarce i cztery krótsze na drugiej. Oczekuj werdyktu 1, obciążeń 10 i 10 oraz statusu 0. Z dołączonymi wagami otrzymasz `[1, 15, 10, 10, 10] 4 0`. Maska 48 po zamianie drukarek także daje optymalny czas.
 
+**Zanim udostępnisz plik propozycji** · Pole `train_groups` zawiera skróty SHA-256 kolejek treningowych. Pozwala wykryć powtórzenia w walidacji, ale krótkie kolejki można z niego odtworzyć przez sprawdzenie wszystkich możliwości. W naszej próbie kolejki po trzy prace odczytaliśmy w kilka sekund. Jeśli czasy zleceń są poufne, traktuj ten plik jak dane treningowe. Gotowy program `plan` zawiera same wagi, bez tych skrótów.
+
 ## Powtórz trening
 
 W aktywnym środowisku Pythona wykonaj następujące polecenia. [Skrypt](../examples/planning/train.py) zapisuje nowy plik z pojedynczym tensorem `proposer.weight` typu `float32[8,24]` i wypisuje raport JSON. Jeśli nazwa wyjścia jest już zajęta, wybierz nową przez `-o`.

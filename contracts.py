@@ -9,6 +9,35 @@ import numpy as np
 KEY = "aim.contract"
 
 
+def save_tensors(tensors, metadata=None):
+    """Zapisz SafeTensors tak, by te same dane dawały zawsze te same bajty.
+
+    Biblioteka zapisuje pola metadanych w losowej kolejności, a od bajtów pliku
+    zależy skrót SHA-256 programu, do którego przypięty jest zapis stanu.
+    """
+    from safetensors.numpy import save
+
+    raw = save(tensors, metadata=metadata)
+    if not metadata:
+        return raw
+    end = 8 + int.from_bytes(raw[:8], "little")
+    header = json.loads(raw[8:end])
+    header["__metadata__"] = dict(sorted(header["__metadata__"].items()))
+    text = json.dumps(header, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    text += b" " * (-len(text) % 8)
+    return len(text).to_bytes(8, "little") + text + raw[end:]
+
+
+def load_tensors(raw):
+    """Odczytaj SafeTensors. Typ nieznany NumPy zgłoś jako błąd pliku."""
+    from safetensors.numpy import load
+
+    try:
+        return load(raw)
+    except KeyError as error:
+        raise ValueError(f"Nieobsługiwany typ danych {error.args[0]} w pliku SafeTensors.") from error
+
+
 def _names(values, kind, low):
     if (not isinstance(values, (tuple, list)) or not low <= len(values) <= 256
             or not all(isinstance(s, str) and s and s == s.strip() and s.isprintable()

@@ -6,6 +6,13 @@ import sys
 import tempfile
 
 
+class Parser(argparse.ArgumentParser):
+    """Wymagaj pełnych nazw opcji. Skrót może trafić w inną opcję, np. --rows w --rows-json."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **{"allow_abbrev": False, **kwargs})
+
+
 def byte_value(text):
     if not text.isascii() or not text.isdecimal() or len(text) > 3 or int(text) > 255:
         raise argparse.ArgumentTypeError("Podaj bajt jako liczbę dziesiętną od 0 do 255.")
@@ -96,6 +103,7 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False, 
     from compiler import compile_program
     from models import export_classifier
     from sparse import output_pair
+    from training import summary
 
     program = source_program(path)
     if train_only and not program.training:
@@ -119,9 +127,7 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False, 
         else:
             from frame_compiler import export_batch
             blobs.extend(export_batch(result.layers, result.contract, batch))
-        print(f"Trening {name}: {result.correct}/{result.rows}, strata {result.loss:.6f}")
-        if result.validation_rows:
-            print(f"Walidacja {name}: {result.validation_correct}/{result.validation_rows}")
+        print(*summary(name, result), sep="\n")
     if not train_only:
         if optimize:
             from optimizer import optimize as optimize_weights
@@ -243,11 +249,11 @@ def run(args):
     data = input_bytes(args)
     ext = args.model.suffix.lower()
     if ext == ".safetensors":
+        from contracts import load_tensors
         from safetensors import SafetensorError
-        from safetensors.numpy import load
 
         try:
-            weights = load(args.model.read_bytes())
+            weights = load_tensors(args.model.read_bytes())
         except SafetensorError as error:
             raise ValueError(f"Niepoprawny plik wag: {error}") from error
         result = infer(weights, data, trace_step if args.trace else None)
@@ -268,7 +274,7 @@ def main():
     # Również przy przekierowaniu do pliku lub potoku w Windows.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
-    parser = argparse.ArgumentParser(prog="aim", description=__doc__)
+    parser = Parser(prog="aim", description=__doc__)
     parser.add_argument("--version", action="version", version="AIM Language 5.0")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
@@ -357,9 +363,8 @@ def main():
         command.add_argument("--json", action="store_true", help="Plan, numery zleceń od zera i decyzja")
         inputs = command.add_mutually_exclusive_group()
         inputs.add_argument("--jobs", nargs="*", type=int, help="Od 0 do 24 czasów w minutach")
-        if command is runner:
-            inputs.add_argument("--rows", type=Path, metavar="CSV",
-                                help="Ramki w pliku CSV bez nagłówka, jeden rekord na linię")
+        inputs.add_argument("--rows", type=Path, metavar="CSV",
+                            help="Ramki w pliku CSV bez nagłówka, jeden rekord na linię")
         inputs.add_argument("text", nargs="?", default="", help="Tekst wejściowy UTF-8")
         inputs.add_argument("--stdin", action="store_true", help="Czytaj surowe bajty ze stdin")
         inputs.add_argument("--bytes", nargs="+", type=byte_value, metavar="N",
@@ -388,8 +393,9 @@ def main():
                 frame_io.command(args, input_bytes(args) if args.command == "verify" else None,
                                  write_outputs)
                 return
-            if getattr(args, "precision", None) or getattr(args, "rows_json", False):
-                raise ValueError("--precision i --rows-json są przeznaczone do ramek.")
+            if (getattr(args, "precision", None) or getattr(args, "rows_json", False)
+                    or getattr(args, "rows", None) is not None):
+                raise ValueError("--precision, --rows i --rows-json są przeznaczone do ramek.")
         if args.command == "test":
             from program_tests import test_program
             count = test_program(args.source, args.cases)
@@ -484,6 +490,8 @@ def main():
             run(args)
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"aim: {error}\n")
+    except RecursionError:
+        parser.exit(1, "aim: Zbyt głębokie zagnieżdżenie programu lub pliku modelu.\n")
     except ModuleNotFoundError as error:
         parser.exit(1, f"aim: Brak modułu {error.name}. Zainstaluj pakiety z requirements.txt.\n")
 

@@ -8,7 +8,7 @@ import tempfile
 
 import numpy as np
 from safetensors import SafetensorError
-from safetensors.numpy import load
+from contracts import load_tensors
 
 from frame_io import metadata, ort_session
 from planner_graph import (MAX_JOBS, MODES, PROPOSER, SLOTS, _mode, build_plan,
@@ -167,7 +167,7 @@ def _artifact(raw, ext):
         raise ValueError("Nieprawidłowe metadane planu AIM 5.")
     if ext == ".safetensors":
         try:
-            tensors = load(raw)
+            tensors = load_tensors(raw)
         except SafetensorError as exc:
             raise ValueError("Nieprawidłowe wagi planu.") from exc
         if mode != _mode(tensors):

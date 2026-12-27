@@ -53,11 +53,11 @@ def build_plan(*, mode="exact", proposal=None, budget=SLOTS):
         _check_weight(proposal[PROPOSER])
         tensors[PROPOSER] = np.array(proposal[PROPOSER], order="C", copy=True)
 
-    from safetensors.numpy import save
+    from contracts import save_tensors
     from planner_graph_onnx import export
 
     metadata = {"aim.format": "5", "aim.kind": "plan", "aim.mode": mode}
-    return save(tensors, metadata=metadata), export(tensors, mode, metadata)
+    return save_tensors(tensors, metadata), export(tensors, mode, metadata)
 
 
 def build_verifier():

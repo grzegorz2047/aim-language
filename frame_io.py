@@ -22,7 +22,10 @@ def metadata(raw, suffix):
         size = int.from_bytes(raw[:8], "little")
         if not 0 < size <= min(len(raw) - 8, 100_000_000):
             raise ValueError("Błędny nagłówek SafeTensors.")
-        header = json.loads(raw[8:8+size])
+        try:
+            header = json.loads(raw[8:8+size])
+        except RecursionError as exc:
+            raise ValueError("Zbyt głęboko zagnieżdżony nagłówek SafeTensors.") from exc
         meta = header.get("__metadata__", {}) if isinstance(header, dict) else None
     else:
         raise ValueError("Podaj .onnx albo .safetensors.")
@@ -56,7 +59,10 @@ def ort_session(raw):
 def frame_spec(meta):
     if (meta.get("aim.kind"), meta.get("aim.format")) != ("frames", "4"):
         raise ValueError("Oczekiwano programu ramkowego AIM 4.")
-    spec = json.loads(meta.get("aim.frames", "null"))
+    try:
+        spec = json.loads(meta.get("aim.frames", "null"))
+    except RecursionError as exc:
+        raise ValueError("Zbyt głęboko zagnieżdżony opis ramek.") from exc
     if not isinstance(spec, dict):
         raise ValueError("Brak opisu ramek.")
     for name, limit in (("width", 256), ("output", 256), ("max_batch", 65536)):
@@ -77,11 +83,11 @@ class FrameProgram:
         if suffix == ".onnx":
             self.session = ort_session(raw)
         else:
-            from safetensors.numpy import load
+            from contracts import load_tensors
             from safetensors import SafetensorError
             from frame_ir import decode_plan
             try:
-                self.tensors = load(raw)
+                self.tensors = load_tensors(raw)
                 self.plan, self.networks, decoded = decode_plan(self.tensors)
                 if json.loads(json.dumps(decoded)) != self.spec:
                     raise ValueError("Opis ramek nie zgadza się z wagami.")
@@ -151,9 +157,9 @@ class FrameStream:
         self.halted = final
         return results
 
-    def save_state(self, path):
-        from safetensors.numpy import save
-        from streaming import _write_atomic
+    def check_save_target(self, path):
+        """Sprawdź ścieżkę bez zapisywania."""
+        from streaming import check_writable
 
         target = Path(path)
         if self.halted:
@@ -162,13 +168,24 @@ class FrameStream:
             raise ValueError("Zapis ramek nie może zastępować programu ONNX.")
         if target.exists():
             self.fork().load_state(target)
-        data = save({"tail": np.frombuffer(self.tail, np.uint8),
-                     "rows": np.array(self.rows, np.int64)},
-                    metadata={"aim.frame_state": "1", "aim.program_sha256": self.program.digest})
-        _write_atomic(target, data)
+        check_writable(target)
+        return target
+
+    def state_bytes(self):
+        from contracts import save_tensors
+
+        if self.halted:
+            raise ValueError("Nie można zapisać zakończonego strumienia ramek.")
+        return save_tensors({"tail": np.frombuffer(self.tail, np.uint8),
+                             "rows": np.array(self.rows, np.int64)},
+                            {"aim.frame_state": "1", "aim.program_sha256": self.program.digest})
+
+    def save_state(self, path):
+        from streaming import _write_atomic
+        _write_atomic(self.check_save_target(path), self.state_bytes())
 
     def load_state(self, path):
-        from safetensors.numpy import load
+        from contracts import load_tensors
         from safetensors import SafetensorError
 
         path = Path(path)
@@ -179,7 +196,7 @@ class FrameStream:
                 "aim.frame_state": "1", "aim.program_sha256": self.program.digest}:
             raise ValueError("Zapis ramek z innego programu lub wersji wag (SHA-256).")
         try:
-            t = load(raw)
+            t = load_tensors(raw)
         except SafetensorError as exc:
             raise ValueError("Uszkodzony zapis ramek.") from exc
         if (set(t) != {"tail", "rows"} or t["tail"].dtype != np.uint8
@@ -211,7 +228,9 @@ def render(rows, sink, as_json, start=0, *, csv_input=False):
 
 
 def execute(args, source, output):
+    from contextlib import nullcontext
     import shutil
+    from streaming import staged_state
     if args.trace:
         raise ValueError("Ramki nie mają śladu kroków maszyny sekwencyjnej.")
     size = 65536 if args.chunk_size is None else args.chunk_size
@@ -223,6 +242,8 @@ def execute(args, source, output):
     dest = args.save_state
     if dest is not None and dest.exists() and (args.resume is None or not dest.samefile(args.resume)):
         raise ValueError("Użyj nowej nazwy lub wznów zapis ze wskazanego pliku.")
+    if dest is not None:
+        stream.check_save_target(dest)
     failed = False
     with tempfile.SpooledTemporaryFile(max_size=1048576) as buffer:
         sink = output if args.live else buffer
@@ -240,30 +261,24 @@ def execute(args, source, output):
                 sink.flush()
             if not data:
                 break
-        if dest is not None:
-            # W --rows-json status wiersza jest wynikiem. Zapisz pozycję także po nim,
-            # inaczej odbiorca przetworzy te same rekordy ponownie. Tryb tekstowy
-            # przerywa wcześniej wyjątkiem.
-            stream.save_state(dest)
-        if not args.live:
-            buffer.seek(0)
-            shutil.copyfileobj(buffer, output)
+        # W --rows-json status wiersza jest wynikiem. Zapisz pozycję także po nim,
+        # inaczej odbiorca przetworzy te same rekordy ponownie. Tryb tekstowy
+        # przerywa wcześniej wyjątkiem. Pozycja przesuwa się dopiero po oddaniu wyniku.
+        with (nullcontext() if dest is None else
+              staged_state(stream.check_save_target(dest), stream.state_bytes())):
+            if not args.live:
+                buffer.seek(0)
+                shutil.copyfileobj(buffer, output)
+            output.flush()
     return not failed
 
 
-def execute_csv(args, output):
-    """Validate all lines before publishing results, including with a long CSV."""
+def csv_batches(path, width):
+    """Czytaj ścisły CSV z bajtami ramek, najwyżej 1024 rekordy naraz."""
     import csv
-    import shutil
 
-    if args.live or args.resume or args.save_state or args.chunk_size is not None or args.trace:
-        raise ValueError("--rows wymaga kompletnych wierszy bez opcji strumieniowych.")
-    stream = FrameStream.open(args.model)
-    width = stream.program.width
     batch = bytearray()
-    failed = False
-    with args.rows.open(encoding="utf-8-sig", newline="") as source, \
-            tempfile.SpooledTemporaryFile(max_size=1048576) as buffer:
+    with path.open(encoding="utf-8-sig", newline="") as source:
         for line, raw in enumerate(source, 1):
             try:
                 row = next(csv.reader([raw], strict=True))
@@ -277,11 +292,23 @@ def execute_csv(args, output):
                     raise ValueError(f"Wiersz {line}, kolumna {col}: oczekiwano bajtu z zakresu 0…255.")
                 batch.append(int(v))
             if len(batch) >= 1024 * width:
-                start = stream.rows
-                failed |= render(stream.feed(bytes(batch)), buffer, True, start, csv_input=True)
+                yield bytes(batch)
                 batch.clear()
-        start = stream.rows
-        failed |= render(stream.feed(bytes(batch), final=True), buffer, True, start, csv_input=True)
+    yield bytes(batch)
+
+
+def execute_csv(args, output):
+    """Validate all lines before publishing results, including with a long CSV."""
+    import shutil
+
+    if args.live or args.resume or args.save_state or args.chunk_size is not None or args.trace:
+        raise ValueError("--rows wymaga kompletnych wierszy bez opcji strumieniowych.")
+    stream = FrameStream.open(args.model)
+    failed = False
+    with tempfile.SpooledTemporaryFile(max_size=1048576) as buffer:
+        for batch in csv_batches(args.rows, stream.program.width):
+            start = stream.rows
+            failed |= render(stream.feed(batch), buffer, True, start, csv_input=True)
         buffer.seek(0)
         shutil.copyfileobj(buffer, output)
     return not failed
@@ -303,6 +330,16 @@ def frame_source(path):
                for i, t in enumerate(tokens[:-2]))
 
 
+def require_sequential(path, action):
+    """Pomiar i dobór dotyczą programów sekwencyjnych. Nazwij rodzaj zamiast błędu składni."""
+    if path.suffix.lower() != ".aim":
+        return
+    for found, label in ((plan_source, "planu"), (frame_source, "programu ramkowego")):
+        if found(path):
+            raise ValueError(f"Polecenie {action} nie obsługuje {label}. {path} pomiń "
+                             "albo użyj programu sekwencyjnego.")
+
+
 def command(args, data, write):
     import sys
     from frame_compiler import check_frames, compile_frames, frame_dependencies
@@ -310,8 +347,22 @@ def command(args, data, write):
     path = args.source
     source = path.read_text("utf-8-sig")
     precision = getattr(args, "precision", None) or "f64"
+    warnings, results = [], {}
+
+    def emit():
+        for message in warnings:
+            print(message, file=sys.stderr)
+
+    def report():
+        from training import summary
+        emit()
+        for name, result in results.items():
+            for line in summary(name, result):
+                print(line)
+
     if args.command == "check":
-        spec = check_frames(source, path.parent, precision=precision)
+        spec = check_frames(source, path.parent, precision=precision, warnings=warnings)
+        emit()
         print(f"OK: {path} (ramka {spec['width']} B, odpowiedź do {spec['output']} B)")
         return
     if getattr(args, "layout", None) or getattr(args, "optimize", False) or getattr(args, "stream", False):
@@ -320,8 +371,7 @@ def command(args, data, write):
     if args.command == "train":
         from frame_compiler import _prepare, export_batch
         from models import export_classifier
-        results = {}
-        _prepare(source, path.parent, precision, False, trained=results)
+        _prepare(source, path.parent, precision, False, trained=results, warnings=warnings)
         if not results:
             raise ValueError("Polecenie train wymaga bloku train.")
         tag = "" if args.batch is None else f".batch{args.batch}"
@@ -339,12 +389,19 @@ def command(args, data, write):
                 blobs.extend(export_classifier(result.layers, result.contract))
             else:
                 blobs.extend(export_batch(result.layers, result.contract, args.batch))
+        report()
         return write(targets, blobs)
-    blobs = compile_frames(source, path.parent, precision=precision)
+    blobs = compile_frames(source, path.parent, precision=precision, trained=results, warnings=warnings)
     if args.command == "build":
+        report()
         write(targets, blobs)
         return
-    tail = len(data) % frame_spec(metadata(blobs[0], ".safetensors"))["width"] if args.rows_json else 0
+    emit()
+    width = frame_spec(metadata(blobs[0], ".safetensors"))["width"]
+    if args.rows is not None:
+        data = b"".join(csv_batches(args.rows, width))
+    as_json = args.rows_json or args.rows is not None
+    tail = len(data) % width if args.rows_json else 0
     if tail:
         data = data[:-tail]
     a, b = [frame_bytes(FrameProgram(raw, target.suffix), data)
@@ -352,10 +409,10 @@ def command(args, data, write):
     if a != b:
         raise ValueError("Niezgodne wyniki lub statusy ramek SafeTensors i ONNX.")
     print(f"OK: SafeTensors i ONNX, zgodne ramki: {len(a)}.", file=sys.stderr)
-    if not args.rows_json and any(code for _, code in a):
+    if not as_json and any(code for _, code in a):
         i = next(i for i, (_, code) in enumerate(a) if code)
         raise ValueError(f"Błąd ramki {i}, status {a[i][1]}.")
-    failed = render(a, sys.stdout.buffer, args.rows_json)
+    failed = render(a, sys.stdout.buffer, as_json, csv_input=args.rows is not None)
     if tail:
         raise ValueError(f"Niepełna ramka {len(a)}, pozostałe bajty: {tail}.")
     if failed:

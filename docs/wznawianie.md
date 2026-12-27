@@ -21,6 +21,8 @@ Aby wznowić, dopisać dane i ponownie zawiesić program, podaj obie opcje w jed
 
 Teraz wynik to `parzysta`. Wskaż wolną nazwę przy pierwszym zapisie. W razie błędu programu poprzedni zapis zostaje zachowany. Opcja `--live` pozwala wypisać część odpowiedzi przed błędem. Wcześniej wysłane bajty pozostaną u odbiorcy.
 
+Zapis zmienia się dopiero po oddaniu całego wyniku. Jeśli odbiorca przerwie odczyt, poprzedni stan pozostaje i możesz powtórzyć tę samą porcję. Przerwanie procesu tuż po oddaniu wyniku, przed podmianą zapisu, może spowodować powtórzenie odpowiedzi. Program nie może jednocześnie potwierdzić odbioru i zapisu, dlatego wybiera powtórzenie zamiast utraty danych.
+
 ## Jak korzystać z pamięci
 
 - `--save-state` pomija końcowy sygnał EOF. Kod po pętli wejścia wykona się po wznowieniu bez tej opcji. Program może też sam osiągnąć STOP wcześniej.

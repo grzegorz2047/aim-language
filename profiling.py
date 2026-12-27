@@ -1,6 +1,7 @@
 """Inspect AIM artifacts and measure a source program in a fresh process."""
 import json
 import os
+from pathlib import Path
 import platform
 import statistics
 import subprocess
@@ -169,12 +170,22 @@ def measure(path, data, repeat, optimize, layout=None):
                 onnxruntime=ort.__version__, safetensors_version=safetensors.__version__)
 
 
+def _entry():
+    """Plik uruchamiający AIM. Polecenie z pip w Windows to aim.exe, nie skrypt Pythona."""
+    script = Path(__file__).with_name("aim.py")
+    return script if script.is_file() else Path(__file__).parent  # archiwum .pyz
+
+
 def profile(args):
+    from frame_io import require_sequential
+
     if not 1 <= args.repeat <= 1000:
         raise ValueError("Liczba powtórzeń musi należeć do zakresu 1…1000.")
+    for path in args.sources:
+        require_sequential(path, "profile")
     reports = []
     for path in args.sources:
-        cmd = [sys.executable, sys.argv[0], "profile", str(path),
+        cmd = [sys.executable, str(_entry()), "profile", str(path),
                "--repeat", str(args.repeat), "--worker"]
         if args.layout:
             cmd.extend(["--layout", args.layout])

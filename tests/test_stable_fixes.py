@@ -1,0 +1,303 @@
+"""Poprawki stabilności po 5.0. Każdy test odtwarza błąd widoczny dla użytkownika."""
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+
+import numpy as np
+from safetensors import safe_open
+from safetensors.numpy import load
+
+from contracts import load_tensors, save_tensors
+from frame_compiler import check_frames, compile_frames
+from frame_io import FrameProgram, FrameStream, execute, metadata
+from planner import inspect_plan
+from planner_graph import build_plan
+from streaming import Stream, run_stream
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FRAMES = ROOT / "examples/frames"
+MAX = "0,0\n50,0\n100,0\n150,1\n200,1\n250,1\n"
+
+
+class Refusing(io.BytesIO):
+    """Odbiorca, który zamknął swój koniec potoku."""
+
+    def write(self, data):
+        raise OSError("odbiorca zamknięty")
+
+
+class RefusingAtFlush(io.BytesIO):
+    def flush(self):
+        raise OSError("odbiorca zamknięty")
+
+
+class StableFixes(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def cli(self, *args, rc=0, cli=ROOT / "aim.py", data=b""):
+        p = subprocess.run([sys.executable, "-B", cli, *args], input=data,
+                           capture_output=True, cwd=self.root, timeout=60)
+        err = p.stderr.decode("utf-8")
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(p.returncode, rc, err)
+        return p.stdout.decode("utf-8"), err
+
+    def source(self, name, text):
+        path = self.root / name
+        path.write_text(text, "utf-8", newline="\n")
+        return path
+
+    def press(self):
+        safe, graph = compile_frames((FRAMES / "press.aim").read_text("utf-8"), FRAMES)
+        for ext, raw in ((".safetensors", safe), (".onnx", graph)):
+            path = self.root / ("press" + ext)
+            path.write_bytes(raw)
+            yield path
+
+    # 413.1
+    def test_same_input_gives_same_bytes_in_separate_processes(self):
+        code = ("import hashlib,sys; from pathlib import Path; from frame_compiler import compile_frames; "
+                "from planner_graph import build_plan; p=Path('examples/frames'); "
+                "print(*(hashlib.sha256(b).hexdigest() for b in (*compile_frames("
+                "(p/'press.aim').read_text('utf-8'), p), *build_plan())))")
+        seen = {subprocess.check_output([sys.executable, "-B", "-c", code], cwd=ROOT, timeout=60)
+                for _ in range(3)}
+        self.assertEqual(len(seen), 1)
+        # Siedem pól daje 5040 kolejności, więc przypadkowa zgodność 20 zapisów jest pomijalna.
+        meta = {f"pole {i} ąę\n\"": f"wartość {i}" for i in range(7)}
+        tensors = {"b": np.arange(5, dtype=np.uint8), "a": np.ones((2, 3), np.float32),
+                   "pusty": np.zeros((0, 4), np.int64)}
+        blobs = {save_tensors(tensors, dict(sorted(meta.items(), reverse=i % 2)))
+                 for i in range(20)}
+        self.assertEqual(len(blobs), 1)
+        raw = blobs.pop()
+        self.assertEqual(int.from_bytes(raw[:8], "little") % 8, 0)
+        self.assertEqual(metadata(raw, ".safetensors"), meta)
+        path = self.root / "x.safetensors"
+        path.write_bytes(raw)
+        with safe_open(str(path), framework="numpy") as f:
+            self.assertEqual(f.metadata(), meta)
+        for name, value in load(raw).items():
+            self.assertEqual((value.dtype, value.tolist()), (tensors[name].dtype, tensors[name].tolist()))
+
+    def test_state_survives_unchanged_rebuild(self):
+        first, _ = self.press()
+        stream = FrameStream.open(first)
+        stream.feed(b"\x64")
+        stream.save_state(self.root / "s")
+        for _ in range(8):
+            next(self.press())
+            FrameStream.open(first).load_state(self.root / "s")
+
+    # 413.2
+    def test_state_moves_only_after_output_is_delivered(self):
+        for path in self.press():
+            for live in (False, True):
+                for sink in (Refusing, RefusingAtFlush):
+                    with self.subTest(path=path.suffix, live=live, sink=sink.__name__):
+                        state = self.root / f"{path.name}-{live}-{sink.__name__}"
+                        args = SimpleNamespace(trace=False, chunk_size=None, model=path, resume=None,
+                                               save_state=state, live=live, rows_json=True)
+                        self.assertTrue(execute(args, io.BytesIO(bytes([100, 0])), io.BytesIO()))
+                        before = state.read_bytes()
+                        args.resume = state
+                        with self.assertRaises(OSError):
+                            execute(args, io.BytesIO(bytes([100, 5])), sink())
+                        self.assertEqual(state.read_bytes(), before)
+                        out = io.BytesIO()
+                        execute(args, io.BytesIO(bytes([100, 5])), out)
+                        self.assertEqual(json.loads(out.getvalue())["row"], 1)
+                        self.assertNotEqual(state.read_bytes(), before)
+        self.assertFalse(list(self.root.glob(".aim-state-*")))
+
+    def test_sequential_state_moves_only_after_output(self):
+        src = self.source("echo.aim", "for c in input { print c }\n")
+        self.cli("build", "--stream", src)
+        for ext in (".stream.onnx", ".stream.safetensors"):
+            path = src.with_suffix(ext)
+            for live in (False, True):
+                for sink in (Refusing, RefusingAtFlush):
+                    with self.subTest(ext=ext, live=live, sink=sink.__name__):
+                        state = self.root / f"{ext}-{live}-{sink.__name__}"
+                        run_stream(path, io.BytesIO(b"A"), io.BytesIO(), save_state=state, live=live)
+                        before = state.read_bytes()
+                        with self.assertRaises(OSError):
+                            run_stream(path, io.BytesIO(b"B"), sink(), resume=state, save_state=state,
+                                       live=live)
+                        self.assertEqual(state.read_bytes(), before)
+
+    def test_closed_pipe_does_not_skip_rows(self):
+        path = next(self.press())
+        state = self.root / "pipe"
+        self.cli("run", path, "--rows-json", "--save-state", state, "--bytes", "100", "0")
+        before = state.read_bytes()
+        command = [sys.executable, "-B", str(ROOT / "aim.py"), "run", str(path), "--rows-json",
+                   "--resume", str(state), "--save-state", str(state), "--stdin"]
+        p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, cwd=self.root)
+        p.stdout.close()
+        p.stdout = None
+        p.communicate(bytes([100, 5]), timeout=60)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertEqual(state.read_bytes(), before)
+        out, _ = self.cli(*command[3:], data=bytes([100, 5]))
+        self.assertEqual(json.loads(out)["row"], 1)
+
+    def test_bad_state_target_is_reported_before_any_output(self):
+        path = next(self.press())
+        src = self.source("echo.aim", "for c in input { print c }\n")
+        self.cli("build", "--stream", src)
+        (self.root / "folder").mkdir()
+        for model, data in ((path, ["--bytes", "100", "0"]), (src.with_suffix(".stream.onnx"), ["ab"])):
+            for target in ("brak/stan", "folder"):
+                with self.subTest(model=model.name, target=target):
+                    out, err = self.cli("run", model, "--live", "--save-state", target, *data, rc=1)
+                    self.assertEqual(out, "")
+                    self.assertIn("aim: ", err)
+
+    # 413.3
+    def test_verify_reads_csv_rows_and_options_need_full_names(self):
+        path = FRAMES / "press.aim"
+        rows = self.source("rows.csv", "100,0\n100,5\n0,16\n")
+        out, err = self.cli("verify", path, "--rows", rows)
+        self.assertIn("zgodne ramki: 3", err)
+        self.assertEqual([json.loads(line)["line"] for line in out.splitlines()], [1, 2, 3])
+        built = next(self.press())
+        self.assertEqual(self.cli("run", built, "--rows", rows)[0], out)
+        self.assertEqual(self.cli("verify", path, "--rows", "nie_ma.csv", rc=1)[0], "")
+        self.assertIn("Wiersz 1", self.cli("verify", path, "--rows",
+                                         self.source("zle.csv", "1;2\n"), rc=1)[1])
+        failed, _ = self.cli("verify", FRAMES / "ratio.aim", "--rows",
+                             self.source("ratio.csv", "8,2\n8,0\n10,3\n"), rc=1)
+        self.assertEqual([json.loads(line)["status"] for line in failed.splitlines()], [0, 3, 0])
+        for args in (("verify", path, "--rows-j", "ab"), ("build", path, "--targ", "frames"),
+                     ("inspect", built, "--js"), ("--vers",)):
+            with self.subTest(args=args[0]):
+                self.cli(*args, rc=2)
+        self.cli("verify", ROOT / "examples/hello.aim", "--rows", rows, rc=1)
+        self.cli("verify", ROOT / "examples/planning/shop.aim", "--rows", rows, rc=1)
+
+    # 413.4
+    def test_frame_training_reports_quality_and_warnings(self):
+        self.source("t.csv", "x,label\n0,0\n50,0\n200,1\n250,1\n")
+        self.source("v.csv", "x,label\n0,1\n50,1\n200,0\n250,0\n")
+        src = self.source("m.aim", 'model m { input 1 output 2 }\ntrain m from "t.csv" {\n epochs ٢٠٠\n'
+                          ' learning_rate 0.5\n validate "v.csv"\n}\nframe r: [u8; 1] output 1 { print m(r) }\n')
+        for command in ("train", "build"):
+            out, err = self.cli(command, src)
+            self.assertIn("Trening m: 4/4", out)
+            self.assertIn("Walidacja m: 0/4", out)
+            self.assertIn("cyfry spoza ASCII", err)
+        for args in (("check", src), ("verify", src, "--bytes", "9")):
+            self.assertIn("cyfry spoza ASCII", self.cli(*args)[1])
+
+    # 413.5
+    def test_profile_worker_does_not_use_the_launcher(self):
+        hello = ROOT / "examples/hello.aim"
+        # Program startowy z pip w Windows nie jest skryptem Pythona. Odtwórz to nazwą argv[0].
+        code = ("import sys; sys.path.insert(0, sys.argv.pop(1)); import aim; "
+                "sys.argv[0] = 'brak/Scripts/aim'; aim.main()")
+        out = subprocess.check_output([sys.executable, "-B", "-c", code, str(ROOT), "profile", str(hello),
+                                       "--repeat", "1", "--json"], cwd=self.root, timeout=60)
+        self.assertEqual(json.loads(out)[0]["output_bytes"], 11)
+        archive = self.root / "z odstępem" / "aim.pyz"
+        subprocess.check_call([sys.executable, str(ROOT / "tools/package_aim.py"), "--output", str(archive)],
+                              stdout=subprocess.DEVNULL, timeout=60)
+        out, _ = self.cli("profile", hello, "--repeat", "1", "--json", cli=archive)
+        self.assertEqual(json.loads(out)[0]["output_bytes"], 11)
+
+    # 413.7
+    def test_commands_name_the_unsupported_program_kind(self):
+        for path, label in ((FRAMES / "press.aim", "ramkowego"), (ROOT / "examples/planning/shop.aim", "planu")):
+            self.assertIn(label, self.cli("profile", path, rc=1)[1])
+            self.assertIn(label, self.cli("tune", path, "--model", "m", "--hidden", "4", rc=1)[1])
+        err = self.cli("replace", ROOT / "examples/planning/shop.onnx", "proposer",
+                       ROOT / "examples/planning/proposer.safetensors", "-o", "x.onnx", rc=1)[1]
+        self.assertIn("improve-plan", err)
+
+    def test_model_hiding_a_builtin_is_reported(self):
+        for name in ("max", "sum", "count", "masked_sum"):
+            warnings = []
+            self.source("t.csv", MAX)
+            check_frames(f'model {name} {{ input 1 output 2 }}\ntrain {name} from "t.csv" {{ epochs 1 '
+                         f'learning_rate 0.1 }}\nframe r: [u8; 1] output 1 {{ print {name}(r) }}',
+                         self.root, warnings=warnings)
+            self.assertEqual(len(warnings), 1, warnings)
+            self.assertIn(repr(name), warnings[0])
+        warnings = []
+        compile_frames((FRAMES / "press.aim").read_text("utf-8"), FRAMES, warnings=warnings)
+        self.assertEqual(warnings, [])
+
+    def test_damaged_files_are_reported_without_traceback(self):
+        def raw(header, body=b""):
+            header += b" " * (-len(header) % 8)
+            return len(header).to_bytes(8, "little") + header + body
+
+        deep = b"[" * 200_000 + b"]" * 200_000
+        nested = json.dumps({"__metadata__": {"aim.kind": "frames", "aim.format": "4",
+                                              "aim.frames": "[" * 100_000}}).encode()
+        bf16 = b'{"h0":{"dtype":"BF16","shape":[2],"data_offsets":[0,4]}}'
+        cases = {"deep": raw(b'{"aim.kind":' + deep + b"}"), "nested": raw(nested), "bf16": raw(bf16, b"\0" * 4)}
+        for name, data in cases.items():
+            path = self.root / f"{name}.safetensors"
+            path.write_bytes(data)
+            for command in ("run", "inspect"):
+                with self.subTest(name=name, command=command):
+                    self.assertIn("aim: ", self.cli(command, path, rc=1)[1])
+        with self.assertRaisesRegex(ValueError, "BF16"):
+            load_tensors(cases["bf16"])
+
+    def test_check_applies_plan_size_limit(self):
+        # Szeroka partia wartości w planie. Limit 1 MiB obowiązuje przy zapisie i w check.
+        import frame_ir
+        source = (FRAMES / "press.aim").read_text("utf-8")
+        size = len(load(compile_frames(source, FRAMES)[0])[frame_ir.PLAN])
+        original = frame_ir.Plan.encode
+
+        def tight(plan, tensors):
+            original(plan, tensors)
+            frame_ir.require(tensors[frame_ir.PLAN].size < size, "Opis ramki przekracza 1 MiB.")
+
+        frame_ir.Plan.encode = tight
+        try:
+            for action in (check_frames, compile_frames):
+                with self.assertRaisesRegex(ValueError, "1 MiB"):
+                    action(source, FRAMES)
+        finally:
+            frame_ir.Plan.encode = original
+
+    def test_nested_else_and_checksum_from_the_guide(self):
+        with self.assertRaisesRegex(ValueError, "else { if"):
+            compile_frames('frame r: [u8; 1] output 1 { if r[0] > 1 { print "a" } else if r[0] > 0 '
+                           '{ print "b" } }')
+        text = (ROOT / "docs/ramki.md").read_text("utf-8")
+        source = text.split("<!-- suma kontrolna -->")[1].split("```text\n")[1].split("```")[0]
+        r = np.random.default_rng(3)
+        rows = r.integers(0, 256, (20_000, 3)).astype(np.uint8)
+        rows[::2, 2] = rows[::2, :2].sum(1)  # uint8 zawija modulo 256
+        want = [b"OK" if (int(a) + int(b)) % 256 == c else b"?" for a, b, c in rows.tolist()]
+        for ext, raw in zip((".safetensors", ".onnx"), compile_frames(source), strict=True):
+            output, length, status = FrameProgram(raw, ext).run(rows)
+            self.assertFalse(status.any())
+            self.assertEqual([row[:n].tobytes() for row, n in zip(output, length)], want)
+
+    def test_plan_published_in_5_0_is_still_accepted(self):
+        raw = (ROOT / "conformance/fixtures/plan-5.0.onnx").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), "11535667ae418711df796929d5221a98f3e086e74844c554995f1ba7d1437ac7")
+        self.assertEqual(inspect_plan(raw, ".onnx")["mode"], "exact")
+
+
+if __name__ == "__main__":
+    unittest.main()

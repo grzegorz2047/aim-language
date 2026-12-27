@@ -4,12 +4,12 @@ from pathlib import Path
 
 import numpy as np
 
-from contracts import KEY, encode
+from contracts import KEY, encode, load_tensors, save_tensors
 from frame_ir import (BOOL, MAX_BATCH, MAX_SIZE, REDUCTIONS, Plan, logits, prepare_frames, run_frames,
                       validate_frames)
 from models import classifier_data, export_classifier, load_artifact
 from network import CompileError
-from syntax import ArrayType, Tokens, source_error, split_program
+from syntax import ArrayType, Tokens, source_error, source_message, split_program
 
 
 PRIORITY = {"||": 1, "&&": 2, "==": 3, "!=": 3, ">": 3, "<": 3, ">=": 3, "<=": 3,
@@ -19,8 +19,6 @@ PRIORITY = {"||": 1, "&&": 2, "==": 3, "!=": 3, ">": 3, "<": 3, ">=": 3, "<=": 3
 def export_batch(layers, contract, n):
     """Sam klasyfikator, tak jak w train, z jawnym rozmiarem partii."""
     import onnx
-    from safetensors.numpy import load, save
-
     if n is not None and (type(n) is not int or not 1 <= n <= MAX_BATCH):
         raise ValueError(f"Wybierz rozmiar partii z zakresu 1…{MAX_BATCH}.")
     safe, raw = export_classifier(layers, contract)
@@ -35,7 +33,7 @@ def export_batch(layers, contract, n):
     for k, v in metadata.items():
         model.metadata_props.add(key=k, value=v)
     onnx.checker.check_model(model, full_check=True)
-    return save(load(safe), metadata=metadata), model.SerializeToString()
+    return save_tensors(load_tensors(safe), metadata), model.SerializeToString()
 
 
 def run_batch(tensors, batch):
@@ -310,6 +308,8 @@ class Parser(Tokens):
                 left = self.block(self.both(active, cond), depth + 1)
                 right = []
                 if self.accept("else"):
+                    if self.token == "if":
+                        self.error("Zagnieżdżony warunek zapisz jako else { if … { … } }.")
                     right = self.block(self.both(active, self.negate(cond)), depth + 1)
                 for i in range(max(len(left), len(right))):
                     a, b = left[i] if i < len(left) else (self.const(0), self.false)
@@ -334,12 +334,17 @@ class Parser(Tokens):
         return self.plan
 
 
-def _prepare(source, base_dir, precision, checking, *, trained=None):
+def _prepare(source, base_dir, precision, checking, *, trained=None, warnings=None):
     from training import fit, load_datasets
+
+    def warn(pos, message):
+        text = source_message(source, pos, f"Ostrzeżenie: {message}")
+        if warnings is not None and text not in warnings:
+            warnings.append(text)
 
     policies = {}
     funcs, script, declarations, groups, training = split_program(
-        source, base_dir=base_dir, policies=policies)
+        source, base_dir=base_dir, warn=warn, policies=policies)
     for fn in funcs.values():
         raise source_error(source, fn.position, "Ramki nie obsługują funkcji fn ani ukrytych efektów.")
     for _, pos in groups.values():
@@ -349,6 +354,8 @@ def _prepare(source, base_dir, precision, checking, *, trained=None):
     base = Path(base_dir)
     sizes, networks, contracts = {}, {}, {}
     for name, (spec, pos) in declarations.items():
+        if name in REDUCTIONS:
+            warn(pos, f"Model {name!r} zasłania wbudowaną funkcję {name} ramki. Zmień jego nazwę.")
         if policies.get(name) == "adaptive":
             raise source_error(source, pos, "Deklaracja adaptive jest niedozwolona w ramce.")
         if isinstance(spec, tuple):
@@ -411,18 +418,19 @@ def frame_dependencies(source, base_dir="."):
     return paths
 
 
-def check_frames(source, base_dir=".", *, precision="f64"):
+def check_frames(source, base_dir=".", *, precision="f64", warnings=None):
     """Sprawdź kod, parametry i dane treningowe bez uczenia ani zapisywania plików."""
-    return json.loads(json.dumps(_prepare(source, base_dir, precision, True)[2]))
+    plan, _, info = _prepare(source, base_dir, precision, True, warnings=warnings)
+    plan.encode({})  # Limit opisu obowiązuje przy zapisie, zgłoś go przed treningiem.
+    return json.loads(json.dumps(info))
 
 
-def compile_frames(source, base_dir=".", *, precision="f64"):
+def compile_frames(source, base_dir=".", *, precision="f64", trained=None, warnings=None):
     """Skompiluj niezależne rekordy do dwóch samodzielnych modeli w pamięci."""
-    from safetensors.numpy import save
     from frame_onnx import export
 
-    plan, tensors, info = _prepare(source, base_dir, precision, False)
+    plan, tensors, info = _prepare(source, base_dir, precision, False, trained=trained, warnings=warnings)
     plan.encode(tensors)
     metadata = {"aim.format": "4", "aim.kind": "frames",
                 "aim.frames": json.dumps(info, ensure_ascii=False, separators=(",", ":"))}
-    return save(tensors, metadata=metadata), export(plan, tensors, info, metadata)
+    return save_tensors(tensors, metadata), export(plan, tensors, info, metadata)

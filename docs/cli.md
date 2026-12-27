@@ -4,7 +4,7 @@ Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requ
 
 ## Instalacja polecenia aim
 
-Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip install .`. Z dowolnego katalogu możesz potem uruchamiać `aim --version` i `aim build plik.aim`. Przykłady pozostają w katalogu projektu. Po zmianie źródeł ponów instalację. Warianty poniżej korzystają bezpośrednio z plików projektu.
+Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip install .`. Z dowolnego katalogu możesz potem uruchamiać `aim --version` i `aim build plik.aim`. Przykłady pozostają w katalogu projektu. Po zmianie źródeł ponów instalację. Używaj środowiska przeznaczonego tylko dla AIM. Moduły AIM mają ogólne nazwy, np. `runtime` i `models`, więc inny pakiet w tym samym środowisku może je zastąpić. Warianty poniżej korzystają bezpośrednio z plików projektu.
 
 [Praca na ramkach](aim-4.0.md) obejmuje `--target frames`, `--rows PLIK.csv`, `--rows-json`, `--precision`, zapis stanu oraz `train --batch N`.
 
@@ -12,7 +12,9 @@ Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip in
 
 [Testy własnego programu](test-programu.md) przez `aim test PROGRAM.aim TESTY.csv` porównują oba formaty z oczekiwanymi wynikami zapisanymi w pliku.
 
-W 5.0 do odczytu pliku CSV użyj `run --rows PLIK.csv`. Polecenie `verify` może potraktować `--rows` jako skrót opcji `--rows-json` i przetworzyć nazwę pliku jako tekst wejściowy. Do sprawdzenia spodziewanych wyników użyj `aim test`. Na Windows do profilowania i przekazywania argumentów zawierających znaki specjalne wybierz bezpośrednio `python aim.py` z aktywnego środowiska. W skryptach Pythona przekazuj argumenty jako listę do `subprocess.run`.
+Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i kodem 2, dzięki czemu literówka nie włączy innej opcji. `run --rows PLIK.csv` i `verify --rows PLIK.csv` czytają te same rekordy z pliku. `verify` dodatkowo porównuje oba formaty. Do sprawdzenia spodziewanych wyników użyj `aim test`.
+
+**Znaki specjalne w Windows** · `aim.cmd` uruchamia `cmd.exe`, które interpretuje znaki `&`, `|`, `<`, `>`, `^` i `%NAZWA%`, zanim AIM otrzyma argumenty. Tekst `AT&T` zostanie ucięty, `kg>plik.txt` nadpisze plik, a część po `&` może uruchomić polecenie. Gdy tekst zawiera takie znaki albo pochodzi od kogoś innego, użyj bezpośrednio `.\.venv\Scripts\python.exe aim.py run program.onnx 'AT&T'` albo polecenia `aim` zainstalowanego przez pip. W PowerShell ujmij tekst w apostrofy. W skryptach Pythona przekazuj argumenty jako listę do `subprocess.run`. Dane binarne i dłuższe teksty podawaj przez `--stdin`.
 
 ## Windows i PowerShell
 
@@ -47,7 +49,7 @@ W poniższej tabeli `aim` oznacza `.\aim.cmd`, `python aim.py` albo `python aim.
 |---|---|
 | `aim check program.aim` | [Sprawdza](sprawdzanie.md) kod, rozmiar sieci, importy i zbiory danych. Pomija uczenie i wykonanie. |
 | `aim verify program.aim --bytes 1 2` | Uruchamia program na podanym wejściu w obu formatach, z optymalizacją i bez. Zwraca jeden wspólny wynik. |
-| `aim build program.aim` | Zapisuje obok źródła `program.onnx` i `program.safetensors`. Dla bloków `train` zapisuje też klasyfikatory. |
+| `aim build program.aim` | Zapisuje obok źródła `program.onnx` i `program.safetensors`. Dla bloków `train` w programie sekwencyjnym zapisuje też klasyfikatory. W programie ramkowym zapisz je poleceniem `train`. W obu przypadkach wypisuje trafność treningu i walidacji. |
 | `aim build -O program.aim` | Zapisuje [mniejsze pliki programu](optymalizacja.md) z końcówką `.opt.onnx` i `.opt.safetensors`. |
 | `aim train program.aim` | [Trenuje](trening.md) klasyfikatory i zapisuje po dwa pliki dla każdego, np. `program.rgb.onnx` i `program.rgb.safetensors`. |
 | `aim profile program.aim --json` | [Mierzy czas, rozmiar i pamięć procesu](profilowanie.md). |

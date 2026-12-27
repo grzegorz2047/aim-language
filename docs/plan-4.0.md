@@ -12,6 +12,8 @@ Dzisiaj [krok wykonania AIM](format.md#jeden-krok-sieci) aktualizuje stan przez 
 
 W [próbie technicznej](proba-ramki.md) zapisaliśmy decyzje tego przykładu ręcznie w grafie ONNX bez pętli po bajtach, z oryginalnymi wagami klasyfikatora. Sprawdziliśmy 65 536 par, włącznie z błędnymi wartościami ryzyka. Dla jednej pary mediana wyniosła 27,15 µs wobec 1359,95 µs w strumieniowym ONNX 3.0. Python z tablicą wszystkich odpowiedzi osiągnął 0,30 µs. Dla 1024 par najszybsze było NumPy z tablicą. Wyniki są lokalne. Nowy graf obsługuje tylko pełne pary. Zysk względem 3.0 uzasadnia pracę nad kompilatorem, a przykład pokazuje też, kiedy zwykła tablica jest lepszym wyborem.
 
+W [kolejnej próbie na cyfrach](proba-cyfry.md) pełna partia czterech pól zajęła 26,00 µs wobec 36,15 µs w najszybszym z czterech wariantów NumPy. Dla jednego pola wygrało NumPy. Przetwarzanie wielu gotowych pól to pierwszy kandydat do automatycznej optymalizacji.
+
 ## Co napisałby użytkownik
 
 Projekt składni dla uproszczonego odpowiednika [press.aim](../examples/lab/press.aim). Wartość `output 2` oznacza górną granicę dwóch bajtów odpowiedzi na wiersz. Poniższy zapis nie jest jeszcze przyjmowany przez AIM 3.0.

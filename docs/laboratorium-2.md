@@ -4,6 +4,8 @@ Cztery pola mogą już czekać obok siebie na zeskanowanym dokumencie. Czy warto
 
 Przyspieszenie wymaga **eksperymentalnej zmiany rozmiaru partii w klasyfikatorze** wyeksportowanym przez AIM 3.0. Niezmieniony klasyfikator przyjmuje po jednej cyfrze i przegrał z NumPy. Pełny program AIM wykonujący pętlę po bajtach był jeszcze wolniejszy. Trzy różne ścieżki wykonania opisujemy osobno poniżej.
 
+[Dalsza próba z wejściem bajtowym i wyjściem ASCII bezpośrednio w grafie](proba-cyfry.md) wykorzystuje ten sam rysunek i te same parametry sieci.
+
 ## Wypróbuj własny rysunek
 
 Po [instalacji zależności](cli.md) uruchom w katalogu repozytorium polecenie z przykładu. Pokaz korzysta z [gotowego ONNX](../examples/lab2/fields.batch4.onnx), działa bez pobierania danych i bez kompilatora.

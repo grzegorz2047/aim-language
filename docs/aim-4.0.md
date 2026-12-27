@@ -56,6 +56,8 @@ Sprawdź na własnych odłożonych danych, czy decyzje się poprawiły. Audyt po
 
 ## 3.9 • Ile trwa obliczenie
 
+[Pomiar bazowy z etapu 3.1](baseline.md) rozdziela cały program od klasyfikatora i obejmuje czytnik z progiem 90%. W poniższym porównaniu uruchamiamy oba wykonania z tymi samymi wagami w ramach danego zadania. Czujnik wykorzystuje prostszy model fabryczny, a czytnik wersję bez odrzucania. Dlatego nie dziel czasów pomiędzy raportami.
+
 W tabeli podajemy medianę w mikrosekundach na **całą partię**. Kolumna 3.0 to kompilacja sekwencyjna z optymalizacją i rzadkimi wagami, uruchomiona w ONNX Runtime. Oba warianty realizują te same decyzje tylko do odczytu. Czytnik zwraca jedną cyfrę ASCII na pole. Kolumna Python korzysta z przygotowanej tablicy dla pierwszych dwóch programów i z NumPy dla cyfr.
 
 | Program | Rekordy | 3.0 | ONNX 4.0 | SafeTensors 4.0 | Python |

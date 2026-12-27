@@ -8,14 +8,10 @@ on:
       - "site/**"
       - "tools/*pages*.mjs"
       - "LICENSE"
-      - "examples/hello.*"
-      - "examples/decisions/crate.*"
-      - "examples/generation/notice.*"
-      - "examples/generation/writer.safetensors"
-      - "examples/raster/north_raster.*"
-      - "examples/lab4/polar.png"
-      - "examples/lab5/**"
-      - "examples/lab6/**"
+      - "examples/**"
+      - "tools/*pages*.py"
+      - "*.py"
+      - "requirements.txt"
   workflow_dispatch:
 
 permissions: {}
@@ -28,7 +24,10 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONUTF8: "1"
     permissions:
       contents: read
       pages: read
@@ -41,6 +40,12 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt pillow
+      - run: python -m unittest tools.pages_compile_test
       - name: Build the static site
         working-directory: site
         run: |
@@ -57,6 +62,8 @@ jobs:
           npm test
           npm run test:studio
           npm run test:firefox
+          npm run test:katalog
+          npm run test:pracownia
       - name: Check project path and final artifact
         run: |
           node tools/pages_smoke.mjs

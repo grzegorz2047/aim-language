@@ -2,6 +2,8 @@
 import { copyFile, mkdir, writeFile, readFile, lstat } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const site = dirname(fileURLToPath(import.meta.url));
@@ -9,6 +11,26 @@ const root = dirname(site);
 const out = join(root, 'dist/site');
 const fonts = ['manrope', 'jetbrains-mono'];
 const copies = new Map();
+const venv = join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+const python = process.env.AIM_PYTHON || (existsSync(venv) ? venv : 'python');
+execFileSync(python, ['-X', 'utf8', 'tools/pages_catalog.py'], {cwd:root, stdio:'inherit'});
+const stage = join(root, 'dist/pages-catalog');
+copies.set('catalog.json', join(stage, 'catalog.json'));
+for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'utf8'))) {
+  if (!/^examples\/program-[\w.-]+\.onnx$/.test(model) || copies.has(model)) throw Error('Invalid model ' + model);
+  copies.set(model, join(stage, model));
+}
+for (const name of [
+    'katalog.html', 'katalog.css', 'katalog.mjs', 'catalog-engine.mjs',
+    'catalog-worker.mjs', 'palette.mjs', 'pracownia.html', 'pracownia.css',
+    'pracownia.mjs', 'pracownia-pauza.mjs', 'pracownia-dublety.mjs', 'pracownia-czat.mjs']) {
+  copies.set(name, join(site, name));
+}
+for (const source of [
+    'lab9/gap.onnx', 'lab8/pairs.onnx', 'lab8/harbor.png',
+    'roadmap10/pytanie.onnx', 'roadmap10/wyjazdy.tsv']) {
+  copies.set('examples/' + source.split('/').pop(), join(root, 'examples', source));
+}
 for (const name of ['index.html', 'style.css', 'icon.svg', 'app.mjs']) copies.set(name, join(site, name));
 for (const name of ['mozaika.html','mozaika.css','mozaika.mjs','mosaic-worker.mjs','project.mjs',
                     'print.mjs','offline.mjs','sw.js','manifest.webmanifest','tile-192.png','tile-512.png']) {
@@ -44,6 +66,7 @@ for (const [file, source] of copies) {
 }
 const notices = [
   ['AIM', join(root, 'LICENSE')],
+  ['UCI', join(site, 'digits-license.txt')],
   ['ONNX Runtime Web', join(site, 'onnxruntime-license.txt')],
   ...fonts.map(f => [f, join(site, 'node_modules/@fontsource-variable', f, 'LICENSE')])
 ];

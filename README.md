@@ -1,6 +1,8 @@
 # AIM Language 9.0
 
-**[Uruchom AIM w przeglądarce](https://grzegorz2047.pl/aim-language/)** · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
+**[Uruchom dowolny przykład w przeglądarce](https://grzegorz2047.pl/aim-language/katalog.html)** · [AIM Studio](https://grzegorz2047.pl/aim-language/) · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
+
+[75 przykładów i instrukcja pracy offline](docs/katalog.md) · [Czat z planem podróży](https://grzegorz2047.pl/aim-language/pracownia.html#czat) · [Montaż WAV](https://grzegorz2047.pl/aim-language/pracownia.html#pauza) · [Porównanie zdjęć](https://grzegorz2047.pl/aim-language/pracownia.html#dublety)
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -14,7 +16,7 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 Propozycje [AIM 10.0](docs/plan-10.0.md) i [AIM 11.0](docs/plan-11.0.md) dotyczą czatu, który wskazuje źródło odpowiedzi, dopytuje o istotne braki i uczy się z poprawek. [Dodatkowy program na każde wydanie](docs/przyklady-z-sieci.md) bierze się z konkretnej prośby użytkownika.
 
-W aktualnym repozytorium działają trzy nowe przykłady do wypróbowania na AIM 9.0. Pobierz bieżące źródła, aby je uruchomić. Wcześniejszy plik ZIP 9.0 ich nie zawiera.
+W aktualnym repozytorium działają trzy nowe przykłady do wypróbowania na AIM 9.0. Uruchom je w przeglądarce lub pobierz bieżące źródła. Wcześniejszy plik ZIP 9.0 ich nie zawiera.
 
 - [Czat z planem podróży](docs/czat-podroz.md) uczy się Twojego określenia powrotu. Otwórz okno przez `python examples/roadmap10/okno.py` lub uruchom gotową rozmowę przez `python examples/roadmap10/czat.py --demo`.
 - [Nocna zmiana](docs/nocna-zmiana.md) rozlicza przerwę przez północ i potrafi poprosić o brakujące dane.

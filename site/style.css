@@ -33,6 +33,11 @@ nav svg,.cta svg{width:15px;height:15px}
 .intro h1{font-size:clamp(40px,4.7vw,68px);letter-spacing:-.059em;line-height:1.12;font-weight:750;text-wrap:balance}
 em{color:var(--mint);font-style:normal}
 .intro p{font-size:clamp(16px,1.4vw,19px);color:var(--soft);margin-top:17px;font-weight:500;line-height:1.5;text-wrap:balance}
+.explore{margin-top:14px;color:var(--mint);padding:7px 16px;font-size:15px;background:#16332f;border:1px solid #326052;border-radius:8px}
+.explore:hover{color:#082822;background:var(--mint)}
+.lab-links{font-size:14px;flex-wrap:wrap;gap:4px 24px;margin-top:18px;justify-content:center}
+.lab-links span{color:var(--soft)}
+.lab-links svg{color:var(--mint);width:15px}
 #pracownia,#jak{scroll-margin:20px}
 .tabs{gap:7px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
 .tabs button{font-size:14px;font-weight:650;min-height:42px;padding:0 17px;border-radius:22px;border:1px solid transparent;color:#bbc8da;gap:9px}
@@ -113,7 +118,8 @@ footer span{gap:9px;font-weight:750}
 }
 @media(max-width:750px){
  .wrap{width:min(94vw,600px)}.bar{min-height:64px;gap:14px}
- header nav a:not([href="./mozaika.html"]){display:none}header nav a{font-size:13px}
+ header nav a:not([href="./mozaika.html"],[href="./katalog.html"]){display:none}header nav a{font-size:13px}
+ header nav{gap:12px}.lab-links{gap:4px 16px}.lab-links span{display:none}
  .logo{font-size:24px;gap:6px}.logo img{width:30px}
  .intro{padding:32px 4px 22px}.intro h1{font-size:clamp(36px,8.7vw,50px)}
  .intro p{font-size:15px;margin:15px 4px 0}.intro-break{display:none}

@@ -16,6 +16,24 @@ function expectedFiles() {
     ['index.html', 'site/index.html'],
     ['style.css', 'site/style.css'],
     ['app.mjs', 'site/app.mjs'],
+    ['catalog.json', 'dist/pages-catalog/catalog.json'],
+    ['katalog.html', 'site/katalog.html'],
+    ['katalog.css', 'site/katalog.css'],
+    ['katalog.mjs', 'site/katalog.mjs'],
+    ['catalog-engine.mjs', 'site/catalog-engine.mjs'],
+    ['catalog-worker.mjs', 'site/catalog-worker.mjs'],
+    ['palette.mjs', 'site/palette.mjs'],
+    ['pracownia.html', 'site/pracownia.html'],
+    ['pracownia.css', 'site/pracownia.css'],
+    ['pracownia.mjs', 'site/pracownia.mjs'],
+    ['pracownia-pauza.mjs', 'site/pracownia-pauza.mjs'],
+    ['pracownia-dublety.mjs', 'site/pracownia-dublety.mjs'],
+    ['pracownia-czat.mjs', 'site/pracownia-czat.mjs'],
+    ['examples/gap.onnx', 'examples/lab9/gap.onnx'],
+    ['examples/pairs.onnx', 'examples/lab8/pairs.onnx'],
+    ['examples/harbor.png', 'examples/lab8/harbor.png'],
+    ['examples/pytanie.onnx', 'examples/roadmap10/pytanie.onnx'],
+    ['examples/wyjazdy.tsv', 'examples/roadmap10/wyjazdy.tsv'],
     ['icon.svg', 'site/icon.svg'],
     ['preview.png', 'examples/lab4/polar.png'],
     ['examples/writer.safetensors', 'examples/generation/writer.safetensors'],
@@ -35,6 +53,18 @@ function expectedFiles() {
     ['examples/mosaic.onnx', 'examples/lab5/mosaic.onnx'],
     ['examples/swatch.safetensors', 'examples/lab5/swatch.safetensors'],
   ]);
+  const catalog = JSON.parse(read('dist/pages-catalog/catalog.json'));
+  const programs = readdirSync(join(root, 'examples'), {recursive:true}).filter(x => x.endsWith('.aim'))
+    .map(x => x.replaceAll('\\', '/')).sort();
+  if (JSON.stringify(programs) !== JSON.stringify(catalog.map(p => p.id))) throw Error('Incomplete catalogue');
+  for (const {id, source, model, size, hash} of catalog) {
+    const file = 'examples/program-' + id.slice(0, -4).replaceAll('/', '--') + '.onnx';
+    const bytes = read('dist/pages-catalog/' + file);
+    const original = read('examples/' + id).toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
+    if (model !== file || source !== original || size !== bytes.length ||
+        hash !== createHash('sha256').update(bytes).digest('hex')) throw Error('Stale catalogue entry ' + id);
+    sources.set(file, 'dist/pages-catalog/' + file);
+  }
   const examples = ['hello', 'generation/notice', 'decisions/crate', 'raster/north_raster', 'lab6/notes'];
   sources.set('examples/intent.safetensors', 'examples/lab6/intent.safetensors');
   sources.set('examples/features.json', 'examples/lab6/features.json');
@@ -55,6 +85,7 @@ function expectedFiles() {
   }
   const licenses = [
     ['AIM', 'LICENSE'],
+    ['UCI', 'site/digits-license.txt'],
     ['ONNX Runtime Web', 'site/onnxruntime-license.txt'],
     ['manrope', fontBase + '/manrope/LICENSE'],
     ['jetbrains-mono', fontBase + '/jetbrains-mono/LICENSE'],

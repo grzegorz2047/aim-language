@@ -1,5 +1,9 @@
 # Wypróbuj AIM w przeglądarce
 
+[Katalog wszystkich przykładów](https://grzegorz2047.pl/aim-language/katalog.html) pozwala znaleźć program, zmienić dane i uruchomić model lokalnie. Sprawdź [jak korzystać z katalogu](katalog.md) oraz [jak pracować z czatem, nagraniami i zdjęciami](pracownia-web.md).
+
+## Pięć programów na stronie głównej
+
 Otwórz [interaktywne przykłady AIM](https://grzegorz2047.pl/aim-language/).
 Do korzystania ze strony wystarczy aktualna przeglądarka z obsługą
 JavaScript i WebAssembly SIMD. Przy pierwszym otwarciu poczekaj,
@@ -15,7 +19,7 @@ służą do obliczeń w przeglądarce. Strona nie wysyła ich do usługi modelow
 
 ## Zainstaluj przykłady do pracy offline
 
-W [Pracowni mozaiki](strona-mozaika.md) kliknij **Pobierz offline**. Po potwierdzeniu zamknij kartę i otwórz stronę ponownie. Pakiet zawiera również pięć przykładów. Zachowaj pliki projektów oddzielnie. Usunięcie danych witryny może wymagać ponownej instalacji.
+W [Pracowni mozaiki](strona-mozaika.md) kliknij **Pobierz offline**. Po potwierdzeniu zamknij kartę i otwórz stronę ponownie. Pakiet zawiera również stronę główną, cały katalog i narzędzia pracowni. Zachowaj pliki projektów oddzielnie. Usunięcie danych witryny może wymagać ponownej instalacji.
 
 ## Pięć prób
 

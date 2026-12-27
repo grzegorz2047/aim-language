@@ -26,7 +26,7 @@ async function serve(request,key) {
 self.addEventListener('fetch',event=>{
   const url=event.request.url;
   if (event.request.method!=='GET' || !url.startsWith(base)) return;
-  const key=url.slice(base.length).split('?')[0] || 'index.html';
+  const key=url.slice(base.length).split(/[?#]/)[0] || 'index.html';
   event.respondWith(serve(event.request,key));
 });
 
@@ -50,7 +50,8 @@ async function verifyManifest(manifest,bytes) {
     bytes+=size;
     if (bytes>budget) throw Error('Pakiet przekracza 25 MiB.');
   }
-  for (const name of ['index.html','app.mjs','style.css','mozaika.html','mozaika.mjs','mozaika.css',
+  for (const name of ['catalog.json','katalog.html','katalog.mjs','catalog-engine.mjs','catalog-worker.mjs',
+                      'palette.mjs','pracownia.html','pracownia.mjs','index.html','app.mjs','style.css','mozaika.html','mozaika.mjs','mozaika.css',
                       'sw.js','offline.mjs','project.mjs','print.mjs','manifest.webmanifest','tile-192.png',
                       'tile-512.png','examples/mosaic.onnx','examples/toucan.png','mosaic-worker.mjs',
                       'vendor/ort.wasm.min.mjs','vendor/ort-wasm-simd-threaded.mjs','vendor/ort-wasm-simd-threaded.wasm']) {
@@ -95,13 +96,19 @@ async function download(port) {
     // Never touch the active cache until the new snapshot is complete.
     const store=await caches.open(name);
     let done=0;
-    for (const [file,size,digest] of files) {
-      const url=base+file;
-      const asset=await fetch(url,options);
-      if (!await verified(asset.clone(),size,digest)) throw Error('Brak pliku lub niezgodna wersja. Spróbuj ponownie.');
-      await store.put(url,asset);
-      port.postMessage({done:++done,total:files.length});
+    const queue=files.values();
+    async function save() {
+      for (const [file,size,digest] of queue) {
+        const url=base+file;
+        const asset=await fetch(url,options);
+        if (!await verified(asset.clone(),size,digest)) throw Error('Brak pliku lub niezgodna wersja. Spróbuj ponownie.');
+        await store.put(url,asset);
+        port.postMessage({done:++done,total:files.length});
+      }
     }
+    const workers=await Promise.allSettled(Array.from({length:5},save));
+    const failed=workers.find(result=>result.status==='rejected');
+    if (failed) throw failed.reason;
     const snapshot={name,version,bytes,files};
     if (!await status(snapshot)) throw Error('Nie można potwierdzić zapisu wszystkich plików.');
     const meta=await caches.open(control);

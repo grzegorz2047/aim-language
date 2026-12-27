@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <meta name="description" content="Uruchamiaj przykłady AIM w przeglądarce. Zmień dane, sprawdź wynik, przeczytaj kod i pobierz gotowy model ONNX.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Katalog programów · AIM</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./katalog.css">
+  <script type="module" src="./offline.mjs"></script>
+  <script type="module" src="./katalog.mjs"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="jump" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="copy-glyph" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z" fill="currentColor"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M15 5a4 4 0 0 1 6 6l-4 4m-8 4a4 4 0 0 1-6-6l4-4m-2 10 14-14"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></symbol>
+    <symbol id="text" viewBox="0 0 24 24"><path d="M4 8V5h16v3m-8-3v14m-4 0h8"/></symbol>
+    <symbol id="color" viewBox="0 0 24 24"><circle cx="8" cy="9" r="5"/><circle cx="16" cy="9" r="5"/><circle cx="12" cy="16" r="5"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 5-5 3 3 5-6 5 6"/><circle cx="8" cy="9" r="1.5"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M4 4h16v16H4zm0 8h16M12 4v16"/></symbol>
+    <symbol id="signal" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="plan" viewBox="0 0 24 24"><path d="M3 4v16h18M7 6h7v3H7zm5 7h8v3h-8z"/></symbol>
+    <symbol id="choice" viewBox="0 0 24 24"><path d="M12 21V10L6 4m6 6 6-6M5 9V3h6m2 0h6v6"/></symbol>
+    <symbol id="flow" viewBox="0 0 24 24"><path d="M2 8h6v8H2zm14 0h6v8h-6zM8 12h8"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
+      <nav aria-label="Główna">
+        <a href="./">Strona główna</a>
+        <a href="./mozaika.html">Mozaika</a>
+        <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">Dokumentacja <svg><use href="#jump"/></svg></a>
+      </nav>
+      <a class="outline" href="https://github.com/grzegorz2047/aim-language/tree/main/examples">GitHub <svg><use href="#jump"/></svg></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Włącz JavaScript, aby przeglądać i uruchamiać przykłady.</noscript>
+    <div id="loading" role="status">Wczytuję katalog…</div>
+    <section id="browse" hidden>
+      <div class="catalog-intro">
+        <div>
+          <h1>Katalog <em>programów</em></h1>
+          <p>Wybierz przykład i zmień dane. Model ONNX wykona program na Twoim urządzeniu.</p>
+        </div>
+        <div class="journey" aria-hidden="true">
+          <svg viewBox="0 0 316 110">
+            <g stroke="#385663" stroke-dasharray="2 5"><path d="M0 20h316M0 55h316M0 90h316M60 0v110M158 0v110M256 0v110"/></g>
+            <g stroke="#44beab"><path d="M55 55h46c24 0 19-35 47-35h20c28 0 23 35 47 35h46M101 55c24 0 19 35 47 35h20c28 0 23-35 47-35M101 55h114"/></g>
+            <g fill="#0b1c25" stroke="#76f1cc"><circle cx="158" cy="20" r="6"/><circle cx="158" cy="55" r="6"/><circle cx="158" cy="90" r="6"/></g>
+            <g fill="#76f1cc" stroke="none"><circle cx="100" cy="55" r="3.5"/><circle cx="216" cy="55" r="3.5"/></g>
+            <rect x="32" y="32" width="46" height="46" rx="12" fill="#222538" stroke="#5d5077"/>
+            <use href="#code" x="42" y="42" width="26" height="26" color="#d3b4ff"/>
+            <rect x="238" y="32" width="46" height="46" rx="12" fill="#113932" stroke="#286454"/>
+            <use href="#play" x="250" y="44" width="22" height="22" color="#76f1cc"/>
+          </svg>
+        </div>
+      </div>
+      <div id="missing" role="alert" hidden>Nie ma takiego programu w katalogu. Wybierz inny przykład.</div>
+      <div class="filters" role="search">
+        <div class="search-wrap">
+          <svg aria-hidden="true"><use href="#glass"/></svg>
+          <input type="search" id="search" aria-label="Szukaj w katalogu" placeholder="Szukaj po nazwie, opisie lub pliku" autocomplete="off">
+          <kbd>/</kbd>
+        </div>
+        <select id="group" aria-label="Temat"><option value="">Wszystkie tematy</option></select>
+        <select id="kind" aria-label="Rodzaj programu"><option value="">Wszystkie rodzaje</option></select>
+      </div>
+      <div class="toolbar">
+        <strong id="count" role="status"></strong>
+        <button id="clear" hidden>Wyczyść filtry</button>
+      </div>
+      <div id="catalog"></div>
+      <div id="no-results" hidden>
+        <h2>Brak pasujących przykładów</h2>
+        <p>Spróbuj krótszego słowa albo zmień temat.</p>
+        <button class="outline" id="all">Pokaż wszystkie programy</button>
+      </div>
+    </section>
+    <section id="detail" hidden>
+      <div class="trail">
+        <a id="back" href="./katalog.html"><svg class="flip"><use href="#arrow"/></svg> Katalog</a>
+        <div class="paging">
+          <a id="previous" class="icon" aria-label="Poprzedni program"><svg class="flip"><use href="#arrow"/></svg></a>
+          <span id="position"></span>
+          <a id="next" class="icon" aria-label="Następny program"><svg><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="detail-title">
+        <div>
+          <div class="meta" id="meta"></div>
+          <h1 id="title" tabindex="-1"></h1>
+          <p id="description"></p>
+        </div>
+        <div class="share">
+          <a id="open-app" class="outline" hidden>Otwórz pracownię <svg><use href="#jump"/></svg></a>
+          <button id="permalink" class="outline"><svg><use href="#link"/></svg>Kopiuj link</button>
+        </div>
+      </div>
+      <p class="note" id="note" hidden></p>
+      <div id="action-feedback" role="status" hidden></div>
+      <div class="workspace">
+        <div class="execution">
+          <form id="form" class="sheet">
+            <div class="top">
+              <h2>Dane wejściowe</h2>
+              <button id="reset" type="button">Przywróć dane</button>
+            </div>
+            <div class="inside">
+              <div id="inputs"></div>
+              <div class="execute">
+                <button id="run" class="primary" type="submit"><svg><use href="#play"/></svg>Uruchom</button>
+                <button id="cancel" class="outline" type="button" hidden>Anuluj</button>
+                <span id="status" role="status" data-state="idle">Gotowe do uruchomienia</span>
+              </div>
+            </div>
+          </form>
+          <section class="sheet output">
+            <div class="top">
+              <h2>Wynik</h2>
+              <button id="copy-result" hidden><svg><use href="#copy-glyph"/></svg>Kopiuj</button>
+            </div>
+            <div class="inside">
+              <p id="guidance">Kliknij „Uruchom” albo użyj Ctrl + Enter, aby zobaczyć wynik.</p>
+              <p id="error" role="alert" hidden></p>
+              <canvas id="picture" hidden></canvas>
+              <a id="save-image" download hidden><svg><use href="#down"/></svg>Pobierz PNG</a>
+              <p id="meaning" hidden></p>
+              <pre id="result" tabindex="0" hidden></pre>
+              <details id="raw" hidden>
+                <summary>Dane wyjściowe modelu</summary>
+                <div id="ports"></div>
+              </details>
+            </div>
+          </section>
+        </div>
+        <section class="sheet code-view">
+          <div class="top">
+            <h2><svg><use href="#code"/></svg><span id="filename"></span></h2>
+            <button type="button" id="copy" class="icon" title="Kopiuj kod" aria-label="Kopiuj kod"><svg><use href="#copy"/></svg></button>
+          </div>
+          <pre tabindex="0" aria-label="Kod źródłowy w AIM"><code id="source"></code></pre>
+          <div class="actions">
+            <a id="source-download" download><svg><use href="#down"/></svg>Kod .aim</a>
+            <button id="model-download"><svg><use href="#down"/></svg>Model .onnx <span id="size"></span></button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="offline-box">
+      <div>
+        <h2>Programy bez internetu</h2>
+        <p>Pobierz pakiet AIM (około 19 MiB). Po potwierdzeniu możesz zamknąć kartę i wrócić do katalogu bez sieci.</p>
+        <p id="offline-status" role="status">Sprawdzam dostępność offline…</p>
+      </div>
+      <div>
+        <button id="offline" class="outline" type="button" disabled>Pobierz offline</button>
+        <button id="install" class="primary" type="button" hidden>Zainstaluj</button>
+      </div>
+    </section>
+    <nav class="lab-links" aria-label="Pracownie">
+      <span>Pracownie</span>
+      <a href="./mozaika.html">Mozaika <svg><use href="#arrow"/></svg></a>
+      <a href="./pracownia.html#pauza">Pauza <svg><use href="#arrow"/></svg></a>
+      <a href="./pracownia.html#dublety">Dublety <svg><use href="#arrow"/></svg></a>
+      <a href="./pracownia.html#czat">Czat z planem podróży <svg><use href="#arrow"/></svg></a>
+    </nav>
+  </main>
+  <footer class="wrap">
+    <a href="./"><svg class="flip"><use href="#arrow"/></svg>Wróć do AIM</a>
+    <a href="./licenses.txt">Licencje</a>
+    <button id="up">Na górę ↑</button>
+  </footer>
+</body>
+</html>

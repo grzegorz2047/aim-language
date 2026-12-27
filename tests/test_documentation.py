@@ -1,0 +1,65 @@
+"""Compile and run the AIM examples readers can copy from Markdown."""
+
+import json
+from pathlib import Path
+import re
+import unittest
+
+import numpy as np
+import onnxruntime as ort
+
+from compiler import compile_source
+from onnx_export import export_onnx
+from runtime import infer
+
+
+ROOT = Path(__file__).resolve().parents[1]
+OPEN = re.compile(r"^ {0,3}```aim[ \t]*$", re.MULTILINE)
+CLOSE = re.compile(r"^ {0,3}```[ \t]*$", re.MULTILINE)
+
+
+class DocumentationTests(unittest.TestCase):
+    def comment(self, text, label, default=None):
+        prefix = re.match(rf"\s*<!--\s*{label}:\s*", text)
+        if prefix is None:
+            if default is None:
+                self.fail(f'Missing <!-- {label}: "..." --> after AIM example')
+            return default, text
+        value, end = json.JSONDecoder().raw_decode(text, prefix.end())
+        self.assertIsInstance(value, str)
+        rest = text[end:].lstrip()
+        self.assertTrue(rest.startswith("-->"), f"Invalid {label} comment")
+        return value.encode("utf-8"), rest[3:]
+
+    def check_examples(self, path):
+        text = path.read_text(encoding="utf-8")
+        openings = list(OPEN.finditer(text))
+        for start in openings:
+            with self.subTest(file=path.name, line=text.count("\n", 0, start.start()) + 1):
+                end = CLOSE.search(text, start.end())
+                self.assertIsNotNone(end, "Unclosed AIM code block")
+                source = text[start.end() + 1:end.start()]
+                expected, rest = self.comment(text[end.end():], "output")
+                data, _ = self.comment(rest, "input", default=b"")
+                weights = compile_source(source)
+                self.assertEqual(infer(weights, data), expected)
+
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = options.inter_op_num_threads = 1
+                session = ort.InferenceSession(
+                    export_onnx(weights), options, providers=["CPUExecutionProvider"]
+                )
+                result, = session.run(["output"], {"input": np.frombuffer(data, np.uint8)})
+                self.assertEqual(result.tobytes(), expected)
+        return len(openings)
+
+    def test_numbers_guide(self):
+        self.assertGreater(self.check_examples(ROOT / "docs" / "liczby.md"), 0)
+
+    def test_readme(self):
+        self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
+
+    def test_other_guides(self):
+        for path in (ROOT / "docs").glob("*.md"):
+            if path.name != "liczby.md":
+                self.check_examples(path)

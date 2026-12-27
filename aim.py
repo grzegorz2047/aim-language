@@ -5,6 +5,12 @@ from pathlib import Path
 import sys
 
 
+def byte_value(text):
+    if not text.isascii() or not text.isdecimal() or len(text) > 3 or int(text) > 255:
+        raise argparse.ArgumentTypeError("Podaj bajt jako liczbę dziesiętną od 0 do 255.")
+    return int(text)
+
+
 def build(path):
     from safetensors.numpy import save
     from compiler import compile_source
@@ -33,7 +39,12 @@ def trace_step(step, cursor, h, byte, advance, halt):
 def run(args):
     from runtime import infer, infer_onnx
 
-    data = sys.stdin.buffer.read() if args.stdin else args.text.encode("utf-8")
+    if args.stdin:
+        data = sys.stdin.buffer.read()
+    elif args.bytes is not None:
+        data = bytes(args.bytes)
+    else:
+        data = args.text.encode("utf-8")
     ext = args.model.suffix.lower()
     if ext == ".safetensors":
         from safetensors import SafetensorError
@@ -59,6 +70,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
+    parser.add_argument("--version", action="version", version="AIM Language 0.2")
     commands = parser.add_subparsers(dest="command", required=True)
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -67,6 +79,8 @@ def main():
     inputs = runner.add_mutually_exclusive_group()
     inputs.add_argument("text", nargs="?", default="", help="Tekst wejściowy UTF-8")
     inputs.add_argument("--stdin", action="store_true", help="Czytaj surowe bajty ze stdin")
+    inputs.add_argument("--bytes", nargs="+", type=byte_value, metavar="N",
+                        help="Podaj bajty jako liczby 0–255 oddzielone spacjami")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:

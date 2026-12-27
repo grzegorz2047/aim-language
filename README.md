@@ -1,14 +1,17 @@
-# AIM Language
+# AIM Language 0.2
 
 AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza jej wagi bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
+
+Wersja 0.2 wprowadza [liczby całkowite, dodawanie, odejmowanie i porównania](docs/liczby.md). Możesz podać dane przy uruchomieniu, a skompilowany model obliczy wynik i zamieni go na tekst dziesiętny.
 
 ## Pierwszy program
 
 Plik [examples/hello.aim](examples/hello.aim) zawiera jedną linię.
 
-```text
+```aim
 print "hello world"
 ```
+<!-- output: "hello world" -->
 
 W systemie Windows z zainstalowanym Pythonem otwórz PowerShell w katalogu sklonowanego repozytorium `aim-language`. Przykłady przetestowano na Pythonie 3.14. Przy pierwszym uruchomieniu utwórz środowisko i zainstaluj zależności z [requirements.txt](requirements.txt).
 
@@ -33,11 +36,35 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
 
+## Kalkulator
+
+Ten program wypisuje sumę, spację i różnicę. Wynik może przekroczyć 255 lub zejść poniżej zera.
+
+```aim
+let a: u8 = 10
+let b: u8 = 250
+print a + b
+print " "
+print a - b
+```
+<!-- output: "260 -240" -->
+
+Gotowy [calc.aim](examples/calc.aim) czyta pary bajtów podczas wykonania. Skompiluj go raz i uruchom z różnymi liczbami.
+
+```powershell
+.\aim.cmd --version
+.\aim.cmd build .\examples\calc.aim
+.\aim.cmd run .\examples\calc.onnx --bytes 10 250           # 260 -240
+.\aim.cmd run .\examples\calc.safetensors --bytes 255 1    # 256 254
+```
+
+Opcja `--bytes` przekazuje każdą liczbę od 0 do 255 jako jeden bajt. Argument tekstowy `10` przekazuje dwa bajty UTF-8 odpowiadające cyfrom `1` i `0`. Zobacz [przykłady obliczeń i obsługi przepełnienia](docs/liczby.md) oraz [opis działania układu arytmetycznego](docs/arytmetyka.md).
+
 ## Program z pamięcią
 
 [parity.aim](examples/parity.aim) odpowiada na pytanie, czy w tekście wystąpiła nieparzysta liczba znaków `1`. Flaga zmienia wartość przy każdym takim znaku. Pozostałe bajty niczego w niej nie zmieniają.
 
-```text
+```aim
 let odd = false
 for b in input {
     if b == "1" {
@@ -50,12 +77,15 @@ if odd {
     print "parzysta"
 }
 ```
+<!-- output: "parzysta" -->
+<!-- input: "101" -->
 
 ```powershell
 .\aim.cmd run .\examples\parity.onnx 101           # parzysta
 .\aim.cmd run .\examples\parity.onnx 111           # nieparzysta
 .\aim.cmd run .\examples\greet.safetensors "Łucja" # Cześć, Łucja!
 .\aim.cmd run .\examples\spaces.onnx "a    b   c"  # a b c
+.\aim.cmd run .\examples\count.onnx BANANA         # 3
 .\aim.cmd run .\examples\hello.safetensors --trace
 ```
 
@@ -67,6 +97,10 @@ Oba wejścia testu parzystości mają tę samą długość i ten sam ostatni zna
 |---|---|
 | `print "tekst"` | Wypisuje bajty UTF-8. Napisy obsługują sekwencje JSON, w tym `\n` i `\"`. |
 | `let seen = false` | Deklaruje flagę logiczną na najwyższym poziomie. Wartość początkowa to `true` lub `false`. |
+| `let x: i8 = -3` | Deklaruje liczbę ze znakiem. Typy bez znaku mają przedrostek `u`. |
+| `let sum = x + 5` | Dobiera liczbę bitów do zakresu wyniku. |
+| `x = wrap(x - 1)` | Zapisuje tylko bity mieszczące się w typie zmiennej. |
+| `if x >= 0 { print x }` | Porównuje liczby i wypisuje wynik dziesiętnie. |
 | `seen = !seen` | Przypisuje wynik wyrażenia logicznego. |
 | `if seen { … } else { … }` | Wybiera blok. Część `else` jest opcjonalna. Warunki można zagnieżdżać. |
 | `for b in input { … }` | Przechodzi raz po bajtach wejścia. Dozwolona jest jedna taka pętla na najwyższym poziomie. |
@@ -79,7 +113,7 @@ Teksty mogą zawierać dowolne znaki UTF-8, lecz pętla odczytuje po jednym bajc
 ## Jak kod staje się wagami
 
 1. [Kompilator](compiler.py) rozkłada kod na kroki. Każdy bajt literału ma własny krok, warunek wskazuje dwie możliwe kontynuacje, a pętla przechodzi do następnego bajtu. Na końcu jest krok STOP.
-2. Wektor stanu `h` zawiera jedną aktywną pozycję programu i po jednym bicie dla każdej flagi. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
+2. Wektor stanu `h` zawiera jedną aktywną pozycję programu, flagi, bity liczb i robocze cyfry dziesiętne. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
 3. W każdym kroku sieć liczy te same dwie warstwy. Symbol `@` oznacza mnożenie macierzowe, a `ReLU` zastępuje liczby ujemne zerem.
 
 ```text
@@ -130,7 +164,7 @@ print(infer(w))                        # b'iello world'
 
 ## Granice prototypu
 
-To deterministyczna sieć rekurencyjna realizująca automat ze skończoną pamięcią. Odtwarza dokładnie zapisane reguły. Nie uczy się z danych, nie rozumie treści i nie jest modelem językowym. Wejście może mieć zmienną długość, ale program dysponuje tylko zadeklarowanymi flagami. Nie ma stosu, nieograniczonych liczników ani rekurencji.
+To deterministyczna sieć rekurencyjna realizująca automat ze skończoną pamięcią. Odtwarza dokładnie zapisane reguły. Nie uczy się z danych i nie jest modelem językowym. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Nie ma jeszcze funkcji, stosu, nieograniczonych liczników ani rekurencji.
 
 Jedyny skok wstecz zużywa bajt wejścia. Dla `N` bajtów wykonanie zajmuje najwyżej `H × (N + 1)` kroków. Wersja ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Kompilator ogranicza szerokość warstwy do 2048 neuronów. To prototyp do badania kompilacji, a długie teksty są tańsze w zwykłym programie.
 
@@ -140,4 +174,17 @@ Jedyny skok wstecz zużywa bajt wejścia. Dla `N` bajtów wykonanie zajmuje najw
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Testy porównują wykonanie modeli SafeTensors i ONNX, uruchamiają je po usunięciu tymczasowego źródła, sprawdzają każdy możliwy bajt i modyfikują wagi bez ponownej kompilacji.
+Testy porównują wykonanie modeli SafeTensors i ONNX, uruchamiają je po usunięciu tymczasowego źródła, sprawdzają każdy możliwy bajt i modyfikują wagi bez ponownej kompilacji. Bloki `aim` w tym pliku i w przewodnikach również są kompilowane i wykonywane w obu formatach.
+
+Dłuższy test liczy sumy i różnice wszystkich 65 536 par bajtów w modelu ONNX. Po zmianie kompilatora należy najpierw przebudować model.
+
+```powershell
+.\aim.cmd build .\examples\calc.aim
+.\.venv\Scripts\python.exe tests\verify_u8.py
+```
+
+### Dodawanie kolejnych funkcji
+
+Do każdej nowej funkcji języka dołącz przykład użycia z oczekiwanym wynikiem, test poprawnego działania w obu formatach i testy przypadków granicznych. Jeśli zmiana wprowadza nowe błędy kompilacji, pokaż też, jak poprawić kod użytkownika.
+
+W pliku README lub w przewodniku w `docs/` oznacz blok kodu jako `aim`. Bezpośrednio pod nim dopisz komentarz `<!-- output: "wynik" -->`, a dla programów z wejściem także `<!-- input: "tekst" -->`. Wartości są napisami JSON. Znak końca wiersza zapisuj jako `\n`. Testy dokumentacji wykonują każdy blok osobno i porównują dokładne bajty.

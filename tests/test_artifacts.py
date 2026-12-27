@@ -113,6 +113,29 @@ class ArtifactTests(unittest.TestCase):
         self.assertIn(b"STOP", process.stderr)
         self.assertEqual(process.stderr.count(b"OUT "), len(data))
 
+    def test_numeric_input_and_version(self):
+        self.assertIn(b"AIM Language 0.2", self.cli("--version"))
+        calc = CLI.parent / "examples" / "calc.aim"
+        self.build(calc.read_text(encoding="utf-8"))
+        for artifact in (self.onnx, self.weights):
+            output = self.cli("run", artifact, "--bytes", "250", "10", "0", "255")
+            self.assertEqual(output, b"260 240\n255 -255\n")
+        self.assertEqual(self.cli("run", self.onnx, "--bytes", "7"),
+                         b"Brakuje drugiego bajtu\n")
+
+    def test_bad_byte_input_fails_before_inference(self):
+        for args in (["--bytes"], ["--bytes", "256"], ["--bytes", "-1"],
+                     ["--bytes", "3.5"], ["--bytes", "1", "--stdin"],
+                     ["text", "--bytes", "5"]):
+            with self.subTest(args=args):
+                result = subprocess.run(
+                    [sys.executable, CLI, "run", self.onnx, *args], cwd=self.directory,
+                    capture_output=True, timeout=30
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+                self.assertIn(b"--bytes", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

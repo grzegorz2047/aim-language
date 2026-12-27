@@ -1,0 +1,15 @@
+# Wejście to kolejne pary bajtów. W każdym wierszu wypisz sumę i różnicę.
+let a: u8 = 0
+let second = false
+for b in input {
+    if second {
+        print a + b
+        print " "
+        print a - b
+        print "\n"
+    } else {
+        a = b
+    }
+    second = !second
+}
+if second { print "Brakuje drugiego bajtu\n" }

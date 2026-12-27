@@ -2,34 +2,18 @@
 
 import json
 import re
-from dataclasses import dataclass
 
 import numpy as np
 
-
-class CompileError(ValueError):
-    pass
-
-
-@dataclass(frozen=True)
-class Test:
-    kind: str
-    value: int = 0
-    invert: bool = False
-
-
-@dataclass
-class Op:
-    kind: str
-    arg: int = 0  # bajt, numer flagi lub adres skoku
-    test: Test | None = None
+from integers import BYTE, Integers, Value, bounds
+from network import CompileError, MAX_WIDTH, Op, Test, weights
 
 
 TOKEN = re.compile(
-    r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|[a-zA-Z_]\w*|[0-9]+|.'
+    r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|<=|>=|[a-zA-Z_]\w*|[0-9]+|.'
 )
 KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
-MAX_WIDTH = 2048  # ogranicza rozmiar gęstych macierzy
+COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
 
 
 class Parser:
@@ -40,18 +24,24 @@ class Parser:
             if not m.group().isspace() and not m.group().startswith("#")
         )
         self.flags = {}
+        self.numbers = {}
         self.initial = []
         self.byte = None
         self.used_input = False
         self.ops = []
+        self.math = Integers(self.ops, self.initial)
+        self.next_token = next(self.tokens, ("", len(self.source)))
         self.advance()
 
     def advance(self):
-        self.token, self.pos = next(self.tokens, ("", len(self.source)))
+        self.token, self.pos = self.next_token
+        self.next_token = next(self.tokens, ("", len(self.source)))
 
-    def error(self, message):
-        line = self.source.count("\n", 0, self.pos) + 1
-        col = self.pos - self.source.rfind("\n", 0, self.pos)
+    def error(self, message, pos=None):
+        if pos is None:
+            pos = self.pos
+        line = self.source.count("\n", 0, pos) + 1
+        col = pos - self.source.rfind("\n", 0, pos)
         raise CompileError(f"{line}:{col}  {message}")
 
     def accept(self, expected):
@@ -66,7 +56,8 @@ class Parser:
 
     def new_name(self):
         name = self.token
-        if not name.isidentifier() or name in KEYWORDS or name in self.flags:
+        if (not name.isidentifier() or name in KEYWORDS or name in self.flags
+                or name in self.numbers):
             self.error(f"Niepoprawna lub zajęta nazwa {name!r}.")
         self.advance()
         return name
@@ -80,6 +71,78 @@ class Parser:
             self.error("Niepoprawny literał tekstowy.")
         return value
 
+    def check_size(self):
+        if len(self.ops) + len(self.initial) >= MAX_WIDTH:
+            self.error("Program przekracza rozmiar modelu.")
+
+    def declared_type(self):
+        if self.accept("bool"):
+            return "bool"
+        if not re.fullmatch(r"[ui][1-9][0-9]?", self.token):
+            self.error("Oczekiwano typu bool, u1…u64 lub i2…i64.")
+        signed = self.token[0] == "i"
+        width = int(self.token[1:])
+        if width > 64 or (signed and width < 2):
+            self.error("Typ liczbowy musi należeć do zakresu u1…u64 lub i2…i64.")
+        self.advance()
+        return bounds(width, signed)
+
+    def atom(self, depth):
+        if depth > 64:
+            self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
+        if self.accept("("):
+            value = self.expression(depth + 1)
+            self.expect(")")
+            return value
+        if self.token in self.numbers:
+            value = self.numbers[self.token]
+            self.advance()
+            return value
+        if self.byte and self.accept(self.byte):
+            return BYTE
+        negative = self.accept("-")
+        if self.token.isdecimal():
+            digits = self.token.lstrip("0") or "0"
+            if len(digits) > 20 or int(digits) >= 1 << 64:
+                self.error("Literał liczbowy przekracza 64 bity.")
+            value = int(digits)
+            self.advance()
+            return Value.literal(-value if negative else value)
+        if negative:
+            return self.math.calculate(Value.literal(0), "-", self.atom(depth + 1))
+        self.error("Oczekiwano liczby całkowitej, zmiennej liczbowej lub nawiasu.")
+
+    def expression(self, depth=0):
+        left = self.atom(depth)
+        while self.token in ("+", "-"):
+            operator = self.token
+            self.advance()
+            left = self.math.calculate(left, operator, self.atom(depth))
+            self.check_size()
+        return left
+
+    def comparison(self, left, invert=False):
+        if self.token not in COMPARISONS:
+            self.error("Warunek wymaga porównania, np. x > 0.")
+        operator = self.token
+        self.advance()
+        start = self.pos
+        if left is BYTE and self.token.startswith('"'):
+            data = self.literal()
+            if len(data) != 1:
+                self.error("Porównanie wymaga dokładnie jednego bajtu UTF-8.")
+            right = Value.literal(data[0])
+            self.advance()
+        else:
+            right = self.expression()
+        if (left is BYTE and operator in ("==", "!=")
+                and all(b.kind == "true" for b in right.bits)):
+            if not 0 <= right.low <= 255:
+                self.error("Wartość bajtu musi należeć do zakresu 0–255.", start)
+            return Test("byte", right.low, invert != (operator == "!="))
+        test = self.math.compare(left, operator, right)
+        return Test(test.kind, test.value, test.invert != invert)
+
     def test(self):
         invert = self.accept("!")
         if self.accept("true"):
@@ -90,23 +153,46 @@ class Parser:
             flag = self.flags[self.token]
             self.advance()
             return Test("flag", flag, invert)
-        if self.byte and self.accept(self.byte):
-            if self.accept("!="):
-                invert = not invert
-            else:
-                self.expect("==")
-            if self.token.isdecimal():
-                if len(self.token) > 3 or int(self.token) > 255:
-                    self.error("Wartość bajtu musi należeć do zakresu 0–255.")
-                value = int(self.token)
-            else:
-                data = self.literal()
-                if len(data) != 1:
-                    self.error("Porównanie wymaga dokładnie jednego bajtu UTF-8.")
-                value = data[0]
+        return self.comparison(self.expression(), invert)
+
+    def declare_flag(self, name, test):
+        self.flags[name] = len(self.initial)
+        self.initial.append(test.kind == "true" and not test.invert)
+        if test.kind != "true":
+            self.ops.append(Op("set", self.flags[name], test))
+
+    def assign(self, name, first=False):
+        target = self.declared_type() if first and self.accept(":") else None
+        self.expect("=")
+        start = self.pos
+        # Nazwa wrap była dozwolona jako identyfikator już w AIM 0.1.
+        wrap = self.token == "wrap" and self.next_token[0] == "("
+        boolean = self.token in ("true", "false", "!") or self.token in self.flags
+        if first and (target == "bool" or (target is None and boolean and not wrap)):
+            self.declare_flag(name, self.test())
+            return
+
+        if wrap:
+            if first and target is None:
+                self.error("wrap wymaga jawnego typu zmiennej docelowej.")
             self.advance()
-            return Test("byte", value, invert)
-        self.error("Oczekiwano flagi, wartości logicznej lub porównania bajtu.")
+            self.expect("(")
+        value = self.expression()
+        if wrap:
+            self.expect(")")
+        if first and target is None and self.token in COMPARISONS:
+            self.declare_flag(name, self.comparison(value))
+            return
+        if first:
+            if target is None:
+                target = bounds(len(value.bits), value.low < 0)
+            self.numbers[name] = self.math.register(*target)
+        variable = self.numbers[name]
+        if not wrap and (value.low < variable.low or value.high > variable.high):
+            self.error(f"Zakres {value.low}…{value.high} nie mieści się w "
+                       f"{variable.low}…{variable.high}. Użyj szerszego typu lub wrap(...).",
+                       start)
+        self.math.store(variable, value, first=first)
 
     def block(self, depth):
         if depth > 64:
@@ -116,23 +202,21 @@ class Parser:
         while self.token and self.token != "}":
             if self.accept("let"):
                 if depth:
-                    self.error("Flagi deklaruj na najwyższym poziomie.")
-                name = self.new_name()
-                self.expect("=")
-                if self.token not in ("true", "false"):
-                    self.error("Początkowa wartość flagi to true lub false.")
-                self.flags[name] = len(self.initial)
-                self.initial.append(self.token == "true")
-                self.advance()
+                    self.error("Zmienne deklaruj na najwyższym poziomie.")
+                self.assign(self.new_name(), first=True)
             elif self.accept("print"):
-                if self.byte and self.accept(self.byte):
-                    self.ops.append(Op("copy"))
-                else:
+                if self.token.startswith('"'):
                     data = self.literal()
                     if len(data) + len(self.ops) > MAX_WIDTH:
                         self.error("Tekst przekracza rozmiar modelu.")
                     self.ops.extend(Op("emit", b) for b in data)
                     self.advance()
+                else:
+                    value = self.expression()
+                    if value is BYTE:
+                        self.ops.append(Op("copy"))
+                    else:
+                        self.math.decimal(value)
             elif self.accept("for"):
                 if depth or self.used_input:
                     self.error("Dozwolona jest jedna pętla po wejściu na najwyższym poziomie.")
@@ -164,103 +248,22 @@ class Parser:
                 self.advance()
                 self.expect("=")
                 self.ops.append(Op("set", flag, self.test()))
+            elif self.token in self.numbers:
+                name = self.token
+                self.advance()
+                self.assign(name)
             else:
-                self.error(f"Nieznana instrukcja lub flaga {self.token!r}.")
+                self.error(f"Nieznana instrukcja lub zmienna {self.token!r}.")
             self.accept(";")
-            if len(self.ops) + len(self.flags) >= MAX_WIDTH:
-                self.error("Program przekracza rozmiar modelu.")
+            self.check_size()
         if depth:
             self.expect("}")
         elif self.token:
             self.error("Nadmiarowy nawias zamykający.")
 
 
-def _weights(ops, initial):
-    # h = [jedna aktywna pozycja w programie, flagi logiczne].
-    n = len(ops)
-    H = n + len(initial)
-    gates = []
-    connections = []
-
-    def gate(pc, test):
-        # ReLU(pc + liczba dopasowanych bitów - liczba wymaganych bitów).
-        if test.kind == "true":
-            return pc
-        if test.kind == "byte":
-            bits = [(H + i, (test.value >> i) & 1) for i in range(8)]
-        elif test.kind == "flag":
-            bits = [(n + test.value, 1)]
-        elif test.kind == "eof":
-            bits = [(H + 8, 1)]
-        elif test.kind == "bit":
-            bits = [(H + test.value, 1)]
-        else:
-            raise AssertionError(test.kind)
-        gates.append((pc, bits))
-        return H + len(gates) - 1
-
-    def connect(unit, output, weight=1):
-        connections.append((unit, output, weight))
-
-    # Pierwsze H neuronów przenosi stan przez ReLU. Flagi domyślnie się zachowują.
-    for flag in range(n, H):
-        connect(flag, flag)
-    for pc, op in enumerate(ops):
-        if op.kind == "halt":
-            connect(pc, H + 10)
-        elif op.kind == "branch":
-            yes, no = pc + 1, op.arg
-            if op.test.invert:
-                yes, no = no, yes
-            match = gate(pc, op.test)
-            connect(pc, no)
-            connect(match, no, -1)
-            connect(match, yes)
-        elif op.kind in ("jump", "advance"):
-            connect(pc, op.arg)
-            if op.kind == "advance":
-                connect(pc, H + 9)
-        else:
-            connect(pc, pc + 1)
-            if op.kind == "set":
-                target = n + op.arg
-                # Usuń starą wartość tylko w aktywnym kroku i dodaj wynik testu.
-                connect(gate(pc, Test("flag", op.arg)), target, -1)
-                if op.test.invert:
-                    connect(pc, target)
-                connect(gate(pc, op.test), target, -1 if op.test.invert else 1)
-            elif op.kind in ("emit", "copy"):
-                connect(pc, H + 8)
-                for i in range(8):
-                    if op.kind == "copy":
-                        connect(gate(pc, Test("bit", i)), H + i)
-                    elif op.arg & (1 << i):
-                        connect(pc, H + i)
-            else:
-                raise AssertionError(op.kind)
-
-    R = H + len(gates)
-    if R > MAX_WIDTH:
-        raise CompileError(f"Warstwa wymaga {R} neuronów, limit wynosi {MAX_WIDTH}.")
-    h0 = np.zeros(H, dtype=np.float32)
-    h0[0] = 1
-    h0[n:] = initial
-    W = np.zeros((H + 9, R), dtype=np.float32)
-    np.fill_diagonal(W[:H], 1)
-    b = np.zeros(R, dtype=np.float32)
-    for neuron, (pc, bits) in enumerate(gates, H):
-        W[pc, neuron] = 1
-        for index, required in bits:
-            W[index, neuron] = 1 if required else -1
-            b[neuron] -= required
-    V = np.zeros((R, H + 11), dtype=np.float32)
-    for neuron, output, weight in connections:
-        V[neuron, output] += weight
-    return {"h0": h0, "W": W, "b": b, "V": V}
-
-
 def compile_source(source: str) -> dict[str, np.ndarray]:
     parser = Parser(source)
     parser.block(0)
     parser.ops.append(Op("halt"))
-    return _weights(parser.ops, parser.initial)
+    return weights(parser.ops, parser.initial)

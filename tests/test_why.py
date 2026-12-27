@@ -70,6 +70,24 @@ class WhyTests(unittest.TestCase):
                 self.assertEqual([name for name, _ in conditions(decide(check))], expected)
                 self.assertEqual(len(explain(decide(check), np.zeros((2, WIDTH), np.uint8))), 2)
 
+    def test_spacing_does_not_change_the_report(self):
+        rows = np.zeros((2, WIDTH), np.uint8)
+        rows[1] = 3
+        for goal in ("maximize", "minimize"):
+            for tight, loose in ((f"check(m>20)&&m<1 {goal}(m)", f"check (m>20) && m<1 {goal} m"),
+                                 (f"check m>20 {goal}(m)", f"check m>20 {goal} m"),
+                                 (f"check(m>20)&&(m<1);{goal}(m);", f"check (m>20) && (m<1); {goal} m;"),
+                                 (f"check!(m<=20)&&!(m>=1){goal}(m)", f"check !(m<=20) && !(m>=1) {goal} m")):
+                reports = [explain(f"{HEAD}decide r: R {{ propose m from 0..16 {rule} else infeasible }}", rows)
+                           for rule in (tight, loose)]
+                for report in reports:
+                    self.assertEqual([item["reason"] for item in report], ["check", "check"])
+                    for item in report:
+                        for entry in item["conditions"]:
+                            entry["condition"] = entry["condition"].replace(" ", "")
+                with self.subTest(rule=tight):
+                    self.assertEqual(*reports)
+
     def test_exact_report_for_a_function(self):
         head = HEAD + "immutable fn twice(x: u8) -> u16 { return x * 2 }\n"
         report = explain(decide("twice(m) > 40 && m < 100", head=head), np.zeros((1, WIDTH), np.uint8))[0]

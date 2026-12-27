@@ -48,8 +48,8 @@ def _split(source, check_span, objective_span):
     for a, b in zip([start, *(c + 2 for c in cuts)], [*cuts, stop]):
         fragment = source[a:b]
         text = " ".join(line.partition("#")[0] for line in fragment.splitlines())
-        # Preserve whitespace before the predicate and insert a newline after any trailing comment.
-        program = source[:start] + fragment + "\n" + source[stop:goal] + "0 " + source[end:]
+        # Odstępy chronią słowa check i maximize przed sklejeniem, a nowy wiersz kończy komentarz.
+        program = f"{source[:start]} {fragment}\n{source[stop:goal]} 0 {source[end:]}"
         result.append((" ".join(text.split()), program))
     return result
 

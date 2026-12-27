@@ -1,8 +1,8 @@
-# AIM Language 0.3
+# AIM Language 0.4
 
 AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza jej wagi bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
 
-Wersja 0.3 wprowadza [funkcje, argumenty i zwracanie wartości](docs/funkcje.md). W jednym modelu możesz połączyć kilka obliczeń, przekazywać wyniki między funkcjami i przetwarzać dane podane przy uruchomieniu. Nadal działają programy wykorzystujące [liczby i porównania z wersji 0.2](docs/liczby.md).
+Wersja 0.4 wprowadza [tablice, pamięć roboczą i pętle while](docs/pamiec.md). Model może wybrać komórkę na podstawie wejścia, zmienić jej zawartość i użyć wyniku w kolejnych krokach. Do pracy z danymi służą też [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
 ## Pierwszy program
 
@@ -35,6 +35,31 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 | [hello.onnx](examples/hello.onnx) | Te same wagi, graf obliczeń i pętla wejścia/wyjścia | ONNX Runtime, jedno wywołanie |
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
+
+## Pamięć i pętle
+
+Każda komórka poniższej tablicy przechowuje jedną liczbę. Program zaczyna od jej długości i przed odczytem zmniejsza indeks o jeden. Wynikiem jest `247`.
+
+```aim
+let values: [u8; 3] = [7, 4, 2]
+let i = len(values)
+while i > 0 limit 3 {
+    i = wrap(i - 1)
+    print values[i]
+}
+```
+<!-- output: "247" -->
+
+Gotowy [sort.aim](examples/sort.aim) sortuje przez wstawianie do ośmiu liczb od 0 do 255. [histogram.aim](examples/histogram.aim) zlicza wystąpienia wartości 0, 1, 2 i 3. Każde uruchomienie zaczyna od nowej pamięci.
+
+```powershell
+.\aim.cmd --version
+.\aim.cmd build .\examples\sort.aim
+.\aim.cmd run .\examples\sort.onnx --bytes 7 0 2 255 3 80 7 1
+.\aim.cmd run .\examples\histogram.safetensors --bytes 2 0 2 3
+```
+
+Sortowanie zwróci `0 1 2 3 7 7 80 255`. Histogram zwróci `1 0 2 1`, bo liczba 2 wystąpiła dwukrotnie, a liczba 1 ani razu. [Przewodnik po pamięci](docs/pamiec.md) pokazuje sposób sprawdzania indeksów i dobierania limitu pętli.
 
 ## Funkcje
 
@@ -139,6 +164,10 @@ Oba wejścia testu parzystości mają tę samą długość i ten sam ostatni zna
 | `seen = !seen` | Przypisuje wynik wyrażenia logicznego. |
 | `if seen { … } else { … }` | Wybiera blok. Część `else` jest opcjonalna. Warunki można zagnieżdżać. |
 | `for b in input { … }` | Przechodzi raz po bajtach wejścia. Dozwolona jest jedna taka pętla na najwyższym poziomie. |
+| `let a: [u8; 4] = [0; 4]` | Tworzy cztery liczniki z wartościami początkowymi 0. |
+| `a[i] = 5`, `print a[i]` | Zapisuje i odczytuje komórkę o indeksie `i`. Pierwszy indeks to 0. |
+| `len(a)` | Zwraca długość tablicy. |
+| `while i < len(a) limit 4 { … }` | Sprawdza warunek przed każdym obrotem. Bez `limit` dopuszcza do 256 obrotów. |
 | `print b` | Kopiuje bieżący bajt. Działa również dla danych binarnych. |
 | `b == "1"`, `b != 49` | Porównuje bajt z jednobajtowym napisem lub liczbą 0–255. |
 | `# komentarz` | Pomija resztę wiersza. Średniki po instrukcjach są opcjonalne. |
@@ -147,8 +176,8 @@ Teksty mogą zawierać dowolne znaki UTF-8, lecz pętla odczytuje po jednym bajc
 
 ## Jak kod staje się wagami
 
-1. [Analizator składni](syntax.py) zbiera nagłówki funkcji. [Kompilator](compiler.py) rozwija każde wywołanie w miejscu użycia i rozkłada program na kroki. Każdy bajt literału ma własny krok, warunek wskazuje dwie możliwe kontynuacje, a pętla przechodzi do następnego bajtu. Na końcu jest krok STOP.
-2. Wektor stanu `h` zawiera jedną aktywną pozycję programu, flagi, bity liczb i robocze cyfry dziesiętne. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
+1. [Analizator składni](syntax.py) zbiera nagłówki funkcji. [Kompilator](compiler.py) rozwija każde wywołanie w miejscu użycia i rozkłada program na kroki. Każdy bajt literału ma własny krok, a warunek wskazuje dwie możliwe kontynuacje. Pętla `for` przechodzi do następnego bajtu. Pętla `while` wraca do sprawdzenia warunku. Na końcu jest krok STOP.
+2. Wektor stanu `h` zawiera jedną aktywną pozycję programu, flagi, bity liczb i tablic, liczniki pętli i robocze cyfry dziesiętne. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
 3. W każdym kroku sieć liczy te same dwie warstwy. Symbol `@` oznacza mnożenie macierzowe, a `ReLU` zastępuje liczby ujemne zerem.
 
 ```text
@@ -166,6 +195,7 @@ Przykładowo neuron `ReLU(p + f - 1)` przyjmuje wartość 1 dokładnie wtedy, gd
 | `W` | `[H + 9, R]` | Połączenia stanu i wejścia z neuronami ReLU |
 | `b` | `[R]` | Przesunięcia progów |
 | `V` | `[R, H + 11]` | Projekcja na następny stan, dane i trzy sygnały sterujące |
+| `steps_per_token` | skalar int64 | Opcjonalny budżet kroków dla modeli z pętlą `while` lub zmiennym indeksem |
 
 `H` oznacza długość stanu, a `R` liczbę neuronów warstwy ukrytej. W `hello.aim` obie wartości wynoszą 12. Model wykonuje 11 kroków wypisujących i jeden krok STOP. Dwie kolejne litery `l` powstają w różnych stanach. Wykonanie modelu nie wymaga parsera ani kodu źródłowego AIM. [Eksporter ONNX](onnx_export.py) umieszcza w grafie tę samą komórkę z obsługą wejścia i wyjścia.
 
@@ -182,6 +212,8 @@ data = np.frombuffer(b"", dtype=np.uint8)
 result, = model.run(["output"], {"input": data})
 print(result.tobytes().decode("utf-8"))
 ```
+
+W modelach z pętlą `while` lub dynamicznym dostępem do tablic ONNX zwraca także kod `status`. Sprawdź go przed użyciem wyniku. Kod 0 oznacza sukces. [Instrukcja uruchomienia i lista błędów](docs/pamiec.md#uruchamianie-modelu-poza-aim) zawiera też przykład dla ONNX Runtime. Polecenie `aim run` sprawdza kod automatycznie.
 
 ## Eksperyment z wagami
 
@@ -201,7 +233,7 @@ print(infer(w))                        # b'iello world'
 
 To deterministyczna sieć rekurencyjna realizująca automat ze skończoną pamięcią. Odtwarza dokładnie zapisane reguły. Nie uczy się z danych i nie jest modelem językowym. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
 
-Jedyny skok wstecz zużywa bajt wejścia. Dla `N` bajtów wykonanie zajmuje najwyżej `H × (N + 1)` kroków. Wersja ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Kompilator ogranicza szerokość warstwy do 2048 neuronów. To prototyp do badania kompilacji, a długie teksty są tańsze w zwykłym programie.
+Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Limit szerokości warstwy wynosi 2048 neuronów.
 
 ## Testy
 
@@ -211,11 +243,13 @@ Jedyny skok wstecz zużywa bajt wejścia. Dla `N` bajtów wykonanie zajmuje najw
 
 Testy porównują wykonanie modeli SafeTensors i ONNX, uruchamiają je po usunięciu tymczasowego źródła, sprawdzają każdy możliwy bajt i modyfikują wagi bez ponownej kompilacji. Bloki `aim` w tym pliku i w przewodnikach również są kompilowane i wykonywane w obu formatach.
 
-Dłuższy test liczy sumy i różnice wszystkich 65 536 par bajtów w modelu ONNX. Po zmianie kompilatora należy najpierw przebudować model.
+Dłuższe testy sprawdzają sumy i różnice wszystkich 65 536 par bajtów oraz sortowanie wszystkich 511 ciągów złożonych z wartości 0 i 255 o długości do ośmiu bajtów. Po zmianie kompilatora należy najpierw przebudować modele.
 
 ```powershell
 .\aim.cmd build .\examples\calc.aim
 .\.venv\Scripts\python.exe tests\verify_u8.py
+.\aim.cmd build .\examples\sort.aim
+.\.venv\Scripts\python.exe tests\verify_sort.py
 ```
 
 ### Dodawanie kolejnych funkcji

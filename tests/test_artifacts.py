@@ -114,7 +114,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(process.stderr.count(b"OUT "), len(data))
 
     def test_numeric_input_and_version(self):
-        self.assertIn(b"AIM Language 0.3", self.cli("--version"))
+        self.assertIn(b"AIM Language 0.4", self.cli("--version"))
         calc = CLI.parent / "examples" / "calc.aim"
         self.build(calc.read_text(encoding="utf-8"))
         for artifact in (self.onnx, self.weights):
@@ -149,6 +149,54 @@ class ArtifactTests(unittest.TestCase):
         self.onnx.unlink()
         self.assertEqual(self.cli("run", self.weights, "--bytes", "12", "4", "25", "9"),
                          "min = 4, max = 25, rozstęp = 21\n".encode())
+
+    def test_histogram_reloads_with_empty_memory(self):
+        source = CLI.parent / "examples" / "histogram.aim"
+        self.build(source.read_text(encoding="utf-8"))
+        stored = load(self.weights.read_bytes())
+        self.assertEqual(stored["steps_per_token"].dtype, np.int64)
+        self.assertEqual(stored["steps_per_token"].shape, ())
+        model = self.session()
+        for data, expected in (([2, 0, 2, 3], b"1 0 2 1\n"), ([], b"0 0 0 0\n"),
+                               ([2], b"0 0 1 0\n")):
+            result, status = model.run(None, {"input": np.array(data, np.uint8)})
+            self.assertEqual(status.item(), 0)
+            self.assertEqual(result.tobytes(), expected)
+        self.onnx.unlink()
+        self.assertEqual(self.cli("run", self.weights, "--bytes", "2", "0", "2", "3"),
+                         b"1 0 2 1\n")
+
+    def test_sort_mixed_values_and_capacity(self):
+        source = CLI.parent / "examples" / "sort.aim"
+        self.build(source.read_text(encoding="utf-8"))
+        data = ["7", "0", "2", "255", "3", "80", "7", "1"]
+        for artifact in (self.weights, self.onnx):
+            self.assertEqual(self.cli("run", artifact, "--bytes", *data), b"0 1 2 3 7 7 80 255\n")
+        model = self.session()
+        out, status = model.run(None, {"input": np.arange(9, dtype=np.uint8)})
+        self.assertEqual((out.tobytes(), status.item()), (b"", 1))
+
+    def test_checked_errors_do_not_print_partial_results(self):
+        self.build("""
+            let a: [u8; 1] = [42]
+            print "partial"
+            for b in input {
+                if b == 0 { while true limit 2 { print "!" } }
+                print a[b]
+            }
+        """)
+        for artifact in (self.weights, self.onnx):
+            for value, error in (("0", b"while"), ("1", b"indeks")):
+                with self.subTest(artifact=artifact.suffix, value=value):
+                    result = subprocess.run(
+                        [sys.executable, CLI, "run", artifact, "--bytes", value],
+                        cwd=self.directory, capture_output=True, timeout=30
+                    )
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(error, result.stderr)
+                    self.assertEqual(result.stdout, b"")
+        # Also discard prefixes when a standalone caller only requests the byte vector.
+        self.assertEqual(self.infer(self.session(), bytes([0])), b"")
 
 
 if __name__ == "__main__":

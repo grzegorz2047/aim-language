@@ -21,7 +21,10 @@ def build(path):
     weights = compile_source(path.read_text(encoding="utf-8-sig"))
     model = export_onnx(weights)
     tensors = save(weights)
-    print(f"{sum(t.size for t in weights.values())} parametrów float32")
+    parameters = sum(weights[name].size for name in ("h0", "W", "b", "V"))
+    print(f"{parameters} parametrów float32")
+    if "steps_per_token" in weights:
+        print(f"Budżet kroków na bajt lub EOF: {weights['steps_per_token'].item()}")
     for ext, blob in ((".safetensors", tensors), (".onnx", model)):
         target = path.with_suffix(ext)
         target.write_bytes(blob)
@@ -31,6 +34,8 @@ def build(path):
 def trace_step(step, cursor, h, byte, advance, halt):
     active = ",".join(str(i) for i in h.nonzero()[0])
     event = "STOP" if halt else "NEXT" if advance else "·"
+    if halt > 1:
+        event = f"STOP status={int(halt)-1}"
     if byte is not None:
         event = f"OUT {bytes([byte])!r}"
     print(f"{step:4}  in={cursor}  h=[{active}]  {event}", file=sys.stderr)
@@ -70,7 +75,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 0.3")
+    parser.add_argument("--version", action="version", version="AIM Language 0.4")
     commands = parser.add_subparsers(dest="command", required=True)
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")

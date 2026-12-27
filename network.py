@@ -42,19 +42,68 @@ class DecimalOutput:
     index: int
 
 
+@dataclass(frozen=True)
+class Access:
+    index: tuple[Test, ...]
+    cells: tuple[tuple[int, ...], ...]
+    # Odczyt zapisuje bity do dest, a zapis pobiera je z source.
+    dest: tuple[int, ...] = ()
+    source: tuple[Test, ...] = ()
+
+
+@dataclass(frozen=True)
+class LoopCounter:
+    slot: int
+    limit: int
+    reset: bool
+
+
+@dataclass(frozen=True)
+class LoopBack:
+    target: int
+    guard: int
+    limit: int
+
+
 MAX_WIDTH = 2048
+MAX_STEPS_PER_TOKEN = 10_000_000
+
+
+def step_budget(ops):
+    """Górna granica kroków między przesunięciami kursora, także dla pętli zagnieżdżonych."""
+    cost = [0]
+    checked = False
+    for op in ops:
+        end = cost[-1] + 1
+        if isinstance(op, Access):
+            checked = True
+        elif isinstance(op, LoopBack):
+            checked = True
+            # Po K pełnych obrotach ostatnia próba obejmuje tylko warunek i strażnika.
+            # Koszty pętli zagnieżdżonych są już uwzględnione w sumach prefiksowych.
+            before = cost[op.target]
+            iteration = end - before
+            last_test = cost[op.guard + 1] - before
+            end = before + op.limit * iteration + last_test
+        cost.append(end)
+    if cost[-1] > MAX_STEPS_PER_TOKEN:
+        raise CompileError("Budżet pętli przekracza 10 000 000 kroków na bajt. Zmniejsz limit.")
+    return cost[-1] if checked else None
 
 
 def weights(ops, initial):
     # h = [jedna aktywna pozycja w programie, bity i cyfry robocze].
     n = len(ops)
     H = n + len(initial)
+    budget = step_budget(ops)
     gates = []
     connections = []
 
     def relu(steps, terms, bias=0, bound=1):
         # Poza wybranymi krokami odejmij maksymalną możliwą wartość.
         # Dzięki temu ten sam neuron może obsłużyć wiele kolejnych kroków.
+        if H + len(gates) >= MAX_WIDTH:
+            raise CompileError(f"Warstwa przekracza limit {MAX_WIDTH} neuronów.")
         row = [(p, bound) for p in steps]
         row.extend(terms)
         gates.append((row, bias - bound))
@@ -80,6 +129,54 @@ def weights(ops, initial):
     def connect(unit, output, weight=1):
         connections.append((unit, output, weight))
 
+    def bit_address(wire):
+        if wire.kind == "flag":
+            return n + wire.value
+        if wire.kind == "bit":
+            return H + wire.value
+        raise AssertionError(wire.kind)
+
+    def access(pc, op):
+        # Maska wybranej komórki = ReLU(pc - liczba niezgodnych bitów adresu).
+        # Brak pasującej komórki zatrzymuje model z kodem 2.
+        connect(pc, H + 10, 2)
+        for dst in op.dest:
+            connect(gate(pc, Test("flag", dst)), n + dst, -1)
+        for j, cell in enumerate(op.cells):
+            terms = [(bit_address(bit), 1 if j & (1 << i) else -1)
+                     for i, bit in enumerate(op.index)]
+            bias = 1 - j.bit_count()
+            match = relu([pc], terms, bias)
+            connect(match, H + 10, -2)
+            connect(match, pc + 1)
+            for i, slot in enumerate(cell):
+                old = relu([pc], terms + [(n + slot, 1)], bias - 1)
+                if op.dest:
+                    connect(old, n + op.dest[i])
+                    continue
+                connect(old, n + slot, -1)
+                bit = op.source[i]
+                if bit.kind == "true":
+                    if not bit.invert:
+                        connect(match, n + slot)
+                else:
+                    new = relu([pc], terms + [(bit_address(bit), 1)], bias - 1)
+                    connect(new, n + slot)
+
+    def loop_counter(pc, op):
+        counter = n + op.slot
+        if op.reset:
+            clear = relu([pc], [(counter, 1)], bound=op.limit)
+            connect(clear, counter, -1)
+        else:
+            # Warunek jest prawdziwy. Wejdź do ciała co najwyżej limit razy.
+            expired = relu([pc], [(counter, 1)], 1 - op.limit)
+            connect(pc, counter)
+            connect(expired, counter, -1)
+            connect(expired, pc + 1, -1)
+            connect(expired, H + 10, 3)
+        connect(pc, pc + 1)
+
     def add_bit(pc, op):
         # s = a + b + przeniesienie. Dla s = 0..3 przeniesienie wyjściowe
         # to ReLU(s-1) - ReLU(s-2), a bit wyniku to s - 2*przeniesienie.
@@ -89,8 +186,7 @@ def weights(ops, initial):
             if wire.kind == "true":
                 bias += int(not wire.invert)
             else:
-                address = n + wire.value if wire.kind == "flag" else H + wire.value
-                terms.append((address, -1 if wire.invert else 1))
+                terms.append((bit_address(wire), -1 if wire.invert else 1))
                 bias += int(wire.invert)
         for target in (op.target, op.carry):
             connect(gate(pc, Test("flag", target)), n + target, -1)
@@ -139,7 +235,13 @@ def weights(ops, initial):
     for flag in range(n, H):
         connect(flag, flag)
     for pc, op in enumerate(ops):
-        if isinstance(op, AddBit):
+        if isinstance(op, Access):
+            access(pc, op)
+        elif isinstance(op, LoopCounter):
+            loop_counter(pc, op)
+        elif isinstance(op, LoopBack):
+            connect(pc, op.target)
+        elif isinstance(op, AddBit):
             connect(pc, pc + 1)
             add_bit(pc, op)
         elif isinstance(op, DecimalStart):
@@ -197,4 +299,7 @@ def weights(ops, initial):
     V = np.zeros((R, H + 11), dtype=np.float32)
     for neuron, output, weight in connections:
         V[neuron, output] += weight
-    return {"h0": h0, "W": W, "b": b, "V": V}
+    tensors = {"h0": h0, "W": W, "b": b, "V": V}
+    if budget is not None:
+        tensors["steps_per_token"] = np.array(budget, dtype=np.int64)
+    return tensors

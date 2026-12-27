@@ -5,11 +5,13 @@ import json
 import numpy as np
 
 from integers import BYTE, Integers, Value, bounds
-from network import CompileError, MAX_WIDTH, Op, Test, weights
+from memory import Array
+from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Test, weights
 from syntax import Tokens, split_program
 
 
 COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
+DEFAULT_ITERATIONS = 256
 
 
 class Program:
@@ -35,13 +37,14 @@ class Parser(Tokens):
         self.ops = self.math.ops
         self.flags = {}
         self.numbers = {}
+        self.arrays = {}
         self.byte = None
         self.used_input = False
         self.returns = []
         self.result = None
 
     def new_name(self):
-        if self.token in self.flags or self.token in self.numbers:
+        if self.token in self.flags or self.token in self.numbers or self.token in self.arrays:
             self.error(f"Zajęta nazwa {self.token!r}.")
         return self.identifier()
 
@@ -59,11 +62,18 @@ class Parser(Tokens):
             self.error("Program przekracza rozmiar modelu.")
 
     def is_call(self):
-        return self.token.isidentifier() and self.next_token[0] == "("
+        return self.token.isidentifier() and self.peek() == "("
+
+    def length_call(self):
+        # Dotychczasowa funkcja len nadal obsługuje zwykłe argumenty skalarne.
+        return (self.token == "len" and self.is_call()
+                and ("len" not in self.program.functions
+                     or (self.peek(2) in self.arrays and self.peek(3) == ")")))
 
     def bool_call(self):
         fn = self.program.functions.get(self.token)
-        return self.is_call() and fn is not None and fn.result == "bool"
+        return (self.is_call() and fn is not None and fn.result == "bool"
+                and not self.length_call())
 
     def check_range(self, value, target, pos, label="Zakres"):
         low, high = target
@@ -152,6 +162,67 @@ class Parser(Tokens):
         self.ops.append(jump)
         self.returns.append(jump)
 
+    def bounded_literal(self, label, low, high):
+        digits = self.token.lstrip("0") or "0"
+        if (not self.token.isdecimal() or len(digits) > len(str(high))
+                or not low <= int(digits) <= high):
+            self.error(f"{label} wymaga stałej całkowitej z zakresu {low}…{high}.")
+        self.advance()
+        return int(digits)
+
+    def element_value(self, kind):
+        if kind == "bool":
+            return self.test()
+        pos = self.pos
+        value, wrap = self.numeric_rhs()
+        if not wrap:
+            self.check_range(value, kind, pos, "Element o zakresie")
+        return value
+
+    def declare_array(self, name):
+        kind = self.declared_type()
+        self.expect(";")
+        size = self.bounded_literal("Długość tablicy", 1, 256)
+        self.expect("]")
+        self.expect("=")
+        self.expect("[")
+        start = self.pos
+        values = [self.element_value(kind)]
+        if self.accept(";"):
+            count = self.bounded_literal("Liczba powtórzeń", 1, 256)
+            values *= count
+        else:
+            while self.accept(","):
+                if len(values) >= size:
+                    self.error(f"Za dużo elementów tablicy {name!r}, oczekiwano {size}.")
+                values.append(self.element_value(kind))
+        self.expect("]")
+        if len(values) != size:
+            self.error(f"Tablica {name!r} wymaga {size} elementów, podano {len(values)}.", start)
+        array = Array(self.math, kind, size)
+        self.arrays[name] = array
+        for i, value in enumerate(values):
+            array.write(i, value, first=self.function is None)
+
+    def array_index(self, depth):
+        name = self.token
+        array = self.arrays[name]
+        self.advance()
+        self.expect("[")
+        pos = self.pos
+        index = self.expression(depth + 1)
+        self.expect("]")
+        if index.low == index.high:
+            index = index.low
+            if not 0 <= index < len(array.cells):
+                self.error(f"Indeks {index} poza zakresem tablicy {name!r} "
+                           f"(0…{len(array.cells)-1}).", pos)
+        return array, index
+
+    def bool_array(self):
+        return (self.token in self.arrays and self.peek() == "["
+                and self.arrays[self.token].element_type == "bool")
+
     def atom(self, depth):
         if depth > 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
@@ -159,8 +230,22 @@ class Parser(Tokens):
             value = self.expression(depth + 1)
             self.expect(")")
             return value
+        if self.length_call():
+            self.advance()
+            self.expect("(")
+            if self.token not in self.arrays:
+                self.error("len wymaga nazwy tablicy.")
+            size = len(self.arrays[self.token].cells)
+            self.advance()
+            self.expect(")")
+            return Value.literal(size)
         if self.is_call():
             return self.call("number", depth)
+        if self.token in self.arrays:
+            if self.bool_array():
+                self.error("Element typu bool wymaga warunku lub zmiennej logicznej.")
+            array, index = self.array_index(depth)
+            return array.read(index)
         if self.token in self.numbers:
             value = self.numbers[self.token]
             self.advance()
@@ -216,6 +301,9 @@ class Parser(Tokens):
             return Test("true", invert=invert)
         if self.accept("false"):
             return Test("true", invert=not invert)
+        if self.bool_array():
+            array, index = self.array_index(depth)
+            return Test("flag", array.read(index).value, invert)
         if self.bool_call():
             result = self.call("bool", depth)
             return Test("flag", result.value, invert)
@@ -233,7 +321,7 @@ class Parser(Tokens):
             self.ops.append(Op("set", self.flags[name], test))
 
     def numeric_rhs(self):
-        wrap = self.token == "wrap" and self.next_token[0] == "("
+        wrap = self.token == "wrap" and self.peek() == "("
         if wrap:
             self.advance()
             self.expect("(")
@@ -243,10 +331,15 @@ class Parser(Tokens):
         return value, wrap
 
     def assign(self, name, first=False):
-        target = self.declared_type() if first and self.accept(":") else None
+        target = None
+        if first and self.accept(":"):
+            if self.accept("["):
+                self.declare_array(name)
+                return
+            target = self.declared_type()
         self.expect("=")
         start = self.pos
-        boolean = (self.token in ("true", "false", "!") or self.bool_call()
+        boolean = (self.token in ("true", "false", "!") or self.bool_call() or self.bool_array()
                    or (self.token in self.flags and not self.is_call()))
         if first and (target == "bool" or (target is None and boolean)):
             self.declare_flag(name, self.test())
@@ -266,6 +359,25 @@ class Parser(Tokens):
         if not wrap:
             self.check_range(value, (variable.low, variable.high), start)
         self.math.store(variable, value, first=first and not self.function)
+
+    def while_loop(self, depth):
+        self.expect("while")
+        counter, = self.math.allocate(1)
+        reset = len(self.ops)
+        self.ops.append(LoopCounter(counter, DEFAULT_ITERATIONS, True))
+        # Skok musi powtórzyć też wywołania funkcji i odczyty w warunku.
+        start = len(self.ops)
+        branch = Op("branch", test=self.test())
+        limit = DEFAULT_ITERATIONS
+        if self.accept("limit"):
+            limit = self.bounded_literal("Limit while", 0, 65535)
+        self.ops[reset] = LoopCounter(counter, limit, True)
+        self.ops.append(branch)
+        guard = len(self.ops)
+        self.ops.append(LoopCounter(counter, limit, False))
+        self.block(depth + 1)
+        self.ops.append(LoopBack(start, guard, limit))
+        branch.arg = len(self.ops)
 
     def block(self, depth):
         if depth:
@@ -310,6 +422,13 @@ class Parser(Tokens):
                 self.ops.append(Op("advance", start))
                 loop.arg = len(self.ops)
                 self.byte = None
+            elif self.token in self.arrays and self.peek() == "[":
+                array, index = self.array_index(0)
+                self.expect("=")
+                array.write(index, self.element_value(array.element_type))
+            elif (self.token == "while" and self.peek() != "="
+                  and not (self.is_call() and "while" in self.program.functions)):
+                self.while_loop(depth)
             elif self.accept("if"):
                 branch = Op("branch", test=self.test())
                 self.ops.append(branch)
@@ -323,7 +442,7 @@ class Parser(Tokens):
                     jump.arg = len(self.ops)
                 else:
                     branch.arg = len(self.ops)
-            elif self.token == "return" and self.next_token[0] != "=":
+            elif self.token == "return" and self.peek() != "=":
                 self.return_statement()
                 always_returns = True
             elif self.is_call():

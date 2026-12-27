@@ -3,6 +3,28 @@
 import numpy as np
 
 
+def steps_per_token(weights):
+    """Modele sprzed AIM 0.4 wykonują najwyżej H kroków na bajt lub EOF."""
+    if "steps_per_token" not in weights:
+        return weights["h0"].size
+    limit = np.asarray(weights["steps_per_token"])
+    if limit.shape != () or limit.dtype != np.int64 or not 1 <= limit.item() <= 10_000_000:
+        raise ValueError("steps_per_token musi być skalarem int64 z zakresu 1…10 000 000.")
+    return limit.item()
+
+
+def _check_status(status):
+    if status == 0:
+        return
+    if status == 1:
+        raise ValueError("Nieprawidłowy indeks tablicy.")
+    if status == 2:
+        raise ValueError("Przekroczono limit iteracji pętli while.")
+    if status == -1:
+        raise ValueError("Model nie zwrócił sygnału STOP w limicie kroków.")
+    raise ValueError(f"Nieznany status modelu AIM: {status}.")
+
+
 def infer(weights, data: bytes = b"", trace=None) -> bytes:
     """Jeden krok sieci emituje najwyżej jeden bajt."""
     h, W, b, V = (weights[name] for name in ("h0", "W", "b", "V"))
@@ -18,7 +40,8 @@ def infer(weights, data: bytes = b"", trace=None) -> bytes:
     powers = (1 << np.arange(8)).astype(np.float32)
     result = bytearray()
     cursor = 0
-    for step in range(H * (len(data) + 1)):
+    status = -1  # Wyczerpanie budżetu, jeżeli model nie wyśle sygnału STOP.
+    for step in range(steps_per_token(weights) * (len(data) + 1)):
         token = data[cursor] if cursor < len(data) else 256
         x = np.concatenate((h, bits[token]))
         hidden = np.maximum(0, x @ W + b)
@@ -35,8 +58,10 @@ def infer(weights, data: bytes = b"", trace=None) -> bytes:
                 raise ValueError("Model przekroczył koniec wejścia.")
             cursor += 1
         if halt:
-            return bytes(result)
-    raise ValueError("Model nie zwrócił sygnału STOP w limicie kroków.")
+            status = int(halt) - 1 if "steps_per_token" in weights else 0
+            break
+    _check_status(status)
+    return bytes(result)
 
 
 def infer_onnx(path, data: bytes) -> bytes:
@@ -45,5 +70,10 @@ def infer_onnx(path, data: bytes) -> bytes:
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
-    output, = session.run(["output"], {"input": np.frombuffer(data, np.uint8)})
-    return output.tobytes()
+    names = ["output"]
+    if any(out.name == "status" for out in session.get_outputs()):
+        names.append("status")
+    results = session.run(names, {"input": np.frombuffer(data, np.uint8)})
+    if len(results) == 2:
+        _check_status(results[1].item())
+    return results[0].tobytes()

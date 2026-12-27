@@ -1,4 +1,4 @@
-# Funkcje w AIM Language 0.3
+# Funkcje w AIM Language
 
 Funkcja pozwala raz zapisać obliczenie i używać go w różnych miejscach programu. Każdy przykład w tym przewodniku to osobny program. Możesz skopiować dowolny z nich do pliku `funkcje.aim`.
 

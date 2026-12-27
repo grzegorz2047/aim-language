@@ -49,7 +49,9 @@ class DocumentationTests(unittest.TestCase):
                 session = ort.InferenceSession(
                     export_onnx(weights), options, providers=["CPUExecutionProvider"]
                 )
-                result, = session.run(["output"], {"input": np.frombuffer(data, np.uint8)})
+                result, *status = session.run(None, {"input": np.frombuffer(data, np.uint8)})
+                if status:
+                    self.assertEqual(status[0].item(), 0)
                 self.assertEqual(result.tobytes(), expected)
         return len(openings)
 
@@ -59,10 +61,13 @@ class DocumentationTests(unittest.TestCase):
     def test_functions_guide(self):
         self.assertGreater(self.check_examples(ROOT / "docs" / "funkcje.md"), 0)
 
+    def test_memory_guide(self):
+        self.assertGreater(self.check_examples(ROOT / "docs" / "pamiec.md"), 0)
+
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
-            if path.name not in ("liczby.md", "funkcje.md"):
+            if path.name not in ("liczby.md", "funkcje.md", "pamiec.md"):
                 self.check_examples(path)

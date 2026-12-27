@@ -1,0 +1,13 @@
+# Liczba wystąpień wartości 0, 1, 2 i 3. Liczniki zawijają się po 65 535.
+let counts: [u16; 4] = [0; 4]
+for b in input {
+    counts[b] = wrap(counts[b] + 1)
+}
+
+let i: u3 = 0
+while i < len(counts) limit 4 {
+    if i != 0 { print " " }
+    print counts[i]
+    i = wrap(i + 1)
+}
+print "\n"

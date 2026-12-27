@@ -1,0 +1,32 @@
+# Sortowanie przez wstawianie. Maksymalnie osiem bajtów.
+let values: [u8; 8] = [0; 8]
+let count: u4 = 0
+let j: u4 = 0
+let moving = false
+
+for b in input {
+    j = count
+    moving = true
+    while moving limit 8 {
+        if j == 0 {
+            moving = false
+        } else {
+            if values[j - 1] > b {
+                values[j] = values[j - 1]
+                j = wrap(j - 1)
+            } else {
+                moving = false
+            }
+        }
+    }
+    values[j] = b
+    count = wrap(count + 1)
+}
+
+j = 0
+while j < count limit 8 {
+    if j != 0 { print " " }
+    print values[j]
+    j = wrap(j + 1)
+}
+print "\n"

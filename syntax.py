@@ -1,6 +1,7 @@
 """Tokeny i sygnatury funkcji AIM, wraz z pozycjami w pliku źródłowym."""
 
 import re
+from collections import deque
 from dataclasses import dataclass
 
 from integers import bounds
@@ -27,14 +28,17 @@ class Tokens:
     def __init__(self, source, tokens):
         self.source = source
         self.tokens = iter(tokens)
-        self.next_token = next(self.tokens, ("", len(source)))
-        self.after_next = next(self.tokens, ("", len(source)))
+        self.pending = deque()
         self.advance()
 
     def advance(self):
-        self.token, self.pos = self.next_token
-        self.next_token = self.after_next
-        self.after_next = next(self.tokens, ("", len(self.source)))
+        self.token, self.pos = (self.pending.popleft() if self.pending
+                                else next(self.tokens, ("", len(self.source))))
+
+    def peek(self, distance=1):
+        while len(self.pending) < distance:
+            self.pending.append(next(self.tokens, ("", len(self.source))))
+        return self.pending[distance-1][0]
 
     def error(self, message, pos=None):
         if pos is None:
@@ -123,9 +127,9 @@ def split_program(source):
     depth = 0
     while cursor.token:
         # W starszych programach fn może być nazwą zmiennej lub bajtu.
-        following = cursor.next_token[0]
+        following = cursor.peek()
         if (cursor.token == "fn" and following.isidentifier()
-                and following not in KEYWORDS and cursor.after_next[0] == "("):
+                and following not in KEYWORDS and cursor.peek(2) == "("):
             if depth:
                 cursor.error("Funkcję zadeklaruj na najwyższym poziomie.")
             function = cursor.function()

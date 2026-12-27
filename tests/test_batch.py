@@ -41,6 +41,22 @@ class BatchTests(unittest.TestCase):
         np.testing.assert_array_equal(out, np.concatenate([p[0] for p in parts])[::-1])
         np.testing.assert_array_equal(counts, sum(p[3] for p in parts))
 
+    def test_73_spread(self):
+        base = HERE.parent / "lab5"
+        src = (base / "mosaic.aim").read_text("utf8")
+        short = src[:src.index("emit swatch")] + "emit swatch(...p.rgb, offset, level, ...p.available) } }"
+        rows = np.random.default_rng(42).integers(0, 256, (100,30), np.uint8)
+        rows[:, 5] %= 3
+        rows[:, 6:] %= 2
+        expected = Artifact.open(base / "mosaic.onnx").run(rows)
+        for raw, suffix in zip(compile_pair(short,base), FORMATS):
+            actual = Artifact(raw,suffix).run(rows)
+            for x,y in zip(actual,expected,strict=True):
+                np.testing.assert_array_equal(x,y)
+        for wrong in ("...p.mode", "...p.rgb[0:2]", "...p.rgb, p.mode", ".p.rgb"):
+            with self.assertRaises(ValueError):
+                compile_pair(short.replace("...p.rgb",wrong),base)
+
     def test_73_indices(self):
         data = np.random.default_rng(901).integers(0, 27, (100,9), np.uint8)
         ref = Artifact.open(HERE.parent / "lab7/marks.safetensors")

@@ -5,7 +5,7 @@ Ten dokument opisuje dwa narzędzia przygotowane w ramach planu [AIM 8.0](plan-8
 - **Etap 7.5** (`aim_cost_eval.py`, `aim cost pack` / `check`) — powtarzalny pakiet danych kontrolnych ze skrótami SHA-256 źródeł, wag, modeli i zbiorów danych oraz ręcznie wpisanymi oczekiwaniami, który wykrywa także **błąd wspólny dla obu wykonawców** (`SafeTensors` i `ONNX`).
 - **Etap 7.6** (`aim_cost_int.py`, `aim cost report` / `integer`) — raport kosztu modelu, dowód zakresów sum dla każdej warstwy oraz opcjonalne obniżenie klasyfikatora do arytmetyki całkowitej ONNX z bramką pomiarową. Jeśli brak dowodu albo nie ma przyspieszenia, zostaje oryginalny model.
 
-Po włączeniu polecenia do `aim.py` narzędzie wywołasz jako `aim cost ...`. Do tego czasu (lub bezpośrednio z modułu) użyj `python aim_cost.py ...`.
+Po instalacji wykonaj `aim cost --help`. W katalogu źródłowym możesz też uruchomić `python aim_cost.py --help`.
 
 ## Etap 7.5 — Pakiet oceny i ręczne dane kontrolne
 

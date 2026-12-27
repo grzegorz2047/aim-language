@@ -12,6 +12,8 @@ aim verify examples/batch/marks.aim --bytes 1 2 3 4 5 6 7 8 9 --json
 
 Dla obrazu 56 × 42 wysyłasz 14 136 zamiast 70 560 bajtów. Wewnątrz grafu `Expand` nadal rozkłada maskę na rekordy. [Marks](../examples/batch/marks.aim) stosuje alternatywną komendę `indices 27`. Każdy z dziewięciu indeksów 0…26 rozwija się w jeden z 27 wektorów. Zmiana ostatniego na 27 zwróci status 8 i wykluczy wiersz z zestawienia.
 
+W wywołaniu modelu w `record` lub ramce rozwiń tablicę przez trzy kropki. W [mozaice](../examples/lab5/mosaic.aim) ostatnie wywołanie możesz zapisać jako `emit swatch(...p.rgb, offset, level, ...p.available)`. Działa też wycinek `...p.rgb[0:3]`. Argumenty trafiają do modelu od najmniejszego indeksu. Przy błędnej liczbie, pustym wycinku lub próbie rozwinięcia skalaru kompilator odrzuci program.
+
 ## 7.4 • Mapa, histogram i ranking
 
 `batch Nazwa limit 25600` przyjmuje 1–25 600 wierszy. Każdy ma mieć identyczną liczbę bajtów. `map` wskazuje źródło `record` z wyjściem o maksymalnej długości 1. `histogram 24 top 5` liczy poprawne wyniki 0…23 i podaje pięć indeksów według malejącej liczności, przy remisie rosnąco po indeksie. Dla trzech przykładowych pól dostaniesz 3, 0, 3. Koloru 3 potrzebujesz dwie sztuki. Zera też zajmują miejsca w rankingu. Liczniki są 64-bitowe. Pusta odpowiedź lub indeks poza paletą ma status 8.

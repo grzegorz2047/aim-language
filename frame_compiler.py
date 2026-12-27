@@ -127,9 +127,20 @@ class Parser(Tokens):
         else:
             if self.token == ")":
                 self.error("Podaj ramkę lub bajty wejściowe modelu.", pos)
-            args.append(self.expression(active, depth + 1))
-            while self.accept(","):
-                args.append(self.expression(active, depth + 1))
+            while True:
+                if self.accept("."):
+                    self.expect(".")
+                    self.expect(".")
+                    view = self.plan.type(self.expression(active, depth + 1))
+                    if view.kind != "vector" or not view.width:
+                        self.error("Rozwiń niepustą tablicę bajtów lub wycinek.")
+                    args.extend(self.node("field", view.low + i) for i in range(view.width))
+                else:
+                    args.append(self.expression(active, depth + 1))
+                if len(args) > self.sizes[name][0]:
+                    self.error(f"Model wymaga {self.sizes[name][0]} argumentów z zakresu 0…255.")
+                if not self.accept(","):
+                    break
         self.expect(")")
         return self.node("call", name, *args)
 

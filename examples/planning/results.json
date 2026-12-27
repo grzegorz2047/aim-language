@@ -1,0 +1,1046 @@
+{
+  "config": {
+    "count": 10000,
+    "seed": 501,
+    "mixed_per_group": 128,
+    "timed": 512,
+    "warmup": 8,
+    "random_weight_seed": 42,
+    "proposal": "examples\\planning\\proposer.safetensors"
+  },
+  "environment": {
+    "python": "3.14.6",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+    "threads_ort": 1
+  },
+  "methods": {
+    "reference": {
+      "build_pair_ms": 122.3538,
+      "bytes": {
+        "onnx": 33905,
+        "safetensors": 27344
+      },
+      "load_ms": {
+        "onnx": 10.6745,
+        "safetensors": 0.0904
+      },
+      "dp_state_bytes": 24488,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 10000,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 10000
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 64,
+          "infeasible": 64,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 85,
+          "infeasible": 43,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 33,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 95
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 144.5,
+          "p95_us": 251.32,
+          "records_per_second": 6151.4
+        },
+        "onnx": {
+          "p50_us": 914.1,
+          "p95_us": 1365.015,
+          "records_per_second": 1063.8
+        }
+      }
+    },
+    "fast_lpt": {
+      "build_pair_ms": 1.9712,
+      "bytes": {
+        "onnx": 13127,
+        "safetensors": 2856
+      },
+      "load_ms": {
+        "onnx": 8.6985,
+        "safetensors": 0.0266
+      },
+      "dp_state_bytes": 0,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 6645,
+          "infeasible": 0,
+          "unknown": 3355,
+          "invalid": 0,
+          "confirmed": 6645,
+          "confirmed_rate": 0.6645,
+          "paths": {
+            "none": 3355,
+            "deadline": 0,
+            "lpt": 1797,
+            "repair": 4848,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 65,
+          "infeasible": 0,
+          "unknown": 63,
+          "invalid": 0,
+          "confirmed": 65,
+          "confirmed_rate": 0.5078125,
+          "paths": {
+            "none": 63,
+            "deadline": 0,
+            "lpt": 62,
+            "repair": 3,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 115,
+          "infeasible": 0,
+          "unknown": 13,
+          "invalid": 0,
+          "confirmed": 115,
+          "confirmed_rate": 0.8984375,
+          "paths": {
+            "none": 13,
+            "deadline": 0,
+            "lpt": 115,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 128,
+          "confirmed_rate": 1.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 128,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 128,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 37,
+          "infeasible": 33,
+          "unknown": 58,
+          "invalid": 0,
+          "confirmed": 37,
+          "confirmed_rate": 0.2890625,
+          "paths": {
+            "none": 58,
+            "deadline": 33,
+            "lpt": 20,
+            "repair": 17,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 142.35,
+          "p95_us": 275.29,
+          "records_per_second": 6181.7
+        },
+        "onnx": {
+          "p50_us": 270.65,
+          "p95_us": 468.78,
+          "records_per_second": 3230.8
+        }
+      }
+    },
+    "exact_lpt": {
+      "build_pair_ms": 2.7585,
+      "bytes": {
+        "onnx": 41920,
+        "safetensors": 27424
+      },
+      "load_ms": {
+        "onnx": 13.8472,
+        "safetensors": 0.0505
+      },
+      "dp_state_bytes": 24488,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 10000,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 6645,
+          "confirmed_rate": 0.6645,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 1797,
+            "repair": 4848,
+            "proposer": 0,
+            "dp": 3355
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 65,
+          "confirmed_rate": 0.5078125,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 62,
+            "repair": 3,
+            "proposer": 0,
+            "dp": 63
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 115,
+          "confirmed_rate": 0.8984375,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 115,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 13
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 128,
+          "confirmed_rate": 1.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 128,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 64,
+          "infeasible": 64,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 85,
+          "infeasible": 43,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 37,
+          "confirmed_rate": 0.2890625,
+          "paths": {
+            "none": 0,
+            "deadline": 33,
+            "lpt": 20,
+            "repair": 17,
+            "proposer": 0,
+            "dp": 58
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 225.6,
+          "p95_us": 475.715,
+          "records_per_second": 3756.0
+        },
+        "onnx": {
+          "p50_us": 406.5,
+          "p95_us": 1540.365,
+          "records_per_second": 1540.1
+        }
+      }
+    },
+    "fast_random": {
+      "build_pair_ms": 2.0774,
+      "bytes": {
+        "onnx": 14359,
+        "safetensors": 3768
+      },
+      "load_ms": {
+        "onnx": 8.8605,
+        "safetensors": 0.0354
+      },
+      "dp_state_bytes": 0,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 9963,
+          "infeasible": 0,
+          "unknown": 37,
+          "invalid": 0,
+          "confirmed": 9963,
+          "confirmed_rate": 0.9963,
+          "paths": {
+            "none": 37,
+            "deadline": 0,
+            "lpt": 1797,
+            "repair": 4848,
+            "proposer": 3318,
+            "dp": 0
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 69,
+          "infeasible": 0,
+          "unknown": 59,
+          "invalid": 0,
+          "confirmed": 69,
+          "confirmed_rate": 0.5390625,
+          "paths": {
+            "none": 59,
+            "deadline": 0,
+            "lpt": 62,
+            "repair": 3,
+            "proposer": 4,
+            "dp": 0
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 119,
+          "infeasible": 0,
+          "unknown": 9,
+          "invalid": 0,
+          "confirmed": 119,
+          "confirmed_rate": 0.9296875,
+          "paths": {
+            "none": 9,
+            "deadline": 0,
+            "lpt": 115,
+            "repair": 0,
+            "proposer": 4,
+            "dp": 0
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 128,
+          "confirmed_rate": 1.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 128,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 128,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 58,
+          "infeasible": 33,
+          "unknown": 37,
+          "invalid": 0,
+          "confirmed": 58,
+          "confirmed_rate": 0.453125,
+          "paths": {
+            "none": 37,
+            "deadline": 33,
+            "lpt": 20,
+            "repair": 17,
+            "proposer": 21,
+            "dp": 0
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 212.1,
+          "p95_us": 607.86,
+          "records_per_second": 3686.7
+        },
+        "onnx": {
+          "p50_us": 449.2,
+          "p95_us": 873.89,
+          "records_per_second": 1981.4
+        }
+      }
+    },
+    "exact_random": {
+      "build_pair_ms": 3.0027,
+      "bytes": {
+        "onnx": 43152,
+        "safetensors": 28336
+      },
+      "load_ms": {
+        "onnx": 12.6686,
+        "safetensors": 0.0466
+      },
+      "dp_state_bytes": 24488,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 10000,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 9963,
+          "confirmed_rate": 0.9963,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 1797,
+            "repair": 4848,
+            "proposer": 3318,
+            "dp": 37
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 69,
+          "confirmed_rate": 0.5390625,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 62,
+            "repair": 3,
+            "proposer": 4,
+            "dp": 59
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 119,
+          "confirmed_rate": 0.9296875,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 115,
+            "repair": 0,
+            "proposer": 4,
+            "dp": 9
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 128,
+          "confirmed_rate": 1.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 128,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 64,
+          "infeasible": 64,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 85,
+          "infeasible": 43,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 58,
+          "confirmed_rate": 0.453125,
+          "paths": {
+            "none": 0,
+            "deadline": 33,
+            "lpt": 20,
+            "repair": 17,
+            "proposer": 21,
+            "dp": 37
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 222.7,
+          "p95_us": 566.735,
+          "records_per_second": 3612.4
+        },
+        "onnx": {
+          "p50_us": 327.05,
+          "p95_us": 664.86,
+          "records_per_second": 2614.7
+        }
+      }
+    },
+    "fast_trained": {
+      "build_pair_ms": 2.0136,
+      "bytes": {
+        "onnx": 14359,
+        "safetensors": 3768
+      },
+      "load_ms": {
+        "onnx": 9.8156,
+        "safetensors": 0.0406
+      },
+      "dp_state_bytes": 0,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 9983,
+          "infeasible": 0,
+          "unknown": 17,
+          "invalid": 0,
+          "confirmed": 9983,
+          "confirmed_rate": 0.9983,
+          "paths": {
+            "none": 17,
+            "deadline": 0,
+            "lpt": 1797,
+            "repair": 4848,
+            "proposer": 3338,
+            "dp": 0
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 69,
+          "infeasible": 0,
+          "unknown": 59,
+          "invalid": 0,
+          "confirmed": 69,
+          "confirmed_rate": 0.5390625,
+          "paths": {
+            "none": 59,
+            "deadline": 0,
+            "lpt": 62,
+            "repair": 3,
+            "proposer": 4,
+            "dp": 0
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 119,
+          "infeasible": 0,
+          "unknown": 9,
+          "invalid": 0,
+          "confirmed": 119,
+          "confirmed_rate": 0.9296875,
+          "paths": {
+            "none": 9,
+            "deadline": 0,
+            "lpt": 115,
+            "repair": 0,
+            "proposer": 4,
+            "dp": 0
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 128,
+          "confirmed_rate": 1.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 128,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 128,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 59,
+          "infeasible": 33,
+          "unknown": 36,
+          "invalid": 0,
+          "confirmed": 59,
+          "confirmed_rate": 0.4609375,
+          "paths": {
+            "none": 36,
+            "deadline": 33,
+            "lpt": 20,
+            "repair": 17,
+            "proposer": 22,
+            "dp": 0
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 183.75,
+          "p95_us": 382.525,
+          "records_per_second": 4883.1
+        },
+        "onnx": {
+          "p50_us": 312.55,
+          "p95_us": 509.34,
+          "records_per_second": 2898.1
+        }
+      }
+    },
+    "exact_trained": {
+      "build_pair_ms": 2.7097,
+      "bytes": {
+        "onnx": 43152,
+        "safetensors": 28336
+      },
+      "load_ms": {
+        "onnx": 11.6481,
+        "safetensors": 0.0425
+      },
+      "dp_state_bytes": 24488,
+      "groups": {
+        "uniform24": {
+          "count": 10000,
+          "optimal": 10000,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 9983,
+          "confirmed_rate": 0.9983,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 1797,
+            "repair": 4848,
+            "proposer": 3338,
+            "dp": 17
+          }
+        },
+        "short": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 69,
+          "confirmed_rate": 0.5390625,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 62,
+            "repair": 3,
+            "proposer": 4,
+            "dp": 59
+          }
+        },
+        "repeated": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 119,
+          "confirmed_rate": 0.9296875,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 115,
+            "repair": 0,
+            "proposer": 4,
+            "dp": 9
+          }
+        },
+        "dominant": {
+          "count": 128,
+          "optimal": 128,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 128,
+          "confirmed_rate": 1.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 128,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        },
+        "loose_bound": {
+          "count": 128,
+          "optimal": 64,
+          "infeasible": 64,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 0,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 128
+          }
+        },
+        "deadlines": {
+          "count": 128,
+          "optimal": 85,
+          "infeasible": 43,
+          "unknown": 0,
+          "invalid": 0,
+          "confirmed": 59,
+          "confirmed_rate": 0.4609375,
+          "paths": {
+            "none": 0,
+            "deadline": 33,
+            "lpt": 20,
+            "repair": 17,
+            "proposer": 22,
+            "dp": 36
+          }
+        },
+        "invalid": {
+          "count": 128,
+          "optimal": 0,
+          "infeasible": 0,
+          "unknown": 0,
+          "invalid": 128,
+          "confirmed": 0,
+          "confirmed_rate": 0.0,
+          "paths": {
+            "none": 128,
+            "deadline": 0,
+            "lpt": 0,
+            "repair": 0,
+            "proposer": 0,
+            "dp": 0
+          }
+        }
+      },
+      "timing": {
+        "safetensors": {
+          "p50_us": 189.7,
+          "p95_us": 395.82,
+          "records_per_second": 4520.2
+        },
+        "onnx": {
+          "p50_us": 362.0,
+          "p95_us": 591.645,
+          "records_per_second": 2619.6
+        }
+      }
+    }
+  },
+  "uniform_baseline": {
+    "lpt": 1797,
+    "lpt_repair": 6645
+  },
+  "python_bitset": {
+    "p50_us": 9.2,
+    "p95_us": 16.535,
+    "records_per_second": 89886.1
+  },
+  "process_peak_bytes": 107483136
+}

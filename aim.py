@@ -221,7 +221,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 2.8")
+    parser.add_argument("--version", action="version", version="AIM Language 2.9")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -238,6 +238,13 @@ def main():
                              help="Gęste lub rzadkie W i V albo wybór mniejszego pliku")
     trainer = commands.add_parser("train", help="Wytrenuj i zapisz same klasyfikatory")
     trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    tuner = commands.add_parser("tune", help="Wybierz architekturę na zbiorze walidacyjnym")
+    tuner.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    tuner.add_argument("--model", required=True, help="Nazwa klasyfikatora z blokiem train")
+    tuner.add_argument("--hidden", required=True, type=int, nargs="+", metavar="N",
+                       help="Szerokości warstwy ReLU 1…256 lub 0 dla modelu liniowego")
+    tuner.add_argument("--output-prefix", type=Path, help="Ścieżka nowych plików bez rozszerzenia")
+    tuner.add_argument("--json", action="store_true", help="Wypisz raport JSON")
     inspector = commands.add_parser("inspect", help="Pokaż wymiary programu lub klasyfikatora")
     inspector.add_argument("model", type=Path)
     inspector.add_argument("--json", action="store_true")
@@ -294,6 +301,14 @@ def main():
             build(args.source, train_only=args.command == "train",
                   optimize=args.command == "build" and args.optimize,
                   layout=getattr(args, "layout", None), stream=getattr(args, "stream", False))
+        elif args.command == "tune":
+            from tuning import tune, format_report
+
+            report = tune(args.source, name=args.model, hidden=args.hidden,
+                          output_prefix=args.output_prefix)
+            for warning in report["warnings"]:
+                print(warning, file=sys.stderr)
+            print(format_report(report, as_json=args.json))
         elif args.command == "inspect":
             inspect_model(args.model, args.json)
         elif args.command == "profile":

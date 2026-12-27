@@ -1,0 +1,9 @@
+# Sprawdź, jaki model rozpoznaje środkowy zakres wartości.
+model signal { input 1 output 2 }
+train signal from "train.csv" {
+    validate "validate.csv"
+    classes ["poza zakresem", "w zakresie"]
+    epochs 160
+    learning_rate 0.25
+    seed 42
+}

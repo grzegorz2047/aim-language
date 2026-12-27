@@ -1,0 +1,5 @@
+# Najpierw uruchom tune na pliku signal.aim w tym samym katalogu.
+model signal from "signal.signal.tuned.onnx"
+for b in input {
+    print signal(b)
+}

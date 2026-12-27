@@ -9,3 +9,4 @@
 | 1.2 | [Wykonanie rzadkich wag i wybór układu](rzadkie-wagi.md) |
 | 1.3 | [Większe sieci i sortowanie do 32 bajtów](skalowanie.md) |
 | 1.4 | [Mnożenie, dzielenie, reszta i warunki logiczne](operatory.md) |
+| 1.5 | [Moduły, tablice jako argumenty i całe wektory wejściowe modeli](moduly.md) |

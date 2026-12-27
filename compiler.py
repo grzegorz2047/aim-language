@@ -9,7 +9,7 @@ from integers import BYTE, Integers, Value, bounds
 from memory import Array
 from models import load_model
 from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
-from syntax import Tokens, source_error, split_program
+from syntax import ArrayType, Tokens, source_error, split_program
 
 
 COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
@@ -19,12 +19,14 @@ DEFAULT_ITERATIONS = 256
 class Program:
     def __init__(self, source, base_dir="."):
         self.source = source
-        self.functions, self.script, declarations, groups, self.training = split_program(source)
+        self.dependencies = set()
+        self.functions, self.script, declarations, groups, self.training = split_program(
+            source, base_dir=base_dir, dependencies=self.dependencies
+        )
         self.base = Path(base_dir)
         self.checked = set()
         self.models = {}
         self.sizes = {}
-        self.dependencies = set()
         self.trained = {}
         loaded = {}
         for name, (spec, pos) in declarations.items():
@@ -110,6 +112,7 @@ class Parser(Tokens):
         self.flags = {}
         self.numbers = {}
         self.arrays = {}
+        self.read_only = set()
         self.byte = None
         self.used_input = False
         self.returns = []
@@ -155,6 +158,19 @@ class Parser(Tokens):
             self.error(f"{label} {value.low}…{value.high} nie mieści się w "
                        f"{low}…{high}. Użyj szerszego typu lub wrap(...).", pos)
 
+    def array_argument(self, parameter, target):
+        if self.token not in self.arrays or self.peek() not in (",", ")"):
+            self.error(f"Argument {parameter!r} wymaga nazwy całej tablicy.")
+        array = self.arrays[self.token]
+        if len(array.cells) != target.size:
+            self.error(f"Argument {parameter!r} wymaga tablicy długości {target.size}. "
+                       f"Tablica {self.token!r} ma {len(array.cells)} elementów.")
+        if array.element_type != target.element:
+            self.error(f"Niezgodny typ elementów tablicy {self.token!r} dla {parameter!r}. "
+                       "Model wymaga u8, funkcja wymaga dokładnego typu z deklaracji.")
+        self.advance()
+        return array
+
     def call(self, kind, depth=0):
         if depth > 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
@@ -186,11 +202,20 @@ class Parser(Tokens):
             self.error(f"Funkcja {name!r} zwraca bool. Oczekiwano liczby.")
         self.advance()
         self.expect("(")
+        if model is not None and self.token in self.arrays and self.peek() in (")", ","):
+            params = [("wektor", ArrayType((0, 255), count))]
         values = []
         for i, (parameter, target) in enumerate(params):
             if (i and not self.accept(",")) or self.token in ("", ")", ","):
                 self.error(f"Brak argumentu {parameter!r} w wywołaniu {name!r}.", start)
             pos = self.pos
+            if isinstance(target, ArrayType):
+                array = self.array_argument(parameter, target)
+                if model is not None:
+                    values.extend(array.read(i) for i in range(target.size))
+                else:
+                    values.append(array)
+                continue
             if target == "bool":
                 value = self.test(depth + 1)
             else:
@@ -215,7 +240,14 @@ class Parser(Tokens):
         self.program.checked.add(fn.name)
         start = len(self.ops)
         for (name, target), value in zip(fn.params, values, strict=True):
-            if target == "bool":
+            if isinstance(target, ArrayType):
+                # Wywołujący przekazuje adresy komórek w tym samym stanie sieci.
+                # Tylko przy sprawdzaniu nieużywanej funkcji tworzymy zastępczą tablicę.
+                self.arrays[name] = value if value is not None else Array(
+                    self.math, target.element, target.size
+                )
+                self.read_only.add(name)
+            elif target == "bool":
                 self.declare_flag(name, value)
             else:
                 self.numbers[name] = self.math.register(*target)
@@ -265,10 +297,8 @@ class Parser(Tokens):
         return value
 
     def declare_array(self, name):
-        kind = self.declared_type()
-        self.expect(";")
-        size = self.bounded_literal("Długość tablicy", 1, 256)
-        self.expect("]")
+        target = self.array_type()
+        kind, size = target.element, target.size
         self.expect("=")
         self.expect("[")
         start = self.pos
@@ -597,6 +627,8 @@ class Parser(Tokens):
                 loop.arg = len(self.ops)
                 self.byte = None
             elif self.token in self.arrays and self.peek() == "[":
+                if self.token in self.read_only:
+                    self.error(f"Parametr tablicowy {self.token!r} służy tylko do odczytu.")
                 array, index = self.array_index(0)
                 self.expect("=")
                 array.write(index, self.element_value(array.element_type))
@@ -653,7 +685,8 @@ def compile_program(program, *, check_only=False, layout=None):
     # Sprawdź również nieużywane definicje, bez dodawania ich wag do modelu.
     for fn in program.functions.values():
         if fn.name not in program.checked:
-            dummy = [Test("true") if t == "bool" else Value.literal(0) for _, t in fn.params]
+            dummy = [None if isinstance(t, ArrayType) else Test("true") if t == "bool"
+                     else Value.literal(0) for _, t in fn.params]
             Parser(program, fn).expand(dummy)
     parser.ops.append(Op("halt"))
     if program.training or check_only:

@@ -117,7 +117,7 @@ Funkcja `with_fee` deklaruje wynik `u5`. Dla wywołującej ją funkcji `total` o
 
 ## Argumenty i zmienne lokalne
 
-AIM przekazuje argumenty przez wartość. Funkcja otrzymuje kopię przekazanej wartości. Nie ma dostępu do zmiennych zadeklarowanych w głównym programie, więc wszystkie potrzebne dane podaj jako argumenty.
+AIM przekazuje liczby i flagi przez wartość. Funkcja otrzymuje kopię przekazanej wartości. Od AIM 1.5 możesz też przekazać [całą tablicę do odczytu](moduly.md#tablice-jako-argumenty). Funkcja widzi tylko przekazane jej dane i zmienne lokalne.
 
 Wewnątrz funkcji deklaruj zmienne przez `let` bezpośrednio w jej ciele, poza zagnieżdżonymi blokami. Możesz później zmieniać je przez przypisanie. Poniżej lokalna zmienna `result` przechowuje skorygowaną liczbę sztuk, a `stock` w programie głównym nadal ma wartość 5.
 

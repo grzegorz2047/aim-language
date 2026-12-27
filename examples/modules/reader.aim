@@ -1,0 +1,16 @@
+import "frame.aim"
+import "decision.aim"
+
+fn main() {
+    let rgb: [u8; 3] = [0; 3]
+    let count: u2 = 0
+    for b in input {
+        rgb[count] = b
+        count = wrap(count + 1)
+        if complete(rgb, count) {
+            decide(rgb)
+            count = 0
+        }
+    }
+    if count != 0 { print "Brakuje danych RGB\n" }
+}

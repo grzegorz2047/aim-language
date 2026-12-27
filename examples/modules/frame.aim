@@ -1,0 +1,4 @@
+# Tablica jest widoczna w funkcji tylko do odczytu.
+fn complete(rgb: [u8; 3], count: u2) -> bool {
+    return count == len(rgb)
+}

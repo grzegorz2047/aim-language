@@ -121,7 +121,7 @@ Można zagnieżdżać pętle `while` i umieszczać je wewnątrz `for b in input`
 
 ## Wyszukiwanie i wcześniejszy powrót
 
-Deklaruj tablice na najwyższym poziomie pliku albo bezpośrednio w ciele funkcji, poza warunkami i pętlami. Przy każdym wywołaniu funkcji jej lokalne tablice odzyskują wartości początkowe. Do [funkcji](funkcje.md) możesz przekazać pojedynczy element tablicy. Przekazywanie całej tablicy jako argumentu jest niedozwolone.
+Deklaruj tablice na najwyższym poziomie pliku albo bezpośrednio w ciele funkcji, poza warunkami i pętlami. Przy każdym wywołaniu funkcji jej lokalne tablice odzyskują wartości początkowe. Do [funkcji](funkcje.md) możesz przekazać pojedynczy element tablicy lub [całą tablicę do odczytu](moduly.md#tablice-jako-argumenty).
 
 Funkcja `find` sprawdza najwyżej trzy elementy. Gdy znajdzie szukaną wartość, `return` natychmiast kończy wywołanie. Gdy sprawdzi całą tablicę bez dopasowania, zwróci −1.
 

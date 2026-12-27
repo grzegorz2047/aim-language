@@ -3,7 +3,8 @@
 import json
 import re
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 from integers import bounds
 from network import CompileError
@@ -16,15 +17,36 @@ KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
 Type = str | tuple[int, int]  # "bool" lub zakres liczby całkowitej
 
 
+@dataclass(frozen=True)
+class ArrayType:
+    element: Type
+    size: int
+
+
+@dataclass(frozen=True)
+class ModulePosition:
+    # Token nie traci pliku po rozwinięciu wywołania w innym module.
+    path: Path
+    source: str
+    offset: int
+
+
+Position = int | ModulePosition
+
+
 def source_error(source, pos, message):
+    prefix = ""
+    if isinstance(pos, ModulePosition):
+        prefix = f"{pos.path}:"
+        source, pos = pos.source, pos.offset
     line = source.count("\n", 0, pos) + 1
     col = pos - source.rfind("\n", 0, pos)
-    return CompileError(f"{line}:{col}  {message}")
+    return CompileError(f"{prefix}{line}:{col}  {message}")
 
 
 @dataclass(frozen=True)
 class Training:
-    position: int
+    position: Position
     data: str
     epochs: int
     learning_rate: float
@@ -35,10 +57,10 @@ class Training:
 @dataclass(frozen=True)
 class Function:
     name: str
-    position: int
-    params: tuple[tuple[str, Type], ...]
+    position: Position
+    params: tuple[tuple[str, Type | ArrayType], ...]
     result: Type | None
-    body: list[tuple[str, int]]
+    body: list[tuple[str, Position]]
 
 
 class Tokens:
@@ -88,6 +110,13 @@ class Tokens:
             self.error("Typ liczbowy musi należeć do zakresu u1…u64 lub i2…i64.")
         self.advance()
         return bounds(width, signed)
+
+    def array_type(self):
+        element = self.declared_type()
+        self.expect(";")
+        size = self.bounded_literal("Długość tablicy", 1, 256)
+        self.expect("]")
+        return ArrayType(element, size)
 
     def model_name(self):
         name = self.identifier()
@@ -220,13 +249,15 @@ class Tokens:
                     self.error(f"Powtórzony parametr {self.token!r}.")
                 parameter = self.identifier()
                 self.expect(":")
-                params[parameter] = self.declared_type()
+                params[parameter] = self.array_type() if self.accept("[") else self.declared_type()
                 if not self.accept(","):
                     break
         self.expect(")")
         result = self.declared_type() if self.accept("->") else None
         if name == "main" and (params or result is not None):
             self.error("Punkt wejścia musi mieć postać fn main() bez typu wyniku.", position)
+        if name == "len" and len(params) == 1 and isinstance(next(iter(params.values())), ArrayType):
+            self.error("len(tablica) jest wbudowane. Wybierz inną nazwę funkcji.", position)
         self.expect("{")
         body = []
         level = 1
@@ -246,12 +277,19 @@ class Tokens:
         self.error(f"Brak zamknięcia ciała funkcji {name!r}.")
 
 
-def split_program(source):
-    """Zbierz wszystkie sygnatury przed rozwijaniem wywołań, niezależnie od kolejności."""
-    cursor = Tokens(source, (
-        (m.group(), m.start()) for m in TOKEN.finditer(source)
-        if not m.group().isspace() and not m.group().startswith("#")
-    ))
+def _split_file(source, module=None):
+    def position(offset):
+        return offset if module is None else ModulePosition(module, source, offset)
+
+    def lex():
+        for match in TOKEN.finditer(source):
+            token = match.group()
+            if not token.isspace() and not token.startswith("#"):
+                yield token, position(match.start())
+        yield "", position(len(source))
+
+    cursor = Tokens(source, lex())
+    imports = []
     functions = {}
     models = {}
     ensembles = {}
@@ -267,7 +305,16 @@ def split_program(source):
         is_model = (cursor.token == "model" and named and (from_path or cursor.peek(2) == "{"))
         is_ensemble = (cursor.token == "ensemble" and named and cursor.peek(2) == "="
                        and cursor.peek(3) == "[")
-        if cursor.token == "train" and from_path:
+        if cursor.token == "import" and following.startswith('"'):
+            if depth:
+                cursor.error("Import umieść na najwyższym poziomie.")
+            pos = cursor.pos
+            cursor.advance()
+            imports.append((cursor.path(), pos))
+            cursor.accept(";")
+            if script:
+                script.append(("<fn>", pos))
+        elif cursor.token == "train" and from_path:
             if depth:
                 cursor.error("Trening zadeklaruj na najwyższym poziomie.")
             name, plan = cursor.training()
@@ -306,4 +353,63 @@ def split_program(source):
             cursor.advance()
     if "main" in functions and script:
         cursor.error("Przenieś instrukcje z poziomu pliku do fn main().", script[0][1])
+    return functions, script, models, ensembles, training, imports
+
+
+def split_program(source, *, base_dir=".", dependencies=None):
+    """Rozwiąż importy w jednej przestrzeni nazw przed rozwinięciem wywołań."""
+    functions, script, models, ensembles, training, imports = _split_file(source)
+    loaded = set()
+    visiting = []
+
+    def load(base, spec, position):
+        def fail(message):
+            raise source_error(source, position, message)
+
+        if Path(spec).suffix.lower() != ".aim":
+            fail(f"Import {spec!r} wymaga pliku z rozszerzeniem .aim.")
+        try:
+            path = (base / spec).resolve()
+        except (OSError, RuntimeError) as error:
+            fail(f"Nie można rozwiązać ścieżki modułu {spec!r}. {error}")
+        if path in loaded:
+            return
+        if path in visiting:
+            cycle = visiting[visiting.index(path):] + [path]
+            fail("Cykl importów. " + " → ".join(p.name for p in cycle))
+        if len(visiting) >= 64:
+            fail("Przekroczono 64 poziomy importów.")
+        visiting.append(path)
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, ValueError) as error:
+            fail(f"Nie można odczytać modułu {spec!r}. {error}")
+        fns, statements, nets, groups, plans, links = _split_file(text, path)
+        for nested, pos in links:
+            load(path.parent, nested, pos)
+        if statements or "main" in fns:
+            fail(f"Moduł {spec!r} może zawierać tylko definicje i importy, bez main.")
+        for name in (*fns, *nets, *groups):
+            if name in functions or name in models or name in ensembles:
+                fail(f"Kolizja nazwy {name!r} przy imporcie {spec!r}. Zmień nazwę definicji.")
+        functions.update(fns)
+        ensembles.update(groups)
+        for name, (value, pos) in nets.items():
+            if isinstance(value, str):
+                value = str(path.parent / value)
+            models[name] = value, pos
+        for name, plan in plans.items():
+            if name in training:
+                fail(f"Powtórzony trening modelu {name!r} przy imporcie {spec!r}.")
+            training[name] = replace(
+                plan, data=str(path.parent / plan.data),
+                validate=str(path.parent / plan.validate) if plan.validate else None,
+            )
+        visiting.pop()
+        loaded.add(path)
+
+    for spec, position in imports:
+        load(Path(base_dir), spec, position)
+    if dependencies is not None:
+        dependencies.update(loaded)
     return functions, script, models, ensembles, training

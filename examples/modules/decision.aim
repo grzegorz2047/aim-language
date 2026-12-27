@@ -1,0 +1,7 @@
+model color from "../models/color.safetensors"
+
+fn decide(rgb: [u8; 3]) {
+    let (label, score) = color(rgb)
+    if score >= 80 { print label } else { print "?" }
+    print "\n"
+}

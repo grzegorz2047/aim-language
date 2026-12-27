@@ -278,6 +278,14 @@ def execute_csv(args, output):
     return not failed
 
 
+def plan_source(path):
+    from syntax import TOKEN
+    tokens = (m.group() for m in TOKEN.finditer(path.read_text(encoding="utf-8-sig"))
+              if not m.group().isspace() and not m.group().startswith("#"))
+    return (next(tokens, "") == "plan" and next(tokens, "").isidentifier()
+            and next(tokens, "") == "{")
+
+
 def frame_source(path):
     from syntax import TOKEN
     tokens = [m.group() for m in TOKEN.finditer(path.read_text(encoding="utf-8-sig"))

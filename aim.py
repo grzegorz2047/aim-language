@@ -151,6 +151,11 @@ def inspect_model(path, as_json=False):
     if as_json:
         import json
         print(json.dumps(info, ensure_ascii=False))
+    elif info["kind"] == "plan":
+        print(f"Plan AIM 5: {path}  ({info['file_bytes']} B)")
+        print(f"Tryb {info['mode']}, 2 stanowiska, 0…24 zleceń, propozycje: {info['proposals']}")
+        print(f"Tabela optymalizacji: {info['workspace_slots']} pozycji "
+              f"({info['table_bytes']} B), do {info['steps']} kroków.")
     elif info["kind"] == "frames":
         print(f"Ramki AIM {info['format_version']}: {path}  ({info['file_bytes']} B)")
         print(f"Wejście {info['width']} B, wyjście do {info['output']} B, "
@@ -205,6 +210,11 @@ def run(args):
     from runtime import infer, infer_onnx
     import frame_io
     kind = frame_io.kind(args.model)
+    if kind == "plan":
+        from planner import run as run_planner
+        return run_planner(args)
+    if args.jobs is not None or args.deadline is not None or args.json:
+        raise ValueError("--jobs, --deadline i --json wymagają planu.")
     if kind == "frames":
         import io
         if args.rows is not None:
@@ -257,7 +267,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 4.0")
+    parser.add_argument("--version", action="version", version="AIM Language 5.0")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -276,7 +286,7 @@ def main():
     trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
     trainer.add_argument("--batch", type=int, help="Eksportuj klasyfikator dla partii N próbek")
     for action in (compiler, verifier, checker):
-        action.add_argument("--target", choices=("frames",), help="Niezależne rekordy frame")
+        action.add_argument("--target", choices=("frames", "plan"), help="Ramki lub planowanie")
         action.add_argument("--precision", choices=("f32", "f64"), help="Akumulacja ramek")
     tuner = commands.add_parser("tune", help="Wybierz architekturę na zbiorze walidacyjnym")
     tuner.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -325,11 +335,20 @@ def main():
     replacer.add_argument("name", help="Nazwa klasyfikatora w programie")
     replacer.add_argument("candidate", type=Path, help="Sam klasyfikator z nowymi wagami")
     replacer.add_argument("-o", "--output", type=Path, help="Nowy plik w formacie programu")
+    update = commands.add_parser("improve-plan", help="Wstaw propozycje po walidacji i audycie")
+    update.add_argument("program", type=Path)
+    update.add_argument("candidate", type=Path)
+    update.add_argument("--validate", type=Path, required=True, metavar="CSV")
+    update.add_argument("-o", "--output", type=Path)
+    update.add_argument("--json", action="store_true")
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
         command.add_argument("--rows-json", action="store_true", help="Bajty i status każdej ramki")
+        command.add_argument("--deadline", type=int, help="Termin dla --jobs w minutach")
+        command.add_argument("--json", action="store_true", help="Plan, numery zleceń od zera i decyzja")
         inputs = command.add_mutually_exclusive_group()
+        inputs.add_argument("--jobs", nargs="*", type=int, help="Od 0 do 24 czasów w minutach")
         if command is runner:
             inputs.add_argument("--rows", type=Path, metavar="CSV",
                                 help="Ramki w pliku CSV bez nagłówka, jeden rekord na linię")
@@ -350,7 +369,14 @@ def main():
     try:
         if args.command in ("check", "verify", "build", "train") and args.source.suffix.lower() == ".aim":
             import frame_io
-            if getattr(args, "target", None) == "frames" or frame_io.frame_source(args.source):
+            target = getattr(args, "target", None)
+            if target == "plan" or (target is None and frame_io.plan_source(args.source)):
+                import planner
+                planner.command(args, write_outputs)
+                return
+            if args.command == "verify" and (args.jobs is not None or args.deadline is not None or args.json):
+                raise ValueError("--jobs, --deadline i --json wymagają planu.")
+            if target == "frames" or frame_io.frame_source(args.source):
                 frame_io.command(args, input_bytes(args) if args.command == "verify" else None,
                                  write_outputs)
                 return
@@ -406,6 +432,15 @@ def main():
                 if report["ensembles"]:
                     print("Sprawdź też zespoły: " + ", ".join(report["ensembles"]))
                 print(report["output"])
+        elif args.command == "improve-plan":
+            import json
+            from planner import improve_plan
+            result = improve_plan(args.program, args.candidate, args.validate, args.output)
+            if args.json:
+                print(json.dumps(result, ensure_ascii=False))
+            else:
+                print(f"{result['output']} · potwierdzenia {result['before']} → {result['after']}"
+                      f" / {result['rows']}, brak regresji, audyt OK")
         elif args.command == "replace":
             from replacement import replace
 

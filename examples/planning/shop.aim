@@ -1,0 +1,8 @@
+plan shop {
+    jobs 24
+    machines 2
+    minimize makespan
+    mode exact
+    workspace 3061
+    proposer from "proposer.safetensors"
+}

@@ -1,0 +1,8 @@
+plan fit {
+    jobs 24
+    machines 2
+    minimize makespan
+    mode exact
+    workspace 3061
+    train proposer from "train.csv" validate "valid.csv" seed 42
+}

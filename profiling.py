@@ -33,6 +33,9 @@ def inspect_file(path):
     if b"aim.kind" in raw:
         from frame_io import frame_spec, metadata
         meta = metadata(raw, ext)
+        if meta.get("aim.kind") == "plan":
+            from planner import inspect_plan
+            return inspect_plan(raw, ext)
         if meta.get("aim.kind") == "frames":
             return dict(kind="frames", file_bytes=len(raw), format_version="4", **frame_spec(meta))
     try:

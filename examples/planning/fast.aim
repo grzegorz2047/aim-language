@@ -1,0 +1,8 @@
+plan fast {
+    jobs 24
+    machines 2
+    minimize makespan
+    mode fast
+    workspace 0
+    proposer from "proposer.safetensors"
+}

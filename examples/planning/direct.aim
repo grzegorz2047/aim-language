@@ -1,0 +1,7 @@
+plan direct {
+    jobs 24
+    machines 2
+    minimize makespan
+    mode reference
+    workspace 3061
+}

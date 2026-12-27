@@ -105,7 +105,11 @@ def audit(before, after, *, name, require_change=False):
         if not isinstance(name, str) or not name.isidentifier():
             raise ValueError("Podaj nazwę klasyfikatora z deklaracji model.")
         result["format"] = suffix[1:]
-        compare = _safe if suffix == ".safetensors" else _onnx
+        from frame_io import kind
+        if kind(before) == "plan" or kind(after) == "plan":
+            from planner import compare
+        else:
+            compare = _safe if suffix == ".safetensors" else _onnx
         n, allowed, changes = compare(before, after, name)
         if require_change and not changes:
             raise ValueError("Nie zmieniono żadnej wartości wskazanego klasyfikatora.")

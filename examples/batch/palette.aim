@@ -1,0 +1,4 @@
+batch Palette limit 25600 {
+    map "../lab5/mosaic.aim" shared available
+    histogram 24 top 5
+}

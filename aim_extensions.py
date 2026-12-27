@@ -10,7 +10,7 @@ from frame_io import FrameProgram, kind, metadata, ort_session
 from syntax import TOKEN
 
 
-SOURCES = ("record", "recognize", "generate", "raster", "pipeline")
+SOURCES = ("record", "recognize", "generate", "raster", "pipeline", "batch")
 KINDS = (*SOURCES, "decide")
 FORMATS = (".safetensors", ".onnx")
 
@@ -26,6 +26,9 @@ def source_kind(source):
 
 def compile_pair(source, root=".", *, targets=()):
     language = source_kind(source)
+    if language == "batch":
+        from aim_batch import compile_batch
+        return compile_batch(source, root, targets=targets)
     if language == "pipeline":
         from aim_pipeline import compile_pipeline
         return compile_pipeline(source, root, targets=targets)
@@ -82,6 +85,12 @@ class Artifact:
         return cls(path.read_bytes(), path.suffix.lower())
 
     def _open(self, raw, suffix):
+        if self.kind == "batch":
+            from aim_batch import Batch
+            batch = Batch(raw, suffix)
+            self.width, self.limit, self.run = batch.width, batch.limit, batch.run
+            self.spec.update(batch.spec)
+            return
         if self.kind in ("record", "decide"):
             self.spec["fields"] = json.loads(self.meta["aim.layout"])
         if self.kind == "record":
@@ -133,6 +142,8 @@ class Artifact:
 
     def result(self, ports, i=0):
         """Raw user bytes, application status, additional JSON fields."""
+        if self.kind == "batch":
+            return ports[0][i, :int(ports[1][i])].tobytes(), int(ports[2][i]), {}
         if self.kind == "raster":
             image = ports[0]
             return image.tobytes(), 0, dict(height=len(image), width=image.shape[1])
@@ -272,5 +283,12 @@ def dispatch(args, write, input_bytes):
             getattr(args, key, None) is not None for key in ("chunk_size", "resume", "save_state")
     ) or getattr(args, "live", False) or getattr(args, "trace", False):
         raise ValueError("Ten typ programu przyjmuje pełne rekordy przez --bytes, --stdin lub --rows.")
-    render(programs, args, b"" if getattr(args, "rows", None) else input_bytes(args))
+    raw = b"" if getattr(args, "rows", None) else input_bytes(args)
+    if programs[0].kind == "batch":
+        from aim_batch import render_batch
+        render_batch(programs, args, raw)
+    else:
+        if getattr(args, "shared", None):
+            raise ValueError("--shared wymaga batch.")
+        render(programs, args, raw)
     return True

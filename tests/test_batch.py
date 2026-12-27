@@ -1,0 +1,83 @@
+from pathlib import Path
+import unittest
+
+import numpy as np
+
+from aim_extensions import Artifact, compile_pair, FORMATS
+from aim_batch import count_ids
+
+HERE = Path(__file__).resolve().parents[1] / "examples/batch"
+
+
+def open_pair(name):
+    src = (HERE / (name + ".aim")).read_text("utf8")
+    return [Artifact(raw, ext) for raw, ext in zip(compile_pair(src, HERE), FORMATS)]
+
+
+class BatchTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pair = open_pair("palette")
+        cls.marks = open_pair("marks")
+
+    def both(self, pair, *args):
+        ports = [model.run(*args) for model in pair]
+        for x, y in zip(*ports, strict=True):
+            np.testing.assert_array_equal(x, y)
+            self.assertEqual(x.dtype, y.dtype)
+        return ports[0]
+
+    def test_73_palette_equivalence_split_and_order(self):
+        random = np.random.default_rng(42)
+        rows = random.integers(0, 256, (302, 6), np.uint8)
+        rows[:, 5] %= 3
+        mask = np.ones(24, np.uint8)
+        out, n, status, counts, _ = self.both(self.pair, rows, mask)
+        source = Artifact.open(HERE.parent / "lab5/mosaic.onnx")
+        expected = source.run(np.column_stack([rows, np.tile(mask, (len(rows),1))]))
+        for a,b in zip(expected, (out, n, status)):
+            np.testing.assert_array_equal(a, b)
+        parts = [self.both(self.pair, x, mask) for x in np.array_split(rows[::-1], 3)]
+        np.testing.assert_array_equal(out, np.concatenate([p[0] for p in parts])[::-1])
+        np.testing.assert_array_equal(counts, sum(p[3] for p in parts))
+
+    def test_73_indices(self):
+        data = np.random.default_rng(901).integers(0, 27, (100,9), np.uint8)
+        ref = Artifact.open(HERE.parent / "lab7/marks.safetensors")
+        expected = ref.run(np.eye(27, dtype=np.uint8)[data].reshape(100, 243))
+        out = self.both(self.marks, data)
+        np.testing.assert_array_equal(out[0], expected[0])
+        data[4, 8] = 27
+        data[5, 0] = 255
+        ports = self.both(self.marks, data)
+        self.assertEqual(ports[2][4:6].tolist(), [8, 8])
+        self.assertEqual(ports[3].sum(), 98)
+
+    def test_74_counts(self):
+        rows = np.zeros((300, 6), np.uint8)
+        out = self.both(self.pair, rows, np.ones(24, np.uint8))
+        self.assertEqual(out[3][0], 300)
+        self.assertEqual(out[4].tolist(), [0,1,2,3,4])
+        ids = out[0].copy().ravel()
+        ids[0] = 9
+        hist, top = count_ids(ids, 24, 2)
+        self.assertEqual(top.tolist(), [0,9])
+        self.assertEqual((hist[0], hist[9]), (299,1))
+        empty = self.both(self.pair, rows, np.zeros(24, np.uint8))
+        self.assertFalse(empty[3].any())
+        self.assertTrue((empty[2] == 8).all())
+
+    def test_74_limits(self):
+        for model in self.pair:
+            for n in (0, 25601):
+                with self.assertRaises(ValueError):
+                    model.run(np.zeros((n, 6), np.uint8), np.ones(24, np.uint8))
+            with self.assertRaises(ValueError):
+                model.run(np.zeros((1,6), np.uint8))
+        source = (HERE / "palette.aim").read_text("utf8")
+        for a,b in [("available","rgb"), ("top 5","top 25"), ("25600","0"),
+                    ("shared available","indices 11"), ("24","0")]:
+            with self.assertRaises(ValueError):
+                compile_pair(source.replace(a,b), HERE)
+        with self.assertRaises(ValueError):
+            count_ids(np.array([1.5]), 24, 5)

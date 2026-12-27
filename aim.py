@@ -366,6 +366,7 @@ def main():
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
+        command.add_argument("--shared", nargs="+", type=byte_value, help="Ostatnie pole wspólne dla batch")
         command.add_argument("--rows-json", action="store_true", help="Bajty i status każdej ramki")
         command.add_argument("--deadline", type=int, help="Termin dla --jobs w minutach")
         command.add_argument("--json", action="store_true", help="Plan lub wynik każdego rekordu w JSON, z bajtami lub decyzją i statusem")
@@ -391,6 +392,8 @@ def main():
         from aim_extensions import dispatch
         if dispatch(args, write_outputs, input_bytes):
             return
+        if getattr(args, "shared", None):
+            raise ValueError("--shared wymaga batch.")
         if args.command in ("check", "verify", "build", "train") and args.source.suffix.lower() == ".aim":
             import frame_io
             target = getattr(args, "target", None)

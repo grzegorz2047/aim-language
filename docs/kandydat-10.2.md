@@ -44,7 +44,7 @@ Próby sprawdzają wybór etykiety po przygotowaniu słów. Ta sama cecha „kim
 
 - **Ładunki** to liczba bajtów klasyfikatora, dwóch modeli i opisu dodanych cech. Dla tej próby odczytano 7456 → 7469 B. Wartość z buforami obejmuje obie wersje, przyjęte przykłady, dwie macierze kontrolne i trzy macierze wag. Zużycie całego procesu jest większe, m.in. o alokacje bibliotek.
 - **p95** mierzy czas wyboru pola po przygotowaniu słów. Każda metoda wykonuje dwukrotnie zestaw kontroli. Wynik to odczyt o pozycji ⌈0,95 × liczba pomiarów⌉ w uporządkowanych czasach. Nie obejmuje otwierania planu, budowy modeli ani cytowania komórki. To krótka diagnostyka zależna od obciążenia komputera. Dla pojedynczego jawnego skojarzenia słownik może być znacznie szybszy.
-- **Trzy wykonania** muszą zgodzić się co do etykiet. `--engine onnx` jest domyślny. Dostępne są również `safetensors` oraz `dictionary`. Każdy model sprawdzany jest też na wszystkich 64 pojedynczych kolumnach i pięciu przypadkach wymagających odmowy.
+- **Trzy wykonania** muszą zgodzić się co do etykiet. `--engine dictionary` jest domyślny przy wyborze pola. Do wykonania bezpośrednio na wagach użyj `--engine safetensors` lub `--engine onnx`. Każdy model sprawdzany jest też na wszystkich 64 pojedynczych kolumnach i pięciu przypadkach wymagających odmowy.
 
 ## Zgody, limity i przerwanie
 

@@ -189,7 +189,7 @@ class Version:
             raise ValueError("Brak nowych przykładów.")
         return self._compile(tuple(lessons), self)
 
-    def classify(self, terms, has_topic=True, engine="onnx"):
+    def classify(self, terms, has_topic=True, engine="dictionary"):
         if engine == "dictionary":
             if has_topic and len(terms) == 1:
                 term = next(iter(terms))

@@ -104,7 +104,7 @@ def read_trips(raw):
 class Chat:
     """Polecenia operatora przez send(). Niezaufane pytania wyłącznie przez ask()."""
 
-    def __init__(self, source=None, *, profile=None, project=None, ttl_days=30, engine="onnx",
+    def __init__(self, source=None, *, profile=None, project=None, ttl_days=30, engine="dictionary",
                  bundle=None, clock=time.time):
         if engine not in ENGINES:
             raise ValueError("Nieznany wykonawca pytania.")
@@ -438,7 +438,7 @@ def add_chat_parser(subparsers):
     parser.add_argument("--profile", type=Path, help="Plik lokalnego profilu, tylko z --project")
     parser.add_argument("--project", help="Identyfikator projektu, tylko z --profile")
     parser.add_argument("--ttl-days", type=int, default=30, help="Ważność nowych wpisów, 1–365 dni")
-    parser.add_argument("--engine", choices=ENGINES, default="onnx", help="Domyślnie onnx")
+    parser.add_argument("--engine", choices=ENGINES, default="dictionary", help="Wybór pola, domyślnie dictionary")
     parser.add_argument("--bundle", type=Path, help="Otwórz pakiet tylko do odczytu")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--ask", action="append", metavar="PYTANIE", help="Pytanie bez wykonywania poleceń")

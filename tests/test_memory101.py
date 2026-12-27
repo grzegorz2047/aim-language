@@ -30,6 +30,20 @@ class Memory(unittest.TestCase):
         self.assertIn("Propozycja", chat.send("/ucz " + field))
         self.assertIn("Zmieniono wagi", chat.send("/przyjmij"))
 
+    def test_every_single_and_pair_matches_default_before_and_after_a_lesson(self):
+        from itertools import combinations
+        self.assertEqual(Chat().engine, "dictionary")
+        base = Version.restore()
+        for version in (base, base.with_words([("kima", 3)])):
+            terms = [set(), {"niewiadoma"}, *({word} for word in version.names),
+                     *map(set, combinations(version.names, 2))]
+            queries = [(q, topic) for q in terms for topic in (True, False)]
+            if version is base:
+                self.assertEqual(len(queries), 874)
+            expected = [version.classify(q, topic, "dictionary") for q, topic in queries]
+            for engine in ("onnx", "safetensors"):
+                self.assertEqual([version.classify(q, topic, engine) for q, topic in queries], expected)
+
     def test_demo_asset_parity_and_guards_for_each_engine(self):
         example = Path(__file__).resolve().parents[1] / "examples/roadmap10"
         self.assertEqual(DEMO, (example / "wyjazdy.tsv").read_text("utf8"))

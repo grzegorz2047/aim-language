@@ -90,9 +90,9 @@ Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz na
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-7.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-7.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-7.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-11.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-11.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-11.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

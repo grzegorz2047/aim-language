@@ -2,6 +2,17 @@
 
 `aim chat` odpowiada o wyjazd, powrót, nocleg i miejsce zbiórki. Fikcyjny plan podróży jest wbudowany. Nie trzeba pobierać modelu, zakładać konta ani podawać swojego planu. W katalogu repozytorium możesz zastąpić `aim` przez `python aim.py`.
 
+## Wybierz sposób wykonania
+
+AIM buduje obydwa modele i kontroluje zgodność po zmianie lekcji. Domyślnie do samego wyboru pola używa słownika. W lokalnym pomiarze dla 29 słów wszystkie trzy metody odpowiedziały identycznie w 874 przypadkach. Sprawdziliśmy osobno obecność i brak tematu, pojedyncze słowa, wszystkie pary, pusty zbiór i nieznany wyraz. Mediana czasu wyboru pola wyniosła 0,2 µs dla słownika, 134 µs dla ONNX i 140 µs dla SafeTensors. To jeden pomiar na Windowsie bez otwierania pliku, kompilacji, wczytania planu i przygotowania odpowiedzi. Wynik może się różnić na innym sprzęcie.
+
+Aby uruchamiać wybór bezpośrednio na otwartych wagach, podaj wykonawcę.
+
+```sh
+aim chat --engine onnx --ask "Czy jest nocleg w Toruniu?"
+aim chat --engine safetensors --ask "Czy jest nocleg w Toruniu?"
+```
+
 ## Zacznij bez zapisu
 
 ```sh

@@ -14,10 +14,12 @@ import time
 
 HERE = Path(__file__).resolve().parent
 BATCHES = (1, 32, 256)
+# Tyle samo wywołań w obu wersjach. Pierwsze rozgrzewa i nie wchodzi do wyniku.
+REPEATS = {1: 21, 32: 7, 256: 4}
 
 
 def worker(root, compile_c):
-    """Polecenie to numer metody, partia i liczba powtórzeń. Odpowiedź to czasy w ns i suma wyników."""
+    """Polecenie to metoda, partia, liczba powtórzeń i pierwszy wiersz. Odpowiedź to czasy w ns."""
     sys.path[:0] = [str(root), str(root / "examples/decisions")]
     import numpy as np
     import bench
@@ -27,21 +29,23 @@ def worker(root, compile_c):
     methods = {ext[1:]: Artifact.open(root / "examples/decisions" / ("crate" + ext)).run
                for ext in (".onnx", ".safetensors")}
     methods["numpy"] = bench.numpy_exact_batch
-    expected = bench.numpy_exact_batch(rows)[0]
+    expected = bench.numpy_exact_batch(rows)
     library, folder = None, tempfile.TemporaryDirectory()
     if compile_c:
         library, _ = bench.compile_c_library(Path(folder.name))
-    for name, run in methods.items():
-        if not np.array_equal(run(rows)[0], expected):
+    checked = dict(methods, **({"c": bench.make_c_ctypes_runner(library, 256)} if compile_c else {}))
+    for name, run in checked.items():
+        if not all(np.array_equal(a, b) for a, b in zip(run(rows), expected, strict=True)):
             raise SystemExit(f"Niezgodny wynik: {name}")
     print("ready", flush=True)
     for line in sys.stdin:
-        name, batch, repeats = line.split()
-        batch = int(batch)
+        name, batch, repeats, first = line.split()
+        batch, first = int(batch), int(first)
         run = bench.make_c_ctypes_runner(library, batch) if name == "c" else methods[name]
         times = []
         for i in range(int(repeats)):
-            data = np.ascontiguousarray(rows[i * batch % 256:][:batch])
+            # Każda runda bierze inne wiersze, ale obie wersje te same.
+            data = rows[(np.arange(batch) + first + i * batch) % 256]
             start = time.perf_counter_ns()
             run(data)
             times.append(time.perf_counter_ns() - start)
@@ -64,9 +68,9 @@ def measure(before, rounds):
             if p.stdout.readline() != "ready\n":
                 raise RuntimeError("Proces pomiarowy nie wystartował.")
 
-        def ask(side, name, batch, repeats):
+        def ask(side, name, batch, start):
             p = sides[side]
-            print(name, batch, repeats, file=p.stdin, flush=True)
+            print(name, batch, REPEATS[batch], start, file=p.stdin, flush=True)
             # Pierwsze wywołanie po przerwie rozgrzewa pamięć podręczną.
             return st.median(json.loads(p.stdout.readline())[1:]) / 1000
 
@@ -77,9 +81,8 @@ def measure(before, rounds):
                 for name in ("onnx", "safetensors", "numpy"):
                     order = ("before", "after") if i % 2 else ("after", "before")
                     for side in order:
-                        repeats = 3 if (side, batch) == ("before", 256) else 9
-                        samples.setdefault((name, side), []).append(ask(side, name, batch, repeats))
-                samples.setdefault(("c", "after"), []).append(ask("after", "c", batch, 9))
+                        samples.setdefault((name, side), []).append(ask(side, name, batch, i * 37))
+                samples.setdefault(("c", "after"), []).append(ask("after", "c", batch, i * 37))
             for name in ("onnx", "safetensors", "numpy", "c"):
                 item = {"batch": batch, "method": name}
                 for side in sides:

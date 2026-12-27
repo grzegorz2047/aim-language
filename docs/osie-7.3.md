@@ -6,7 +6,7 @@ AIM 8.0 rozpoznaje te trzy przypadki podczas kompilacji. Dla B rekordów i K kan
 
 ## Jak pisać regułę
 
-- Oddziel dane rekordu od kandydata: `sum(i in 0..8, r.v[i] * bit(m, i))`. Taka suma staje się iloczynem macierzy.
+- Oddziel dane rekordu od kandydata, jak w `sum(i in 0..8, r.v[i] * bit(m, i))`. Taka suma staje się iloczynem macierzy.
 - `r.v[i] * r.w[i] * bit(m, i)` też jest szybkie, bo `r.v[i] * r.w[i]` zależy tylko od rekordu.
 - Duże stałe w sumie, na przykład `- 2000000000`, mogą wyłączyć iloczyn macierzy. Lepiej porównać sumę z taką stałą niż ją odejmować.
 - `(r.v[i] + m) * bit(m, i)` miesza rekord z kandydatem przed mnożeniem. Wynik jest poprawny, ale liczony dla każdej pary.
@@ -36,7 +36,9 @@ Claude zmierzył 40 par na przemian z AIM 7.0 na obciążonym komputerze, w jedn
 
 W tym zadaniu C wciąż było szybsze. Przy 256 rekordach środkowa połowa ilorazów czasu ONNX przed i po zmianie mieściła się między 31 a 44. Dla kontroli ten sam kod NumPy w obu procesach dał ilorazy od 0,84 do 1,07 w środkowej połowie prób. Nie przenoś tych liczb na inne programy bez pomiaru.
 
-Aby powtórzyć próbę, rozpakuj [AIM 7.0](https://github.com/grzegorz2047/aim-language/releases/tag/v7.0) obok bieżącej wersji. Potrzebny będzie też kompilator C. Podaj katalog zawierający stare `aim.py` i `examples`.
+Tabela pochodzi z pierwszego pomiaru, wykonanego [skryptem z wydania 8.0](https://github.com/grzegorz2047/aim-language/blob/v8.0/examples/decisions/axes_bench.py). W wydaniu 9.0 skrypt sprawdza oba porty także w C, zmienia kolejność danych między rundami i wywołuje obie wersje tyle samo razy. Przy porównywaniu wyników zanotuj wersję skryptu i obciążenie komputera. Próba kontrolna z nowym skryptem wykazała duże wahania czasu tego samego kodu NumPy, dlatego nie zastępuje wcześniejszej tabeli.
+
+Aby przeprowadzić własną próbę, rozpakuj [AIM 7.0](https://github.com/grzegorz2047/aim-language/releases/tag/v7.0) obok bieżącej wersji. Potrzebny będzie też kompilator C. Podaj katalog zawierający stare `aim.py` i `examples`.
 
 ```sh
 python examples/decisions/axes_bench.py --before ../aim-language-7.0 --rounds 40 --output pomiar.json

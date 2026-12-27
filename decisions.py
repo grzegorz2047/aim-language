@@ -63,14 +63,19 @@ def compile_decision(p):
         p.accept(";")
     p.locals[variable] = p.node("field", p.width)
     p.expect("check")
+    # Keep source offsets for aim why. Identifiers may legally be named "check" or "maximize".
+    start = p.pos
     passes = p.expression(ready)
+    p.check_span = (start, p.pos)
     p.boolean(passes)
     p.accept(";")
     if p.token not in ("maximize", "minimize"):
         p.error("Podaj minimize lub maximize.")
     config["objective"] = p.token
     p.advance()
+    start = p.pos
     value = p.expression(p.both(ready, passes))
+    p.objective_span = (start, p.pos)
     kind = p.plan.type(value)
     if kind.kind != "int" or kind.low < 0:
         p.error("Koszt musi być nieujemną liczbą całkowitą.")

@@ -11,7 +11,7 @@ Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejśc
 - [Dwie rundy uczenia na zatwierdzonych wejściach](pokolenia.md) • użytkownik i Codex
 - [Przenośna ocena i próba użytkowników](antigravity-aim.md) • Antigravity
 
-- [Wspólne obliczenia dla kandydatów](claude-aim.md) • Claude
+- [Wspólne obliczenia i wyjaśnianie odmów w decide](claude-aim.md) • Claude
 
 - [Porównywanie dwóch kolekcji zdjęć](aim-lab.md) • AIM Lab
 - [Układanie mozaiki po jednym rzędzie](studio.md) • zespół aplikacji

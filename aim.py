@@ -288,6 +288,10 @@ def main():
     parser = Parser(prog="aim", description=__doc__)
     parser.add_argument("--version", action="version", version="AIM Language 9.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("why", help="Wyjaśnij, które warunki decide blokują rozwiązanie")
+    if sys.argv[1:2] == ["why"]:
+        from aim_why import main as explain_cli
+        raise SystemExit(explain_cli(sys.argv[2:]))
     commands.add_parser("text", help="Pisownia, nauka, wycofanie zmian i eksperymentalny Notatnik")
     if sys.argv[1:2] == ["text"]:
         from aim_text import main as text_cli

@@ -1,6 +1,6 @@
 # AIM Language 9.0 od instalacji do uruchomienia
 
-**AIM 9.0** · [Stabilne polecenia aim text](tekst-edytor.md) i [trenowanie z deklaracji .aim](tekst-model.md). `aim text studio` otwiera eksperymentalny [Notatnik](notatnik.md). Sieć kontekstowa jest eksperymentalna. Szczegóły opcji wyświetlisz przez `aim text --help` i `aim text scan --help`.
+**AIM 9.0** · [Wyjaśnienia decyzji przez aim why](dlaczego-nie.md) · [Stabilne polecenia aim text](tekst-edytor.md) i [trenowanie z deklaracji .aim](tekst-model.md). `aim text studio` otwiera eksperymentalny [Notatnik](notatnik.md). Sieć kontekstowa jest eksperymentalna. Szczegóły opcji wyświetlisz przez `aim text --help` i `aim text scan --help`.
 
 **AIM 8.0** · [Nazwane porty i długości](porty-7.md), [batch z parametrem --shared](partie-7.md), [aim cost](koszt-modelu.md), [aim bundle i aim inspect KATALOG](pakiet.md). [Migracja z 7.0](aim-7.0.1.md).
 

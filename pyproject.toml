@@ -46,6 +46,7 @@ py-modules = [
   "decisions",
   "axes",
   "axes_onnx",
+  "aim_why",
   "onnx_safety",
   "recognition",
   "recognition_graph",

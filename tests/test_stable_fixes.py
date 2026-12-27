@@ -222,10 +222,17 @@ class StableFixes(unittest.TestCase):
             sys.stdout.flush()
             self.assertIn(f"OK: {program}", raw.data.decode("utf-8"))
         # Prawdziwy proces z -u oddaje tekst i bajty w tej samej kolejności co zwykły.
-        for args in (("check", program), ("run", FRAMES / "press.aim", "--rows-json", "--bytes", "1", "2")):
+        frames = next(self.press())
+        for args, expected in ((("check", program), None),
+                               (("run", frames, "--rows-json", "--bytes", "100", "5"), {"row": 0, "status": 0})):
             plain, unbuffered = (subprocess.run([sys.executable, *flag, "-B", ROOT / "aim.py", *args],
                                                 capture_output=True, timeout=60) for flag in ((), ("-u",)))
-            self.assertEqual((plain.returncode, plain.stdout), (unbuffered.returncode, unbuffered.stdout))
+            self.assertEqual((plain.returncode, unbuffered.returncode), (0, 0), unbuffered.stderr)
+            self.assertEqual(plain.stdout, unbuffered.stdout)
+            if expected:
+                answer = json.loads(unbuffered.stdout)
+                self.assertTrue(answer["bytes"])
+                self.assertEqual({key: answer[key] for key in expected}, expected)
 
     def test_closed_pipe_does_not_skip_rows(self):
         path = next(self.press())

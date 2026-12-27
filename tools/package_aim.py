@@ -35,6 +35,7 @@ MODULES = (
     "decisions.py",
     "axes.py",
     "axes_onnx.py",
+    "aim_why.py",
     "onnx_safety.py",
     "recognition.py",
     "recognition_graph.py",

@@ -24,6 +24,10 @@ Model ONNX otrzymuje indeksy czterech sąsiednich wyrazów i najwyżej ośmiu wa
 - [Wytrenuj model](tekst-model.md), [sprawdź go w przeglądarce](tekst-web.md) i [naucz go na zaakceptowanych parach](tekst-strojenie.md).
 - [Przejdź dwie rundy nauki](pomysly/pokolenia.md) i wróć do poprzednich wag. Każda runda korzysta z osobnych przykładów. Program nie traktuje własnej odpowiedzi jako prawidłowej bez potwierdzenia.
 
+## Wyjaśnienie decyzji
+
+Niezależnie od edytora, w programach `decide` działa nowe [polecenie aim why](dlaczego-nie.md) zaproponowane przez Claude’a. Gdy nie ma wyniku, pozwala wskazać ograniczenie, które zablokowało rozwiązanie. Dla krótkiej listy propozycji zakres wniosku obejmuje tylko tę listę.
+
 ## Wynik oceny i granice wydania
 
 Autorski demonstrator przeszedł 12 jawnych par. Na osobnej próbie 3648 publicznych wypowiedzi większy model badawczy nie spełnił kryteriów jakości dla metody domyślnej. Wybraliśmy prostszy wariant. [Pomiar jakości i ograniczenia](ocena-9.md) podaje konkretne błędy i wyniki dla każdej metody.

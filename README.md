@@ -19,6 +19,8 @@ python aim.py text scan examples/text9/notatka.txt
 python aim.py text studio
 ```
 
+**[Dlaczego nie ma rozwiązania?](docs/dlaczego-nie.md)** W programie `decide` sprawdzisz teraz, który warunek odrzuca kandydatów i ile brakuje do jego spełnienia. Wypróbuj `python aim.py why examples/decisions/crate.aim --rows examples/decisions/crate.csv`.
+
 [Zbuduj własny model](docs/tekst-model.md) · [Dostrój i przywróć wersję](docs/tekst-strojenie.md) · [Wypróbuj dwie rundy nauki](docs/pomysly/pokolenia.md) · [Przejdź testy i migrację](conformance/9.0.md)
 
 ## Co nowego w 8.0

@@ -13,6 +13,10 @@ lub otwarcie nowej karty może ponownie wymagać połączenia. Linki do repozyto
 dokumentacji i wydań prowadzą na GitHub. Dane wpisane w przykładach
 służą do obliczeń w przeglądarce. Strona nie wysyła ich do usługi modelowej.
 
+## Zainstaluj przykłady do pracy offline
+
+W [Pracowni mozaiki](strona-mozaika.md) kliknij **Pobierz offline**. Po potwierdzeniu zamknij kartę i otwórz stronę ponownie. Pakiet zawiera również pięć przykładów. Zachowaj pliki projektów oddzielnie. Usunięcie danych witryny może wymagać ponownej instalacji.
+
 ## Pięć prób
 
 | Przykład | Co zrobić | Co sprawdzić |

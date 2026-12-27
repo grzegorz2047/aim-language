@@ -14,6 +14,7 @@ on:
       - "examples/generation/writer.safetensors"
       - "examples/raster/north_raster.*"
       - "examples/lab4/polar.png"
+      - "examples/lab5/**"
       - "examples/lab6/**"
   workflow_dispatch:
 
@@ -49,11 +50,13 @@ jobs:
         run: |
           node tools/check_pages.mjs
           node --test tools/check_pages.test.mjs
-      - name: Exercise the examples in Chromium
+      - name: Exercise examples, offline updates and printing in Chromium and Firefox
         working-directory: site
         run: |
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps chromium firefox
           npm test
+          npm run test:studio
+          npm run test:firefox
       - name: Check project path and final artifact
         run: |
           node tools/pages_smoke.mjs

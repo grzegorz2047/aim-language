@@ -2,6 +2,7 @@
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const current = fileURLToPath(import.meta.url);
 const root = dirname(dirname(current));
@@ -18,6 +19,21 @@ function expectedFiles() {
     ['icon.svg', 'site/icon.svg'],
     ['preview.png', 'examples/lab4/polar.png'],
     ['examples/writer.safetensors', 'examples/generation/writer.safetensors'],
+    ['mozaika.html', 'site/mozaika.html'],
+    ['mozaika.css', 'site/mozaika.css'],
+    ['mozaika.mjs', 'site/mozaika.mjs'],
+    ['mosaic-worker.mjs', 'site/mosaic-worker.mjs'],
+    ['project.mjs', 'site/project.mjs'],
+    ['print.mjs', 'site/print.mjs'],
+    ['offline.mjs', 'site/offline.mjs'],
+    ['sw.js', 'site/sw.js'],
+    ['tile-192.png', 'site/tile-192.png'],
+    ['tile-512.png', 'site/tile-512.png'],
+    ['manifest.webmanifest', 'site/manifest.webmanifest'],
+    ['examples/toucan.png', 'examples/lab5/toucan.png'],
+    ['examples/mosaic.aim', 'examples/lab5/mosaic.aim'],
+    ['examples/mosaic.onnx', 'examples/lab5/mosaic.onnx'],
+    ['examples/swatch.safetensors', 'examples/lab5/swatch.safetensors'],
   ]);
   const examples = ['hello', 'generation/notice', 'decisions/crate', 'raster/north_raster', 'lab6/notes'];
   sources.set('examples/intent.safetensors', 'examples/lab6/intent.safetensors');
@@ -45,6 +61,13 @@ function expectedFiles() {
   ];
   const expected = new Map(Array.from(sources, ([key, source]) => [key, read(source)]));
   expected.set('licenses.txt', Buffer.from(licenses.map(([name, file]) => name + '\n\n' + read(file)).join('\n\n')));
+  const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+  const files = [...expected.keys()].sort().map(name => {
+    const body = expected.get(name);
+    return [name, body.length, hash(body)];
+  });
+  const version = hash(JSON.stringify(files));
+  expected.set('offline.json', Buffer.from(JSON.stringify({format:1, version, files}) + '\n'));
   return expected;
 }
 
@@ -86,6 +109,7 @@ export function checkPages(directory = output) {
     expected.delete(name);
   }
   if (expected.size) throw Error('Missing: ' + Array.from(expected.keys()).join(', '));
+  if (size > 25*1024*1024) throw Error('Offline bundle exceeds 25 MiB.');
   return { files: names, size };
 }
 

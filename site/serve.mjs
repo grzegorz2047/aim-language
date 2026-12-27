@@ -7,10 +7,11 @@ const root = new URL('../dist/site/', import.meta.url);
 const types = {
   '.html':'text/html; charset=utf-8', '.css':'text/css', '.mjs':'text/javascript', '.wasm':'application/wasm',
   '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.woff2':'font/woff2',
-  '.aim':'text/plain; charset=utf-8', '.txt':'text/plain; charset=utf-8'
+  '.aim':'text/plain; charset=utf-8', '.txt':'text/plain; charset=utf-8',
+  '.js':'text/javascript', '.webmanifest':'application/manifest+json'
 };
 
-export async function serve(port = 0) {
+export async function serve(port = 0, override = undefined) {
   const prefix = '/aim-language/';
   const server = createServer(async (req, res) => {
     try {
@@ -22,7 +23,9 @@ export async function serve(port = 0) {
       if (!url.pathname.startsWith(prefix) || !/^(?:(?:examples|fonts|vendor)\/)?[\w.-]+$/.test(file)) {
         return res.writeHead(404).end();
       }
-      const data = await readFile(new URL(file, root));
+      const source = await readFile(new URL(file, root));
+      const data = override ? await override(file, source) : source;
+      if (data === null) return res.destroy();
       res.writeHead(200, {'Content-Type': types[extname(file)] || 'application/octet-stream',
                           'Content-Length': data.length, 'Cache-Control':'no-cache'});
       res.end(data);

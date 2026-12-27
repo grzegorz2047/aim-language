@@ -2,6 +2,7 @@
 import { copyFile, mkdir, writeFile, readFile, lstat } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const site = dirname(fileURLToPath(import.meta.url));
 const root = dirname(site);
@@ -9,6 +10,13 @@ const out = join(root, 'dist/site');
 const fonts = ['manrope', 'jetbrains-mono'];
 const copies = new Map();
 for (const name of ['index.html', 'style.css', 'icon.svg', 'app.mjs']) copies.set(name, join(site, name));
+for (const name of ['mozaika.html','mozaika.css','mozaika.mjs','mosaic-worker.mjs','project.mjs',
+                    'print.mjs','offline.mjs','sw.js','manifest.webmanifest','tile-192.png','tile-512.png']) {
+  copies.set(name, join(site, name));
+}
+for (const name of ['mosaic.onnx','mosaic.aim','swatch.safetensors','toucan.png']) {
+  copies.set('examples/' + name, join(root,'examples/lab5',name));
+}
 for (const name of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
   copies.set('vendor/' + name, join(site, 'node_modules/onnxruntime-web/dist', name));
 }
@@ -41,4 +49,14 @@ const notices = [
 ];
 const licenses = await Promise.all(notices.map(async ([name, path]) => name + '\n\n' + await readFile(path, 'utf8')));
 await writeFile(join(out, 'licenses.txt'), licenses.join('\n\n'));
-console.log('Built ' + (copies.size + 1) + ' public files in dist/site/');
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const files = [];
+for (const name of [...copies.keys(), 'licenses.txt'].sort()) {
+  const data = await readFile(join(out, name));
+  files.push([name, data.length, sha(data)]);
+}
+const manifest = JSON.stringify({format:1, version:sha(JSON.stringify(files)), files}) + '\n';
+const size = files.reduce((total, [,bytes]) => total+bytes, Buffer.byteLength(manifest));
+if (size > 25*1024*1024) throw Error('Offline bundle exceeds 25 MiB.');
+await writeFile(join(out,'offline.json'),manifest);
+console.log('Built %d public files (%d bytes) in dist/site/', files.length+1, size);

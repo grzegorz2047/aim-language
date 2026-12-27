@@ -1,4 +1,4 @@
-// Compare the actual WebAssembly runtime with the Python fixture, then inspect the 7.0 user flow.
+// Compare the actual WebAssembly runtime with Python, then check an installed snapshot offline.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
@@ -54,16 +54,15 @@ try {
     assert.deepEqual(actual,rows.map(r=>r.ports));
     console.log(stem,rows.length,'calls,',actual.flat().length,'matching ports');
   }
+  await page.goto(url+'mozaika.html');
+  await page.locator('#offline').click();
+  await page.locator('#offline[data-ready=true]').waitFor({timeout:75000});
   await page.context().setOffline(true);
-  let ready = false;
-  try {
-    await page.reload({timeout:8000});
-    await page.locator('#runtime.ready').waitFor({timeout:8000});
-    ready = true;
-  } catch (e) {
-    if (!/INTERNET_DISCONNECTED|ERR_FAILED|Timeout/.test(e.message)) throw e;
-  }
-  console.log('Ready after offline reload:', ready);
+  await page.goto(url);
+  await page.locator('#runtime.ready').waitFor();
+  await page.reload();
+  await page.locator('#runtime.ready').waitFor();
+  console.log('Ready after offline installation and reload: true');
 } finally {
   await browser.close();
   server.close();

@@ -1,6 +1,6 @@
 # Publikowanie AIM Studio
 
-Strona [AIM Studio](https://grzegorz2047.pl/aim-language/) działa w katalogu projektu `/aim-language/`. Zasoby strony są lokalne względem tego katalogu. Po pierwszym wczytaniu modeli możesz przełączać przykłady i obliczać wyniki w otwartej karcie bez sieci. Do pierwszego wejścia, ponownego pobrania plików po odświeżeniu i przejścia do GitHuba potrzebne jest połączenie.
+Strona [AIM Studio](https://grzegorz2047.pl/aim-language/) działa w katalogu projektu `/aim-language/`. Zasoby strony są lokalne względem tego katalogu. Po pierwszym wczytaniu modeli możesz przełączać przykłady i obliczać wyniki w otwartej karcie bez sieci. W [Pracowni mozaiki](strona-mozaika.md) wybierz **Pobierz offline**, aby zapisać całość do ponownego otwarcia. Instalacja, aktualizacja oraz przejście do GitHuba wymagają sieci.
 
 ## Uruchomienie lokalne
 
@@ -10,8 +10,10 @@ W katalogu AIM użyj Node.js 24 i npm. Instalacja pobiera zależności wskazane 
 cd site
 npm ci --ignore-scripts
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox
 npm test
+npm run test:studio
+npm run test:firefox
 cd ..
 node tools/check_pages.mjs
 node --test tools/check_pages.test.mjs
@@ -22,11 +24,12 @@ Aby obejrzeć stronę po kompilacji, w katalogu `site` wykonaj `npm start` i otw
 
 ## Pliki trafiające na stronę
 
-[Skrypt budowania](../site/build.mjs) tworzy katalog `dist/site`. [Niezależna kontrola](../tools/check_pages.mjs) sprawdza zamkniętą listę 26 plików, porównuje kopie bajt po bajcie i odtwarza treść licencji. Wykrywa dodatkowe pliki, w tym ukryte, brakujące zasoby, dowiązania oraz typowe lokalne ścieżki użytkownika w treści strony i modeli.
+[Skrypt budowania](../site/build.mjs) tworzy katalog `dist/site`. [Niezależna kontrola](../tools/check_pages.mjs) sprawdza zamkniętą listę 42 plików, porównuje kopie bajt po bajcie i odtwarza treść licencji. Wykrywa dodatkowe pliki, w tym ukryte, brakujące zasoby, dowiązania oraz typowe lokalne ścieżki użytkownika w treści strony i modeli.
 
 | Grupa | Zakres |
 |---|---|
 | Aplikacja | HTML, CSS, moduł JavaScript, ikona, podgląd Północy, licencje |
+| Pracownia mozaiki | Drugi widok, moduły projektu i wydruku, obliczenia w tle, źródło, model, wagi, tukan, ikony, manifest i pamięć offline |
 | Silnik | Dwa moduły ONNX Runtime Web i plik WASM z zainstalowanej paczki |
 | Czcionki | Manrope i JetBrains Mono w dwóch zakresach znaków |
 | Przykłady | Pary `.aim` i `.onnx` dla Północy, skrzyni, drukarni, notatek i Hello world |

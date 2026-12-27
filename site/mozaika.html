@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123e39">
+  <meta name="description" content="Ułóż własną mozaikę ze zdjęcia. Policz koraliki, zaznacz gotowe rzędy i wydrukuj wzór z symbolami.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Pracownia mozaiki · AIM</title>
+  <link rel="icon" href="./tile-192.png">
+  <link rel="apple-touch-icon" href="./tile-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./mozaika.css">
+  <script type="module" src="./offline.mjs"></script>
+  <script type="module" src="./mozaika.mjs"></script>
+</head>
+<body>
+  <div id="studio">
+    <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></symbol>
+      <symbol id="i-open" viewBox="0 0 24 24"><path d="M2 19V5h8l2 3h8v4M2 19l3-8h17l-3 8z"/></symbol>
+      <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 5-6 5 7"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 4 9"/></symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M8 8h8v8H8z"/></symbol>
+    </svg>
+    <a class="skip" href="#board">Przejdź do wzoru</a>
+    <header>
+      <div class="page bar">
+        <a class="logo" href="./" aria-label="Wróć do AIM"><img src="./icon.svg" width="31" height="28" alt="">AIM</a>
+        <span class="divider"></span><h1>Pracownia mozaiki</h1>
+        <div class="offline-wrap">
+          <button type="button" id="offline" disabled>Pobierz offline</button>
+          <button type="button" id="install" hidden>Zainstaluj</button>
+        </div>
+      </div>
+    </header>
+    <div class="page byline">
+      <span>Zdjęcia i projekty zostają na urządzeniu.</span>
+      <span id="offline-status" role="status">Sprawdzam dostępność offline…</span>
+    </div>
+    <noscript>Włącz JavaScript i otwórz stronę przez HTTPS.</noscript>
+    <main class="page">
+      <div class="title-row">
+        <div><small id="source-kind">Przykład</small><h2 id="title">Tukan</h2></div>
+        <div class="actions">
+          <button id="open" class="light"><svg><use href="#i-open"/></svg>Otwórz projekt</button>
+          <input type="file" id="project-file" accept=".mozaika" hidden>
+          <button id="save" class="light" disabled><svg><use href="#i-down"/></svg>Zapisz projekt</button>
+          <button id="print" class="primary" disabled><svg><use href="#i-print"/></svg>Drukuj A4</button>
+        </div>
+      </div>
+      <div class="notice" id="message" role="alert" hidden></div>
+      <div class="workspace">
+        <aside class="card setup" aria-label="Ustawienia">
+          <h3>Obraz i siatka</h3>
+          <button id="photo" class="fill photo"><svg><use href="#i-photo"/></svg>Wczytaj zdjęcie</button>
+          <input type="file" id="photo-file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
+          <button id="demo" class="text">Wróć do tukana</button>
+          <label for="edge">Dłuższy bok</label>
+          <select id="edge" disabled>
+            <option value="24">24 pola</option><option value="40">40 pól</option>
+            <option value="56" selected>56 pól</option><option value="72">72 pola</option>
+            <option value="96">96 pól</option><option value="120">120 pól</option><option value="160">160 pól</option>
+          </select>
+          <label for="level">Przejścia tonalne</label>
+          <select id="level" disabled><option value="0">Bez przejść</option><option value="1">Łagodne</option><option value="2">Mocne</option></select>
+          <div class="rule"></div>
+          <h3>Paleta <span id="enabled-count">24 z 24</span></h3>
+          <p class="hint">Wyłącz kolory, których nie używasz.</p>
+          <div id="palette" class="swatches"></div>
+          <div class="between"><button class="text" id="restrict" disabled>Ogranicz do 8</button><button class="text" id="all" disabled>Włącz wszystkie</button></div>
+        </aside>
+        <section class="card editor" aria-label="Edytor wzoru">
+          <div class="toolbar">
+            <div class="segments" aria-label="Widok" role="group">
+              <button data-view="edit" aria-pressed="true">Wzór</button>
+              <button data-view="source" aria-pressed="false">Pola RGB</button>
+              <button data-view="build" aria-pressed="false">Układanie</button>
+            </div>
+            <button id="undo" class="text" title="Cofnij zmianę (Ctrl+Z)" disabled><svg><use href="#i-undo"/></svg>Cofnij</button>
+          </div>
+          <div class="stage">
+            <div id="viewport"><canvas tabindex="0" role="application" aria-label="Wzór. Strzałki wybierają pole, litera zmienia kolor. Delete przywraca kolor AIM." id="board" hidden></canvas></div>
+            <div id="busy" hidden>
+              <strong id="stage">Przygotowanie…</strong><progress id="progress" max="1" value="0"></progress>
+              <button id="cancel" class="light">Anuluj</button>
+            </div>
+          </div>
+          <div class="zoom-row">
+            <output id="dims">Wczytuję wzór…</output>
+            <div class="zoom"><button id="minus" aria-label="Pomniejsz">−</button><button id="fit" title="Dopasuj do widoku" aria-label="Dopasuj do widoku"><svg><use href="#i-fit"/></svg></button><button id="plus" aria-label="Powiększ">+</button></div>
+            <label class="inline"><input id="symbols" type="checkbox">Symbole</label>
+          </div>
+          <div id="edit-controls" class="bottom">
+            <div class="between"><b id="cell" aria-live="polite">Popraw pojedyncze pole</b><button id="reset-cell" class="text" disabled>Przywróć</button></div>
+            <p class="hint" id="how">Kliknij pole i wybierz nowy kolor. Możesz też użyć strzałek i wpisać symbol.</p>
+            <div class="swatches" id="paint" hidden></div>
+          </div>
+          <div id="build-controls" class="bottom" hidden>
+            <div class="between"><b id="row-label"></b><span id="completion"></span></div>
+            <div class="between arrange">
+              <button id="prev" class="light" aria-label="Poprzedni rząd">↑</button>
+              <button id="next" class="light" aria-label="Następny rząd">↓</button>
+              <button id="done" class="primary">Gotowe</button>
+              <select id="focus" aria-label="Podświetl kolor"></select>
+            </div>
+            <label class="inline"><input type="checkbox" id="remember">Zapamiętaj ukończone rzędy na tym urządzeniu</label>
+          </div>
+          <p id="rgb-help" class="bottom" hidden>Uśrednione kolory pól przed dopasowaniem palety. W pliku projektu to jedyny zapis obrazu.</p>
+        </section>
+        <section class="card supplies" aria-label="Zestawienie materiałów">
+          <div class="between"><h3>Materiały</h3><button class="text" id="export" title="Pobierz listę zakupów" disabled>↓ CSV</button></div>
+          <div class="totals">
+            <div><small>Koraliki</small><strong id="total">–</strong></div>
+            <div><small>Kolory</small><strong id="used">–</strong></div>
+            <div><small>Brakuje</small><strong id="missing">–</strong></div>
+          </div>
+          <div class="list-head"><span>Kolor</span><span>Potrzeba</span><span>Mam</span><span>Brak</span></div>
+          <div id="materials"></div>
+          <div class="between"><button id="stock-file" class="text">Wczytaj zapasy CSV</button><button id="clear" class="text">Wyczyść</button></div>
+          <input id="stock" type="file" accept=".csv,text/csv" hidden>
+          <p class="hint">Zapasy są osobne. Zapisz CSV, aby użyć ich ponownie.</p>
+        </section>
+      </div>
+      <div class="foot">
+        <div class="between"><button id="preview" class="text" disabled>Pobierz PNG</button><span id="edits" role="status"></span></div>
+        <details><summary>Jak ułożyć i zapisać wzór?</summary>
+          <p>Wczytaj PNG lub JPEG albo przeciągnij je nad aplikację. Dłuższy bok ma od 24 do 160 pól. Jedno pole to jeden koralik. Kolory są orientacyjne, przed zakupem sprawdź próbki producenta.</p>
+          <p>Wybierz pole, a potem symbol z paska pod wzorem. Strzałki przesuwają wybór. Delete lub prawy przycisk przywraca propozycję AIM. Esc kończy wybór. Cofnij przywraca do 32 poprzednich zmian.</p>
+          <p>Zmiana rozmiaru usuwa ręczne poprawki, wyłączenie koloru usuwa tylko jego poprawki. Zapisz plik .mozaika przed zamknięciem. Zachowuje uśrednione pola RGB, więc motyw zdjęcia może pozostać rozpoznawalny. Nie zawiera zdjęcia źródłowego ani zapasów.</p>
+          <p>Wpisz posiadane ilości w kolumnie „Mam”. Możesz też wczytać poprzedni eksport lub plik CSV z wierszami w postaci A,120. Pominięte kolory mają zapas 0. Drukuj w pionie na A4, bez nagłówków przeglądarki.</p>
+          <p>W widoku „Układanie” wybierz rząd i symbol, zaznacz ukończony rząd. Jeśli włączysz zapamiętywanie, otwórz ponownie ten sam zapisany projekt w tej przeglądarce. Zmiany wzoru rozpoczynają nowy zestaw rzędów.</p>
+          <p>Kliknij „Pobierz offline” i poczekaj na napis „Gotowe offline”. Dodaj tę stronę do ekranu głównego lub otwórz ponownie z zakładki. Po wyczyszczeniu danych witryny pobierz aplikację jeszcze raz.</p>
+        </details>
+        <div class="links"><a href="./">Przykłady AIM</a><a href="./examples/mosaic.aim" download>Kod .aim</a><a href="./examples/mosaic.onnx" download>Model ONNX</a><a href="./examples/swatch.safetensors" download>Wagi</a><a href="./licenses.txt">Licencje</a></div>
+      </div>
+    </main>
+  </div>
+  <div id="pages"></div>
+</body>
+</html>

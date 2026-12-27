@@ -1,5 +1,6 @@
 // Test the public project path locally, or the real deployment with explicit --live.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -14,23 +15,37 @@ if (process.argv.length !== (live ? 3 : 2)) throw Error('Usage: node tools/pages
 
 function matchingBytes(remote, local, file) {
   if (remote.equals(local)) return true;
-  if (!/\.(?:mjs|css|html|txt|svg|aim|json)$/.test(file)) return false;
+  if (!/\.(?:mjs|js|css|html|txt|svg|aim|json|webmanifest)$/.test(file)) return false;
   const normalize = data => data.toString('utf8').replaceAll('\r\n', '\n');
   return normalize(remote) === normalize(local);
 }
 
 async function verifyFiles(url, files) {
   // Check download links too, including assets the page does not load on startup.
+  const hash = data => createHash('sha256').update(data).digest('hex');
+  const publishedFiles = [];
+  let manifest, size = 0;
   for (const file of files) {
     const path = new URL(file === 'index.html' ? './' : file, url);
     const response = await fetch(path, { redirect: 'error', signal: AbortSignal.timeout(60000) });
     assert.equal(response.status, 200, file);
     const mime = response.headers.get('content-type') || '';
-    if (file.endsWith('.mjs')) assert.match(mime, /^(application|text)\/javascript\b/i, file);
+    if (/\.m?js$/.test(file)) assert.match(mime, /^(application|text)\/javascript\b/i, file);
     if (file.endsWith('.wasm')) assert.match(mime, /^application\/wasm\b/i, file);
     const data = Buffer.from(await response.arrayBuffer());
+    size += data.length;
+    if (file === 'offline.json') {
+      manifest = JSON.parse(data);
+      continue;
+    }
+    publishedFiles.push([file, data.length, hash(data)]);
     assert.ok(matchingBytes(data, readFileSync(join(output, file)), file), 'Different content: ' + file);
   }
+  // Deployment may have LF while the checkout uses CRLF. Check the actual
+  // served bytes, including text, against the actual deployment manifest.
+  publishedFiles.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  assert.deepEqual(manifest, { format: 1, version: hash(JSON.stringify(publishedFiles)), files: publishedFiles });
+  assert.ok(size <= 25*1024*1024);
 }
 
 async function exercise(url, files) {
@@ -129,6 +144,28 @@ async function exercise(url, files) {
     assert.equal(await page.locator('#error').isVisible(), false);
     assert.deepEqual(errors, []);
     assert.ok(seen.has('vendor/ort-wasm-simd-threaded.wasm'), 'WebAssembly did not load from the project');
+    await context.close();
+    // Test the user-visible link and opt-in installation in a separate, disposable
+    // profile. The main-page test above deliberately blocks service workers.
+    const installed = await browser.newContext({ viewport: { width: 320, height: 740 } });
+    const studio = await installed.newPage();
+    studio.on('pageerror', err => errors.push(err.message));
+    await studio.goto(url);
+    await studio.locator('header a[href="./mozaika.html"]').click();
+    assert.equal(studio.url(), url + 'mozaika.html');
+    await studio.locator('#board').waitFor();
+    assert.equal(await studio.locator('#total').innerText(), '2352');
+    await studio.locator('#offline').click();
+    await studio.locator('#offline:enabled').waitFor({ timeout: 80000 });
+    assert.match(await studio.locator('#offline-status').innerText(), /Gotowe offline/);
+    await installed.setOffline(true);
+    await studio.reload();
+    await studio.locator('#board').waitFor();
+    await studio.locator('#offline[data-ready=true]').waitFor();
+    assert.equal(await studio.locator('#used').innerText(), '21');
+    assert.ok(await studio.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    assert.deepEqual(errors, []);
+    await installed.close();
   } finally {
     await browser.close();
   }

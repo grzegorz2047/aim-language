@@ -1,0 +1,26 @@
+{
+  "id": "./mozaika.html",
+  "name": "Pracownia mozaiki · AIM",
+  "short_name": "Mozaika",
+  "lang": "pl",
+  "start_url": "./mozaika.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#123e39",
+  "background_color": "#f5f4ed",
+  "description": "Mozaiki ze zdjęć, korekty pól, liczenie koralików i arkusze A4 na urządzeniu.",
+  "icons": [
+    {
+      "src": "./tile-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./tile-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -5,6 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node check.mjs",
+    "test:studio": "node --test project.test.mjs && node check-studio.mjs",
+    "test:firefox": "node check-studio.mjs --firefox",
     "start": "node serve.mjs"
   },
   "dependencies": {

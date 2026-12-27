@@ -1,4 +1,4 @@
-# AIM Language 2.1
+# AIM Language 2.2
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -8,7 +8,9 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 2.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Co można zbudować w AIM 2.0
+## Przykładowe zastosowania AIM
+
+- [Detektor zmian koloru](docs/wskaznik.md) filtruje zakłócenia w strumieniu RGB. [Pomiar](docs/pomiar-wskaznika.md) obejmuje 10 000 ramek.
 
 - [Czytnik znaków 8 × 8](docs/symbole.md) uczy się z CSV i odbiera obrazy w porcjach. Wymień wagi w kopii gotowego programu, zachowując reguły obsługi pustego obrazu i próg akceptacji.
 - [Sortowanie 32 bajtów](docs/skalowanie.md) pokazuje generowanie rzadkich sieci bez tworzenia wielkich macierzy. [Porównanie z wersją 1.1](docs/migracja.md) zawiera pomiary pamięci, czasu i rozmiarów plików.

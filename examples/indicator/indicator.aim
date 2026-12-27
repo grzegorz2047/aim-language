@@ -1,0 +1,81 @@
+# Detektor zmiany barwy wskaźnika RGB (wyłącznie do testów i demonstracji;
+# nie używać w systemach bezpieczeństwa).
+model neural from "../models/color.onnx"
+model linear from "../models/color_alt.safetensors"
+ensemble colors = [neural, linear]
+
+fn show_state(id: u3) {
+    print "stan: "
+    if id == 0 { print "czarny\n" }
+    if id == 1 { print "biały\n" }
+    if id == 2 { print "czerwony\n" }
+    if id == 3 { print "zielony\n" }
+    if id == 4 { print "niebieski\n" }
+    if id == 5 { print "żółty\n" }
+}
+
+fn main() {
+    let r: u8 = 0
+    let g: u8 = 0
+    let pos: u2 = 0
+    let known = false
+    let current: u3 = 0
+    let candidate: u3 = 0
+    let streak: u2 = 0
+    let weak = false
+    let same = false
+    let id: u3 = 0
+    let score: u7 = 0
+
+    for b in input {
+        if pos == 0 {
+            r = b
+            pos = 1
+        } else {
+            if pos == 1 {
+                g = b
+                pos = 2
+            } else {
+                pos = 0
+                (id, score) = colors(r, g, b)
+                if score < 80 {
+                    streak = 0
+                    if !weak {
+                        print "słaby sygnał\n"
+                        weak = true
+                    }
+                } else {
+                    weak = false
+                    same = false
+                    if known {
+                        same = id == current
+                    }
+                    if same {
+                        streak = 0
+                    } else {
+                        if streak == 0 {
+                            candidate = id
+                            streak = 1
+                        } else {
+                            if id == candidate {
+                                streak = wrap(streak + 1)
+                            } else {
+                                candidate = id
+                                streak = 1
+                            }
+                        }
+                        if streak == 3 {
+                            current = candidate
+                            known = true
+                            streak = 0
+                            show_state(current)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if pos != 0 {
+        print "urwana ramka\n"
+    }
+}

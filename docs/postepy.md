@@ -16,3 +16,4 @@
 | 1.9 | [Czytnik znaków 8 × 8 i wymiana wyuczonej części](symbole.md) |
 | 2.0 | [Specyfikacja języka](specyfikacja.md), [format programu 2](format.md) i [migracja z 1.0](migracja.md) |
 | 2.1 | [Ostrzeżenia o cyfrach i diagnostyka parametrów funkcji](sprawdzanie.md) |
+| 2.2 | [Detektor koloru](wskaznik.md) i [pomiar 10 000 ramek](pomiar-wskaznika.md) |

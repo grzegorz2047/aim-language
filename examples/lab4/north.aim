@@ -1,0 +1,106 @@
+# Północ. Piksel [x, y, faza, ziarno] → dwie cyfry indeksu palety.
+# Raster 192 × 108 pikseli, fazy 0…255 zapętlają ruch światła i wody.
+frame pixel: [u8; 4] output 2 {
+    let x = pixel[0]
+    let y = pixel[1]
+    let t = pixel[2]
+    let s = pixel[3]
+
+    # Światło księżyca oraz położenie chaty na cyplu.
+    let mx = 116 + s % 55
+    let my = 17 + s % 8
+    let moon = x*x + mx*mx + y*y + my*my - x*mx - x*mx - y*my - y*my
+    let hut = 30 + s % 19
+    let tree = x % 13
+    let tip = 52 + (x / 13 + s % 7) % 6
+    let pine = y >= tip + tree*2 && y >= tip + (12-tree)*2
+    let grove = x < hut - 7 || (x > hut + 7 && x < 76)
+    let cape = x < 82 && y >= 75 + x / 22 && y < 84 - x / 18
+
+    # Fale w jeziorze. Na ruchomych odblaskach widać pionową smugę księżyca.
+    let wind = ((y % 15)*(y % 13) + t % 32 + s % 11) % 32
+    let shine = x*2 + wind - mx*2
+    let wave = (x / 4 + y % 64 + t / 4 + s % 11) % 64
+    let ripple = (x / 5 + wind + y % 23) % 17
+
+    # Dwa łańcuchy gór i załamania linii śniegu.
+    let r = (x % 62 + s % 62) % 62
+    let q = (x % 89 + s % 37) % 89
+    let rock = ((x % 7)*(x % 11) + s % 17) % 4
+    let far = 42 + rock
+    let ridge = 55 + rock
+
+    # Falująca kurtyna. Dwa łuki o różnych okresach i pionowe pasma.
+    let u = (x / 4 + t / 4 + s % 64) % 64 / 4
+    let v = (x % 64 + t % 64 + s % 37) % 64 / 4
+    let w = (x % 32 + t / 8 + s % 31) % 32 / 2
+    let crest = 16 + u*(15-u)/3 + v*(15-v)/7
+    let height = w*(15-w)/5 + x%3
+    let star = ((x%15)*(y%13) + x%17 + y%29 + s%31) % 159
+
+    if cape || (grove && pine && y < 79) {
+        print "90"
+    } else {
+        if x >= hut-6 && x <= hut+6 && y >= 68 && y <= 76 {
+            if y >= 70 && y <= 73 && (x == hut-3 || x == hut-2 || x == hut+3 || x == hut+4) {
+                print "89"
+            } else {
+                print "91"
+            }
+        } else {
+            if y >= 60 + x - hut && y >= 60 + hut - x && y <= 68 {
+                print "92"
+            } else {
+                if y >= 78 {
+                    if shine > -3 && shine < 34 && ripple < 10 {
+                        print "88"
+                    } else {
+                        if wave < 12 || ripple < 3 {
+                            print 6 print (y%78)%30/3
+                        } else {
+                            print 5 print (y%78)%30/3
+                        }
+                    }
+                } else {
+                    if y >= ridge + q/3 || y >= ridge + (88-q)/3 {
+                        print "75"
+                    } else {
+                        if y >= far + r/2 || y >= far + (61-r)/2 {
+                            if y < 51 + rock {
+                                print "72"
+                            } else {
+                                print "71"
+                            }
+                        } else {
+                            if moon <= 81 {
+                                print "80"
+                            } else {
+                                if moon < 130 {
+                                    print "81"
+                                } else {
+                                    if star == 0 {
+                                        print "82"
+                                    } else {
+                                        if y <= crest && y + 3 >= crest {
+                                            print 4 print height%10
+                                        } else {
+                                            if y < crest && y + 8 + height >= crest {
+                                                print 3 print height%10
+                                            } else {
+                                                if y < 40 {
+                                                    print 1 print (y%40)/4
+                                                } else {
+                                                    print 2 print (y%40)/4
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

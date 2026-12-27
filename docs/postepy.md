@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## Po wydaniu 7.0
+
+[AIM Lab 07](laboratorium-7.md) dostarcza model znakowy i lokalny edytor. [Ocena na zewnętrznym zbiorze](proba-ogonka.md) i [pomiar z C](laboratorium-7-pomiar.md) posłużyły do przygotowania [propozycji 8.0](plan-8.0.md) i [propozycji 9.0](plan-9.0.md). Przykłady Lab 07 są dostępne w gałęzi głównej. Archiwum wydania 7.0 pozostaje bez zmian.
+
 ## AIM 7.0
 
 [Etapy 6.1–7.0](../conformance/7.0.md) umożliwiają połączenie planisty, komunikatu i wykresu w jeden model. [AIM Lab 05](laboratorium-5.md) tworzy wzory ze zdjęć, a [AIM Lab 06](laboratorium-6.md) porządkuje polskie notatki. [Strona](strona.md) pozwala wypróbować pięć programów offline po wczytaniu.

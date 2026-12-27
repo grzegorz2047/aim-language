@@ -10,6 +10,12 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 7.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
+## Co dalej po 7.0
+
+Proponujemy [AIM 8.0 z aplikacjami offline](docs/plan-8.0.md) oraz [AIM 9.0 z lokalnym modelem językowym i kontrolą zmian](docs/plan-9.0.md). Oba plany zawierają etapy, warunki odbioru i próby do wykonania już teraz.
+
+**[Ogonek · AIM Lab 07](docs/laboratorium-7.md)** przywraca polskie znaki i pozwala poprawić każdą sugestię. W kopii repozytorium z gałęzi `main` po instalacji uruchom `python examples/lab7/ogonek.py`. [Wyniki na 2000 zdaniach](docs/proba-ogonka.md) · [Porównanie z C](docs/laboratorium-7-pomiar.md).
+
 ## Co nowego w 7.0
 
 Jeden [program AIM](examples/pipeline/ticket.aim) oblicza harmonogram, pisze po polsku i rysuje wykres. Zobacz [kartę drukarni](docs/karta.md) albo po [instalacji](docs/cli.md) wykonaj poniższe polecenie i otwórz plik `karta.html`.

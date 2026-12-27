@@ -1,0 +1,8 @@
+# 9 pozycji w obrębie wyrazu × 27 kategorii: a…z lub granica.
+# Indeks 0 pozostawia znak, 1 dodaje zwykły znak diakrytyczny, 2 wybiera ź.
+record Window { context: [u8; 243] }
+model accent from "weights.safetensors"
+
+frame w: Window output 1 {
+    emit accent(w.context)
+}

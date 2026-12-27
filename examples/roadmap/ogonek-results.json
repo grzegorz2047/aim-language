@@ -1,0 +1,65 @@
+{
+  "source": "https://raw.githubusercontent.com/UniversalDependencies/UD_Polish-LFG/r2.19/pl_lfg-ud-train.conllu",
+  "source_sha256": "ac2ca65589af5789d2f18255fd80bb5cd07a7b278179e62165f1cf65bfc9acc2",
+  "sample_sha256": "8ab92a39b297d7d7c235463f4ab1263a95e8d593e1ce24bb3bc7f94be6aa5a18",
+  "model_sha256": "a2eed06052661d8eabc1e1ae496214b0b1e1577c454f5bb8314ccc58acdcf4d7",
+  "train_sha256": "9ea59c62e295574d535957bd18738a72936f7c2995ff58bb72964752d230b69b",
+  "results": {
+    "unchanged": {
+      "marked": 4591,
+      "correct": 0,
+      "marked_pct": 0.0,
+      "unchanged": 7383,
+      "unnecessary": 0,
+      "unnecessary_pct": 0.0,
+      "exact": 177,
+      "sentences": 2000,
+      "exact_pct": 8.85
+    },
+    "dictionary": {
+      "marked": 4591,
+      "correct": 1250,
+      "marked_pct": 27.227,
+      "unchanged": 7383,
+      "unnecessary": 43,
+      "unnecessary_pct": 0.582,
+      "exact": 339,
+      "sentences": 2000,
+      "exact_pct": 16.95
+    },
+    "raw": {
+      "marked": 4591,
+      "correct": 3038,
+      "marked_pct": 66.173,
+      "unchanged": 7383,
+      "unnecessary": 961,
+      "unnecessary_pct": 13.016,
+      "exact": 609,
+      "sentences": 2000,
+      "exact_pct": 30.45,
+      "gain_pp": 38.946,
+      "paired_95_pp": [
+        37.595,
+        40.356
+      ],
+      "quality_gate": true
+    },
+    "editor": {
+      "marked": 4591,
+      "correct": 2940,
+      "marked_pct": 64.038,
+      "unchanged": 7383,
+      "unnecessary": 942,
+      "unnecessary_pct": 12.759,
+      "exact": 599,
+      "sentences": 2000,
+      "exact_pct": 29.95,
+      "gain_pp": 36.811,
+      "paired_95_pp": [
+        35.352,
+        38.285
+      ],
+      "quality_gate": true
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Jedno zapytanie to dwa bajty, liczba zleceń i poziom ryzyka 0…15.
+# Klasy 1…4 oznaczają minimalną liczbę stanowisk. 0 oznacza brak takiej liczby.
+immutable model presses from "capacity.safetensors"
+
+let jobs: u8 = 0
+let empty = false
+let waiting = false
+for b in input {
+    if waiting {
+        if b > 15 {
+            print "?"
+        } else {
+            if empty { print "-" } else { print presses(jobs, b) }
+        }
+        print "\n"
+    } else {
+        jobs = b
+        empty = b == 0
+    }
+    waiting = !waiting
+}
+if waiting { print "!\n" }

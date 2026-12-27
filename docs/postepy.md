@@ -25,3 +25,7 @@
 | 2.8 | [Przekazywanie decyzji nauczyciela lub zespołu uczniowi](transfer.md) |
 | 2.9 | [Automatyczny dobór architektury na walidacji](dobor.md) |
 | 3.0 | [Samouczący się program](aim-3.0.md), [zapis wyuczonych wag](promocja.md) i [pomiar na cyfrach UCI](cyfry-uczenie.md) |
+
+## AIM Lab
+
+[Planer drukarni](laboratorium.md) pokazuje, jak przenieść kosztowne obliczenia do etapu przygotowania wag. Zawiera kalkulator offline, gotowe modele, pomiary czasu i testy wszystkich 4096 kombinacji.

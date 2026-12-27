@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drukarnia • AIM Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162d36;--muted:#496571;--paper:#f6f5ee;--green:#006654;--rust:#994021}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(920px,92vw);margin:2rem auto 1rem}
+header,.pair,.answer,.top{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{padding-bottom:.8rem;border-bottom:1px solid #87999c;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.05em;line-height:1.04;margin:2.1rem 0 .7rem}
+p{margin:.5rem 0 1.3rem;color:var(--muted)}
+h2{font-size:1.1rem;margin:0}
+.pair{align-items:flex-start;gap:2rem;margin:1.7rem 0}
+.pair>div{flex:1}
+label{font-weight:600}
+input[type=range]{width:100%;margin:1rem 0 0;accent-color:var(--green);height:1.5rem;cursor:pointer}
+output{font-variant-numeric:tabular-nums;font-weight:700}
+.pair output{font-size:1.65rem;line-height:1.2}
+small{display:block;color:var(--muted)}
+.answer{background:var(--green);color:white;padding:1.5rem 2rem;border-radius:.9rem;justify-content:flex-start}
+.answer.warn{background:var(--rust)}
+#number{font-size:4.5rem;line-height:1.1;min-width:1em;text-align:center;border-right:1px solid #ffffff75;padding-right:.3em}
+#decision{display:block;font-size:clamp(1.32rem,3vw,2rem);letter-spacing:-.02em;line-height:1.1;margin-bottom:.3rem}
+article{background:white;border:1px solid #d5dad4;border-radius:.9rem;padding:1.5rem 2rem;margin:1rem 0}
+.chart{margin-top:1rem;display:grid;grid-template-columns:4.7rem 1fr 2rem;align-items:center;gap:.7rem;font-variant-numeric:tabular-nums;font-size:.9rem}
+.track{background:#edf1ef;height:1.2rem;position:relative}
+.bar{background:#92b7b2;height:100%}
+.chosen{background:var(--green)}
+.track:after{content:"";position:absolute;left:var(--marker);top:-.26rem;width:2px;height:1.72rem;background:var(--ink)}
+.chart b{text-align:right}
+summary{font-weight:650;cursor:pointer}
+details{padding:.8rem .1rem;font-size:.9rem}
+a{color:var(--green)}
+@media(max-width:600px){main{margin-top:1rem}.pair{display:block}.pair>div{margin-top:1rem}article,.answer{padding:1rem}.chart{gap:.5rem}header{font-size:.68rem}#number{font-size:3rem}}
+</style>
+<main>
+<header><b>AIM Lab 01 / Drukarnia</b><span>Symulacja offline</span></header>
+<h1>Ile stanowisk włączyć?</h1>
+<p>Dobierz obsadę na ośmiogodzinną zmianę. Szukamy najmniejszej liczby stanowisk, przy której szansa ukończenia całej partii wynosi co najmniej 95% w tym modelu.</p>
+<noscript>Włącz JavaScript, aby skorzystać z kalkulatora.</noscript>
+<section class="pair">
+<div><div class="top"><label for="jobs">Zlecenia w kolejce</label><output id="quantity" for="jobs"></output></div>
+<input id="jobs" type="range" min="0" max="255" value="100" step="1">
+<small>Od 0 do 255 jednakowych zleceń</small></div>
+<div><div class="top"><label for="risk">Poziom ryzyka</label><output id="level" for="risk"></output></div>
+<input id="risk" type="range" min="0" max="15" value="5" step="1">
+<small id="chance"></small></div>
+</section>
+<section class="answer" id="answer" aria-live="polite">
+<output id="number" for="risk jobs"></output><div><b id="decision"></b><span id="note"></span></div>
+</section>
+<article><h2>Największa dopuszczalna partia</h2>
+<small>Ciemna kreska pokazuje wielkość Twojej kolejki. Skala kończy się na 255.</small>
+<div class="chart" id="chart"></div></article>
+<details><summary>Skąd pochodzą wyniki?</summary>
+<p>Strona korzysta z 64 limitów odczytanych z programu AIM wykonanego w ONNX Runtime. Przeglądarka wybiera z tabeli pierwszy wystarczający wariant. Przesuwanie suwaków działa lokalnie i nie uruchamia sieci ponownie.</p>
+<p>W ciągu 160 przedziałów po trzy minuty każde czynne stanowisko może wykonać jedno zlecenie z prawdopodobieństwem 1/2. Po każdym aktywnym przedziale cały park może stanąć z prawdopodobieństwem równym poziomowi ryzyka podzielonemu przez 128. Po każdym przedziale postoju szansa wznowienia wynosi 1/16. Zaczynamy od pracy. Zlecenia dotyczą identycznych odbitek, więc dopuszczamy nadwyżkę w ostatnim przedziale. Nowe zlecenia nie napływają.</p>
+<p>Parametry są przykładowe. Przed zastosowaniem w drukarni trzeba je dopasować do rzeczywistych danych i sprawdzić wyniki. <a href="../../docs/laboratorium.md">Opis eksperymentu i testy</a></p>
+</details>
+</main>
+<script id="limits" type="application/json">[[70, 145, 222, 255], [51, 103, 156, 209], [42, 85, 128, 172], [36, 73, 110, 147], [32, 64, 97, 130], [28, 58, 87, 116], [26, 52, 79, 105], [23, 48, 72, 96], [21, 44, 66, 89], [20, 41, 62, 83], [19, 38, 58, 77], [17, 36, 54, 72], [16, 34, 51, 68], [15, 32, 48, 64], [15, 30, 46, 61], [14, 29, 43, 58]]</script>
+<script>
+const byId=id=>document.getElementById(id);
+const limits=JSON.parse(byId("limits").textContent);
+function render() {
+  const q=Number(byId("jobs").value), r=Number(byId("risk").value), row=limits[r];
+  const m=q===0?0:row.findIndex(bound=>bound>=q)+1;
+  byId("quantity").textContent=q;
+  byId("level").textContent=r;
+  byId("chance").textContent=(100*r/128).toLocaleString("pl-PL",{maximumFractionDigits:2})+"% szansy przerwy po 3 minutach pracy";
+  byId("answer").classList.toggle("warn",!m && q>0);
+  byId("number").textContent=m || (q?"×":"0");
+  byId("decision").textContent=m?["","Jedno stanowisko","Dwa stanowiska","Trzy stanowiska","Cztery stanowiska"][m]:q?"Partia jest za duża":"Kolejka jest pusta";
+  byId("note").textContent=m?"Limit partii wynosi "+row[m-1]+". Zapas do limitu wynosi "+(row[m-1]-q)+".":q?"Nawet przy czterech stanowiskach odłóż co najmniej "+(q-row[3])+" z "+q+" zleceń.":"Nie trzeba włączać stanowisk.";
+  const chart=byId("chart");
+  chart.style.setProperty("--marker",100*q/255+"%");
+  chart.replaceChildren();
+  row.forEach((v,i)=>{
+    const label=document.createElement("span"), track=document.createElement("div");
+    const bar=document.createElement("div"), total=document.createElement("b");
+    label.textContent=(i+1)+" st.";
+    track.className="track";
+    bar.className=i+1===m?"bar chosen":"bar";
+    bar.style.width=100*v/255+"%";
+    track.append(bar);
+    total.textContent=v;
+    chart.append(label,track,total);
+  });
+}
+byId("jobs").addEventListener("input",render);
+byId("risk").addEventListener("input",render);
+render();
+</script>
+</html>

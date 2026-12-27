@@ -8,6 +8,13 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 3.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
+## Propozycje kolejnych wersji
+
+- [AIM 4.0 • Wiele decyzji w jednym wywołaniu](docs/plan-4.0.md) obejmuje [eksperyment z 65 536 parami bajtów](docs/proba-ramki.md).
+- [AIM 5.0 • Program, który sprawdza własne decyzje](docs/plan-5.0.md) pokazuje, jak znaleźć najlepszy podział zleceń między dwie drukarki i potwierdzić wynik.
+
+Obie propozycje zawierają etapy, kryteria odbioru oraz ćwiczenia, które można uruchomić już dziś. Nowa składnia pozostaje w fazie projektu.
+
 ## Co nowego w 3.0
 
 **[Przejdź od pomyłki do poprawionej wersji programu](docs/aim-3.0.md)**. AIM potrafi skorygować decyzję w trakcie działania grafu ONNX. Wykonaj po [instalacji](docs/cli.md) w katalogu projektu następujące polecenie.

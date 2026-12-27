@@ -26,6 +26,13 @@
 | 2.9 | [Automatyczny dobór architektury na walidacji](dobor.md) |
 | 3.0 | [Samouczący się program](aim-3.0.md), [zapis wyuczonych wag](promocja.md) i [pomiar na cyfrach UCI](cyfry-uczenie.md) |
 
+## Plany po 3.0
+
+| Propozycja | Co można sprawdzić przed implementacją |
+|---|---|
+| [3.1–4.0](plan-4.0.md) | [Pełne rekordy w jednym grafie ONNX](proba-ramki.md) i [testy wszystkich par](../tests/test_roadmap_frames.py) |
+| [4.1–5.0](plan-5.0.md) | [Podział kolejki między dwie drukarki](../examples/roadmap/balance.py) i [niezależna kontrola przez pełny przegląd](../tests/test_roadmap_balance.py) |
+
 ## AIM Lab
 
 [Planer drukarni](laboratorium.md) pokazuje, jak przenieść kosztowne obliczenia do etapu przygotowania wag. Zawiera kalkulator offline, gotowe modele, pomiary czasu i testy wszystkich 4096 kombinacji.

@@ -583,7 +583,7 @@ class Parser(Tokens):
         return always_returns
 
 
-def compile_program(program, *, check_only=False):
+def compile_program(program, *, check_only=False, layout=None):
     """Sprawdź cały program przed rozpoczęciem uczenia."""
     main = program.functions.get("main")
     parser = Parser(program, main)
@@ -599,26 +599,23 @@ def compile_program(program, *, check_only=False):
     parser.ops.append(Op("halt"))
     if program.training or check_only:
         # Sprawdź również rzeczywistą szerokość warstwy ReLU przed kosztownym treningiem.
-        dimensions = weights(parser.ops, parser.initial, check_only=True)
+        dimensions = weights(parser.ops, parser.initial, check_only=True, layout=layout)
         if program.training:
             program.train(check_only=check_only)
         if check_only:
             return dimensions
-    return weights(parser.ops, parser.initial, program.models)
+    return weights(parser.ops, parser.initial, program.models, layout=layout)
 
 
 def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False, layout=None) -> dict[str, np.ndarray]:
     """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
     program = Program(source, base_dir)
     program.check_outputs(output_paths)
-    weights = compile_program(program)
+    if layout not in (None, "dense", "sparse"):
+        raise ValueError("compile_source obsługuje układy dense i sparse.")
+    weights = compile_program(program, layout=layout)
     if optimize:
         from optimizer import optimize as optimize_weights
 
         weights = optimize_weights(weights)
-    if layout == "sparse":
-        from sparse import compress
-        return compress(weights)
-    if layout not in (None, "dense"):
-        raise ValueError("compile_source obsługuje układy dense i sparse.")
     return weights

@@ -74,7 +74,12 @@ class LoopBack:
     limit: int
 
 
-MAX_WIDTH = 2048
+MAX_STATE = 8192
+MAX_WIDTH = 32768
+MAX_EDGES = 1_000_000
+MAX_DENSE_BYTES = 32 * 1024**2
+MAX_ROUTING_BYTES = 32 * 1024**2
+LEGACY_WIDTH = 2048
 MAX_STEPS_PER_TOKEN = 10_000_000
 
 
@@ -100,11 +105,25 @@ def step_budget(ops):
     return cost[-1] if checked else None
 
 
-def weights(ops, initial, models=None, *, check_only=False):
+def weights(ops, initial, models=None, *, check_only=False, layout=None):
     # h = [jedna aktywna pozycja w programie, bity i cyfry robocze].
     n = len(ops)
     H = n + len(initial)
+    if H > MAX_STATE:
+        raise CompileError(f"Stan wymaga {H} miejsc, limit wynosi {MAX_STATE}.")
+    if layout not in (None, "sparse", "dense", "auto"):
+        raise CompileError("Wybierz układ dense, sparse lub auto.")
     budget = step_budget(ops)
+    # Po jednym połączeniu na przeniesienie każdego elementu stanu przez ReLU.
+    edge_count = H
+    routing_bytes = 0
+
+    def reserve(count):
+        nonlocal edge_count
+        edge_count += count
+        if edge_count > MAX_EDGES:
+            raise CompileError(f"Program przekracza limit {MAX_EDGES} połączeń W i V.")
+
     gates = []
     connections = []
     # Najpierw wywołania w kolejności programu, później wagi używane tylko w zespołach.
@@ -140,6 +159,7 @@ def weights(ops, initial, models=None, *, check_only=False):
             raise CompileError(f"Warstwa przekracza limit {MAX_WIDTH} neuronów.")
         row = [(p, bound) for p in steps]
         row.extend(terms)
+        reserve(len(row))
         gates.append((row, bias - bound))
         return H + len(gates) - 1
 
@@ -161,6 +181,7 @@ def weights(ops, initial, models=None, *, check_only=False):
             raise AssertionError(test.kind)
 
     def connect(unit, output, weight=1):
+        reserve(1)
         connections.append((unit, output, weight))
 
     def bit_address(wire):
@@ -177,6 +198,10 @@ def weights(ops, initial, models=None, *, check_only=False):
         return bit_address(wire)
 
     def predict(pc, op):
+        nonlocal routing_bytes
+        routing_bytes += 8 * (1 + 8 * len(op.inputs))
+        if routing_bytes > MAX_ROUTING_BYTES:
+            raise CompileError("Adresy wywołań klasyfikatorów przekraczają 32 MiB.")
         _, offset, steps, inputs = model_inputs[op.name]
         steps.append(pc)
         inputs.append([[feature_bit(bit) for bit in arg] for arg in op.inputs])
@@ -338,22 +363,41 @@ def weights(ops, initial, models=None, *, check_only=False):
     R = H + len(gates)
     if R > MAX_WIDTH:
         raise CompileError(f"Warstwa wymaga {R} neuronów, limit wynosi {MAX_WIDTH}.")
+    # Do 2048 neuronów zachowaj domyślny układ 1.0, o ile mieści się w budżecie.
+    dense_bytes = 4 * (H + R + R * (input_width + H + 11))
+    if layout == "dense" and dense_bytes > MAX_DENSE_BYTES:
+        raise CompileError("Gęste wagi przekraczają 32 MiB. Użyj --layout sparse.")
+    sparse = (layout == "sparse" or
+              (layout != "dense" and (R > LEGACY_WIDTH or dense_bytes > MAX_DENSE_BYTES)))
     if check_only:
         return H, R
     h0 = np.zeros(H, dtype=np.float32)
     h0[0] = 1
     h0[n:] = initial
-    W = np.zeros((input_width, R), dtype=np.float32)
-    np.fill_diagonal(W[:H], 1)
     b = np.zeros(R, dtype=np.float32)
-    for neuron, (row, bias) in enumerate(gates, H):
+    for neuron, (_, bias) in enumerate(gates, H):
         b[neuron] = bias
-        for index, weight in row:
-            W[index, neuron] += weight
-    V = np.zeros((R, H + 11), dtype=np.float32)
-    for neuron, output, weight in connections:
-        V[neuron, output] += weight
-    tensors = {"h0": h0, "W": W, "b": b, "V": V}
+
+    def input_edges():
+        for i in range(H):
+            yield i, i, 1
+        for neuron, (row, _) in enumerate(gates, H):
+            for index, coefficient in row:
+                yield index, neuron, coefficient
+
+    if sparse:
+        from sparse import from_edges
+        tensors = {"h0": h0, "b": b}
+        tensors.update(from_edges("W", input_edges()))
+        tensors.update(from_edges("V", iter(connections)))
+    else:
+        W = np.zeros((input_width, R), dtype=np.float32)
+        for index, neuron, coefficient in input_edges():
+            W[index, neuron] += coefficient
+        V = np.zeros((R, H + 11), dtype=np.float32)
+        for neuron, output, weight in connections:
+            V[neuron, output] += weight
+        tensors = {"h0": h0, "W": W, "b": b, "V": V}
     for prefix, _, steps, inputs in model_inputs.values():
         model_tensors[prefix + "steps"] = np.asarray(steps, dtype=np.int64)
         model_tensors[prefix + "inputs"] = np.asarray(inputs, dtype=np.int64)

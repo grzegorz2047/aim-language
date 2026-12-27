@@ -72,7 +72,7 @@ class CheckTests(unittest.TestCase):
             'if true { print "incomplete"',
             "let x: u8 = 256",
             "while true limit 65535 { while true limit 65535 {} }",
-            "let a: [u8; 220] = [0; 220] for b in input { print a[b] }",
+            "let a: [u64; 220] = [0; 220] for b in input { print a[b] }",
             'model m from "missing.onnx" print m(0)',
         ):
             with self.subTest(source=source):

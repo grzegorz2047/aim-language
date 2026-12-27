@@ -14,6 +14,24 @@ def coordinates(name, rows, columns, values):
             f"{name}.values": values}
 
 
+def coalesce(name, rows, columns, values):
+    """Połącz wkłady do tych samych współczynników i usuń zera po sumowaniu."""
+    if not values.size:
+        return coordinates(name, rows, columns, values)
+    order = np.lexsort((columns, rows))
+    rows, columns = rows[order], columns[order]
+    starts = np.flatnonzero(np.r_[True, (rows[1:] != rows[:-1]) | (columns[1:] != columns[:-1])])
+    sums = np.add.reduceat(values[order], starts)
+    mask = sums != 0
+    points = starts[mask]
+    return coordinates(name, rows[points], columns[points], sums[mask])
+
+
+def from_edges(name, entries):
+    edges = np.fromiter(entries, dtype="i4,i4,f4")
+    return coalesce(name, edges["f0"], edges["f1"], edges["f2"])
+
+
 def compress(weights):
     """Zastąp gęste W i V ich niezerowymi współczynnikami."""
     if "W" not in weights:

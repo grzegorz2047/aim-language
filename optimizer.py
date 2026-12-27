@@ -4,7 +4,7 @@ import numpy as np
 
 
 def _pack(values):
-    low, high = values.min(), values.max()
+    low, high = values.min(initial=0), values.max(initial=0)
     for dtype in (np.int8, np.int16):
         bounds = np.iinfo(dtype)
         if bounds.min <= low and high <= bounds.max:
@@ -40,6 +40,8 @@ def _merge(columns, biases, rows, initial):
 
 def optimize(weights: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     """Optymalizacja macierzy sterujących wytworzonych przez kompilator AIM."""
+    if "W" not in weights:
+        return _optimize_sparse(weights)
     control = ("W", "b", "V")
     result = {k: v.copy() for k, v in weights.items() if k not in control}
     W, b, V = (np.asarray(weights[k], dtype=np.float32) for k in control)
@@ -58,4 +60,47 @@ def optimize(weights: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     result["W"] = _pack(np.ascontiguousarray(columns.T))
     result["b"] = _pack(biases)
     result["V"] = _pack(rows)
+    return result
+
+
+def _optimize_sparse(weights):
+    """Łącz jednakowe kolumny W i odpowiadające im wiersze V bez macierzy H × R."""
+    from runtime import prepare_cell
+    from sparse import coalesce, coordinates
+
+    h0, W, b, V, _ = prepare_cell(weights)
+    # Tak samo jak w wariancie gęstym nie zmieniaj kolejności sumowania po ręcznej
+    # zmianie wag na ułamki lub przy ryzyku utraty precyzji.
+    can_merge = (
+        all(np.isfinite(t).all() and np.equal(t, np.trunc(t)).all()
+            for t in (h0, W.values, b, V.values))
+        and np.abs(b).max() <= 65535
+        and np.bincount(V.col, weights=np.abs(V.values)).max(initial=0) <= 2**24
+    )
+    live = ((np.bincount(W.col, minlength=b.size) != 0) | (b > 0))
+    live &= np.bincount(V.row, minlength=b.size) != 0
+    target = np.arange(b.size, dtype=np.intp)
+    if can_merge:
+        order = np.argsort(W.col, kind="stable")
+        starts = np.r_[0, np.bincount(W.col, minlength=b.size).cumsum()]
+        first = {}
+        for i in np.flatnonzero(live):
+            entries = order[starts[i]:starts[i + 1]]
+            key = (W.row[entries].tobytes(), W.values[entries].tobytes(), b[i])
+            target[i] = first.setdefault(key, i)
+
+    valid = live[V.row]
+    merged = coalesce("V", target[V.row[valid]], V.col[valid], V.values[valid])
+    # Usunięcie neuronów po skasowaniu przeciwnych współczynników.
+    keep = np.zeros(b.size, dtype=bool)
+    keep[merged["V.row"]] = True
+    new_index = keep.cumsum() - 1
+    selected = keep[W.col]
+    result = {k: v.copy() for k, v in weights.items()
+              if k != "b" and not k.startswith(("W.", "V."))}
+    result["b"] = _pack(b[keep]) if keep.any() else np.zeros(1, np.int8)
+    result.update(coordinates("W", W.row[selected], new_index[W.col[selected]],
+                              _pack(W.values[selected])))
+    result.update(coordinates("V", new_index[merged["V.row"]], merged["V.col"],
+                              _pack(merged["V.values"])))
     return result

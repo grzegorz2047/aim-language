@@ -64,7 +64,7 @@ def verify(path, data, *, layout=None):
     from optimizer import optimize
     from runtime import infer, infer_onnx
 
-    weights = compile_program(source_program(path))
+    weights = compile_program(source_program(path), layout=layout)
     expected = None
     for variant, tensors in (("bez optymalizacji", weights), ("-O", optimize(weights))):
         blob, graph = output_pair(tensors, layout)
@@ -98,7 +98,7 @@ def build(path, *, train_only=False, optimize=False, layout=None):
         targets.extend(path.with_suffix(prefix + ext) for ext in suffixes)
     program.dependencies.add(path.resolve())
     program.check_outputs(targets)
-    weights = compile_program(program)
+    weights = compile_program(program, layout=layout)
     blobs = []
     for name, result in program.trained.items():
         blobs.extend(export_classifier(result.layers))
@@ -117,7 +117,7 @@ def build(path, *, train_only=False, optimize=False, layout=None):
             print(f"Dane tensorów: {before} B → {after} B (oszczędność {1 - after / before:.1%})")
         blobs.extend(output_pair(weights, layout))
         parameters = sum(t.size for name, t in weights.items()
-                         if name in ("h0", "W", "b", "V") or ".layers." in name)
+                         if name in ("h0", "W", "b", "V", "W.values", "V.values") or ".layers." in name)
         print(f"Parametry sieci: {parameters}")
         learned = sum(t.size for name, t in weights.items() if ".layers." in name)
         if learned:
@@ -197,7 +197,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.2")
+    parser.add_argument("--version", action="version", version="AIM Language 1.3")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")

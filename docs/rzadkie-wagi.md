@@ -24,7 +24,7 @@ Oba pliki wypiszą `0 1 2 3 7 7 80 255` i koniec wiersza. Opcja `--layout` nie z
 | `--layout sparse` | Listy połączeń, również w małych modelach. Do wykonania SafeTensors potrzebujesz AIM od 1.2. |
 | `--layout auto` | Mniejszy z wygenerowanych plików każdego typu. Przy tym samym rozmiarze wygrywa zapis gęsty. |
 
-W wersji 1.2 pominięcie opcji zachowuje dotychczasowy zapis gęsty. Dla `hello.aim` same indeksy i nagłówki kosztują więcej niż zapis zer. Dla `sort.aim` w próbie z `-O` plik SafeTensors zmalał z 607 472 B do 30 421 B. Plik ONNX z rzadkimi wagami zajął 32 258 B. Liczby zależą od wersji kompilatora i bibliotek. Wybór `auto` porównuje rozmiary, więc przed wdrożeniem warto zmierzyć również czas wykonania na docelowym CPU.
+Dla programów mieszczących się w [budżecie małych modeli](skalowanie.md) pominięcie opcji zachowuje dotychczasowy zapis gęsty. Dla `hello.aim` same indeksy i nagłówki kosztują więcej niż zapis zer. Dla `sort.aim` w próbie z `-O` plik SafeTensors zmalał z 607 472 B do 30 421 B. Plik ONNX z rzadkimi wagami zajął 32 258 B. Liczby zależą od wersji kompilatora i bibliotek. Wybór `auto` porównuje rozmiary, więc przed wdrożeniem warto zmierzyć również czas wykonania na docelowym CPU.
 
 ## Jak odczytać plik
 

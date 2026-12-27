@@ -277,6 +277,13 @@ def main():
     parser = Parser(prog="aim", description=__doc__)
     parser.add_argument("--version", action="version", version="AIM Language 7.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    bundle = commands.add_parser("bundle", help="Przenieś skompilowany program do nowego katalogu")
+    bundle.add_argument("source", type=Path)
+    bundle.add_argument("dest", type=Path)
+    commands.add_parser("cost", help="Pakiety kontrolne i ocena kosztów wykonania modelu")
+    if sys.argv[1:2] == ["cost"]:
+        from aim_cost import main as cost_cli
+        raise SystemExit(cost_cli(sys.argv[2:]))
     commands.add_parser("writer", help="Trening, śledzenie i porównania generatora")
     if sys.argv[1:2] == ["writer"]:
         from generation import writer_cli
@@ -389,6 +396,13 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
+        if args.command == "bundle" or args.command == "inspect" and args.model.is_dir():
+            from aim_bundle import create, inspect_bundle
+            import json
+            report = (create(args.source, args.dest) if args.command == "bundle"
+                      else inspect_bundle(args.model))
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+            return
         from aim_extensions import dispatch
         if dispatch(args, write_outputs, input_bytes):
             return

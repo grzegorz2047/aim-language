@@ -69,6 +69,10 @@ class PackageTests(unittest.TestCase):
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
+            "aim_bundle.py",
+            "aim_cost.py",
+            "aim_cost_eval.py",
+            "aim_cost_int.py",
             "aim_batch.py", "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
             "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
             "decisions.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",

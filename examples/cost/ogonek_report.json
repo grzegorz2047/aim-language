@@ -1,0 +1,739 @@
+{
+  "environment": {
+    "python": "3.14.6",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+    "threads": 1,
+    "seed": 707,
+    "trials": 25,
+    "warmup": 5,
+    "batches": [
+      128,
+      2048
+    ],
+    "audit_rows": 790
+  },
+  "pack_check": {
+    "ok": true,
+    "schema_version": 1,
+    "format": "aim.eval_pack/1",
+    "name": "ogonek-lab7-control",
+    "version": "1.0",
+    "seed": 707,
+    "preparation": {
+      "encoding": "9 pozycji × 27 symboli one-hot (a…z = 0…25, granica słowa = 26), szerokość 243 B",
+      "normalization": "ogonek.plain() — usunięcie polskich diakrytyków, małe litery",
+      "note": "Ręcznie wpisane przypadki regresji dla zamrożonego modelu marks.aim z AIM Lab 07.",
+      "classes": {
+        "0": "bez zmiany",
+        "1": "standardowy znak diakrytyczny",
+        "2": "ź"
+      }
+    },
+    "artifact_checks": [
+      {
+        "role": "source",
+        "path": "../lab7/marks.aim",
+        "ok": true,
+        "kind": "ok",
+        "sha256": "fe80da7f00a37488bf12d4fa291bce4875247a35788a14296611a43c011900bf",
+        "bytes": 278,
+        "version": "lab7"
+      },
+      {
+        "role": "weights",
+        "path": "../lab7/weights.safetensors",
+        "ok": true,
+        "kind": "ok",
+        "sha256": "bd46a53279c060e7626b0eee80c6aec607c1c387eb3d452d56d2354134cde575",
+        "bytes": 65454,
+        "version": "lab7"
+      },
+      {
+        "role": "model_safetensors",
+        "path": "../lab7/marks.safetensors",
+        "ok": true,
+        "kind": "ok",
+        "sha256": "9725ffe82fc286d68fb931c59583c54f4a0359ba01308fe3a0d77d06dc5c9b40",
+        "bytes": 68380,
+        "version": "7.0"
+      },
+      {
+        "role": "model_onnx",
+        "path": "../lab7/marks.onnx",
+        "ok": true,
+        "kind": "ok",
+        "sha256": "a2eed06052661d8eabc1e1ae496214b0b1e1577c454f5bb8314ccc58acdcf4d7",
+        "bytes": 68320,
+        "version": "7.0"
+      },
+      {
+        "role": "audit_text",
+        "path": "../lab7/audit.txt",
+        "ok": true,
+        "kind": "ok",
+        "sha256": "8c70b04f03a5c2d2a5ccdea4d713b5796862bc51a4701c1ef6914d858cdda0f2",
+        "bytes": 1885,
+        "version": "lab7"
+      },
+      {
+        "role": "regression_csv",
+        "path": "../lab7/marks.test.csv",
+        "ok": true,
+        "kind": "ok",
+        "sha256": "7e9cfa68d4b2ea6eb0c173757d7b983b146ef909e3dd43847082311ca2a43dee",
+        "bytes": 1470,
+        "version": "lab7"
+      }
+    ],
+    "case_results": [
+      {
+        "id": "zazolc-0-z-keep",
+        "description": "Wyraz 'zażółć' (pozycja 0, 'z'): oczekiwane pozostawienie 'z' (klasa 0).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          0
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          0
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "zazolc-2-z-dot",
+        "description": "Wyraz 'zażółć' (pozycja 2, 'z'): oczekiwane 'ż' (klasa 1).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          1
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          1
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "zazolc-3-o-acute",
+        "description": "Wyraz 'zażółć' (pozycja 3, 'o'): oczekiwane 'ó' (klasa 1).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          1
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          1
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "zazolc-4-l-stroke",
+        "description": "Wyraz 'zażółć' (pozycja 4, 'l'): oczekiwane 'ł' (klasa 1).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          1
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          1
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "zrodlo-0-z-acute",
+        "description": "Wyraz 'źródło' (pozycja 0, 'z'): oczekiwane 'ź' (klasa 2).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          2
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          2
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "lodz-3-z-acute",
+        "description": "Wyraz 'łódź' (pozycja 3, 'z'): oczekiwane 'ź' (klasa 2).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          2
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          2
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "piekny-2-e-ogonek",
+        "description": "Wyraz 'piękny' (pozycja 2, 'e'): oczekiwane 'ę' (klasa 1).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          1
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          1
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "swieto-0-s-acute",
+        "description": "Wyraz 'święto' (pozycja 0, 's'): oczekiwane 'ś' (klasa 1).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          1
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          1
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "prosze-5-e-ogonek",
+        "description": "Wyraz 'proszę' (pozycja 5, 'e'): oczekiwane 'ę' (klasa 1).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          1
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          1
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "czysty-0-c-keep",
+        "description": "Wyraz 'czysty' (pozycja 0, 'c'): oczekiwane pozostawienie 'c' (klasa 0).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          0
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          0
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "czysty-1-z-keep",
+        "description": "Wyraz 'czysty' (pozycja 1, 'z'): oczekiwane pozostawienie 'z' (klasa 0).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          0
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          0
+        ],
+        "actual_status": 0
+      },
+      {
+        "id": "sad-0-s-keep",
+        "description": "Wyraz 'sad' (pozycja 0, 's'): oczekiwane pozostawienie 's' (klasa 0).",
+        "ok": true,
+        "kind": "ok",
+        "expected_bytes": [
+          0
+        ],
+        "expected_status": 0,
+        "actual_bytes": [
+          0
+        ],
+        "actual_status": 0
+      }
+    ],
+    "summary": {
+      "artifacts_total": 6,
+      "artifacts_ok": 6,
+      "missing_files": 0,
+      "version_mismatches": 0,
+      "cases_total": 12,
+      "cases_passed": 12,
+      "common_bugs": 0,
+      "executor_mismatches": 0,
+      "execution_errors": 0
+    }
+  },
+  "analyses": {
+    "marks_u8": {
+      "path": "examples/lab7/marks.safetensors",
+      "file_bytes": 68380,
+      "sha256": "9725ffe82fc286d68fb931c59583c54f4a0359ba01308fe3a0d77d06dc5c9b40",
+      "format": "safetensors",
+      "kind": "record",
+      "format_version": "6",
+      "input_max": 255,
+      "semantics": "aim",
+      "classifiers": [
+        {
+          "name": "accent",
+          "parameters": 15811,
+          "proof": {
+            "eligible": true,
+            "mode": "exact_i32",
+            "input_max": 255,
+            "semantics": "aim",
+            "reason": null,
+            "layers": [
+              {
+                "layer": 0,
+                "in_features": 243,
+                "out_features": 64,
+                "min_sum": -933291,
+                "max_sum": 1108261,
+                "max_abs": 1108261,
+                "fits_int32": true,
+                "fits_float32_exact": true,
+                "fits_float64_exact": true
+              },
+              {
+                "layer": 1,
+                "in_features": 64,
+                "out_features": 3,
+                "min_sum": -1321561538,
+                "max_sum": 1035460452,
+                "max_abs": 1321561538,
+                "fits_int32": true,
+                "fits_float32_exact": false,
+                "fits_float64_exact": true
+              }
+            ]
+          }
+        }
+      ],
+      "batch_memory_estimates": [
+        {
+          "batch": 128,
+          "input_bytes": 31104,
+          "output_bytes": 128,
+          "estimated_io_bytes": 33280
+        },
+        {
+          "batch": 2048,
+          "input_bytes": 497664,
+          "output_bytes": 2048,
+          "estimated_io_bytes": 532480
+        }
+      ],
+      "input_bytes": 243,
+      "output_bytes": 1,
+      "max_batch": 18651
+    },
+    "marks_binary": {
+      "path": "examples/lab7/marks.safetensors",
+      "file_bytes": 68380,
+      "sha256": "9725ffe82fc286d68fb931c59583c54f4a0359ba01308fe3a0d77d06dc5c9b40",
+      "format": "safetensors",
+      "kind": "record",
+      "format_version": "6",
+      "input_max": 1,
+      "semantics": "aim",
+      "classifiers": [
+        {
+          "name": "accent",
+          "parameters": 15811,
+          "proof": {
+            "eligible": true,
+            "mode": "exact_i8_f32",
+            "input_max": 1,
+            "semantics": "aim",
+            "reason": null,
+            "layers": [
+              {
+                "layer": 0,
+                "in_features": 243,
+                "out_features": 64,
+                "min_sum": -3651,
+                "max_sum": 4377,
+                "max_abs": 4377,
+                "fits_int32": true,
+                "fits_float32_exact": true,
+                "fits_float64_exact": true
+              },
+              {
+                "layer": 1,
+                "in_features": 64,
+                "out_features": 3,
+                "min_sum": -5178090,
+                "max_sum": 4058400,
+                "max_abs": 5178090,
+                "fits_int32": true,
+                "fits_float32_exact": true,
+                "fits_float64_exact": true
+              }
+            ]
+          },
+          "proof_unconstrained_u8": {
+            "eligible": true,
+            "mode": "exact_i32",
+            "input_max": 255,
+            "semantics": "aim",
+            "reason": null,
+            "layers": [
+              {
+                "layer": 0,
+                "in_features": 243,
+                "out_features": 64,
+                "min_sum": -933291,
+                "max_sum": 1108261,
+                "max_abs": 1108261,
+                "fits_int32": true,
+                "fits_float32_exact": true,
+                "fits_float64_exact": true
+              },
+              {
+                "layer": 1,
+                "in_features": 64,
+                "out_features": 3,
+                "min_sum": -1321561538,
+                "max_sum": 1035460452,
+                "max_abs": 1321561538,
+                "fits_int32": true,
+                "fits_float32_exact": false,
+                "fits_float64_exact": true
+              }
+            ]
+          }
+        }
+      ],
+      "batch_memory_estimates": [
+        {
+          "batch": 128,
+          "input_bytes": 31104,
+          "output_bytes": 128,
+          "estimated_io_bytes": 33280
+        },
+        {
+          "batch": 2048,
+          "input_bytes": 497664,
+          "output_bytes": 2048,
+          "estimated_io_bytes": 532480
+        }
+      ],
+      "input_bytes": 243,
+      "output_bytes": 1,
+      "max_batch": 18651
+    },
+    "marks_onnx": {
+      "path": "examples/lab7/marks.onnx",
+      "file_bytes": 68320,
+      "sha256": "a2eed06052661d8eabc1e1ae496214b0b1e1577c454f5bb8314ccc58acdcf4d7",
+      "format": "onnx",
+      "kind": "record",
+      "format_version": "6",
+      "input_max": 255,
+      "semantics": "aim",
+      "classifiers": [
+        {
+          "name": "accent",
+          "parameters": 15811,
+          "proof": {
+            "eligible": true,
+            "mode": "exact_i32",
+            "input_max": 255,
+            "semantics": "aim",
+            "reason": null,
+            "layers": [
+              {
+                "layer": 0,
+                "in_features": 243,
+                "out_features": 64,
+                "min_sum": -933291,
+                "max_sum": 1108261,
+                "max_abs": 1108261,
+                "fits_int32": true,
+                "fits_float32_exact": true,
+                "fits_float64_exact": true
+              },
+              {
+                "layer": 1,
+                "in_features": 64,
+                "out_features": 3,
+                "min_sum": -1321561538,
+                "max_sum": 1035460452,
+                "max_abs": 1321561538,
+                "fits_int32": true,
+                "fits_float32_exact": false,
+                "fits_float64_exact": true
+              }
+            ]
+          }
+        }
+      ],
+      "batch_memory_estimates": [
+        {
+          "batch": 128,
+          "input_bytes": 31104,
+          "output_bytes": 128,
+          "estimated_io_bytes": 33280
+        },
+        {
+          "batch": 2048,
+          "input_bytes": 497664,
+          "output_bytes": 2048,
+          "estimated_io_bytes": 532480
+        }
+      ],
+      "input_bytes": 243,
+      "output_bytes": 1,
+      "max_batch": 18651,
+      "onnx": {
+        "nodes": 22,
+        "initializers": 9,
+        "ops": {
+          "ArgMax": 1,
+          "Cast": 11,
+          "Concat": 1,
+          "Expand": 3,
+          "Gemm": 2,
+          "Mul": 1,
+          "Relu": 1,
+          "Shape": 1,
+          "Squeeze": 1
+        }
+      }
+    },
+    "notes": {
+      "path": "examples/lab6/notes.safetensors",
+      "file_bytes": 2320,
+      "sha256": "4667323445d604d30e4951ce80f6493c91050bd89bb716029e11237de8532920",
+      "format": "safetensors",
+      "kind": "record",
+      "format_version": "6",
+      "input_max": 255,
+      "semantics": "aim",
+      "classifiers": [
+        {
+          "name": "intent",
+          "parameters": 68,
+          "proof": {
+            "eligible": false,
+            "mode": "none",
+            "input_max": 255,
+            "semantics": "aim",
+            "reason": "Wagi lub przesunięcia w warstwie 0 zawierają wartości ułamkowe.",
+            "layers": []
+          }
+        }
+      ],
+      "batch_memory_estimates": [
+        {
+          "batch": 128,
+          "input_bytes": 2048,
+          "output_bytes": 256,
+          "estimated_io_bytes": 4352
+        },
+        {
+          "batch": 2048,
+          "input_bytes": 32768,
+          "output_bytes": 4096,
+          "estimated_io_bytes": 69632
+        }
+      ],
+      "input_bytes": 16,
+      "output_bytes": 2,
+      "max_batch": 65536
+    },
+    "mosaic": {
+      "path": "examples/lab5/mosaic.safetensors",
+      "file_bytes": 6575,
+      "sha256": "7fcd2d19b23480f488eff8ca34da2856778a744c08b74a57cb2ee1a9173e417b",
+      "format": "safetensors",
+      "kind": "record",
+      "format_version": "6",
+      "input_max": 255,
+      "semantics": "aim",
+      "classifiers": [
+        {
+          "name": "swatch",
+          "parameters": 720,
+          "proof": {
+            "eligible": false,
+            "mode": "none",
+            "input_max": 255,
+            "semantics": "aim",
+            "reason": "Wagi pierwszej warstwy [-81780, 1000000] wykraczają poza zakres int8 (-128…127).",
+            "layers": []
+          }
+        }
+      ],
+      "batch_memory_estimates": [
+        {
+          "batch": 128,
+          "input_bytes": 3840,
+          "output_bytes": 128,
+          "estimated_io_bytes": 6016
+        },
+        {
+          "batch": 2048,
+          "input_bytes": 61440,
+          "output_bytes": 2048,
+          "estimated_io_bytes": 96256
+        }
+      ],
+      "input_bytes": 30,
+      "output_bytes": 1,
+      "max_batch": 65536
+    }
+  },
+  "integer_optimization": {
+    "unconstrained_u8": {
+      "accepted": true,
+      "selected": "integer",
+      "mode": "exact_i32",
+      "reason": null,
+      "input_max": 255,
+      "semantics": "aim",
+      "build_ms": 22.61,
+      "proofs": {
+        "accent": {
+          "eligible": true,
+          "mode": "exact_i32",
+          "input_max": 255,
+          "semantics": "aim",
+          "reason": null,
+          "layers": [
+            {
+              "layer": 0,
+              "in_features": 243,
+              "out_features": 64,
+              "min_sum": -933291,
+              "max_sum": 1108261,
+              "max_abs": 1108261,
+              "fits_int32": true,
+              "fits_float32_exact": true,
+              "fits_float64_exact": true
+            },
+            {
+              "layer": 1,
+              "in_features": 64,
+              "out_features": 3,
+              "min_sum": -1321561538,
+              "max_sum": 1035460452,
+              "max_abs": 1321561538,
+              "fits_int32": true,
+              "fits_float32_exact": false,
+              "fits_float64_exact": true
+            }
+          ]
+        }
+      },
+      "output": null,
+      "orig_bytes": 68320,
+      "int_bytes": 22041,
+      "load_safetensors_ms": 0.908,
+      "load_orig_onnx_ms": 2.83,
+      "load_int_onnx_ms": 2.623,
+      "peak_process_bytes": 118325248,
+      "batches": [
+        {
+          "batch": 128,
+          "trials": 25,
+          "orig_p50_us": 151.4,
+          "orig_p95_us": 165.7,
+          "int_p50_us": 55.8,
+          "int_p95_us": 145.4,
+          "speedup_p50": 2.713,
+          "speedup_p95": 1.14
+        },
+        {
+          "batch": 2048,
+          "trials": 25,
+          "orig_p50_us": 3372.3,
+          "orig_p95_us": 5321.0,
+          "int_p50_us": 1099.3,
+          "int_p95_us": 2230.6,
+          "speedup_p50": 3.068,
+          "speedup_p95": 2.385
+        }
+      ]
+    },
+    "bounded_binary_0_1": {
+      "accepted": true,
+      "selected": "integer",
+      "mode": "exact_i8_f32",
+      "reason": null,
+      "input_max": 1,
+      "semantics": "aim",
+      "build_ms": 3.415,
+      "proofs": {
+        "accent": {
+          "eligible": true,
+          "mode": "exact_i8_f32",
+          "input_max": 1,
+          "semantics": "aim",
+          "reason": null,
+          "layers": [
+            {
+              "layer": 0,
+              "in_features": 243,
+              "out_features": 64,
+              "min_sum": -3651,
+              "max_sum": 4377,
+              "max_abs": 4377,
+              "fits_int32": true,
+              "fits_float32_exact": true,
+              "fits_float64_exact": true
+            },
+            {
+              "layer": 1,
+              "in_features": 64,
+              "out_features": 3,
+              "min_sum": -5178090,
+              "max_sum": 4058400,
+              "max_abs": 5178090,
+              "fits_int32": true,
+              "fits_float32_exact": true,
+              "fits_float64_exact": true
+            }
+          ]
+        }
+      },
+      "output": null,
+      "orig_bytes": 68320,
+      "int_bytes": 21998,
+      "load_safetensors_ms": 1.181,
+      "load_orig_onnx_ms": 5.288,
+      "load_int_onnx_ms": 1.62,
+      "peak_process_bytes": 119078912,
+      "batches": [
+        {
+          "batch": 128,
+          "trials": 25,
+          "orig_p50_us": 237.2,
+          "orig_p95_us": 339.3,
+          "int_p50_us": 100.3,
+          "int_p95_us": 132.8,
+          "speedup_p50": 2.365,
+          "speedup_p95": 2.555
+        },
+        {
+          "batch": 2048,
+          "trials": 25,
+          "orig_p50_us": 3416.1,
+          "orig_p95_us": 4476.9,
+          "int_p50_us": 948.7,
+          "int_p95_us": 1863.7,
+          "speedup_p50": 3.601,
+          "speedup_p95": 2.402
+        }
+      ]
+    }
+  }
+}

@@ -7,6 +7,10 @@ from zipfile import ZipFile, ZipInfo
 
 
 MODULES = (
+    "aim_bundle.py",
+    "aim_cost.py",
+    "aim_cost_eval.py",
+    "aim_cost_int.py",
     "aim_batch.py",
     "aim_pipeline.py",
     "aim_raster.py",

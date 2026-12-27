@@ -16,6 +16,10 @@ aim = "aim:main"
 
 [tool.setuptools]
 py-modules = [
+  "aim_bundle",
+  "aim_cost",
+  "aim_cost_eval",
+  "aim_cost_int",
   "aim_batch",
   "aim_pipeline",
   "aim_raster",

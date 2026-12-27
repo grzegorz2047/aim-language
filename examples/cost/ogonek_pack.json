@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "format": "aim.eval_pack/1",
+  "name": "ogonek-lab7-control",
+  "version": "1.0",
+  "seed": 707,
+  "preparation": {
+    "encoding": "9 pozycji × 27 symboli one-hot (a…z = 0…25, granica słowa = 26), szerokość 243 B",
+    "normalization": "ogonek.plain() — usunięcie polskich diakrytyków, małe litery",
+    "note": "Ręcznie wpisane przypadki regresji dla zamrożonego modelu marks.aim z AIM Lab 07.",
+    "classes": {
+      "0": "bez zmiany",
+      "1": "standardowy znak diakrytyczny",
+      "2": "ź"
+    }
+  },
+  "artifacts": {
+    "source": {
+      "role": "source",
+      "path": "../lab7/marks.aim",
+      "sha256": "fe80da7f00a37488bf12d4fa291bce4875247a35788a14296611a43c011900bf",
+      "bytes": 278,
+      "hash_mode": "text-lf",
+      "version": "lab7"
+    },
+    "model_safetensors": {
+      "role": "model_safetensors",
+      "path": "../lab7/marks.safetensors",
+      "sha256": "9725ffe82fc286d68fb931c59583c54f4a0359ba01308fe3a0d77d06dc5c9b40",
+      "bytes": 68380,
+      "hash_mode": "raw",
+      "version": "7.0"
+    },
+    "model_onnx": {
+      "role": "model_onnx",
+      "path": "../lab7/marks.onnx",
+      "sha256": "a2eed06052661d8eabc1e1ae496214b0b1e1577c454f5bb8314ccc58acdcf4d7",
+      "bytes": 68320,
+      "hash_mode": "raw",
+      "version": "7.0"
+    },
+    "weights": {
+      "role": "weights",
+      "path": "../lab7/weights.safetensors",
+      "sha256": "bd46a53279c060e7626b0eee80c6aec607c1c387eb3d452d56d2354134cde575",
+      "bytes": 65454,
+      "hash_mode": "raw",
+      "version": "lab7"
+    },
+    "dictionaries": [],
+    "datasets": [
+      {
+        "role": "audit_text",
+        "path": "../lab7/audit.txt",
+        "sha256": "8c70b04f03a5c2d2a5ccdea4d713b5796862bc51a4701c1ef6914d858cdda0f2",
+        "bytes": 1885,
+        "hash_mode": "text-lf",
+        "version": "lab7"
+      },
+      {
+        "role": "regression_csv",
+        "path": "../lab7/marks.test.csv",
+        "sha256": "7e9cfa68d4b2ea6eb0c173757d7b983b146ef909e3dd43847082311ca2a43dee",
+        "bytes": 1470,
+        "hash_mode": "text-lf",
+        "version": "lab7"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "zazolc-0-z-keep",
+      "origin": "manual",
+      "description": "Wyraz 'zażółć' (pozycja 0, 'z'): oczekiwane pozostawienie 'z' (klasa 0).",
+      "expected_bytes": [
+        0
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          26,
+          26,
+          25,
+          0,
+          25,
+          14,
+          11
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "zazolc-2-z-dot",
+      "origin": "manual",
+      "description": "Wyraz 'zażółć' (pozycja 2, 'z'): oczekiwane 'ż' (klasa 1).",
+      "expected_bytes": [
+        1
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          25,
+          0,
+          25,
+          14,
+          11,
+          2,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "zazolc-3-o-acute",
+      "origin": "manual",
+      "description": "Wyraz 'zażółć' (pozycja 3, 'o'): oczekiwane 'ó' (klasa 1).",
+      "expected_bytes": [
+        1
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          25,
+          0,
+          25,
+          14,
+          11,
+          2,
+          26,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "zazolc-4-l-stroke",
+      "origin": "manual",
+      "description": "Wyraz 'zażółć' (pozycja 4, 'l'): oczekiwane 'ł' (klasa 1).",
+      "expected_bytes": [
+        1
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          25,
+          0,
+          25,
+          14,
+          11,
+          2,
+          26,
+          26,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "zrodlo-0-z-acute",
+      "origin": "manual",
+      "description": "Wyraz 'źródło' (pozycja 0, 'z'): oczekiwane 'ź' (klasa 2).",
+      "expected_bytes": [
+        2
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          26,
+          26,
+          25,
+          17,
+          14,
+          3,
+          11
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "lodz-3-z-acute",
+      "origin": "manual",
+      "description": "Wyraz 'łódź' (pozycja 3, 'z'): oczekiwane 'ź' (klasa 2).",
+      "expected_bytes": [
+        2
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          11,
+          14,
+          3,
+          25,
+          26,
+          26,
+          26,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "piekny-2-e-ogonek",
+      "origin": "manual",
+      "description": "Wyraz 'piękny' (pozycja 2, 'e'): oczekiwane 'ę' (klasa 1).",
+      "expected_bytes": [
+        1
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          15,
+          8,
+          4,
+          10,
+          13,
+          24,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "swieto-0-s-acute",
+      "origin": "manual",
+      "description": "Wyraz 'święto' (pozycja 0, 's'): oczekiwane 'ś' (klasa 1).",
+      "expected_bytes": [
+        1
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          26,
+          26,
+          18,
+          22,
+          8,
+          4,
+          19
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "prosze-5-e-ogonek",
+      "origin": "manual",
+      "description": "Wyraz 'proszę' (pozycja 5, 'e'): oczekiwane 'ę' (klasa 1).",
+      "expected_bytes": [
+        1
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          17,
+          14,
+          18,
+          25,
+          4,
+          26,
+          26,
+          26,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "czysty-0-c-keep",
+      "origin": "manual",
+      "description": "Wyraz 'czysty' (pozycja 0, 'c'): oczekiwane pozostawienie 'c' (klasa 0).",
+      "expected_bytes": [
+        0
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          26,
+          26,
+          2,
+          25,
+          24,
+          18,
+          19
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "czysty-1-z-keep",
+      "origin": "manual",
+      "description": "Wyraz 'czysty' (pozycja 1, 'z'): oczekiwane pozostawienie 'z' (klasa 0).",
+      "expected_bytes": [
+        0
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          26,
+          2,
+          25,
+          24,
+          18,
+          19,
+          24
+        ],
+        "alphabet_size": 27
+      }
+    },
+    {
+      "id": "sad-0-s-keep",
+      "origin": "manual",
+      "description": "Wyraz 'sad' (pozycja 0, 's'): oczekiwane pozostawienie 's' (klasa 0).",
+      "expected_bytes": [
+        0
+      ],
+      "expected_status": 0,
+      "one_hot_indices": {
+        "indices": [
+          26,
+          26,
+          26,
+          26,
+          18,
+          0,
+          3,
+          26,
+          26
+        ],
+        "alphabet_size": 27
+      }
+    }
+  ]
+}

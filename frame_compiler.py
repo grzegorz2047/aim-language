@@ -289,6 +289,10 @@ class Parser(Tokens):
                 result.insert(0, (minus, sign))
         return result
 
+    def extra_statement(self, active, depth):
+        self.error(f"Instrukcja {self.token!r} jest niedozwolona w ramce. "
+                   "Dla pętli, stanu i uczenia użyj programu sekwencyjnego.")
+
     def block(self, active, depth=0):
         if depth > 48:
             self.error("Zbyt głębokie zagnieżdżenie warunków ramki.")
@@ -316,8 +320,7 @@ class Parser(Tokens):
                     c, d = right[i] if i < len(right) else (self.const(0), self.false)
                     slots.append((self.select(cond, a, c), self.select(cond, b, d)))
             else:
-                self.error(f"Instrukcja {self.token!r} jest niedozwolona w ramce. "
-                           "Dla pętli, stanu i uczenia użyj programu sekwencyjnego.")
+                slots.extend(self.extra_statement(active, depth))
             if len(slots) > self.plan.output:
                 self.error(f"Możliwa odpowiedź wymaga {len(slots)} bajtów. Zwiększ output.", start)
             self.accept(";")

@@ -223,7 +223,7 @@ def run(args):
         return run_planner(args)
     if args.jobs is not None or args.deadline is not None or args.json:
         raise ValueError("--jobs, --deadline i --json wymagają planu.")
-    if kind == "frames":
+    if kind in ("frames", "record"):
         import io
         if args.rows is not None:
             if not frame_io.execute_csv(args, sys.stdout.buffer):
@@ -275,8 +275,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 5.0")
+    parser.add_argument("--version", action="version", version="AIM Language 6.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("reader", help="Odczyt, ocena i wymiana klasyfikatora")
+    if sys.argv[1:2] == ["reader"]:
+        from recognition import reader_cli
+        raise SystemExit(reader_cli(sys.argv[2:]))
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
     tester = commands.add_parser("test", help="Sprawdź program względem przypadków testowych CSV")
@@ -380,6 +384,9 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
+        from aim_extensions import dispatch
+        if dispatch(args, write_outputs, input_bytes):
+            return
         if args.command in ("check", "verify", "build", "train") and args.source.suffix.lower() == ".aim":
             import frame_io
             target = getattr(args, "target", None)
@@ -489,6 +496,10 @@ def main():
         else:
             run(args)
     except (OSError, ValueError, KeyError) as error:
+        if getattr(args, "json", False) and args.command in ("verify", "run"):
+            import json
+            print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+            parser.exit(1)
         parser.exit(1, f"aim: {error}\n")
     except RecursionError:
         parser.exit(1, "aim: Zbyt głębokie zagnieżdżenie programu lub pliku modelu.\n")

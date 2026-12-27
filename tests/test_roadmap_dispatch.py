@@ -55,7 +55,7 @@ class DispatchPilot(unittest.TestCase):
 
     def test_graph_keeps_proof_and_message(self):
         rng = Random(607)
-        cases = [([], 0), ([], None), ([3, 3, 2, 2, 2], 8), ([3, 3, 4], 5), ([3, 3, 4], 6),
+        cases = [([], 0), ([], None), ([3, 3, 2, 2, 2], 8), ([3, 3, 4], 5), ([3, 3, 4], 6), ([3, 3, 4], 7),
                  ([1, 3, 3, 3, 5, 5], None), ([255]*24, 3060), ([255]*24, 3059), ([1], 65534)]
         for _ in range(60):
             jobs = [rng.randint(1, 255) for _ in range(rng.randint(0, 24))]

@@ -58,9 +58,11 @@ def byte(t):
 class Plan:
     """Każdy węzeł ma jeden numer. Argumenty wskazują wyłącznie wstecz."""
 
-    def __init__(self, width, output, sizes, precision):
-        for size in (width, output):
-            require(type(size) is int and 1 <= size <= MAX_SIZE, "Wymiary ramki muszą wynosić 1…256.")
+    def __init__(self, width, output, sizes, precision, *, version=1):
+        require(type(version) is int and version in (1, 2))
+        self.version = version
+        for size, limit in ((width, 4096 if version == 2 else MAX_SIZE), (output, MAX_SIZE)):
+            require(type(size) is int and 1 <= size <= limit, f"Wymiar ramki musi wynosić 1…{limit}.")
         require(precision in ("f32", "f64"), "Wybierz precyzję f32 albo f64.")
         self.width = width
         self.output = output
@@ -153,7 +155,10 @@ class Plan:
         if op == "-":
             return number(a.low - b.high, a.high - b.low)
         if op in ("*", "/", "%"):
-            require(byte(a) and byte(b), f"Operator {op} wymaga argumentów z zakresu 0…255.")
+            if self.version == 2:
+                require(a.low >= 0 and b.low >= 0, f"Operator {op} wymaga nieujemnych liczb.")
+            else:
+                require(byte(a) and byte(b), f"Operator {op} wymaga argumentów z zakresu 0…255.")
             if op == "*":
                 return number(a.low * b.low, a.high * b.high)
             if op == "/":
@@ -208,7 +213,7 @@ class Plan:
                 tensors[f"frame.c.{i}"] = np.array([step[1]], np.int64)
                 step = ("const",)
             ops.append(step)
-        spec = {"version": 1, "width": self.width, "output": self.output, "ops": ops,
+        spec = {"version": self.version, "width": self.width, "output": self.output, "ops": ops,
                 "slots": self.slots, "failure": self.failure, "precision": self.precision}
         data = json.dumps(spec, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         require(len(data) <= 1024**2, "Opis ramki przekracza 1 MiB.")
@@ -257,12 +262,12 @@ def decode_plan(tensors):
         raise ValueError("Niepoprawny JSON ramki.") from error
     require(isinstance(spec, dict) and set(spec) ==
             {"version", "width", "output", "ops", "slots", "failure", "precision"}
-            and type(spec["version"]) is int and spec["version"] == 1
+            and type(spec["version"]) is int and spec["version"] in (1, 2)
             and isinstance(spec["ops"], list) and len(spec["ops"]) <= MAX_OPS,
             "Nieznana wersja lub postać planu ramki.")
     used = {PLAN}
     models, sizes, networks = _networks(tensors, used)
-    plan = Plan(spec["width"], spec["output"], sizes, spec["precision"])
+    plan = Plan(spec["width"], spec["output"], sizes, spec["precision"], version=spec["version"])
     for i, row in enumerate(spec["ops"]):
         require(isinstance(row, list) and row and isinstance(row[0], str) and len(row) <= 258)
         op, *args = row

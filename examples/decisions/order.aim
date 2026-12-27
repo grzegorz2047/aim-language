@@ -1,0 +1,12 @@
+record Ticket { number: [u8; 6], minutes: u16le }
+immutable fn hours(minutes: u16) -> u16 {
+    return minutes / 60
+}
+frame t: Ticket output 40 {
+    for i in 0..6 { emit t.number[i] }
+    print "  "
+    print hours(t.minutes)
+    print " h "
+    print t.minutes % 60
+    print " min\n"
+}

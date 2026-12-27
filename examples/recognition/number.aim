@@ -1,0 +1,8 @@
+recognize number {
+    fields 6
+    model reader from "../lab2/fields.batch4.onnx"
+    top(reader, 8) scale 256
+    table twice = [0,2,4,6,8,1,3,5,7,9]
+    check sum(twice, identity, twice, identity, twice, identity) % 10 == 0
+    threshold 940000
+}

@@ -1,0 +1,352 @@
+"""Named records and bounded computations lowered to the AIM frame IR (v2)."""
+from contextlib import contextmanager
+from dataclasses import dataclass
+import json
+from pathlib import Path
+
+import numpy as np
+
+from contracts import KEY, encode
+from frame_compiler import Parser, _load_layers
+from frame_ir import BOOL, Plan, byte, prepare_frames
+from syntax import ArrayType, TOKEN, Tokens
+
+
+@dataclass(frozen=True)
+class Field:
+    offset: int
+    size: int
+    element: str
+    shape: tuple
+
+
+def tokens(source):
+    if len(source) > 1024 * 1024:
+        raise ValueError("Źródło rekordu przekracza 1 MiB.")
+    for m in TOKEN.finditer(source):
+        if not m.group().isspace() and not m.group().startswith("#"):
+            yield m.group(), m.start()
+
+
+class Record(Parser):
+    """Expand immutable function calls and constant iterators without evaluating Python."""
+
+    def __init__(self, source, base_dir):
+        Tokens.__init__(self, source, tokens(source))
+        self.functions, self.fields, self.sizes, self.tensors = {}, {}, {}, {}
+        self.dependencies = set()
+        self.iterators = {}
+        self.stack = []
+        self.remaining = 65536
+        self.hidden = set()
+        self.expect("record")
+        typename = self.identifier()
+        self.expect("{")
+        self.width = 0
+        while not self.accept("}"):
+            name = self.identifier()
+            if name in self.fields:
+                self.error(f"Powtórzone pole {name}.")
+            self.expect(":")
+            shape, element, size = self.field_type()
+            self.fields[name] = Field(self.width, size, element, shape)
+            self.width += size
+            if self.width > 4096:
+                self.error("Rekord przekracza 4096 bajtów.")
+            self.accept(",") or self.accept(";")
+        if not self.width:
+            self.error("Pusty rekord.")
+        self.accept(";")
+        entries = []
+        while self.token in ("model", "immutable", "fn"):
+            if self.accept("immutable"):
+                fn = self.function()
+                if not fn.result or fn.name in self.functions or fn.name in self.sizes:
+                    self.error("Wymagana unikalna funkcja z typem wyniku.", fn.position)
+                self.functions[fn.name] = fn
+            elif self.token == "model":
+                name, path, pos = self.model()
+                if not isinstance(path, str) or name in self.sizes or name in self.functions or len(entries) >= 16:
+                    self.error("Podaj osobny model z pliku i unikalną nazwę (do 16 modeli).", pos)
+                path = (Path(base_dir) / path).resolve()
+                self.dependencies.add(path)
+                layers, schema = _load_layers(path)
+                self.sizes[name] = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
+                for i, (w, bias) in enumerate(layers):
+                    prefix = f"model.{len(entries)}.layers.{i}."
+                    self.tensors[prefix+"weight"] = np.ascontiguousarray(w)
+                    self.tensors[prefix+"bias"] = np.ascontiguousarray(bias)
+                entries.append(dict(name=name, index=len(entries), policy="immutable",
+                                    schema=schema.describe() if schema else None))
+            else:
+                self.error("Funkcja rekordu wymaga immutable fn.")
+        if entries:
+            self.tensors[KEY] = encode(version=2, models=entries)
+        self.models = {e["name"]: {k: v for k, v in e.items() if k != "name"} for e in entries}
+        self.decision = self.accept("decide")
+        if not self.decision:
+            self.expect("frame")
+        self.row = self.identifier()
+        if self.row in self.sizes or self.row in self.functions:
+            self.error("Nazwa rekordu jest już zajęta.")
+        self.expect(":")
+        self.expect(typename)
+        if self.decision:
+            if self.width > 4095:
+                self.error("Potrzebny jeden bajt na propozycję.")
+            self.reset(self.width + 1, 5)
+        else:
+            self.expect("output")
+            self.reset(self.width, self.bounded_literal("Limit odpowiedzi", 1, 256))
+
+    def reset(self, width, output):
+        self.plan = Plan(width, output, self.sizes, "f64", version=2)
+        self.learned = set()
+        self.true = self.node("true")
+        self.false = self.node("false")
+        self.failure = self.false
+        self.locals = {}
+
+    def node(self, op, *args):
+        ref = super().node(op, *args)
+        if op not in ("const", "field", "vector", "true", "false"):
+            deps = args[:1] if op == "digit" else args
+            if op == "call" or any(i in self.learned for i in deps):
+                self.learned.add(ref)
+        return ref
+
+    def field_type(self, depth=0):
+        if self.accept("["):
+            if depth >= 4:
+                self.error("Dopuszczalne są cztery wymiary tablicy.")
+            shape, element, size = self.field_type(depth+1)
+            self.expect(";")
+            count = self.bounded_literal("Wymiar", 1, 4096)
+            self.expect("]")
+            return (count, *shape), element, size * count
+        if self.accept("u16le"):
+            return (), "u16le", 2
+        self.expect("u8")
+        return (), "u8", 1
+
+    def index(self, limit):
+        if self.token in self.iterators:
+            n = self.iterators[self.token]
+            if n > limit:
+                self.error("Indeks poza zakresem pola.")
+            self.advance()
+            return n
+        return self.bounded_literal("Indeks", 0, limit)
+
+    def field(self):
+        self.expect(self.row)
+        self.expect(".")
+        name = self.identifier()
+        if name not in self.fields or name in self.hidden:
+            self.error(f"Pole {name} nie jest dostępne w tym wyrażeniu.")
+        f = self.fields[name]
+        offset, size, shape = f.offset, f.size, f.shape
+        while shape and self.accept("["):
+            n, *shape = shape
+            i = self.index(n)
+            if self.accept(":"):
+                if shape or f.element != "u8":
+                    self.error("Wycinek wymaga jednowymiarowej tablicy bajtów.")
+                end = self.index(n)
+                self.expect("]")
+                return self.node("vector", offset+i, offset+end)
+            self.expect("]")
+            if i == n:
+                self.error("Indeks poza zakresem pola.")
+            size //= n
+            offset += i * size
+        if shape:
+            if f.element != "u8":
+                self.error("Podaj indeks każdego wymiaru pola u16le.")
+            return self.node("vector", offset, offset + size)
+        lo = self.node("field", offset)
+        if f.element == "u8":
+            return lo
+        return self.node("+", lo, self.node("*", self.node("field", offset+1), self.const(256)))
+
+    def group(self, start, end):
+        body = []
+        level = 1
+        while self.token:
+            token = self.token
+            level += int(token == start) - int(token == end)
+            if not level:
+                body.append(("", self.pos))
+                self.advance()
+                return body
+            body.append((token, self.pos))
+            self.advance()
+        self.error(f"Brak {end}.")
+
+    @contextmanager
+    def scope(self, body, names, iterators):
+        self.remaining -= len(body)
+        if self.remaining < 0:
+            self.error("Po rozwinięciu przekroczono limit 65536 tokenów.")
+        saved = self.token, self.pos, self.tokens, self.pending, self.locals, self.iterators
+        Tokens.__init__(self, self.source, body)
+        self.locals, self.iterators = names, iterators
+        try:
+            yield
+            if self.token:
+                self.error("Nadmiarowy kod w rozwinięciu.")
+        finally:
+            self.token, self.pos, self.tokens, self.pending, self.locals, self.iterators = saved
+
+    def loop(self):
+        name = self.local()
+        if name in self.iterators or name in self.functions:
+            self.error("Nazwa indeksu jest już zajęta.")
+        self.expect("in")
+        first = self.bounded_literal("Początek", 0, 4095)
+        self.expect(".")
+        self.expect(".")
+        stop = self.bounded_literal("Koniec", first+1, 4096)
+        if stop - first > 256:
+            self.error("Pętla może wykonać do 256 kroków.")
+        return name, range(first, stop)
+
+    def matches(self, ref, wanted):
+        t = self.plan.type(ref)
+        if isinstance(wanted, ArrayType):
+            return wanted.element == (0, 255) and t.kind == "vector" and wanted.size == t.width
+        if wanted == "bool":
+            return t == BOOL
+        return t.kind == "int" and wanted[0] <= t.low <= t.high <= wanted[1]
+
+    def invoke(self, active, depth):
+        f = self.functions[self.token]
+        if f.name in self.stack or len(self.stack) >= 16:
+            self.error("Rekurencja lub przekroczono 16 poziomów wywołań.")
+        self.advance()
+        self.expect("(")
+        params = {}
+        for name, kind in f.params:
+            if params:
+                self.expect(",")
+            if name == self.row or name in self.functions or name in self.sizes:
+                self.error(f"Parametr {name} przesłania deklarację.")
+            value = self.expression(active, depth+1)
+            if value in self.learned:
+                self.error("Model nie może ustalać argumentów funkcji immutable.")
+            if not self.matches(value, kind):
+                self.error(f"Niepoprawny typ argumentu {name} funkcji {f.name}.")
+            params[name] = value
+        self.expect(")")
+        self.stack.append(f.name)
+        with self.scope(f.body, params, {}):
+            while self.accept("let"):
+                self.declare(active)
+                self.accept(";")
+            self.expect("return")
+            ref = self.expression(active, depth+1)
+            self.accept(";")
+            if not self.matches(ref, f.result):
+                self.error(f"Wynik funkcji {f.name} poza typem.")
+        self.stack.pop()
+        return ref
+
+    def local(self):
+        if self.token in self.functions or self.token in self.iterators:
+            self.error("Zajęta nazwa.")
+        return super().local()
+
+    def call(self, active, depth):
+        if self.decision or self.stack:
+            self.error("W regule i funkcji immutable model jest niedostępny.")
+        if self.peek(2) == self.row and self.peek(3) == ")":
+            self.error("Podaj konkretne pola rekordu.")
+        return super().call(active, depth)
+
+    def atom(self, active, depth):
+        if self.token == "bit" and self.peek() == "(":
+            self.advance()
+            self.expect("(")
+            value = self.expression(active, depth+1)
+            self.expect(",")
+            i = self.index(30)
+            self.expect(")")
+            return self.node("%", self.node("/", value, self.const(1 << i)), self.const(2))
+        if self.token == self.row:
+            if self.stack:
+                self.error("Przekaż pole rekordu do funkcji jako argument.")
+            return self.field()
+        if self.token in self.functions:
+            return self.invoke(active, depth)
+        if self.token in self.iterators:
+            value = self.iterators[self.token]
+            self.advance()
+            return self.const(value)
+        if self.token == "sum" and self.peek() == "(" and self.peek(3) == "in":
+            self.advance()
+            self.expect("(")
+            name, indices = self.loop()
+            self.expect(",")
+            expr = self.group("(", ")")
+            total = self.const(0)
+            for i in indices:
+                with self.scope(expr, self.locals, {**self.iterators, name: i}):
+                    total = self.node("+", total, self.expression(active, depth+1))
+            return total
+        if self.token in self.locals and self.peek() == "[" and self.peek(2) in self.iterators:
+            x = self.locals[self.token]
+            self.advance()
+            self.expect("[")
+            vector = self.plan.type(x)
+            index = self.index(vector.width-1)
+            self.expect("]")
+            return self.node("field", vector.low + index)
+        if self.token in ("len", "min", "max") and self.peek(2) == self.row and self.peek(3) == ")":
+            self.error("Wybierz konkretne pole.")
+        return super().atom(active, depth)
+
+    def extra_statement(self, active, depth):
+        if self.accept("emit"):
+            x = self.expression(active)
+            if not byte(self.plan.type(x)):
+                self.error("emit wymaga pojedynczego bajtu 0…255.")
+            return [(x, self.true)]
+        if not self.accept("for"):
+            self.error(f"Nieznana instrukcja rekordu {self.token!r}.")
+        name, indices = self.loop()
+        opening = self.pos
+        self.expect("{")
+        body = self.group("{", "}")
+        body[-1:] = [("}", body[-1][1]), ("", body[-1][1])]
+        body.insert(0, ("{", opening))
+        slots = []
+        for i in indices:
+            with self.scope(body, self.locals, {**self.iterators, name: i}):
+                slots.extend(self.block(active, depth+1))
+            if len(slots) > self.plan.output:
+                self.error("Przekroczono limit output w pętli.")
+        return slots
+
+    def layout(self):
+        return {name: vars(field) for name, field in self.fields.items()}
+
+
+def compile_record(source, base_dir="."):
+    from frame_onnx import export
+    from contracts import save_tensors as save
+
+    parser = Record(source, base_dir)
+    if parser.decision:
+        from decisions import compile_decision
+        return compile_decision(parser)
+    plan = parser.parse()
+    info = plan.manifest(parser.models)
+    plan.encode(parser.tensors)
+    meta = {"aim.format": "6", "aim.kind": "record", "aim.frames": json.dumps(info, separators=(",", ":")),
+            "aim.layout": json.dumps(parser.layout(), separators=(",", ":"))}
+    return save(parser.tensors, metadata=meta), export(plan, parser.tensors, info, meta)
+
+
+def run_record(safe, batch):
+    from safetensors.numpy import load
+    return prepare_frames(load(safe))(batch)

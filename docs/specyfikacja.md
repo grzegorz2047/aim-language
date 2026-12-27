@@ -1,4 +1,6 @@
-# AIM Language 5.0 — specyfikacja języka
+# AIM Language 6.0 — specyfikacja języka
+
+**AIM 6.0** · [Rekordy, funkcje, pętle i reguły wyboru](aim-6.0.md) oraz [rozpoznawanie z regułą kontrolną](odczyt.md) wprowadzają osobne rodzaje programów. Zacznij plik odpowiednio od `record` lub `recognize`.
 
 **Format 5** · [Deklaracja planowania](aim-5.0.md) wypełnia cały plik. Poniżej zapis kolejności klauzul. Każdy średnik w klauzulach oraz po końcowym nawiasie jest opcjonalny. `nat` w tej deklaracji składa się z najwyżej dziesięciu cyfr ASCII o wartości do 4 294 967 295. Limit `workspace` w trybach `reference` i `exact` musi wynosić co najmniej 3061. Tryb `reference` nie przyjmuje propozycji.
 

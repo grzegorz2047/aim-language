@@ -1,0 +1,1417 @@
+{
+  "seed": 82419,
+  "groups": 128,
+  "per_group": 16,
+  "error_share": 0.02,
+  "noise_limit": 0.01,
+  "max_foreign_match_rate": 0.09765625,
+  "passed": false,
+  "scale": 256,
+  "threshold": 940000,
+  "matched_ports_rows": 49152,
+  "archive_sha256": "0d7b054fea010270e9b3f06411c654c5e59547732ad626381980baffe0a23fb0",
+  "models": {
+    "number": "bee255dabc60dd4c6dbe8621281084be7fa11b0740e6168bce4a0148a8f4a908",
+    "review": "0ac3780c54040cb63ccb678c37d077fda10471e5b349bab439cfccaca627f513"
+  },
+  "system": [
+    "Windows",
+    "AMD64",
+    "3.14.6",
+    "2.5.5",
+    "1.32.0"
+  ],
+  "methods": {
+    "new": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 41,
+          "CORRECTED": 0,
+          "NO_MATCH": 1844,
+          "LOW_SCORE": 163,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1,
+        "wrong_match": 40,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 91,
+          "CORRECTED": 130,
+          "NO_MATCH": 776,
+          "LOW_SCORE": 932,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 119,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 3,
+        "wrong_match": 88,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 130
+      },
+      "four": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 79,
+          "CORRECTED": 50,
+          "NO_MATCH": 1290,
+          "LOW_SCORE": 593,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 36,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 3,
+        "wrong_match": 76,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 50
+      },
+      "three_per_field": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 90,
+          "CORRECTED": 71,
+          "NO_MATCH": 793,
+          "LOW_SCORE": 970,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 124,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 3,
+        "wrong_match": 87,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 71
+      },
+      "top1_rule": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 204,
+          "CORRECTED": 0,
+          "NO_MATCH": 1844,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 6,
+        "wrong_match": 198,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "ideal": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 2048,
+          "CORRECTED": 0,
+          "NO_MATCH": 0,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 2048,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "classifier_only_correct": 6
+    },
+    "new_bad_print": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 45,
+          "CORRECTED": 0,
+          "NO_MATCH": 1848,
+          "LOW_SCORE": 155,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 45,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 86,
+          "CORRECTED": 145,
+          "NO_MATCH": 763,
+          "LOW_SCORE": 941,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 113,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 86,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 145
+      },
+      "four": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 73,
+          "CORRECTED": 60,
+          "NO_MATCH": 1311,
+          "LOW_SCORE": 560,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 44,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 73,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 60
+      },
+      "three_per_field": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 85,
+          "CORRECTED": 85,
+          "NO_MATCH": 790,
+          "LOW_SCORE": 971,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 117,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 85,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 85
+      },
+      "top1_rule": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 200,
+          "CORRECTED": 0,
+          "NO_MATCH": 1848,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 200,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "ideal": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 0,
+          "CORRECTED": 0,
+          "NO_MATCH": 879,
+          "LOW_SCORE": 796,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 373,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      }
+    },
+    "known": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 1177,
+          "CORRECTED": 0,
+          "NO_MATCH": 561,
+          "LOW_SCORE": 310,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1177,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 1450,
+          "CORRECTED": 247,
+          "NO_MATCH": 42,
+          "LOW_SCORE": 309,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1447,
+        "wrong_match": 3,
+        "correct_suggestion": 243,
+        "wrong_suggestion": 4
+      },
+      "four": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 1437,
+          "CORRECTED": 190,
+          "NO_MATCH": 121,
+          "LOW_SCORE": 300,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1435,
+        "wrong_match": 2,
+        "correct_suggestion": 189,
+        "wrong_suggestion": 1
+      },
+      "three_per_field": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 1445,
+          "CORRECTED": 203,
+          "NO_MATCH": 53,
+          "LOW_SCORE": 347,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1442,
+        "wrong_match": 3,
+        "correct_suggestion": 200,
+        "wrong_suggestion": 3
+      },
+      "top1_rule": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 1487,
+          "CORRECTED": 0,
+          "NO_MATCH": 561,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1476,
+        "wrong_match": 11,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "ideal": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 2048,
+          "CORRECTED": 0,
+          "NO_MATCH": 0,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 2048,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "classifier_only_correct": 1476
+    },
+    "known_bad_print": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 21,
+          "CORRECTED": 0,
+          "NO_MATCH": 1992,
+          "LOW_SCORE": 35,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 21,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 46,
+          "CORRECTED": 303,
+          "NO_MATCH": 778,
+          "LOW_SCORE": 921,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 46,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 303
+      },
+      "four": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 43,
+          "CORRECTED": 157,
+          "NO_MATCH": 1354,
+          "LOW_SCORE": 494,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 43,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 157
+      },
+      "three_per_field": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 44,
+          "CORRECTED": 205,
+          "NO_MATCH": 827,
+          "LOW_SCORE": 972,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 44,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 205
+      },
+      "top1_rule": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 56,
+          "CORRECTED": 0,
+          "NO_MATCH": 1992,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 56,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "ideal": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 0,
+          "CORRECTED": 0,
+          "NO_MATCH": 879,
+          "LOW_SCORE": 796,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 373,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      }
+    },
+    "noise": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 193,
+          "CORRECTED": 0,
+          "NO_MATCH": 1848,
+          "LOW_SCORE": 7,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 193,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 200,
+          "CORRECTED": 289,
+          "NO_MATCH": 724,
+          "LOW_SCORE": 834,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 1,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 200,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 289
+      }
+    },
+    "sparse": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 1,
+          "CORRECTED": 0,
+          "NO_MATCH": 1849,
+          "LOW_SCORE": 198,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 1,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 18,
+          "CORRECTED": 3,
+          "NO_MATCH": 741,
+          "LOW_SCORE": 1264,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 22,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 18,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 3
+      }
+    },
+    "shuffled": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 174,
+          "CORRECTED": 0,
+          "NO_MATCH": 1855,
+          "LOW_SCORE": 19,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 174,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 193,
+          "CORRECTED": 463,
+          "NO_MATCH": 781,
+          "LOW_SCORE": 611,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 193,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 463
+      }
+    },
+    "rotated": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 30,
+          "CORRECTED": 0,
+          "NO_MATCH": 1852,
+          "LOW_SCORE": 166,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 30,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 105,
+          "CORRECTED": 88,
+          "NO_MATCH": 732,
+          "LOW_SCORE": 1121,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 2,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 105,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 88
+      }
+    },
+    "one_noise": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 145,
+          "CORRECTED": 0,
+          "NO_MATCH": 1843,
+          "LOW_SCORE": 60,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 145,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 199,
+          "CORRECTED": 352,
+          "NO_MATCH": 690,
+          "LOW_SCORE": 807,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 199,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 352
+      }
+    },
+    "shifted": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 39,
+          "CORRECTED": 0,
+          "NO_MATCH": 1843,
+          "LOW_SCORE": 165,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 1,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 39,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 107,
+          "CORRECTED": 165,
+          "NO_MATCH": 723,
+          "LOW_SCORE": 1042,
+          "BAD_INPUT": 0,
+          "AMBIGUOUS": 11,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 1,
+        "wrong_match": 106,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 165
+      }
+    },
+    "blank": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 0,
+          "CORRECTED": 0,
+          "NO_MATCH": 0,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 2048,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 0,
+          "CORRECTED": 0,
+          "NO_MATCH": 0,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 2048,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      }
+    },
+    "invalid": {
+      "number": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 0,
+          "CORRECTED": 0,
+          "NO_MATCH": 0,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 2048,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      },
+      "review": {
+        "rows": 2048,
+        "status": {
+          "MATCH": 0,
+          "CORRECTED": 0,
+          "NO_MATCH": 0,
+          "LOW_SCORE": 0,
+          "BAD_INPUT": 2048,
+          "AMBIGUOUS": 0,
+          "NUMERIC_ERROR": 0
+        },
+        "correct_match": 0,
+        "wrong_match": 0,
+        "correct_suggestion": 0,
+        "wrong_suggestion": 0
+      }
+    }
+  },
+  "paired": {
+    "correct_match": {
+      "delta_pp": 0.095703125,
+      "interval_pp": [
+        0.0,
+        0.2392578125
+      ]
+    },
+    "wrong_match": {
+      "delta_pp": 2.3369140625,
+      "interval_pp": [
+        1.6142333984375,
+        3.1044921875
+      ]
+    }
+  },
+  "centroid": {
+    "new": {
+      "rows": 2048,
+      "status": {
+        "MATCH": 127,
+        "CORRECTED": 122,
+        "NO_MATCH": 764,
+        "LOW_SCORE": 919,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 116,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 4,
+      "wrong_match": 123,
+      "correct_suggestion": 3,
+      "wrong_suggestion": 119
+    },
+    "known": {
+      "rows": 2048,
+      "status": {
+        "MATCH": 1072,
+        "CORRECTED": 498,
+        "NO_MATCH": 141,
+        "LOW_SCORE": 337,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 1053,
+      "wrong_match": 19,
+      "correct_suggestion": 446,
+      "wrong_suggestion": 52
+    }
+  },
+  "random_controls": [
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 9,
+        "CORRECTED": 12,
+        "NO_MATCH": 134,
+        "LOW_SCORE": 101,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 9,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 12
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 2,
+        "CORRECTED": 61,
+        "NO_MATCH": 121,
+        "LOW_SCORE": 72,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 2,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 61
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 23,
+        "CORRECTED": 46,
+        "NO_MATCH": 42,
+        "LOW_SCORE": 145,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 23,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 46
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 41,
+        "CORRECTED": 98,
+        "NO_MATCH": 34,
+        "LOW_SCORE": 83,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 41,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 98
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 8,
+        "CORRECTED": 9,
+        "NO_MATCH": 160,
+        "LOW_SCORE": 79,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 8,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 9
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 2,
+        "CORRECTED": 12,
+        "NO_MATCH": 206,
+        "LOW_SCORE": 36,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 2,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 12
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 22,
+        "CORRECTED": 31,
+        "NO_MATCH": 37,
+        "LOW_SCORE": 164,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 2,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 22,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 31
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 13,
+        "CORRECTED": 22,
+        "NO_MATCH": 137,
+        "LOW_SCORE": 84,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 13,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 22
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 4,
+        "CORRECTED": 17,
+        "NO_MATCH": 134,
+        "LOW_SCORE": 101,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 4,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 17
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 15,
+        "CORRECTED": 6,
+        "NO_MATCH": 85,
+        "LOW_SCORE": 150,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 15,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 6
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 85,
+        "NO_MATCH": 69,
+        "LOW_SCORE": 102,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 85
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 31,
+        "CORRECTED": 61,
+        "NO_MATCH": 62,
+        "LOW_SCORE": 102,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 31,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 61
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 1,
+        "CORRECTED": 50,
+        "NO_MATCH": 91,
+        "LOW_SCORE": 114,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 1,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 50
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 42,
+        "CORRECTED": 92,
+        "NO_MATCH": 27,
+        "LOW_SCORE": 95,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 42,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 92
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 3,
+        "CORRECTED": 1,
+        "NO_MATCH": 90,
+        "LOW_SCORE": 161,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 1,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 3,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 1
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 4,
+        "CORRECTED": 132,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 120,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 4,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 132
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 1,
+        "CORRECTED": 7,
+        "NO_MATCH": 127,
+        "LOW_SCORE": 121,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 1,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 7
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 35,
+        "CORRECTED": 32,
+        "NO_MATCH": 80,
+        "LOW_SCORE": 109,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 35,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 32
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 8,
+        "CORRECTED": 30,
+        "NO_MATCH": 183,
+        "LOW_SCORE": 35,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 8,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 30
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 21,
+        "CORRECTED": 30,
+        "NO_MATCH": 86,
+        "LOW_SCORE": 118,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 1,
+        "NUMERIC_ERROR": 0
+      },
+      "correct_match": 0,
+      "wrong_match": 21,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 30
+    }
+  ],
+  "unscaled": [
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    },
+    {
+      "rows": 256,
+      "status": {
+        "MATCH": 0,
+        "CORRECTED": 0,
+        "NO_MATCH": 0,
+        "LOW_SCORE": 0,
+        "BAD_INPUT": 0,
+        "AMBIGUOUS": 0,
+        "NUMERIC_ERROR": 256
+      },
+      "correct_match": 0,
+      "wrong_match": 0,
+      "correct_suggestion": 0,
+      "wrong_suggestion": 0
+    }
+  ],
+  "timing": {
+    "numpy": [
+      {
+        "size": 1,
+        "p50_us": 586.05,
+        "p95_us": 930.2549999999997,
+        "traced_bytes": 147569
+      },
+      {
+        "size": 64,
+        "p50_us": 4016.9,
+        "p95_us": 5294.899999999999,
+        "traced_bytes": 1115288
+      }
+    ],
+    "onnx": [
+      {
+        "size": 1,
+        "p50_us": 510.79999999999995,
+        "p95_us": 649.2499999999997,
+        "traced_bytes": 2362
+      },
+      {
+        "size": 64,
+        "p50_us": 4269.95,
+        "p95_us": 4863.754999999999,
+        "traced_bytes": 2362
+      }
+    ]
+  },
+  "process_peak_bytes": 172580864
+}

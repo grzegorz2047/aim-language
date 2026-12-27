@@ -20,15 +20,20 @@ def _case(raw, number):
         raise ValueError("Podaj bajty 0…255 oddzielone spacjami.")
     data = bytes(map(int, fields))
     right = right.strip()
-    if right in ("!-1", "!1", "!2", "!3", "!4", "!5"):
+    if right in ("!-1", "!1", "!2", "!3", "!4", "!5", "!6"):
         return data, int(right[1:])
+    if right.startswith("["):
+        values = json.loads(right)
+        if not isinstance(values, list) or not all(type(v) is int and 0 <= v <= 255 for v in values):
+            raise ValueError("Oczekiwano tablicy bajtów 0…255.")
+        return data, bytes(values)
     # Pole wyniku zachowuje składnię napisu JSON, w tym przecinki i sekwencje \n.
     if right.startswith('"'):
         try:
             return data, json.loads(right).encode("utf-8")
         except ValueError:
             pass
-    raise ValueError('Wynikiem musi być napis JSON, np. "4\\n", lub status !1…!5 albo !-1.')
+    raise ValueError('Podaj napis JSON, tablicę bajtów, status !1…!6 albo !-1.')
 
 
 def _describe(value):
@@ -55,6 +60,10 @@ def _prepare(path):
     if plan_source(path):
         raise ValueError("aim test nie obsługuje programów plan.")
     source = path.read_text(encoding="utf-8-sig")
+    from aim_extensions import Artifact, compile_pair, FORMATS, source_kind
+    if source_kind(source):
+        first, second = [Artifact(raw, ext) for raw, ext in zip(compile_pair(source, path.parent), FORMATS)]
+        return first.width, first.test, second.test
     if frame_source(path):
         from frame_compiler import compile_frames
 

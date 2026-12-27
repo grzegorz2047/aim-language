@@ -27,17 +27,40 @@ class PackageTests(unittest.TestCase):
             [sys.executable, *args], cwd=self.directory, timeout=30
         )
 
+    def test_60_copied_models_and_csv_in_isolation(self):
+        decisions = ROOT / "examples/decisions"
+        for ext in (".safetensors", ".onnx"):
+            name = "crate" + ext
+            shutil.copyfile(decisions / name, self.directory / name)
+            rows = self.python("-I", self.archive, "run", name, "--rows", decisions / "crate.csv", "--json")
+            self.assertEqual([json.loads(r)["verdict"] for r in rows.splitlines()], ["OPTIMAL", "INFEASIBLE"])
+        invalid = self.directory / "bad rows.csv"
+        invalid.write_text('1,"2', encoding="utf-8")
+        failed = subprocess.run([sys.executable, "-I", self.archive, "verify", decisions / "crate.aim",
+                                 "--rows", invalid, "--json"], cwd=self.directory, capture_output=True)
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("1", json.loads(failed.stdout)["error"])
+        self.assertNotIn(b"Traceback", failed.stderr)
+        self.assertEqual(self.python("-I", self.archive, "verify", decisions / "order.aim",
+                                     "--bytes", *"48 48 49 50 51 52 45 1".split()), b"001234  5 h 1 min\n")
+        read = ROOT / "examples/recognition"
+        self.python("-I", self.archive, "test", read / "review.aim", read / "review.test.csv")
+
     def test_deterministic_archive_contains_only_cli_sources(self):
         other = self.directory / "different name" / "aim-release.pyz"
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
-            "program_tests.py", "planner.py", "planner_graph.py", "planner_graph_onnx.py", "planner_training.py",
-            "LICENSE", "frame_io.py", "frame_ir.py", "frame_compiler.py", "frame_onnx.py",
-            "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",
-            "models.py", "network.py", "onnx_export.py", "optimizer.py", "runtime.py",
-            "syntax.py", "training.py", "sparse.py", "streaming.py", "contracts.py",
-            "evaluation.py", "replacement.py", "audit.py", "onnx_learning.py", "tuning.py", "promotion.py", "profiling.py",
+            "aim_extensions.py", "aim_records.py", "decisions.py", "recognition.py",
+            "recognition_graph.py", "recognition_runtime.py", "recognition_report.py", "program_tests.py",
+            "planner.py", "planner_graph.py", "planner_graph_onnx.py", "planner_training.py",
+            "LICENSE", "frame_io.py", "frame_ir.py", "frame_compiler.py",
+            "frame_onnx.py", "aim.py", "compiler.py", "integers.py",
+            "memory.py", "model_onnx.py", "models.py", "network.py",
+            "onnx_export.py", "optimizer.py", "runtime.py", "syntax.py",
+            "training.py", "sparse.py", "streaming.py", "contracts.py",
+            "evaluation.py", "replacement.py", "audit.py", "onnx_learning.py",
+            "tuning.py", "promotion.py", "profiling.py",
         )
         with ZipFile(other) as package:
             self.assertCountEqual(package.namelist(), ("__main__.py", *modules))

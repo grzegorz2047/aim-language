@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "5.0"
+version = "6.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -16,6 +16,13 @@ aim = "aim:main"
 
 [tool.setuptools]
 py-modules = [
+  "aim_extensions",
+  "aim_records",
+  "decisions",
+  "recognition",
+  "recognition_graph",
+  "recognition_runtime",
+  "recognition_report",
   "program_tests",
   "planner",
   "planner_graph",

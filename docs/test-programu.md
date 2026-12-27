@@ -24,6 +24,7 @@ Użyj UTF-8 bez nagłówka i bez pustych wierszy. Jeden przypadek zajmuje jeden 
 
 - **Wejście** to dziesiętne bajty od 0 do 255 rozdzielone spacjami. Dla `frame` liczba bajtów musi odpowiadać jednej ramce. Dla programu sekwencyjnego możesz zostawić pole puste, np. `,"Hello world"`.
 - **Oczekiwany tekst** to napis JSON w cudzysłowach. Porównanie obejmuje wszystkie bajty UTF-8, również spacje i końcowy znak nowego wiersza. Zapis `"4\n"` oznacza cyfrę 4 oraz LF, a `""` oznacza sukces bez żadnego bajtu. Przecinek w napisie nie wymaga dodatkowego cytowania. Cudzysłów w tekście zapisz jako `\"`.
+- **Dane binarne** zapisz jako tablicę bajtów JSON. Wiersz `1,[0,255,128]` sprawdza dokładnie trzy bajty, w tym dwa, których nie da się samodzielnie odczytać jako tekst UTF-8. Zapis `[]` oznacza wyjście długości zero.
 - **Oczekiwany status** zapisz bez cudzysłowów. Wiersz `8 0,!3` wymaga zgłoszenia dzielenia przez zero. Zapis `"!3"` sprawdza dosłowny tekst złożony z wykrzyknika i cyfry.
 
 | Zapis | Znaczenie |
@@ -35,7 +36,7 @@ Użyj UTF-8 bez nagłówka i bez pustych wierszy. Jeden przypadek zajmuje jeden 
 | `!5` | Przekroczony zakres liczbowy modelu adaptacyjnego |
 | `!-1` | Brak sygnału zakończenia w limicie kroków |
 
-Dostępne statusy zależą od rodzaju programu. Te same przypadki można uruchomić dla programu sekwencyjnego i ramkowego, jeśli przyjmują te same wejścia i mają zwracać te same odpowiedzi. Polecenie nie obsługuje programów `plan`.
+Tabela dotyczy programów sekwencyjnych. Dostępne statusy zależą od rodzaju programu. Dla [odczytu](odczyt.md) sprawdzisz też kod `!6`. W przypadku [decyzji](aim-6.0.md) spodziewanym wynikiem jest pełny wiersz tekstu z werdyktem, wraz z końcowym LF. Te same przypadki można uruchomić dla programu sekwencyjnego i ramkowego, jeśli przyjmują te same wejścia i mają zwracać te same odpowiedzi. Polecenie nie obsługuje programów `plan`.
 
 ## Odczytaj wynik
 

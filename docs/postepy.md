@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 6.0
+
+[Etapy 5.0.1–6.0 i testy](../conformance/6.0.md) obejmują wznawianie pracy, rekordy, kontrolę propozycji i wybór optymalnego rozwiązania w małej dziedzinie. [Czytnik](odczyt.md) wymaga potwierdzenia przez człowieka.
+
 [Plan wersji 2.0](plan-2.0.md) · [Bieżące testy Windows i Linux](https://github.com/grzegorz2047/aim-language/actions) · [Instrukcja uruchomienia](cli.md) · [Zastosowania i ograniczenia](zastosowanie.md)
 
 | Etap | Co można sprawdzić |

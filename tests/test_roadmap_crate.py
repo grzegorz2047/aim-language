@@ -48,6 +48,12 @@ class CratePilot(unittest.TestCase):
 
     def test_bad_choices_and_incomplete_search(self):
         for program in self.programs:
+            for n in range(8):
+                rows = crate.payload([(1, 1, 1)] * n, 8, 8, range(256))
+                lines, sizes, status = program.run(rows)
+                self.assertFalse(status.any())
+                for mask in range(256):
+                    self.assertEqual(lines[mask, :sizes[mask]].tobytes() == b"!", mask >= (1 << n))
             rows = crate.payload(crate.ITEMS, 4, 3, [0, 0, 8, 7, 6])
             rows[0, 26] = 2
             rows[1, 28] = 255

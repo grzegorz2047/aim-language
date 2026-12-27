@@ -57,7 +57,8 @@ def ort_session(raw):
 
 
 def frame_spec(meta):
-    if (meta.get("aim.kind"), meta.get("aim.format")) != ("frames", "4"):
+    record = (meta.get("aim.kind"), meta.get("aim.format")) == ("record", "6")
+    if not record and (meta.get("aim.kind"), meta.get("aim.format")) != ("frames", "4"):
         raise ValueError("Oczekiwano programu ramkowego AIM 4.")
     try:
         spec = json.loads(meta.get("aim.frames", "null"))
@@ -65,7 +66,7 @@ def frame_spec(meta):
         raise ValueError("Zbyt głęboko zagnieżdżony opis ramek.") from exc
     if not isinstance(spec, dict):
         raise ValueError("Brak opisu ramek.")
-    for name, limit in (("width", 256), ("output", 256), ("max_batch", 65536)):
+    for name, limit in (("width", 4096 if record else 256), ("output", 256), ("max_batch", 65536)):
         if type(spec.get(name)) is not int or not 1 <= spec[name] <= limit:
             raise ValueError(f"Błędny wymiar programu ramkowego {name}.")
     return spec

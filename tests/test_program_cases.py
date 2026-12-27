@@ -80,6 +80,14 @@ class ProgramCasesTests(unittest.TestCase):
         self.assertEqual(program_tests.test_program(str(self.source), str(self.cases)), 3)
         self.assertEqual(program_tests._case(br'1,"a,\"b\""', 1), (b"\1", b'a,"b"'))
 
+    def test_binary_bytes_and_reader_status(self):
+        self.assertEqual(program_tests._case(b'1,[0,255,128]', 1), (b'\1', b'\0\xff\x80'))
+        self.assertEqual(program_tests._case(b'1,[]', 1), (b'\1', b''))
+        self.assertEqual(program_tests._case(b'1,!6', 1), (b'\1', 6))
+        for value in (b'[true]', b'[256]', b'[-1]', b'[2.0]', b'["1"]', b'[[]]'):
+            with self.assertRaises(ValueError):
+                program_tests._case(b'1,' + value, 1)
+
     def test_identifies_which_format_failed(self):
         self.cases.write_bytes(b'1,"ok"')
         runners = (None, lambda _: b"ok", lambda _: b"\xff")

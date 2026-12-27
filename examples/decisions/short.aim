@@ -1,0 +1,22 @@
+record Box {
+    proposals: [u8; 2]
+    kg: u8
+    litres: u8
+    minimum: u16le
+    mass: [u8; 8]
+    size: [u8; 8]
+    points: [u8; 8]
+}
+immutable fn total(items: [u8; 8], mask: u8) -> u16 {
+    return sum(i in 0..8, items[i] * bit(mask, i))
+}
+immutable fn present(items: [u8; 8], mask: u8) -> bool {
+    return sum(i in 0..8, bit(mask, i) * (1 / (items[i] + 1))) == 0
+}
+decide b: Box {
+    propose m from b.proposals limit 2
+    check present(b.mass, m) && total(b.mass, m) <= b.kg &&
+          total(b.size, m) <= b.litres && total(b.points, m) >= b.minimum
+    maximize total(b.points, m)
+    else unknown
+}

@@ -7,6 +7,13 @@ from zipfile import ZipFile, ZipInfo
 
 
 MODULES = (
+    "aim_extensions.py",
+    "aim_records.py",
+    "decisions.py",
+    "recognition.py",
+    "recognition_graph.py",
+    "recognition_runtime.py",
+    "recognition_report.py",
     "program_tests.py", "planner.py", "planner_graph.py", "planner_graph_onnx.py", "planner_training.py",
     "LICENSE", "frame_io.py", "frame_ir.py", "frame_compiler.py", "frame_onnx.py",
     "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",

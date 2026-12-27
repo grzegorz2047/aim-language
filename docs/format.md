@@ -1,4 +1,6 @@
-# Format i wykonanie modelu AIM 5.0
+# Format i wykonanie modelu AIM 6.0
+
+**Format 6** · `aim.kind` rozróżnia `record`, `decide` i `recognize`. [Układ pól i porty decyzji](aim-6.0.md) oraz [wejście i porty czytnika](odczyt.md) obowiązują dla ONNX i SafeTensors. Pole `aim.layout` opisuje układ rekordu. Każdy program przyjmuje `uint8[B,W]`. Ograniczenia partii odczytaj przez `aim inspect`.
 
 **Format 5** · Program z `aim.kind=plan` przechowuje `aim.mode`, stałe ograniczeń i opcjonalnie `proposer.weight`. [Opis portów i reguły rozstrzygania](planista-graf.md) oraz [weryfikacja zmian](aim-5.0.md) obowiązują dla obu reprezentacji. Osobny graf kontrolny `aim.kind=verifier` służy wyłącznie do sprawdzenia dolnej granicy w ONNX Runtime.
 

@@ -1,4 +1,4 @@
-# AIM Language 5.0
+# AIM Language 6.0
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -6,11 +6,19 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 5.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 6.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Co dalej po 5.0
+## Co nowego w 6.0
 
-Proponujemy [AIM 6.0 z regułami sprawdzania własnych decyzji](docs/plan-6.0.md) i [AIM 7.0 z generowaniem tekstów i obrazów](docs/plan-7.0.md). Już teraz możesz wypróbować [odczyt numeru z sześciu pól](docs/proba-numeru.md), [pakowanie skrzyni](examples/roadmap/crate.aim) i [planistę z polskim potwierdzeniem](examples/roadmap/dispatch.onnx). Nowa składnia jest na etapie projektu.
+[Zapisz własne reguły i znajdź najlepsze rozwiązanie](docs/aim-6.0.md). Sprawdź, co spakować do skrzyni z limitem masy i objętości. W katalogu projektu po instalacji uruchom polecenie.
+
+```sh
+python aim.py verify examples/decisions/crate.aim --rows examples/decisions/crate.csv --json
+```
+
+Pierwsza odpowiedź to maska 6 o wartości 8. Drugi rekord nie ma rozwiązania. [Odczyt numerów](docs/odczyt.md) pokazuje inne zastosowanie reguł. To eksperyment wymagający kontroli przez człowieka.
+
+[Zgodność i migracja](conformance/6.0.md) · [Pomiary skrzyni](docs/pomiar-skrzyni.md) · [Plan 6.0](docs/plan-6.0.md) · [Plan 7.0](docs/plan-7.0.md)
 
 **[Północ • AIM Lab 04](docs/laboratorium-4.md)** generuje ruchome pocztówki i tapety. Po [instalacji](docs/cli.md) w aktywnym środowisku uruchom pokaz. Strzałki zmieniają krajobraz, P zmienia kolory, a spacja zatrzymuje ruch.
 

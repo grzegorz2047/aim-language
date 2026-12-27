@@ -110,6 +110,22 @@ class Workflow(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.run(np.empty((1, 3), np.uint8))
 
+    def test_state_is_saved_after_failed_row(self):
+        for path in self.files("ratio"):
+            for flags in ((), ("--live",)):
+                with self.subTest(path=path.suffix, flags=flags):
+                    state = self.root / f"{path.name}{len(flags)}.state"
+                    raw = self.cli("run", path, "--rows-json", *flags, "--save-state", state,
+                                   "--bytes", "8", "2", "8", "0", "10", "3", "4", rc=1)
+                    self.assertEqual([json.loads(x)["status"] for x in raw.splitlines()], [0, 3, 0])
+                    raw = self.cli("run", path, "--rows-json", "--resume", state, "--bytes", "2")
+                    self.assertEqual(json.loads(raw), dict(row=3, status=0, bytes=list(b"2\n")))
+            # Tryb tekstowy nie publikuje odpowiedzi, dlatego nie przesuwa też pozycji.
+            state = self.root / (path.name + ".text")
+            self.assertEqual(self.cli("run", path, "--save-state", state,
+                                      "--bytes", "8", "2", "8", "0", "4", rc=1), b"")
+            self.assertFalse(state.exists())
+
     def test_cli_build_batch_resume_and_archive(self):
         archive = self.root / "aim.pyz"
         subprocess.run([sys.executable, "-I", "-S", ROOT / "tools/package_aim.py",

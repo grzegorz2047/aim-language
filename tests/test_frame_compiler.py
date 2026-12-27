@@ -17,6 +17,7 @@ from examples.lab2.demo import pixels
 from examples.roadmap.frames import exact_reference
 from frame_compiler import (check_frames, compile_frames, export_batch, frame_dependencies,
                             prepare_frames, run_batch, run_frames, validate_frames)
+from frame_ir import decode_plan, logits
 from models import export_classifier, load_classifier
 from network import CompileError
 
@@ -157,6 +158,31 @@ class Batch33Tests(Frames):
                     np.zeros((2, 1), np.float32)):
             with self.assertRaises(ValueError):
                 run_batch(tensors, bad)
+
+    def test_rows_do_not_depend_on_batch_position(self):
+        # Prawie remis klas 6 i 8. Właściwa cyfra zależy od CPU, stałość wyniku nie.
+        near_tie = [11, 0, 3, 10, 0, 0, 13, 0, 1, 1, 14, 4, 4, 4, 0, 0, 10, 13, 9, 2, 9, 15,
+                    3, 2, 0, 0, 0, 0, 14, 1, 0, 0, 0, 0, 0, 11, 11, 15, 1, 1, 2, 0, 10, 6, 0,
+                    0, 7, 0, 0, 11, 14, 12, 16, 15, 14, 1, 1, 10, 5, 10, 9, 7, 15, 2]
+        rows = np.random.default_rng(7).integers(0, 17, (70, 64), dtype=np.uint8)
+        rows[::2] = near_tie
+        sizes = 2, 3, 4, 5, 7, 31, 33, 70
+        for precision in ("f32", "f64"):
+            tensors = load(compile_frames(code("digits"), HERE, precision=precision)[0])
+            program = prepare_frames(tensors)
+            answers = np.concatenate([program(rows[i:i+1])[0] for i in range(70)])
+            for size in sizes:
+                with self.subTest(precision=precision, size=size):
+                    joined = np.concatenate([program(rows[i:i+size])[0] for i in range(0, 70, size)])
+                    np.testing.assert_array_equal(joined, answers)
+        # Losowe obrazy rzadko zmieniają cyfrę, dlatego porównaj też bity wyników klas.
+        layers = next(iter(decode_plan(tensors)[1].values()))
+        single = np.concatenate([logits(layers, rows[i:i+1], "f32") for i in range(70)])
+        for size in sizes:
+            with self.subTest(logits=size):
+                joined = np.concatenate([logits(layers, rows[i:i+size], "f32")
+                                         for i in range(0, 70, size)])
+                np.testing.assert_array_equal(joined.view("u4"), single.view("u4"))
 
     def test_ties_and_threshold(self):
         # Logity [0, x/100] leżą po przeciwnych stronach progu zaokrąglenia.

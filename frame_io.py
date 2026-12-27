@@ -240,7 +240,10 @@ def execute(args, source, output):
                 sink.flush()
             if not data:
                 break
-        if dest is not None and not failed:
+        if dest is not None:
+            # W --rows-json status wiersza jest wynikiem. Zapisz pozycję także po nim,
+            # inaczej odbiorca przetworzy te same rekordy ponownie. Tryb tekstowy
+            # przerywa wcześniej wyjątkiem.
             stream.save_state(dest)
         if not args.live:
             buffer.seek(0)

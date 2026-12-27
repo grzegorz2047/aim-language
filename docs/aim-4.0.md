@@ -25,6 +25,8 @@ python aim.py run examples/frames/press.onnx --resume pole.stan --bytes 5 100 0 
 
 Użyj nowej nazwy zapisu. Pierwsze polecenie nie wypisze niczego. Drugie dokończy parę i wypisze `4` oraz `2`. Stan obejmuje numer następnego wiersza, mniej niż jeden rekord i skrót SHA-256 programu. Podanie `--save-state` odracza zamknięcie wejścia. Bez tej opcji brakujący bajt na końcu jest błędem. `--stdin` przyjmuje surowe bajty. `--live` wysyła wyniki po każdej porcji, więc wcześniejsze odpowiedzi mogą dotrzeć do odbiorcy także przed późniejszym błędem. Domyślne wykonanie tekstowe buforuje całość.
 
+**Błędny rekord a zapis stanu** · Przy `--rows-json` status wiersza jest częścią wyniku. Program zapisuje stan także wtedy, gdy któraś ramka zwróciła błąd, i kończy się kodem 1. Kolejną porcję przekaż od następnego bajtu, bez powtarzania odebranych danych. W trybie tekstowym błąd ramki nie tworzy ani nie zmienia zapisu.
+
 ```python
 from frame_io import FrameStream
 

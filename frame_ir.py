@@ -292,8 +292,14 @@ def logits(layers, values, precision):
         if i:
             values = np.maximum(0, values)
         # Zapis warstw jest zawsze float32, wybrana precyzja dotyczy akumulacji.
-        values = (values.astype(dtype, copy=False) @ w.T.astype(dtype, copy=False) + bias
-                  ).astype(np.float32, copy=False)
+        values, w = values.astype(dtype, copy=False), w.astype(dtype, copy=False)
+        if precision == "f32":
+            # Wspólny iloczyn partii sumuje wiersze w kolejności zależnej od ich pozycji.
+            # Osobny iloczyn W @ x daje te same bity logitów przy każdym podziale danych.
+            total = np.matmul(w, values[:, :, None])[:, :, 0]
+        else:
+            total = values @ w.T
+        values = (total + bias).astype(np.float32, copy=False)
     return values
 
 

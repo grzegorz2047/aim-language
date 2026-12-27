@@ -1,0 +1,23 @@
+# Reguła złożona z kodu AIM pozostaje niezależna od zmian modelu.
+immutable fn valid(level: u8) -> bool { return level < 250 }
+
+immutable model reference { input 1 output 2 }
+train reference from "factory.csv" {
+    epochs 50 learning_rate 0.3 classes ["spoczynek", "ruch"]
+}
+adaptive model local { input 1 output 2 }
+train local from "factory.csv" {
+    epochs 50 learning_rate 0.3 classes ["spoczynek", "ruch"]
+}
+
+for b in input {
+    if valid(b) {
+        print reference(b)
+        print local(b)
+        learn local(b) = 1
+        print local(b)
+        print "\n"
+    } else {
+        print "INVALID\n"
+    }
+}

@@ -4,11 +4,15 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from contracts import policy_for
 from evaluation import embedded
 from models import load_artifact, load_classifier
 
 
 def _copy_parameters(artifact, name, candidate):
+    policy = policy_for(artifact, name)
+    if policy == "immutable":
+        raise ValueError(f"Model {name!r} jest immutable. Nie można wymienić jego wag.")
     _, current, expected = embedded(artifact, name)
     fresh, actual = load_classifier(candidate)
     if actual is None:
@@ -22,6 +26,11 @@ def _copy_parameters(artifact, name, candidate):
     # Oba zestawy przeszły przez read_layers, które wymaga float32 i zgodnych przesunięć.
     params = {}
     for i, (weight, bias) in enumerate(fresh):
+        if policy == "adaptive" and i < len(fresh) - 1:
+            if any(a.tobytes() != b.tobytes()
+                   for a, b in zip((weight, bias), current.layers[i], strict=True)):
+                raise ValueError("Model adaptive pozwala zmieniać tylko ostatnią warstwę.")
+            continue
         prefix = f"{current.prefix}layers.{i}."
         params[prefix + "weight"] = weight
         params[prefix + "bias"] = bias

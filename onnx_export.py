@@ -7,9 +7,9 @@ from onnx.helper import make_graph, make_model, make_node as op, make_opsetid
 from onnx.helper import make_tensor_value_info as value
 from onnx.numpy_helper import from_array
 
-from contracts import KEY, write_onnx_contract
+from contracts import KEY, format_version, write_onnx_contract
 from onnx_learning import head, learn, pack_state, resume_graphs
-from runtime import FORMAT_VERSION, classifiers, prepare_cell, steps_per_token
+from runtime import classifiers, prepare_cell, steps_per_token
 
 
 def _logits(branch, member, features, prefix, adaptive):
@@ -318,7 +318,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         initializer=[from_array(np.asarray(a), name) for name, a in tensors.items()],
     )
     model = make_model(graph, opset_imports=[make_opsetid("", 17)], ir_version=8)
-    model.metadata_props.add(key="aim.format", value="3" if adaptive else FORMAT_VERSION)
+    model.metadata_props.add(key="aim.format", value=format_version(weights))
     if KEY in weights:
         write_onnx_contract(model, weights[KEY])
     onnx.checker.check_model(model, full_check=True)

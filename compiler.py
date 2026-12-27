@@ -131,6 +131,7 @@ class Parser(Tokens):
         )
         self.program = program
         self.function = function
+        self.immutable = bool((function and function.immutable) or (caller and caller.immutable))
         self.chain = caller.chain if caller else ()
         # Zliczaj również nawiasy i bloki oczekujące na wynik funkcji.
         self.nesting = caller.nesting + depth + 1 if caller else 0
@@ -209,6 +210,9 @@ class Parser(Tokens):
         fn = self.program.functions.get(name)
         names = self.program.ensembles.get(name, (name,))
         model = self.program.sizes.get(names[0])
+        if self.immutable and model is not None and any(
+                self.program.policies.get(member) != "immutable" for member in names):
+            self.error(f"Funkcja immutable może używać tylko modeli immutable. Sprawdź {name!r}.")
         if kind == "learn" and self.program.policies.get(name) != "adaptive":
             self.error(f"Instrukcja learn wymaga deklaracji adaptive model {name}.", start)
         if kind == "pair" and model is None:
@@ -750,7 +754,7 @@ def compile_program(program, *, check_only=False, layout=None):
         if check_only:
             return dimensions
     return weights(parser.ops, parser.initial, program.models, layout=layout,
-                   contracts=program.contracts)
+                   contracts=program.contracts, policies=program.policies)
 
 
 def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False, layout=None,

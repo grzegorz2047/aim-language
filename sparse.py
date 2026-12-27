@@ -79,11 +79,10 @@ def read_sparse(weights, name, shape):
 
 def save_program(weights):
     """Wersjonuj program bez dodawania sztucznych tensorów."""
-    from runtime import FORMAT_VERSION
+    from contracts import format_version
     from safetensors.numpy import save
 
-    version = "3" if any(k.endswith(".teach") for k in weights) else FORMAT_VERSION
-    return save(weights, metadata={"aim.format": version})
+    return save(weights, metadata={"aim.format": format_version(weights)})
 
 
 def output_pair(weights, layout=None, *, stream=False):

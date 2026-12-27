@@ -66,6 +66,7 @@ class Function:
     params: tuple[tuple[str, Type | ArrayType], ...]
     result: Type | None
     body: list[tuple[str, Position]]
+    immutable: bool = False
 
 
 class Tokens:
@@ -381,8 +382,12 @@ def _split_file(source, module=None, warn=None, policies=None):
     depth = 0
     while cursor.token:
         policy = None
-        if (cursor.token == "adaptive" and cursor.peek() == "model"
+        if (cursor.token in ("adaptive", "immutable") and cursor.peek() == "model"
                 and cursor.peek(2).isidentifier() and cursor.peek(3) in ("{", "from")):
+            policy = cursor.token
+            cursor.advance()
+        elif (cursor.token == "immutable" and cursor.peek() == "fn"
+              and cursor.peek(2).isidentifier() and cursor.peek(3) == "("):
             policy = cursor.token
             cursor.advance()
         # W starszych programach fn może być nazwą zmiennej lub bajtu.
@@ -427,6 +432,8 @@ def _split_file(source, module=None, warn=None, policies=None):
             if depth:
                 cursor.error("Funkcję zadeklaruj na najwyższym poziomie.")
             function = cursor.function()
+            if policy == "immutable":
+                function = replace(function, immutable=True)
             if function.name in models or function.name in ensembles:
                 cursor.error(f"Nazwa {function.name!r} jest już nazwą modelu.", function.position)
             if function.name in functions:

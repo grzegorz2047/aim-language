@@ -5,14 +5,19 @@ from pathlib import Path
 
 import numpy as np
 
+from contracts import policy_for
 from evaluation import embedded
 from replacement import check_graph, load_onnx_program, load_safe_program
 
 
 def _allowed(artifact, name):
     _, network, _ = embedded(artifact, name)
+    policy = policy_for(artifact, name)
+    if policy == "immutable":
+        return set()
+    start = len(network.layers) - 1 if policy == "adaptive" else 0
     # Pełne nazwy, bez dopasowania prefiksów. Lista warstw przeszła przez read_layers.
-    return {f"{network.prefix}layers.{i}.{field}" for i in range(len(network.layers))
+    return {f"{network.prefix}layers.{i}.{field}" for i in range(start, len(network.layers))
             for field in ("weight", "bias")}
 
 

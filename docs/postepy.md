@@ -21,3 +21,4 @@
 | 2.4 | [Kontrola zakresu aktualizacji wag w ONNX i SafeTensors](audyt.md) |
 | 2.5 | [Trwały stan i wznawianie w kolejnych procesach](wznawianie.md) |
 | 2.6 | [Uczenie na bieżąco](uczenie.md) i [aktualizacja w samym ONNX](onnx-uczenie.md) |
+| 2.7 | [Niezmienne funkcje i klasyfikatory oraz ochrona wcześniejszych warstw](niezmienne.md) |

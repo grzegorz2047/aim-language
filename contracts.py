@@ -44,8 +44,8 @@ class Contract:
         return cls(schema["features"], schema["classes"])
 
 
-def encode(**fields):
-    text = json.dumps({"version": 1, **fields}, ensure_ascii=False, separators=(",", ":"))
+def encode(*, version=1, **fields):
+    text = json.dumps({"version": version, **fields}, ensure_ascii=False, separators=(",", ":"))
     return np.frombuffer(text.encode("utf-8"), dtype=np.uint8)
 
 
@@ -66,7 +66,8 @@ def decode(raw):
     except (ValueError, RecursionError) as error:
         raise ValueError(f"Niepoprawny JSON w polu {KEY}.") from error
     if (not isinstance(data, dict) or type(data.get("version")) is not int
-            or data["version"] != 1 or len(data) != 2):
+            or data["version"] not in (1, 2) or len(data) != 2
+            or data["version"] == 2 and "models" not in data):
         raise ValueError(f"Nieznana wersja lub forma opisu {KEY}.")
     return data
 
@@ -82,20 +83,51 @@ def read_onnx_contract(model):
     return items[0] if items else None
 
 
-def program_models(data):
+def program_entries(data):
     """Przypisz nazwom z kodu indeksy tensorów model.i.* i opis wejść/wyjść."""
     models = data.get("models")
     if not isinstance(models, list) or not models:
         raise ValueError("Brakuje nazwanych klasyfikatorów w programie AIM.")
     result = {}
     seen = set()
+    fields = {"index", "name", "schema"}
+    if data["version"] == 2:
+        fields.add("policy")
     for entry in models:
-        if not isinstance(entry, dict) or set(entry) != {"index", "name", "schema"}:
+        if not isinstance(entry, dict) or set(entry) != fields:
             raise ValueError("Niepoprawny wpis w wykazie modeli AIM.")
         index, name = entry["index"], entry["name"]
         if (type(index) is not int or index < 0 or index in seen
                 or not isinstance(name, str) or not name.isidentifier() or name in result):
             raise ValueError("Niepoprawna lub powtórzona nazwa albo numer modelu AIM.")
         seen.add(index)
-        result[name] = (f"model.{index}.", Contract.parse(entry["schema"]))
+        policy = entry.get("policy", "replaceable")
+        if policy not in ("immutable", "adaptive", "replaceable"):
+            raise ValueError(f"Nieznana polityka zmiany wag modelu {name!r}.")
+        schema = entry["schema"]
+        if schema is not None or data["version"] == 1:
+            schema = Contract.parse(schema)
+        result[name] = (f"model.{index}.", schema, policy)
     return result
+
+
+def program_models(data):
+    return {name: (p, schema) for name, (p, schema, _) in program_entries(data).items()
+            if schema is not None}
+
+
+def policy_for(artifact, name):
+    raw = artifact.get(KEY) if isinstance(artifact, dict) else read_onnx_contract(artifact)
+    if raw is None:
+        return "replaceable"
+    entries = program_entries(decode(raw))
+    return entries[name][2] if name in entries else "replaceable"
+
+
+def format_version(weights):
+    from runtime import FORMAT_VERSION
+    if any(k.endswith(".teach") for k in weights):
+        return "3"
+    if KEY in weights and decode(weights[KEY])["version"] == 2:
+        return "3"
+    return FORMAT_VERSION

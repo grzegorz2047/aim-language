@@ -131,7 +131,8 @@ def step_budget(ops):
     return cost[-1] if checked else None
 
 
-def weights(ops, initial, models=None, *, check_only=False, layout=None, contracts=None):
+def weights(ops, initial, models=None, *, check_only=False, layout=None, contracts=None,
+            policies=None):
     # h = [jedna aktywna pozycja w programie, bity i cyfry robocze].
     n = len(ops)
     H = n + len(initial)
@@ -160,15 +161,22 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None, contrac
     networks = dict.fromkeys(alias for op in calls.values() for alias in op.members)
     indices = {name: i for i, name in enumerate(dict.fromkeys([*calls, *networks]))}
     model_inputs, model_tensors = {}, {}
-    if contracts:
+    if contracts or policies:
         from contracts import KEY, encode
 
-        descriptions = [
-            {"index": i, "name": name, "schema": contracts[name].describe()}
-            for name, i in indices.items() if contracts.get(name) is not None
-        ]
+        policies = policies or {}
+        protected = any(name in policies for name in indices)
+        descriptions = []
+        for name, i in indices.items():
+            schema = (contracts or {}).get(name)
+            if schema is None and name not in policies:
+                continue
+            entry = {"index": i, "name": name, "schema": schema.describe() if schema else None}
+            if protected:
+                entry["policy"] = policies.get(name, "replaceable")
+            descriptions.append(entry)
         if descriptions:
-            model_tensors[KEY] = encode(models=descriptions)
+            model_tensors[KEY] = encode(version=2 if protected else 1, models=descriptions)
     input_width = H + 9
     for name, index in indices.items():
         prefix = f"model.{index}."

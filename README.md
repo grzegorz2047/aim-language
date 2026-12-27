@@ -420,3 +420,7 @@ Dłuższe testy sprawdzają sumy i różnice wszystkich 65 536 par bajtów oraz 
 Do każdej nowej funkcji języka dołącz przykład użycia z oczekiwanym wynikiem, test poprawnego działania w obu formatach i testy przypadków granicznych. Jeśli zmiana wprowadza nowe błędy kompilacji, pokaż też, jak poprawić kod użytkownika.
 
 W pliku README lub w przewodniku w `docs/` oznacz blok kodu jako `aim`. Bezpośrednio pod nim dopisz komentarz `<!-- output: "wynik" -->`, a dla programów z wejściem także `<!-- input: "tekst" -->`. Wartości są napisami JSON. Znak końca wiersza zapisuj jako `\n`. Testy dokumentacji wykonują każdy blok osobno i porównują dokładne bajty.
+
+## Licencja
+
+Copyright 2026 grzegorz2047. Projekt jest udostępniany na licencji [Apache License 2.0](LICENSE). Zbiór cyfr UCI pobierasz osobno. Ma on własną licencję CC BY 4.0, opisaną w [przewodniku po cyfrach](docs/cyfry.md).

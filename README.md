@@ -1,8 +1,8 @@
-# AIM Language 0.2
+# AIM Language 0.3
 
 AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza jej wagi bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
 
-Wersja 0.2 wprowadza [liczby całkowite, dodawanie, odejmowanie i porównania](docs/liczby.md). Możesz podać dane przy uruchomieniu, a skompilowany model obliczy wynik i zamieni go na tekst dziesiętny.
+Wersja 0.3 wprowadza [funkcje, argumenty i zwracanie wartości](docs/funkcje.md). W jednym modelu możesz połączyć kilka obliczeń, przekazywać wyniki między funkcjami i przetwarzać dane podane przy uruchomieniu. Nadal działają programy wykorzystujące [liczby i porównania z wersji 0.2](docs/liczby.md).
 
 ## Pierwszy program
 
@@ -35,6 +35,37 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 | [hello.onnx](examples/hello.onnx) | Te same wagi, graf obliczeń i pętla wejścia/wyjścia | ONNX Runtime, jedno wywołanie |
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
+
+## Funkcje
+
+Funkcja `larger` otrzymuje dwa bajty i zwraca większy. W pętli porównujemy kolejne bajty z największą wartością odczytaną do tej pory. Dla tekstu `ABC` model wypisze `67`, czyli wartość bajtu odpowiadającego literze `C`.
+
+```aim
+fn larger(a: u8, b: u8) -> u8 {
+    if a > b { return a }
+    return b
+}
+
+fn main() {
+    let best: u8 = 0
+    for b in input {
+        best = larger(best, b)
+    }
+    print best
+}
+```
+<!-- output: "67" -->
+<!-- input: "ABC" -->
+
+Pełny przykład [functions.aim](examples/functions.aim) oblicza minimum, maksimum i rozstęp. Aby go uruchomić, wpisz w PowerShellu poniższe polecenia.
+
+```powershell
+.\aim.cmd build .\examples\functions.aim
+.\aim.cmd run .\examples\functions.onnx --bytes 12 4 25 9
+.\aim.cmd run .\examples\functions.safetensors --bytes 12 4 25 9
+```
+
+W obu przypadkach wynik to `min = 4, max = 25, rozstęp = 21`. [Przewodnik po funkcjach](docs/funkcje.md) pokazuje też argumenty logiczne, zmienne lokalne, procedury oraz obsługę błędów.
 
 ## Kalkulator
 
@@ -101,6 +132,10 @@ Oba wejścia testu parzystości mają tę samą długość i ten sam ostatni zna
 | `let sum = x + 5` | Dobiera liczbę bitów do zakresu wyniku. |
 | `x = wrap(x - 1)` | Zapisuje tylko bity mieszczące się w typie zmiennej. |
 | `if x >= 0 { print x }` | Porównuje liczby i wypisuje wynik dziesiętnie. |
+| `fn inc(x: u8) -> u9 { return x + 1 }` | Definiuje funkcję z jednym argumentem i wynikiem liczbowym. |
+| `let y = inc(255)` | Zapisuje wynik wywołania w zmiennej. |
+| `fn show(x: u8) { print x }` | Definiuje procedurę. Wywołaj ją osobną instrukcją, np. `show(7)`. |
+| `fn main() { … }` | Opcjonalny punkt wejścia. Można też pisać instrukcje na poziomie pliku i pominąć `main`. |
 | `seen = !seen` | Przypisuje wynik wyrażenia logicznego. |
 | `if seen { … } else { … }` | Wybiera blok. Część `else` jest opcjonalna. Warunki można zagnieżdżać. |
 | `for b in input { … }` | Przechodzi raz po bajtach wejścia. Dozwolona jest jedna taka pętla na najwyższym poziomie. |
@@ -112,7 +147,7 @@ Teksty mogą zawierać dowolne znaki UTF-8, lecz pętla odczytuje po jednym bajc
 
 ## Jak kod staje się wagami
 
-1. [Kompilator](compiler.py) rozkłada kod na kroki. Każdy bajt literału ma własny krok, warunek wskazuje dwie możliwe kontynuacje, a pętla przechodzi do następnego bajtu. Na końcu jest krok STOP.
+1. [Analizator składni](syntax.py) zbiera nagłówki funkcji. [Kompilator](compiler.py) rozwija każde wywołanie w miejscu użycia i rozkłada program na kroki. Każdy bajt literału ma własny krok, warunek wskazuje dwie możliwe kontynuacje, a pętla przechodzi do następnego bajtu. Na końcu jest krok STOP.
 2. Wektor stanu `h` zawiera jedną aktywną pozycję programu, flagi, bity liczb i robocze cyfry dziesiętne. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
 3. W każdym kroku sieć liczy te same dwie warstwy. Symbol `@` oznacza mnożenie macierzowe, a `ReLU` zastępuje liczby ujemne zerem.
 
@@ -164,7 +199,7 @@ print(infer(w))                        # b'iello world'
 
 ## Granice prototypu
 
-To deterministyczna sieć rekurencyjna realizująca automat ze skończoną pamięcią. Odtwarza dokładnie zapisane reguły. Nie uczy się z danych i nie jest modelem językowym. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Nie ma jeszcze funkcji, stosu, nieograniczonych liczników ani rekurencji.
+To deterministyczna sieć rekurencyjna realizująca automat ze skończoną pamięcią. Odtwarza dokładnie zapisane reguły. Nie uczy się z danych i nie jest modelem językowym. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
 
 Jedyny skok wstecz zużywa bajt wejścia. Dla `N` bajtów wykonanie zajmuje najwyżej `H × (N + 1)` kroków. Wersja ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Kompilator ogranicza szerokość warstwy do 2048 neuronów. To prototyp do badania kompilacji, a długie teksty są tańsze w zwykłym programie.
 

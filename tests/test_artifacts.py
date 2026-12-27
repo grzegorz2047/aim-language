@@ -114,7 +114,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(process.stderr.count(b"OUT "), len(data))
 
     def test_numeric_input_and_version(self):
-        self.assertIn(b"AIM Language 0.2", self.cli("--version"))
+        self.assertIn(b"AIM Language 0.3", self.cli("--version"))
         calc = CLI.parent / "examples" / "calc.aim"
         self.build(calc.read_text(encoding="utf-8"))
         for artifact in (self.onnx, self.weights):
@@ -135,6 +135,20 @@ class ArtifactTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertFalse(result.stdout)
                 self.assertIn(b"--bytes", result.stderr)
+
+    def test_function_example_without_source(self):
+        source = CLI.parent / "examples" / "functions.aim"
+        self.build(source.read_text(encoding="utf-8"))
+        model = self.session()
+        self.assertEqual(self.infer(model, b""), b"Brak danych\n")
+        for data in (bytes([7]), bytes([12, 4, 25, 9]), bytes([255, 255, 0]),
+                     bytes(range(256)), bytes(reversed(range(256)))):
+            lo, hi = min(data), max(data)
+            expected = f"min = {lo}, max = {hi}, rozstęp = {hi-lo}\n".encode()
+            self.assertEqual(self.infer(model, data), expected)
+        self.onnx.unlink()
+        self.assertEqual(self.cli("run", self.weights, "--bytes", "12", "4", "25", "9"),
+                         "min = 4, max = 25, rozstęp = 21\n".encode())
 
 
 if __name__ == "__main__":

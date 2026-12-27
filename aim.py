@@ -70,7 +70,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 0.2")
+    parser.add_argument("--version", action="version", version="AIM Language 0.3")
     commands = parser.add_subparsers(dest="command", required=True)
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")

@@ -1,0 +1,224 @@
+# Funkcje w AIM Language 0.3
+
+Funkcja pozwala raz zapisać obliczenie i używać go w różnych miejscach programu. Każdy przykład w tym przewodniku to osobny program. Możesz skopiować dowolny z nich do pliku `funkcje.aim`.
+
+## Pierwsze wywołanie
+
+```aim
+fn add(a: u8, b: u8) -> u9 {
+    return a + b
+}
+
+print add(250, 10)
+```
+<!-- output: "260" -->
+
+Słowo `fn` rozpoczyna definicję. W nawiasach podajesz nazwy i typy parametrów, a po `->` typ wyniku. Instrukcja `return` kończy bieżące wywołanie i przekazuje wynik do miejsca, w którym użyto funkcji. Tu `print` wypisze `260`.
+
+Po [instalacji zależności](../README.md#pierwszy-program) uruchom w katalogu projektu poniższe polecenia PowerShell.
+
+```powershell
+.\aim.cmd build .\funkcje.aim
+.\aim.cmd run .\funkcje.onnx
+.\aim.cmd run .\funkcje.safetensors
+```
+
+Po każdej zmianie źródła powtórz `build`. Oba formaty wykonują ten sam program.
+
+Jeśli chcesz od razu sprawdzić funkcje na własnych danych, użyj gotowego programu [functions.aim](../examples/functions.aim). Wybiera minimum i maksimum, po czym oblicza ich różnicę. Argumenty po `--bytes` to liczby całkowite od 0 do 255.
+
+```powershell
+.\aim.cmd run .\examples\functions.onnx --bytes 12 4 25 9
+.\aim.cmd run .\examples\functions.safetensors --bytes 12 4 25 9
+```
+
+Oba polecenia wypiszą `min = 4, max = 25, rozstęp = 21`. Jeśli pominiesz `--bytes` razem z liczbami, model zwróci `Brak danych`.
+
+## Typ wyniku i zakres wartości
+
+Dlaczego `add` zwraca `u9`? Każdy z dwóch parametrów `u8` może mieć wartość do 255. Największa suma wynosi 510, więc potrzebujesz dziewięciu bitów. Kompilator sprawdza **cały dopuszczalny zakres** parametrów, nawet gdy w wywołaniu występują tylko małe liczby.
+
+Dla różnicy dwóch bajtów wybierz typ ze znakiem. Wynik może być ujemny.
+
+```aim
+fn difference(a: u8, b: u8) -> i9 {
+    return a - b
+}
+
+let result = difference(3, 10)
+print result
+```
+<!-- output: "-7" -->
+
+Jeśli licznik ma wracać do zera po 255, użyj `wrap(...)` bezpośrednio po `return`. Typ wyniku określa, ile najmłodszych bitów pozostanie. Więcej przykładów znajdziesz w [przewodniku po liczbach](liczby.md).
+
+```aim
+fn next_byte(x: u8) -> u8 {
+    return wrap(x + 1)
+}
+
+print next_byte(255)
+```
+<!-- output: "0" -->
+
+## Warunki i wcześniejszy powrót
+
+Funkcja z podanym typem wyniku musi zwrócić wartość na każdej ścieżce. W tym przykładzie dla `a >= b` wywołanie kończy się już na pierwszym `return`. W przeciwnym razie wykonywane jest `return b`.
+
+```aim
+fn larger(a: u8, b: u8) -> u8 {
+    if a >= b {
+        return a
+    }
+    return b
+}
+
+print larger(12, 8)
+```
+<!-- output: "12" -->
+
+Parametry i wyniki mogą też mieć typ `bool`. Poniżej `is_empty` zwraca wartość logiczną, którą `priority` przyjmuje jako argument. Każda gałąź drugiej funkcji zwraca liczbę.
+
+```aim
+fn is_empty(stock: u8) -> bool {
+    return stock == 0
+}
+
+fn priority(empty: bool) -> u8 {
+    if empty {
+        return 2
+    } else {
+        return 1
+    }
+}
+
+print priority(is_empty(0))
+```
+<!-- output: "2" -->
+
+## Łączenie funkcji
+
+Wywołanie może być częścią wyrażenia lub argumentem innej funkcji. Definicje umieszczaj na najwyższym poziomie pliku. Funkcja może odwołać się do innej funkcji zdefiniowanej dalej w kodzie.
+
+```aim
+fn total(items: u4) -> u6 {
+    return with_fee(items) + 2
+}
+
+fn with_fee(items: u4) -> u5 {
+    return items + 1
+}
+
+print total(7)
+```
+<!-- output: "10" -->
+
+Funkcja `with_fee` deklaruje wynik `u5`. Dla wywołującej ją funkcji `total` oznacza to zakres od 0 do 31. Po dodaniu 2 górna granica wynosi 33, więc `total` zwraca `u6`.
+
+## Argumenty i zmienne lokalne
+
+AIM przekazuje argumenty przez wartość. Funkcja otrzymuje kopię przekazanej wartości. Nie ma dostępu do zmiennych zadeklarowanych w głównym programie, więc wszystkie potrzebne dane podaj jako argumenty.
+
+Wewnątrz funkcji deklaruj zmienne przez `let` bezpośrednio w jej ciele, poza zagnieżdżonymi blokami. Możesz później zmieniać je przez przypisanie. Poniżej lokalna zmienna `result` przechowuje skorygowaną liczbę sztuk, a `stock` w programie głównym nadal ma wartość 5.
+
+```aim
+fn reserve_one(count: u4) -> u4 {
+    let result: u4 = count
+    if count == 0 {
+        return 0
+    }
+    result = wrap(count - 1)
+    return result
+}
+
+let stock: u4 = 5
+print reserve_one(stock)
+print " "
+print stock
+```
+<!-- output: "4 5" -->
+
+## Procedury
+
+Jeśli zadaniem funkcji jest wypisanie danych, możesz pominąć `->` i typ wyniku. Taką funkcję nazywamy procedurą. Jej wywołanie stanowi osobną instrukcję. Tę samą procedurę można wywołać wielokrotnie.
+
+```aim
+fn show(x: u8) {
+    print "["
+    print x
+    print "]"
+}
+
+show(42)
+show(7)
+```
+<!-- output: "[42][7]" -->
+
+Samo `return` kończy procedurę wcześniej. W poniższym przykładzie funkcja pomija zero, a wykonanie wraca do następnej instrukcji programu.
+
+```aim
+fn show_nonzero(x: u8) {
+    if x == 0 { return }
+    print x
+}
+
+show_nonzero(0)
+show_nonzero(42)
+```
+<!-- output: "42" -->
+
+## Punkt wejścia i pętla po danych
+
+Możesz wykonywać instrukcje na najwyższym poziomie pliku, tak jak w poprzednich przykładach, albo zebrać je w `fn main()`. AIM uruchamia `main` automatycznie. Ta procedura nie przyjmuje parametrów i nie zwraca wartości. Gdy definiujesz `main`, poza funkcjami umieszczaj tylko komentarze.
+
+Pętlę `for b in input` umieść w `main` lub w programie głównym bez `main`. Zwykłe funkcje nie odczytują wejścia bezpośrednio. Wywołuj je w pętli i przekazuj bieżący bajt jako argument.
+
+```aim
+fn mark(code: u8) {
+    let found = false
+    if code == 65 {
+        found = true
+    }
+    if found {
+        print "A"
+    } else {
+        print "."
+    }
+}
+
+fn main() {
+    for b in input {
+        mark(b)
+    }
+}
+```
+<!-- output: "A..A." -->
+<!-- input: "ABCAB" -->
+
+Po zapisaniu tego przykładu w `funkcje.aim` podaj tekst po nazwie modelu.
+
+```powershell
+.\aim.cmd build .\funkcje.aim
+.\aim.cmd run .\funkcje.onnx ABCAB
+```
+
+Wynik to `A..A.`. Bajt 65 odpowiada literze `A`. **Każde wywołanie zaczyna z nowymi wartościami początkowymi zmiennych lokalnych.** Po pierwszym `A` procedura ponownie ustawia `found` na `false`, dzięki czemu dla `B` wypisuje kropkę.
+
+## Co kompilator robi z wywołaniem
+
+Kompilator rozwija ciało funkcji w każdym miejscu wywołania. Powstałe operacje zapisuje w wagach tego samego modelu co resztę programu. Dwa wywołania zapisane w osobnych miejscach mogą zwiększyć rozmiar sieci. Jedno wywołanie wewnątrz pętli korzysta z tych samych wag przy kolejnych bajtach.
+
+Kompilator sprawdza także nieużywane definicje, ale nie dołącza ich do wag. Nie można wywołać funkcji bezpośrednio lub pośrednio z jej własnego ciała. Zagnieżdżenie wywołań jest ograniczone do 64 poziomów. Do limitu wliczają się również otaczające wywołanie bloki i zagnieżdżone wyrażenia.
+
+## Typowe błędy
+
+| Problem | Jak go poprawić |
+|---|---|
+| Liczba argumentów jest niezgodna z definicją | Dla `fn add(a: u8, b: u8) -> u9` podaj dokładnie dwa argumenty, np. `add(2, 3)`. |
+| Argument nie mieści się w typie parametru | Porównaj cały zakres argumentu z typem parametru. Zmienna `u9` może przekroczyć 255, nawet gdy właśnie zapisano w niej 7. Rozważ szerszy parametr. |
+| Wynik nie mieści się w zadeklarowanym typie | Poszerz typ po `->`. Jeśli celowo odrzucasz starsze bity, użyj `return wrap(...)`. |
+| Brakuje wyniku na jednej ze ścieżek | Dodaj `return` w brakującej gałęzi albo za warunkiem. |
+| Wartość zwrotna została zignorowana | Użyj wyniku w wyrażeniu, przypisaniu lub warunku. Liczbę możesz też wypisać przez `print`. |
+| Procedura została użyta jako wartość | Zamiast `print show(42)` wywołaj samo `show(42)`. |
+| Funkcja nie widzi zmiennej z programu głównego | Dodaj parametr i przekaż wartość podczas wywołania. |
+| Program przekracza limit 2048 neuronów | Ogranicz liczbę miejsc wywołania lub dobierz mniejsze typy, które nadal mieszczą wszystkie potrzebne wartości. |

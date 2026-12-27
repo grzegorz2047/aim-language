@@ -1,0 +1,36 @@
+# Statystyki dla bajtów podanych przez --bytes lub --stdin.
+fn minimum(a: u8, b: u8) -> u8 {
+    if a < b { return a }
+    return b
+}
+
+fn maximum(a: u8, b: u8) -> u8 {
+    if a > b { return a }
+    return b
+}
+
+fn show_range(low: u8, high: u8) {
+    print "min = "
+    print low
+    print ", max = "
+    print high
+    print ", rozstęp = "
+    print high - low
+    print "\n"
+}
+
+fn main() {
+    let low: u8 = 255
+    let high: u8 = 0
+    let seen = false
+    for b in input {
+        low = minimum(low, b)
+        high = maximum(high, b)
+        seen = true
+    }
+    if !seen {
+        print "Brak danych\n"
+        return
+    }
+    show_range(low, high)
+}

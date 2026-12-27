@@ -56,10 +56,13 @@ class DocumentationTests(unittest.TestCase):
     def test_numbers_guide(self):
         self.assertGreater(self.check_examples(ROOT / "docs" / "liczby.md"), 0)
 
+    def test_functions_guide(self):
+        self.assertGreater(self.check_examples(ROOT / "docs" / "funkcje.md"), 0)
+
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
-            if path.name != "liczby.md":
+            if path.name not in ("liczby.md", "funkcje.md"):
                 self.check_examples(path)

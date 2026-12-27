@@ -1,4 +1,4 @@
-# Liczby całkowite w AIM Language 0.2
+# Liczby całkowite w AIM Language
 
 ## Pierwsze obliczenie
 
@@ -104,7 +104,7 @@ print x
 ```
 <!-- output: "0" -->
 
-`wrap(...)` może stanowić całą prawą stronę przypisania do istniejącej zmiennej liczbowej lub deklaracji `let` z jawnym typem. Ten typ określa liczbę zachowanych bitów. Przykładowo 17 po ograniczeniu do czterech bitów daje 1.
+`wrap(...)` może stanowić całą prawą stronę przypisania do istniejącej zmiennej liczbowej lub deklaracji `let` z jawnym typem. Od wersji 0.3 można też użyć [`return wrap(...)` w funkcji](funkcje.md#typ-wyniku-i-zakres-wartości). Typ docelowy określa liczbę zachowanych bitów. Przykładowo 17 po ograniczeniu do czterech bitów daje 1.
 
 ```aim
 let pozycja: u4 = wrap(17)

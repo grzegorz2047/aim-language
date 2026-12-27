@@ -7,12 +7,51 @@ from onnx.helper import make_graph, make_model, make_node as op, make_opsetid
 from onnx.helper import make_tensor_value_info as value
 from onnx.numpy_helper import from_array
 
-from runtime import steps_per_token
+from runtime import classifiers, steps_per_token
+
+
+def classifier_step(model, tensors):
+    """Wywołuj warstwy tylko w kroku predykcji. Jedna kopia wag obsługuje wiele miejsc."""
+    p = model.prefix
+    width = model.labels.shape[1]
+    tensors[p + "labels"] = model.labels
+    tensors[p + "idle"] = model.labels[0]
+    branch = [
+        op("ArgMax", [p + "active"], [p + "index"], axis=0, keepdims=0),
+        op("Gather", [p + "inputs", p + "index"], [p + "addresses"]),
+        op("Gather", ["feature_source", p + "addresses"], [p + "bits"]),
+        op("MatMul", [p + "bits", "powers"], [p + "features"]),
+    ]
+    x = p + "features"
+    for i in range(len(model.layers)):
+        layer = f"{p}layers.{i}."
+        if i:
+            branch.append(op("Relu", [x], [layer + "relu"]))
+            x = layer + "relu"
+        branch.append(op("MatMul", [layer + "weight", x], [layer + "linear"]))
+        branch.append(op("Add", [layer + "linear", layer + "bias"], [layer + "output"]))
+        x = layer + "output"
+    branch.extend([
+        op("ArgMax", [x], [p + "class"], axis=0, keepdims=0),
+        op("Gather", [p + "labels", p + "class"], [p + "bits_out"]),
+    ])
+    infer = make_graph(branch, p + "infer", [], [value(p + "bits_out", T.FLOAT, [width])])
+    skip = make_graph([op("Identity", [p + "idle"], [p + "zeros"])],
+                      p + "skip", [], [value(p + "zeros", T.FLOAT, [width])])
+    return [
+        op("Gather", ["h", p + "steps"], [p + "active"]),
+        op("ReduceMax", [p + "active"], [p + "enabled"], keepdims=0),
+        op("Cast", [p + "enabled"], [p + "call"], to=T.BOOL),
+        op("If", [p + "call"], [p + "prediction"], then_branch=infer, else_branch=skip),
+    ]
 
 
 def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     """Build a byte-stream model. Checked programs also return an int64 status."""
     width = weights["h0"].size
+    models = classifiers(weights)
+    if weights["W"].shape[0] != width + 9 + sum(m.labels.shape[1] for m in models):
+        raise ValueError("Szerokość W nie pasuje do wejść modelu AIM.")
     checked = "steps_per_token" in weights
     budget = "steps_per_token" if checked else "width"
     places = 1 << np.arange(9, dtype=np.int64)
@@ -36,7 +75,16 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
         op("Div", ["token", "divisors"], ["shifted"]),
         op("Mod", ["shifted", "two"], ["bits"]),
         op("Cast", ["bits"], ["x"], to=T.FLOAT),
-        op("Concat", ["h", "x"], ["hx"], axis=0),
+    ]
+    cell_inputs = ["h", "x"]
+    if models:
+        tensors["literal_bits"] = np.array([0, 1], dtype=np.float32)
+        step.append(op("Concat", ["h", "x", "literal_bits"], ["feature_source"], axis=0))
+        for model in models:
+            step.extend(classifier_step(model, tensors))
+            cell_inputs.append(model.prefix + "prediction")
+    step.extend([
+        op("Concat", cell_inputs, ["hx"], axis=0),
         op("MatMul", ["hx", "W"], ["linear"]),
         op("Add", ["linear", "b"], ["biased"]),
         op("Relu", ["biased"], ["hidden"]),
@@ -52,7 +100,7 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
         op("Gather", ["flags", "two"], ["halt"]),
         op("Cast", ["halt"], ["done"], to=T.BOOL),
         op("Not", ["done"], ["running"]),
-    ]
+    ])
     inputs = [
         value("tick", T.INT64, []),
         value("condition", T.BOOL, []),

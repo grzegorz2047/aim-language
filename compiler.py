@@ -1,13 +1,15 @@
 """Kompilator AIM Language. Tylko ta część systemu zna składnię i instrukcje."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 
 from integers import BYTE, Integers, Value, bounds
 from memory import Array
-from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Test, weights
-from syntax import Tokens, split_program
+from models import load_model
+from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
+from syntax import Tokens, source_error, split_program
 
 
 COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
@@ -15,10 +17,24 @@ DEFAULT_ITERATIONS = 256
 
 
 class Program:
-    def __init__(self, source):
+    def __init__(self, source, base_dir, output_paths):
         self.source = source
-        self.functions, self.script = split_program(source)
+        self.functions, self.script, declarations = split_program(source)
         self.checked = set()
+        self.models = {}
+        loaded = {}
+        for name, (filename, pos) in declarations.items():
+            try:
+                path = (Path(base_dir) / filename).resolve()
+                for target in output_paths:
+                    if path == target.resolve() or (target.exists() and path.samefile(target)):
+                        raise ValueError("Kompilacja nadpisałaby importowany model. "
+                                         "Zmień nazwę programu lub przenieś model.")
+                if path not in loaded:
+                    loaded[path] = load_model(path)
+                self.models[name] = loaded[path]
+            except (OSError, ValueError) as error:
+                raise source_error(source, pos, f"Model {name!r} ({filename}): {error}") from error
 
 
 class Parser(Tokens):
@@ -86,7 +102,8 @@ class Parser(Tokens):
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
         name, start = self.token, self.pos
         fn = self.program.functions.get(name)
-        if fn is None:
+        model = self.program.models.get(name)
+        if fn is None and model is None:
             self.error(f"Nieznana funkcja {name!r}.")
         if name == "main":
             self.error("Procedura main jest uruchamiana automatycznie.")
@@ -94,16 +111,22 @@ class Parser(Tokens):
             self.error("Rekurencja jest niedozwolona. " + " → ".join((*self.chain, name)))
         if self.nesting + depth >= 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wywołań i wyrażeń.")
-        if kind == "statement" and fn.result is not None:
+        if model is not None:
+            count = model[0][0].shape[1]
+            params = [(str(i + 1), (0, 255)) for i in range(count)]
+            result = (0, model[-1][0].shape[0] - 1)
+        else:
+            params, result = fn.params, fn.result
+        if kind == "statement" and result is not None:
             self.error(f"Użyj wyniku funkcji {name!r} w wyrażeniu.")
-        if kind != "statement" and fn.result is None:
+        if kind != "statement" and result is None:
             self.error(f"Procedura {name!r} nie zwraca wartości.")
-        if kind == "number" and fn.result == "bool":
+        if kind == "number" and result == "bool":
             self.error(f"Funkcja {name!r} zwraca bool. Oczekiwano liczby.")
         self.advance()
         self.expect("(")
         values = []
-        for i, (parameter, target) in enumerate(fn.params):
+        for i, (parameter, target) in enumerate(params):
             if (i and not self.accept(",")) or self.token in ("", ")", ","):
                 self.error(f"Brak argumentu {parameter!r} w wywołaniu {name!r}.", start)
             pos = self.pos
@@ -114,7 +137,13 @@ class Parser(Tokens):
                 self.check_range(value, target, pos, f"Argument {parameter!r} o zakresie")
             values.append(value)
         if not self.accept(")"):
-            self.error(f"Funkcja {name!r} oczekuje {len(fn.params)} argumentów i nawiasu ')'.")
+            self.error(f"Funkcja {name!r} oczekuje {len(params)} argumentów i nawiasu ')'.")
+        if model is not None:
+            out = self.math.register(*result)
+            inputs = tuple(tuple(value.bit(i) for i in range(8)) for value in values)
+            self.ops.append(Predict(name, model, inputs, tuple(bit.value for bit in out.bits)))
+            self.check_size()
+            return out
         return Parser(self.program, fn, self, depth).expand(values)
 
     def expand(self, values):
@@ -468,8 +497,9 @@ class Parser(Tokens):
         return always_returns
 
 
-def compile_source(source: str) -> dict[str, np.ndarray]:
-    program = Program(source)
+def compile_source(source: str, *, base_dir=".", output_paths=()) -> dict[str, np.ndarray]:
+    """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
+    program = Program(source, base_dir, output_paths)
     main = program.functions.get("main")
     parser = Parser(program, main)
     if main:

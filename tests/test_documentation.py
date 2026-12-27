@@ -41,7 +41,7 @@ class DocumentationTests(unittest.TestCase):
                 source = text[start.end() + 1:end.start()]
                 expected, rest = self.comment(text[end.end():], "output")
                 data, _ = self.comment(rest, "input", default=b"")
-                weights = compile_source(source)
+                weights = compile_source(source, base_dir=ROOT)
                 self.assertEqual(infer(weights, data), expected)
 
                 options = ort.SessionOptions()
@@ -64,10 +64,13 @@ class DocumentationTests(unittest.TestCase):
     def test_memory_guide(self):
         self.assertGreater(self.check_examples(ROOT / "docs" / "pamiec.md"), 0)
 
+    def test_models_guide(self):
+        self.assertGreater(self.check_examples(ROOT / "docs" / "modele.md"), 0)
+
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
-            if path.name not in ("liczby.md", "funkcje.md", "pamiec.md"):
+            if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md"):
                 self.check_examples(path)

@@ -105,7 +105,7 @@ class CompilerTests(unittest.TestCase):
         self.assertTrue(paths)
         for path in paths:
             with self.subTest(path=path):
-                expected = compile_source(path.read_text(encoding="utf-8"))
+                expected = compile_source(path.read_text(encoding="utf-8"), base_dir=path.parent)
                 stored = load(path.with_suffix(".safetensors").read_bytes())
                 model = onnx.load(path.with_suffix(".onnx"))
                 self.assertEqual(model.graph.name, "AIM Language")

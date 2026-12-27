@@ -1,8 +1,8 @@
-# AIM Language 0.4
+# AIM Language 0.5
 
-AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza jej wagi bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
+AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
 
-Wersja 0.4 wprowadza [tablice, pamięć roboczą i pętle while](docs/pamiec.md). Model może wybrać komórkę na podstawie wejścia, zmienić jej zawartość i użyć wyniku w kolejnych krokach. Do pracy z danymi służą też [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
+Wersja 0.5 pozwala [importować wytrenowane klasyfikatory](docs/modele.md). Możesz wywołać sieć jak funkcję, a potem użyć przewidzianej klasy w warunku lub zapisać ją w tablicy. Wagi klasyfikatora i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
 ## Pierwszy program
 
@@ -35,6 +35,32 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 | [hello.onnx](examples/hello.onnx) | Te same wagi, graf obliczeń i pętla wejścia/wyjścia | ONNX Runtime, jedno wywołanie |
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
+
+## Wywołanie wytrenowanego modelu
+
+Zapisz ten przykład w głównym katalogu repozytorium. Klasyfikator przyjmuje trzy liczby z zakresu 0–255, po jednej dla każdej składowej koloru RGB. Klasa 2 oznacza czerwony.
+
+```aim
+model color from "examples/models/color.safetensors"
+
+if color(230, 32, 55) == 2 {
+    print "czerwony"
+} else {
+    print "inny kolor"
+}
+```
+<!-- output: "czerwony" -->
+
+Pełny przykład [color.aim](examples/color.aim) odczytuje kolejne trójki bajtów. Dla poniższych sześciu liczb zwróci kolejno `czerwony` i `niebieski`, każdy w osobnym wierszu.
+
+```powershell
+.\aim.cmd inspect .\examples\models\color.safetensors
+.\aim.cmd build .\examples\color.aim
+.\aim.cmd run .\examples\color.onnx --bytes 230 32 55 42 71 238
+.\aim.cmd run .\examples\color.safetensors --bytes 230 32 55 42 71 238
+```
+
+W katalogu [examples/models](examples/models) znajdziesz wytrenowany klasyfikator, a w [examples](examples) cały skompilowany program. Do wykonania wystarczy jeden plik wynikowy oraz odpowiednie środowisko. W [przewodniku](docs/modele.md) znajdziesz instrukcje importu z SafeTensors i ONNX, powtórzenia treningu na CPU oraz przygotowania własnych wag.
 
 ## Pamięć i pętle
 
@@ -161,6 +187,8 @@ Oba wejścia testu parzystości mają tę samą długość i ten sam ostatni zna
 | `let y = inc(255)` | Zapisuje wynik wywołania w zmiennej. |
 | `fn show(x: u8) { print x }` | Definiuje procedurę. Wywołaj ją osobną instrukcją, np. `show(7)`. |
 | `fn main() { … }` | Opcjonalny punkt wejścia. Można też pisać instrukcje na poziomie pliku i pominąć `main`. |
+| `model color from "models/color.onnx"` | Wczytuje klasyfikator przy kompilacji. Ścieżka jest względna wobec pliku źródłowego. |
+| `let id = color(42, 71, 238)` | Zapisuje numer klasy o najwyższym wyniku. Przy remisie wybiera najniższy numer. |
 | `seen = !seen` | Przypisuje wynik wyrażenia logicznego. |
 | `if seen { … } else { … }` | Wybiera blok. Część `else` jest opcjonalna. Warunki można zagnieżdżać. |
 | `for b in input { … }` | Przechodzi raz po bajtach wejścia. Dozwolona jest jedna taka pętla na najwyższym poziomie. |
@@ -178,7 +206,8 @@ Teksty mogą zawierać dowolne znaki UTF-8, lecz pętla odczytuje po jednym bajc
 
 1. [Analizator składni](syntax.py) zbiera nagłówki funkcji. [Kompilator](compiler.py) rozwija każde wywołanie w miejscu użycia i rozkłada program na kroki. Każdy bajt literału ma własny krok, a warunek wskazuje dwie możliwe kontynuacje. Pętla `for` przechodzi do następnego bajtu. Pętla `while` wraca do sprawdzenia warunku. Na końcu jest krok STOP.
 2. Wektor stanu `h` zawiera jedną aktywną pozycję programu, flagi, bity liczb i tablic, liczniki pętli i robocze cyfry dziesiętne. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
-3. W każdym kroku sieć liczy te same dwie warstwy. Symbol `@` oznacza mnożenie macierzowe, a `ReLU` zastępuje liczby ujemne zerem.
+3. Gdy program wywołuje klasyfikator, jego warstwy wyliczają wyniki klas z argumentów. Bity numeru zwycięskiej klasy trafiają na koniec `x`. W pozostałych krokach te miejsca zawierają zera.
+4. W każdym kroku sieć liczy te same dwie warstwy sterujące. Symbol `@` oznacza mnożenie macierzowe, a `ReLU` zastępuje liczby ujemne zerem.
 
 ```text
 h = h0
@@ -192,12 +221,14 @@ Przykładowo neuron `ReLU(p + f - 1)` przyjmuje wartość 1 dokładnie wtedy, gd
 | Tensor | Kształt | Rola |
 |---|---|---|
 | `h0` | `[H]` | Początkowa pozycja i wartości flag |
-| `W` | `[H + 9, R]` | Połączenia stanu i wejścia z neuronami ReLU |
+| `W` | `[H + 9 + P, R]` | Połączenia stanu, wejścia i predykcji z neuronami ReLU |
 | `b` | `[R]` | Przesunięcia progów |
 | `V` | `[R, H + 11]` | Projekcja na następny stan, dane i trzy sygnały sterujące |
 | `steps_per_token` | skalar int64 | Opcjonalny budżet kroków dla modeli z pętlą `while` lub zmiennym indeksem |
+| `model.i.layers.j.weight`, `model.i.layers.j.bias` | `[wyjścia, wejścia]`, `[wyjścia]` | Wagi i przesunięcia warstwy `j` klasyfikatora `i` |
+| `model.i.steps`, `model.i.inputs` | `[K]`, `[K, cechy, 8]` | Pozycje `K` wywołań i adresy bitów ich argumentów |
 
-`H` oznacza długość stanu, a `R` liczbę neuronów warstwy ukrytej. W `hello.aim` obie wartości wynoszą 12. Model wykonuje 11 kroków wypisujących i jeden krok STOP. Dwie kolejne litery `l` powstają w różnych stanach. Wykonanie modelu nie wymaga parsera ani kodu źródłowego AIM. [Eksporter ONNX](onnx_export.py) umieszcza w grafie tę samą komórkę z obsługą wejścia i wyjścia.
+`H` oznacza długość stanu, a `R` liczbę neuronów warstwy ukrytej. `P` jest łączną liczbą bitów potrzebnych do zapisania numerów klas użytych klasyfikatorów. W `hello.aim` mamy `H = R = 12` oraz `P = 0`. Model wykonuje 11 kroków wypisujących i jeden krok STOP. Dwie kolejne litery `l` powstają w różnych stanach. Wykonanie modelu nie wymaga parsera ani kodu źródłowego AIM. [Eksporter ONNX](onnx_export.py) umieszcza w grafie tę samą komórkę z obsługą wejścia i wyjścia.
 
 ## Uruchomienie modelu bez AIM
 
@@ -231,7 +262,9 @@ print(infer(w))                        # b'iello world'
 
 ## Granice prototypu
 
-To deterministyczna sieć rekurencyjna realizująca automat ze skończoną pamięcią. Odtwarza dokładnie zapisane reguły. Nie uczy się z danych i nie jest modelem językowym. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
+Część sterująca jest siecią rekurencyjną ze skończoną pamięcią. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
+
+Import obejmuje małe klasyfikatory o 1–8 warstwach w pełni połączonych z ReLU między warstwami. Dane wejściowe to liczby całkowite od 0 do 255. Klasyfikator zachowuje wagi z treningu i może się mylić. Przy bardzo bliskich wynikach klas zaokrąglenia `float32` mogą wpłynąć na wybór klasy. Import dowolnych grafów ONNX i dużych modeli językowych wykracza poza możliwości wersji 0.5.
 
 Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Limit szerokości warstwy wynosi 2048 neuronów.
 
@@ -241,7 +274,7 @@ Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Testy porównują wykonanie modeli SafeTensors i ONNX, uruchamiają je po usunięciu tymczasowego źródła, sprawdzają każdy możliwy bajt i modyfikują wagi bez ponownej kompilacji. Bloki `aim` w tym pliku i w przewodnikach również są kompilowane i wykonywane w obu formatach.
+Testy porównują wykonanie modeli SafeTensors i ONNX, uruchamiają je po usunięciu tymczasowego źródła i wag importowanych, sprawdzają każdy możliwy bajt i modyfikują wagi bez ponownej kompilacji. Obejmują również powtórzenie treningu klasyfikatora RGB w katalogu tymczasowym. Bloki `aim` w tym pliku i w przewodnikach są kompilowane i wykonywane w obu formatach.
 
 Dłuższe testy sprawdzają sumy i różnice wszystkich 65 536 par bajtów oraz sortowanie wszystkich 511 ciągów złożonych z wartości 0 i 255 o długości do ośmiu bajtów. Po zmianie kompilatora należy najpierw przebudować modele.
 

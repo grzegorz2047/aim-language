@@ -18,17 +18,33 @@ def build(path):
 
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj plik źródłowy z rozszerzeniem .aim.")
-    weights = compile_source(path.read_text(encoding="utf-8-sig"))
+    targets = [path.with_suffix(ext) for ext in (".safetensors", ".onnx")]
+    weights = compile_source(path.read_text(encoding="utf-8-sig"),
+                             base_dir=path.parent, output_paths=targets)
     model = export_onnx(weights)
     tensors = save(weights)
-    parameters = sum(weights[name].size for name in ("h0", "W", "b", "V"))
-    print(f"{parameters} parametrów float32")
+    parameters = sum(t.size for t in weights.values() if t.dtype.name == "float32")
+    print(f"Parametry float32: {parameters}")
+    imported = sum(t.size for name, t in weights.items() if ".layers." in name)
+    if imported:
+        print(f"W tym parametry z importowanych modeli: {imported}")
     if "steps_per_token" in weights:
         print(f"Budżet kroków na bajt lub EOF: {weights['steps_per_token'].item()}")
-    for ext, blob in ((".safetensors", tensors), (".onnx", model)):
-        target = path.with_suffix(ext)
+    for target, blob in zip(targets, (tensors, model), strict=True):
         target.write_bytes(blob)
         print(f"{target}  ({len(blob)} B)")
+
+
+def inspect_model(path):
+    from models import load_model
+
+    layers = load_model(path)
+    sizes = [layers[0][0].shape[1], *(w.shape[0] for w, _ in layers)]
+    print(f"Klasyfikator: {path}")
+    print(f"Wejścia: {sizes[0]} (każde 0…255)")
+    print("Warstwy: " + " → ".join(map(str, sizes)))
+    print(f"Klasy: {sizes[-1]} (0…{sizes[-1] - 1})")
+    print(f"Parametry float32: {sum(w.size + b.size for w, b in layers)}")
 
 
 def trace_step(step, cursor, h, byte, advance, halt):
@@ -75,10 +91,12 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 0.4")
+    parser.add_argument("--version", action="version", version="AIM Language 0.5")
     commands = parser.add_subparsers(dest="command", required=True)
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    inspector = commands.add_parser("inspect", help="Sprawdź klasyfikator przed importem")
+    inspector.add_argument("model", type=Path)
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     inputs = runner.add_mutually_exclusive_group()
@@ -91,6 +109,8 @@ def main():
     try:
         if args.command == "build":
             build(args.source)
+        elif args.command == "inspect":
+            inspect_model(args.model)
         else:
             run(args)
     except (OSError, ValueError, KeyError) as error:
@@ -100,4 +120,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Również przy przekierowaniu do pliku lub potoku w Windows.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

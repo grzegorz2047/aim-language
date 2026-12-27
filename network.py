@@ -52,6 +52,14 @@ class Access:
 
 
 @dataclass(frozen=True)
+class Predict:
+    name: str
+    layers: tuple
+    inputs: tuple[tuple[Test, ...], ...]
+    dest: tuple[int, ...]
+
+
+@dataclass(frozen=True)
 class LoopCounter:
     slot: int
     limit: int
@@ -98,6 +106,9 @@ def weights(ops, initial):
     budget = step_budget(ops)
     gates = []
     connections = []
+    model_inputs = {}
+    model_tensors = {}
+    input_width = H + 9
 
     def relu(steps, terms, bias=0, bound=1):
         # Poza wybranymi krokami odejmij maksymalną możliwą wartość.
@@ -135,6 +146,30 @@ def weights(ops, initial):
         if wire.kind == "bit":
             return H + wire.value
         raise AssertionError(wire.kind)
+
+    def feature_bit(wire):
+        # Dwa ostatnie miejsca w źródle argumentów to stałe 0 i 1.
+        if wire.kind == "true":
+            return H + 9 + int(not wire.invert)
+        return bit_address(wire)
+
+    def predict(pc, op):
+        nonlocal input_width
+        if op.name not in model_inputs:
+            prefix = f"model.{len(model_inputs)}."
+            model_inputs[op.name] = (prefix, input_width, [], [])
+            input_width += len(op.dest)
+            for i, (w, bias) in enumerate(op.layers):
+                model_tensors[f"{prefix}layers.{i}.weight"] = w
+                model_tensors[f"{prefix}layers.{i}.bias"] = bias
+        prefix, offset, steps, inputs = model_inputs[op.name]
+        steps.append(pc)
+        inputs.append([[feature_bit(bit) for bit in arg] for arg in op.inputs])
+        # Wynik klasyfikatora trafia do wskazanego rejestru tylko przy tym wywołaniu.
+        for i, slot in enumerate(op.dest):
+            connect(gate(pc, Test("flag", slot)), n + slot, -1)
+            connect(relu([pc], [(offset + i, 1)]), n + slot)
+        connect(pc, pc + 1)
 
     def access(pc, op):
         # Maska wybranej komórki = ReLU(pc - liczba niezgodnych bitów adresu).
@@ -235,7 +270,9 @@ def weights(ops, initial):
     for flag in range(n, H):
         connect(flag, flag)
     for pc, op in enumerate(ops):
-        if isinstance(op, Access):
+        if isinstance(op, Predict):
+            predict(pc, op)
+        elif isinstance(op, Access):
             access(pc, op)
         elif isinstance(op, LoopCounter):
             loop_counter(pc, op)
@@ -289,7 +326,7 @@ def weights(ops, initial):
     h0 = np.zeros(H, dtype=np.float32)
     h0[0] = 1
     h0[n:] = initial
-    W = np.zeros((H + 9, R), dtype=np.float32)
+    W = np.zeros((input_width, R), dtype=np.float32)
     np.fill_diagonal(W[:H], 1)
     b = np.zeros(R, dtype=np.float32)
     for neuron, (row, bias) in enumerate(gates, H):
@@ -300,6 +337,10 @@ def weights(ops, initial):
     for neuron, output, weight in connections:
         V[neuron, output] += weight
     tensors = {"h0": h0, "W": W, "b": b, "V": V}
+    for prefix, _, steps, inputs in model_inputs.values():
+        model_tensors[prefix + "steps"] = np.asarray(steps, dtype=np.int64)
+        model_tensors[prefix + "inputs"] = np.asarray(inputs, dtype=np.int64)
+    tensors.update(model_tensors)
     if budget is not None:
         tensors["steps_per_token"] = np.array(budget, dtype=np.int64)
     return tensors

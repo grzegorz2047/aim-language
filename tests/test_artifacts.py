@@ -114,7 +114,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(process.stderr.count(b"OUT "), len(data))
 
     def test_numeric_input_and_version(self):
-        self.assertIn(b"AIM Language 0.4", self.cli("--version"))
+        self.assertIn(b"AIM Language 0.5", self.cli("--version"))
         calc = CLI.parent / "examples" / "calc.aim"
         self.build(calc.read_text(encoding="utf-8"))
         for artifact in (self.onnx, self.weights):

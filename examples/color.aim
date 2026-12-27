@@ -1,0 +1,26 @@
+# Jedna klasa dla każdej trójki bajtów R, G, B.
+model color from "models/color.safetensors"
+
+fn show(id: u3) {
+    if id == 0 { print "czarny" }
+    if id == 1 { print "biały" }
+    if id == 2 { print "czerwony" }
+    if id == 3 { print "zielony" }
+    if id == 4 { print "niebieski" }
+    if id == 5 { print "żółty" }
+    print "\n"
+}
+
+fn main() {
+    let rgb: [u8; 3] = [0; 3]
+    let i: u2 = 0
+    for b in input {
+        rgb[i] = b
+        i = wrap(i + 1)
+        if i == 3 {
+            show(color(rgb[0], rgb[1], rgb[2]))
+            i = 0
+        }
+    }
+    if i != 0 { print "Brakuje składowych RGB\n" }
+}

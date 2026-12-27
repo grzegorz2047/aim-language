@@ -17,6 +17,17 @@ function expectedFiles() {
     ['style.css', 'site/style.css'],
     ['app.mjs', 'site/app.mjs'],
     ['catalog.json', 'dist/pages-catalog/catalog.json'],
+    ['vendor/aim-compiler.zip', 'dist/pages-catalog/aim-compiler.zip'],
+    ['runtime-licenses.txt', 'dist/pages-catalog/runtime-licenses.txt'],
+    ['playground.html', 'site/playground.html'],
+    ['playground.css', 'site/playground.css'],
+    ['playground.mjs', 'site/playground.mjs'],
+    ['compiler-worker.mjs', 'site/compiler-worker.mjs'],
+    ['oferty.html', 'site/oferty.html'],
+    ['oferty.mjs', 'site/oferty.mjs'],
+    ['rysik.html', 'site/rysik.html'],
+    ['rysik.mjs', 'site/rysik.mjs'],
+    ['rysik.css', 'site/rysik.css'],
     ['katalog.html', 'site/katalog.html'],
     ['record-fields.mjs', 'site/record-fields.mjs'],
     ['katalog.css', 'site/katalog.css'],
@@ -54,6 +65,16 @@ function expectedFiles() {
     ['examples/mosaic.onnx', 'examples/lab5/mosaic.onnx'],
     ['examples/swatch.safetensors', 'examples/lab5/swatch.safetensors'],
   ]);
+  const pyDir = modules + '/pyodide/';
+  const packages = JSON.parse(read(pyDir+'pyodide-lock.json')).packages;
+  for (const name of ['pyodide.mjs','pyodide.asm.mjs','pyodide.asm.wasm','pyodide-lock.json','python_stdlib.zip']) {
+    sources.set('vendor/'+name,pyDir+name);
+  }
+  for (const key of ['numpy','safetensors','protobuf']) {
+    const {file_name,sha256}=packages[key];
+    if (createHash('sha256').update(read(pyDir+file_name)).digest('hex')!==sha256) throw Error('Wheel mismatch '+key);
+    sources.set('vendor/'+file_name,pyDir+file_name);
+  }
   const catalog = JSON.parse(read('dist/pages-catalog/catalog.json'));
   const programs = readdirSync(join(root, 'examples'), {recursive:true}).filter(x => x.endsWith('.aim'))
     .map(x => x.replaceAll('\\', '/')).sort();
@@ -141,7 +162,7 @@ export function checkPages(directory = output) {
     expected.delete(name);
   }
   if (expected.size) throw Error('Missing: ' + Array.from(expected.keys()).join(', '));
-  if (size > 25*1024*1024) throw Error('Offline bundle exceeds 25 MiB.');
+  if (size > 48*1024*1024) throw Error('Offline bundle exceeds 48 MiB.');
   return { files: names, size };
 }
 

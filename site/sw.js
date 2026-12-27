@@ -3,7 +3,7 @@ const base=self.registration.scope;
 const namespace='aim-studio/'+base;
 const control=namespace+'control';
 const pointer=base+'.offline-active';
-const budget=25*1024*1024;
+const budget=48*1024*1024;
 let updating=false;
 
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
@@ -48,9 +48,12 @@ async function verifyManifest(manifest,bytes) {
     }
     names.add(file);
     bytes+=size;
-    if (bytes>budget) throw Error('Pakiet przekracza 25 MiB.');
+    if (bytes>budget) throw Error('Pakiet przekracza 48 MiB.');
   }
-  for (const name of ['catalog.json','katalog.html','katalog.mjs','catalog-engine.mjs','catalog-worker.mjs',
+  for (const name of ['playground.html','playground.css','playground.mjs','compiler-worker.mjs',
+                      'oferty.html','oferty.mjs','rysik.html','rysik.mjs','rysik.css',
+                      'vendor/pyodide.mjs','vendor/pyodide.asm.mjs','vendor/pyodide.asm.wasm','vendor/pyodide-lock.json','vendor/python_stdlib.zip',
+                      'vendor/aim-compiler.zip','catalog.json','katalog.html','katalog.mjs','catalog-engine.mjs','catalog-worker.mjs',
                       'katalog.css','record-fields.mjs','palette.mjs','pracownia.html','pracownia.mjs','pracownia.css',
                       'pracownia-czat.mjs','pracownia-pauza.mjs','pracownia-dublety.mjs','examples/harbor.png',
                       'examples/wyjazdy.tsv','examples/pytanie.onnx','examples/pairs.onnx','examples/gap.onnx',
@@ -113,8 +116,13 @@ async function download(port) {
     const failed=workers.find(result=>result.status==='rejected');
     if (failed) throw failed.reason;
     // Even a well-formed manifest must cover every model in this version of the catalogue.
+    const runtime=await (await store.match(base+'vendor/pyodide-lock.json')).json();
     const programs=await (await store.match(base+'catalog.json')).json();
     const digests=new Map(files.map(([path,,digest])=>[path,digest]));
+    for (const key of ['numpy','protobuf','safetensors']) {
+      const pkg=runtime.packages[key];
+      if (digests.get('vendor/'+pkg.file_name)!==pkg.sha256) throw Error('Brak składnika kompilatora.');
+    }
     if (!Array.isArray(programs) || !programs.length ||
         programs.some(p=>!digests.has(p.model) || digests.get(p.model)!==p.hash)) {
       throw Error('Niepełny pakiet modeli w katalogu.');

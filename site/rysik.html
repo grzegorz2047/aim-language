@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <meta name="description" content="Narysuj jeden z 12 symboli. Model AIM rozpozna szkic na Twoim urządzeniu. Pobierz czystą ikonę SVG.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Rysik · AIM</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./rysik.css">
+  <script type="module" src="./rysik.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
+    <nav aria-label="Główna"><a href="./pracownia.html">Pracownia</a><a href="./katalog.html">Katalog</a></nav>
+    <a class="outline" href="./katalog.html#lab10/rysik.aim">Kod AIM <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div></header>
+  <main class="wrap">
+    <noscript>Włącz JavaScript, aby szkicować i rozpoznawać znaki.</noscript>
+    <div class="intro">
+      <h1>Rysik</h1>
+      <p>Naszkicuj jeden znak. AIM rozpozna go na Twoim urządzeniu i zaproponuje ikonę SVG.</p>
+    </div>
+    <div class="board">
+      <section class="sketch">
+        <div class="tools">
+          <h2>Szkic</h2>
+          <button type="button" id="undo" class="outline"><svg viewBox="0 0 24 24"><path d="M3 9h11a6 6 0 0 1 0 12H9M9 3 3 9l6 6"/></svg>Cofnij</button>
+          <button type="button" id="clear" class="outline">Wyczyść</button>
+        </div>
+        <div class="paper">
+          <canvas id="pad" width="960" height="600" aria-label="Szkic jednego symbolu" aria-describedby="hint"></canvas>
+          <p id="blank" hidden>Tu narysuj symbol</p>
+        </div>
+        <p id="hint">Rysuj myszą, rysikiem lub palcem. Możesz dołożyć kilka kresek.</p>
+      </section>
+      <section class="answer" aria-labelledby="out">
+        <div class="tools"><h2 id="out">Propozycja AIM</h2><span id="code"></span></div>
+        <div class="pipeline">
+          <div class="pixels">
+            <canvas id="grid" width="16" height="16" aria-label="Piksele wejściowe"></canvas>
+            <span>16 × 16</span>
+          </div>
+          <svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20m-7-7 7 7-7 7"/></svg>
+          <div id="preview" aria-hidden="true"></div>
+        </div>
+        <div role="status" aria-live="polite">
+          <h3 id="name">Wczytuję model…</h3>
+          <p id="note">Przed pobraniem sprawdź kształt.</p>
+        </div>
+        <div class="export">
+          <label for="color">Kolor SVG</label><input id="color" type="color" value="#6641b7">
+          <button class="primary" type="button" id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Pobierz SVG</button>
+        </div>
+      </section>
+    </div>
+    <section class="picker">
+      <h2>Wypróbuj wzór</h2><p>Wybierz kształt, by zastąpić szkic. Dorysuj kreskę i zobacz, czy zmieni się wynik.</p>
+      <div id="shapes"></div>
+    </section>
+    <details>
+      <summary>Co dostaje model?</summary>
+      <p>Przeglądarka centruje Twoje kreski i przelicza je na 256 poziomów tuszu w siatce 16 × 16. Model porównuje je z 208 prototypami wyuczonymi na sztucznych szkicach. Rozpoznaje 12 symboli i ma dodatkową klasę dla nieznanych znaków. Może pomylić podobne kształty lub uznać bazgroł za znak.</p>
+      <p>SVG to gotowy kontur dla wskazanej klasy, z przezroczystym tłem. Zmiana wzoru i rysowanie nie uczą modelu. Po odświeżeniu strony szkic znika.</p>
+    </details>
+  </main>
+</body>
+</html>

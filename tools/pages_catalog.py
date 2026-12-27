@@ -15,6 +15,8 @@ from tools.pages_compile import EXAMPLES, READERS, compile_example, iter_example
 STAGE = ROOT / "dist/pages-catalog"
 APPS = {
     "lab5/mosaic": "./mozaika.html",
+    "lab10/rysik": "./rysik.html",
+    "offers/porownaj": "./oferty.html",
     "lab9/gap": "./pracownia.html#pauza",
     "lab8/pairs": "./pracownia.html#dublety",
     "roadmap10/pytanie": "./pracownia.html#czat",
@@ -192,6 +194,17 @@ def main():
     labels = json.loads((ROOT / "site/catalog-labels.json").read_text("utf8"))
     paths = list(iter_examples())
     data = samples()
+    for folder in ("use10", "use11"):
+        entries = json.loads((EXAMPLES / folder / "catalog.json").read_text("utf-8-sig"))
+        for key, (title, description, group, sample, hint) in entries.items():
+            if key in labels or not key.startswith(folder + "/"):
+                raise ValueError(f"Incorrect example metadata {key}")
+            labels[key] = [title, description, group]
+            data[key[:-4]], HINTS[key[:-4]] = sample, hint
+    data["lab10/rysik"] = list(map(int, first_line("lab10/rysik.test.csv").split(",")[0].split()))
+    HINTS["lab10/rysik"] = "16 × 16 pikseli, od 0 dla tła do 255 dla tuszu. Otwórz pracownię i naszkicuj kształt."
+    data["offers/porownaj"] = [220,30,244,26,24,36,19,27,3,1]
+    HINTS["offers/porownaj"] = "Kwoty w groszach. 795 gr za router miesięcznie. Zmień 27 na 28, aby przekroczyć próg. Pracownia obsługuje niewiadome."
     if sorted(labels) != paths or sorted(n + ".aim" for n in data) != paths:
         raise ValueError(f"Check catalogue labels {set(paths) ^ labels.keys()} or inputs "
                          f"{set(paths) ^ {k + '.aim' for k in data}}")

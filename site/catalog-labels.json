@@ -1,4 +1,6 @@
 {
+  "offers/porownaj.aim": ["Porównanie abonamentów","Która oferta jest tańsza? Porównaj koszty, zmień cenę routera i sprawdź próg wyboru.","Decyzje"],
+  "lab10/rysik.aim": ["Rysik","Narysuj prosty znak i sprawdź, do której figury model dopasuje szkic.","Obraz i ruch"],
   "hello.aim": ["Hello world","Pierwszy program AIM. Model zwraca napis „hello world” bez danych wejściowych.","Podstawy"],
   "greet.aim": ["Powitanie","Wpisz imię i sprawdź, jak program dołącza je do polskiego powitania.","Podstawy"],
   "count.aim": ["Licznik liter A","Policz wielkie litery A. Po 255 wystąpieniach licznik zaczyna od zera.","Podstawy"],

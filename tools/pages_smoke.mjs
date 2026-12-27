@@ -45,7 +45,7 @@ async function verifyFiles(url, files) {
   // served bytes, including text, against the actual deployment manifest.
   publishedFiles.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   assert.deepEqual(manifest, { format: 1, version: hash(JSON.stringify(publishedFiles)), files: publishedFiles });
-  assert.ok(size <= 25*1024*1024);
+  assert.ok(size <= 48*1024*1024);
 }
 
 async function exercise(url, files) {

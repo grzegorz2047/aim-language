@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./playground.css">
+  <title>Porównaj oferty · AIM</title>
+  <script type="module" src="./oferty.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="logo" href="./"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
+    <nav><a href="./playground.html">Playground</a><a href="./oferty.html">Oferty</a><a href="./pracownia.html#czat">Czat</a></nav>
+    <a class="outline" href="./katalog.html">Katalog ↗</a>
+  </div></header>
+  <main class="wrap">
+    <section class="welcome"><div><h1>Porównaj <em>oferty</em></h1>
+      <p>Wpisz stawki lub opisz je w rozmowie. Sprawdź, kiedy zmiana abonamentu ma sens.</p></div>
+      <a href="./playground.html#offers/porownaj.aim">Zobacz kod AIM ↗</a>
+    </section>
+    <div class="desk">
+      <section class="pane">
+        <h2>Warunki umowy <button class="outline" id="reset">Wyczyść sesję</button></h2>
+        <form id="form">
+          <div class="pair">
+            <label>Obecna cena · zł/mies.<input id="current" required value="79" inputmode="decimal"></label>
+            <label>Nowa cena · zł/mies.<input id="proposed" required value="89" inputmode="decimal"></label>
+            <label>Liczba miesięcy<input type="number" id="months" min="1" max="255" value="24" required></label>
+            <label>Aktywacja · zł<input id="activation" required value="49" inputmode="decimal"></label>
+            <label>Cena routera · zł<input id="router" placeholder="Nie wiem" inputmode="decimal"></label>
+            <label>Opłata za router<select id="monthly"><option value="">Nie wiem</option><option value="0">Raz</option><option value="1">Co miesiąc</option></select></label>
+          </div>
+          <div class="tray"><button class="primary" id="compare">Porównaj</button>
+            <button type="button" class="outline" id="sample">Wstaw przykład</button></div>
+          <p>Stałe stawki przez cały okres. Aktywacja i router dotyczą nowej oferty. Zakres ceny routera to 0–163,83 zł. Puste pole oznacza niewiadomą.</p>
+        </form>
+        <div id="explanation" aria-live="polite">
+          <div id="status" role="status">Wypróbuj przykład lub wpisz swoje dane. Obliczenia wykonuje lokalny model AIM.</div>
+          <p id="summary"></p>
+          <details id="proof" hidden><summary>Pokaż źródła i obliczenia</summary><div id="evidence"></div><pre id="math"></pre></details>
+        </div>
+      </section>
+      <section class="pane">
+        <h2>Rozmowa <small>Eksperyment</small></h2>
+        <div id="dialog" role="log"></div>
+        <label for="query">Wiadomość po polsku</label>
+        <textarea rows="4" id="query" maxlength="4000">Dzisiaj płacę 79 zł miesięcznie. W nowej ofercie jest 89 zł miesięcznie przez 24 miesiące i 49 zł aktywacji. Nie wiem, ile za router.</textarea>
+        <div class="tray"><button id="ask" class="primary">Wyślij</button><button id="correct" class="outline">Przykładowa poprawka</button><button id="unknown" class="outline">Nie wiem</button></div>
+        <p>Wiadomości mogą zmieniać bieżące porównanie. Niewysłane poprawki w formularzu zastosujesz przyciskiem „Porównaj”.</p>
+        <details class="bottom-help"><summary>Wklej dokument do sprawdzenia</summary>
+          <p>Jedno pole w wierszu, ceny w groszach. Po wklejeniu sprawdź cytaty i potwierdź odczyt.</p>
+          <textarea id="doc" aria-label="Dokument z cenami" rows="5">current: 7900
+proposed: 6900
+months: 24
+activation: 4900
+monthly: 1</textarea>
+          <div class="tray"><button id="read" class="outline">Sprawdź pola</button><button id="confirm" class="primary" hidden>Potwierdzam</button></div>
+        </details>
+      </section>
+    </div>
+    <p><a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/oferty.md">Instrukcja i ograniczenia ↗</a></p>
+    <section class="pane bottom">
+      <div><strong>Praca bez sieci</strong><p id="offline-status" role="status">Sprawdzam dostępność…</p></div>
+      <button id="offline" class="outline" disabled>Pobierz offline</button>
+      <button id="install" class="outline" hidden>Zainstaluj</button>
+    </section>
+  </main>
+  <footer class="wrap"><a href="./">AIM Language</a><a href="./runtime-licenses.txt">Licencje środowiska</a><a href="./licenses.txt">Licencje</a></footer>
+  <script type="module" src="./offline.mjs"></script>
+</body>
+</html>

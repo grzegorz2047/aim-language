@@ -15,6 +15,17 @@ const venv = join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.
 const python = process.env.AIM_PYTHON || (existsSync(venv) ? venv : 'python');
 execFileSync(python, ['-X', 'utf8', 'tools/pages_catalog.py'], {cwd:root, stdio:'inherit'});
 const stage = join(root, 'dist/pages-catalog');
+execFileSync(python, ['-X','utf8','tools/pages_playground.py'], {cwd:root, stdio:'inherit'});
+copies.set('runtime-licenses.txt', join(stage, 'runtime-licenses.txt'));
+copies.set('vendor/aim-compiler.zip', join(stage, 'aim-compiler.zip'));
+const pyDir=join(site,'node_modules/pyodide');
+const packages=JSON.parse(await readFile(join(pyDir,'pyodide-lock.json'),'utf8')).packages;
+for (const name of ['pyodide.mjs','pyodide.asm.mjs','pyodide.asm.wasm','pyodide-lock.json','python_stdlib.zip',
+    ...['numpy','safetensors','protobuf'].map(pkg=>packages[pkg].file_name)]) {
+  copies.set('vendor/'+name,join(pyDir,name));
+}
+for (const name of ['playground.html','playground.css','playground.mjs','compiler-worker.mjs',
+    'oferty.html','oferty.mjs','rysik.html','rysik.mjs','rysik.css']) copies.set(name,join(site,name));
 copies.set('catalog.json', join(stage, 'catalog.json'));
 for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'utf8'))) {
   if (!/^examples\/program-[\w.-]+\.onnx$/.test(model) || copies.has(model)) throw Error('Invalid model ' + model);
@@ -80,6 +91,6 @@ for (const name of [...copies.keys(), 'licenses.txt'].sort()) {
 }
 const manifest = JSON.stringify({format:1, version:sha(JSON.stringify(files)), files}) + '\n';
 const size = files.reduce((total, [,bytes]) => total+bytes, Buffer.byteLength(manifest));
-if (size > 25*1024*1024) throw Error('Offline bundle exceeds 25 MiB.');
+if (size > 48*1024*1024) throw Error('Offline bundle exceeds 48 MiB.');
 await writeFile(join(out,'offline.json'),manifest);
 console.log('Built %d public files (%d bytes) in dist/site/', files.length+1, size);

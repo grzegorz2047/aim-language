@@ -62,7 +62,7 @@ Użyj do 24 wierszy danych, po jednym na symbol. Ilości to liczby całkowite od
 [Skrypt budowania](../site/build.mjs) tworzy dwa opisy o różnych zadaniach.
 
 - `manifest.webmanifest` opisuje aplikację, położenie startowe i ikony instalacji.
-- `offline.json` zawiera nazwy, rozmiary i skróty SHA-256 plików. Wersja to skrót tej listy. Limit 25 MiB obejmuje także sam dokument.
+- `offline.json` zawiera nazwy, rozmiary i skróty SHA-256 plików. Wersja to skrót tej listy. Limit 48 MiB obejmuje także sam dokument.
 
 [Service worker](../site/sw.js) pobiera nową wersję do osobnej pamięci podręcznej. Sprawdza pliki przed zapisem i ponownie odczytuje cały zestaw. Dopiero wtedy przełącza aktywną wersję. Sprawdzenie skrótów wykrywa niespójny zestaw, opiera się na zaufaniu do serwera dostarczającego listę. Instalacja ma limit czasu, przy wolnym łączu może być potrzebna kolejna próba.
 

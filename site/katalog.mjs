@@ -173,6 +173,7 @@ function route() {
   $('description').textContent = entry.description;
   $('note').textContent = entry.note || '';
   $('note').hidden = !entry.note;
+  $('edit').href='./playground.html#'+entry.id;
   $('open-app').hidden = !entry.app;
   if (entry.app) $('open-app').href = entry.app;
   feedback('');
@@ -503,6 +504,10 @@ function explain(outputs) {
       return (codes.length>1 ? (i+1)+'. ' : '')+(labels[code] || 'Status '+code)+change;
     }).join('\n');
   }
+  if (id==='offers/porownaj.aim') return rows(i=>o[3*i]===2 ?
+    (values.ties[2*i] && values.ties[2*i+1] ? 'Remis' : o[3*i+1]===0 ? 'Obecna oferta' : 'Nowa oferta')+
+      ' · '+(o[3*i+2]/100).toLocaleString('pl',{minimumFractionDigits:2})+' zł' : 'Brak rozstrzygnięcia');
+  if (id==='use11/skrot.aim') return rows(i=>['Potrzebuję wyjaśnienia','250 g','500 g','1 kg','500 ml','1 l','6 szt.','10 szt.','300 g'][o[i]] || 'Klasa opakowania '+o[i]);
   if (current.kind==='decide' && o.length===3*codes.length) {
     return rows(i=>{
       const [verdict,mask,points] = o.slice(3*i,3*i+3);

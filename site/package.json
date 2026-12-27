@@ -5,6 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node check.mjs",
+    "test:playground": "node check-playground.mjs && node check-playground.mjs --firefox",
+    "test:rysik": "node check-rysik.mjs",
     "test:katalog": "node --test record-fields.test.mjs && node check-katalog.mjs && node check-katalog.mjs --firefox",
     "test:pracownia": "node check-pracownia.mjs && node check-pracownia.mjs --firefox",
     "test:studio": "node --test project.test.mjs && node check-studio.mjs",
@@ -12,9 +14,10 @@
     "start": "node serve.mjs"
   },
   "dependencies": {
-    "onnxruntime-web": "1.31.1",
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
     "@fontsource-variable/manrope": "6.0.0",
-    "@fontsource-variable/jetbrains-mono": "6.0.1"
+    "onnxruntime-web": "1.31.1",
+    "pyodide": "314.0.8"
   },
   "devDependencies": {
     "playwright": "1.66.1"

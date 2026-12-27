@@ -23,7 +23,7 @@ const file=name=>readFileSync(new URL(name,output));
 const hash=data=>createHash('sha256').update(data).digest('hex');
 const original=JSON.parse(file('offline.json'));
 const bytes=original.files.reduce((n,[,size])=>n+size,file('offline.json').length);
-assert.ok(bytes<=25*1024*1024);
+assert.ok(bytes<=48*1024*1024);
 const scenarios={};
 let stage='original';
 const updatedLicense=Buffer.concat([file('licenses.txt'),Buffer.from('\nRevision for local test\n')]);

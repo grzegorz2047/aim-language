@@ -11,7 +11,7 @@ Zapisz poniższy program jako `posilki.aim`. Są trzy dania o numerach 0, 1 i 2.
 Czas przygotowania wynosi odpowiednio 15, 30 i 45 minut. Osoba gotująca
 najwyżej ocenia danie 2. Danie 1 wymaga piekarnika.
 
-```aim
+```aim-decide
 record Meal {
     minutes: u8? in 15..121
     oven: u8? in 0..2
@@ -61,7 +61,7 @@ przerwy są minutami od północy pierwszego dnia. `end_clock` jest minutą dnia
 czy przerwa się odbyła. Zmiana jest krótsza od doby, a zegar nie zmienia
 przesunięcia względem UTC.
 
-```aim
+```aim-decide
 record Shift {
     start: u16le, finish: u16le, pause_start: u16le, end_clock: u16le,
     day: u8? in 0..2, taken: u8? in 0..2

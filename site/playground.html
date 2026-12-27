@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./playground.css">
+  <title>AIM Playground</title>
+  <script type="module" src="./playground.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="logo" href="./"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
+    <nav><a href="./playground.html">Playground</a><a href="./oferty.html">Oferty</a><a href="./pracownia.html#czat">Czat</a></nav>
+    <a class="outline" href="./katalog.html">Katalog ↗</a>
+  </div></header>
+  <main class="wrap">
+    <section class="welcome">
+      <div><h1>AIM <em>Playground</em></h1>
+      <p>Napisz program i pobierz jego otwarte wagi. Kod i dane zostają w tej karcie.</p></div>
+      <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/playground.md">Instrukcja ↗</a>
+    </section>
+    <div class="controls">
+      <label for="template">Przykład</label>
+      <select id="template" disabled><option>Wczytuję…</option></select>
+      <button id="load" class="outline">Otwórz .aim</button>
+      <input type="file" id="file" hidden accept=".aim">
+      <button id="save" class="outline">Zapisz kod</button>
+      <button id="compile" class="primary">▶ Kompiluj i uruchom</button>
+      <button id="stop" class="outline" hidden>Przerwij</button>
+    </div>
+    <div class="desk">
+      <section class="pane editor">
+        <h2><span id="filename">main.aim</span><small id="cursor">1 · 1</small></h2>
+        <div class="source-area">
+          <pre id="lines" aria-hidden="true">1</pre>
+          <textarea id="code" aria-label="Kod źródłowy AIM" autocapitalize="off" autocomplete="off" spellcheck="false" wrap="off">print "hello world"</textarea>
+        </div>
+        <div class="tray">
+          <button id="deps" class="outline">＋ Dołącz pliki</button>
+          <input type="file" id="dependencies" multiple hidden accept=".aim,.csv,.txt,.safetensors,.onnx,.json">
+          <span id="files">Brak zależności</span>
+          <button id="forget" hidden>Usuń pliki</button>
+        </div>
+      </section>
+      <div class="stack">
+        <section class="pane">
+          <h2><label for="input">Dane wejściowe</label>
+            <select id="mode" aria-label="Format danych"><option value="text">Tekst UTF-8</option><option value="bytes">Bajty</option></select>
+          </h2>
+          <textarea id="input" rows="3" placeholder="Ten przykład nie wymaga danych" spellcheck="false"></textarea>
+          <p id="hint"></p>
+          <button id="run" class="outline" disabled>Uruchom ponownie</button>
+        </section>
+        <section class="pane result">
+          <h2>Wynik <small id="timing"></small></h2>
+          <div id="status" role="status">Ctrl + Enter kompiluje program. Pierwsze uruchomienie pobierze środowisko WebAssembly.</div>
+          <pre id="output" tabindex="0" hidden></pre>
+          <canvas id="picture" hidden></canvas>
+          <details id="ports" hidden><summary>Dane wyjściowe</summary><pre></pre></details>
+        </section>
+        <section class="pane" id="models" hidden>
+          <h2>Otwarte wagi <small id="graph"></small></h2>
+          <div class="tray"><button class="outline" id="onnx">ONNX ↓</button><button class="outline" id="safe">SafeTensors ↓</button></div>
+          <p id="port"></p>
+        </section>
+      </div>
+    </div>
+    <details class="pane bottom-help"><summary>Jak pisać własne programy?</summary>
+      <p>Zmień tekst między cudzysłowami albo wybierz „Powitanie” i użyj danych wejściowych. Możesz dołączyć pliki z tego samego katalogu, np. CSV do treningu. Użyj zwykłych nazw plików. Podfoldery i projekty wieloetapowe mogą wymagać <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">wersji desktopowej</a>.</p>
+      <p>Każda zmiana kodu unieważnia wagi. Zapisz kod i potrzebne wyniki przed odświeżeniem strony. Limit obliczeń to 30 sekund na wykonanie, 90 sekund na kompilację.</p>
+    </details>
+    <section class="pane bottom">
+      <div><strong>Praca bez sieci</strong><p id="offline-status" role="status">Sprawdzam dostępność…</p></div>
+      <button id="offline" class="outline" disabled>Pobierz offline</button>
+      <button id="install" class="outline" hidden>Zainstaluj</button>
+    </section>
+  </main>
+  <footer class="wrap"><a href="./">AIM Language</a><a href="./runtime-licenses.txt">Licencje środowiska</a><a href="./licenses.txt">Licencje</a></footer>
+  <script type="module" src="./offline.mjs"></script>
+</body>
+</html>

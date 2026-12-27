@@ -67,13 +67,22 @@ function render(entry, outputs) {
   }
   const textual = ['sequential','frames','generate','recognize','pipeline'].includes(entry.kind) ||
     ['decisions/order.aim','pipeline/copy.aim','pipeline/letter.aim','roadmap10/zmiana/zmiana.aim'].includes(entry.id);
-  if (textual) {
+  const record=entry.kind==='record' && ports.length && ports.output &&
+    (textual || entry.recordText || /\bprint\b/.test(entry.source || ''));
+  if (record || textual) {
     const {values, shape} = ports.output;
     const stride = shape.at(-1);
     const lengths = ports.length?.values ?? [values.length];
-    const decoder = new TextDecoder();
+    const decoder = new TextDecoder('utf-8', {fatal:!!record});
     text = lengths.map((n,i) => {
       const bytes = values.slice(i*stride, i*stride+n);
+      if (record) {
+        try {
+          const s=decoder.decode(Uint8Array.from(bytes));
+          if (!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(s)) return s.replace(/\n$/, '');
+        } catch { /* Binary record. Keep the actual bytes visible. */ }
+        return bytes.join(' ');
+      }
       return decoder.decode(Uint8Array.from(bytes)).replace(/\n$/, '');
     }).join('\n');
   }
@@ -82,11 +91,11 @@ function render(entry, outputs) {
 
 // Reuse the WASM runtime between calls. Terminate it for a cancelled or stalled run.
 let worker, busy = false;
-export async function run(entry, data, {signal} = {}) {
+export async function run(entry, data, {signal, compiled} = {}) {
   signal?.throwIfAborted();
   const inputs = entry.inputs.map(p => prepare(p, data[p.name]));
   if (busy) throw Error('Poczekaj na zakończenie poprzedniego programu.');
-  const bytes = await model(entry, signal);
+  const bytes = compiled ? compiled.slice().buffer : await model(entry, signal);
   signal?.throwIfAborted();
   if (busy) throw Error('Poczekaj na zakończenie poprzedniego programu.');
   worker ??= new Worker(local('catalog-worker.mjs'), {type:'module'});

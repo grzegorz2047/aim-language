@@ -79,6 +79,24 @@ class DocumentationTests(unittest.TestCase):
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
+    def test_playground_project(self):
+        from tempfile import TemporaryDirectory
+        guide = (ROOT / "docs/playground.md").read_text(encoding="utf-8")
+        library, main = re.findall(r"```aim-project\n(.*?)\n```", guide, re.S)
+        with TemporaryDirectory() as directory:
+            (Path(directory) / "lib.aim").write_text(library, encoding="utf-8")
+            self.assertEqual(infer(compile_source(main, base_dir=Path(directory)), b""), b"14")
+
+    def test_optional_fields_guide(self):
+        from aim_resolve import resolve
+        guide = (ROOT / "docs/braki.md").read_text(encoding="utf-8")
+        meal, shift = re.findall(r"```aim-decide\n(.*?)\n```", guide, re.S)
+        self.assertEqual(resolve(meal, {"minutes": 50})["choice"], 2)
+        self.assertEqual(resolve(meal, {"oven": 0})["status"], "SPLIT")
+        values = dict(start=1320, finish=1800, pause_start=1425, end_clock=15)
+        self.assertEqual(resolve(shift, dict(values, taken=1))["cost_min"], 450)
+        self.assertEqual(resolve(shift, values)["status"], "SPLIT")
+
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
             if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md",

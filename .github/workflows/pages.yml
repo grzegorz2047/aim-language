@@ -64,6 +64,8 @@ jobs:
           npm run test:firefox
           npm run test:katalog
           npm run test:pracownia
+          npm run test:playground
+          npm run test:rysik
       - name: Check project path and final artifact
         run: |
           node tools/pages_smoke.mjs

@@ -22,3 +22,4 @@
 | 2.5 | [Trwały stan i wznawianie w kolejnych procesach](wznawianie.md) |
 | 2.6 | [Uczenie na bieżąco](uczenie.md) i [aktualizacja w samym ONNX](onnx-uczenie.md) |
 | 2.7 | [Niezmienne funkcje i klasyfikatory oraz ochrona wcześniejszych warstw](niezmienne.md) |
+| 2.8 | [Przekazywanie decyzji nauczyciela lub zespołu uczniowi](transfer.md) |

@@ -23,6 +23,7 @@ class Program:
         self._seen_warnings = set()
         self.dependencies = set()
         self.policies = {}
+        self.transfers = {}
         self.functions, self.script, declarations, groups, self.training = split_program(
             source, base_dir=base_dir, dependencies=self.dependencies, warn=self.warn,
             policies=self.policies
@@ -82,6 +83,12 @@ class Program:
                 raise source_error(self.source, pos, f"Zespół {name!r} wymaga tych samych nazw "
                                    "i kolejności cech i klas. Sprawdź nagłówki CSV i classes "
                                    "we wszystkich modelach.")
+        for (student, teacher), pos in self.transfers.items():
+            members = self.ensembles.get(teacher, (teacher,))
+            schemas = {self.contracts.get(n) for n in (student, *members)}
+            if None in schemas or len(schemas) != 1:
+                raise source_error(self.source, pos, "Instrukcja teach wymaga zgodnych nazw i "
+                                   "kolejności cech oraz klas. Sprawdź nagłówki CSV i classes.")
 
     def warn(self, pos, message):
         key = (pos, message)
@@ -632,6 +639,39 @@ class Parser(Tokens):
         self.ops.append(LoopBack(start, guard, limit))
         branch.arg = len(self.ops)
 
+    def teach(self):
+        """Rozwiń transfer na predykcję, sprawdzenie progu i warunkową korektę."""
+        pos = self.pos
+        self.expect("teach")
+        student = self.model_name()
+        if self.immutable:
+            self.error("Nie wolno wykonywać teach wewnątrz funkcji immutable.", pos)
+        if self.program.policies.get(student) != "adaptive":
+            self.error(f"Uczeń {student!r} wymaga deklaracji adaptive model.", pos)
+        self.expect("from")
+        teacher = self.token
+        members = self.program.ensembles.get(teacher, (teacher,))
+        if members[0] not in self.program.sizes:
+            self.error("Nauczycielem musi być model lub zespół.")
+        if student in members:
+            self.error("Uczeń nie może jednocześnie pełnić roli nauczyciela.")
+        teacher_shape = self.program.sizes[members[0]]
+        size = self.program.sizes[student]
+        if (teacher_shape[0], teacher_shape[-1]) != (size[0], size[-1]):
+            self.error("Nauczyciel i uczeń wymagają zgodnej liczby cech i klas.")
+        self.program.transfers[student, teacher] = pos
+        label, score = self.call("pair")
+        # Nie obliczaj wyrażeń argumentów drugi raz. Wcześniejsza wywołana funkcja
+        # mogła np. wypisać wynik albo skorygować jeden z klasyfikatorów.
+        inputs = self.ops[-1].inputs
+        self.expect("threshold")
+        threshold = self.bounded_literal("threshold", 0, 100)
+        accept = self.math.compare(score, ">=", Value.literal(threshold))
+        self.ops.append(Op("branch", len(self.ops) + 2, accept))
+        dest = self.math.allocate(len(label.bits))
+        self.ops.append(Predict(student, (student,), inputs, dest, False,
+                                tuple(label.bit(i) for i in range(8))))
+
     def block(self, depth):
         if depth:
             self.nesting += 1
@@ -705,6 +745,8 @@ class Parser(Tokens):
             elif self.token == "return" and self.peek() != "=":
                 self.return_statement()
                 always_returns = True
+            elif self.token == "teach" and self.peek().isidentifier() and self.peek(2) == "from":
+                self.teach()
             elif self.token == "learn" and self.peek().isidentifier() and self.peek(2) == "(":
                 self.advance()
                 self.call("learn")
@@ -746,6 +788,8 @@ def compile_program(program, *, check_only=False, layout=None):
                      else Value.literal(0) for _, t in fn.params]
             Parser(program, fn).expand(dummy)
     parser.ops.append(Op("halt"))
+    if not program.training:
+        program.check_contracts()
     if program.training or check_only:
         # Sprawdź również rzeczywistą szerokość warstwy ReLU przed kosztownym treningiem.
         dimensions = weights(parser.ops, parser.initial, check_only=True, layout=layout)

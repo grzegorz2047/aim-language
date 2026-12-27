@@ -1,0 +1,22 @@
+# Dwa modele znają warunki w miejscu instalacji, uczeń startuje z ustawieniami fabrycznymi.
+immutable model linear { input 1 output 2 }
+train linear from "site.csv" {
+    epochs 120 learning_rate 0.3 classes ["spoczynek", "ruch"]
+}
+immutable model deep { input 1 hidden 4 relu output 2 }
+train deep from "site.csv" {
+    epochs 120 learning_rate 0.3 classes ["spoczynek", "ruch"]
+}
+ensemble reference = [linear, deep]
+adaptive model local { input 1 output 2 }
+train local from "factory.csv" {
+    epochs 50 learning_rate 0.3 classes ["spoczynek", "ruch"]
+}
+
+for b in input {
+    print local(b)
+    print reference(b)
+    teach local from reference(b) threshold 90
+    print local(b)
+    print "\n"
+}

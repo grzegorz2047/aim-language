@@ -1,4 +1,5 @@
 """Stateful execution of AIM programs with an explicit end-of-input signal."""
+import hashlib
 from pathlib import Path
 import shutil
 import tempfile
@@ -8,10 +9,50 @@ import numpy as np
 from runtime import prepare_cell, run_chunk, steps_per_token, _check_status
 
 
+STATE_FORMAT = "1"
+STATE_METADATA_KEYS = frozenset(
+    {"aim.state", "aim.program_sha256", "aim.program_format", "aim.width"}
+)
+STATE_TENSOR_KEYS = frozenset({"state", "halted"})
+
+
+def _validate_hash(value):
+    if (not isinstance(value, str) or len(value) != 64
+            or any(c not in "0123456789abcdef" for c in value)):
+        raise ValueError("Skrót SHA-256 programu musi mieć postać 64 małych znaków szesnastkowych.")
+    return value
+
+
+def _validate_state_vector(state, width):
+    if state.shape != (width,) or state.dtype != np.float32 or not np.isfinite(state).all():
+        raise ValueError("Nieprawidłowy wektor stanu strumienia.")
+
+
+def _write_atomic(path, data):
+    if path.exists() and path.is_dir():
+        raise ValueError(f"Ścieżka stanu {path} prowadzi do katalogu.")
+    if not path.parent.is_dir():
+        raise ValueError(f"Katalog docelowy stanu {path.parent} nie istnieje.")
+    if path.exists():
+        with path.open("r+b"):
+            pass
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-state-") as directory:
+        staged = Path(directory) / "state.safetensors"
+        staged.write_bytes(data)
+        staged.replace(path)
+
+
 class Stream:
     """One logical stream, backed by tensors or an ONNX Runtime session."""
 
-    def __init__(self, model):
+    def __init__(self, model, *, program_hash=None, program_format=None, source_path=None):
+        inferred_format = "safetensors" if isinstance(model, dict) else "onnx"
+        if program_format is not None and program_format != inferred_format:
+            raise ValueError(
+                f"Niezgodny format programu: oczekiwano {inferred_format!r}, podano {program_format!r}."
+            )
+        if program_hash is not None:
+            _validate_hash(program_hash)
         if isinstance(model, dict):
             self.session = None
             self.cell = prepare_cell(model)
@@ -28,32 +69,141 @@ class Stream:
                 raise ValueError("ONNX wymaga kompilacji z opcją --stream.")
             self.initial = np.empty(0, dtype=np.float32)
             self.width, = outputs["state_out"].shape
+        self.program_hash = program_hash
+        self.program_format = inferred_format
+        self._source_path = Path(source_path).resolve() if source_path is not None else None
         self.reset()
 
     @classmethod
     def open(cls, path):
         path = Path(path)
-        if path.suffix.lower() == ".onnx":
+        suffix = path.suffix.lower()
+        if suffix not in (".onnx", ".safetensors"):
+            raise ValueError("Oczekiwano pliku .onnx lub .safetensors.")
+        if not path.is_file():
+            raise ValueError(f"Nie znaleziono pliku programu {str(path)!r}.")
+        raw = path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if suffix == ".onnx":
             import onnxruntime as ort
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = opts.inter_op_num_threads = 1
             try:
-                session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+                session = ort.InferenceSession(raw, opts, providers=["CPUExecutionProvider"])
             except Exception as error:
                 raise ValueError(f"Błąd ładowania strumieniowego ONNX: {error}") from error
-            return cls(session)
-        if path.suffix.lower() == ".safetensors":
-            from safetensors import SafetensorError
-            from safetensors.numpy import load
-            try:
-                return cls(load(path.read_bytes()))
-            except SafetensorError as error:
-                raise ValueError(f"Błędne wagi: {error}") from error
-        raise ValueError("Oczekiwano pliku .onnx lub .safetensors.")
+            return cls(session, program_hash=digest, program_format="onnx", source_path=path)
+        from safetensors import SafetensorError
+        from safetensors.numpy import load
+        try:
+            tensors = load(raw)
+        except SafetensorError as error:
+            raise ValueError(f"Błędne wagi: {error}") from error
+        return cls(tensors, program_hash=digest, program_format="safetensors", source_path=path)
 
     def reset(self):
         self._state = self.initial.copy()
         self.halted = False
+        self.failed = False
+
+    def _snapshot_state(self):
+        if self.failed:
+            raise ValueError("Nie można zapisać stanu po błędzie strumienia.")
+        if self.program_hash is None:
+            raise ValueError("Zapis i odczyt stanu wymaga otwarcia pliku programu przez Stream.open().")
+        if type(self.halted) is not bool:
+            raise ValueError("Nieprawidłowa flaga halted strumienia.")
+        if self.session is not None and self._state.size == 0:
+            feeds = {
+                "input": np.empty(0, np.uint8),
+                "state": self._state,
+                "final": np.array(False, np.bool_),
+            }
+            try:
+                _, status, state, stop = self.session.run(
+                    ["output", "status", "state_out", "halted"], feeds
+                )
+            except Exception as error:
+                raise ValueError(f"Błąd odczytu stanu początkowego ONNX: {error}") from error
+            _check_status(status.item())
+            if bool(stop.item()):
+                raise ValueError("Model zakończył działanie przy inicjalizacji stanu początkowego.")
+        else:
+            state = self._state
+        _validate_state_vector(state, self.width)
+        return np.ascontiguousarray(state, dtype=np.float32)
+
+    def save_state(self, path):
+        """Zapisz bieżący stan strumienia jako plik SafeTensors przypięty do SHA-256 programu."""
+        from safetensors.numpy import save
+
+        target = Path(path)
+        if target.exists() and target.is_dir():
+            raise ValueError(f"Ścieżka stanu {target} prowadzi do katalogu.")
+        if self._source_path is not None and (
+            target.resolve() == self._source_path
+            or (target.exists() and self._source_path.exists() and target.samefile(self._source_path))
+        ):
+            raise ValueError("Ścieżka stanu nie może nadpisywać pliku programu.")
+        state = self._snapshot_state()
+        blob = save(
+            {"state": state, "halted": np.array(self.halted, dtype=np.bool_)},
+            metadata={
+                "aim.state": STATE_FORMAT,
+                "aim.program_sha256": self.program_hash,
+                "aim.program_format": self.program_format,
+                "aim.width": str(self.width),
+            },
+        )
+        _write_atomic(target, blob)
+
+    def load_state(self, path):
+        """Wczytaj i zweryfikuj stan strumienia przed podmianą stanu w pamięci."""
+        from safetensors import SafetensorError, safe_open
+
+        if self.program_hash is None:
+            raise ValueError("Zapis i odczyt stanu wymaga otwarcia pliku programu przez Stream.open().")
+        target = Path(path)
+        if not target.is_file():
+            raise ValueError(f"Nie znaleziono pliku stanu {str(target)!r}.")
+        max_bytes = max(1024 * 1024, self.width * 16 + 65536)
+        if target.stat().st_size > max_bytes:
+            raise ValueError("Plik stanu przekracza dozwolony rozmiar.")
+        try:
+            with safe_open(str(target), framework="numpy") as file:
+                metadata = file.metadata()
+                keys = set(file.keys())
+                if not isinstance(metadata, dict) or set(metadata) != STATE_METADATA_KEYS:
+                    raise ValueError("Nieprawidłowe metadane pliku stanu AIM.")
+                if metadata["aim.state"] != STATE_FORMAT:
+                    raise ValueError(
+                        f"Nieobsługiwana wersja formatu stanu AIM: {metadata['aim.state']!r}."
+                    )
+                if metadata["aim.program_format"] != self.program_format:
+                    raise ValueError(
+                        f"Niezgodny format programu w stanie: oczekiwano {self.program_format!r}, "
+                        f"znaleziono {metadata['aim.program_format']!r}."
+                    )
+                if metadata["aim.program_sha256"] != self.program_hash:
+                    raise ValueError("Stan pochodzi z innego pliku programu (niezgodny skrót SHA-256).")
+                if metadata["aim.width"] != str(self.width):
+                    raise ValueError(
+                        f"Niezgodna szerokość stanu: oczekiwano {self.width}, "
+                        f"znaleziono {metadata['aim.width']!r}."
+                    )
+                if keys != STATE_TENSOR_KEYS:
+                    raise ValueError("Plik stanu musi zawierać dokładnie tensory state i halted.")
+                state = file.get_tensor("state")
+                halted = file.get_tensor("halted")
+        except ValueError:
+            raise
+        except (SafetensorError, OSError, TypeError, KeyError) as error:
+            raise ValueError("Nie można odczytać pliku stanu SafeTensors.") from error
+        _validate_state_vector(state, self.width)
+        if halted.shape != () or halted.dtype != np.bool_:
+            raise ValueError("Tensor halted musi być skalarem typu bool.")
+        self._state = np.array(state, dtype=np.float32, copy=True)
+        self.halted = bool(halted.item())
         self.failed = False
 
     def feed(self, data=b"", *, final=False):
@@ -90,21 +240,35 @@ class Stream:
         return result
 
 
-def run_stream(path, source, output, size=64, *, live=False):
+def run_stream(path, source, output, size=64, *, live=False, resume=None, save_state=None):
     """Atomic by default. Bound memory by writing uncommitted output to disk."""
     if not 1 <= size <= 1048576:
         raise ValueError("Rozmiar porcji musi należeć do zakresu 1…1048576.")
     stream = Stream.open(path)
+    if resume is not None:
+        stream.load_state(resume)
+        if stream.halted:
+            raise ValueError("Zapisany strumień jest zakończony. Zacznij bez --resume.")
+    if save_state is not None:
+        target = Path(save_state)
+        if target.resolve() == Path(path).resolve() or (target.exists() and target.samefile(path)):
+            raise ValueError("Nie można zastąpić programu plikiem stanu.")
+        if target.exists() and (resume is None or target.resolve() != Path(resume).resolve()):
+            raise ValueError("Plik stanu już istnieje. Wybierz nową nazwę lub wznów ten stan.")
 
     def transfer(sink):
         read = getattr(source, "read1", source.read)
         while not stream.halted:
             chunk = read(size)
+            if not chunk and save_state is not None:
+                break
             result = stream.feed(chunk, final=not chunk)
             if result:
                 sink.write(result)
                 if live:
                     sink.flush()
+        if save_state is not None:
+            stream.save_state(save_state)
 
     if live:
         transfer(output)

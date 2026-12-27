@@ -185,14 +185,15 @@ def input_bytes(args):
 def run(args):
     from runtime import infer, infer_onnx
 
-    if args.chunk_size is not None or args.live:
+    if args.chunk_size is not None or args.live or args.resume or args.save_state:
         from streaming import run_stream
         import io
         if args.trace:
             raise ValueError("Śledzenie wymaga jednorazowego wykonania.")
         source = sys.stdin.buffer if args.stdin else io.BytesIO(input_bytes(args))
         size = 64 if args.chunk_size is None else args.chunk_size
-        run_stream(args.model, source, sys.stdout.buffer, size, live=args.live)
+        run_stream(args.model, source, sys.stdout.buffer, size, live=args.live,
+                   resume=args.resume, save_state=args.save_state)
         return
     data = input_bytes(args)
     ext = args.model.suffix.lower()
@@ -220,7 +221,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 2.4")
+    parser.add_argument("--version", action="version", version="AIM Language 2.5")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -276,6 +277,10 @@ def main():
                             help="Podaj bajty jako liczby 0–255 oddzielone spacjami")
     runner.add_argument("--chunk-size", type=int, metavar="N",
                         help="Czytaj maksymalnie N bajtów na porcję")
+    runner.add_argument("--resume", type=Path, metavar="PLIK",
+                        help="Wznów strumień z wcześniej zapisanego stanu")
+    runner.add_argument("--save-state", type=Path, metavar="PLIK",
+                        help="Zapisz stan po ostatniej porcji, bez wysyłania EOF")
     runner.add_argument("--live", action="store_true",
                         help="Wysyłaj wyniki po każdej porcji, także przed końcem strumienia")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")

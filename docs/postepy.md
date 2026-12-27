@@ -19,3 +19,4 @@
 | 2.2 | [Detektor koloru](wskaznik.md) i [pomiar 10 000 ramek](pomiar-wskaznika.md) |
 | 2.3 | [Odczyt cyfr z pól formularzy i pomiar błędów na danych UCI](cyfry.md) |
 | 2.4 | [Kontrola zakresu aktualizacji wag w ONNX i SafeTensors](audyt.md) |
+| 2.5 | [Trwały stan i wznawianie w kolejnych procesach](wznawianie.md) |

@@ -4,6 +4,8 @@ Program AIM przyjmuje ciąg bajtów i zwraca ciąg bajtów albo błąd. Kompilat
 
 Poniższe reguły określają zachowanie programu niezależnie od formatu wag. [Format modelu](format.md) opisuje wykonanie w SafeTensors i ONNX. Każdy przykład w tym dokumencie jest samodzielnym plikiem `.aim` w głównym katalogu projektu. Uruchom go przez `.\aim.cmd verify plik.aim` po [instalacji](cli.md).
 
+Od wersji 2.1 kompilator podaje też [ostrzeżenia o zapisie cyfr i dokładniejsze błędy parametrów](sprawdzanie.md). Format wykonywalny pozostaje w wersji 2.
+
 ## 1. Zapis źródła
 
 Plik ma kodowanie UTF-8 z opcjonalnym BOM. Wielkość liter ma znaczenie. Białe znaki rozdzielają tokeny. Poza napisem znak `#` rozpoczyna komentarz do końca wiersza. Nowy wiersz nie kończy wyrażenia. Po instrukcji, imporcie lub deklaracji można dopisać średnik.

@@ -29,6 +29,8 @@ W próbie z 18 syntetycznymi pikselami pierwsza sieć rozpoznała poprawnie 3 ko
 
 Pierwszy argument to gotowy program. Drugi to nazwa wbudowanej sieci z deklaracji `model rgb`. Trzeci to sam klasyfikator do podmiany. Każdy z plików wejściowych może mieć format ONNX lub SafeTensors. Nowy program zachowuje format oryginału. Domyślna nazwa ma dodatkowy człon `.updated`. Użyj `-o` lub `--output`, aby wybrać inną ścieżkę. Wskaż istniejący katalog i wolną nazwę pliku.
 
+Możesz teraz [porównać obie wersje poleceniem `audit`](audyt.md) i sprawdzić, czy zmieniły się wyłącznie wagi i przesunięcia wybranego klasyfikatora.
+
 ### Sprawdź zachowanie programu
 
 ```powershell

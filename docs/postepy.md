@@ -1,6 +1,6 @@
 # Rozwój AIM Language
 
-[Plan wersji 2.0](plan-2.0.md) · [Bieżące testy Windows i Linux](https://github.com/grzegorz2047/aim-language/actions) · [Instrukcja uruchomienia](cli.md)
+[Plan wersji 2.0](plan-2.0.md) · [Bieżące testy Windows i Linux](https://github.com/grzegorz2047/aim-language/actions) · [Instrukcja uruchomienia](cli.md) · [Zastosowania i ograniczenia](zastosowanie.md)
 
 | Etap | Co można sprawdzić |
 |---|---|
@@ -18,3 +18,4 @@
 | 2.1 | [Ostrzeżenia o cyfrach i diagnostyka parametrów funkcji](sprawdzanie.md) |
 | 2.2 | [Detektor koloru](wskaznik.md) i [pomiar 10 000 ramek](pomiar-wskaznika.md) |
 | 2.3 | [Odczyt cyfr z pól formularzy i pomiar błędów na danych UCI](cyfry.md) |
+| 2.4 | [Kontrola zakresu aktualizacji wag w ONNX i SafeTensors](audyt.md) |

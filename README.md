@@ -1,4 +1,4 @@
-# AIM Language 2.3
+# AIM Language 2.4
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -6,18 +6,19 @@ AIM to język programowania, w którym **programem wynikowym jest sieć neuronow
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 2.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 2.4** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
 ## Przykładowe zastosowania AIM
 
+[Jak połączyć reguły i rozpoznawanie w jednym pliku ONNX](docs/zastosowanie.md)
+
 - [Odczyt odręcznych cyfr z pól formularza](docs/cyfry.md) kieruje niepewne przypadki do sprawdzenia. Na 1797 polach UCI program zaakceptował 1574 odczyty, z których 9 było błędnych.
 - [Detektor zmian koloru](docs/wskaznik.md) filtruje zakłócenia w strumieniu RGB. [Pomiar](docs/pomiar-wskaznika.md) obejmuje 10 000 ramek.
-
 - [Czytnik znaków 8 × 8](docs/symbole.md) uczy się z CSV i odbiera obrazy w porcjach. Wymień wagi w kopii gotowego programu, zachowując reguły obsługi pustego obrazu i próg akceptacji.
 - [Sortowanie 32 bajtów](docs/skalowanie.md) pokazuje generowanie rzadkich sieci bez tworzenia wielkich macierzy. [Porównanie z wersją 1.1](docs/migracja.md) zawiera pomiary pamięci, czasu i rozmiarów plików.
 - [Kalkulator](docs/operatory.md) mnoży, dzieli i oblicza resztę. [Projekt w kilku plikach](docs/moduly.md) przekazuje całą tablicę jako argument funkcji lub klasyfikatora.
 
-[Przejście z 1.0](docs/migracja.md) · [Wagi rzadkie](docs/rzadkie-wagi.md) · [Strumienie](docs/strumienie.md) · [Ocena klasyfikatora](docs/ocena.md) · [Wymiana wag](docs/wymiana.md)
+[Przejście z 1.0](docs/migracja.md) · [Wagi rzadkie](docs/rzadkie-wagi.md) · [Strumienie](docs/strumienie.md) · [Ocena klasyfikatora](docs/ocena.md) · [Wymiana wag](docs/wymiana.md) · [Audyt zmian](docs/audyt.md)
 
 ## Pierwszy program
 

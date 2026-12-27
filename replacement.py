@@ -28,11 +28,10 @@ def _copy_parameters(artifact, name, candidate):
     return params
 
 
-def _safetensors(path, name, candidate):
+def load_safe_program(path):
     from safetensors import SafetensorError, safe_open
-    from safetensors.numpy import save
 
-    from runtime import classifiers
+    from runtime import prepare_cell, steps_per_token
 
     try:
         with safe_open(str(path), framework="numpy") as file:
@@ -42,7 +41,15 @@ def _safetensors(path, name, candidate):
         raise ValueError("Nie można odczytać programu SafeTensors.") from error
     if "h0" not in tensors or "b" not in tensors:
         raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
-    classifiers(tensors)
+    prepare_cell(tensors)
+    steps_per_token(tensors)
+    return tensors, metadata
+
+
+def _safetensors(path, name, candidate):
+    from safetensors.numpy import save
+
+    tensors, metadata = load_safe_program(path)
     tensors.update(_copy_parameters(tensors, name, candidate))
     return save(tensors, metadata=metadata)
 
@@ -67,22 +74,40 @@ def _require_inline_tensors(model):
                     stack.extend(value)
 
 
-def _onnx(path, name, candidate):
-    import onnx
-
+def load_onnx_program(path):
     model = load_artifact(path)
     _require_inline_tensors(model)
     if not any(node.op_type == "Loop" for node in model.graph.node):
         raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
-    changes = _copy_parameters(model, name, candidate)
-    for tensor in model.graph.initializer:
-        if tensor.name in changes:
-            tensor.CopyFrom(onnx.numpy_helper.from_array(changes[tensor.name], tensor.name))
+    return model
+
+
+def check_graph(model):
+    import onnx
+
     try:
         onnx.checker.check_model(model, full_check=True)
     except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError,
             ValueError, RuntimeError) as error:
         raise ValueError("Niepoprawny graf programu ONNX.") from error
+
+
+def _onnx(path, name, candidate):
+    import onnx
+
+    model = load_onnx_program(path)
+    check_graph(model)
+    changes = _copy_parameters(model, name, candidate)
+    for tensor in model.graph.initializer:
+        if tensor.name in changes:
+            # Keep tensor descriptions and user metadata intact. Shape and
+            # float32 type were matched by _copy_parameters before mutation.
+            fresh = changes[tensor.name]
+            if tensor.HasField("raw_data"):
+                tensor.raw_data = onnx.numpy_helper.from_array(fresh).raw_data
+            else:
+                tensor.float_data[:] = fresh.reshape(-1).tolist()
+    check_graph(model)
     return model.SerializeToString()
 
 

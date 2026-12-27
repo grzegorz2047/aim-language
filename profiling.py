@@ -50,7 +50,15 @@ def inspect_file(path):
         raise ValueError(f"Niepoprawny model {path}: {error}") from error
     if "h0" in weights:
         try:
-            return dict(describe(weights, len(raw)), format_version=version)
+            report = dict(describe(weights, len(raw)), format_version=version)
+            if version == "3":
+                from contracts import KEY, decode, program_entries, read_onnx_contract
+                schema = weights.get(KEY) if ext == ".safetensors" else read_onnx_contract(proto)
+                entries = program_entries(decode(schema)) if schema is not None else {}
+                report["policies"] = {name: mode for name, (_, _, mode) in entries.items()}
+                report["control_state"] = weights["h0"].size
+                report["learning_state"] = report["state"] - report["control_state"]
+            return report
         except KeyError as error:
             raise ValueError(f"Brak tensora AIM {error}.") from error
     layers, contract = load_classifier(path)

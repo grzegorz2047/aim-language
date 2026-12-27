@@ -4,6 +4,8 @@
 
 Przykładowo [czytnik formularzy](cyfry.md) mógł otrzymać nowe wagi rozpoznawania cyfr. Przed przeniesieniem kopii na komputer pracujący offline możesz sprawdzić, czy zachowano zapisane reguły dzielenia wejścia na pola po 64 bajty, rozpoznawania pustego pola i odrzucania słabych decyzji. Po zmianie wag inne pola mogą trafić poniżej tego samego progu. Jakość odczytu sprawdź osobno na znanych danych.
 
+Od wersji 2.7 [deklaracje modeli](niezmienne.md) mogą dodatkowo ograniczyć listę dozwolonych zmian. Dla `adaptive` jest to tylko ostatnia warstwa, a `immutable` wymaga identycznych parametrów. Możesz również [zapisać i skontrolować wyuczoną warstwę](promocja.md) jednym poleceniem.
+
 ## Wypróbuj na przykładzie z repozytorium
 
 Po [instalacji](cli.md) otwórz PowerShell w katalogu repozytorium. W Linuksie lub macOS używaj `python aim.py` zamiast `.\aim.cmd`. Poniższe polecenia wykorzystują wyłącznie dołączone dane syntetyczne. Jeżeli masz już oba pliki z [instrukcji wymiany wag](wymiana.md), przejdź od razu do `audit`.

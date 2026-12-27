@@ -12,7 +12,7 @@ from onnx_learning import head, learn, pack_state, resume_graphs
 from runtime import classifiers, prepare_cell, steps_per_token
 
 
-def _logits(branch, member, features, prefix, adaptive):
+def _logits(branch, member, features, prefix, adaptive, errors):
     """Wagi są wspólne dla wszystkich wywołań tej samej sieci."""
     x = features
     for i in range(len(member.layers)):
@@ -27,6 +27,20 @@ def _logits(branch, member, features, prefix, adaptive):
         branch.append(op("MatMul", [weights + "weight", x], [layer + "linear"]))
         branch.append(op("Add", [layer + "linear", weights + "bias"], [layer + "output"]))
         x = layer + "output"
+    if weights.startswith("current."):
+        # Nawet skończone wagi w zewnętrznym stanie mogą przepełnić iloczyn.
+        # Nie kieruj NaN do softmax ani do adresu Gather.
+        bad = prefix + "numeric_error"
+        branch.extend([
+            op("IsInf", [x], [prefix + "inf"]),
+            op("IsNaN", [x], [prefix + "nan"]),
+            op("Or", [prefix + "inf", prefix + "nan"], [prefix + "invalid"]),
+            op("Cast", [prefix + "invalid"], [prefix + "invalid_f"], to=T.FLOAT),
+            op("ReduceMax", [prefix + "invalid_f"], [bad], keepdims=0),
+            op("Where", [prefix + "invalid", "adapt.zero", x], [prefix + "finite"]),
+        ])
+        errors.append(bad)
+        x = prefix + "finite"
     return x, last_input
 
 
@@ -43,18 +57,18 @@ def _softmax(branch, logits, p):
     return p + "probabilities"
 
 
-def _scores(branch, model, adaptive):
+def _scores(branch, model, adaptive, errors):
     p = model.prefix
     features = p + "features"
     if len(model.members) == 1:
-        logits, last_input = _logits(branch, model.members[0], features, p, adaptive)
+        logits, last_input = _logits(branch, model.members[0], features, p, adaptive, errors)
         # Pojedynczy model nadal wybiera klasę bezpośrednio z logitów.
         return logits, _softmax(branch, logits, p) if model.confidence else None, last_input
 
     distributions = []
     for i, member in enumerate(model.members):
         prefix = f"{p}member.{i}."
-        logits, _ = _logits(branch, member, features, prefix, adaptive)
+        logits, _ = _logits(branch, member, features, prefix, adaptive, errors)
         distributions.append(_softmax(branch, logits, prefix))
     branch.extend([
         op("Sum", distributions, [p + "sum"]),
@@ -65,7 +79,7 @@ def _scores(branch, model, adaptive):
     return p + "mean", p + "mean", None
 
 
-def classifier_step(model, tensors, adaptive):
+def classifier_step(model, tensors, adaptive, numeric_errors):
     """Wywołuj warstwy tylko w kroku predykcji. Jedna kopia wag obsługuje wiele miejsc."""
     p = model.prefix
     width = model.width
@@ -77,7 +91,8 @@ def classifier_step(model, tensors, adaptive):
         op("Gather", ["feature_source", p + "addresses"], [p + "bits"]),
         op("MatMul", [p + "bits", "powers"], [p + "features"]),
     ]
-    scores, probabilities, last_input = _scores(branch, model, adaptive)
+    errors = []
+    scores, probabilities, last_input = _scores(branch, model, adaptive, errors)
     class_bits = p + ("class_bits" if model.confidence else "bits_out")
     branch.extend([
         op("ArgMax", [scores], [p + "class"], axis=0, keepdims=0),
@@ -97,6 +112,13 @@ def classifier_step(model, tensors, adaptive):
     inferred = [value(p + "bits_out", T.FLOAT, [width])]
     idle = [op("Identity", [p + "idle"], [p + "zeros"])]
     skipped = [value(p + "zeros", T.FLOAT, [width])]
+    if errors:
+        branch.append(op("Max", errors, [p + "invalid_score"]))
+        idle.append(op("Identity", ["adapt.zero"], [p + "no_error"]))
+        predictions.append(p + "failed")
+        numeric_errors.append(p + "failed")
+        inferred.append(value(p + "invalid_score", T.FLOAT, []))
+        skipped.append(value(p + "no_error", T.FLOAT, []))
     if model.teach is not None:
         params = learn(branch, tensors, model, scores, last_input)
         for key, shape in params.items():
@@ -124,8 +146,8 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         prepare_cell(weights)
     elif weights["W"].shape[0] != width + 9 + sum(m.width for m in models):
         raise ValueError("Szerokość W nie pasuje do wejść modelu AIM.")
-    checked = "steps_per_token" in weights
-    budget = "steps_per_token" if checked else "width"
+    checked = "steps_per_token" in weights or bool(adaptive)
+    budget = "steps_per_token" if "steps_per_token" in weights else "width"
     places = 1 << np.arange(9, dtype=np.int64)
     tensors = {
         **{k: v for k, v in weights.items() if k != KEY},
@@ -177,6 +199,10 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         op("Cast", ["bits"], ["x"], to=T.FLOAT),
     ]
     cell_inputs = ["h", "x"]
+    numeric_errors = []
+    if adaptive:
+        tensors["adapt.zero"] = np.float32(0)
+        tensors["adapt.stop"] = np.float32(6)
     if models:
         tensors["literal_bits"] = np.array([0, 1], dtype=np.float32)
         if any(m.confidence for m in models):
@@ -186,7 +212,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
             ).astype(np.float32)
         step.append(op("Concat", ["h", "x", "literal_bits"], ["feature_source"], axis=0))
         for model in models:
-            step.extend(classifier_step(model, tensors, adaptive))
+            step.extend(classifier_step(model, tensors, adaptive, numeric_errors))
             cell_inputs.append(model.prefix + "prediction")
     step.extend([
         op("Concat", cell_inputs, ["hx"], axis=0),
@@ -202,7 +228,15 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         op("Gather", ["flags", "one"], ["advance"]),
         op("Cast", ["advance"], ["delta"], to=T.INT64),
         op("Add", ["cursor", "delta"], ["next_cursor"]),
-        op("Gather", ["flags", "two"], ["halt"]),
+        op("Gather", ["flags", "two"], ["normal_halt" if numeric_errors else "halt"]),
+    ])
+    if numeric_errors:
+        step.extend([
+            op("Max", numeric_errors, ["score_failed"]),
+            op("Cast", ["score_failed"], ["numeric_error"], to=T.BOOL),
+            op("Where", ["numeric_error", "adapt.stop", "normal_halt"], ["halt"]),
+        ])
+    step.extend([
         op("Cast", ["halt"], ["done"], to=T.BOOL),
         op("Not", ["done"], ["running"]),
     ])

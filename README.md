@@ -1,4 +1,4 @@
-# AIM Language 2.9
+# AIM Language 3.0
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -6,12 +6,25 @@ AIM to język programowania, w którym **programem wynikowym jest sieć neuronow
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 2.4** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 3.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+
+## Co nowego w 3.0
+
+**[Przejdź od pomyłki do poprawionej wersji programu](docs/aim-3.0.md)**. AIM potrafi skorygować decyzję w trakcie działania grafu ONNX. Wykonaj po [instalacji](docs/cli.md) w katalogu projektu następujące polecenie.
+
+```powershell
+.\aim.cmd verify examples/adaptive/calibrate.aim --bytes 100 255 100 1 100 255
+```
+
+[Program czujnika](examples/adaptive/calibrate.aim) odczyta pomiar 100 jako `0`, przyjmie potwierdzoną etykietę `1` i przy kolejnym odczycie odpowie `1`. Zmieniają się parametry ostatniej warstwy klasyfikatora. [Nowa kopia programu](docs/promocja.md) może przejąć te parametry po audycie oraz walidacji.
+
+[Trwała pamięć](docs/wznawianie.md) · [Uczenie na bieżąco](docs/uczenie.md) · [Niezmienne reguły](docs/niezmienne.md) · [Nauczyciel i uczeń](docs/transfer.md) · [Dobór sieci](docs/dobor.md)
 
 ## Przykładowe zastosowania AIM
 
 [Jak połączyć reguły i rozpoznawanie w jednym pliku ONNX](docs/zastosowanie.md)
 
+- [Kalibracja po przesunięciu obrazu](docs/cyfry-uczenie.md) sprawdza naukę na odręcznych cyfrach. Dla 180 przesuniętych pól poprawiło się 51 decyzji, a 16 pogorszyło.
 - [Odczyt odręcznych cyfr z pól formularza](docs/cyfry.md) kieruje niepewne przypadki do sprawdzenia. Na 1797 polach UCI program zaakceptował 1574 odczyty, z których 9 było błędnych.
 - [Detektor zmian koloru](docs/wskaznik.md) filtruje zakłócenia w strumieniu RGB. [Pomiar](docs/pomiar-wskaznika.md) obejmuje 10 000 ramek.
 - [Czytnik znaków 8 × 8](docs/symbole.md) uczy się z CSV i odbiera obrazy w porcjach. Wymień wagi w kopii gotowego programu, zachowując reguły obsługi pustego obrazu i próg akceptacji.
@@ -370,13 +383,13 @@ print(infer(w))                        # b'iello world'
 
 Część sterująca jest siecią rekurencyjną ze skończoną pamięcią. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
 
-Trening i import obejmują małe klasyfikatory o 1–8 warstwach w pełni połączonych z ReLU między warstwami. Dane wejściowe to liczby całkowite od 0 do 255. Klasyfikator zachowuje wagi z treningu i może się mylić. Przy bardzo bliskich wynikach klas zaokrąglenia `float32` mogą wpłynąć na wybór klasy lub wynik procentowy. AIM nie obsługuje dowolnych grafów ONNX ani dużych modeli językowych.
+Trening i import obejmują małe klasyfikatory o 1–8 warstwach w pełni połączonych z ReLU między warstwami. Dane wejściowe to liczby całkowite od 0 do 255. Klasyfikator może się mylić także po korekcie. Przy bardzo bliskich wynikach klas zaokrąglenia `float32` mogą wpłynąć na wybór klasy lub wynik procentowy. AIM nie obsługuje dowolnych grafów ONNX ani dużych modeli językowych.
 
 Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. W [trybie strumieniowym](docs/strumienie.md) dotyczy to jednej porcji. Kompilator może wygenerować do 32 768 neuronów przy zachowaniu [budżetów zasobów](docs/skalowanie.md). Domyślnie powyżej 2048 neuronów przechodzi na zapis rzadki.
 
 ## Testy
 
-[Zestawy zgodności 1.0 i 2.0](conformance/README.md) zawierają łącznie 48 programów z oczekiwanymi bajtami wyjścia i kodami błędów. Pliki [cases.json](conformance/cases.json) i [cases-2.0.json](conformance/cases-2.0.json) możesz wykorzystać przy tworzeniu własnego kompilatora lub środowiska wykonawczego AIM. Poniższe polecenie uruchamia ten zestaw wraz z pozostałymi testami.
+[Zestawy zgodności 1.0 i 2.0](conformance/README.md) oraz [zestaw 3.0](conformance/3.0.md) obejmują łącznie 67 przypadków. Pliki [cases.json](conformance/cases.json), [cases-2.0.json](conformance/cases-2.0.json) i [cases-3.0.json](conformance/cases-3.0.json) możesz wykorzystać przy tworzeniu własnego kompilatora lub środowiska wykonawczego AIM. Poniższe polecenie uruchamia ten zestaw wraz z pozostałymi testami.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v

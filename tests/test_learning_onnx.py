@@ -166,6 +166,26 @@ class LearningONNXTests(unittest.TestCase):
         s.feed(bytes([1]))
         np.testing.assert_array_equal(state, s._state)
 
+    def test_numeric_failure_rejects_bad_external_state_before_softmax(self):
+        from runtime import run_chunk, steps_per_token
+        for expression in ("m", "pair"):
+            src = '''
+                adaptive model m from "m.onnx" model safe from "m.onnx"
+                ensemble pair = [m, safe]
+                let id: u8 = 0 let p: u8 = 0
+                for b in input { (id,p) = EXPR(2,0) print p learn m(2,0) = b }
+            '''.replace("EXPR", expression)
+            w = self.build(src)
+            cell = prepare_cell(w)
+            state = cell[0].copy()
+            state[[-6,-4]] = np.finfo(np.float32).max
+            with self.assertRaisesRegex(ValueError, "float32"):
+                run_chunk(cell, state, bytes([1]), True, steps_per_token(w), True)
+            graph = session(export_onnx(w, stream=True))
+            out, status, after, halted = feed(graph, [1], state, final=True)
+            self.assertEqual((out.size, status.item(), halted.item()), (0, 5, True))
+            np.testing.assert_array_equal(state, after)
+
 
 if __name__ == "__main__":
     unittest.main()

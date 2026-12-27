@@ -47,6 +47,9 @@ class LearnTests(unittest.TestCase):
                 model.write_bytes(raw)
                 info = inspect_file(model)
                 self.assertEqual(info["format_version"], "3")
+                self.assertEqual(info["policies"], {"sensor": "adaptive"})
+                self.assertEqual(info["control_state"], w["h0"].size)
+                self.assertEqual(info["learning_state"], 4)
                 self.assertEqual(info["state"], w["h0"].size + 4)
                 saved = path / "state.safetensors"
                 for i in range(len(SAMPLE) + 1):

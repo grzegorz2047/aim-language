@@ -24,3 +24,4 @@
 | 2.7 | [Niezmienne funkcje i klasyfikatory oraz ochrona wcześniejszych warstw](niezmienne.md) |
 | 2.8 | [Przekazywanie decyzji nauczyciela lub zespołu uczniowi](transfer.md) |
 | 2.9 | [Automatyczny dobór architektury na walidacji](dobor.md) |
+| 3.0 | [Samouczący się program](aim-3.0.md), [zapis wyuczonych wag](promocja.md) i [pomiar na cyfrach UCI](cyfry-uczenie.md) |

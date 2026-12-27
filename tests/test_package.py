@@ -1,6 +1,8 @@
 """Run the packaged CLI outside the source tree, with Python isolated mode."""
 
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,7 +35,7 @@ class PackageTests(unittest.TestCase):
             "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",
             "models.py", "network.py", "onnx_export.py", "optimizer.py", "runtime.py",
             "syntax.py", "training.py", "sparse.py", "streaming.py", "contracts.py",
-            "evaluation.py", "replacement.py", "audit.py", "onnx_learning.py", "tuning.py", "profiling.py",
+            "evaluation.py", "replacement.py", "audit.py", "onnx_learning.py", "tuning.py", "promotion.py", "profiling.py",
         )
         with ZipFile(other) as package:
             self.assertCountEqual(package.namelist(), ("__main__.py", *modules))
@@ -45,6 +47,36 @@ class PackageTests(unittest.TestCase):
         expected = self.python("-B", ROOT / "aim.py", "--version")
         self.assertTrue(expected.startswith(b"AIM Language "))
         self.assertEqual(self.python("-I", self.archive, "--version"), expected)
+
+    def test_promote_from_packaged_cli_after_removing_sources(self):
+        project = ROOT / "examples" / "adaptive"
+        for item in ("calibrate.aim", "factory.csv", "validation.csv"):
+            shutil.copyfile(project / item, self.directory / item)
+
+        def cli(*args):
+            return self.python("-I", self.archive, *args)
+
+        cli("build", "-O", "--stream", "calibrate.aim")
+        for path in self.directory.glob("calibrate.sensor.*"):
+            path.unlink()
+        (self.directory / "calibrate.aim").unlink()
+        (self.directory / "factory.csv").unlink()
+        for ext in (".onnx", ".safetensors"):
+            original = "calibrate.opt.stream" + ext
+            state = original + ".state"
+            args = ("promote", original, state, "--model", "sensor", "--validate",
+                    "validation.csv", "--threshold", "80", "--json")
+            cli("run", original, "--save-state", state, "--bytes", "100", "1")
+            result = subprocess.run([sys.executable, "-I", self.archive, *args, "--per-class"],
+                                    cwd=self.directory, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 1)
+            self.assertFalse(json.loads(result.stdout)["ok"])
+            self.assertFalse((self.directory / ("calibrate.opt.stream.learned" + ext)).exists())
+            report = json.loads(cli(*args))
+            self.assertEqual(report["audit"]["changed_values"], 4)
+            (self.directory / state).unlink()
+            self.assertEqual(cli("run", report["output"], "--bytes", "100", "255"), b"1\n")
+            self.assertEqual(cli("run", original, "--bytes", "100", "255"), b"0\n")
 
     def test_isolated_training_optimized_build_and_inference(self):
         data = self.directory / "train.csv"

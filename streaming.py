@@ -253,7 +253,7 @@ def run_stream(path, source, output, size=64, *, live=False, resume=None, save_s
         target = Path(save_state)
         if target.resolve() == Path(path).resolve() or (target.exists() and target.samefile(path)):
             raise ValueError("Nie można zastąpić programu plikiem stanu.")
-        if target.exists() and (resume is None or target.resolve() != Path(resume).resolve()):
+        if target.exists() and (resume is None or not target.samefile(resume)):
             raise ValueError("Plik stanu już istnieje. Wybierz nową nazwę lub wznów ten stan.")
 
     def transfer(sink):

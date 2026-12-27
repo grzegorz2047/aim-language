@@ -1,10 +1,10 @@
-# AIM Language 2.0 — specyfikacja języka
+# AIM Language 3.0 — specyfikacja języka
 
-Program AIM przyjmuje ciąg bajtów i zwraca ciąg bajtów albo błąd. Kompilator koduje instrukcje w wagach sieci neuronowej. Może dołączyć klasyfikatory wczytane z plików lub wytrenowane na danych CSV. Podczas wykonania zmienia się stan programu. Wagi pozostają stałe.
+Program AIM przyjmuje ciąg bajtów i zwraca ciąg bajtów albo błąd. Kompilator koduje instrukcje w wagach sieci neuronowej. Może dołączyć klasyfikatory wczytane z plików lub wytrenowane na danych CSV. Podczas wykonania zmienia się stan programu. Od wersji 2.6 może on zawierać także parametry ostatniej warstwy uczonych klasyfikatorów. Wagi sterowania pozostają stałe.
 
 Poniższe reguły określają zachowanie programu niezależnie od formatu wag. [Format modelu](format.md) opisuje wykonanie w SafeTensors i ONNX. Każdy przykład w tym dokumencie jest samodzielnym plikiem `.aim` w głównym katalogu projektu. Uruchom go przez `.\aim.cmd verify plik.aim` po [instalacji](cli.md).
 
-Od wersji 2.1 kompilator podaje też [ostrzeżenia o zapisie cyfr i dokładniejsze błędy parametrów](sprawdzanie.md). Format wykonywalny pozostaje w wersji 2.
+Od wersji 2.1 kompilator podaje też [ostrzeżenia o zapisie cyfr i dokładniejsze błędy parametrów](sprawdzanie.md). Pliki korzystające z nowych deklaracji modeli mają format 3.
 
 ## 1. Zapis źródła
 
@@ -274,7 +274,15 @@ Przy rozwijaniu wywołania funkcji kompilator uwzględnia otaczające bloki, wyr
 
 Budżet `B` jest zapisany w `steps_per_token`, a gdy tego pola nie ma, wynosi `H`. Dla N bajtów granica wykonania jednorazowego to `B × (N + 1)`. Dla porcji N bajtów granica wynosi `B × N`, powiększone o `B` tylko przy znaczniku końca wejścia. Kompilator uwzględnia limity pętli zagnieżdżonych.
 
-## 9. Zgodność z AIM 1.0
+## 9. Uczenie w trakcie wykonania i reguły aktualizacji
+
+- Przed `model` można umieścić `adaptive` albo `immutable`. Program może uczyć wyłącznie modelu `adaptive`. Instrukcja `learn nazwa(argumenty) = etykieta` przyjmuje te same argumenty co zwykła predykcja, w tym cały wektor. Etykieta jest wyrażeniem o zakresie mieszczącym się w 0…255. Stała spoza zbioru klas jest błędem kompilacji. Dla pozostałych błędnych etykiet następuje zatrzymanie ze statusem 4.
+- Każde wykonanie instrukcji koryguje błędną decyzję według [reguły aktualizacji ostatniej warstwy](algorytm-uczenia.md). Następne wywołania tego modelu, również w zespołach, korzystają z nowych wag. Polecenie nie wypisuje wyniku. Stan poszczególnych strumieni pozostaje rozdzielony. Nieprawidłowy wynik liczbowy uczonej warstwy zatrzymuje program ze statusem 5.
+- Instrukcja `teach uczeń from nauczyciel(argumenty) threshold N` oblicza argumenty raz i wykonuje predykcję nauczyciela. Jeśli ocena po zaokrągleniu jest co najmniej równa N, ten sam wektor i numer klasy trafiają do `learn`. N jest stałą całkowitą z zakresu 0…100. Nauczyciel może być zespołem. Uczeń nie może należeć do niego ani uczyć sam siebie. Wszyscy uczestnicy wymagają zgodnego opisu cech i klas.
+- `immutable fn` wyklucza bezpośrednie i pośrednie zależności od modeli innych niż `immutable`, w tym aktualizacje. Argumenty wywołującego pozostają danymi wejściowymi. Reguła dotyczy też importowanych definicji. [Przewodnik](niezmienne.md) opisuje stosowanie ograniczeń przy wymianie wag.
+- Odczyt samych predykcji nie powoduje korekt. Program startuje z wagami w pliku, chyba że podano zapisany stan. Po zakończeniu bieżący stan można zachować przez API. Zmiana początkowych parametrów w nowej kopii wymaga osobnego kroku, np. [promote](promocja.md).
+
+## 10. Zgodność z AIM 1.0
 
 - Programy w [składni AIM 1.0](https://github.com/grzegorz2047/aim-language/blob/v1.0/docs/specyfikacja.md) zachowują reguły obliczeń i obsługi wejścia. Bez nowych opcji dotychczasowe wywołania skalarne i modele bez opisów klas pozostają dozwolone. [Testy zgodności](../conformance/README.md) porównują bajty wyjścia i statusy.
 - Wykonawca 2.0 czyta programy SafeTensors i ONNX z wersji 1.0. Plik SafeTensors można przekazywać do wykonawcy strumieniowego. Dla porcjowania wejścia przez ONNX zbuduj graf ponownie z `--stream`.

@@ -53,7 +53,13 @@ class Network:
         for w, bias in self.layers[:-1]:
             values = np.maximum(0, w @ values + bias)
         w, bias = self.layers[-1] if head is None else head
-        scores = w @ values + bias
+        if head is None:
+            scores = w @ values + bias
+        else:
+            with np.errstate(over="ignore", invalid="ignore"):
+                scores = w @ values + bias
+            if not np.isfinite(scores).all():
+                _check_status(5)
         if target is not None:
             if head is None:
                 raise ValueError("Uczenie wymaga prywatnej kopii ostatniej warstwy.")
@@ -79,7 +85,7 @@ def _correct(w, bias, values, scores, target):
         changed = (w[rows] + delta[:, None] * x).astype(np.float32)
         offsets = (bias[rows] + delta).astype(np.float32)
     if not (np.isfinite(changed).all() and np.isfinite(offsets).all()):
-        raise ValueError("Aktualizacja ostatniej warstwy przekroczyła zakres float32.")
+        _check_status(5)
     w[rows], bias[rows] = changed, offsets
 
 
@@ -232,6 +238,8 @@ def _check_status(status):
         raise ValueError("Dzielenie przez zero w działaniu / lub %.")
     if status == 4:
         raise ValueError("Etykieta uczenia poza zakresem klas modelu.")
+    if status == 5:
+        raise ValueError("Model adaptacyjny przekroczył zakres float32. Przywróć poprawny stan.")
     if status == -1:
         raise ValueError("Model nie zwrócił sygnału STOP w limicie kroków.")
     raise ValueError(f"Nieznany status modelu AIM: {status}.")

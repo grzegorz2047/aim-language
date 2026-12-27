@@ -40,7 +40,7 @@ Pierwszy odczyt dla wartości 80 daje `0`. Operator koryguje tę decyzję na `1`
 
 - Zwykły graf bez `--stream` uczy się w trakcie jednego wywołania. Następne wywołanie zaczyna od wag zapisanych w pliku ONNX.
 - Graf z `--stream` zwraca [stan](strumienie.md) w `state_out`. Zachowaj go po udanej porcji, a następnie przekaż jako `state` do tego samego programu. Jeden obiekt sesji może obsługiwać kilka niezależnych urządzeń, jeśli każde ma własny wektor. Pusty wektor oznacza nowy strumień z parametrami początkowymi.
-- Jeśli `status` jest różny od zera, odrzuć wyniki porcji. Graf adaptacyjny zwraca wtedy wejściowy stan również po wcześniejszych udanych korektach w tej porcji. Kod 4 oznacza etykietę spoza zakresu klas. Zakończony strumień ma `halted=True`. Jeżeli zamierzasz wznowić ten sam strumień, wstrzymaj się z wysyłaniem `final=True` do ostatniej porcji.
+- Jeśli `status` jest różny od zera, odrzuć wyniki porcji. Graf adaptacyjny zwraca wtedy wejściowy stan również po wcześniejszych udanych korektach w tej porcji. Kod 4 oznacza etykietę spoza zakresu klas. Kod 5 oznacza przekroczenie zakresu liczbowego przez uczoną sieć. Wróć do prawidłowego zapisu. Zakończony strumień ma `halted=True`. Jeżeli zamierzasz wznowić ten sam strumień, wstrzymaj się z wysyłaniem `final=True` do ostatniej porcji.
 - [Zapis i wznowienie za pomocą CLI](wznawianie.md) pozwalają przenieść stan między procesami. Sam plik ONNX pozostaje bez zmian.
 
 ## Układ stanu

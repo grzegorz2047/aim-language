@@ -1,0 +1,245 @@
+{
+  "schema_version": 3,
+  "aim_version": "3.0",
+  "files": {
+    "site.csv": "signal,label\n0,0\n12,0\n25,0\n40,0\n70,1\n85,1\n110,1\n150,1\n",
+    "factory.csv": "signal,label\n0,0\n10,0\n50,0\n80,0\n180,1\n210,1\n240,1\n255,1\n",
+    "near.csv": "signal,label\n100,0\n140,1\n",
+    "module.aim": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\n"
+  },
+  "cases": [
+    {
+      "id": "resume-partial-count",
+      "since": "2.5",
+      "source": "let n: u8 = 0 for x in input { n = wrap(n + 1) } print n",
+      "runs": [
+        [
+          {"input_hex": "", "output_hex": "", "status": 0, "save": true},
+          {"input_hex": "0001", "output_hex": "", "status": 0, "save": true},
+          {"input_hex": "", "output_hex": "", "status": 0},
+          {"input_hex": "ff", "output_hex": "33", "status": 0}
+        ],
+        [
+          {"input_hex": "", "output_hex": "30", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "checkpoint-between-bytes",
+      "since": "2.5",
+      "source": "let odd = false for x in input { if odd { print x } odd = !odd } if odd { print \"!\" }",
+      "runs": [
+        [
+          {"input_hex": "00", "output_hex": "", "status": 0, "save": true},
+          {"input_hex": "ff", "output_hex": "ff", "status": 0},
+          {"input_hex": "ff", "output_hex": "21", "status": 0}
+        ],
+        [
+          {"input_hex": "", "output_hex": "", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "manual-adaptation-and-reset",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nfor y in input { print meter(100) learn meter(100) = y print meter(100) }",
+      "runs": [
+        [
+          {"input_hex": "01", "output_hex": "3031", "status": 0, "save": true},
+          {"input_hex": "", "output_hex": "", "status": 0},
+          {"input_hex": "0100", "output_hex": "31313130", "status": 0}
+        ],
+        [
+          {"input_hex": "00", "output_hex": "3030", "status": 0}
+        ],
+        [
+          {"input_hex": "01", "output_hex": "3031", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "teach-between-frame-halves",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nlet x: u8 = 0 let waiting = false\nfor b in input { if waiting { if b == 255 { print meter(x) } else { learn meter(x) = b } waiting = false } else { x = b waiting = true } }\nif waiting { print \"?\" }",
+      "runs": [
+        [
+          {"input_hex": "64", "output_hex": "", "status": 0, "save": true},
+          {"input_hex": "ff640164", "output_hex": "30", "status": 0, "save": true},
+          {"input_hex": "ff", "output_hex": "31", "status": 0}
+        ],
+        [
+          {"input_hex": "6401", "output_hex": "", "status": 0, "save": true},
+          {"input_hex": "64", "output_hex": "3f", "status": 0}
+        ],
+        [
+          {"input_hex": "64ff", "output_hex": "30", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "dynamic-label-error-rollback",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nfor y in input { print \"x\" learn meter(100) = y print meter(100) }",
+      "runs": [
+        [
+          {"input_hex": "01", "output_hex": "7831", "status": 0, "save": true},
+          {"input_hex": "0002", "output_hex": "", "status": 4}
+        ],
+        [
+          {"input_hex": "ff", "output_hex": "", "status": 4}
+        ],
+        [
+          {"input_hex": "00", "output_hex": "7830", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "dynamic-index-after-correction",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nlet x: [u8; 1] = [100] for i in input { learn meter(x) = 1 print meter(x[i]) }",
+      "runs": [
+        [
+          {"input_hex": "0001", "output_hex": "", "status": 1}
+        ],
+        [
+          {"input_hex": "00", "output_hex": "31", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "zero-divisor-after-correction",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nfor b in input { learn meter(100) = 1 print meter(100) print 6 / b }",
+      "runs": [
+        [
+          {"input_hex": "00", "output_hex": "", "status": 3}
+        ],
+        [
+          {"input_hex": "02", "output_hex": "3133", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "function-corrects-array",
+      "since": "2.6",
+      "source": "import \"module.aim\"\nfn teach(v: [u8; 1], label: u8) { learn meter(v) = label }\nlet a: [u8; 1] = [100] print meter(a) teach(a, 1) print meter(a)",
+      "runs": [
+        [
+          {"input_hex": "", "output_hex": "3031", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "learn-expression",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nfor value in input { learn meter(value / 2) = value % 2 print meter(value / 2) }",
+      "runs": [
+        [
+          {"input_hex": "c9", "output_hex": "31", "status": 0},
+          {"input_hex": "c8", "output_hex": "30", "status": 0, "save": true},
+          {"input_hex": "c9", "output_hex": "31", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "opposite-lessons-in-one-call",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nprint meter(100) learn meter(100) = 1 print meter(100) learn meter(100) = 0 print meter(100)",
+      "runs": [
+        [
+          {"input_hex": "", "output_hex": "303130", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "bounded-bias-corrections",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"near.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nprint meter(0) learn meter(0) = 1 print meter(0) learn meter(0) = 1 print meter(0)",
+      "runs": [
+        [
+          {"input_hex": "", "output_hex": "303031", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "confidence-after-correction",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nlet (id,score) = meter(100) learn meter(100) = 1 (id,score) = meter(100) print id print \"/\" print score",
+      "runs": [
+        [
+          {"input_hex": "", "output_hex": "312f3733", "status": 0}
+        ]
+      ]
+    },
+    {
+      "id": "reject-learn-static-model",
+      "since": "2.6",
+      "source": "model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nlearn meter(100) = 1",
+      "compile_error": true
+    },
+    {
+      "id": "reject-learn-label-outside-model",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nlearn meter(100) = 2",
+      "compile_error": true
+    },
+    {
+      "id": "reject-learn-arity",
+      "since": "2.6",
+      "source": "adaptive model meter { input 1 output 2 }\ntrain meter from \"factory.csv\" { epochs 50 learning_rate 0.3 seed 42 classes [\"rest\", \"motion\"] }\nlearn meter(100, 100) = 1",
+      "compile_error": true
+    },
+    {
+      "id": "immutable-reference",
+      "since": "2.7",
+      "source": "# Reguła złożona z kodu AIM pozostaje niezależna od zmian modelu.\nimmutable fn valid(level: u8) -> bool { return level < 250 }\n\nimmutable model reference { input 1 output 2 }\ntrain reference from \"factory.csv\" {\n    epochs 50 learning_rate 0.3 classes [\"spoczynek\", \"ruch\"]\n}\nadaptive model local { input 1 output 2 }\ntrain local from \"factory.csv\" {\n    epochs 50 learning_rate 0.3 classes [\"spoczynek\", \"ruch\"]\n}\n\nfor b in input {\n    if valid(b) {\n        print reference(b)\n        print local(b)\n        learn local(b) = 1\n        print local(b)\n        print \"\\n\"\n    } else {\n        print \"INVALID\\n\"\n    }\n}\n",
+      "runs": [
+        [
+          {
+            "input_hex": "64",
+            "output_hex": "3030310a",
+            "status": 0,
+            "save": true
+          },
+          {
+            "input_hex": "64fb",
+            "output_hex": "3031310a494e56414c49440a",
+            "status": 0
+          }
+        ]
+      ]
+    },
+    {
+      "id": "immutable-refuse-update",
+      "since": "2.7",
+      "source": "import \"module.aim\" immutable fn show(){print meter(5)} show()",
+      "compile_error": true
+    },
+    {
+      "id": "transfer-threshold",
+      "since": "2.8",
+      "source": "# Dwa modele znają warunki w miejscu instalacji, uczeń startuje z ustawieniami fabrycznymi.\nimmutable model linear { input 1 output 2 }\ntrain linear from \"site.csv\" {\n    epochs 120 learning_rate 0.3 classes [\"spoczynek\", \"ruch\"]\n}\nimmutable model deep { input 1 hidden 4 relu output 2 }\ntrain deep from \"site.csv\" {\n    epochs 120 learning_rate 0.3 classes [\"spoczynek\", \"ruch\"]\n}\nensemble reference = [linear, deep]\nadaptive model local { input 1 output 2 }\ntrain local from \"factory.csv\" {\n    epochs 50 learning_rate 0.3 classes [\"spoczynek\", \"ruch\"]\n}\n\nfor b in input {\n    print local(b)\n    print reference(b)\n    teach local from reference(b) threshold 90\n    print local(b)\n    print \"\\n\"\n}\n",
+      "runs": [
+        [
+          {
+            "input_hex": "3c64",
+            "output_hex": "3031300a3031310a",
+            "status": 0,
+            "save": true
+          },
+          {
+            "input_hex": "64",
+            "output_hex": "3131310a",
+            "status": 0
+          }
+        ]
+      ]
+    },
+    {
+      "id": "teacher-loop",
+      "since": "2.8",
+      "source": "import \"module.aim\" teach meter from meter(0) threshold 80",
+      "compile_error": true
+    }
+  ]
+}

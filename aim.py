@@ -152,6 +152,10 @@ def inspect_model(path, as_json=False):
         print(f"Niezerowe wagi W i V: {info['nonzero']} / {info['connections']}")
         print(f"Budżet kroków na bajt lub EOF: {info['steps_per_token']}")
         print(f"Parametry klasyfikatorów: {info['learned_parameters']}")
+        if "policies" in info:
+            print(f"Stan sterowania: {info['control_state']}, stan uczenia: {info['learning_state']}")
+            for name, mode in info["policies"].items():
+                print(f"{name}: {mode}")
     else:
         sizes = info["layers"]
         print(f"Klasyfikator: {path}")
@@ -221,7 +225,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 2.9")
+    parser.add_argument("--version", action="version", version="AIM Language 3.0")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -269,6 +273,17 @@ def main():
     auditor.add_argument("--require-change", action="store_true",
                          help="Zwróć błąd, gdy wskazane wagi pozostały identyczne")
     auditor.add_argument("--json", action="store_true", help="Wypisz raport JSON")
+    promoter = commands.add_parser("promote", help="Sprawdź korekty i utrwal je w kopii programu")
+    promoter.add_argument("program", type=Path, help="Oryginalny program strumieniowy")
+    promoter.add_argument("state", type=Path, help="Plik z --save-state")
+    promoter.add_argument("--model", required=True, help="Nazwa uczonego modelu adaptive")
+    promoter.add_argument("--validate", type=Path, action="append", required=True, metavar="CSV",
+                          help="Oddzielne próbki kontrolne. Możesz powtórzyć opcję.")
+    promoter.add_argument("--threshold", type=int, default=0, help="Próg oceny klasyfikatora 0…100")
+    promoter.add_argument("--per-class", action="store_true",
+                          help="Wymagaj wszystkich klas i braku spadku trafień w każdej klasie")
+    promoter.add_argument("-o", "--output", type=Path, help="Ścieżka nowego programu")
+    promoter.add_argument("--json", action="store_true")
     replacer = commands.add_parser("replace", help="Zapisz kopię programu z nowymi wagami sieci")
     replacer.add_argument("program", type=Path, help="Gotowy program ONNX lub SafeTensors")
     replacer.add_argument("name", help="Nazwa klasyfikatora w programie")
@@ -319,6 +334,29 @@ def main():
                                          args.repeat, args.optimize, args.layout)))
             else:
                 profile(args)
+        elif args.command == "promote":
+            from promotion import promote
+            import json
+
+            try:
+                report = promote(args.program, args.state, name=args.model, validation=args.validate,
+                                 threshold=args.threshold, per_class=args.per_class, output=args.output)
+            except (OSError, ValueError, KeyError) as error:
+                if not args.json:
+                    raise
+                print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+                parser.exit(1)
+            if args.json:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                for comparison in report["validation"]:
+                    a, b = comparison["before"], comparison["after"]
+                    print(f"{comparison['csv']}  trafne {a['correct']} → {b['correct']} z {a['rows']}, "
+                          f"błędne przyjęte {a['accepted_errors']} → {b['accepted_errors']}")
+                print(f"Zmienione wartości: {report['audit']['changed_values']}")
+                if report["ensembles"]:
+                    print("Sprawdź też zespoły: " + ", ".join(report["ensembles"]))
+                print(report["output"])
         elif args.command == "replace":
             from replacement import replace
 

@@ -2,6 +2,8 @@
 
 Polecenie `replace` zapisuje kopię programu z nowymi wagami wybranej sieci. Wystarczą plik programu oraz zgodny klasyfikator. Przy wymianie AIM nie potrzebuje kodu źródłowego ani zbioru uczącego.
 
+Od AIM 2.7 obowiązują też [zasady niezmienności](niezmienne.md). Model `immutable` blokuje wymianę, a `adaptive` zezwala tylko na zmianę ostatniej warstwy. Jeśli wyuczyłeś model podczas działania, zobacz [jak utrwalić korekty w nowym programie](promocja.md).
+
 ## Wypróbuj na przykładzie kolorów
 
 W katalogu repozytorium po [instalacji zależności](cli.md) przygotuj dwa pliki. Pierwsze polecenie buduje [czytnik pikseli](../examples/quality/replace.aim) z klasyfikatorem uczonym przez jedną epokę. Drugie uczy [sieć o tej samej architekturze](../examples/quality/evaluate.aim) przez 250 epok. Oba przykłady korzystają z tych samych nazw klas i cech.

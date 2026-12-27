@@ -58,3 +58,15 @@ class StateCLI(unittest.TestCase):
                 before = target.read_bytes()
                 self.assertEqual(self.cli(model, "--save-state", target, data=b"X", success=False), b"")
                 self.assertEqual(target.read_bytes(), before)
+
+    def test_checkpoint_alias_is_an_independent_copy_after_atomic_save(self):
+        model = next(self.compile((ROOT / "examples/parity.aim").read_text("utf-8")))
+        alias = self.root / "other.state"
+        self.cli(model, "--save-state", self.state, data=b"1")
+        try:
+            alias.hardlink_to(self.state)
+        except OSError:
+            self.skipTest("Brak obsługi dowiązań twardych.")
+        self.cli(model, "--resume", self.state, "--save-state", alias, data=b"1")
+        self.assertEqual(self.cli(model, "--resume", self.state), b"nieparzysta")
+        self.assertEqual(self.cli(model, "--resume", alias), b"parzysta")

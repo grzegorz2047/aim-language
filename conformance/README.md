@@ -1,4 +1,8 @@
-# Testy zgodności z AIM Language 1.0
+# Testy zgodności z AIM Language
+
+[Zestaw 3.0](3.0.md) rozszerza wcześniejsze przypadki o trwały stan, uczenie na korektach, niezmienne modele oraz przekazywanie decyzji nauczyciela. Trzy zestawy obejmują łącznie 67 przypadków.
+
+## AIM Language 1.0
 
 [cases.json](cases.json) zawiera 25 niezależnych programów sprawdzających [reguły języka](../docs/specyfikacja.md). Zestaw opisuje oczekiwane wyniki za pomocą bajtów i kodów błędów. Można go wykonać także w innej implementacji AIM bez porównywania jej wag z wagami kompilatora referencyjnego.
 

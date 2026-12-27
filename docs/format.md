@@ -1,4 +1,4 @@
-# Format i wykonanie modelu AIM 2.0
+# Format i wykonanie modelu AIM 3.0
 
 Kompilator tworzy po jednym pliku ONNX i SafeTensors dla programu. Oba zawierają komplet potrzebnych wag. Plik ONNX zawiera również graf wykonania. Do uruchomienia wersji SafeTensors służy funkcja `infer` z [runtime.py](../runtime.py), która korzysta z NumPy. Każde wywołanie zaczyna od stanu początkowego.
 
@@ -31,7 +31,7 @@ print(output.tobytes().decode("utf-8"), end="")
 
 Wynikiem są wiersze `czerwony 98%` i `nie wiem 33%`. Dla wyjścia binarnego zachowaj `output.tobytes()` bez dekodowania. Graf używa standardowych operatorów ONNX, zestawu 17 i IR 8. Środowisko wykonawcze musi obsługiwać m.in. `Loop` i `Compress`, a dla programów z klasyfikatorami także `If`. W obliczeniach ocen wykorzystywane są operacje `float64`. Przykłady sprawdzono na CPU.
 
-Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Programy z pętlą `while`, dzieleniem, resztą lub indeksem dynamicznym zwracają także `status` typu `int64` o kształcie skalarnym. W przypadku błędu cały wynik bajtowy jest pusty. Poprawny program też może niczego nie wypisać.
+Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Programy z pętlą `while`, dzieleniem, resztą, indeksem dynamicznym lub uczeniem w trakcie wykonania zwracają także `status` typu `int64` o kształcie skalarnym. W przypadku błędu cały wynik bajtowy jest pusty. Poprawny program też może niczego nie wypisać.
 
 | Status | Znaczenie |
 |---:|---|
@@ -39,6 +39,8 @@ Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Program
 | 1 | Indeks poza zakresem |
 | 2 | Warunek pętli nadal jest prawdziwy po wyczerpaniu limitu |
 | 3 | Dzielenie lub reszta z dzielenia przez zero |
+| 4 | Etykieta `learn` spoza dostępnych klas |
+| 5 | Uczona sieć wygenerowała wynik spoza zakresu `float32`. Wróć do poprawnego stanu. |
 | −1 | Sieć nie wykonała STOP przed końcem budżetu kroków |
 
 ## Samodzielne uruchomienie SafeTensors
@@ -76,12 +78,21 @@ Gdy `h[steps[k]]` jest aktywne, `inputs[k]` wskazuje adresy bitów w `concat(h, 
 
 ## Format programu 2
 
-Nowy kompilator zapisuje pole tekstowe `aim.format` o wartości `2` w metadanych SafeTensors i w ONNX `metadata_props`. To wersja formatu programu. Wersję kompilatora odczytasz przez `aim --version`. Wcześniejsze pliki bez oznaczenia nadal można uruchamiać. Pole `format_version` raportu `inspect --json` ma wtedy wartość `null`.
+Program bez nowych deklaracji modeli zachowuje pole tekstowe `aim.format` o wartości `2` w metadanych SafeTensors i w ONNX `metadata_props`. To wersja formatu programu. Wersję kompilatora odczytasz przez `aim --version`. Wcześniejsze pliki bez oznaczenia nadal można uruchamiać. Pole `format_version` raportu `inspect --json` ma wtedy wartość `null`.
 
 - W wariancie gęstym obowiązują macierze W i V opisane powyżej. W wariancie rzadkim trzy wektory `.row`, `.col`, `.values` zastępują każdą macierz zgodnie z [opisem współrzędnych COO](rzadkie-wagi.md#jak-odczytać-plik). ONNX wykorzystuje wtedy również `ScatterElements` z sumowaniem.
 - ONNX z opcją `--stream` zawiera [porty do przekazywania stanu](strumienie.md#protokół-onnx-bez-aim). Zakończenie porcji bez flagi końca wejścia wstrzymuje wykonanie. Zwykłe uruchomienie nadal przetwarza całe wejście w jednym wywołaniu.
-- Pole `aim.contract` to opcjonalny opis modeli w programie. Zapisujemy JSON UTF-8 jako wektor uint8 w SafeTensors oraz jako tekst w metadanych ONNX. Schemat opisu ma własną wersję 1. Dla programu zawiera listę `models` z elementami `index`, `name` i `schema`. W `schema` znajdują się `input` o wartości `u8`, uporządkowane listy `features` i `classes`. Numer modelu wskazuje prefiks `model.i.layers.`. Obowiązują [reguły zgodności nazw i kolejności](ocena.md). Wymiana nie modyfikuje struktury programu ani tego opisu.
+- Pole `aim.contract` to opcjonalny opis modeli w programie. Zapisujemy JSON UTF-8 jako wektor uint8 w SafeTensors oraz jako tekst w metadanych ONNX. W formacie 2 schemat opisu ma własną wersję 1. Dla programu zawiera listę `models` z elementami `index`, `name` i `schema`. W `schema` znajdują się `input` o wartości `u8`, uporządkowane listy `features` i `classes`. Numer modelu wskazuje prefiks `model.i.layers.`. Obowiązują [reguły zgodności nazw i kolejności](ocena.md). Wymiana nie modyfikuje struktury programu ani tego opisu.
+
+## Format programu 3
+
+Zapis `aim.format = "3"` obowiązuje po użyciu w programie klasyfikatora oznaczonego jako `adaptive` albo `immutable`. Wystarczy wywołać taki klasyfikator, nawet bez nauki. Pozostałe programy nadal generują format 2. Kompilator 3.0 potrafi odczytać wcześniejsze pliki. Do programu formatu 3 używaj nowego środowiska AIM lub samodzielnego ONNX Runtime. Sprawdź model przez `aim inspect program.onnx --json`.
+
+- Wersja 2 opisu `aim.contract` dodaje do każdego wpisu modelu pole `policy`, które przyjmuje `replaceable`, `immutable` lub `adaptive`. Wpis z ograniczeniami i bez nazw cech lub klas ma wartość `schema: null`. Takiej sieci nie można przenosić przez `promote`. Samodzielne klasyfikatory przeznaczone do importu pozostają w schemacie opisu 1.
+- Instrukcje `learn` i `teach` wprowadzają tensor `model.i.teach` typu `int64[K,9]` dla każdego ucznia. Każdy wiersz odpowiada jednemu z K wywołań modelu. Pierwsza kolumna jest flagą 0 dla odczytu albo 1 dla korekty. Kolejnych osiem kolumn wskazuje adresy bitów etykiety, od najmłodszego, w tym samym wektorze źródłowym co `inputs`. Przy odczycie ich zawartość jest pomijana.
+- Stan zaczyna się od H elementów sterowania, po których występują aktywne parametry ostatnich warstw uczniów. [Kolejność i porty ONNX](onnx-uczenie.md) są zgodne z [regułą aktualizacji](algorytm-uczenia.md). `inspect` wypisuje osobno `control_state` i `learning_state`. Długość pamięci uczenia nie zwiększa budżetu kroków. W wersji strumieniowej program uczący się po błędzie zwraca pusty wynik, niezerowy status i stan z początku porcji.
+- [Plik stanu](stan.md) ma osobne oznaczenie `aim.state = "1"`. Jest przypisany do pliku programu i zawiera także pozycję wykonania. Polecenie [promote](promocja.md) przenosi tylko wybrane parametry do nowego programu.
 
 ## Zgodność wersji
 
-Kryterium zgodności języka to zachowanie opisane w [specyfikacji](specyfikacja.md) i sprawdzane przez [przypadki testowe](../conformance/README.md). Dwie implementacje mogą mieć inne rozmiary sieci i układy wag. Zapis tensorów powyżej dotyczy [kompilatora 2.0](migracja.md). Oprogramowanie korzystające wyłącznie z wejść i wyjść ONNX nie musi znać tego układu.
+Kryterium zgodności języka to zachowanie opisane w [specyfikacji](specyfikacja.md) i sprawdzane przez [przypadki testowe](../conformance/README.md). Dwie implementacje mogą mieć inne rozmiary sieci i układy wag. [Migracja z 1.0 do 2.0](migracja.md) opisuje wprowadzenie wcześniejszego formatu. Oprogramowanie korzystające wyłącznie z wejść i wyjść ONNX nie musi znać tego układu.

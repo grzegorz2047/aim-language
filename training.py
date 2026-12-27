@@ -132,8 +132,8 @@ def _evaluate(layers, x, y):
     return correct, float(loss / len(y))
 
 
-def fit(path, sizes, *, epochs, learning_rate, seed, validation=None) -> TrainingResult:
-    """Wytrenuj sieć. Dane walidacyjne służą wyłącznie do końcowej oceny."""
+def datasets(path, sizes, validation=None):
+    """Sprawdź dane oraz ich zgodność z definicją modelu przed treningiem."""
     if (not 2 <= len(sizes) <= 9 or not all(1 <= n <= 256 for n in sizes)
             or sizes[-1] < 2):
         raise ValueError("Wymagane 1…8 warstw, rozmiary 1…256 i co najmniej dwie klasy.")
@@ -154,13 +154,20 @@ def fit(path, sizes, *, epochs, learning_rate, seed, validation=None) -> Trainin
         if header != other_header:
             raise ValueError(f"{validation}, wiersz {line}: nagłówki i kolejność kolumn "
                              "w obu plikach muszą być identyczne.")
+        return (x, y), (vx, vy)
+    return (x, y), None
 
+
+def fit(path, sizes, *, epochs, learning_rate, seed, validation=None) -> TrainingResult:
+    """Wytrenuj sieć. Dane walidacyjne służą wyłącznie do końcowej oceny."""
+    (x, y), test = datasets(path, sizes, validation)
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
             layers = _train(x, y, sizes, epochs, learning_rate, seed)
             correct, loss = _evaluate(layers, x, y)
-            if validation is None:
+            if test is None:
                 return TrainingResult(layers, len(y), correct, loss)
+            vx, vy = test
             validation_correct, _ = _evaluate(layers, vx, vy)
             return TrainingResult(layers, len(y), correct, loss, len(vy), validation_correct)
     except FloatingPointError as exc:

@@ -100,7 +100,7 @@ def step_budget(ops):
     return cost[-1] if checked else None
 
 
-def weights(ops, initial, models=None):
+def weights(ops, initial, models=None, *, check_only=False):
     # h = [jedna aktywna pozycja w programie, bity i cyfry robocze].
     n = len(ops)
     H = n + len(initial)
@@ -111,14 +111,15 @@ def weights(ops, initial, models=None):
     # Przy wielu wywołaniach jednego modelu wystarczy jedna kopia warstw.
     calls = {op.name: op for op in ops if isinstance(op, Predict)}
     scored = {op.name for op in ops if isinstance(op, Predict) and op.confidence}
-    networks = {alias: models[alias] for op in calls.values() for alias in op.members}
+    networks = dict.fromkeys(alias for op in calls.values() for alias in op.members)
     indices = {name: i for i, name in enumerate(dict.fromkeys([*calls, *networks]))}
     model_inputs, model_tensors = {}, {}
     input_width = H + 9
     for name, index in indices.items():
         prefix = f"model.{index}."
         if name in networks:
-            for i, (w, bias) in enumerate(networks[name]):
+            layers = () if check_only else models[name]
+            for i, (w, bias) in enumerate(layers):
                 model_tensors[f"{prefix}layers.{i}.weight"] = w
                 model_tensors[f"{prefix}layers.{i}.bias"] = bias
         else:
@@ -337,6 +338,8 @@ def weights(ops, initial, models=None):
     R = H + len(gates)
     if R > MAX_WIDTH:
         raise CompileError(f"Warstwa wymaga {R} neuronów, limit wynosi {MAX_WIDTH}.")
+    if check_only:
+        return H, R
     h0 = np.zeros(H, dtype=np.float32)
     h0[0] = 1
     h0[n:] = initial

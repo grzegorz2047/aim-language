@@ -229,7 +229,8 @@ def infer_onnx(path, data: bytes) -> bytes:
 
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
-    session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    model = path if isinstance(path, bytes) else str(path)
+    session = ort.InferenceSession(model, options, providers=["CPUExecutionProvider"])
     names = ["output"]
     if any(out.name == "status" for out in session.get_outputs()):
         names.append("status")

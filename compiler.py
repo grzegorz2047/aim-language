@@ -8,7 +8,7 @@ import numpy as np
 from integers import BYTE, Integers, Value, bounds
 from memory import Array
 from models import load_model
-from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, step_budget, weights
+from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
 from syntax import Tokens, source_error, split_program
 
 
@@ -75,14 +75,18 @@ class Program:
                 raise CompileError(f"Ścieżka {target} prowadzi do katalogu.")
             used.add(path)
 
-    def train(self):
-        from training import fit
+    def train(self, *, check_only=False):
+        from training import datasets, fit
 
         for name, plan in self.training.items():
             try:
-                result = fit(self.base / plan.data, self.sizes[name], epochs=plan.epochs,
-                             learning_rate=plan.learning_rate, seed=plan.seed,
-                             validation=self.base / plan.validate if plan.validate else None)
+                data = self.base / plan.data
+                validation = self.base / plan.validate if plan.validate else None
+                if check_only:
+                    datasets(data, self.sizes[name], validation)
+                    continue
+                result = fit(data, self.sizes[name], epochs=plan.epochs,
+                             learning_rate=plan.learning_rate, seed=plan.seed, validation=validation)
             except (OSError, ValueError) as error:
                 raise source_error(self.source, plan.position, f"Trening {name!r}: {error}") from error
             self.trained[name] = result
@@ -579,7 +583,7 @@ class Parser(Tokens):
         return always_returns
 
 
-def compile_program(program):
+def compile_program(program, *, check_only=False):
     """Sprawdź cały program przed rozpoczęciem uczenia."""
     main = program.functions.get("main")
     parser = Parser(program, main)
@@ -593,9 +597,13 @@ def compile_program(program):
             dummy = [Test("true") if t == "bool" else Value.literal(0) for _, t in fn.params]
             Parser(program, fn).expand(dummy)
     parser.ops.append(Op("halt"))
-    if program.training:
-        step_budget(parser.ops)
-        program.train()
+    if program.training or check_only:
+        # Sprawdź również rzeczywistą szerokość warstwy ReLU przed kosztownym treningiem.
+        dimensions = weights(parser.ops, parser.initial, check_only=True)
+        if program.training:
+            program.train(check_only=check_only)
+        if check_only:
+            return dimensions
     return weights(parser.ops, parser.initial, program.models)
 
 

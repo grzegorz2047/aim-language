@@ -41,15 +41,54 @@ def write_outputs(targets, blobs):
         print(f"{target}  ({len(blob)} B)")
 
 
-def build(path, *, train_only=False, optimize=False):
-    from safetensors.numpy import save
-    from compiler import Program, compile_program
-    from models import export_classifier
-    from onnx_export import export_onnx
+def source_program(path):
+    from compiler import Program
 
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj plik źródłowy z rozszerzeniem .aim.")
-    program = Program(path.read_text(encoding="utf-8-sig"), path.parent)
+    return Program(path.read_text(encoding="utf-8-sig"), path.parent)
+
+
+def check(path):
+    from compiler import compile_program
+
+    h, neurons = compile_program(source_program(path), check_only=True)
+    print(f"OK: {path} (stan {h}, neurony ReLU {neurons})")
+
+
+def verify(path, data):
+    """Porównaj gotowe do publikacji reprezentacje na jednym wspólnym wejściu."""
+    from safetensors.numpy import load, save
+    from compiler import compile_program
+    from onnx_export import export_onnx
+    from optimizer import optimize
+    from runtime import infer, infer_onnx
+
+    weights = compile_program(source_program(path))
+    expected = None
+    for variant, tensors in (("bez optymalizacji", weights), ("-O", optimize(weights))):
+        actual = infer(load(save(tensors)), data)
+        if expected is None:
+            expected = actual
+        if actual != expected:
+            raise ValueError(f"Niezgodny wynik SafeTensors ({variant}).")
+        try:
+            onnx_result = infer_onnx(export_onnx(tensors), data)
+        except Exception as error:
+            raise ValueError(f"Błąd weryfikacji ONNX ({variant}): {error}") from error
+        if onnx_result != expected:
+            raise ValueError(f"Niezgodny wynik ONNX ({variant}).")
+    print(f"OK: SafeTensors i ONNX, z -O i bez, zgodne {len(expected)} B.", file=sys.stderr)
+    return expected
+
+
+def build(path, *, train_only=False, optimize=False):
+    from safetensors.numpy import save
+    from compiler import compile_program
+    from models import export_classifier
+    from onnx_export import export_onnx
+
+    program = source_program(path)
     if train_only and not program.training:
         raise ValueError("Polecenie train wymaga przynajmniej jednego bloku train.")
     suffixes = (".safetensors", ".onnx")
@@ -110,15 +149,18 @@ def trace_step(step, cursor, h, byte, advance, halt):
     print(f"{step:4}  in={cursor}  h=[{active}]  {event}", file=sys.stderr)
 
 
+def input_bytes(args):
+    if args.stdin:
+        return sys.stdin.buffer.read()
+    if args.bytes is not None:
+        return bytes(args.bytes)
+    return args.text.encode("utf-8")
+
+
 def run(args):
     from runtime import infer, infer_onnx
 
-    if args.stdin:
-        data = sys.stdin.buffer.read()
-    elif args.bytes is not None:
-        data = bytes(args.bytes)
-    else:
-        data = args.text.encode("utf-8")
+    data = input_bytes(args)
     ext = args.model.suffix.lower()
     if ext == ".safetensors":
         from safetensors import SafetensorError
@@ -144,8 +186,12 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 0.8")
+    parser.add_argument("--version", action="version", version="AIM Language 0.9")
     commands = parser.add_subparsers(dest="command", required=True)
+    checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
+    checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
+    verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler.add_argument("-O", "--optimize", action="store_true",
@@ -156,15 +202,20 @@ def main():
     inspector.add_argument("model", type=Path)
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
-    inputs = runner.add_mutually_exclusive_group()
-    inputs.add_argument("text", nargs="?", default="", help="Tekst wejściowy UTF-8")
-    inputs.add_argument("--stdin", action="store_true", help="Czytaj surowe bajty ze stdin")
-    inputs.add_argument("--bytes", nargs="+", type=byte_value, metavar="N",
-                        help="Podaj bajty jako liczby 0–255 oddzielone spacjami")
+    for command in (runner, verifier):
+        inputs = command.add_mutually_exclusive_group()
+        inputs.add_argument("text", nargs="?", default="", help="Tekst wejściowy UTF-8")
+        inputs.add_argument("--stdin", action="store_true", help="Czytaj surowe bajty ze stdin")
+        inputs.add_argument("--bytes", nargs="+", type=byte_value, metavar="N",
+                            help="Podaj bajty jako liczby 0–255 oddzielone spacjami")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
-        if args.command in ("build", "train"):
+        if args.command == "check":
+            check(args.source)
+        elif args.command == "verify":
+            sys.stdout.buffer.write(verify(args.source, input_bytes(args)))
+        elif args.command in ("build", "train"):
             build(args.source, train_only=args.command == "train",
                   optimize=args.command == "build" and args.optimize)
         elif args.command == "inspect":

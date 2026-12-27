@@ -14,6 +14,10 @@
 
 Wszystkie siedem programów działa w [katalogu](katalog.md). Zobacz instrukcje dla [zmiany nocnej](nocna-zmiana.md), [9.1–10.0](uzytkowe-10.md) oraz [10.1–11.0](uzytkowe-11.md). Wymienione wartości, kryteria odbioru i ograniczenia są naszymi przykładami testowymi. Na użytkownika nie przenosimy obowiązku dostarczenia swoich plików.
 
+### Poprawka 11.0.1
+
+[Przestawiony zegar i blokada funkcji aplikacji](https://www.reddit.com/r/DreamlightValley/comments/1ytupvo/war_is_over/) zainspirowały [przykład odzyskiwania kontroli nad lokalną pamięcią](zegar.md). To ćwiczenie w Pythonie korzysta z profilu czatu AIM na dysku. Możesz je wykonać bez zmiany zegara systemowego i bez udostępniania własnego profilu.
+
 ## Co trafia do repozytorium
 
 1. Bezpośredni odsyłacz do pytania, data sprawdzenia i krótkie wyjaśnienie problemu. Przykład używa autorskich danych. Nie kopiujemy czyichś dokumentów ani nagrań.

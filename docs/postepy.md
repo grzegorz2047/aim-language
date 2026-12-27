@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 11.0.1 • kontrola nad danymi po zmianie zegara
+
+[Otwórz przykład](zegar.md). Gdy po korekcie czasu wpis ma datę w przyszłości, czat pozwala przejrzeć zgody, usunąć lekcję, wycofać zgodę lub usunąć cały profil. Testują to `python -m unittest tests.test_memory_forget tests.test_zegar`.
+
 ## AIM 11.0 • wagi po korekcie i kompilator w przeglądarce
 
 [Playground](playground.md) tworzy dwa formaty otwartych wag. [Oferty](oferty.md) obliczają próg przy nieznanej cenie. [Czat](pamiec-10.1.md) zapamiętuje pojedyncze lekcje i pozwala je cofać. [Tryb N+1](kandydat-10.2.md) pozostaje eksperymentalny. Zespół nie ma jeszcze danych z [próby z uczestnikami](proba-11.md). [Rysik](laboratorium-10.md) rozpoznaje 12 kształtów i eksportuje SVG. [Testy i instrukcje dla wersji 9.0.1–11.0](../conformance/11.0.md).

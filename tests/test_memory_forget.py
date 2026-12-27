@@ -179,14 +179,64 @@ class ForgetTests(unittest.TestCase):
         self.assertIn("O który", self.chat.ask("A powrót?"))
         self.assertIn("O który", self.chat.send("A powrót?"))
 
+    def test_clock_rollback_never_blocks_revocation(self):
+        self.learn("kotwica")
+        self.learn("zawijamy")
+        grant = self.learn("ruszamyrazem", grant=True)
+        self.now -= 7200
+        self.chat = self.open()
+        for command in ("/kandydat", "/przyjmij", "/zgoda", "/proba kotwica", "/ucz powrot"):
+            self.assertIn("Zegar", self.chat.send(command))
+        self.assertIn("kotwica", self.chat.send("/pamięć"))
+        self.assertIn(grant, self.chat.send("/zgody"))
+        self.assertIn("Zegar", self.chat.ask("/zapomnij kotwica"))
+        self.assertIn(b"kotwica", self.path.read_bytes())
+        self.chat.send("/zapomnij kotwica")
+        self.assertNotIn(b"kotwica", self.path.read_bytes())
+        self.chat.send("/wycofaj " + grant)
+        self.assertNotIn(b"ruszamyrazem", self.path.read_bytes())
+        self.chat.send("/cofnij")
+        self.assertNotIn(b"zawijamy", self.path.read_bytes())
+        self.assertIn("Zegar", self.chat.send("/kandydat"))
+
+    def test_clock_rollback_requires_two_trusted_erase_commands(self):
+        self.learn("kotwica")
+        self.now -= 1
+        self.chat = self.open()
+        self.chat.send("/usun profil")
+        self.assertTrue(self.path.exists())
+        self.chat.send("/wyczysc")
+        self.chat.ask("/usun profil")
+        self.chat.send("/usun profil")
+        self.assertTrue(self.path.exists())
+        self.chat.send("/wyczysc")
+        self.chat.send("/usun profil")
+        self.assertFalse(self.path.exists())
+        self.assertIn("Hostel", self.chat.send("Nocleg w Toruniu?"))
+
+    def test_terminal_handles_clock_rollback_without_losing_erase_confirmation(self):
+        from aim_chat import _interactive
+        from contextlib import redirect_stdout
+        from io import StringIO
+        self.learn("kotwica")
+        self.now -= 7200
+        transcript = StringIO()
+        with patch("builtins.input", side_effect=["/pamiec", "/wyczysc", "/usun profil", "ab12", "/koniec"]), \
+                patch("aim_chat.secrets.token_hex", return_value="ab12"), redirect_stdout(transcript):
+            _interactive(self.open())
+        self.assertIn("Zegar", transcript.getvalue())
+        self.assertIn("Usunięto profil", transcript.getvalue())
+        self.assertFalse(self.path.exists())
+
     def test_clock_before_last_consent_blocks_current_and_restarted_session(self):
         self.learn("kotwica")
         before = self.path.read_bytes()
         self.now -= DAY * 20
+        self.assertIn("Zegar", self.chat.send("Gdańsk kotwica"))
+        reopened = self.open()
+        self.assertIn("Zegar", reopened.ask("Gdańsk kotwica"))
         with self.assertRaisesRegex(ValueError, "Zegar"):
-            self.chat.send("Gdańsk kotwica")
-        with self.assertRaisesRegex(ValueError, "Zegar"):
-            self.open()
+            _ = reopened.model
         self.assertEqual(before, self.path.read_bytes())
         self.now += DAY * 21
         self.assertNotIn("kotwica", self.open().model.names)

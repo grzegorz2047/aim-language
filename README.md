@@ -1,4 +1,6 @@
-# AIM Language 11.0
+# AIM Language 11.0.1
+
+**Poprawka do 11.0** · [Usuwanie danych po zmianie zegara](docs/zegar.md) działa również wtedy, gdy czat wstrzymuje odpowiadanie i uczenie.
 
 **[Napisz program w AIM Playground](https://grzegorz2047.pl/aim-language/playground.html#hello.aim)** · [Porównaj oferty](https://grzegorz2047.pl/aim-language/oferty.html) · [Narysuj ikonę i zapisz SVG](https://grzegorz2047.pl/aim-language/rysik.html)
 

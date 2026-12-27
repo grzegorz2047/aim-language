@@ -11,6 +11,11 @@ import time
 
 from aim_chat_model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, revision, valid_word, vocabulary
 
+
+class ClockReversed(ValueError):
+    """Only consent management is available until the clock is consistent."""
+
+
 DAY = 86400
 MAX_FILE = 256 * 1024
 MAX_GRANTS = WIDTH - len(WORDS)
@@ -131,7 +136,7 @@ class Profile:
             except (TypeError, RecursionError, UnicodeError, KeyError, json.JSONDecodeError):
                 raise ValueError("Nie można odczytać profilu czatu. Plik pozostał bez zmian.") from None
             self._data = data
-        self.refresh()
+        self.refresh(maintenance=True)
         if self._raw is not None:
             # Migracja wcześniejszych profili bez ujawniania dawnych identyfikatorów w panelu.
             known = _retained_versions(self._data["items"]) | {REMOVED_VERSION}
@@ -219,14 +224,15 @@ class Profile:
         return dict(id=secrets.token_hex(6), kind=kind, at=at, until=at+self.ttl_days*DAY,
                     version=version, origin="operator", **fields)
 
-    def refresh(self):
+    def refresh(self, *, maintenance=False):
         if self.path is not None and os.path.lexists(_lock(self.path)):
             raise ValueError("Profil zablokowany. Sprawdź drugi proces lub przerwany zapis.")
         if self.path is not None and _read(self.path) != self._raw:
             raise ValueError("Profil zmieniono poza sesją. Otwórz go ponownie.")
         at = self.now()
-        if any(e["at"] > at for e in self._data["history"]):
-            raise ValueError("Zegar wskazuje czas sprzed zapisu zgody. Sprawdź datę komputera.")
+        if not maintenance and any(e["at"] > at for e in self._data["history"]):
+            raise ClockReversed("Zegar wskazuje czas sprzed zapisu zgody. Sprawdź datę komputera. "
+                                "Dostępne są /pamiec, /zgody, /zapomnij, /wycofaj, /cofnij i /wyczysc.")
         expired = {r["id"] for r in self.rows() if r["until"] <= at}
         if expired:
             self.change(remove=expired, action="expired")
@@ -242,6 +248,8 @@ class Profile:
             else:
                 items.append(row)
         if add is not None:
+            if any(e["at"] > at for e in self._data["history"]):
+                raise ClockReversed("Zegar wskazuje czas sprzed zapisu zgody. Nie można dodawać wpisów.")
             _require(add["at"] <= at < add["until"])
             items.append(add.copy())
             history.append(dict(id=add["id"], kind=add["kind"], at=add["at"], action="accepted"))

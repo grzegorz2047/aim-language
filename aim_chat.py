@@ -10,7 +10,7 @@ import time
 from aim_chat_model import (BLOCKED, ENGINES, FILLER, SLOTS, WIDTH, WORDS, Version,
                             key, valid_word)
 from aim_evidence import Document
-from aim_memory import ACTIONS, KINDS, REMOVED_VERSION, Profile, utc
+from aim_memory import ACTIONS, KINDS, REMOVED_VERSION, ClockReversed, Profile, utc
 from aim_memory_bundle import open_bundle, preview, write_preview
 from aim_memory_candidate import Limits, describe, train_candidate
 
@@ -363,14 +363,28 @@ class Chat:
         return self._receive(text, False)
 
     def _receive(self, text, trusted):
-        self._sync()
+        valid = isinstance(text, str) and len(text) <= 300 and text.isprintable()
+        query = key(text.strip()) if valid else ""
+        erase = self.pending == ("erase",)
+        try:
+            self._sync()
+        except ClockReversed as exc:
+            # _sync clears topics, drafts and the candidate. Keep only the explicit
+            # second step of a deletion. Never interpret questions as commands.
+            if not trusted or self.read_only:
+                return str(exc)
+            if query == "/usun profil" and erase:
+                self.pending = ("erase",)
+            elif (query not in ("/pamiec", "/zgody", "/cofnij", "/wyczysc", "/pomoc")
+                  and query.partition(" ")[0] not in ("/zapomnij", "/wycofaj")):
+                return str(exc)
+            return self._command(query)
         context = self._operator if trusted else self._questions
-        if not isinstance(text, str) or len(text) > 300 or not text.isprintable():
+        if not valid:
             self.unknown = self.pending = None
             self._evidence, self._trial = None, False
             context.reject()
             return "Wpisz jedno krótkie pytanie."
-        query = key(text.strip())
         if trusted and query.startswith("/"):
             return self._command(query)
         self.unknown = self.pending = None

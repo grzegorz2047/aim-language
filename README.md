@@ -1,4 +1,4 @@
-# AIM Language 2.2
+# AIM Language 2.3
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -10,6 +10,7 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 ## Przykładowe zastosowania AIM
 
+- [Odczyt odręcznych cyfr z pól formularza](docs/cyfry.md) kieruje niepewne przypadki do sprawdzenia. Na 1797 polach UCI program zaakceptował 1574 odczyty, z których 9 było błędnych.
 - [Detektor zmian koloru](docs/wskaznik.md) filtruje zakłócenia w strumieniu RGB. [Pomiar](docs/pomiar-wskaznika.md) obejmuje 10 000 ramek.
 
 - [Czytnik znaków 8 × 8](docs/symbole.md) uczy się z CSV i odbiera obrazy w porcjach. Wymień wagi w kopii gotowego programu, zachowując reguły obsługi pustego obrazu i próg akceptacji.

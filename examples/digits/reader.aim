@@ -1,0 +1,40 @@
+# Jedna ramka odpowiada pojedynczemu polu formularza.
+# Każdy z 64 bajtów podaje liczbę zapalonych pikseli w bloku 4 × 4.
+model digit { input 64 hidden 64 relu output 10 }
+train digit from "train.csv" {
+    epochs 200
+    learning_rate 0.5
+    seed 42
+    classes ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+}
+
+let pixels: [u8; 64] = [0; 64]
+let i: u7 = 0
+let invalid = false
+let ink = false
+let id: u4 = 0
+let score: u7 = 0
+
+for b in input {
+    pixels[i] = b
+    if b > 16 { invalid = true }
+    if b != 0 { ink = true }
+    i = wrap(i + 1)
+    if i == 64 {
+        if invalid {
+            print "INVALID\n"
+        } else {
+            if ink {
+                (id, score) = digit(pixels)
+                if score >= 90 { print id } else { print "?" }
+                print "\n"
+            } else {
+                print "BLANK\n"
+            }
+        }
+        i = 0
+        invalid = false
+        ink = false
+    }
+}
+if i != 0 { print "INCOMPLETE\n" }

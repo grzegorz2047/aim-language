@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520">
+  <g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#155958"><title>Prostokąt</title>
+      <polyline points="45.00,75.00 202.00,75.00 202.00,167.00 45.00,167.00 45.00,75.00"/>
+    </g>
+    <g stroke="#3568a2"><title>Strzałka w prawo</title>
+      <polyline points="233.00,120.00 297.00,120.00"/>
+      <polyline points="268.84,97.00 297.00,120.00 268.84,143.00"/>
+    </g>
+    <g stroke="#b1542a"><title>Romb</title>
+      <polyline points="382.00,58.00 443.00,121.00 382.00,184.00 321.00,121.00 382.00,58.00"/>
+    </g>
+    <g stroke="#814e95"><title>Strzałka w prawo</title>
+      <polyline points="476.00,120.00 538.00,120.00"/>
+      <polyline points="510.72,97.00 538.00,120.00 510.72,143.00"/>
+    </g>
+    <g stroke="#155958"><title>Koło</title>
+      <circle cx="633.00" cy="124.00" r="63.00"/>
+    </g>
+    <g stroke="#3568a2"><title>Strzałka w dół</title>
+      <polyline points="381.00,207.00 381.00,283.00"/>
+      <polyline points="408.00,249.56 381.00,283.00 354.00,249.56"/>
+    </g>
+    <g stroke="#b1542a"><title>Strzałka w dół</title>
+      <polyline points="634.00,209.00 634.00,282.00"/>
+      <polyline points="659.00,249.88 634.00,282.00 609.00,249.88"/>
+    </g>
+    <g stroke="#814e95"><title>Gwiazda</title>
+      <polyline points="123.50,316.00 138.63,356.90 179.14,359.88 147.98,388.13 157.89,430.87 123.50,407.44 89.11,430.87 99.02,388.13 67.86,359.88 108.37,356.90 123.50,316.00"/>
+    </g>
+    <g stroke="#155958"><title>Strzałka w prawo</title>
+      <polyline points="224.00,374.50 300.00,374.50"/>
+      <polyline points="266.56,352.00 300.00,374.50 266.56,397.00"/>
+    </g>
+    <g stroke="#3568a2"><title>Potwierdzenie</title>
+      <polyline points="330.00,382.24 360.72,417.00 426.00,338.00"/>
+    </g>
+    <g stroke="#b1542a"><title>Strzałka w lewo</title>
+      <polyline points="538.00,374.50 462.00,374.50"/>
+      <polyline points="495.44,397.00 462.00,374.50 495.44,352.00"/>
+    </g>
+    <g stroke="#814e95"><title>Trójkąt</title>
+      <polyline points="634.50,317.00 697.00,441.00 572.00,441.00 634.50,317.00"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+# Jedna ramka to jasność tuszu na siatce 16 × 16.
+# Każdy symbol zajmuje 16 kolejnych wyjść klasyfikatora.
+record Sketch { ink: [u8; 256] }
+model nearest from "centers.safetensors"
+
+frame s: Sketch output 1 {
+    let exemplar = nearest(s.ink)
+    emit exemplar / 16
+}

@@ -21,6 +21,10 @@ def _merge(columns, biases, rows, initial):
     for tensor in (initial, columns, biases, rows):
         if not np.isfinite(tensor).all() or not np.equal(tensor, np.trunc(tensor)).all():
             return
+    # Odrzuć również przesunięcia spoza zakresu bramek AIM. Przy dużej
+    # aktywacji nawet współczynniki +1 i -1 mogą zmienić wynik zaokrąglenia.
+    if np.any(np.abs(biases) > 65535):
+        return
     # Każda suma współczynników musi być dokładnie reprezentowalna w float32.
     if (np.abs(rows).sum(axis=0, dtype=np.float64) > 2**24).any():
         return
@@ -35,7 +39,7 @@ def _merge(columns, biases, rows, initial):
 
 
 def optimize(weights: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-    """Zachowaj pozycje programu, stan, budżet kroków i parametry klasyfikatorów."""
+    """Optymalizacja macierzy sterujących wytworzonych przez kompilator AIM."""
     control = ("W", "b", "V")
     result = {k: v.copy() for k, v in weights.items() if k not in control}
     W, b, V = (np.asarray(weights[k], dtype=np.float32) for k in control)

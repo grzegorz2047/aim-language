@@ -33,6 +33,8 @@ Tabela podaje pomiary całych plików. Kompilator pokazuje sumę bajtów samych 
 
 Stan początkowy, liczniki, adresy, budżet kroków i parametry klasyfikatorów pozostają takie same. AIM odtwarza współczynniki w `float32` raz przed pętlą. Samodzielny graf ONNX wykonuje tę operację przez `Cast`. Uruchamiaj nowe pliki SafeTensors w AIM 0.8 lub nowszym.
 
+Optymalizacja dotyczy macierzy sterujących wygenerowanych przez kompilator. Po ręcznej edycji tych macierzy mogą przestać obowiązywać założenia o zakresach aktywacji. Ponowne łączenie neuronów po takiej edycji może zmienić wynik zaokrągleń.
+
 Jeśli w źródle występuje `train`, kompilator nadal uczy klasyfikator. Jego osobne pliki mają te same nazwy co przy zwykłym `build`. Użyj innej nazwy modelu niż `opt`, aby uniknąć kolizji z nazwą programu po optymalizacji.
 
 ## Z poziomu Pythona

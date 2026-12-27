@@ -10,7 +10,7 @@ from network import CompileError
 
 
 TOKEN = re.compile(
-    r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|<=|>=|->|[a-zA-Z_]\w*|[0-9]+|.'
+    r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|<=|>=|->|[^\W\d]\w*|\d+|.'
 )
 KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
 Type = str | tuple[int, int]  # "bool" lub zakres liczby całkowitej
@@ -286,7 +286,9 @@ def split_program(source):
             declarations[name] = (spec, pos)
             if script:
                 script.append(("<fn>", pos))
-        elif cursor.token == "fn" and named and cursor.peek(2) == "(":
+        elif (cursor.token == "fn" and named and cursor.peek(2) == "("
+              and (cursor.peek(4) == ":" or
+                   (cursor.peek(3) == ")" and cursor.peek(4) in ("{", "->")))):
             if depth:
                 cursor.error("Funkcję zadeklaruj na najwyższym poziomie.")
             function = cursor.function()

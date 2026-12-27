@@ -1,0 +1,78 @@
+# Format i wykonanie modelu AIM 1.0
+
+Kompilator tworzy po jednym pliku ONNX i SafeTensors dla programu. Oba zawierają komplet potrzebnych wag. Plik ONNX zawiera również graf wykonania. Do uruchomienia wersji SafeTensors służy funkcja `infer` z [runtime.py](../runtime.py), która korzysta z NumPy. Każde wywołanie zaczyna od stanu początkowego.
+
+## Jak rozpoznać pliki
+
+| Przykładowy plik | Wejście | Wyjście |
+|---|---|---|
+| [hello.onnx](../examples/hello.onnx) | `input` jako wektor bajtów | `output` jako wektor bajtów |
+| [sort.opt.onnx](../examples/sort.opt.onnx) | `input` jako wektor bajtów | `output` i skalar `status` |
+| [train.onnx](../examples/train.onnx) | `input` jako wektor bajtów RGB | `output` i skalar `status` |
+| [train.classifier.onnx](../examples/train.classifier.onnx) | Jedna próbka, `float32[1,3]` | Surowe wyniki sześciu klas, `float32[1,6]` |
+
+Ostatni wiersz opisuje sam klasyfikator, który można [zaimportować do innego programu](modele.md). Skompilowany program zawiera także reguły wejścia, decyzje i formatowanie odpowiedzi.
+
+## Samodzielne uruchomienie ONNX
+
+W katalogu repozytorium wykonaj poniższy skrypt w Pythonie z NumPy i ONNX Runtime. Możesz też skopiować sam `hybrid.onnx` i dostosować ścieżkę. Program korzysta z obu wbudowanych klasyfikatorów.
+
+```python
+import numpy as np
+import onnxruntime as ort
+
+model = ort.InferenceSession("examples/hybrid.onnx", providers=["CPUExecutionProvider"])
+pixels = bytes([230, 32, 55, 128, 128, 128])
+output, *status = model.run(None, {"input": np.frombuffer(pixels, dtype=np.uint8)})
+if status and status[0].item() != 0:
+    raise ValueError(f"Błąd AIM, kod {status[0].item()}")
+print(output.tobytes().decode("utf-8"), end="")
+```
+
+Wynikiem są wiersze `czerwony 98%` i `nie wiem 33%`. Dla wyjścia binarnego zachowaj `output.tobytes()` bez dekodowania. Graf używa standardowych operatorów ONNX, zestawu 17 i IR 8. Środowisko wykonawcze musi obsługiwać m.in. `Loop` i `Compress`, a dla programów z klasyfikatorami także `If`. W obliczeniach ocen wykorzystywane są operacje `float64`. Przykłady sprawdzono na CPU.
+
+Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Programy z pętlą `while` lub indeksem dynamicznym zwracają także `status` typu `int64` o kształcie skalarnym. W przypadku błędu cały wynik bajtowy jest pusty. Poprawny program też może niczego nie wypisać.
+
+| Status | Znaczenie |
+|---:|---|
+| 0 | Sukces |
+| 1 | Indeks poza zakresem |
+| 2 | Warunek pętli nadal jest prawdziwy po wyczerpaniu limitu |
+| −1 | Sieć nie wykonała STOP przed końcem budżetu kroków |
+
+## Samodzielne uruchomienie SafeTensors
+
+Wystarczy plik programu, [runtime.py](../runtime.py) i biblioteki NumPy oraz SafeTensors. Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
+
+```python
+from safetensors.numpy import load_file
+from runtime import infer
+
+weights = load_file("examples/hybrid.safetensors")
+pixels = bytes([230, 32, 55, 128, 128, 128])
+print(infer(weights, pixels).decode("utf-8"), end="")
+```
+
+### Jeden krok sieci
+
+1. Ustaw stan `h` na `h0` i kursor wejścia na 0. Dla każdego kroku odczytaj bajt pod kursorem. Na końcu danych użyj wartości 256. Wektor `x` zawiera jej dziewięć bitów od najmłodszego.
+2. Wylicz pola predykcji `p` opisane poniżej. Dla programu bez klasyfikatorów wektor jest pusty.
+3. Oblicz `r = ReLU(concat(h, x, p) @ W + b)` i `z = r @ V`. Współczynniki sterujące zapisane jako `int8` lub `int16` zamień przed pętlą na `float32`. Mnożenie i dodawanie w komórce odbywa się w `float32`.
+4. Pierwsze H liczb z `z` to nowy stan. Kolejne osiem koduje bajt od najmłodszego bitu. Ostatnie trzy liczby to sygnały wypisania bajtu, przesunięcia kursora o jeden i zatrzymania.
+5. Jeśli sygnał zatrzymania wynosi 0, rozpocznij następny krok. W przeciwnym razie wartość sygnału pomniejszona o 1 daje status. Jeżeli zabraknie kroków, zwróć status −1. Buforuj wynik aż do pomyślnego zakończenia.
+
+H jest długością `h0`, a R długością `b`. Kształty macierzy to `W[H + 9 + P, R]` i `V[R, H + 11]`, gdzie P oznacza długość `p`. Limit kroków to `B × (N + 1)`. B bierze się ze skalarnego tensora `steps_per_token` typu `int64`, a przy jego braku wynosi H.
+
+### Klasyfikatory w programie
+
+Nazwy tensorów zaczynają się od `model.i.` z kolejnymi numerami od 0. Warstwa `j` ma parę `layers.j.weight` o kształcie `[wyjścia, wejścia]` oraz `layers.j.bias` o kształcie `[wyjścia]`. Obie tablice są typu `float32`. Zespół zamiast własnych warstw ma wektor `members` typu `int64` z indeksami sieci.
+
+Każdy bezpośrednio wywoływany model lub zespół ma wektor `steps` zawierający K pozycji w stanie `h` oraz `inputs[K, liczba cech, 8]`. Oba tensory są typu `int64`. Sieci użyte wyłącznie jako członkowie zespołu nie mają osobnych wywołań.
+
+Pola w `p` występują w kolejności indeksów modeli z `steps`. Na każdą klasę wynikową wystarcza numer zapisany na `ceil(log2(C))` bitach, gdzie C to liczba klas. Obecność skalaru `percent` typu `float64` o wartości 100 oznacza dodatkowe siedem bitów na ocenę. W kroku bez aktywnego wywołania całe pole jest zerowe.
+
+Gdy `h[steps[k]]` jest aktywne, `inputs[k]` wskazuje adresy bitów w `concat(h, x, [0, 1])`. Złóż każdą cechę z ośmiu bitów od najmłodszego. Podaj cechy sieci lub wszystkim członkom zespołu. Zastosuj [reguły predykcji](specyfikacja.md#7-klasyfikatory-zespoły-i-trening) i zapisz numer klasy, a następnie ewentualną ocenę. Obie liczby są zapisane od najmłodszego bitu.
+
+## Zgodność wersji
+
+Kryterium zgodności języka to zachowanie opisane w [specyfikacji](specyfikacja.md) i sprawdzane przez [przypadki testowe](../conformance/README.md). Dwie implementacje mogą mieć inne rozmiary sieci i układy wag. Zapis tensorów powyżej dotyczy referencyjnego kompilatora 1.0. Oprogramowanie korzystające wyłącznie z wejść i wyjść ONNX nie musi znać tego układu.

@@ -132,6 +132,15 @@ class FunctionTests(unittest.TestCase):
         self.check('let fn = 1 print fn print "z"', b"1z")
         self.check('let return = 1 return = 0 print return', b"0")
         self.check('print value() fn value() -> u8 { return 7 } print "!"', b"7!")
+        self.check('fn f() { print "!" } let fn = 1 print fn f()', b"1!")
+        self.check('let fn = 2 print fn show(fn) fn show(x: u8) { print x }', b"22")
+
+    def test_unicode_identifiers(self):
+        self.check("""
+            fn zwiększ(źródło: u8) -> u9 { return źródło + 1 }
+            let żółty = 42
+            print zwiększ(żółty)
+        """, b"43")
 
     def test_unused_function_has_no_runtime_cost(self):
         plain = compile_source('print "ok"')

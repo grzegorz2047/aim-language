@@ -1,0 +1,61 @@
+# AIM Language 1.0 od instalacji do uruchomienia
+
+Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
+
+## Windows i PowerShell
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\aim.cmd --version
+.\aim.cmd check .\examples\hello.aim
+.\aim.cmd build .\examples\hello.aim
+.\aim.cmd run .\examples\hello.onnx
+```
+
+Wynikiem ostatniego polecenia jest `hello world`. Skrypt `aim.cmd` szuka Pythona w lokalnym katalogu `.venv`. Jeśli go nie znajdzie, użyje polecenia `python` ze ścieżki systemowej.
+
+## Linux i macOS
+
+Używaj bezpośrednio `python aim.py` w środowisku z zainstalowanymi zależnościami.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python aim.py --version
+python aim.py verify examples/hello.aim
+```
+
+## Polecenia
+
+W poniższej tabeli `aim` oznacza `.\aim.cmd`, `python aim.py` albo `python aim.pyz`. Dla każdego polecenia możesz wywołać pomoc, np. `aim build --help`.
+
+| Polecenie | Wynik |
+|---|---|
+| `aim check program.aim` | [Sprawdza](sprawdzanie.md) kod, rozmiar sieci, importy i zbiory danych. Pomija uczenie i wykonanie. |
+| `aim verify program.aim --bytes 1 2` | Uruchamia program na podanym wejściu w obu formatach, z optymalizacją i bez. Zwraca jeden wspólny wynik. |
+| `aim build program.aim` | Zapisuje obok źródła `program.onnx` i `program.safetensors`. Dla bloków `train` zapisuje też klasyfikatory. |
+| `aim build -O program.aim` | Zapisuje [mniejsze pliki programu](optymalizacja.md) z końcówką `.opt.onnx` i `.opt.safetensors`. |
+| `aim train program.aim` | [Trenuje](trening.md) klasyfikatory i zapisuje po dwa pliki dla każdego, np. `program.rgb.onnx` i `program.rgb.safetensors`. |
+| `aim inspect program.rgb.onnx` | Sprawdza [klasyfikator do importu](modele.md) i podaje rozmiary warstw. |
+| `aim run program.onnx "Łucja"` | Uruchamia sam model na tekście zakodowanym w UTF-8. |
+| `aim run program.safetensors --stdin --trace` | Czyta bajty do końca strumienia i osobno pokazuje kroki sieci. Śledzenie jest dostępne w SafeTensors. |
+
+Polecenia `build` i `train` zastępują wcześniejsze pliki wynikowe o tych samych nazwach. Przechowuj importowane modele w oddzielnym katalogu. Ścieżki w kodzie AIM są względne wobec pliku źródłowego. Na przykład w katalogu `examples` zapis `"models/color.onnx"` wskazuje [klasyfikator](../examples/models/color.onnx). W napisach używaj ukośnika `/` albo podwójnego `\\`.
+
+### Wejście i wynik
+
+Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz najwyżej jeden sposób podania danych. Tekst `42` składa się z bajtów 52 i 50, a `--bytes 42` przekazuje jeden bajt 42. Do plików binarnych użyj `--stdin` w powłoce, która zachowuje surowe bajty. Program wypisuje dokładne bajty na stdout. Diagnostyka trafia na stderr. Kod procesu 0 oznacza powodzenie, 1 błąd programu lub pliku, 2 błąd składni polecenia. [Statusy modelu ONNX](format.md) są osobnym interfejsem.
+
+## Kompilator w jednym pliku
+
+[Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
+
+```powershell
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-1.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-1.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-1.0.pyz verify .\examples\train.aim --bytes 230 32 55
+```
+
+Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

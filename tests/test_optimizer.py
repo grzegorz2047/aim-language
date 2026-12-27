@@ -96,6 +96,14 @@ class OptimizerTests(unittest.TestCase):
             packed = self.compact(weights)
             np.testing.assert_array_equal(packed["V"], weights["V"])
 
+    def test_large_manual_bias_is_not_reassociated(self):
+        weights = synthetic(3)
+        weights["b"][:] = [2**24, 1, 2**24]
+        weights["V"][:, 1] = [1, 1, -1]
+        weights["V"][1, [9, 11]] = 1
+        packed = self.compact(weights)
+        self.assertEqual(infer(packed), infer(weights))
+
     def test_real_gate_merge_reduces_size_without_changing_trace(self):
         weights, packed = self.check_program("""
             let on = true

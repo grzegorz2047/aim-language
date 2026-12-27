@@ -1,8 +1,10 @@
-# AIM Language 0.9
+# AIM Language 1.0
 
-AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
+AIM to język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma odwzorowanie w macierzach. Programy bez bloku `train` kompilują się bez treningu.
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
+
+**Dokumentacja 1.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
 ## Pierwszy program
 
@@ -13,7 +15,7 @@ print "hello world"
 ```
 <!-- output: "hello world" -->
 
-W systemie Windows z zainstalowanym Pythonem otwórz PowerShell w katalogu sklonowanego repozytorium `aim-language`. Przykłady przetestowano na Pythonie 3.14. Przy pierwszym uruchomieniu utwórz środowisko i zainstaluj zależności z [requirements.txt](requirements.txt).
+W systemie Windows z zainstalowanym Pythonem otwórz PowerShell w katalogu repozytorium lub rozpakowanej paczki, obok pliku `aim.cmd`. Przykłady przetestowano na Pythonie 3.14. Przy pierwszym uruchomieniu utwórz środowisko i zainstaluj zależności z [requirements.txt](requirements.txt).
 
 ```powershell
 python -m venv .venv
@@ -359,6 +361,8 @@ Trening i import obejmują małe klasyfikatory o 1–8 warstwach w pełni połą
 Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Limit szerokości warstwy wynosi 2048 neuronów.
 
 ## Testy
+
+[Zestaw zgodności 1.0](conformance/README.md) zawiera 25 programów z oczekiwanymi bajtami wyjścia i kodami błędów. Plik [cases.json](conformance/cases.json) możesz wykorzystać przy tworzeniu własnego kompilatora lub środowiska wykonawczego AIM. Poniższe polecenie uruchamia ten zestaw wraz z pozostałymi testami.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v

@@ -1,4 +1,4 @@
-# Tablice i pętle while w AIM Language 0.4
+# Tablice i pętle while w AIM Language
 
 Tablica to pamięć robocza modelu. Pozwala zachować kilka wartości tego samego typu i wybrać jedną z nich podczas wykonywania programu. Wartości pozostają w pamięci między kolejnymi krokami sieci. Każde uruchomienie modelu zaczyna się od wartości początkowych zapisanych w programie.
 

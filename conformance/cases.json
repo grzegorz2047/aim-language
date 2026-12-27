@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "aim_version": "1.0",
+  "cases": [
+    {
+      "id": "hello-world",
+      "since": "0.1",
+      "source": "print \"hello world\"",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "68656c6c6f20776f726c64"}
+      ]
+    },
+    {
+      "id": "utf8-escape-and-comment",
+      "since": "0.1",
+      "source": "print \"Cześć #\\n\" # komentarz",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "437a65c59bc48720230a"}
+      ]
+    },
+    {
+      "id": "binary-echo",
+      "since": "0.1",
+      "source": "for b in input { print b }",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": ""},
+        {"input_hex": "00ff800d0a00", "status": 0, "output_hex": "00ff800d0a00"}
+      ]
+    },
+    {
+      "id": "parity-resets-between-runs",
+      "since": "0.1",
+      "source": "let odd = false\nfor b in input { if b == \"1\" { odd = !odd } }\nif odd { print \"odd\" } else { print \"even\" }",
+      "runs": [
+        {"input_hex": "313131", "status": 0, "output_hex": "6f6464"},
+        {"input_hex": "313031", "status": 0, "output_hex": "6576656e"},
+        {"input_hex": "", "status": 0, "output_hex": "6576656e"}
+      ]
+    },
+    {
+      "id": "raw-byte-vs-decimal",
+      "since": "0.2",
+      "source": "for b in input { print b print \"=\" print b + 0 print \"\\n\" }",
+      "runs": [
+        {"input_hex": "41ff", "status": 0, "output_hex": "413d36350aff3d3235350a"}
+      ]
+    },
+    {
+      "id": "widened-sum-and-signed-difference",
+      "since": "0.2",
+      "source": "let a: u8 = 250\nlet b: u8 = 10\nlet sum = a + b\nlet difference = b - a\nprint sum print \"/\" print difference",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "3236302f2d323430"}
+      ]
+    },
+    {
+      "id": "exact-result-beyond-u64",
+      "since": "0.2",
+      "source": "let top: u64 = 18446744073709551615\nprint top + 1",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "3138343436373434303733373039353531363136"}
+      ]
+    },
+    {
+      "id": "signed-wrap",
+      "since": "0.2",
+      "source": "let x: i8 = 127\nfor b in input { x = wrap(x + b) print x print \",\" }",
+      "runs": [
+        {"input_hex": "01ff", "status": 0, "output_hex": "2d3132382c3132372c"}
+      ]
+    },
+    {
+      "id": "reject-implicit-narrowing",
+      "since": "0.2",
+      "source": "let n: u8 = 0\nn = n + 1",
+      "compile_error": true
+    },
+    {
+      "id": "main-forward-reference-and-value-parameter",
+      "since": "0.3",
+      "source": "fn main() { let n: u8 = 7 show(inc(n)) show(n) }\nfn inc(n: u8) -> u8 { n = wrap(n + 1) return n }\nfn show(n: u8) { print \"[\" print n print \"]\" }",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "5b385d5b375d"}
+      ]
+    },
+    {
+      "id": "reject-unused-function-with-missing-return",
+      "since": "0.3",
+      "source": "fn pick(ready: bool) -> u8 { if ready { return 7 } }\nprint 1",
+      "compile_error": true
+    },
+    {
+      "id": "reject-recursion-cycle",
+      "since": "0.3",
+      "source": "fn a() { b() }\nfn b() { a() }\na()",
+      "compile_error": true
+    },
+    {
+      "id": "histogram-and-bounds",
+      "since": "0.4",
+      "source": "let bins: [u8; 3] = [0; 3]\nfor i in input { bins[i] = wrap(bins[i] + 1) print bins[i] print \",\" }",
+      "runs": [
+        {"input_hex": "020002", "status": 0, "output_hex": "312c312c322c"},
+        {"input_hex": "0003", "status": 1, "output_hex": ""},
+        {"input_hex": "00", "status": 0, "output_hex": "312c"}
+      ]
+    },
+    {
+      "id": "negative-dynamic-index-discards-output",
+      "since": "0.4",
+      "source": "let values: [u4; 2] = [2, 1]\nfor b in input { print values[b - 1] print \",\" }",
+      "runs": [
+        {"input_hex": "0102", "status": 0, "output_hex": "322c312c"},
+        {"input_hex": "0100", "status": 1, "output_hex": ""}
+      ]
+    },
+    {
+      "id": "reject-constant-index-equal-to-length",
+      "since": "0.4",
+      "source": "let values: [u8; 2] = [1, 2]\nprint values[len(values)]",
+      "compile_error": true
+    },
+    {
+      "id": "local-boolean-array-resets-per-call",
+      "since": "0.4",
+      "source": "fn mark(i: u8) -> bool { let seen: [bool; 2] = [false; 2] seen[i] = true return seen[0] }\nfor i in input { if mark(i) { print \"A\" } else { print \".\" } }",
+      "runs": [
+        {"input_hex": "000100", "status": 0, "output_hex": "412e41"},
+        {"input_hex": "0002", "status": 1, "output_hex": ""}
+      ]
+    },
+    {
+      "id": "while-limit-and-reentry",
+      "since": "0.4",
+      "source": "let i: u2 = 0\nfor b in input { i = 0 while i < b limit 2 { print \"x\" i = wrap(i + 1) } print \".\" }",
+      "runs": [
+        {"input_hex": "020001", "status": 0, "output_hex": "78782e2e782e"},
+        {"input_hex": "0103", "status": 2, "output_hex": ""},
+        {"input_hex": "02", "status": 0, "output_hex": "78782e"}
+      ]
+    },
+    {
+      "id": "while-rechecks-condition-at-limit",
+      "since": "0.4",
+      "source": "fn active(i: u2) -> bool { print \"?\" return i < 2 }\nlet i: u2 = 0\nwhile active(i) limit 2 { print \"x\" i = wrap(i + 1) }",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "3f783f783f"}
+      ]
+    },
+    {
+      "id": "import-onnx-and-safetensors",
+      "since": "0.5",
+      "files": ["examples/models/color.onnx", "examples/models/color.safetensors"],
+      "source": "model a from \"examples/models/color.onnx\"\nmodel b from \"examples/models/color.safetensors\"\nprint a(230,32,55) print \"/\" print b(42,71,238)",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "322f34"}
+      ]
+    },
+    {
+      "id": "reject-model-input-out-of-range",
+      "since": "0.5",
+      "files": ["examples/models/color.safetensors"],
+      "source": "model a from \"examples/models/color.safetensors\"\nprint a(256,0,0)",
+      "compile_error": true
+    },
+    {
+      "id": "classifier-pair-update",
+      "since": "0.6",
+      "files": ["examples/models/color.safetensors"],
+      "source": "model a from \"examples/models/color.safetensors\"\nlet label: u8 = 0 let score: u7 = 0\nfor b in input { (label, score) = a(b,b,b) print label print \"/\" print score print \",\" }",
+      "runs": [
+        {"input_hex": "8000", "status": 0, "output_hex": "342f34322c302f3130302c"}
+      ]
+    },
+    {
+      "id": "ensemble-mean-and-fallback",
+      "since": "0.6",
+      "files": ["examples/models/color.safetensors", "examples/models/color_alt.safetensors"],
+      "source": "model a from \"examples/models/color.safetensors\"\nmodel b from \"examples/models/color_alt.safetensors\"\nensemble mix = [a,b]\nfn show(r: u8, g: u8, b: u8) { let (label, score) = mix(r,g,b) if score >= 80 { print label } else { print \"?\" } print \":\" print score }\nshow(128,128,128) print \",\" show(230,32,55)",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "3f3a33332c323a3938"}
+      ]
+    },
+    {
+      "id": "reject-repeated-member",
+      "since": "0.6",
+      "files": ["examples/models/color.safetensors"],
+      "source": "model a from \"examples/models/color.safetensors\"\nensemble mix = [a,a]",
+      "compile_error": true
+    },
+    {
+      "id": "train-and-validate-rgb",
+      "since": "0.7",
+      "files": ["examples/data/colors.csv", "examples/data/colors_test.csv"],
+      "source": "model rgb { input 3 hidden 12 relu output 6 }\ntrain rgb from \"examples/data/colors.csv\" { epochs 250 learning_rate 0.5 seed 42 validate \"examples/data/colors_test.csv\" }\nprint rgb(230,32,55) print rgb(42,71,238) print rgb(9,13,24) print rgb(240,211,45)",
+      "runs": [
+        {"input_hex": "", "status": 0, "output_hex": "32343035"}
+      ]
+    },
+    {
+      "id": "reject-incomplete-training-options",
+      "since": "0.7",
+      "files": ["examples/data/colors.csv"],
+      "source": "model rgb { input 3 output 6 }\ntrain rgb from \"examples/data/colors.csv\" { epochs 250 }",
+      "compile_error": true
+    }
+  ]
+}

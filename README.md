@@ -1,4 +1,6 @@
-# AIM Language 1.0
+# AIM Language 1.1
+
+[Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
 AIM to język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma odwzorowanie w macierzach. Programy bez bloku `train` kompilują się bez treningu.
 

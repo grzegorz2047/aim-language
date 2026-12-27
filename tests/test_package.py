@@ -32,7 +32,7 @@ class PackageTests(unittest.TestCase):
         modules = (
             "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",
             "models.py", "network.py", "onnx_export.py", "optimizer.py", "runtime.py",
-            "syntax.py", "training.py",
+            "syntax.py", "training.py", "profiling.py",
         )
         with ZipFile(other) as package:
             self.assertCountEqual(package.namelist(), ("__main__.py", *modules))

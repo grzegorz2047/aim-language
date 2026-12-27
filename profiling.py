@@ -1,0 +1,168 @@
+"""Inspect AIM artifacts and measure a source program in a fresh process."""
+import json
+import os
+import platform
+import statistics
+import subprocess
+import sys
+import time
+
+import numpy as np
+
+
+def describe(weights, size):
+    from runtime import steps_per_token
+
+    h, b = weights["h0"], weights["b"]
+    w, v = weights["W"], weights["V"]
+    if (h.ndim != 1 or b.ndim != 1 or w.ndim != 2 or not (h.size and b.size)
+            or w.shape[1] != b.size or w.shape[0] < h.size + 9
+            or v.shape != (b.size, h.size + 11)):
+        raise ValueError("Niezgodne wymiary macierzy programu AIM.")
+    return dict(kind="program", file_bytes=size, state=h.size, neurons=b.size,
+                connections=w.size + v.size,
+                nonzero=int(np.count_nonzero(w) + np.count_nonzero(v)),
+                steps_per_token=steps_per_token(weights),
+                learned_parameters=sum(t.size for k, t in weights.items() if ".layers." in k))
+
+
+def inspect_file(path):
+    from models import load_model
+
+    ext = path.suffix.lower()
+    raw = path.read_bytes()
+    try:
+        if ext == ".safetensors":
+            from safetensors.numpy import load
+            weights = load(raw)
+        elif ext == ".onnx":
+            import onnx
+            proto = onnx.load_model_from_string(raw)
+            if any(onnx.external_data_helper.uses_external_data(t) for t in proto.graph.initializer):
+                raise ValueError("Oczekiwano samodzielnego pliku ONNX.")
+            weights = {t.name: onnx.numpy_helper.to_array(t) for t in proto.graph.initializer}
+        else:
+            raise ValueError("Oczekiwano formatu .safetensors lub .onnx.")
+    except Exception as error:
+        raise ValueError(f"Niepoprawny model {path}: {error}") from error
+    if "h0" in weights:
+        try:
+            return describe(weights, len(raw))
+        except KeyError as error:
+            raise ValueError(f"Brak tensora AIM {error}.") from error
+    layers = load_model(path)
+    return dict(kind="classifier", file_bytes=len(raw),
+                layers=[layers[0][0].shape[1], *(w.shape[0] for w, _ in layers)],
+                learned_parameters=sum(w.size + b.size for w, b in layers))
+
+
+def peak_bytes():
+    """OS high water mark for the whole worker, including native allocations."""
+    if sys.platform == "win32":
+        import ctypes as c
+        from ctypes import wintypes as w
+
+        class Counters(c.Structure):
+            _fields_ = [("cb", w.DWORD), ("faults", w.DWORD), ("peak", c.c_size_t),
+                        ("remaining", c.c_size_t * 7)]
+
+        kernel = c.WinDLL("kernel32")
+        kernel.GetCurrentProcess.restype = w.HANDLE
+        read = c.WinDLL("psapi").GetProcessMemoryInfo
+        read.argtypes = [w.HANDLE, c.POINTER(Counters), w.DWORD]
+        counters = Counters()
+        counters.cb = c.sizeof(counters)
+        if not read(kernel.GetCurrentProcess(), c.byref(counters), counters.cb):
+            raise OSError("Nie udało się odczytać szczytowej pamięci procesu.")
+        return int(counters.peak)
+    import resource
+    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return value if sys.platform == "darwin" else value * 1024
+
+
+def measured(fn):
+    start = time.perf_counter_ns()
+    result = fn()
+    return result, round((time.perf_counter_ns() - start) / 1e6, 4)
+
+
+def measure(path, data, repeat, optimize):
+    import onnx
+    import onnxruntime as ort
+    import safetensors
+    from safetensors.numpy import save, load
+    from compiler import compile_source
+    from onnx_export import export_onnx
+    from runtime import infer, _check_status
+
+    if path.suffix.lower() != ".aim":
+        raise ValueError("Profilowanie wymaga pliku .aim.")
+    source = path.read_text("utf-8-sig")
+    weights, compile_ms = measured(lambda: compile_source(
+        source, base_dir=path.parent, optimize=optimize))
+    safe, safe_export = measured(lambda: save(weights))
+    graph, onnx_export = measured(lambda: export_onnx(weights))
+    loaded, safe_start = measured(lambda: load(safe))
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+    session, onnx_start = measured(lambda: ort.InferenceSession(
+        graph, opts, providers=["CPUExecutionProvider"]))
+    feeds = {"input": np.frombuffer(data, np.uint8)}
+
+    def run_graph():
+        result, *status = session.run(None, feeds)
+        if status:
+            _check_status(status[0].item())
+        return result.tobytes()
+
+    expected = infer(loaded, data)
+    if run_graph() != expected:
+        raise ValueError(f"Niezgodny wynik ONNX w {path}.")
+
+    def timing(fn, size, export, start):
+        samples = []
+        for _ in range(repeat):
+            result, elapsed = measured(fn)
+            if result != expected:
+                raise ValueError("Wynik zmienił się pomiędzy powtórzeniami.")
+            samples.append(elapsed)
+        return dict(file_bytes=size, export_ms=export, load_ms=start,
+                    median_ms=statistics.median(samples), samples_ms=samples)
+
+    info = describe(weights, len(safe))
+    info.pop("file_bytes")
+    return dict(source=str(path), optimized=optimize, repeat=repeat,
+                input_hex=data.hex(), output_bytes=len(expected), program=info,
+                compile_ms=compile_ms,
+                safetensors=timing(lambda: infer(loaded, data), len(safe), safe_export, safe_start),
+                onnx=timing(run_graph, len(graph), onnx_export, onnx_start),
+                peak_process_bytes=peak_bytes(),
+                platform=platform.platform(), cpu=platform.processor() or platform.machine(),
+                python=platform.python_version(), numpy=np.__version__, onnx_version=onnx.__version__,
+                onnxruntime=ort.__version__, safetensors_version=safetensors.__version__)
+
+
+def profile(args):
+    if not 1 <= args.repeat <= 1000:
+        raise ValueError("Liczba powtórzeń musi należeć do zakresu 1…1000.")
+    reports = []
+    for path in args.sources:
+        cmd = [sys.executable, sys.argv[0], "profile", str(path),
+               "--repeat", str(args.repeat), "--worker"]
+        if args.optimize:
+            cmd.append("-O")
+        p = subprocess.run(cmd, input=bytes(args.bytes), capture_output=True,
+                           env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"})
+        if p.returncode:
+            raise ValueError(p.stderr.decode("utf-8", "replace").strip())
+        reports.append(json.loads(p.stdout))
+    if args.json:
+        print(json.dumps(reports, ensure_ascii=False, indent=2))
+    else:
+        for report in reports:
+            print(f"{report['source']}  kompilacja {report['compile_ms']} ms, "
+                  f"szczyt RAM procesu {report['peak_process_bytes']} B")
+            for key in ("safetensors", "onnx"):
+                item = report[key]
+                print(f"  {key}  {item['file_bytes']} B, start {item['load_ms']} ms, "
+                      f"mediana {item['median_ms']:.4f} ms")

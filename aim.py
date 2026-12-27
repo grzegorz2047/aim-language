@@ -127,16 +127,26 @@ def build(path, *, train_only=False, optimize=False):
     write_outputs(targets, blobs)
 
 
-def inspect_model(path):
-    from models import load_model
+def inspect_model(path, as_json=False):
+    from profiling import inspect_file
 
-    layers = load_model(path)
-    sizes = [layers[0][0].shape[1], *(w.shape[0] for w, _ in layers)]
-    print(f"Klasyfikator: {path}")
-    print(f"Wejścia: {sizes[0]} (każde 0…255)")
-    print("Warstwy: " + " → ".join(map(str, sizes)))
-    print(f"Klasy: {sizes[-1]} (0…{sizes[-1] - 1})")
-    print(f"Parametry float32: {sum(w.size + b.size for w, b in layers)}")
+    info = inspect_file(path)
+    if as_json:
+        import json
+        print(json.dumps(info, ensure_ascii=False))
+    elif info["kind"] == "program":
+        print(f"Program AIM: {path}  ({info['file_bytes']} B)")
+        print(f"Stan: {info['state']}, neurony ReLU: {info['neurons']}")
+        print(f"Niezerowe wagi W i V: {info['nonzero']} / {info['connections']}")
+        print(f"Budżet kroków na bajt lub EOF: {info['steps_per_token']}")
+        print(f"Parametry klasyfikatorów: {info['learned_parameters']}")
+    else:
+        sizes = info["layers"]
+        print(f"Klasyfikator: {path}")
+        print(f"Wejścia: {sizes[0]} (każde 0…255)")
+        print("Warstwy: " + " → ".join(map(str, sizes)))
+        print(f"Klasy: {sizes[-1]} (0…{sizes[-1] - 1})")
+        print(f"Parametry float32: {info['learned_parameters']}")
 
 
 def trace_step(step, cursor, h, byte, advance, halt):
@@ -186,7 +196,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.0")
+    parser.add_argument("--version", action="version", version="AIM Language 1.1")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -198,8 +208,16 @@ def main():
                           help="Zapisz program z mniejszymi wagami jako .opt.onnx i .opt.safetensors")
     trainer = commands.add_parser("train", help="Wytrenuj i zapisz same klasyfikatory")
     trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
-    inspector = commands.add_parser("inspect", help="Sprawdź klasyfikator przed importem")
+    inspector = commands.add_parser("inspect", help="Pokaż wymiary programu lub klasyfikatora")
     inspector.add_argument("model", type=Path)
+    inspector.add_argument("--json", action="store_true")
+    profiler = commands.add_parser("profile", help="Zmierz koszt kompilacji i wykonania")
+    profiler.add_argument("sources", nargs="+", type=Path, metavar="PROGRAM.aim")
+    profiler.add_argument("--repeat", type=int, default=5)
+    profiler.add_argument("--bytes", type=byte_value, nargs="+", default=[])
+    profiler.add_argument("-O", "--optimize", action="store_true")
+    profiler.add_argument("--json", action="store_true")
+    profiler.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
@@ -219,7 +237,15 @@ def main():
             build(args.source, train_only=args.command == "train",
                   optimize=args.command == "build" and args.optimize)
         elif args.command == "inspect":
-            inspect_model(args.model)
+            inspect_model(args.model, args.json)
+        elif args.command == "profile":
+            from profiling import profile, measure
+            if args.worker:
+                import json
+                print(json.dumps(measure(args.sources[0], sys.stdin.buffer.read(),
+                                         args.repeat, args.optimize)))
+            else:
+                profile(args)
         else:
             run(args)
     except (OSError, ValueError, KeyError) as error:

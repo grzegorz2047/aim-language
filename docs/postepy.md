@@ -1,0 +1,8 @@
+# Rozwój AIM Language
+
+[Plan wersji 2.0](plan-2.0.md) · [Bieżące testy Windows i Linux](https://github.com/grzegorz2047/aim-language/actions) · [Instrukcja uruchomienia](cli.md)
+
+| Etap | Co można sprawdzić |
+|---|---|
+| 1.0 | [Język i 25 przypadków zgodności](../conformance/README.md) |
+| 1.1 | [Inspekcja, pomiar czasu i pamięci w osobnych procesach](profilowanie.md) |

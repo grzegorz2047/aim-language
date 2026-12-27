@@ -38,6 +38,7 @@ W poniższej tabeli `aim` oznacza `.\aim.cmd`, `python aim.py` albo `python aim.
 | `aim build program.aim` | Zapisuje obok źródła `program.onnx` i `program.safetensors`. Dla bloków `train` zapisuje też klasyfikatory. |
 | `aim build -O program.aim` | Zapisuje [mniejsze pliki programu](optymalizacja.md) z końcówką `.opt.onnx` i `.opt.safetensors`. |
 | `aim train program.aim` | [Trenuje](trening.md) klasyfikatory i zapisuje po dwa pliki dla każdego, np. `program.rgb.onnx` i `program.rgb.safetensors`. |
+| `aim profile program.aim --json` | [Mierzy czas, rozmiar i pamięć procesu](profilowanie.md). |
 | `aim inspect program.rgb.onnx` | Sprawdza [klasyfikator do importu](modele.md) i podaje rozmiary warstw. |
 | `aim run program.onnx "Łucja"` | Uruchamia sam model na tekście zakodowanym w UTF-8. |
 | `aim run program.safetensors --stdin --trace` | Czyta bajty do końca strumienia i osobno pokazuje kroki sieci. Śledzenie jest dostępne w SafeTensors. |

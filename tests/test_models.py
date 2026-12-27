@@ -72,7 +72,7 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(infer(compile_source(loop), b"abc"), b"a2b2c2")
         self.assertEqual(infer(compile_source("let model=1 let from=2 print model while from < 1 {}")), b"1")
 
-    def test_inspect_both_formats_and_reject_a_compiled_aim_program(self):
+    def test_inspect_both_formats_classifier_and_program(self):
         for path in ["models/color.onnx", "models/color.safetensors", "color.onnx", "hello.safetensors"]:
             with self.subTest(path=path):
                 result = subprocess.run(
@@ -85,8 +85,9 @@ class ModelTests(unittest.TestCase):
                     for text in ("3 → 12 → 6", "Klasy: 6", "126"):
                         self.assertIn(text, result.stdout)
                 else:
-                    self.assertEqual(result.returncode, 1)
-                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("Program AIM", result.stdout)
+                    self.assertIn("Niezerowe wagi", result.stdout)
 
     def test_invalid_safetensors(self):
         w = np.ones((3, 2), dtype=np.float32)

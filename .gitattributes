@@ -6,5 +6,6 @@
 *.safetensors binary
 examples/evaluation9/*.json text eol=lf
 examples/lab7/audit.txt text eol=lf
+examples/lab10/rysunek.svg text eol=lf
 examples/lab7/marks.test.csv text eol=lf
 examples/text9/model/*.json text eol=lf

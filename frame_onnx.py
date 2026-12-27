@@ -7,7 +7,7 @@ from onnx.helper import make_graph, make_node, make_model, make_opsetid, make_te
 from onnx.numpy_helper import from_array
 
 from contracts import KEY, write_onnx_contract
-from frame_ir import BOOL, PLAN
+from frame_ir import BOOL, PLAN, REDUCTIONS
 
 
 OP = {"+": "Add", "-": "Sub", "*": "Mul", ">": "Greater", "<": "Less",
@@ -63,6 +63,25 @@ class Graph:
                 x = self.cast(x, T.FLOAT)
         return x
 
+    def reduce(self, op, args):
+        if args and not self.plan.type(args[0]).width:
+            missing = -1 if op in ("argmin", "argmax") else 0
+            return self.op("Expand", self.const(missing), self.column)
+        x = self.names[args[0]] if args else self.cast("input", T.INT64)
+        if op in ("argmin", "argmax"):
+            return self.op("ArgMin" if op == "argmin" else "ArgMax",
+                           x, axis=1, keepdims=1, select_last_index=0)
+        if op in ("min", "max"):
+            return self.op("ReduceMin" if op == "min" else "ReduceMax", x, axes=[1], keepdims=1)
+        if op == "count":
+            present = (self.op("Equal", x, self.names[args[1]]) if len(args) == 2
+                       else self.op("Greater", x, self.const(0)))
+            x = self.cast(present, T.INT64)
+        elif op == "masked_sum":
+            present = self.op("Greater", self.names[args[1]], self.const(0))
+            x = self.op("Where", present, x, self.const(0))
+        return self.op("ReduceSum", x, self.const([1]), keepdims=1)
+
     def expr(self, index, op, *args):
         if op == "const":
             return self.op("Expand", f"frame.c.{index}", self.column)
@@ -71,9 +90,13 @@ class Graph:
         if op == "field":
             x = self.op("Gather", "input", self.const([args[0]]), axis=1)
             return self.cast(x, T.INT64)
-        if op in ("min", "max"):
-            return self.op("ReduceMin" if op == "min" else "ReduceMax",
-                           self.cast("input", T.INT64), axes=[1], keepdims=1)
+        if op == "vector":
+            x = "input"
+            if args[0] != 0 or args[1] != self.plan.width:
+                x = self.op("Slice", x, self.const([args[0]]), self.const([args[1]]), self.const([1]))
+            return self.cast(x, T.INT64)
+        if op in REDUCTIONS:
+            return self.reduce(op, args)
         if op == "call":
             return self.model(args[0], args[1:])
         if op == "digit":

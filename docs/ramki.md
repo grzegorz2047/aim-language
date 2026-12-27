@@ -159,10 +159,63 @@ for name in ("digits", "review"):
 
 Pierwszy program wypisze `b'2026'`. Drugi da `b'2\n?\n2\n6\n'`. Oba używają tych samych [wag z AIM Lab 02](../examples/lab2/fields.batch4.onnx). Dane treningowe pochodzą ze zbioru E. Alpaydin i C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits), [DOI 10.24432/C50P49](https://doi.org/10.24432/C50P49), licencja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Opis treningu i podziału danych](laboratorium-2.md) zawiera też wskazówki do porównań.
 
+## 4.2 • Wektory i maski
+
+W [programie obliczającym obciążenie drukarek](../examples/frames/loads.aim) każda ramka zawiera 48 bajtów. Pierwsze 24 to czasy w minutach. Zero oznacza wolne miejsce. Kolejne 24 wskazują przydział tej samej pozycji do drukarki A (1) lub B (0). Wczytaj czasy 3, 3, 2, 2, 2 i przydziel dwie pierwsze prace do A.
+
+```python
+from pathlib import Path
+import numpy as np
+from safetensors.numpy import load
+from frame_compiler import compile_frames, run_frames
+
+path = Path("examples/frames/loads.aim")
+safe, onnx_bytes = compile_frames(path.read_text("utf-8"), path.parent)
+rows = np.zeros((2, 48), np.uint8)
+rows[0, :5] = [3, 3, 2, 2, 2]
+rows[0, 24:26] = 1
+output, lengths, status = run_frames(load(safe), rows)
+assert not status.any()
+print([r[:n].tobytes() for r, n in zip(output, lengths)])
+```
+
+Wynik `[b'6,6,0\n', b'0,0,-\n']` podaje minuty A, minuty B i indeks najdłuższej pracy. W pierwszej kolejce dwie prace trwają po trzy minuty. Wygrywa wcześniejsza pozycja 0. Pusta kolejka daje znak `-`. Program podlicza zadany przydział. Do sprawdzenia, czy inny byłby szybszy, potrzebny jest jeszcze algorytm planowania.
+
+```text
+let times: [u8; 24] = queue[0:24]
+let mask = queue[24:48]
+let total: u16 = sum(times)
+let a: u16 = masked_sum(times, mask)
+```
+
+Wycinek `queue[0:24]` obejmuje pozycje od 0 do 23. Obie granice muszą być stałymi całkowitymi. Możesz nadać mu nazwę, odczytać element (`times[3]`), wydzielić mniejszy fragment (`times[2:5]`) lub przekazać go do modelu o odpowiedniej szerokości. Granice odnoszą się do wybranego wektora. Dla każdej operacji obowiązuje osobne obliczenie w każdym wierszu.
+
+| Wyrażenie | Wynik | Wynik dla wycinka `queue[0:0]` |
+|---|---|---:|
+| `len(v)` | Długość wraz z zerami | 0 |
+| `count(v)` | Liczba niezerowych elementów | 0 |
+| `count(v, k)` | Liczba wystąpień bajtu k | 0 |
+| `sum(v)` | Suma wszystkich bajtów | 0 |
+| `masked_sum(v, m)` | Suma elementów, dla których odpowiedni bajt m jest niezerowy | 0 |
+| `min(v)`, `max(v)` | Najmniejsza lub największa wartość, uwzględniając zera | 0 |
+| `argmin(v)`, `argmax(v)` | Indeks pierwszego minimum lub maksimum od 0 | −1 |
+
+Maska ma tyle samo bajtów co dane. Jeżeli dopuszczasz tylko zera i jedynki, dodaj sprawdzenie jak w przykładzie. Dla `max(mask) > 1` program wypisuje `?` i koniec wiersza. Jest to odpowiedź programu przy statusie 0. Wektor złożony z samych zer ma minimum i maksimum na pierwszej pozycji, dlatego najpierw sprawdzamy `count(times)`.
+
+Suma 24 czasów dochodzi do 6120. Wybierz na nią co najmniej `u13`, np. `u16`. Nawet suma 256 bajtów (65 280) mieści się w `u16`. AIM sprawdza górne i dolne granice przed wykonaniem. Dla `total - a` zachowuje zakres od −6120 do 6120, bo nie wnioskuje o zależności między sumami. Z tego powodu przykład rezerwuje dodatkowe miejsce na ewentualny znak minus.
+
+Wykonawca SafeTensors musi obsługiwać operację `vector` i nowe redukcje planu. Format ramki pozostaje 4. W samodzielnym ONNX wystarczają standardowe operacje, m.in. `Slice`, `ReduceSum`, `Where` i `ArgMax`.
+
 ## Testy etapów
 
 [Zestaw testów](../tests/test_frame_compiler.py) zawiera oddzielne klasy `Syntax32Tests`, `Batch33Tests`, `Graph34Tests`, `Safe35Tests` i `Rows36Tests`. Wykonuje też przegląd wszystkich 65 536 par wejścia drukarni dla obu precyzji i formatów, porównując wyniki z dokładnym rachunkiem. Uruchom go w aktywnym środowisku Pythona.
 
 ```sh
 python -m unittest tests.test_frame_compiler -v
+```
+
+[Testy wektorów 4.2](../tests/test_frame_compiler_vectors.py) obejmują puste wycinki, remisy, wartości maksymalne, błędy zakresów i zgodność 1024 wierszy z obliczeniami referencyjnymi.
+
+```sh
+python -m unittest tests.test_frame_compiler_vectors -v
 ```

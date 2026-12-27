@@ -1,0 +1,18 @@
+# 24 czasy w minutach (0 = wolna pozycja) oraz 24 oznaczenia drukarki (1 = A, 0 = B).
+# Wypisz obciążenie A, obciążenie B i pozycję najdłuższej pracy, licząc od 0.
+frame queue: [u8; 48] output 14 {
+    let times: [u8; 24] = queue[0:24]
+    let mask = queue[24:48]
+    if max(mask) > 1 {
+        print "?\n"
+    } else {
+        let total: u16 = sum(times)
+        let a: u16 = masked_sum(times, mask)
+        print a
+        print ","
+        print total - a
+        print ","
+        if count(times) == 0 { print "-" } else { print argmax(times) }
+        print "\n"
+    }
+}

@@ -5,11 +5,11 @@ from pathlib import Path
 import numpy as np
 
 from contracts import KEY, encode
-from frame_ir import (BOOL, MAX_BATCH, MAX_SIZE, Plan, logits, prepare_frames, run_frames,
+from frame_ir import (BOOL, MAX_BATCH, MAX_SIZE, REDUCTIONS, Plan, logits, prepare_frames, run_frames,
                       validate_frames)
 from models import classifier_data, export_classifier, load_artifact
 from network import CompileError
-from syntax import Tokens, source_error, split_program
+from syntax import ArrayType, Tokens, source_error, split_program
 
 
 PRIORITY = {"||": 1, "&&": 2, "==": 3, "!=": 3, ">": 3, "<": 3, ">=": 3, "<=": 3,
@@ -135,6 +135,42 @@ class Parser(Tokens):
         self.expect(")")
         return self.node("call", name, *args)
 
+    def view(self, offset, width):
+        if not self.accept("["):
+            return self.node("vector", offset, offset + width)
+        first = self.bounded_literal("Początek wycinka lub indeks", 0, width)
+        if self.accept(":"):
+            end = self.bounded_literal("Koniec wycinka", first, width)
+            self.expect("]")
+            return self.node("vector", offset + first, offset + end)
+        if first >= width:
+            self.error("Indeks poza zakresem wektora.")
+        self.expect("]")
+        return self.node("field", offset + first)
+
+    def reduction(self, active, depth):
+        op = self.token
+        self.advance()
+        self.expect("(")
+        if op in ("min", "max", "len") and self.token == self.row and self.peek() == ")":
+            # Zachowaj graf dla dotychczasowych programów.
+            self.advance()
+            self.expect(")")
+            return self.const(self.plan.width) if op == "len" else self.node(op)
+        ref = self.expression(active, depth + 1)
+        vector = self.plan.type(ref)
+        if vector.kind != "vector":
+            self.error(f"{op} wymaga ramki lub wycinka bajtów.")
+        args = [ref]
+        if self.accept(","):
+            args.append(self.expression(active, depth + 1))
+        self.expect(")")
+        if op == "len":
+            if len(args) != 1:
+                self.error("len wymaga jednego wektora.")
+            return self.const(vector.width)
+        return self.node(op, *args)
+
     def atom(self, active, depth):
         if self.accept("("):
             x = self.expression(active, depth + 1)
@@ -150,24 +186,19 @@ class Parser(Tokens):
             return self.false
         if self.token.isdecimal():
             return self.const(self.bounded_literal("Liczba", 0, 2**31 - 1))
-        if self.token == self.row:
+        if self.token == self.row and self.peek() != "(":
             self.advance()
-            self.expect("[")
-            i = self.bounded_literal("Stały indeks ramki", 0, self.plan.width - 1)
-            self.expect("]")
-            return self.node("field", i)
+            return self.view(0, self.plan.width)
         if self.token in self.sizes:
             return self.node("label", self.call(active, depth))
-        if self.token in ("max", "min", "len") and self.peek() == "(":
-            op = self.token
-            self.advance()
-            self.expect("(")
-            self.expect(self.row)
-            self.expect(")")
-            return self.const(self.plan.width) if op == "len" else self.node(op)
+        if (self.token in REDUCTIONS or self.token == "len") and self.peek() == "(":
+            return self.reduction(active, depth)
         if self.token in self.locals:
             x = self.locals[self.token]
             self.advance()
+            t = self.plan.type(x)
+            if t.kind == "vector" and self.token == "[":
+                return self.view(t.low, t.width)
             return x
         self.error(f"Oczekiwano wyrażenia ramki. Nieznana nazwa lub symbol {self.token!r}.")
 
@@ -212,11 +243,16 @@ class Parser(Tokens):
             self.locals[score] = self.node("score", call)
         else:
             name = self.local()
-            target = self.declared_type() if self.accept(":") else None
+            target = None
+            if self.accept(":"):
+                target = self.array_type() if self.accept("[") else self.declared_type()
             self.expect("=")
             x = self.expression(active)
             t = self.plan.type(x)
-            if target == "bool":
+            if isinstance(target, ArrayType):
+                if target.element != (0, 255) or t.kind != "vector" or target.size != t.width:
+                    self.error(f"Niezgodny typ lub długość wektora {name!r}.")
+            elif target == "bool":
                 self.boolean(x)
             elif target and (t.kind != "int" or t.low < target[0] or t.high > target[1]):
                 self.error(f"Wartość nie mieści się w typie zmiennej {name!r}.")

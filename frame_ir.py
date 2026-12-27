@@ -15,6 +15,7 @@ MAX_BATCH = 65536
 MAX_OPS = 4096
 MAX_BYTES = 256 * 1024**2
 LIMIT = 2**31 - 1
+REDUCTIONS = {"min", "max", "argmin", "argmax", "sum", "count", "masked_sum"}
 BINARY = {
     "+": np.add, "-": np.subtract, "*": np.multiply,
     "==": np.equal, "!=": np.not_equal, ">": np.greater, "<": np.less,
@@ -33,6 +34,12 @@ class Type:
     kind: str
     low: int
     high: int
+
+    @property
+    def width(self):
+        # Dla niezmiennego widoku ramki przechowujemy zakres kolumn [low, high).
+        require(self.kind == "vector", "Oczekiwano ramki lub wycinka bajtów.")
+        return self.high - self.low
 
 
 BOOL = Type("bool", 0, 1)
@@ -73,9 +80,29 @@ class Plan:
         if op == "const":
             require(len(args) == 1 and type(args[0]) is int)
             return number(args[0], args[0])
-        if op in ("true", "false", "min", "max"):
+        if op in ("true", "false"):
             require(not args)
-            return BOOL if op in ("true", "false") else BYTE
+            return BOOL
+        if op == "vector":
+            require(len(args) == 2 and all(type(i) is int for i in args)
+                    and 0 <= args[0] <= args[1] <= self.width, "Wycinek poza zakresem ramki.")
+            return Type("vector", *args)
+        if op in REDUCTIONS:
+            if not args and op in ("min", "max"):
+                return BYTE  # Skrócony zapis redukcji całej ramki w AIM 4.0.
+            arity = {"masked_sum": (2,), "count": (1, 2)}.get(op, (1,))
+            require(len(args) in arity, f"Niepoprawna liczba argumentów funkcji {op}.")
+            width = self.type(args[0]).width
+            if op == "masked_sum":
+                require(self.type(args[1]).width == width, "Maska i dane muszą mieć równą długość.")
+            if op == "count":
+                require(len(args) == 1 or byte(self.type(args[1])), "count wymaga wartości 0…255.")
+                return number(0, width)
+            if op in ("sum", "masked_sum"):
+                return number(0, 255 * width)
+            if op in ("argmin", "argmax"):
+                return number(0, width - 1) if width else number(-1, -1)
+            return BYTE if width else number(0, 0)
         if op == "field":
             require(len(args) == 1 and type(args[0]) is int and 0 <= args[0] < self.width,
                     "Indeks poza szerokością ramki.")
@@ -87,6 +114,9 @@ class Plan:
             inputs = args[1:]
             if not inputs:
                 require(sizes[0] == self.width, "Wektor ramki ma inną długość niż wejście modelu.")
+            elif len(inputs) == 1 and self.type(inputs[0]).kind == "vector":
+                require(self.type(inputs[0]).width == sizes[0],
+                        "Wycinek ma inną długość niż wejście modelu.")
             else:
                 require(len(inputs) == sizes[0] and all(byte(self.type(i)) for i in inputs),
                         f"Model wymaga {sizes[0]} argumentów z zakresu 0…255.")
@@ -159,6 +189,10 @@ class Plan:
             if op == "call":
                 sizes = self.sizes[args[0]]
                 units += sum(sizes) + 4 * max(sizes)
+            elif op == "vector":
+                units += args[1] - args[0]
+            elif op in ("count", "masked_sum"):
+                units += 2 * self.type(args[0]).width
         return min(MAX_BATCH, MAX_BYTES // (8 * units))
 
     def manifest(self, models):
@@ -263,6 +297,21 @@ def logits(layers, values, precision):
     return values
 
 
+def _reduce(op, x, other):
+    if not x.shape[1]:
+        missing = -1 if op in ("argmin", "argmax") else 0
+        return np.full((len(x), 1), missing, np.int64)
+    if op == "count":
+        x = x != 0 if other is None else x == other
+        op = "sum"
+    elif op == "masked_sum":
+        x = np.where(other != 0, x, 0)
+        op = "sum"
+    function = {"sum": np.sum, "min": np.min, "max": np.max,
+                "argmin": np.argmin, "argmax": np.argmax}[op]
+    return function(x, axis=1, keepdims=True).astype(np.int64, copy=False)
+
+
 def execute(plan, networks, batch):
     require(isinstance(batch, np.ndarray) and batch.dtype == np.uint8 and
             batch.ndim == 2 and batch.shape[1] == plan.width,
@@ -276,9 +325,11 @@ def execute(plan, networks, batch):
             value = np.full((n, 1), value, np.int64 if op == "const" else np.bool_)
         elif op == "field":
             value = batch[:, args[0]:args[0]+1].astype(np.int64)
-        elif op in ("min", "max"):
-            func = np.min if op == "min" else np.max
-            value = func(batch, axis=1, keepdims=True).astype(np.int64)
+        elif op == "vector":
+            value = batch[:, args[0]:args[1]].astype(np.int64)
+        elif op in REDUCTIONS:
+            x = values[args[0]] if args else batch
+            value = _reduce(op, x, values[args[1]] if len(args) == 2 else None)
         elif op == "call":
             x = np.concatenate([values[i] for i in args[1:]], axis=1) if args[1:] else batch
             value = logits(networks[args[0]], x, plan.precision)

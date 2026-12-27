@@ -21,6 +21,8 @@ MODULES = (
     "aim_extensions.py",
     "aim_records.py",
     "decisions.py",
+    "axes.py",
+    "axes_onnx.py",
     "onnx_safety.py",
     "recognition.py",
     "recognition_graph.py",

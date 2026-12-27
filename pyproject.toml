@@ -30,6 +30,8 @@ py-modules = [
   "aim_extensions",
   "aim_records",
   "decisions",
+  "axes",
+  "axes_onnx",
   "onnx_safety",
   "recognition",
   "recognition_graph",

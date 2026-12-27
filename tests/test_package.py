@@ -75,7 +75,7 @@ class PackageTests(unittest.TestCase):
             "aim_cost_int.py",
             "aim_batch.py", "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
             "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
-            "decisions.py", "onnx_safety.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",
+            "decisions.py", "axes.py", "axes_onnx.py", "onnx_safety.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",
             "recognition_report.py", "program_tests.py", "planner.py", "planner_graph.py",
             "planner_graph_onnx.py", "planner_training.py", "LICENSE", "frame_io.py",
             "frame_ir.py", "frame_compiler.py", "frame_onnx.py", "aim.py",

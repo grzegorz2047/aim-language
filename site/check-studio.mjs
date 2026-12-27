@@ -1,4 +1,5 @@
 // Run from site/ after npm run build. Nothing in this test file is published.
+import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -71,8 +72,16 @@ async function ready(page) {
   assert.equal(await page.locator('#used').innerText(),'21');
 }
 
+let lastDownload = 0;
 async function download(page,id) {
-  const [saved]=await Promise.all([page.waitForEvent('download'),page.locator(id).click()]);
+  // Avoid the multiple-download limiter even on fast headless browsers.
+  const button = page.locator(id);
+  await button.scrollIntoViewIfNeeded();
+  await button.focus();
+  await delay(Math.max(0,lastDownload + 400 - Date.now()));
+  if (!exchange) console.log('Offline download', id);
+  const [saved]=await Promise.all([page.waitForEvent('download'),button.press('Enter')]);
+  lastDownload = Date.now();
   return {name:saved.suggestedFilename(),data:await readFile(await saved.path())};
 }
 

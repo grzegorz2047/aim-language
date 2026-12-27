@@ -5,7 +5,8 @@ import numpy as np
 from safetensors.numpy import load
 from contracts import KEY, save_tensors as save, write_onnx_contract
 
-from frame_ir import REDUCTIONS, decode_plan, execute, logits, require
+from axes import CANDIDATE, NUMBER, ROW, check_grid, cost_source, dependencies, evaluate, schedule
+from frame_ir import decode_plan, logits, require
 
 
 CONFIG = "decision.policy"
@@ -99,9 +100,8 @@ def spec(plan, cfg):
     require(len(plan.slots) == 5 and all(plan.ops[on][0] == "true" for _, on in plan.slots),
             "Reguła decyzji musi zawsze zwracać werdykt i cztery bajty kosztu.")
     k = cfg["count"]
-    require(all(len(op) > 1 for op in plan.ops if op[0] in REDUCTIONS), "Reguła nie może czytać propozycji.")
     # Neither a direct model operation nor an alias of the proposal list is a fact.
-    require(not any(op[0] in ("call", "label", "score") for op in plan.ops))
+    check_grid(plan, width)
     if cfg["source"] == "top":
         name = cfg.get("model")
         require(isinstance(name, str) and set(plan.sizes) == {name} and k <= plan.sizes[name][-1] <= 256)
@@ -133,6 +133,25 @@ def check_policy(cfg):
             "Niepoprawna liczba propozycji.")
 
 
+class Grid:
+    """Reguła zapisana dla B rekordów i K kandydatów zamiast B*K powielonych rekordów."""
+
+    def __init__(self, plan, info):
+        last = plan.width - 1
+        # Lista i top dają każdemu rekordowi własnych kandydatów.
+        own = CANDIDATE if info["source"] == "range" else ROW | CANDIDATE
+        self.axes = dependencies(plan, lambda i: own if i == last else ROW)
+        self.flag, self.digits = plan.slots[0][0], [ref for ref, _ in plan.slots[1:]]
+        self.cost = cost_source(plan)
+        costs = self.digits if self.cost is None else [self.cost]
+        steps = schedule(plan, self.axes, [self.flag, plan.failure, *costs])
+        self.all = steps
+        self.fixed = [i for i in steps if not isinstance(i, tuple) and self.axes[i] in (0, own)
+                      and own == CANDIDATE]
+        known = set(self.fixed)
+        self.steps = [i for i in steps if isinstance(i, tuple) or i not in known]
+
+
 def decision_spec(meta):
     """Opis z metadanych, wspólny dla obu formatów."""
     require(meta.get("aim.kind") == "decide" and meta.get("aim.format") == "6",
@@ -162,32 +181,41 @@ def prepare_decision(raw):
     k = info["count"]
     full = info["source"] == "range"
     start = info.get("offset", 0)
+    grid = Grid(plan, info)
+    # Reguły zależne wyłącznie od kandydata 0…K-1 liczymy raz, przy wczytaniu programu.
+    fixed = {}
+    if full:
+        fixed = evaluate(plan, grid.fixed, {}, None, np.arange(k, dtype=NUMBER)[None], plan.width-1)
 
     def run(rows):
         require(isinstance(rows, np.ndarray) and rows.dtype == np.uint8 and rows.ndim == 2
                 and rows.shape[1] == info["width"] and len(rows) <= info["max_batch"],
                 "Zły wymiar wejścia decide.")
         if full:
-            masks = np.broadcast_to(np.arange(k, dtype=np.uint8), (len(rows), k))
+            masks = np.arange(k, dtype=NUMBER)[None]
         elif info["source"] == "list":
             masks = rows[:, start:start+k]
         else:
             name = info["model"]
             scores = logits(networks[name], rows[:, start:start+plan.sizes[name][0]], "f64")
             masks = np.argsort(-scores, axis=1, kind="stable")[:, :k].astype(np.uint8)
-        inputs = np.column_stack((np.repeat(rows, k, axis=0), masks.reshape(-1)))
-        computed, _, errors = execute(plan, networks, inputs)
-        data = computed.reshape(len(rows), k, 5)
-        valid = data[:, :, 0] == 1
-        status = np.where(errors.reshape(len(rows), k).any(1), 3,
-                          (data[:, :, 0] == 2).any(1).astype(np.int64))
-        cost = data[:, :, 1:].astype(np.int64) @ POWERS
-        score = cost if info["objective"] == "maximize" else -cost
-        keys = np.where(valid, score * 256 - masks, -(1 << 60))
-        i = np.arange(len(rows)), keys.argmax(1)
-        result = np.column_stack((np.where(valid.any(1), 2 if full else 1, 3 if full else 0),
-                                  masks[i], cost[i])).astype(np.int64)
-        result[~valid.any(1), 1:] = 0
+        values = evaluate(plan, grid.steps, dict(fixed), rows, masks.astype(NUMBER, copy=False), plan.width-1)
+
+        def matrix(ref):
+            return np.broadcast_to(values[ref], (len(rows), k))
+
+        flag, failure = matrix(grid.flag), matrix(plan.failure)
+        cost = (matrix(grid.cost) if grid.cost is not None else
+                sum(matrix(ref) * power for ref, power in zip(grid.digits, POWERS)))
+        status = np.where(failure.any(1), 3, (flag == 2).any(1).astype(np.int64))
+        # Klucz zawiera koszt i numer kandydata, więc największy wyznacza cały wynik.
+        low, sign = -(1 << 60), 1 if info["objective"] == "maximize" else -1
+        best = np.where(flag == 1, sign * cost.astype(np.int64) * 256 - masks, low).max(1)
+        found = (best != low) & (status == 0)
+        chosen = (best + 255) // 256 if sign > 0 else -best // 256
+        result = np.column_stack((np.where(best != low, 2 if full else 1, 3 if full else 0),
+                                  chosen * 256 * sign - best, chosen)).astype(np.int64)
+        result[~found, 1:] = 0
         result[status != 0] = 0
         return result, status
     return run
@@ -202,70 +230,69 @@ def export(p, cfg, meta):
     from onnx import TensorProto as T
     from onnx.helper import make_graph, make_model, make_node, make_opsetid, make_tensor_value_info as port
     from onnx.numpy_helper import from_array
-    from frame_onnx import Graph
+    from axes_onnx import GridGraph
+    from onnx_safety import protect_division
 
-    k = cfg["count"]
+    plan, k = p.plan, cfg["count"]
     full = cfg["source"] == "range"
-    params = {name: v for name, v in p.tensors.items() if name != CONFIG}
-    g = Graph(p.plan, params, {"models": p.models})
-    op, c = g.op, g.const
-    shape = op("Concat", g.shape, c([k]), axis=0)
+    grid = Grid(plan, cfg)
+    params = {name: v for name, v in p.tensors.items() if name.startswith("model.")}
+    g = GridGraph(plan, params, {"models": p.models})
+    op, c, number = g.op, g.const, g.number
     if full:
-        ids = op("Expand", c(np.arange(k)), shape)
+        ids = number(np.arange(k)[None])
     else:
         start = cfg["offset"]
         length = k if cfg["source"] == "list" else p.sizes[cfg["model"]][0]
-        subset = op("Slice", "input", c([start]), c([start+length]), c([1]))
+        ids = op("Slice", "input", c([start]), c([start+length]), c([1]))
         if cfg["source"] == "top":
-            g.names.append(subset)
+            g.names.append(ids)
             scores = g.model(cfg["model"], [0])
             g.names.clear()
             g.nodes.append(make_node("TopK", [scores, c([k])], ["rank", "ids"], axis=1, sorted=1))
             ids = "ids"
-        else:
-            ids = g.cast(subset, T.INT64)
-    expanded = op("Expand", op("Unsqueeze", "input", c([1])),
-                  op("Concat", shape, c([p.width]), axis=0))
-    extended = op("Concat", expanded, g.cast(op("Unsqueeze", ids, c([2])), T.UINT8), axis=2)
-    flat = op("Reshape", extended, c([-1, p.width+1]))
-    # The verifier sees a matrix of independent rows and one candidate byte per row.
-    first = len(g.nodes)
-    g.shape = op("Shape", flat, start=0, end=1)
-    g.column = op("Concat", g.shape, c([1]), axis=0)
-    for index, row in enumerate(p.plan.ops):
-        g.names.append(g.expr(index, *row))
-    for node in g.nodes[first:]:
-        for i, name in enumerate(node.input):
-            if name == "input":
-                node.input[i] = flat
+        ids = g.cast(ids, T.INT32)
+    g.compute(grid.all, ids, p.width)
+    shape = op("Concat", g.shape, c([k]), axis=0)
 
     def matrix(ref):
-        return op("Reshape", g.names[ref], shape)
+        return op("Expand", g.names[ref], shape)
 
     def any_row(test):
-        return op("Greater", op("ReduceMax", g.cast(test, T.INT64), axes=[1], keepdims=1), c(0))
+        return op("Greater", op("ReduceMax", g.cast(test, T.INT32), axes=[1], keepdims=1), number(0))
 
-    flag, *digits = [matrix(ref) for ref, _ in p.plan.slots]
-    valid = op("Equal", flag, c(1))
-    found = any_row(valid)
-    bad = op("Where", any_row(matrix(p.plan.failure)), c(3),
-             g.cast(any_row(op("Equal", flag, c(2))), T.INT64))
+    flag = g.names[grid.flag]
+    bad = op("Where", any_row(matrix(plan.failure)), c(3),
+             g.cast(any_row(op("Expand", op("Equal", flag, number(2)), shape)), T.INT64))
     op("Squeeze", bad, c([1]), name="status")
-    cost = digits[0]
-    for digit, scale in zip(digits[1:], POWERS[1:]):
-        cost = op("Add", cost, op("Mul", digit, c(scale)))
-    score = cost if cfg["objective"] == "maximize" else op("Neg", cost)
-    key = op("Where", valid, op("Sub", op("Mul", score, c(256)), ids), c(-(1 << 60)))
-    pick = op("ArgMax", key, axis=1, keepdims=1)
+    if grid.cost is not None:
+        cost = g.cast(g.names[grid.cost], T.INT64)
+    else:
+        parts = [op("Mul", g.cast(g.names[ref], T.INT64), c(int(power)))
+                 for ref, power in zip(grid.digits, POWERS)]
+        cost = parts[0]
+        for part in parts[1:]:
+            cost = op("Add", cost, part)
+    # Klucz zawiera koszt i numer kandydata, więc największy wyznacza cały wynik.
+    low, best_is_max = c(-(1 << 60)), cfg["objective"] == "maximize"
+    signed = op("Mul", cost, c(256 if best_is_max else -256))
+    key = op("Where", op("Equal", flag, number(1)), op("Sub", signed, g.cast(ids, T.INT64)), low)
+    best = op("ReduceMax", op("Expand", key, shape), axes=[1], keepdims=1)
+    found = op("Greater", best, low)
+    magnitude = op("Add", best, c(255)) if best_is_max else op("Neg", best)
+    chosen = op("Div", magnitude, c(256))
+    pick = op("Sub", op("Mul", chosen, c(256 if best_is_max else -256)), best)
     verdict = op("Where", found, c(2 if full else 1), c(3 if full else 0))
-    chosen = [op("Where", found, op("GatherElements", x, pick, axis=1), c(0)) for x in (ids, cost)]
-    op("Where", op("Equal", bad, c(0)), g.concat([verdict, *chosen]), c(0), name="output")
+    values = [op("Where", found, x, c(0)) for x in (pick, chosen)]
+    op("Where", op("Equal", bad, c(0)), g.concat([verdict, *values]), c(0), name="output")
+    used = {name for node in g.nodes for name in node.input}
     model = make_model(make_graph(g.nodes, "AIM decision", [port("input", T.UINT8, ["B", p.width])],
         [port("output", T.INT64, ["B", 3]), port("status", T.INT64, ["B"])],
-        initializer=[from_array(v, name) for name, v in g.params.items()]),
+        initializer=[from_array(v, name) for name, v in g.params.items() if name in used]),
         opset_imports=[make_opsetid("", 17)], ir_version=8)
     onnx.helper.set_model_props(model, meta)
-    if KEY in params:
-        write_onnx_contract(model, params[KEY])
+    if KEY in p.tensors:
+        write_onnx_contract(model, p.tensors[KEY])
+    protect_division(model)
     onnx.checker.check_model(model, full_check=True)
     return model.SerializeToString()

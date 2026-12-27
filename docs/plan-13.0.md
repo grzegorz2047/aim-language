@@ -16,11 +16,13 @@
 >
 > **Ty** • Tak, sprawdź poprawkę.
 >
-> **AIM** • Proponuję zmienić czas kruchej paczki z dwóch na trzy minuty. Dla tej trójki prognoza zmieni się z sześciu na dziewięć. Na 60 kontrolach błąd zmalał z 305 do 215 minut. Żaden wynik się nie pogorszył.
+> **AIM** • Proponuję zmienić czas kruchej paczki z dwóch na trzy minuty. Dla tej trójki prognoza zmieni się z sześciu na dziewięć. W symulatorze znam wyniki 60 kontroli. Łączny błąd zmalał z 305 do 215 minut. Na tych kontrolach żaden wynik się nie pogorszył.
 >
 > **Ty** • Pokaż, co się zmieni przy terminie 15 minut.
 >
 > **AIM** • Spośród 342 możliwych zamówień 26 zmieni odpowiedź z „mieści się” na „przekracza”. Na przykład dwie kruche i pięć prezentowych zajmą według nowego modelu 16 minut zamiast 14. Pokazać wszystkie różnice czy zostawić obecną wersję?
+
+W prywatnym sklepie bez symulatora po jednym pomiarze odpowiedź powinna brzmieć „Na tych trzech paczkach prognoza po poprawce zgadza się z Twoim pomiarem. Użyłem go do obliczenia tej poprawki. Dla pozostałych 341 zamówień potrafię pokazać zmiany prognoz. Do oceny ich trafności potrzebuję niezależnych pomiarów”. Jedno trafienie na przykładzie użytym do nauki nie wystarcza do włączenia nowej wersji.
 
 To projekt interfejsu. Liczby pochodzą z [działającego eksperymentu na fikcyjnych danych](paczki-13.md). Po trzech przyjętych zmianach średni błąd spada z 10,712 do 0,680 minuty na 278 większych zamówieniach. Prosta metoda dzielenia uzyskuje dokładnie ten sam wynik. Model nadal myli się przy trzech decyzjach na granicy terminu.
 
@@ -35,6 +37,12 @@ Gdy wszystkie hipotezy mieszczą się w limicie, program odpowiada „tak”. Je
 Wśród pomiarów, dla których prognozy najbardziej się różnią, program wybiera najprostszy. Pyta **„Ile minut zajmuje jedna zwykła, jedna krucha i jedna prezentowa razem?”** Przewidywany zakres wynosi 9–12 minut. Symulator zwraca 10. Pozostaje jedna hipoteza, która na wszystkich 342 kombinacjach odpowiada poprawnie. Wystarczy jednak błędny pomiar 9 zamiast 10 albo pominięcie dodatku w modelu, aby wróciły trzy fałszywe obietnice.
 
 [Uruchom próbę terminu](proba-terminu-13.md). To oddzielna metoda, której rodzina zawiera prawidłowe wyjaśnienie. Wartość doświadczenia polega na tym, że pytanie wynika z różnicy prognoz, a jego treść da się sprawdzić. Nie ma gwarancji odnalezienia nieznanej cechy w rzeczywistym procesie.
+
+### Kiedy przestać pytać
+
+W [próbie z zegarem](proba-terminu-13.md#gdy-stoper-nie-jest-dokładny) zgłoszonej przez Claude’a przy dopuszczeniu błędu każdej obserwacji o minutę liczba wstrzymań rośnie z 6 do 38. Program wybiera wtedy inne pytanie. Do zapisu próby proponujemy dodać `tolerance` z jednostką, źródłem i zakresem obowiązywania. Użytkownik potwierdza, czy błąd dotyczy pomiaru całej serii, czy zmienności pracy. Jeśli tego nie wie, pokaż zakresy warunkowe i wstrzymaj obietnicę.
+
+Przed kolejnym pytaniem sprawdź, czy odpowiedź pozwoli odróżnić choć dwie możliwości pomimo niedokładności. Jeśli nie, przerwij automatyczne pytania. Przy stałym czasie każdego zadania i błędzie jednego odczytu można zaproponować dodatkowy pomiar krótkiej serii z osobnym limitem czasu użytkownika. Nie powtarzaj bez końca pytania, które pozostawiło identyczny zbiór możliwości. Sprawdź również zaniżoną tolerancję, porównanie danych w różnych jednostkach i przypadek, w którym seria niczego nie wnosi.
 
 ## Co się zmienia w języku
 
@@ -71,6 +79,8 @@ Propozycje szerszej reguły są ograniczone do z góry określonych możliwości
 4. **Oblicz zmianę.** Uruchom graf aktualizacji na kopii. Porównaj z aktywnym modelem, wersją początkową, najlepszą wcześniejszą oraz najprostszą poprawną metodą. Rozdziel liczbę napraw, regresji, zmienionych odmów, koszt czasu i pamięci. Mierz też, jak często trzeba przerwać użytkownikowi.
 5. **Pokaż skutki.** Pokaż decyzje, które ulegną zmianie, i przykłady szkodliwych skutków. Porównanie w tle nie może powodować drugiego zapisu ani wykonania zadania. W razie konfliktu pokaż, czego brakuje do jego rozstrzygnięcia.
 6. **Przyjmij albo odrzuć.** Użytkownik może zatwierdzić dokładnie obejrzany wariant we wskazanym projekcie. Przed aktywacją jeszcze raz sprawdź wersję rodzica, uprawnienia, terminy i zawartość. Zapis ma być atomowy. Następna runda startuje z przyjętej wersji. Brak nowych sprawdzonych danych, limit czasu lub pamięci, odmowa i pogorszenie wymaganej kontroli zatrzymują rundę.
+
+**Ocena wielu rund na próbkach.** Przed startem ustal maksymalną liczbę porównań i dopuszczalne ryzyko błędnego przyjęcia w całej serii. Rozdziel je między porównania, np. przy 5% i 20 zaplanowanych porównaniach przydziel najwyżej 0,25% każdemu, o ile sam test i dobór świeżych danych uzasadniają taki poziom. Wykaż korzyść ponad wcześniej ustalone minimum. Wariant neutralny zachowaj wyłącznie w raporcie. Pełne porównanie skończonej dziedziny z niezależnie znaną prawdą dla każdego wejścia nie wymaga szacowania tego ryzyka z próbki. Sama lista różnic między modelami nie zastępuje niezależnych wyników.
 
 W próbie z prywatnymi danymi sprawdzamy **trzy niezależne zgody**. Pierwsza pozwala użyć wymienionych danych do budowy kopii i technicznych kontroli. Druga pozwala wykonać próbę porównawczą na wskazanych zadaniach i wyświetlić różnice. Dopiero trzecia aktywuje obejrzane wagi. Po każdej z dwóch pierwszych profil nadal uruchamia N. Eksport ma osobne potwierdzenie.
 

@@ -61,3 +61,44 @@ class Deadline(unittest.TestCase):
         for event in ((0, 0, 0, 1), (7, 0, 0, 5), (1, 1, 1, 0), (6, 6, 6, 166), (1, 1, 1, True)):
             with self.assertRaises(ValueError):
                 t.agree(self.eta, [event])
+
+    def test_clock_error_and_underestimated_bound(self):
+        trial = self.report["clock"]
+        self.assertEqual(trial["next_when_all_noisy"], (6, 1, 1))
+        for name, counts in [("all_noisy", (12, 38, 0)), ("read_9", (6, 35, 0)),
+                             ("read_8", (3, 22, 3)), ("read_10", (8, 31, 0))]:
+            row = trial["cases"][name]
+            self.assertEqual((row["remaining"], row["unknown"], row["false_yes"]), counts)
+            self.assertFalse(row["conflict"])
+            self.assertEqual(row["false_no"], 0)
+
+    def test_clock_reads_one_total_for_a_batch(self):
+        trial = self.report["clock"]
+        self.assertEqual(trial["repeats"], 2)
+        for key, n in [("last_noisy", 3), ("series_19", 2), ("series_20", 1), ("series_21", 2)]:
+            row = trial["cases"][key]
+            self.assertEqual(row["remaining"], n)
+            self.assertEqual(row["false_yes"] + row["false_no"], 0)
+        base = t.agree(self.eta, t.EVENTS)
+        one = t.agree(base, [(1, 1, 1, 10)], tolerance=1)
+        np.testing.assert_array_equal(t.agree(one, [(1, 1, 1, 10)], tolerance=1), one)
+        # Zmienność procesu może rosnąć z liczbą zadań i usunąć całą korzyść.
+        np.testing.assert_array_equal(t.agree(one, [(1, 1, 1, 20)], tolerance=2, repeats=2), one)
+        # Dwa odrębne zamówienia, z dodatkiem za komplet za każdym razem.
+        self.assertEqual(t.measured((1, 1, 1)) * 2, 20)
+        self.assertEqual(t.measured((2, 2, 2)), 19)
+        high = t.agree(self.eta, [(6, 6, 6, 165 * 16)], repeats=16)
+        self.assertEqual(len(high), 1)
+        for bad in (-1, 166, True, 1.0, None):
+            with self.assertRaises(ValueError):
+                t.agree(self.eta, [], tolerance=bad)
+        for bad in (0, 17, True, 2.0, None):
+            with self.assertRaises(ValueError):
+                t.agree(self.eta, [], repeats=bad)
+
+    def test_only_one_of_ten_three_item_baskets_resolves_the_deadline(self):
+        alive = t.agree(self.eta, t.EVENTS)
+        options = [order for order in t.ORDERS if sum(order) == 3]
+        self.assertEqual(len(options), 10)
+        decisive = [o for o in options if len(t.agree(alive, [(*o, t.measured(o))])) == 1]
+        self.assertEqual(decisive, [t.choose(alive)])

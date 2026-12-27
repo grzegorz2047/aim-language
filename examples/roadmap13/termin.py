@@ -58,14 +58,44 @@ def table():
     return estimates
 
 
-def agree(eta, events):
+def agree(eta, events, *, tolerance=0, repeats=1):
+    """Czasy całych serii. Jedna tolerancja dotyczy jednego odczytu zegara."""
+    if type(repeats) is not int or not 1 <= repeats <= 16:
+        raise ValueError("Seria musi obejmować od 1 do 16 identycznych zamówień.")
+    if type(tolerance) is not int or not 0 <= tolerance <= 165:
+        raise ValueError("Oczekiwano tolerancji 0–165 minut.")
     active = np.ones(len(eta), dtype=bool)
     for event in events:
         if (len(event) != 4 or any(type(i) is not int for i in event)
-                or tuple(event[:3]) not in INDEX or not 1 <= event[3] <= 165):
-            raise ValueError("Oczekiwano niepustego zamówienia 0–6 i czasu 1–165 min.")
-        active &= eta[:, INDEX[tuple(event[:3])]] == event[3]
+                or tuple(event[:3]) not in INDEX or not 1 <= event[3] <= 165 * repeats + tolerance):
+            raise ValueError("Oczekiwano niepustego zamówienia 0–6 i dodatniego czasu serii.")
+        # Odejmowanie na uint8 błędnie zawija ujemne odchylenia przy tolerancji.
+        total = eta[:, INDEX[tuple(event[:3])]].astype(np.int32) * repeats
+        active &= np.abs(total - event[3]) <= tolerance
     return eta[active]
+
+
+def clock_trial(eta, truth):
+    """Kontrolowane pomyłki i jedna seria przy stałym czasie każdej sztuki."""
+    tolerance = 1
+    exact = agree(eta, EVENTS)
+    noisy = agree(eta, EVENTS, tolerance=tolerance)
+
+    def single(matrix, reading):
+        return agree(matrix, [(1, 1, 1, reading)], tolerance=tolerance)
+
+    uncertain = single(exact, 10)
+    spread = int(np.ptp(uncertain[:, INDEX[1, 1, 1]]))
+    # Warunek ścisły. Dotknięcie przedziałów nadal dopuszcza obie skrajności.
+    k = (2 * tolerance) // spread + 1
+    cases = dict(all_noisy=noisy, read_9=single(noisy, 9), read_8=single(noisy, 8),
+                 read_10=single(noisy, 10), last_noisy=uncertain)
+    for observed in (19, 20, 21):
+        cases[f"series_{observed}"] = agree(uncertain, [(1, 1, 1, observed)],
+                                             tolerance=tolerance, repeats=k)
+    return dict(tolerance=tolerance, repeats=k, next_when_all_noisy=choose(noisy),
+                cases={name: dict(remaining=len(m), **score(m, truth))
+                       for name, m in cases.items()})
 
 
 def choose(remaining):
@@ -129,7 +159,7 @@ def report(eta=None):
                 next_order=order, interval=[int(predictions.min()), int(predictions.max())],
                 observed=fifth[-1], wrong_observation=bad[-1],
                 cases={k: dict(remaining=len(v), **score(v, truth)) for k, v in cases.items()},
-                random=random_checks(eta, truth))
+                clock=clock_trial(eta, truth), random=random_checks(eta, truth))
 
 
 if __name__ == "__main__":

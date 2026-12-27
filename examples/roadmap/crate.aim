@@ -1,0 +1,28 @@
+# Najpierw dwa limity. Dalej masa, objętość, wartość i wybór ośmiu pozycji.
+# Wiersz = jedna propozycja na dane z crate.py. Nie ufaj punktom od autora propozycji.
+frame box: [u8; 34] output 16 {
+    let mass = box[2:10]
+    let size = box[10:18]
+    let points = box[18:26]
+    let take = box[26:34]
+    let kg = masked_sum(mass, take)
+    let litres = masked_sum(size, take)
+    let score = masked_sum(points, take)
+    let empty = (take[0] != 0 && mass[0] == 0) || (take[1] != 0 && mass[1] == 0) ||
+                (take[2] != 0 && mass[2] == 0) || (take[3] != 0 && mass[3] == 0) ||
+                (take[4] != 0 && mass[4] == 0) || (take[5] != 0 && mass[5] == 0) ||
+                (take[6] != 0 && mass[6] == 0) || (take[7] != 0 && mass[7] == 0)
+    if max(take) > 1 || empty {
+        print "!"
+    } else {
+        if kg > box[0] || litres > box[1] {
+            print "-"
+        } else {
+            print score
+            print ","
+            print kg
+            print ","
+            print litres
+        }
+    }
+}

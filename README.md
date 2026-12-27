@@ -8,6 +8,20 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 5.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
+## Co dalej po 5.0
+
+Proponujemy [AIM 6.0 z regułami sprawdzania własnych decyzji](docs/plan-6.0.md) i [AIM 7.0 z generowaniem tekstów i obrazów](docs/plan-7.0.md). Już teraz możesz wypróbować [odczyt numeru z sześciu pól](docs/proba-numeru.md), [pakowanie skrzyni](examples/roadmap/crate.aim) i [planistę z polskim potwierdzeniem](examples/roadmap/dispatch.onnx). Nowa składnia jest na etapie projektu.
+
+**[Północ • AIM Lab 04](docs/laboratorium-4.md)** generuje ruchome pocztówki i tapety. Po [instalacji](docs/cli.md) w aktywnym środowisku uruchom pokaz. Strzałki zmieniają krajobraz, P zmienia kolory, a spacja zatrzymuje ruch.
+
+```sh
+python examples/lab4/north.py --model examples/lab4/raster.onnx
+```
+
+[![Animowana zorza i jej odbicie w jeziorze](examples/lab4/night.png)](docs/laboratorium-4.md)
+
+[Tapeta 1920 × 1080](examples/lab4/desktop.png) · [Kompilacja całego obrazu do ONNX](docs/eksperyment-raster.md) · [Porównanie z C](docs/pomiar-lab4.md)
+
 ## Co nowego w 5.0
 
 [Zaplanuj pracę dwóch drukarek](docs/aim-5.0.md) na podstawie czasów wykonania zleceń. Wystarczy jeden gotowy model. Sprawdź oba polecenia w aktywnym środowisku z katalogu projektu.

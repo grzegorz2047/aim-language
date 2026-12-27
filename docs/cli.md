@@ -12,6 +12,8 @@ Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip in
 
 [Testy własnego programu](test-programu.md) przez `aim test PROGRAM.aim TESTY.csv` porównują oba formaty z oczekiwanymi wynikami zapisanymi w pliku.
 
+W 5.0 do odczytu pliku CSV użyj `run --rows PLIK.csv`. Polecenie `verify` może potraktować `--rows` jako skrót opcji `--rows-json` i przetworzyć nazwę pliku jako tekst wejściowy. Do sprawdzenia spodziewanych wyników użyj `aim test`. Na Windows do profilowania i przekazywania argumentów zawierających znaki specjalne wybierz bezpośrednio `python aim.py` z aktywnego środowiska. W skryptach Pythona przekazuj argumenty jako listę do `subprocess.run`.
+
 ## Windows i PowerShell
 
 ```powershell

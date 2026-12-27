@@ -111,6 +111,10 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(model.graph.name, "AIM Language")
                 params = {a.name: onnx.numpy_helper.to_array(a) for a in model.graph.initializer}
                 for name, value in expected.items():
-                    np.testing.assert_array_equal(stored[name], value)
-                    np.testing.assert_array_equal(params[name], value)
+                    if path.stem == "train" and ".layers." in name:
+                        # Dopuszczamy różnice BLAS przy ponownym treningu na innej platformie.
+                        np.testing.assert_allclose(stored[name], value, rtol=1e-5, atol=1e-7)
+                    else:
+                        np.testing.assert_array_equal(stored[name], value)
+                    np.testing.assert_array_equal(params[name], stored[name])
                 self.assertNotIn(b"hello world", model.SerializeToString())

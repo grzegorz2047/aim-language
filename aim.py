@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 import sys
+import tempfile
 
 
 def byte_value(text):
@@ -11,28 +12,69 @@ def byte_value(text):
     return int(text)
 
 
-def build(path):
+def write_outputs(targets, blobs):
+    """Zapisz komplet obok źródła. W razie błędu przywróć poprzednie wersje."""
+    pairs = list(zip(targets, blobs, strict=True))
+    with tempfile.TemporaryDirectory(dir=targets[0].parent, prefix=".aim-") as directory:
+        stage = Path(directory)
+        for i, (target, blob) in enumerate(pairs):
+            if target.exists():
+                with target.open("r+b"):
+                    pass
+            (stage / str(i)).write_bytes(blob)
+        replaced = []
+        try:
+            for i, (target, _) in enumerate(pairs):
+                previous = None
+                if target.exists() or target.is_symlink():
+                    previous = target.replace(stage / f"old-{i}")
+                replaced.append((target, previous))
+                (stage / str(i)).replace(target)
+        except OSError:
+            for target, previous in reversed(replaced):
+                if previous is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    previous.replace(target)
+            raise
+    for target, blob in pairs:
+        print(f"{target}  ({len(blob)} B)")
+
+
+def build(path, *, train_only=False):
     from safetensors.numpy import save
-    from compiler import compile_source
+    from compiler import Program, compile_program
+    from models import export_classifier
     from onnx_export import export_onnx
 
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj plik źródłowy z rozszerzeniem .aim.")
-    targets = [path.with_suffix(ext) for ext in (".safetensors", ".onnx")]
-    weights = compile_source(path.read_text(encoding="utf-8-sig"),
-                             base_dir=path.parent, output_paths=targets)
-    model = export_onnx(weights)
-    tensors = save(weights)
-    parameters = sum(t.size for t in weights.values() if t.dtype.name == "float32")
-    print(f"Parametry float32: {parameters}")
-    imported = sum(t.size for name, t in weights.items() if ".layers." in name)
-    if imported:
-        print(f"W tym parametry z importowanych modeli: {imported}")
-    if "steps_per_token" in weights:
-        print(f"Budżet kroków na bajt lub EOF: {weights['steps_per_token'].item()}")
-    for target, blob in zip(targets, (tensors, model), strict=True):
-        target.write_bytes(blob)
-        print(f"{target}  ({len(blob)} B)")
+    program = Program(path.read_text(encoding="utf-8-sig"), path.parent)
+    if train_only and not program.training:
+        raise ValueError("Polecenie train wymaga przynajmniej jednego bloku train.")
+    suffixes = (".safetensors", ".onnx")
+    targets = [path.with_suffix(f".{name}{ext}") for name in program.training for ext in suffixes]
+    if not train_only:
+        targets.extend(path.with_suffix(ext) for ext in suffixes)
+    program.dependencies.add(path.resolve())
+    program.check_outputs(targets)
+    weights = compile_program(program)
+    blobs = []
+    for name, result in program.trained.items():
+        blobs.extend(export_classifier(result.layers))
+        print(f"Trening {name}: {result.correct}/{result.rows}, strata {result.loss:.6f}")
+        if result.validation_rows:
+            print(f"Walidacja {name}: {result.validation_correct}/{result.validation_rows}")
+    if not train_only:
+        blobs.extend((save(weights), export_onnx(weights)))
+        parameters = sum(t.size for t in weights.values() if t.dtype.name == "float32")
+        print(f"Parametry float32: {parameters}")
+        learned = sum(t.size for name, t in weights.items() if ".layers." in name)
+        if learned:
+            print(f"W tym parametry klasyfikatorów: {learned}")
+        if "steps_per_token" in weights:
+            print(f"Budżet kroków na bajt lub EOF: {weights['steps_per_token'].item()}")
+    write_outputs(targets, blobs)
 
 
 def inspect_model(path):
@@ -91,10 +133,12 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 0.6")
+    parser.add_argument("--version", action="version", version="AIM Language 0.7")
     commands = parser.add_subparsers(dest="command", required=True)
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    trainer = commands.add_parser("train", help="Wytrenuj i zapisz same klasyfikatory")
+    trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
     inspector = commands.add_parser("inspect", help="Sprawdź klasyfikator przed importem")
     inspector.add_argument("model", type=Path)
     runner = commands.add_parser("run", help="Wykonaj model")
@@ -107,8 +151,8 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
-        if args.command == "build":
-            build(args.source)
+        if args.command in ("build", "train"):
+            build(args.source, train_only=args.command == "train")
         elif args.command == "inspect":
             inspect_model(args.model)
         else:

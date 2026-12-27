@@ -8,7 +8,7 @@ import numpy as np
 from integers import BYTE, Integers, Value, bounds
 from memory import Array
 from models import load_model
-from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
+from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, step_budget, weights
 from syntax import Tokens, source_error, split_program
 
 
@@ -17,37 +17,76 @@ DEFAULT_ITERATIONS = 256
 
 
 class Program:
-    def __init__(self, source, base_dir, output_paths):
+    def __init__(self, source, base_dir="."):
         self.source = source
-        self.functions, self.script, declarations, groups = split_program(source)
+        self.functions, self.script, declarations, groups, self.training = split_program(source)
+        self.base = Path(base_dir)
         self.checked = set()
         self.models = {}
+        self.sizes = {}
+        self.dependencies = set()
+        self.trained = {}
         loaded = {}
-        for name, (filename, pos) in declarations.items():
+        for name, (spec, pos) in declarations.items():
+            if isinstance(spec, tuple):
+                if name not in self.training:
+                    raise source_error(source, pos, f"Brakuje bloku train dla modelu {name!r}.")
+                self.sizes[name] = spec
+                continue
             try:
-                path = (Path(base_dir) / filename).resolve()
-                for target in output_paths:
-                    if path == target.resolve() or (target.exists() and path.samefile(target)):
-                        raise ValueError("Kompilacja nadpisałaby importowany model. "
-                                         "Zmień nazwę programu lub przenieś model.")
+                path = (self.base / spec).resolve()
+                self.dependencies.add(path)
                 if path not in loaded:
                     loaded[path] = load_model(path)
-                self.models[name] = loaded[path]
+                layers = self.models[name] = loaded[path]
+                self.sizes[name] = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
             except (OSError, ValueError) as error:
-                raise source_error(source, pos, f"Model {name!r} ({filename}): {error}") from error
+                raise source_error(source, pos, f"Model {name!r} ({spec}): {error}") from error
+        for name, plan in self.training.items():
+            if name not in self.sizes or name in self.models:
+                raise source_error(source, plan.position,
+                                   f"Trening wymaga lokalnej definicji modelu {name!r}.")
+            for filename in (plan.data, plan.validate):
+                if filename is not None:
+                    if Path(filename).suffix.lower() != ".csv":
+                        raise source_error(source, plan.position, "Użyj danych z pliku .csv.")
+                    self.dependencies.add((self.base / filename).resolve())
         self.ensembles = {}
         for name, (members, pos) in groups.items():
             shapes = set()
             for member in members:
-                if member not in self.models:
-                    raise source_error(source, pos, f"Zespół {name!r} wymaga importowanego "
+                if member not in self.sizes:
+                    raise source_error(source, pos, f"Zespół {name!r} wymaga zdefiniowanego "
                                        f"modelu {member!r}. Nie można zagnieżdżać zespołów.")
-                layers = self.models[member]
-                shapes.add((layers[0][0].shape[1], layers[-1][0].shape[0]))
+                sizes = self.sizes[member]
+                shapes.add((sizes[0], sizes[-1]))
             if len(shapes) > 1:
                 raise source_error(source, pos, f"Modele w zespole {name!r} muszą mieć "
                                    "taką samą liczbę wejść i klas.")
             self.ensembles[name] = tuple(members)
+
+    def check_outputs(self, paths):
+        used = set(self.dependencies)
+        for target in paths:
+            path = Path(target).resolve()
+            if path in used or (path.exists() and any(p.exists() and path.samefile(p) for p in used)):
+                raise CompileError(f"Kolizja pliku {target}. Zmień nazwę programu lub modelu.")
+            if path.is_dir():
+                raise CompileError(f"Ścieżka {target} prowadzi do katalogu.")
+            used.add(path)
+
+    def train(self):
+        from training import fit
+
+        for name, plan in self.training.items():
+            try:
+                result = fit(self.base / plan.data, self.sizes[name], epochs=plan.epochs,
+                             learning_rate=plan.learning_rate, seed=plan.seed,
+                             validation=self.base / plan.validate if plan.validate else None)
+            except (OSError, ValueError) as error:
+                raise source_error(self.source, plan.position, f"Trening {name!r}: {error}") from error
+            self.trained[name] = result
+            self.models[name] = result.layers
 
 
 class Parser(Tokens):
@@ -118,7 +157,7 @@ class Parser(Tokens):
         name, start = self.token, self.pos
         fn = self.program.functions.get(name)
         names = self.program.ensembles.get(name, (name,))
-        model = self.program.models.get(names[0])
+        model = self.program.sizes.get(names[0])
         if kind == "pair" and model is None:
             self.error("Parę (klasa, pewność) zwraca wywołanie modelu lub zespołu.")
         if fn is None and model is None:
@@ -130,9 +169,9 @@ class Parser(Tokens):
         if self.nesting + depth >= 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wywołań i wyrażeń.")
         if model is not None:
-            count = model[0][0].shape[1]
+            count = model[0]
             params = [(str(i + 1), (0, 255)) for i in range(count)]
-            result = (0, model[-1][0].shape[0] - 1)
+            result = (0, model[-1] - 1)
         else:
             params, result = fn.params, fn.result
         if kind == "statement" and result is not None:
@@ -160,9 +199,8 @@ class Parser(Tokens):
             out = self.math.register(*result)
             confidence = self.math.register(0, 100) if kind == "pair" else None
             inputs = tuple(tuple(value.bit(i) for i in range(8)) for value in values)
-            members = tuple((alias, self.program.models[alias]) for alias in names)
             bits = out.bits + (confidence.bits if confidence is not None else ())
-            self.ops.append(Predict(name, members, inputs, tuple(bit.value for bit in bits),
+            self.ops.append(Predict(name, names, inputs, tuple(bit.value for bit in bits),
                                     confidence is not None))
             self.check_size()
             return (out, confidence) if confidence is not None else out
@@ -212,14 +250,6 @@ class Parser(Tokens):
         jump = Op("jump")
         self.ops.append(jump)
         self.returns.append(jump)
-
-    def bounded_literal(self, label, low, high):
-        digits = self.token.lstrip("0") or "0"
-        if (not self.token.isdecimal() or len(digits) > len(str(high))
-                or not low <= int(digits) <= high):
-            self.error(f"{label} wymaga stałej całkowitej z zakresu {low}…{high}.")
-        self.advance()
-        return int(digits)
 
     def element_value(self, kind):
         if kind == "bool":
@@ -549,9 +579,8 @@ class Parser(Tokens):
         return always_returns
 
 
-def compile_source(source: str, *, base_dir=".", output_paths=()) -> dict[str, np.ndarray]:
-    """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
-    program = Program(source, base_dir, output_paths)
+def compile_program(program):
+    """Sprawdź cały program przed rozpoczęciem uczenia."""
     main = program.functions.get("main")
     parser = Parser(program, main)
     if main:
@@ -564,4 +593,14 @@ def compile_source(source: str, *, base_dir=".", output_paths=()) -> dict[str, n
             dummy = [Test("true") if t == "bool" else Value.literal(0) for _, t in fn.params]
             Parser(program, fn).expand(dummy)
     parser.ops.append(Op("halt"))
-    return weights(parser.ops, parser.initial)
+    if program.training:
+        step_budget(parser.ops)
+        program.train()
+    return weights(parser.ops, parser.initial, program.models)
+
+
+def compile_source(source: str, *, base_dir=".", output_paths=()) -> dict[str, np.ndarray]:
+    """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
+    program = Program(source, base_dir)
+    program.check_outputs(output_paths)
+    return compile_program(program)

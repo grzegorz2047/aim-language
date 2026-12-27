@@ -23,6 +23,16 @@ def source_error(source, pos, message):
 
 
 @dataclass(frozen=True)
+class Training:
+    position: int
+    data: str
+    epochs: int
+    learning_rate: float
+    seed: int = 42
+    validate: str | None = None
+
+
+@dataclass(frozen=True)
 class Function:
     name: str
     position: int
@@ -106,23 +116,95 @@ class Tokens:
         self.accept(";")
         return name, members, pos
 
-    def model(self):
-        self.expect("model")
-        name = self.model_name()
-        self.expect("from")
-        pos = self.pos
+    def path(self):
         if not self.token.startswith('"'):
-            self.error('Podaj ścieżkę do modelu w podwójnych cudzysłowach.')
+            self.error('Podaj ścieżkę do pliku w podwójnych cudzysłowach.')
         try:
             path = json.loads(self.token)
             path.encode("utf-8")
         except ValueError:
-            self.error("Niepoprawna ścieżka do modelu.")
+            self.error("Niepoprawna ścieżka do pliku.")
         if not path or any(ord(char) < 32 for char in path):
-            self.error("Niepoprawna ścieżka do modelu. Użyj / do rozdzielania katalogów.")
+            self.error("Niepoprawna ścieżka do pliku. Użyj / do rozdzielania katalogów.")
         self.advance()
+        return path
+
+    def bounded_literal(self, label, low, high):
+        digits = self.token.lstrip("0") or "0"
+        if (not self.token.isdecimal() or len(digits) > len(str(high))
+                or not low <= int(digits) <= high):
+            self.error(f"{label} wymaga stałej całkowitej z zakresu {low}…{high}.")
+        self.advance()
+        return int(digits)
+
+    def model(self):
+        self.expect("model")
+        name = self.model_name()
+        if self.accept("{"):
+            pos = self.pos
+            self.expect("input")
+            sizes = [self.bounded_literal("input", 1, 256)]
+            self.accept(";")
+            while self.accept("hidden"):
+                if len(sizes) == 8:
+                    self.error("Model może mieć najwyżej 7 warstw ukrytych.")
+                sizes.append(self.bounded_literal("hidden", 1, 256))
+                self.expect("relu")
+                self.accept(";")
+            self.expect("output")
+            sizes.append(self.bounded_literal("output", 2, 256))
+            self.accept(";")
+            self.expect("}")
+            self.accept(";")
+            return name, tuple(sizes), pos
+        self.expect("from")
+        pos = self.pos
+        path = self.path()
         self.accept(";")
         return name, path, pos
+
+    def training(self):
+        pos = self.pos
+        self.expect("train")
+        name = self.model_name()
+        self.expect("from")
+        path = self.path()
+        self.expect("{")
+        options = {}
+        while self.token != "}":
+            key = self.token
+            if key in options:
+                self.error(f"Powtórzony parametr treningu {key!r}.")
+            if self.accept("epochs"):
+                options[key] = self.bounded_literal(key, 1, 100000)
+            elif self.accept("seed"):
+                options[key] = self.bounded_literal(key, 0, 2**32 - 1)
+            elif self.accept("learning_rate"):
+                start = self.pos
+                number = self.token
+                if not number.isdecimal():
+                    self.error("Podaj learning_rate jako liczbę, np. 0.1.")
+                self.advance()
+                if self.accept("."):
+                    if not self.token.isdecimal():
+                        self.error("Po kropce podaj cyfry.")
+                    number += "." + self.token
+                    self.advance()
+                rate = float(number)
+                if not 0 < rate <= 1:
+                    self.error("learning_rate musi być większe od 0 i nie większe niż 1.", start)
+                options[key] = rate
+            elif self.accept("validate"):
+                options[key] = self.path()
+            else:
+                self.error("Oczekiwano epochs, learning_rate, seed, validate lub końca bloku train.")
+            self.accept(";")
+        self.expect("}")
+        self.accept(";")
+        for key in ("epochs", "learning_rate"):
+            if key not in options:
+                self.error(f"Brakuje {key} w bloku train.", pos)
+        return name, Training(pos, path, **options)
 
     def function(self):
         self.expect("fn")
@@ -173,17 +255,28 @@ def split_program(source):
     functions = {}
     models = {}
     ensembles = {}
+    training = {}
     script = []
     depth = 0
     while cursor.token:
         # W starszych programach fn może być nazwą zmiennej lub bajtu.
         following = cursor.peek()
         named = following.isidentifier() and following not in KEYWORDS
-        is_model = (cursor.token == "model" and named and cursor.peek(2) == "from"
-                    and cursor.peek(3).startswith('"'))
+        from_path = (cursor.token in ("model", "train") and named and cursor.peek(2) == "from"
+                     and cursor.peek(3).startswith('"'))
+        is_model = (cursor.token == "model" and named and (from_path or cursor.peek(2) == "{"))
         is_ensemble = (cursor.token == "ensemble" and named and cursor.peek(2) == "="
                        and cursor.peek(3) == "[")
-        if is_model or is_ensemble:
+        if cursor.token == "train" and from_path:
+            if depth:
+                cursor.error("Trening zadeklaruj na najwyższym poziomie.")
+            name, plan = cursor.training()
+            if name in training:
+                cursor.error(f"Powtórzony trening modelu {name!r}.", plan.position)
+            training[name] = plan
+            if script:
+                script.append(("<fn>", plan.position))
+        elif is_model or is_ensemble:
             if depth:
                 cursor.error("Model lub zespół zadeklaruj na najwyższym poziomie.")
             name, spec, pos = cursor.model() if is_model else cursor.ensemble()
@@ -211,4 +304,4 @@ def split_program(source):
             cursor.advance()
     if "main" in functions and script:
         cursor.error("Przenieś instrukcje z poziomu pliku do fn main().", script[0][1])
-    return functions, script, models, ensembles
+    return functions, script, models, ensembles, training

@@ -1,8 +1,8 @@
-# AIM Language 0.6
+# AIM Language 0.7
 
 AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
 
-Wersja 0.6 pozwala [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Możesz [zaimportować wytrenowane klasyfikatory](docs/modele.md), użyć przewidzianej klasy w warunku lub zapisać ją w tablicy. Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
+AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
 ## Pierwszy program
 
@@ -35,6 +35,37 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 | [hello.onnx](examples/hello.onnx) | Te same wagi, graf obliczeń i pętla wejścia/wyjścia | ONNX Runtime, jedno wywołanie |
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
+
+## Trening z pliku CSV
+
+Zapisz ten przykład w katalogu głównym repozytorium. Klasyfikator uczy się sześciu kolorów z trzech składowych RGB. Dla czerwonego piksela zwróci indeks klasy `2`.
+
+```aim
+model classifier {
+    input 3
+    hidden 12 relu
+    output 6
+}
+
+train classifier from "examples/data/colors.csv" {
+    epochs 250
+    learning_rate 0.5
+    validate "examples/data/colors_test.csv"
+}
+
+print classifier(230, 32, 55)
+```
+<!-- output: "2" -->
+
+[Gotowy program](examples/train.aim) czyta kolejne piksele z wejścia. Polecenie `build` uczy klasyfikator na CPU i tworzy program z wbudowanymi wagami. Osobno zapisuje także klasyfikator do ponownego użycia. Polecenie `train` zapisuje wyłącznie klasyfikatory. Przykład działa lokalnie i nie wymaga pobierania danych.
+
+```powershell
+.\aim.cmd build .\examples\train.aim
+.\aim.cmd run .\examples\train.onnx --bytes 230 32 55 42 71 238
+.\aim.cmd inspect .\examples\train.classifier.safetensors
+```
+
+Wynikiem są liczby `2` i `4` w osobnych wierszach. [Przewodnik po treningu](docs/trening.md) opisuje format CSV, walidację na oddzielnym zbiorze i użycie zapisanych wag w kolejnym programie.
 
 ## Kiedy program odpowiada „nie wiem”
 
@@ -222,6 +253,8 @@ Oba wejścia testu parzystości mają tę samą długość i ten sam ostatni zna
 | `fn show(x: u8) { print x }` | Definiuje procedurę. Wywołaj ją osobną instrukcją, np. `show(7)`. |
 | `fn main() { … }` | Opcjonalny punkt wejścia. Można też pisać instrukcje na poziomie pliku i pominąć `main`. |
 | `model color from "models/color.onnx"` | Wczytuje klasyfikator przy kompilacji. Ścieżka jest względna wobec pliku źródłowego. |
+| `model color { input 3 hidden 12 relu output 6 }` | Definiuje klasyfikator do treningu w AIM. |
+| `train color from "colors.csv" { epochs 250 learning_rate 0.5 }` | Uczy model z danych CSV podczas budowania. |
 | `let id = color(42, 71, 238)` | Zapisuje numer klasy o najwyższym wyniku. Przy remisie wybiera najniższy numer. |
 | `ensemble colors = [neural, linear]` | Łączy klasyfikatory o zgodnych wejściach i klasach, uśredniając osobno wyniki softmax dla każdej klasy. |
 | `let (id, score) = colors(42, 71, 238)` | Tworzy dwie zmienne na numer klasy i ocenę od 0 do 100. Działa też z pojedynczym modelem. |
@@ -303,7 +336,7 @@ print(infer(w))                        # b'iello world'
 
 Część sterująca jest siecią rekurencyjną ze skończoną pamięcią. Wejście może mieć zmienną długość, ale rozmiar stanu jest ustalony przy kompilacji. Funkcje mają statycznie przydzielone miejsce w modelu. AIM nie obsługuje stosu, nieograniczonych liczników ani rekurencji.
 
-Import obejmuje małe klasyfikatory o 1–8 warstwach w pełni połączonych z ReLU między warstwami. Dane wejściowe to liczby całkowite od 0 do 255. Klasyfikator zachowuje wagi z treningu i może się mylić. Przy bardzo bliskich wynikach klas zaokrąglenia `float32` mogą wpłynąć na wybór klasy lub wynik procentowy. Import dowolnych grafów ONNX i dużych modeli językowych wykracza poza możliwości wersji 0.6.
+Trening i import obejmują małe klasyfikatory o 1–8 warstwach w pełni połączonych z ReLU między warstwami. Dane wejściowe to liczby całkowite od 0 do 255. Klasyfikator zachowuje wagi z treningu i może się mylić. Przy bardzo bliskich wynikach klas zaokrąglenia `float32` mogą wpłynąć na wybór klasy lub wynik procentowy. AIM nie obsługuje dowolnych grafów ONNX ani dużych modeli językowych.
 
 Dla `N` bajtów wykonanie zajmuje najwyżej `B × (N + 1)` kroków. Wartość `B` to `steps_per_token`, a w modelach bez tego pola długość stanu `H`. Kompilator uwzględnia limity zagnieżdżonych pętli. ONNX gromadzi wyniki kroków przed odfiltrowaniem pustych. Oba wykonania buforują dane w pamięci. Gęste macierze zajmują miejsce rosnące w przybliżeniu kwadratowo z rozmiarem programu. Limit szerokości warstwy wynosi 2048 neuronów.
 

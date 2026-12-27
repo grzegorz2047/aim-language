@@ -100,7 +100,7 @@ def step_budget(ops):
     return cost[-1] if checked else None
 
 
-def weights(ops, initial):
+def weights(ops, initial, models=None):
     # h = [jedna aktywna pozycja w programie, bity i cyfry robocze].
     n = len(ops)
     H = n + len(initial)
@@ -111,7 +111,7 @@ def weights(ops, initial):
     # Przy wielu wywołaniach jednego modelu wystarczy jedna kopia warstw.
     calls = {op.name: op for op in ops if isinstance(op, Predict)}
     scored = {op.name for op in ops if isinstance(op, Predict) and op.confidence}
-    networks = dict(member for op in calls.values() for member in op.members)
+    networks = {alias: models[alias] for op in calls.values() for alias in op.members}
     indices = {name: i for i, name in enumerate(dict.fromkeys([*calls, *networks]))}
     model_inputs, model_tensors = {}, {}
     input_width = H + 9
@@ -122,7 +122,7 @@ def weights(ops, initial):
                 model_tensors[f"{prefix}layers.{i}.weight"] = w
                 model_tensors[f"{prefix}layers.{i}.bias"] = bias
         else:
-            ids = [indices[alias] for alias, _ in calls[name].members]
+            ids = [indices[alias] for alias in calls[name].members]
             model_tensors[prefix + "members"] = np.array(ids, dtype=np.int64)
         if name in calls:
             model_inputs[name] = (prefix, input_width, [], [])

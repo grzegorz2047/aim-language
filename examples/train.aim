@@ -1,0 +1,29 @@
+# Klasy RGB w kolejności od 0 do 5
+# czarny, biały, czerwony, zielony, niebieski, żółty
+model classifier {
+    input 3
+    hidden 12 relu
+    output 6
+}
+
+train classifier from "data/colors.csv" {
+    epochs 250
+    learning_rate 0.5
+    seed 42
+    validate "data/colors_test.csv"
+}
+
+fn main() {
+    let rgb: [u8; 3] = [0; 3]
+    let i: u2 = 0
+    for b in input {
+        rgb[i] = b
+        i = wrap(i + 1)
+        if i == 3 {
+            print classifier(rgb[0], rgb[1], rgb[2])
+            print "\n"
+            i = 0
+        }
+    }
+    if i != 0 { print "Brakuje składowych RGB\n" }
+}

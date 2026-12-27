@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 from examples.roadmap import porty, kontekst
-from examples.roadmap.ogonek_check import (evaluate, interval, key, lookup, main, plain, sample,
+from examples.roadmap.ogonek_check import (damage, evaluate, interval, key, lookup, main, plain, sample,
                                            study, vocabulary)
 
 
@@ -65,6 +65,20 @@ class LanguageStudy(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate("Łódź, kat.", "Łódź, KAT.")
         self.assertEqual(interval(np.array([1, 2]), np.array([2, 4])), [50, 50])
+
+    def test_partial_loss_and_intact_text(self):
+        text = "Pójdę w środę po śliwki. " * 20
+        self.assertEqual(damage(text, 100), plain(text))
+        self.assertEqual(damage(text, 0), text)
+        partial = damage(text, 40)
+        self.assertEqual(partial, damage(text, 40))
+        self.assertEqual(plain(partial), plain(text))
+        self.assertNotIn(partial, (text, plain(text)))
+        self.assertEqual(evaluate("Łódź i dom.", "Łódź i dom.", "Łodz i dom."), (1, 1, 2, 0, 1))
+        self.assertEqual(lookup("Łodz", {"lodz":"łódź"}), "Łódź")
+        self.assertEqual(lookup("Łodz", {"lodz":"lodź"}), "Łodz")
+        with self.assertRaises(ValueError):
+            evaluate("Łódź", "Lódź", "Łodz")
 
     def test_wrong_dataset_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:

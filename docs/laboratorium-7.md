@@ -8,6 +8,8 @@ Wpisz `Czy w piatek pojdziemy na lake?`. Otrzymasz `Czy w piątek pójdziemy na 
 
 [Próba 2000 zdań spoza materiału autorów](proba-ogonka.md) · [Pomiar z C](laboratorium-7-pomiar.md) · [Indeksy zamiast 243 bajtów](laboratorium-7-indeksy.md) · [Droga do modelu kontekstowego](plan-9.0.md)
 
+**Zacznij od fragmentu, w którym brakuje polskich znaków.** Przy wczytaniu oryginalnego tekstu bez celowego usuwania znaków program zaproponował zbędne zmiany w 964 z 2000 badanych zdań. Przed skopiowaniem lub zapisaniem wyniku porównaj go z oryginałem.
+
 ## Obsługa
 
 Po [instalacji AIM](cli.md) w Windows uruchom [Ogonek.cmd](../examples/lab7/Ogonek.cmd) lub przeciągnij na ten skrót plik TXT. Skrót korzysta z Pythona w `.venv` projektu, a w razie jego braku z polecenia `python`. Na innych systemach uruchom `python examples/lab7/ogonek.py` z katalogu głównego projektu w aktywnym środowisku AIM. Okno wymaga Tk.

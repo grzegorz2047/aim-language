@@ -17,6 +17,21 @@ Słownik korzysta wyłącznie z [tekstu uczącego](../examples/lab7/train.txt). 
 
 Sieć widzi okno liter **wewnątrz słowa**. Edytor dodatkowo zachowuje wersję wejściową dla jawnej listy wieloznaczności. Ten mechanizm zapobiegł 19 niepotrzebnym zmianom, ale kosztował 98 trafień. Wynik edytora oznacza stan przed ręczną korektą.
 
+## Gdy użytkownik pominął tylko niektóre znaki
+
+Po pierwszej próbie, na wniosek Antigravity, powtórzyliśmy ocenę tych samych 2000 zdań w dwóch dodatkowych wariantach. Model i słownik pozostały zamrożone. To diagnostyka, nie nowy niezależny zbiór. Przy częściowych brakach losujemy usunięcie każdej polskiej litery diakrytycznej z prawdopodobieństwem 40%, z powtarzalnym ziarnem dla zdania. Zamiast litery z diakrytykiem wstawiamy jej podstawową wersję. Słownik zachowuje już wprowadzone znaki i pomija sprzeczne propozycje.
+
+| Wejście i metoda | Odtworzone wyrazy z brakami | Zbędne zmiany w słowach bez braków | Całe zdania bez błędu |
+|---|---:|---:|---:|
+| Częściowe braki, bez zmian | 0 / 2082 | 0 / 9892 | 682 / 2000 |
+| Częściowe braki, słownik | 533 / 2082 | 44 / 9892 | **894 / 2000** |
+| Częściowe braki, edytor | 1359 / 2082 | 1186 / 9892 | 821 / 2000 |
+| Tekst oryginalny, bez zmian | — | 0 / 11 974 | **2000 / 2000** |
+| Tekst oryginalny, słownik | — | 44 / 11 974 | 1956 / 2000 |
+| Tekst oryginalny, edytor | — | 1371 / 11 974 | 1036 / 2000 |
+
+**Przy częściowych brakach słownik wygrał o 73 całe zdania**, choć odtworzył znacznie mniej słów. Przy wczytaniu tekstu oryginalnego edytor zaproponował co najmniej jedną zbędną zmianę w 964 z 2000 zdań. Wszystkie porównania dotyczą wyjścia przed zatwierdzeniem. Program nie nadpisuje pliku źródłowego. Zacznij od tekstu, w którym naprawdę brakuje polskich znaków, i przejrzyj podpowiedzi.
+
 ## Co mierzymy w kolejnym eksperymencie
 
 Przed próbą ustaliliśmy próg odzyskiwania brakujących znaków. Co najmniej 5 punktów procentowych ponad słownik i dodatnia dolna granica 95-procentowego przedziału dla różnicy. Wynik edytora to **+36,81 pp** (35,35 do 38,29 pp). Próbkowaliśmy ze zwracaniem 2000 całych zdań, w każdej próbie te same zdania dla obu metod, 5000 powtórzeń z ziarnem 89. Przedział opisuje zmienność na tej próbie przy założeniu niezależności zdań. Nie obejmuje zmiany domeny i autorów.

@@ -61,5 +61,109 @@
       ],
       "quality_gate": true
     }
+  },
+  "partial_40": {
+    "unchanged": {
+      "marked": 2082,
+      "correct": 0,
+      "marked_pct": 0.0,
+      "unchanged": 9892,
+      "unnecessary": 0,
+      "unnecessary_pct": 0.0,
+      "exact": 682,
+      "sentences": 2000,
+      "exact_pct": 34.1
+    },
+    "dictionary": {
+      "marked": 2082,
+      "correct": 533,
+      "marked_pct": 25.6,
+      "unchanged": 9892,
+      "unnecessary": 44,
+      "unnecessary_pct": 0.445,
+      "exact": 894,
+      "sentences": 2000,
+      "exact_pct": 44.7
+    },
+    "raw": {
+      "marked": 2082,
+      "correct": 1403,
+      "marked_pct": 67.387,
+      "unchanged": 9892,
+      "unnecessary": 1205,
+      "unnecessary_pct": 12.182,
+      "exact": 832,
+      "sentences": 2000,
+      "exact_pct": 41.6,
+      "gain_pp": 41.787,
+      "paired_95_pp": [
+        39.716,
+        43.814
+      ],
+      "quality_gate": true
+    },
+    "editor": {
+      "marked": 2082,
+      "correct": 1359,
+      "marked_pct": 65.274,
+      "unchanged": 9892,
+      "unnecessary": 1186,
+      "unnecessary_pct": 11.989,
+      "exact": 821,
+      "sentences": 2000,
+      "exact_pct": 41.05,
+      "gain_pp": 39.673,
+      "paired_95_pp": [
+        37.452,
+        41.826
+      ],
+      "quality_gate": true
+    }
+  },
+  "original": {
+    "unchanged": {
+      "marked": 0,
+      "correct": 0,
+      "marked_pct": null,
+      "unchanged": 11974,
+      "unnecessary": 0,
+      "unnecessary_pct": 0.0,
+      "exact": 2000,
+      "sentences": 2000,
+      "exact_pct": 100.0
+    },
+    "dictionary": {
+      "marked": 0,
+      "correct": 0,
+      "marked_pct": null,
+      "unchanged": 11974,
+      "unnecessary": 44,
+      "unnecessary_pct": 0.367,
+      "exact": 1956,
+      "sentences": 2000,
+      "exact_pct": 97.8
+    },
+    "raw": {
+      "marked": 0,
+      "correct": 0,
+      "marked_pct": null,
+      "unchanged": 11974,
+      "unnecessary": 1390,
+      "unnecessary_pct": 11.608,
+      "exact": 1029,
+      "sentences": 2000,
+      "exact_pct": 51.45
+    },
+    "editor": {
+      "marked": 0,
+      "correct": 0,
+      "marked_pct": null,
+      "unchanged": 11974,
+      "unnecessary": 1371,
+      "unnecessary_pct": 11.45,
+      "exact": 1036,
+      "sentences": 2000,
+      "exact_pct": 51.8
+    }
   }
 }

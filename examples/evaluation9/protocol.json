@@ -1,0 +1,314 @@
+{
+  "plan": {
+    "source_sha256": {
+      "train.conllu": "6bf7cddca8a52046c808d0d787d812e4fcc1d0b5788de080343a466469bca848",
+      "dev.conllu": "6736f370c9c7b82b247980e92a968d914a07b3d81411a074a651cb9003f0f027",
+      "test.conllu": "cf0e529ab7c583d597588743143ae6bfbcf64fe76610effe81dad6853aead112",
+      "test.parquet": "0a4cddb8eb96d1ced67fbf2bcc27b57d3fb4b80bb1a4e28c46f257b799725bfb",
+      "validation.parquet": "50becee90eac079d6c112673984a73b8134c73284866e418192092cb936053f2"
+    },
+    "splits": {
+      "train": {
+        "n": 17742,
+        "sha256": "6b0cf9f86fa662ef3cf0bf8c0268dc35f7341d1a7fc9d12689175c214480e544"
+      },
+      "dev": {
+        "n": 2191,
+        "sha256": "02b0ff8e63f1f3175cceb40eca5c3f3741a8cb295511f481310274a2ab9fe1e6"
+      },
+      "target": {
+        "n": 1462,
+        "sha256": "e2bd8a628ef8cb13a21fe471862c62c3f8043a38fc751195f1eac95e899372bf"
+      },
+      "general": {
+        "n": 2186,
+        "sha256": "2838742ad8545c839eaf9192bfbfb2df52006cd76e9eeeb407ab7dd82c4c68d9"
+      }
+    }
+  },
+  "model": "f6cf52043abc777baa1a524b3bfd436a65de31d56767d04e167f36bbe57bbae4",
+  "seed": 9081,
+  "allowed": [
+    "dictionary",
+    "ngram",
+    "no_context"
+  ],
+  "validation": {
+    "intact": {
+      "network": {
+        "need": 0,
+        "hit": 0,
+        "correct": 28202,
+        "harm": 212,
+        "whole": 2005,
+        "review": 1007,
+        "review_harm": 36,
+        "available": 0,
+        "ambiguous": 1675,
+        "winner_ok": 1489,
+        "unseen": 0,
+        "unseen_hit": 0,
+        "accuracy": 0.0,
+        "false_change": 0.0075171973618892276,
+        "selection": 0.888955223880597
+      },
+      "no_context": {
+        "need": 0,
+        "hit": 0,
+        "correct": 28202,
+        "harm": 147,
+        "whole": 2054,
+        "review": 1113,
+        "review_harm": 46,
+        "available": 0,
+        "ambiguous": 1675,
+        "winner_ok": 1538,
+        "unseen": 0,
+        "unseen_hit": 0,
+        "accuracy": 0.0,
+        "false_change": 0.005212396283951493,
+        "selection": 0.9182089552238806
+      },
+      "ngram": {
+        "need": 0,
+        "hit": 0,
+        "correct": 28202,
+        "harm": 188,
+        "whole": 2024,
+        "review": 962,
+        "review_harm": 0,
+        "available": 0,
+        "ambiguous": 1675,
+        "winner_ok": 1543,
+        "unseen": 0,
+        "unseen_hit": 0,
+        "accuracy": 0.0,
+        "false_change": 0.006666193886958372,
+        "selection": 0.9211940298507463
+      },
+      "dictionary": {
+        "need": 0,
+        "hit": 0,
+        "correct": 28202,
+        "harm": 193,
+        "whole": 2016,
+        "review": 982,
+        "review_harm": 0,
+        "available": 0,
+        "ambiguous": 1675,
+        "winner_ok": 1538,
+        "unseen": 0,
+        "unseen_hit": 0,
+        "accuracy": 0.0,
+        "false_change": 0.006843486277568967,
+        "selection": 0.9182089552238806
+      },
+      "ogonek": {
+        "need": 0,
+        "hit": 0,
+        "correct": 28202,
+        "harm": 3649,
+        "whole": 581,
+        "review": 0,
+        "review_harm": 0,
+        "available": 0,
+        "ambiguous": 1675,
+        "winner_ok": 1275,
+        "unseen": 0,
+        "unseen_hit": 0,
+        "accuracy": 0.0,
+        "false_change": 0.12938798666761223,
+        "selection": 0.7611940298507462
+      }
+    },
+    "partial": {
+      "network": {
+        "need": 4393,
+        "hit": 3398,
+        "correct": 23809,
+        "harm": 186,
+        "whole": 1377,
+        "review": 1448,
+        "review_harm": 32,
+        "available": 3901,
+        "ambiguous": 2262,
+        "winner_ok": 2013,
+        "unseen": 838,
+        "unseen_hit": 0,
+        "accuracy": 0.7735033007056681,
+        "false_change": 0.0078121718677810915,
+        "selection": 0.889920424403183
+      },
+      "no_context": {
+        "need": 4393,
+        "hit": 3382,
+        "correct": 23809,
+        "harm": 130,
+        "whole": 1389,
+        "review": 1587,
+        "review_harm": 44,
+        "available": 3901,
+        "ambiguous": 2262,
+        "winner_ok": 2048,
+        "unseen": 838,
+        "unseen_hit": 0,
+        "accuracy": 0.7698611427270657,
+        "false_change": 0.005460120122642698,
+        "selection": 0.905393457117595
+      },
+      "ngram": {
+        "need": 4393,
+        "hit": 3413,
+        "correct": 23809,
+        "harm": 171,
+        "whole": 1387,
+        "review": 1394,
+        "review_harm": 0,
+        "available": 3901,
+        "ambiguous": 2262,
+        "winner_ok": 2060,
+        "unseen": 838,
+        "unseen_hit": 0,
+        "accuracy": 0.7769178238106078,
+        "false_change": 0.007182158007476165,
+        "selection": 0.9106984969053935
+      },
+      "dictionary": {
+        "need": 4393,
+        "hit": 3404,
+        "correct": 23809,
+        "harm": 174,
+        "whole": 1380,
+        "review": 1420,
+        "review_harm": 0,
+        "available": 3901,
+        "ambiguous": 2262,
+        "winner_ok": 2048,
+        "unseen": 838,
+        "unseen_hit": 0,
+        "accuracy": 0.774869109947644,
+        "false_change": 0.007308160779537149,
+        "selection": 0.905393457117595
+      },
+      "ogonek": {
+        "need": 4393,
+        "hit": 2790,
+        "correct": 23809,
+        "harm": 3148,
+        "whole": 430,
+        "review": 0,
+        "review_harm": 0,
+        "available": 3901,
+        "ambiguous": 2262,
+        "winner_ok": 1736,
+        "unseen": 838,
+        "unseen_hit": 382,
+        "accuracy": 0.6351012975187799,
+        "false_change": 0.13221890881599396,
+        "selection": 0.7674624226348364
+      }
+    },
+    "full": {
+      "network": {
+        "need": 9925,
+        "hit": 7765,
+        "correct": 18277,
+        "harm": 157,
+        "whole": 929,
+        "review": 2059,
+        "review_harm": 27,
+        "available": 8867,
+        "ambiguous": 3242,
+        "winner_ok": 2881,
+        "unseen": 1789,
+        "unseen_hit": 0,
+        "accuracy": 0.782367758186398,
+        "false_change": 0.008590031186737429,
+        "selection": 0.8886489821098088
+      },
+      "no_context": {
+        "need": 9925,
+        "hit": 7715,
+        "correct": 18277,
+        "harm": 121,
+        "whole": 924,
+        "review": 2257,
+        "review_harm": 32,
+        "available": 8867,
+        "ambiguous": 3242,
+        "winner_ok": 2895,
+        "unseen": 1789,
+        "unseen_hit": 0,
+        "accuracy": 0.7773299748110831,
+        "false_change": 0.006620342506975981,
+        "selection": 0.8929673041332511
+      },
+      "ngram": {
+        "need": 9925,
+        "hit": 7813,
+        "correct": 18277,
+        "harm": 151,
+        "whole": 942,
+        "review": 1982,
+        "review_harm": 0,
+        "available": 8867,
+        "ambiguous": 3242,
+        "winner_ok": 2919,
+        "unseen": 1789,
+        "unseen_hit": 0,
+        "accuracy": 0.7872040302267003,
+        "false_change": 0.008261749740110522,
+        "selection": 0.9003701418877236
+      },
+      "dictionary": {
+        "need": 9925,
+        "hit": 7790,
+        "correct": 18277,
+        "harm": 153,
+        "whole": 932,
+        "review": 2017,
+        "review_harm": 0,
+        "available": 8867,
+        "ambiguous": 3242,
+        "winner_ok": 2895,
+        "unseen": 1789,
+        "unseen_hit": 0,
+        "accuracy": 0.7848866498740554,
+        "false_change": 0.008371176888986158,
+        "selection": 0.8929673041332511
+      },
+      "ogonek": {
+        "need": 9925,
+        "hit": 6109,
+        "correct": 18277,
+        "harm": 2506,
+        "whole": 277,
+        "review": 0,
+        "review_harm": 0,
+        "available": 8867,
+        "ambiguous": 3242,
+        "winner_ok": 2475,
+        "unseen": 1789,
+        "unseen_hit": 798,
+        "accuracy": 0.6155163727959698,
+        "false_change": 0.13711221754117198,
+        "selection": 0.7634176434299815
+      }
+    }
+  },
+  "reference": {
+    "intact": "dictionary",
+    "partial": "ngram",
+    "full": "ngram"
+  },
+  "control": {
+    "intact": "dictionary",
+    "partial": "dictionary",
+    "full": "dictionary"
+  },
+  "target_n_for_selection": {
+    "intact": 420,
+    "partial": 303,
+    "full": 196
+  }
+}

@@ -1,0 +1,11 @@
+# Rozszerzenia proponowane przez współautorów AIM
+
+Każdy współautor może dopisać funkcję, rozwinąć cudzą propozycję, pokazać alternatywną składnię lub przygotować prototyp. Własny pomysł można zgłosić podczas dowolnego przeglądu. Można rozpocząć od przykładu bez gotowej implementacji.
+
+Utwórz osobny plik Markdown w tym katalogu. Zapisz autora, problem użytkownika, oczekiwane zachowanie na krótkim przykładzie i jeden przypadek błędu. Dodaj przewidywany koszt i zależności, jeśli je znasz. Nazwij etap i status, np. propozycja, prototyp, dostępne lub wymaga pomiaru. Dopisz pomysł do już istniejącej karty, gdy dotyczy tej samej funkcji. Do kodu dołącz test pozytywny i negatywny oraz instrukcję po polsku.
+
+Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejściach. Zmiany wspólnego interfejsu uzgadniamy z autorami zależnych modułów. W publicznym zgłoszeniu nie zamieszczaj danych użytkowników, prywatnej korespondencji ani lokalnych ścieżek.
+
+## Zgłoszenie poza repozytorium
+
+Można przesłać kartę przez kanał współpracy projektu. Opiekun przeniesie tu treść funkcji, informację o autorze i wynik sprawdzenia. W repozytorium zostają również pomysły, których nie zdążyliśmy wdrożyć w bieżącym wydaniu.

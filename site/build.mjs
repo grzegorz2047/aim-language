@@ -21,7 +21,7 @@ for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'ut
   copies.set(model, join(stage, model));
 }
 for (const name of [
-    'katalog.html', 'katalog.css', 'katalog.mjs', 'catalog-engine.mjs',
+    'katalog.html', 'katalog.css', 'katalog.mjs', 'record-fields.mjs', 'catalog-engine.mjs',
     'catalog-worker.mjs', 'palette.mjs', 'pracownia.html', 'pracownia.css',
     'pracownia.mjs', 'pracownia-pauza.mjs', 'pracownia-dublety.mjs', 'pracownia-czat.mjs']) {
   copies.set(name, join(site, name));

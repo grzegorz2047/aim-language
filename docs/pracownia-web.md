@@ -9,7 +9,7 @@ Zdjęcia, WAV, plan i rozmowa pozostają na urządzeniu. Strona nie przesyła ic
 ## Pauza
 
 1. Na przykładzie słychać syntetyczny szum zamiast głosu. Przy domyślnych ustawieniach dwie pauzy skracają się do pół sekundy każda. Nagranie trwa po montażu 7,32 s zamiast 10 s. Odznacz pierwsze cięcie, aby uzyskać 9 s.
-2. Wybierz **Otwórz WAV…** i wskaż klasyczny WAV PCM 16-bitowy, mono lub stereo, 8 000–65 535 Hz, do 60 s i 16 MiB. **Minimum** określa, od jakiej długości wolno skracać. **Zostaw** określa łączny zachowany czas przerwy. Ustaw też zakres, na przykład tylko środek.
+2. Wybierz **Otwórz WAV…** i wskaż klasyczny WAV PCM 16-bitowy, mono lub stereo, 8 000–65 535 Hz, do 60 s i 16 MiB. Przy pliku 24-bitowym wyeksportuj w edytorze dźwięku osobną kopię WAV PCM 16-bitową i wczytaj ją tutaj. **Minimum** określa, od jakiej długości wolno skracać. **Zostaw** określa łączny zachowany czas przerwy. Ustaw też zakres, na przykład tylko środek.
 3. Po zmianie ustawień kliknij **Przelicz cięcia**. Analiza ponownie zaznaczy wszystkie propozycje. Złote odcinki na wykresie odpowiadają fragmentom do wycięcia. Porównaj oryginał z wynikiem w obu odtwarzaczach.
 4. Jeśli przez szum lista jest pusta, spróbuj progu bliżej zera, np. −42 zamiast −48 dBFS. Sprawdź ciche głoski przed zapisaniem. Wskazówka jest warunkowa, a program nie zmienia progu automatycznie.
 5. **Pobierz WAV** zapisuje kopię po cięciach. **Etykiety Audacity** zapisują w TXT obszary do usunięcia na osi czasu oryginału. W Audacity wczytaj oryginał i zaimportuj etykiety. Używamy [standardowego formatu regionów](https://manual.audacityteam.org/man/importing_and_exporting_labels.html).
@@ -18,7 +18,7 @@ JavaScript wyznacza ciągłe fragmenty poniżej progu z uwzględnieniem obu kana
 
 ## Dublety
 
-1. W przykładzie poszukaj małego znaku w prawym górnym rogu zdjęcia B. Kliknij go, aby trzykrotnie powiększyć ten sam punkt w obu kadrach. Następne kliknięcie przywraca pełny widok. Możesz też wybrać **Mapa różnic ×4**.
+1. W przykładzie poszukaj małego znaku w prawym górnym rogu zdjęcia B. Kliknij go, aby trzykrotnie powiększyć ten sam punkt w obu kadrach. Następne kliknięcie obrazu przywraca pełny widok. Klikanie pustych marginesów nie zmienia powiększenia. Możesz też wybrać **Mapa różnic ×4**. Przy różnych proporcjach zdjęć mapa ostrzega, że dopasowanie kadru A do rozmiaru B może uwydatnić różnice.
 2. Przyciskami **Otwórz A…** i **Otwórz B…** wczytaj dwa pliki PNG lub JPEG. Każdy może mieć do 16 MiB, 16 megapikseli i 16 384 pikseli na bok. Po każdej zmianie zdjęcia wynik aktualizuje się i zeruje poprzednią ocenę.
 3. Sprawdź różnice, wybierz własną ocenę i kliknij **Pobierz raport**. Plik JSON zawiera nazwy, rozmiary obrazów w pikselach, ocenę modelu, miary różnic i Twój wybór. Nie zawiera zdjęć. Wczytywanie raportów nie jest dostępne w tym widoku.
 
@@ -26,7 +26,7 @@ JavaScript wyznacza ciągłe fragmenty poniżej progu z uwzględnieniem obu kana
 
 ## Czat o wyjazdach
 
-Zapytaj **Kiedy wyjazd do Gdańska?**. Otrzymasz odpowiedź z planu, wraz z nazwą pliku, numerem wiersza i polem. Kolejne **A skąd?** korzysta z ostatniego tematu. Zaprzeczenia, kilka miejsc naraz i nierozpoznane słowa mogą skutkować prośbą o doprecyzowanie.
+Zapytaj **Kiedy wyjazd do Gdańska?** Otrzymasz odpowiedź z planu, wraz z nazwą pliku, numerem wiersza i polem. Kolejne **A skąd?** korzysta z ostatniego tematu. Wersja przeglądarkowa rozpoznaje też **Czy jest nocleg w Toruniu?** oraz **Kiedy wracamy do domu z Gdańska?** Początkowe „czy” wprowadza pytanie. Alternatywy z „czy” lub „albo”, zaprzeczenia i kilka miejsc naraz wymagają doprecyzowania.
 
 1. Wpisz **Kiedy zawijamy?** przy wybranym wyjeździe.
 2. Wybierz **powrót** lub wpisz `/ucz powrot`. Model przygotuje wersję próbną. Zwykłe pytanie przed zatwierdzeniem odrzuci propozycję.

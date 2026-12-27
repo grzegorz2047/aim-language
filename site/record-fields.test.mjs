@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fieldsOf, encode, decode } from './record-fields.mjs';
+
+const records = {
+  'decisions/crate':28, 'decisions/order':8, 'decisions/short':30, 'lab5/mosaic':30,
+  'lab6/notes':16, 'lab7/marks':243, 'lab8/pairs':128, 'lab9/gap':10, 'pipeline/copy':4,
+  'pipeline/letter':1, 'pipeline/scale':8, 'roadmap10/pytanie':66, 'roadmap10/zmiana/zmiana':10,
+};
+const source = path=>readFileSync(new URL('../examples/'+path+'.aim',import.meta.url),'utf8');
+
+test('13 published records, 200 deterministic rows each, Polish captions',()=>{
+  let seed = 1011;
+  for (const [path,width] of Object.entries(records)) {
+    const fields = fieldsOf(source(path),width);
+    assert.ok(fields,path);
+    for (const f of fields) assert.notEqual(f.name,f.label,path+' '+f.name);
+    for (let k=0;k<200;k++) {
+      const row = Array.from({length:width},()=>{
+        seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+        return k<2 ? k*255 : seed>>>24;
+      });
+      assert.deepEqual(encode(fields,decode(fields,row)),row,path);
+    }
+  }
+});
+
+test('crate minimum 300 is a single number backed by two little-endian bytes',()=>{
+  const fields = fieldsOf(source('decisions/crate'),28);
+  const bytes = [4,3,44,1,...Array(24).fill(0)];
+  const values = decode(fields,bytes);
+  assert.equal(values.kg,4);
+  assert.equal(values.minimum,300);
+  assert.equal(values.mass.length,8);
+  assert.deepEqual(encode(fields,values),bytes);
+  for (const minimum of [-1,0.5,65536,NaN,null]) assert.throws(()=>encode(fields,{...values,minimum}));
+  assert.throws(()=>encode(fields,{...values,kg:256}));
+  assert.throws(()=>encode(fields,{...values,points:[1]}));
+  assert.throws(()=>decode(fields,bytes.slice(1)));
+  assert.throws(()=>decode(fields,[256,...bytes.slice(1)]));
+});
+
+test('night shift preserves day and unknown break independently',()=>{
+  const fields = fieldsOf(source('roadmap10/zmiana/zmiana'),10);
+  const raw = [40,5,8,7,145,5,15,0,2,1];
+  const values = decode(fields,raw);
+  assert.deepEqual(values,{start:1320,finish:1800,pause_start:1425,end_clock:15,end_day:2,taken:1});
+  assert.deepEqual(encode(fields,{...values,taken:2}),[...raw.slice(0,9),2]);
+});
+
+test('unsupported shape, unknown type and mismatched record keep raw input',()=>{
+  const end = ' frame f: R output 1 { emit 0 }';
+  for (const decl of ['x: i8','x: [u8; 0]','x: u8 x: u8','x: u8?','x: u16le']) {
+    assert.equal(fieldsOf('record R { '+decl+' }'+end,1),null);
+  }
+  assert.equal(fieldsOf('record S { x: u8 }'+end,1),null);
+  assert.equal(fieldsOf('# record R { x: u8 }\n'+end,1),null);
+  assert.equal(fieldsOf(source('frames/ratio'),2),null);
+  assert.equal(fieldsOf(source('decisions/crate'),27),null);
+});
+
+test('three- and four-byte fields use unsigned values',()=>{
+  const fields = fieldsOf('record R { a: [u24le; 2] b: u32le } frame f: R output 1 {emit 1}',10);
+  const data = {a:[0xffffff,0x030201],b:0xffffffff};
+  const bytes = [255,255,255,1,2,3,255,255,255,255];
+  assert.deepEqual(encode(fields,data),bytes);
+  assert.deepEqual(decode(fields,bytes),data);
+});

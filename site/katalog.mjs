@@ -1,4 +1,5 @@
 import { palette } from './project.mjs';
+import { fieldsOf, recordEditor } from './record-fields.mjs';
 
 const hints = {
   'hello.aim':'Pozostaw puste pole. Program sam zwraca napis.',
@@ -372,8 +373,9 @@ function editor(port,index) {
   root.append(hint,field,extra,graphic);
   const columns = current.group==='Cyfry i znaki' ? 8 :
     (port.shape.length>1 ? port.shape.at(-1) : 16);
-  let textMode = !!port.utf8;
+  let textMode = !!port.utf8, record;
   function read() {
+    if (record?.active()) return record.read();
     return textMode ? Array.from(encoder.encode(field.value)) : numbers(field.value);
   }
   function update() {
@@ -391,6 +393,7 @@ function editor(port,index) {
   }
   function write(values) {
     field.value = textMode ? utf8(values) : format(values,columns);
+    if (record?.active()) record.render(values);
     field.classList.toggle('text',textMode);
     field.rows = textMode ? 3 : Math.max(1,Math.min(7,field.value.split('\n').length));
     toggle.textContent = textMode ? 'Edytuj bajty' : 'Edytuj tekst UTF-8';
@@ -409,9 +412,28 @@ function editor(port,index) {
       feedback(error.message);
     }
   };
-  field.oninput = ()=>{ invalidate(); update(); };
+  field.oninput = ()=>{ record?.warn(); invalidate(); update(); };
   try { write(port.values); }
   catch { textMode=false; write(port.values); }
+  const width = port.shape[1];
+  const fields = port.type==='uint8' && port.shape.length===2 && fieldsOf(current.source,width);
+  if (fields) {
+    const host = tag('div');
+    hint.before(host);
+    record = recordEditor({
+      fields, index, width, host, readBytes:()=>numbers(field.value),
+      modeChanged:raw=>{
+        field.hidden = hint.hidden = head.hidden = !raw;
+        if (raw) field.rows = Math.max(1,Math.min(7,field.value.split('\n').length));
+      },
+      changed:next=>{
+        if (!next) invalidate();
+        try { field.value = format(next || record.read(),width); }
+        catch { field.value = ''; }
+        update();
+      },
+    });
+  }
   $('inputs').append(root);
   return {port,field,read};
 }
@@ -450,7 +472,7 @@ function lock(value) {
   $('run').disabled = $('reset').disabled = value;
   $('cancel').hidden = !value;
   $('form').setAttribute('aria-busy',String(value));
-  for (const field of $('inputs').querySelectorAll('textarea,input,button')) field.disabled = value;
+  for (const field of $('inputs').querySelectorAll('textarea,input,button,select')) field.disabled = value;
 }
 
 function cancel() {
@@ -567,6 +589,7 @@ function showOutput({outputs,ms,text,image}) {
 }
 
 $('reset').onclick = resetInputs;
+$('form').noValidate = true;
 $('cancel').onclick = cancel;
 $('form').onsubmit = async event=>{
   event.preventDefault();

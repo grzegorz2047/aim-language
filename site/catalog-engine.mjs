@@ -42,7 +42,7 @@ function prepare(port, values) {
     throw Error(port.name + ' wymaga dokładnie ' + shape[0]*width + ' liczb.');
   }
   for (const [i, number] of values.entries()) {
-    const min = port.type === 'int32' && i%width >= 4 ? -1 : 0;
+    const min = port.paddingFrom !== undefined && i%width >= port.paddingFrom ? -1 : 0;
     const max = port.maxId ?? 255;
     if (!Number.isInteger(number) || number < min || number > max) {
       throw Error('Pozycja ' + (i+1) + ' wymaga liczby całkowitej od ' + min + ' do ' + max + '.');

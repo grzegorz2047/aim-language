@@ -17,6 +17,9 @@ export function wave(bytes) {
     pos+=8;
     if (pos+size>bytes.length) throw Error('Brakuje danych w WAV.');
     if (name==='fmt ') {
+      if (size>=16 && u16(pos+14)===24) {
+        throw Error('To WAV 24-bitowy. Wyeksportuj kopię jako WAV PCM 16-bitowy w edytorze dźwięku i otwórz ją tutaj. Zachowaj oryginał.');
+      }
       if (hz || size<16 || u16(pos)!==1 || u16(pos+14)!==16) throw Error(invalid);
       channels=u16(pos+2);
       hz=u32(pos+4);

@@ -18,6 +18,7 @@ function expectedFiles() {
     ['app.mjs', 'site/app.mjs'],
     ['catalog.json', 'dist/pages-catalog/catalog.json'],
     ['katalog.html', 'site/katalog.html'],
+    ['record-fields.mjs', 'site/record-fields.mjs'],
     ['katalog.css', 'site/katalog.css'],
     ['katalog.mjs', 'site/katalog.mjs'],
     ['catalog-engine.mjs', 'site/catalog-engine.mjs'],

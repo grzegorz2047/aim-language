@@ -146,6 +146,13 @@ class Chat:
             self.topic = None
             return "Podaj jedno pytanie po polsku, bez liczb i dodatkowych poleceń."
         tokens = re.findall("[a-z]+", query)
+        # Like the browser, accept an initial question marker without allowing alternatives.
+        if len(tokens) > 1 and tokens[0] == "czy":
+            tokens.pop(0)
+        if "domu" in tokens and "domu" not in self.aliases and "domu" not in self.model.names:
+            home = tokens.index("domu")
+            if home >= 2 and tokens[home-1] == "do" and tokens[home-2] in {"wracamy", "wracam", "powracamy"}:
+                del tokens[home-1:home+1]
         topics = {self.aliases[t] for t in tokens if t in self.aliases}
         if len(topics) > 1 or BLOCKED.intersection(tokens):
             self.topic = None

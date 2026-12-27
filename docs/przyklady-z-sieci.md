@@ -21,6 +21,10 @@ Z tych siedmiu pozycji pierwsza jest gotowa. Pozostałe są propozycjami. Wymien
 3. Test zwykłego przypadku, błędu i granicy. Porównanie ONNX i SafeTensors oraz sprawdzenie z niezależnym wyliczeniem. Dla interfejsu także próba obsługi bez nadpisywania oryginału.
 4. Instrukcja w języku polskim, ograniczenia i odnośnik z informacji o wydaniu. Jeśli pojawi się pilna poprawka, przykład można dostarczyć oddzielnie, szybciej publikując samą poprawkę.
 
+## Każdy nowy przykład ma działać na GitHub Pages
+
+Dodając program, przygotuj też [wpis w katalogu i testy przeglądarkowe](publikacja.md#jak-dodać-przykład). W instrukcji wydania dołącz bezpośredni adres przykładu z danymi demonstracyjnymi i pierwszą czynność, którą warto wykonać. Jeśli część programu wymaga natywnej aplikacji, opisz zakres wersji WWW i zaproponuj działający wariant w przeglądarce.
+
 ## Równoległy tor AIM Lab
 
 [Pauza](laboratorium-9.md) rozwiązuje [zgłoszony problem skracania ciszy w narracji](https://forum.audacityteam.org/t/truncate-silence-issue-on-macos-26-5-2/153297). To dodatkowy eksperyment poza powyższą listą. W [dwóch seriach](laboratorium-9-pomiar.md) wszystkie warianty wytworzyły identyczny WAV. Szybszy wynik całego montażu zmieniał się między seriami, a wyspecjalizowane C wyraźnie wygrało samą decyzję.

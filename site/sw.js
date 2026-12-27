@@ -51,7 +51,10 @@ async function verifyManifest(manifest,bytes) {
     if (bytes>budget) throw Error('Pakiet przekracza 25 MiB.');
   }
   for (const name of ['catalog.json','katalog.html','katalog.mjs','catalog-engine.mjs','catalog-worker.mjs',
-                      'palette.mjs','pracownia.html','pracownia.mjs','index.html','app.mjs','style.css','mozaika.html','mozaika.mjs','mozaika.css',
+                      'katalog.css','record-fields.mjs','palette.mjs','pracownia.html','pracownia.mjs','pracownia.css',
+                      'pracownia-czat.mjs','pracownia-pauza.mjs','pracownia-dublety.mjs','examples/harbor.png',
+                      'examples/wyjazdy.tsv','examples/pytanie.onnx','examples/pairs.onnx','examples/gap.onnx',
+                      'index.html','app.mjs','style.css','mozaika.html','mozaika.mjs','mozaika.css',
                       'sw.js','offline.mjs','project.mjs','print.mjs','manifest.webmanifest','tile-192.png',
                       'tile-512.png','examples/mosaic.onnx','examples/toucan.png','mosaic-worker.mjs',
                       'vendor/ort.wasm.min.mjs','vendor/ort-wasm-simd-threaded.mjs','vendor/ort-wasm-simd-threaded.wasm']) {
@@ -81,8 +84,8 @@ async function download(port) {
   const name=namespace+'release-'+crypto.randomUUID();
   let committed=false;
   try {
-    const options={cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(60000)};
-    const response=await fetch(base+'offline.json',options);
+    const options={cache:'no-store',redirect:'error',credentials:'omit'};
+    const response=await fetch(base+'offline.json',{...options,signal:AbortSignal.timeout(60000)});
     if (!response.ok) throw Error('Brak listy zasobów. Sprawdź połączenie.');
     const raw=await response.arrayBuffer();
     const manifest=JSON.parse(new TextDecoder().decode(raw));
@@ -100,7 +103,7 @@ async function download(port) {
     async function save() {
       for (const [file,size,digest] of queue) {
         const url=base+file;
-        const asset=await fetch(url,options);
+        const asset=await fetch(url,{...options,signal:AbortSignal.timeout(60000)});
         if (!await verified(asset.clone(),size,digest)) throw Error('Brak pliku lub niezgodna wersja. Spróbuj ponownie.');
         await store.put(url,asset);
         port.postMessage({done:++done,total:files.length});
@@ -109,6 +112,13 @@ async function download(port) {
     const workers=await Promise.allSettled(Array.from({length:5},save));
     const failed=workers.find(result=>result.status==='rejected');
     if (failed) throw failed.reason;
+    // Even a well-formed manifest must cover every model in this version of the catalogue.
+    const programs=await (await store.match(base+'catalog.json')).json();
+    const digests=new Map(files.map(([path,,digest])=>[path,digest]));
+    if (!Array.isArray(programs) || !programs.length ||
+        programs.some(p=>!digests.has(p.model) || digests.get(p.model)!==p.hash)) {
+      throw Error('Niepełny pakiet modeli w katalogu.');
+    }
     const snapshot={name,version,bytes,files};
     if (!await status(snapshot)) throw Error('Nie można potwierdzić zapisu wszystkich plików.');
     const meta=await caches.open(control);

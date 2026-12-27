@@ -31,11 +31,14 @@ const files=original.files.map(([name,size,sha])=>name==='licenses.txt' ?
     [name,updatedLicense.length,hash(updatedLicense)] : [name,size,sha]);
 const version=hash(JSON.stringify(files));
 const updated=Buffer.from(JSON.stringify({format:1,version,files}));
-const omitted=files.filter(([name])=>name!=='project.mjs');
-const incomplete=Buffer.from(JSON.stringify({format:1,version:hash(JSON.stringify(omitted)),files:omitted}));
+const omitted={'incomplete':'project.mjs','noChat':'pracownia-czat.mjs','noModel':'examples/program-greet.onnx'};
+function incomplete(missing) {
+  const subset=files.filter(([name])=>name!==missing);
+  return Buffer.from(JSON.stringify({format:1,version:hash(JSON.stringify(subset)),files:subset}));
+}
 const {server,url}=await serve(0,(path,data)=>{
   if (stage==='original') return data;
-  if (path==='offline.json') return stage==='incomplete'?incomplete:updated;
+  if (path==='offline.json') return omitted[stage]?incomplete(omitted[stage]):updated;
   if (path==='licenses.txt') return updatedLicense;
   if (path==='examples/mosaic.onnx') {
     if (stage==='missing') throw Error('Missing file');
@@ -384,7 +387,7 @@ async function recover(page) {
 
 async function faults(page) {
   await context.setOffline(false);
-  for (const kind of ['network','missing','corrupt','incomplete',...gecko?[]:['quota']]) {
+  for (const kind of ['network','missing','corrupt',...Object.keys(omitted),...gecko?[]:['quota']]) {
     stage=kind;
     let cdp;
     if (kind==='quota') {
@@ -398,7 +401,7 @@ async function faults(page) {
     }
     assert.ok(message.includes('Poprzednia wersja'),kind+' '+message);
     if (kind==='quota') assert.match(message,/Brakuje miejsca/);
-    if (kind==='incomplete') assert.match(message,/Niepełny pakiet/);
+    if (omitted[kind]) assert.match(message,/Niepełny pakiet/);
     scenarios[kind]=message;
     await context.setOffline(true);
     await page.reload();

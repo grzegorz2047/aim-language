@@ -172,3 +172,23 @@ summary:hover{color:var(--mint)}
 #offline{border-color:#5c968b}
 #offline-status{font-size:13px;font-weight:650;color:var(--mint)}
 @media(max-width:570px){.offline-box{padding:16px}}
+.record-modes{display:inline-flex;gap:4px;padding:4px;background:#0b121a;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.record-modes button{min-height:34px;padding:0 12px;border-radius:6px;color:var(--soft);font-size:14px}
+.record-modes [aria-pressed=true]{color:var(--mint);background:#173932}
+.record-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.record-editor>p{margin:0 0 14px}
+.record-field,.record-field label{min-width:0;margin:0}
+.record-field label span,.record-field small{display:block;color:#9eb3c9;font:12px/1.6 var(--mono)}
+.record-field small{color:var(--mint);margin-top:4px}
+.record-field select{display:block;width:100%;margin-top:6px;height:44px;font-size:15px}
+.record-field.wide,.record-title{grid-column:1/-1}
+.record-title{display:flex;align-items:center;justify-content:space-between;font-size:14px;padding-top:12px;border-top:1px solid var(--line)}
+.record-row+.record-row{margin-top:16px}
+.record-editor button{font-size:13px;color:var(--mint);min-height:32px}
+.record-editor>button{margin-top:10px}
+.record-title button,.inside p.record-warning{color:#ffb6a8}
+.inside p.record-warning{margin-bottom:12px}
+@media(max-width:500px){
+  .record-row{grid-template-columns:minmax(0,1fr)}
+  .record-field label span{display:inline;margin-left:8px;overflow-wrap:anywhere}
+}

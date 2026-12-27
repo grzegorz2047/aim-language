@@ -145,6 +145,7 @@ def entry(path, labels, samples, raw):
         port.update(flex=isinstance(port["shape"][0], str), values=[1]*24 if shared else samples[name],
                     utf8=name in TEXT, hint="1 włącza dany kolor, 0 go wyłącza." if shared else HINTS.get(name, ""))
         if name == "text9/context":
+            port["paddingFrom"] = 4
             port["maxId"] = len(json.loads((EXAMPLES / "text9/model/lexicon.json").read_text("utf8"))["forms"])
     note = NOTES.get(name, "")
     if name == "large/sort32":

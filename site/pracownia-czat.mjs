@@ -210,6 +210,12 @@ class Chat {
     }
     const tokens=query.match(/[a-z]+/g)??[];
     const aliases=this.data.aliases;
+    // Only the first "czy" introduces a question. Any later one still marks an alternative.
+    if (tokens[0]==='czy' && tokens.length>1) tokens.shift();
+    // Keep an explicit trip alias or learned word "domu" visible to the ordinary checks.
+    const home=tokens.indexOf('domu');
+    if (home>=2 && tokens[home-1]==='do' && ['wracamy','wracam','powracamy'].includes(tokens[home-2])
+        && !aliases.has('domu') && !this.active.names.includes('domu')) tokens.splice(home-1,2);
     const topics=new Set(tokens.filter(t=>aliases.has(t)).map(t=>aliases.get(t)));
     if (topics.size>1 || tokens.some(t=>blocked.has(t))) {
       this.topic=null;

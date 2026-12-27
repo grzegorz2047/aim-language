@@ -168,9 +168,12 @@ export async function init({$,task,open,asset,run,bindFile,download}) {
     $('d-mapping').setAttribute('aria-pressed',String(mapping));
     $('d-mapping').textContent=mapping?'Pokaż zdjęcie B':'Mapa różnic ×4';
     $('d-zoom').textContent=zoom?'Pełne kadry':'Powiększ środek ×3';
-    $('d-tip').textContent=zoom?'Powiększenie ×3. Kliknij ponownie, aby wrócić.':
+    const [a,b]=pair;
+    const warning=mapping && a.width*b.height!==b.width*a.height
+      ? 'Zdjęcia mają różne proporcje. Rozciągnięcie kadru A do rozmiaru B może uwydatnić różnice. ' : '';
+    $('d-tip').textContent=warning+(zoom?'Powiększenie ×3. Kliknij ponownie, aby wrócić.':
       mapping?'Po prawej widać różnice kolorów ×4. Kliknij punkt, by zobaczyć szczegóły.':
-      'Kliknij obraz, aby powiększyć ten sam punkt w obu kadrach.';
+      'Kliknij obraz, aby powiększyć ten sam punkt w obu kadrach.');
   }
 
   async function compare(photos) {
@@ -210,6 +213,7 @@ export async function init({$,task,open,asset,run,bindFile,download}) {
       const box=canvas.getBoundingClientRect();
       const x=((e.clientX-box.left)*1000/box.width-dx)/(1000-2*dx);
       const y=((e.clientY-box.top)*650/box.height-dy)/(650-2*dy);
+      if (x<0 || x>=1 || y<0 || y>=1) return;
       zoom=zoom ? null : [x,y];
       draw();
     };

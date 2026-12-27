@@ -14,6 +14,8 @@ python examples/roadmap10/czat.py
 python examples/roadmap10/czat.py --demo
 ```
 
+W [wersji przeglądarkowej](https://grzegorz2047.pl/aim-language/pracownia.html#czat) i na komputerze możesz też zacząć od **Czy jest nocleg w Toruniu?** albo **Kiedy wracamy do domu z Gdańska?** Pytanie z alternatywą lub zaprzeczeniem wymaga doprecyzowania.
+
 1. Wskaż **Kiedy wyjazd do Gdańska?** Zobaczysz 12 czerwca o 08:15 oraz numer wiersza w [wyjazdy.tsv](../examples/roadmap10/wyjazdy.tsv). **A skąd?** pozostawia Gdańsk w kontekście i pokazuje peron 3.
 2. Zapytaj **Kiedy zawijamy?** Model jeszcze nie zna tego słowa. Jeśli w Twoim języku to powrót, wybierz **Powrót** i **1. Zgłoś znaczenie**. Obejrzyj propozycję. Dopiero **2. Przyjmij zmianę** podmieni wagi. W konsoli wpisz kolejno `/ucz powrot` i `/przyjmij`. Kolejne zwykłe pytanie anuluje oczekującą propozycję.
 3. Zmień wyjazd pytaniem **Kiedy zawijamy z Torunia?** Oczekuj 6 lipca o 18:05, ze źródłem w wierszu 3. Wcześniejsza nauka dotyczyła Gdańska. Czat nie zapamiętał daty jako odpowiedzi na całe zdanie.

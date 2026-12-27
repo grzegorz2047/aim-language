@@ -56,11 +56,24 @@ try {
     assert.ok(file.suggestedFilename().endsWith(suffix));
     assert.ok(readFileSync(await file.path()).length);
   }
+  await page.goto(catalogURL+'#decisions/crate.aim');
+  await get('field-0-0-kg').fill('2');
+  await submit();
+  assert.match(await get('meaning').innerText(),/4 pkt/);
+  await get('field-0-0-minimum').fill('300');
+  await submit();
+  assert.match(await get('meaning').innerText(),/Żaden zestaw/);
+  await get('raw-mode-0').click();
+  assert.match(await get('input-0').inputValue(),/^2\s+3\s+44\s+1\b/);
+  await get('fields-mode-0').click();
+  assert.equal(await get('field-0-0-minimum').inputValue(),'300');
   await page.goto(catalogURL+'#roadmap10/zmiana/zmiana.aim');
   await get('title').filter({hasText:'Nocna zmiana'}).waitFor();
   assert.equal(await submit(),'OK 450 min');
-  await get('input-0').fill('40 5 8 7 145 5 15 0 2 2');
+  await get('field-0-0-taken').selectOption('2');
   assert.match(await submit(),/^ASK .*450 min.*480 min/);
+  await get('raw-mode-0').click();
+  assert.equal((await get('input-0').inputValue()).trim().split(/\s+/).join(' '),'40 5 8 7 145 5 15 0 2 2');
   await get('input-0').fill('1 2');
   await get('run').click();
   await get('error').waitFor();
@@ -135,6 +148,14 @@ try {
     return count;
   }, cases);
   assert.equal(result,2*Object.keys(cases).length);
+  for (const id of ['pauza','dublety','czat']) {
+    await page.goto(url+'pracownia.html#'+id);
+    await page.locator('#'+id+'[data-ready=true]').waitFor();
+    await fit();
+  }
+  await get('c-query').fill('Czy jest nocleg w Toruniu?');
+  await get('c-send').click();
+  await get('c-log').filter({hasText:'Hostel Nad Wisłą'}).waitFor();
   assert.deepEqual(errors,[]);
   console.log(gecko?'Firefox':'Chromium',url, result, 'browser runs match every native tensor. All forms passed.');
 } finally {

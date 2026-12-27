@@ -27,6 +27,16 @@ class PlanChat(unittest.TestCase):
         chat.send("/nowa")
         self.assertIn("O który", chat.send("A skąd?"))
 
+    def test_simple_questions_without_relaxing_exclusions(self):
+        chat = Chat()
+        self.assertIn("Hostel Nad Wisłą", chat.send("Czy jest nocleg w Toruniu?"))
+        self.assertIn("17:20", chat.send("Kiedy wracamy do domu z Gdańska?"))
+        for query in ("Czy jest nocleg czy wyjazd w Toruniu?", "Czy jest nocleg albo wyjazd w Toruniu?",
+                      "Czy jest nocleg i wyjazd w Toruniu?", "Czy nie ma noclegu w Toruniu?",
+                      "Kiedy nie wracamy do domu z Gdańska?", "Kiedy wracamy do domu z Gdańska i Torunia?"):
+            with self.subTest(query=query):
+                self.assertNotIn("Źródło", chat.send(query))
+
     def test_direction_does_not_silently_select_the_opposite_leg(self):
         chat = Chat()
         for query in ("Kiedy wyjazd z Gdańska?", "Kiedy ruszamy z Torunia?", "Odjazd z Krakowa?",

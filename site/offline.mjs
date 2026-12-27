@@ -20,13 +20,19 @@ install.onclick=async()=>{
 function request(worker,action) {
   return new Promise((resolve,reject)=>{
     const channel=new MessageChannel();
-    const timeout=setTimeout(()=>finish(null,'Przekroczono czas pobierania. Spróbuj ponownie.'),75000);
+    let timeout;
+    function resetDeadline() {
+      clearTimeout(timeout);
+      timeout=setTimeout(()=>finish(null,'Przekroczono czas pobierania. Spróbuj ponownie.'),75000);
+    }
+    resetDeadline();
     function finish(value,error) {
       clearTimeout(timeout);
       channel.port1.close();
       if (error) reject(Error(error)); else resolve(value);
     }
     channel.port1.onmessage=({data})=>{
+      if (data.done) resetDeadline();
       if (data.done) info.textContent='Sprawdzam pliki '+data.done+' z '+data.total+'…';
       else finish(data.result,data.error);
     };

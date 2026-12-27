@@ -15,6 +15,11 @@ OPS = {"==": "Equal", "!=": "NotEqual", ">": "Greater", "<": "Less",
 NUMERIC = {"decide": 3, "plan": 5}
 BYTES = {"record", "recognize", "generate"}
 SINGLE = {"plan", "raster"}
+FIELDS = {"plan": ("verdict", "mask", "load_a", "load_b", "finish"),
+          "decide": ("verdict", "choice", "cost")}
+VERDICTS = {"plan": ("UNKNOWN", "OPTIMAL", "INFEASIBLE"),
+            "decide": ("UNKNOWN", "FEASIBLE", "OPTIMAL", "INFEASIBLE")}
+ROUTES = {"continue": 0, "review": 7, "refuse": 6}
 
 
 def compile_step(path, targets):
@@ -29,8 +34,8 @@ def compile_step(path, targets):
                                 (p.exists() and p.samefile(plan.weights)) for p in targets):
             raise ValueError("Wynik zastąpiłby wagi planisty.")
         return plan.compile()
-    if source_kind(source) == "pipeline":
-        raise ValueError("Nie można zagnieżdżać pipeline.")
+    if source_kind(source) in ("pipeline", "batch"):
+        raise ValueError("Nie można zagnieżdżać pipeline ani batch.")
     return compile_pair(source, path.parent, targets=targets)
 
 
@@ -63,11 +68,56 @@ class Parser(Tokens):
         self.advance()
         return int(s)
 
+    def member(self, source):
+        name = self.identifier()
+        labels = FIELDS.get(self.kinds.get(source), ())
+        if name not in labels:
+            self.error(f"Brak pola {source}.{name}.")
+        return labels.index(name)
+
+    def match(self, source, kind):
+        self.expect(source)
+        self.expect(".")
+        self.expect("verdict")
+        labels = VERDICTS.get(kind)
+        if not labels:
+            self.error("match wymaga wyniku plan lub decide.")
+        self.expect("{")
+        routes = {}
+        while not self.accept("}"):
+            label = self.identifier()
+            if label not in labels or label in routes:
+                self.error(f"Nieznany lub powtórzony werdykt {label}.")
+            self.expect("=")
+            self.expect(">")
+            route = self.identifier()
+            if route not in ROUTES:
+                self.error("Wybierz continue, review albo refuse.")
+            routes[label] = route
+            self.accept(",") or self.accept(";")
+        if routes.keys() != set(labels):
+            self.error("Brakuje gałęzi " + ", ".join(sorted(set(labels) - routes.keys())))
+        self.accept(";")
+        return [routes[k] for k in labels]
+
     def wire(self):
         source = self.token
         self.advance()
         begin, end, cast = 0, None, ""
-        if self.accept("["):
+        if self.accept("."):
+            if self.token in ("padded", "length"):
+                prop = self.token
+                self.advance()
+                if prop == "padded":
+                    return [source, 0, None, "padded"]
+                self.expect("as")
+                cast = self.identifier()
+                if cast not in ("u8", "u16le"):
+                    self.error("Długość wymaga as u8 albo as u16le.")
+                return [source, 0, 1, "length_" + cast]
+            begin = self.member(source)
+            end = begin + 1
+        elif self.accept("["):
             begin = self.number()
             end = self.number() if self.accept(":") else begin + 1
             self.expect("]")
@@ -84,6 +134,7 @@ class Parser(Tokens):
         width = self.number()
         self.expect("{")
         steps, models = [], []
+        self.kinds = {}
         while self.accept("step"):
             if len(steps) >= 8:
                 self.error("Limit 8 kroków pipeline.")
@@ -105,21 +156,28 @@ class Parser(Tokens):
                         break
                     self.expect(",")
             self.accept(";")
+            safe, graph = compile_step(path, targets)
+            meta = metadata(safe, ".safetensors")
+            self.kinds[alias] = meta["aim.kind"]
+            extra = {}
+            if self.accept("match"):
+                extra["routes"] = self.match(alias, self.kinds[alias])
             while self.accept("require"):
                 source = self.token
                 self.advance()
-                self.expect("[")
-                index = self.number()
-                self.expect("]")
+                if self.accept("."):
+                    index = self.member(source)
+                else:
+                    self.expect("[")
+                    index = self.number()
+                    self.expect("]")
                 op = self.token
                 if op not in OPS:
                     self.error("Podaj porównanie wyniku z liczbą.")
                 self.advance()
                 guards.append([source, index, op, self.number(2**31 - 1)])
                 self.accept(";")
-            safe, graph = compile_step(path, targets)
-            meta = metadata(safe, ".safetensors")
-            steps.append(dict(name=alias, fields=wires, checks=guards, meta=meta))
+            steps.append(dict(name=alias, fields=wires, checks=guards, meta=meta, **extra))
             models.append((safe, graph))
         self.expect("return")
         out = self.identifier()
@@ -151,17 +209,29 @@ def validate(spec):
             stop = size if stop is None else stop
             if not kind or kind == "raster" or not 0 <= start < stop <= size:
                 raise ValueError(f"{name}: błędny zakres lub źródło {source}.")
-            if kind in NUMERIC:
+            if cast in ("length_u8", "length_u16le"):
+                if kind not in BYTES or start != 0 or stop != 1:
+                    raise ValueError("Długość wymaga danych bajtowych.")
+                count += 1 if cast == "length_u8" else 2
+            elif kind in NUMERIC:
                 if stop != start + 1 or cast not in ("u8", "u16le"):
                     raise ValueError(f"{source}: dla liczby wybierz pojedyncze pole i as u8 albo as u16le.")
                 count += 1 if cast == "u8" else 2
             else:
-                if cast:
+                if cast and not (cast == "padded" and start == 0 and stop == size):
                     raise ValueError(f"{source}: nie rzutuj bajtów.")
                 count += stop - start
         if count != needed:
             raise ValueError(f"{name}: potrzeba {needed} bajtów, podano {count}.")
         types[name] = (meta["aim.kind"], length)
+        if "routes" in step:
+            labels = VERDICTS.get(meta["aim.kind"])
+            routes = step["routes"]
+            if (not labels or not isinstance(routes, list) or len(routes) != len(labels)
+                    or any(v not in ROUTES for v in routes)
+                    or any(v == "continue" and k not in ("OPTIMAL", "FEASIBLE")
+                           for k, v in zip(labels, routes))):
+                raise ValueError("Niepełny match lub próba potwierdzenia wyniku bez rozwiązania.")
         for source, index, op, number in step["checks"]:
             kind, size = types.get(source, (None, 0))
             if kind == "raster" or not 0 <= index < size or op not in OPS or not 0 <= number < 2**31:
@@ -192,6 +262,8 @@ class ArrayOps:
     def op(name, *args, **attrs):
         if name == "Cast":
             return np.asarray(args[0], dtype=np.uint8 if attrs["to"] == 2 else np.int64)
+        if name == "Unsqueeze":
+            return np.expand_dims(args[0], tuple(args[1]))
         if name == "Concat":
             return np.concatenate(args)
         if name == "Gather":
@@ -295,9 +367,17 @@ def connect(engine, spec, row):
         for source, start, end, cast in step["fields"]:
             value = data[source]
             end = sizes[source] if end is None else end
-            if cast:
-                v = op("Gather", value, [start])
-                scalar = op("Gather", value, start)
+            if cast == "padded":
+                valid = op("Less", np.arange(end, dtype=np.int64), lengths[source])
+                parts.append(op("Where", valid, value, np.uint8(0)))
+            elif cast:
+                if cast.startswith("length_"):
+                    cast = cast[7:]
+                    scalar = lengths[source]
+                    v = op("Unsqueeze", scalar, [0])
+                else:
+                    v = op("Gather", value, [start])
+                    scalar = op("Gather", value, start)
                 fits = op("And", op("GreaterOrEqual", scalar, 0),
                           op("Less", scalar, 256 if cast == "u8" else 65536))
                 update(op("Where", fits, 0, 5))
@@ -315,6 +395,12 @@ def connect(engine, spec, row):
                 # Keep the verdict when require refuses it. An upstream failure voids the report.
                 report = op("Where", op("Equal", code, 0), ports[0], 0)
             update(ports[2 if kind == "plan" else 1])
+            if "routes" in step:
+                verdict = op("Gather", ports[0], 0)
+                status = 6
+                for i, route in enumerate(step["routes"]):
+                    status = op("Where", op("Equal", verdict, i), ROUTES[route], status)
+                update(status)
         elif kind == "raster":
             if alias == spec["image"]:
                 image = ports[0]

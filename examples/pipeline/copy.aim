@@ -1,0 +1,5 @@
+record Packet { used: u16le, data: [u8;2] }
+frame p: Packet output 2 {
+    if p.used > 0 { emit p.data[0] }
+    if p.used > 1 { emit p.data[1] }
+}

@@ -1,0 +1,6 @@
+record Flag { n: u8 }
+frame f: Flag output 2 {
+    if f.n == 1 { emit 65 } else {
+        if f.n == 2 { emit 197 emit 130 }
+    }
+}

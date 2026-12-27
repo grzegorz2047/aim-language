@@ -1,0 +1,5 @@
+pipeline Variable input 1 {
+    step letter from "letter.aim" (input)
+    step echo from "copy.aim" (letter.length as u16le, letter.padded)
+    return echo
+}

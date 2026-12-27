@@ -1,4 +1,6 @@
-# AIM Language 6.0
+# AIM Language 7.0
+
+**[Uruchom AIM w przeglądarce](https://grzegorz2047.pl/aim-language/)** · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -6,7 +8,24 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 6.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 7.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+
+## Co nowego w 7.0
+
+Jeden [program AIM](examples/pipeline/ticket.aim) oblicza harmonogram, pisze po polsku i rysuje wykres. Zobacz [kartę drukarni](docs/karta.md) albo po [instalacji](docs/cli.md) wykonaj poniższe polecenie i otwórz plik `karta.html`.
+
+```sh
+python examples/pipeline/demo.py --jobs 3 3 2 2 2 --deadline 8 --number 003124 --html karta.html
+```
+
+[Połącz własne modele](docs/aim-7.0.md) · [Wytrenuj generator](docs/generowanie.md) · [Narysuj obraz](docs/raster.md) · [Uruchom animację](docs/polnoc-7.md) · [Testy i migracja](conformance/7.0.md)
+
+### Wypróbuj aplikacje AIM Lab
+
+- **[Po spotkaniu](docs/laboratorium-6.md)** porządkuje polskie notatki. Popraw kategorie i zapisz plan działania w Markdown. [Co wiemy o popularności modeli](docs/badanie-modeli.md).
+- **[Pracownia mozaiki](docs/laboratorium-5.md)** zamienia zdjęcie w policzony wzór do haftu lub koralików. [Pobierz gotowy wzór tukana](examples/lab5/wzor.html).
+
+[![Tukan z 21 kolorów w Pracowni mozaiki](examples/lab5/studio.png)](docs/laboratorium-5.md)
 
 ## Co nowego w 6.0
 

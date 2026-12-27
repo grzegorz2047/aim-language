@@ -10,7 +10,7 @@ from frame_io import FrameProgram, kind, metadata, ort_session
 from syntax import TOKEN
 
 
-SOURCES = ("record", "recognize")
+SOURCES = ("record", "recognize", "generate", "raster", "pipeline")
 KINDS = (*SOURCES, "decide")
 FORMATS = (".safetensors", ".onnx")
 
@@ -26,7 +26,18 @@ def source_kind(source):
 
 def compile_pair(source, root=".", *, targets=()):
     language = source_kind(source)
-    if language == "record":
+    if language == "pipeline":
+        from aim_pipeline import compile_pipeline
+        return compile_pipeline(source, root, targets=targets)
+    if language == "raster":
+        from aim_raster import compile_raster
+        return compile_raster(source)
+    if language == "generate":
+        from generation import compile_generation, generation_dependencies
+        if targets:
+            deps = generation_dependencies(source, root)
+        compiler = compile_generation
+    elif language == "record":
         from aim_records import compile_record, Record
         if targets:
             deps = Record(source, root).dependencies
@@ -86,7 +97,29 @@ class Artifact:
             self.width, self.limit = self.spec["width"], self.spec["max_batch"]
             self.run = reader.run
             return
-        if self.kind == "decide":
+        if self.kind == "raster":
+            from aim_raster import RasterProgram
+            raster = RasterProgram(raw, suffix)
+            self.spec.update(raster.spec)
+            self.width, self.single = raster.params, True
+            self.run = lambda row: (raster.run(row),)
+            return
+        if self.kind == "pipeline":
+            from aim_pipeline import prepare_pipeline, pipeline_spec
+            info = pipeline_spec(self.meta)
+            self.spec.update(info)
+            self.width, self.single = info["width"], True
+            if suffix == FORMATS[0]:
+                self.run = prepare_pipeline(raw)
+                return
+        elif self.kind == "generate":
+            from generation import prepare_generation
+            self.width, self.limit = int(self.meta["aim.width"]), 1024
+            self.spec.update(output=int(self.meta["aim.output"]), grammar=self.meta["aim.grammar_sha256"])
+            if suffix == FORMATS[0]:
+                self.run = prepare_generation(raw)
+                return
+        elif self.kind == "decide":
             from decisions import prepare_decision, VERDICTS
             self.spec.update(json.loads(self.meta["aim.decide"]), verdicts=list(VERDICTS))
             self.width, self.limit = self.spec["width"], self.spec["max_batch"]
@@ -100,6 +133,14 @@ class Artifact:
 
     def result(self, ports, i=0):
         """Raw user bytes, application status, additional JSON fields."""
+        if self.kind == "raster":
+            image = ports[0]
+            return image.tobytes(), 0, dict(height=len(image), width=image.shape[1])
+        if self.kind == "pipeline":
+            out, size, code, path, report, image, failed = ports
+            data = out[:int(size)].tobytes()
+            return data, int(code), dict(path=int(path), report=report.tolist(),
+                                         image=image.tolist(), failed=int(failed), text=data.decode("utf8", "replace"))
         if self.kind == "decide":
             from decisions import VERDICTS
             (verdict, choice, cost), status = ports[0][i], int(ports[1][i])
@@ -112,6 +153,8 @@ class Artifact:
         output, length, status, *other = ports
         data = output[i, :int(length[i])].tobytes()
         fields = {}
+        if self.kind == "generate":
+            fields.update(text=data.decode("utf8"), path=int(other[0][i]))
         if self.kind == "recognize":
             from recognition import STATUS, PORTS
             fields["decision"] = STATUS[status[i]]

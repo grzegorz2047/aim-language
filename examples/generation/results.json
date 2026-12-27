@@ -1,0 +1,152 @@
+{
+  "seed": 7049,
+  "records": 10000,
+  "sha256": "cb5f9c9abc7723b422791614b0f73c352c573cb12c277e7a39ab7447b6570dc0",
+  "python": "3.14.6",
+  "os": "Windows-11-10.0.26300-SP0",
+  "numpy": "2.5.5",
+  "ort": "1.32.0",
+  "threads": 1,
+  "quality": {
+    "messages": 42,
+    "symbols": 126,
+    "embedding": {
+      "next_correct": 71,
+      "all_with_true_prefix": 0,
+      "cross_entropy": 1.0367794096153196
+    },
+    "bigram": {
+      "next_correct": 50,
+      "all_with_true_prefix": 0,
+      "cross_entropy": 1.1498824091852344
+    },
+    "context_bigram": {
+      "next_correct": 67,
+      "all_with_true_prefix": 0,
+      "cross_entropy": 1.2393218592841164
+    },
+    "first_options": {
+      "next_correct": 42,
+      "all_with_true_prefix": 0,
+      "cross_entropy": null
+    }
+  },
+  "speed": {
+    "safe_decode_us": 534.3,
+    "onnx_session_us": 322866.9,
+    "safe_bytes": 3848,
+    "onnx_bytes": 27908,
+    "batch": 100,
+    "rounds": 5,
+    "methods": {
+      "c_net": {
+        "p50_us": 12.4,
+        "p95_us": 35.0,
+        "calls": 500,
+        "mean_us_per_record": 0.33095199999999997
+      },
+      "c_lut": {
+        "p50_us": 9.649999999999999,
+        "p95_us": 33.205,
+        "calls": 500,
+        "mean_us_per_record": 0.22899599999999998
+      },
+      "c_bigram": {
+        "p50_us": 6.5,
+        "p95_us": 29.414999999999985,
+        "calls": 500,
+        "mean_us_per_record": 0.17679
+      },
+      "c_template": {
+        "p50_us": 5.7,
+        "p95_us": 29.404999999999994,
+        "calls": 500,
+        "mean_us_per_record": 0.198282
+      },
+      "onnx": {
+        "p50_us": 2382.75,
+        "p95_us": 7026.979999999998,
+        "calls": 500,
+        "mean_us_per_record": 32.453996000000004
+      },
+      "safe": {
+        "p50_us": 1485.6999999999998,
+        "p95_us": 6159.3549999999805,
+        "calls": 500,
+        "mean_us_per_record": 23.753572000000002
+      }
+    },
+    "mean_length": 76.2521111111111,
+    "c": {
+      "gcc": "gcc (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0",
+      "flags": [
+        "-std=c17",
+        "-O3",
+        "-march=native",
+        "-Wall",
+        "-Wextra",
+        "-fPIC",
+        "-shared",
+        "-finput-charset=UTF-8",
+        "-fexec-charset=UTF-8"
+      ],
+      "compile_us": 619178.5,
+      "load_us": 30375.7,
+      "cache_us": 99.3,
+      "cache_bytes": 3072,
+      "bigram_bytes": 12
+    }
+  },
+  "coverage": {
+    "trained": {
+      "main": 9000,
+      "template": 0,
+      "bad_input": 1000,
+      "budget": 0,
+      "invalid_accepted": 0
+    },
+    "random": {
+      "main": 9000,
+      "template": 0,
+      "bad_input": 1000,
+      "budget": 0,
+      "invalid_accepted": 0
+    },
+    "positive": {
+      "main": 9000,
+      "template": 0,
+      "bad_input": 1000,
+      "budget": 0,
+      "invalid_accepted": 0
+    },
+    "negative": {
+      "main": 9000,
+      "template": 0,
+      "bad_input": 1000,
+      "budget": 0,
+      "invalid_accepted": 0
+    },
+    "ties": {
+      "main": 9000,
+      "template": 0,
+      "bad_input": 1000,
+      "budget": 0,
+      "invalid_accepted": 0
+    },
+    "tight": {
+      "main": 3812,
+      "template": 5188,
+      "bad_input": 1000,
+      "budget": 0,
+      "invalid_accepted": 0
+    },
+    "tiny": {
+      "main": 0,
+      "template": 4996,
+      "bad_input": 1000,
+      "budget": 4004,
+      "invalid_accepted": 0
+    }
+  },
+  "peak_process_bytes": 107835392
+}

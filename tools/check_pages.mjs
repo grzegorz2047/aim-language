@@ -1,0 +1,95 @@
+// Separate from the builder. Upload only an exact, closed set of public files.
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const current = fileURLToPath(import.meta.url);
+const root = dirname(dirname(current));
+export const output = join(root, 'dist/site');
+const read = path => readFileSync(join(root, path));
+const modules = 'site/node_modules';
+const fontBase = modules + '/@fontsource-variable';
+
+function expectedFiles() {
+  const sources = new Map([
+    ['index.html', 'site/index.html'],
+    ['style.css', 'site/style.css'],
+    ['app.mjs', 'site/app.mjs'],
+    ['icon.svg', 'site/icon.svg'],
+    ['preview.png', 'examples/lab4/polar.png'],
+    ['examples/writer.safetensors', 'examples/generation/writer.safetensors'],
+  ]);
+  const examples = ['hello', 'generation/notice', 'decisions/crate', 'raster/north_raster', 'lab6/notes'];
+  sources.set('examples/intent.safetensors', 'examples/lab6/intent.safetensors');
+  sources.set('examples/features.json', 'examples/lab6/features.json');
+  for (const key of examples) {
+    for (const ext of ['aim', 'onnx']) {
+      const file = key.split('/').pop() + '.' + ext;
+      sources.set('examples/' + file, 'examples/' + key + '.' + ext);
+    }
+  }
+  for (const vendor of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
+    sources.set('vendor/' + vendor, modules + '/onnxruntime-web/dist/' + vendor);
+  }
+  for (const font of ['manrope', 'jetbrains-mono']) {
+    for (const range of ['latin', 'latin-ext']) {
+      const file = font + '-' + range + '-wght-normal.woff2';
+      sources.set('fonts/' + file, fontBase + '/' + font + '/files/' + file);
+    }
+  }
+  const licenses = [
+    ['AIM', 'LICENSE'],
+    ['ONNX Runtime Web', 'site/onnxruntime-license.txt'],
+    ['manrope', fontBase + '/manrope/LICENSE'],
+    ['jetbrains-mono', fontBase + '/jetbrains-mono/LICENSE'],
+  ];
+  const expected = new Map(Array.from(sources, ([key, source]) => [key, read(source)]));
+  expected.set('licenses.txt', Buffer.from(licenses.map(([name, file]) => name + '\n\n' + read(file)).join('\n\n')));
+  return expected;
+}
+
+function contents(dir, prefix = '', files = []) {
+  if (!lstatSync(dir).isDirectory()) throw Error('Not a directory (or linked): ' + prefix);
+  for (const key of readdirSync(dir)) {
+    const file = prefix + key;
+    const path = join(dir, key);
+    const stat = lstatSync(path);
+    if (stat.isDirectory() && ['fonts', 'vendor', 'examples'].includes(file)) {
+      contents(path, file + '/', files);
+    } else {
+      if (!stat.isFile() || stat.nlink !== 1) throw Error('Unexpected directory or link: ' + file);
+      files.push(file);
+    }
+  }
+  return files;
+}
+
+// Catch accidental developer paths and workspace-only material, including ONNX metadata.
+// Generic notices and filenames in third-party runtimes are verified by exact package bytes.
+export function checkPaths(data, name) {
+  const text = data.toString('latin1');
+  if (/(?:[A-Za-z]:[\\/]+(?:Users|Documents and Settings)[\\/]|\/(?:home|Users|mnt\/[a-z]\/Users)\/|file:\/\/\/|[\\/]AppData[\\/])/i.test(text)) {
+    throw Error('Local workspace reference in ' + name);
+  }
+}
+
+export function checkPages(directory = output) {
+  const names = contents(directory);
+  const expected = expectedFiles();
+  let size = 0;
+  for (const name of names) {
+    if (!expected.has(name)) throw Error('Unexpected file: ' + name);
+    const file = readFileSync(join(directory, name));
+    if (!name.startsWith('vendor/') && !name.startsWith('fonts/')) checkPaths(file, name);
+    if (file.length === 0 || !file.equals(expected.get(name))) throw Error('Unexpected content: ' + name);
+    size += file.length;
+    expected.delete(name);
+  }
+  if (expected.size) throw Error('Missing: ' + Array.from(expected.keys()).join(', '));
+  return { files: names, size };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === current) {
+  const report = checkPages();
+  console.log('Checked %d public files (%d bytes).', report.files.length, report.size);
+}

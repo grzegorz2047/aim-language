@@ -275,8 +275,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 6.0")
+    parser.add_argument("--version", action="version", version="AIM Language 7.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("writer", help="Trening, śledzenie i porównania generatora")
+    if sys.argv[1:2] == ["writer"]:
+        from generation import writer_cli
+        raise SystemExit(writer_cli(sys.argv[2:]))
     commands.add_parser("reader", help="Odczyt, ocena i wymiana klasyfikatora")
     if sys.argv[1:2] == ["reader"]:
         from recognition import reader_cli
@@ -364,7 +368,7 @@ def main():
     for command in (runner, verifier):
         command.add_argument("--rows-json", action="store_true", help="Bajty i status każdej ramki")
         command.add_argument("--deadline", type=int, help="Termin dla --jobs w minutach")
-        command.add_argument("--json", action="store_true", help="Plan, numery zleceń od zera i decyzja")
+        command.add_argument("--json", action="store_true", help="Plan lub wynik każdego rekordu w JSON, z bajtami lub decyzją i statusem")
         inputs = command.add_mutually_exclusive_group()
         inputs.add_argument("--jobs", nargs="*", type=int, help="Od 0 do 24 czasów w minutach")
         inputs.add_argument("--rows", type=Path, metavar="CSV",

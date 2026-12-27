@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "6.0"
+version = "7.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -16,6 +16,12 @@ aim = "aim:main"
 
 [tool.setuptools]
 py-modules = [
+  "aim_pipeline",
+  "aim_raster",
+  "generation",
+  "generation_model",
+  "generation_onnx",
+  "generation_lab",
   "aim_extensions",
   "aim_records",
   "decisions",

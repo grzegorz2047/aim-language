@@ -1,4 +1,6 @@
-# AIM Language 6.0 — specyfikacja języka
+# AIM Language 7.0 — specyfikacja języka
+
+**AIM 7.0** · Plik rozpoczyna się od [pipeline](aim-7.0.md), [generate](generowanie.md) lub [raster](raster.md), jeśli tworzysz odpowiednio połączenie kroków, ograniczony generator lub tablicę pikseli. Wcześniejsze rodzaje programów działają bez zmian.
 
 **AIM 6.0** · [Rekordy, funkcje, pętle i reguły wyboru](aim-6.0.md) oraz [rozpoznawanie z regułą kontrolną](odczyt.md) wprowadzają osobne rodzaje programów. Zacznij plik odpowiednio od `record` lub `recognize`.
 

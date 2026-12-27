@@ -1,0 +1,30 @@
+# Jedna ramka wybiera materiał dla jednego pola mozaiki.
+record Pixel {
+    rgb: [u8; 3]
+    xy: [u8; 2]
+    mode: u8
+    available: [u8; 24]
+}
+model swatch from "swatch.safetensors"
+
+frame p: Pixel output 1 {
+    if p.mode > 2 || max(p.available) != 1 {
+        emit 255
+    } else {
+        # Uporządkowane przejścia tonalne, macierz Bayera 4 × 4.
+        let x = p.xy[0] % 4
+        let y = p.xy[1] % 4
+        let low = (x % 2 + y % 2) % 2 * 2 + y % 2
+        let high = (x / 2 + y / 2) % 2 * 2 + y / 2
+        let value = low * 4 + high
+        let level = p.mode % 3
+        let offset = value * 2 * level
+        emit swatch(p.rgb[0], p.rgb[1], p.rgb[2], offset, level,
+            p.available[0], p.available[1], p.available[2], p.available[3],
+            p.available[4], p.available[5], p.available[6], p.available[7],
+            p.available[8], p.available[9], p.available[10], p.available[11],
+            p.available[12], p.available[13], p.available[14], p.available[15],
+            p.available[16], p.available[17], p.available[18], p.available[19],
+            p.available[20], p.available[21], p.available[22], p.available[23])
+    }
+}

@@ -1,4 +1,6 @@
-# Format i wykonanie modelu AIM 6.0
+# Format i wykonanie modelu AIM 7.0
+
+**Format 7** · W [pipeline](aim-7.0.md) siedem portów obejmuje raport, tekst i obraz. [Generator](generowanie.md) ma osobne porty dla bajtów, długości, statusu i ścieżki. [Raster](raster.md) przyjmuje `uint8[N]` i zwraca `uint8[H,W]`. Wybór wykonawcy zależy od rozszerzenia pliku, wybór rodzaju od `aim.kind`.
 
 **Format 6** · `aim.kind` rozróżnia `record`, `decide` i `recognize`. [Układ pól i porty decyzji](aim-6.0.md) oraz [wejście i porty czytnika](odczyt.md) obowiązują dla ONNX i SafeTensors. Pole `aim.layout` opisuje układ rekordu. Każdy program przyjmuje `uint8[B,W]`. Ograniczenia partii odczytaj przez `aim inspect`.
 

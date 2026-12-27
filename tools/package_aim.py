@@ -7,6 +7,12 @@ from zipfile import ZipFile, ZipInfo
 
 
 MODULES = (
+    "aim_pipeline.py",
+    "aim_raster.py",
+    "generation.py",
+    "generation_model.py",
+    "generation_onnx.py",
+    "generation_lab.py",
     "aim_extensions.py",
     "aim_records.py",
     "decisions.py",

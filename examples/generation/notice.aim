@@ -1,0 +1,20 @@
+# Numer wydruku, czas pracy w minutach i ziarno doboru słów.
+generate notice(job: digits[6], minutes: u16, nonce: u8)
+using "writer.safetensors" max_bytes 128 seed nonce
+immutable grammar {
+    choose("Potwierdzamy zlecenie ", "Przyjęliśmy zlecenie ", "Zaplanowano zlecenie ")
+    copy(job)
+    choose(". Czas pracy ", ". Druk potrwa ", ". Planowany czas druku ")
+    copy(minutes)
+    literal(" min.")
+    choose(" Zachowaj numer.", " Zapisz numer zlecenia.", " Zachowaj potwierdzenie.")
+    end
+}
+else template {
+    literal("Potwierdzamy zlecenie ")
+    copy(job)
+    literal(". Czas pracy ")
+    copy(minutes)
+    literal(" min. Zachowaj numer.")
+    end
+}

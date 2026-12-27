@@ -1,0 +1,15 @@
+{
+  "interrogative": ["czy","kto","gdzie","kiedy","jak","jaki","jaka","jakie","który","która","które","komu","dlaczego","ile","dokąd","skąd","czym","co","czyj","czyja","którego","czego"],
+  "task": ["zadanie","zadania","todo","zrobienia","pilne","obowiązek","zlecenie"],
+  "command": ["wyślij","kup","zrób","potwierdź","przypomnij","odbierz","dodaj","zamów","przygotuj","sprawdź","zadzwoń","przynieś","napisz","wydrukuj","ustal","znajdź","zarezerwuj","popraw","zapytaj","spakuj","wpłać","umów","prześlij","zamknij","podaj","przejrzyj","dokończ","uzupełnij","weź","oddaj","zabierz","zmień","posprzątaj","dopisz"],
+  "promise": ["wyślę","wyśle","kupię","kupi","odbiorę","odbierze","załatwię","załatwi","przygotuję","przygotuje","zrobię","zrobi","zamówię","zamówi","sprawdzę","sprawdzi","zadzwonię","zadzwoni","przyniosę","przyniesie","napiszę","napisze","wydrukuję","wydrukuje","zarezerwuję","zarezerwuje","poprawię","poprawi","umówię","umówi","dopiszę","dopisze","zapytam","zapyta","zajmę","zajmie","dostarczę","dostarczy","prześlę","prześle","oddam","odda","pomogę","pomoże"],
+  "necessary": ["trzeba","należy","muszę","musimy","musisz","powinniśmy","powinien","powinna","powinno","warto","potrzebujemy"],
+  "decision": ["decyzja","decyzje","ustaliliśmy","ustaliłyśmy","ustalono","ustalenie","ustalone","przyjęto","zatwierdzono","zaakceptowano","uzgodniono","uzgodniliśmy","uzgodniłyśmy","wybrano","wybraliśmy","wybrałyśmy","potwierdzono","zdecydowano","zdecydowaliśmy","zdecydowałyśmy","postanowiliśmy","zostaje","zatwierdzamy"],
+  "choice": ["wybieramy","zostajemy","rezerwujemy","przenosimy","odkładamy","spotykamy","przyjmujemy","przesuwamy","jedziemy","zaczynamy","kończymy","stawiamy","wracamy","wybór","zamawiamy"],
+  "done": ["gotowe","gotowy","gotowa","zrobione","zakończone","wykonane","zapłacone","wysłane","załatwione","zamówione","opłacone","zamknięte","zrealizowane","zrobiliśmy","skończone"],
+  "negation": ["nie","bez","brak","nigdy"],
+  "time": ["dziś","dzisiaj","jutro","wczoraj","pojutrze","rano","wieczorem","południe","południa","poniedziałek","poniedziałku","wtorek","wtorku","środę","środa","środy","czwartek","czwartku","piątek","piątku","sobotę","soboty","sobota","niedzielę","niedzieli","niedziela","weekend","weekendu","tydzień","tygodniu","miesiącu","miesiąca","stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"],
+  "request": ["proszę","prosimy","możesz","mógłbyś","mogłabyś","pamiętaj","pamiętajcie","przypominam","dopilnuj"],
+  "info": ["jest","są","było","byli","były","obecni","uczestnicy","temat","informacja","informacje","rozmowa","spotkanie","notatka","raport","liczba","wynosi","trwa","dostępne","dostępna","sala","mamy"],
+  "cancelled": ["anulowane","anulowano","odwołane","odwołano","odwołany","odwołana","odrzucone","nieaktualne","anulowany","anulowana"]
+}

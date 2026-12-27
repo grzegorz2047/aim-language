@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091015">
+  <meta name="description" content="Wypróbuj AIM w przeglądarce. Zobacz, jak programy skompilowane do ONNX tworzą obraz, wybierają ładunek i piszą po polsku.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>AIM — kod, który staje się modelem</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="modulepreload" href="./vendor/ort.wasm.min.mjs">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-outer" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><path d="M8 21c-1-3-5 0-6-4m6 5v-3c0-1 .5-2 1-2.5C4 16 2 14 2 10c0-1.6.7-3 2-4-.6-1.6-.4-3 .1-4 1.5 0 3 .6 4.5 1.6a15 15 0 0 1 6.8 0C17 2.6 18.5 2 20 2c.4 1 .6 2.4 0 4 1.3 1 2 2.4 2 4 0 4-2 6-7 6.5.7.7 1 1.4 1 2.5v3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="i-north" viewBox="0 0 24 24"><path d="M2 19h20L15 7l-4 7-3-5-6 10Z"/><circle cx="7" cy="5" r="2"/></symbol>
+    <symbol id="i-crate" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm9 5-9 5-9-5m9 5v10M7 5l9 5"/></symbol>
+    <symbol id="i-hello" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="i-notice" viewBox="0 0 24 24"><path d="M5 21V3h14v18l-3.5-2-3.5 2-3.5-2ZM9 8h6m-6 5h4"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 3h14v18H5zm4 5h6m-6 4h6m-6 4h3"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M12 12h.1M16 16h.1" stroke-width="3"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  </svg>
+  <a class="skip" href="#pracownia">Przejdź do przykładów</a>
+  <header>
+    <div class="wrap bar">
+      <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
+      <nav aria-label="Główna">
+        <a href="#pracownia">Przykłady</a>
+        <a href="#jak">Jak to działa</a>
+        <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">Dokumentacja <svg><use href="#i-outer"/></svg></a>
+      </nav>
+      <a class="outline" href="https://github.com/grzegorz2047/aim-language"><svg><use href="#i-git"/></svg>GitHub</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>Kod, który staje się <em>modelem.</em></h1>
+      <p>AIM kompiluje programy do modeli z otwartymi wagami.<br class="intro-break"> Wypróbuj działające przykłady w przeglądarce.</p>
+    </section>
+    <section id="pracownia" aria-label="Interaktywne przykłady AIM">
+      <div class="tabs" role="tablist" aria-label="Wybierz przykład">
+        <button id="tab-north_raster" role="tab" data-key="north_raster" aria-selected="true" aria-controls="panel"><svg><use href="#i-north"/></svg>Północ</button>
+        <button id="tab-crate" role="tab" data-key="crate" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-crate"/></svg>Skrzynia</button>
+        <button id="tab-notice" role="tab" data-key="notice" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-notice"/></svg>Drukarnia</button>
+        <button id="tab-notes" role="tab" data-key="notes" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-notes"/></svg>Notatki</button>
+        <button id="tab-hello" role="tab" data-key="hello" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-hello"/></svg>Hello world</button>
+      </div>
+      <div id="panel" class="panel" role="tabpanel" aria-labelledby="tab-north_raster">
+        <div class="source pane">
+          <div class="top">
+            <h2><svg><use href="#i-code"/></svg><span id="filename">north_raster.aim</span></h2>
+            <button type="button" class="icon" id="copy" aria-label="Kopiuj kod" title="Kopiuj kod"><svg><use href="#i-copy"/></svg></button>
+          </div>
+          <pre tabindex="0" aria-label="Kod źródłowy w AIM"><code id="source"></code></pre>
+        </div>
+        <div class="preview pane">
+          <div class="top">
+            <h2><svg><use href="#i-play"/></svg>Wynik</h2>
+            <div class="runtime" role="status" id="runtime">Wczytuję ONNX…</div>
+          </div>
+          <div id="error" role="alert" hidden></div>
+          <div class="view" id="north_raster">
+            <div class="stage">
+              <img src="./preview.png" width="768" height="432" alt="Podgląd zorzy nad jeziorem" id="poster">
+              <canvas aria-label="Animowana zorza i jej odbicie w jeziorze" width="192" height="108" hidden></canvas>
+            </div>
+            <div class="controls player">
+              <button id="toggle" type="button" class="primary icon" aria-label="Wstrzymaj animację"><svg><use href="#i-pause"/></svg></button>
+              <input type="range" id="phase" min="0" max="255" value="0" aria-label="Faza animacji">
+              <button id="landscape" type="button" class="outline" title="Zmień ziarno krajobrazu"><svg><use href="#i-dice"/></svg><span id="place">Ziarno 41</span></button>
+              <button id="capture" type="button" class="outline icon" aria-label="Zapisz klatkę PNG" title="Zapisz klatkę PNG"><svg><use href="#i-photo"/></svg></button>
+            </div>
+          </div>
+          <div class="view lesson" id="crate" hidden>
+            <h3>Co zmieści się w skrzyni?</h3>
+            <p>Ustaw limity. Model sprawdzi 256 kombinacji i wybierze ładunek o największej wartości punktowej.</p>
+            <div class="fields">
+              <label>Masa <output id="kg-value" for="kg">4 kg</output><input id="kg" type="range" min="1" max="12" value="4"></label>
+              <label>Objętość <output id="litres-value" for="litres">3 l</output><input id="litres" type="range" min="1" max="12" value="3"></label>
+            </div>
+            <ul id="items" aria-label="Przedmioty"></ul>
+            <output class="answer" id="crate-answer" for="kg litres"></output>
+          </div>
+          <div class="view lesson" id="notice" hidden>
+            <h3>Potwierdzenie zlecenia</h3>
+            <p>Model dobiera słowa. Reguła zachowuje numer, czas i jednostkę.</p>
+            <form id="notice-form">
+              <div class="fields">
+                <label>Numer zlecenia<input id="job" name="job" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6" value="003124" title="Sześć cyfr ASCII"></label>
+                <label>Czas w minutach<input id="minutes" name="minutes" type="number" step="1" min="0" max="65535" required value="240"></label>
+              </div>
+              <label>Ziarno <output id="seed-value" for="seed">9</output><input type="range" id="seed" min="0" max="255" value="9"></label>
+              <button type="submit" class="primary"><svg><use href="#i-play"/></svg>Generuj tekst</button>
+            </form>
+            <output class="answer" id="notice-answer" for="job minutes seed"></output>
+          </div>
+          <div class="view lesson" id="notes" hidden>
+            <h3>Po spotkaniu</h3>
+            <p>Wpisz po jednym zdaniu w wierszu. Model oszacuje, które notatki są zadaniami, pytaniami lub decyzjami.</p>
+            <form id="notes-form">
+              <label>Notatki ze spotkania<textarea id="sentence" rows="3" maxlength="1600" required>Zamów wodę do piątku.
+Kto odbierze klucze?
+Wybieramy polanę przy stawie.</textarea></label>
+              <button class="primary" type="submit"><svg><use href="#i-play"/></svg>Uporządkuj</button>
+            </form>
+            <output class="answer" id="notes-answer" for="sentence"></output>
+          </div>
+          <div class="view lesson" id="hello" hidden>
+            <h3>Pierwszy program w AIM</h3>
+            <p>Jedna instrukcja wystarczy. Skompilowany model nie potrzebuje danych wejściowych i sam zwraca napis.</p>
+            <button class="primary" type="button" id="say"><svg><use href="#i-play"/></svg>Uruchom</button>
+            <output class="answer hello" id="hello-answer"></output>
+            <span id="run-count"></span>
+          </div>
+        </div>
+        <div class="files">
+          <span id="caption">Północ · 192 × 108 pikseli</span>
+          <div class="actions">
+            <a download id="source-download"><svg><use href="#i-down"/></svg>Kod .aim</a>
+            <a download id="model-download"><svg><use href="#i-down"/></svg>Model .onnx</a>
+            <a download id="weight-download" hidden><svg><use href="#i-down"/></svg>Wagi</a>
+          </div>
+        </div>
+      </div>
+      <span class="sr" id="announce" role="status"></span>
+      <noscript>Włącz JavaScript, aby uruchomić przykłady. <a href="https://github.com/grzegorz2047/aim-language/tree/main/examples">Zobacz kod na GitHubie</a>.</noscript>
+    </section>
+    <section id="jak">
+      <h2>Jak działa AIM?</h2>
+      <div class="steps">
+        <article><span>01 / Kod</span><h3>Napisz program</h3><p>W pliku <code>.aim</code> określasz dane wejściowe, reguły i wynik. Możesz dołączyć wyuczone wagi.</p></article>
+        <article><span>02 / Kompilacja</span><h3>Zbuduj model</h3><p>Kompilator tworzy graf ONNX lub plik SafeTensors. Na stronie uruchamiasz już skompilowane modele ONNX.</p></article>
+        <article><span>03 / Wykonanie</span><h3>Użyj lokalnie</h3><p>Przykłady działają na Twoim urządzeniu. Po wczytaniu modeli możesz zmieniać dane bez połączenia z siecią.</p></article>
+      </div>
+      <div class="cta">
+        <a class="primary" href="https://github.com/grzegorz2047/aim-language/releases">Pobierz AIM <svg><use href="#i-down"/></svg></a>
+        <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">Instrukcja instalacji <svg><use href="#i-outer"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span><img src="./icon.svg" width="24" height="22" alt="">AIM Language</span>
+    <nav aria-label="Stopka">
+      <a href="./licenses.txt">Licencje</a>
+      <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">Dokumentacja</a>
+      <a href="https://github.com/grzegorz2047/aim-language">GitHub <svg><use href="#i-outer"/></svg></a>
+    </nav>
+  </footer>
+</body>
+</html>

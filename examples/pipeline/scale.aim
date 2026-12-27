@@ -1,0 +1,20 @@
+record Load { a: u16le, b: u16le, finish: u16le, deadline: u16le }
+immutable fn scale(value: u16, span: u16) -> u8 {
+    # Zaokrąglij w górę, jeśli reszta jest dodatnia.
+    return (value * 255 / span + 1 - 1 / (value * 255 % span + 1)) % 256
+}
+frame r: Load output 4 {
+    if r.finish == 0 {
+        emit 0 emit 0 emit 0 emit 0
+    } else {
+        if r.deadline != 65535 && r.deadline > r.finish {
+            emit scale(r.a, r.deadline)
+            emit scale(r.b, r.deadline)
+        } else {
+            emit scale(r.a, r.finish)
+            emit scale(r.b, r.finish)
+        }
+        emit 255
+        emit 1
+    }
+}

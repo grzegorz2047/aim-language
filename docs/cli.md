@@ -1,4 +1,6 @@
-# AIM Language 6.0 od instalacji do uruchomienia
+# AIM Language 7.0 od instalacji do uruchomienia
+
+**AIM 7.0** · [Łączenie kroków](aim-7.0.md), [generator](generowanie.md) i [raster](raster.md) działają z `check`, `build`, `test`, `verify`, `inspect` i `run`. Dla karty lub obrazu przekaż jeden rekord przez `--bytes` albo `--stdin`. Polecenie `aim writer --help` opisuje uczenie, śledzenie i audyt.
 
 **AIM 6.0** · `aim build` rozpoznaje [record, decide](aim-6.0.md) i [recognize](odczyt.md) po kodzie źródłowym. Użyj `aim inspect MODEL`, `aim run MODEL --rows DANE.csv --json`, `aim verify ŹRÓDŁO.aim --rows DANE.csv --json` oraz `aim reader --help`. Błąd wiersza daje kod zakończenia 1. Sprawdź `status` każdej odpowiedzi.
 
@@ -80,9 +82,9 @@ Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz na
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-6.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-6.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-6.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-7.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-7.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-7.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

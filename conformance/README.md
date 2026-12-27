@@ -1,5 +1,7 @@
 # Testy zgodności z AIM Language
 
+[Zestaw 7.0](7.0.md) sprawdza składanie programów, potwierdzenie, obraz i przenośność.
+
 [Zestaw 6.0](6.0.md) dodaje testy rekordów, skrzyni i odczytu oraz instrukcję migracji.
 
 [Zestaw 5.0](5.0.md) dodaje 15 przypadków planowania. Łącznie pięć zestawów obejmuje 88 przypadków.

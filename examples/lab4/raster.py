@@ -121,7 +121,10 @@ def compile_raster(source, base_dir="."):
     for op, *args in plan.ops:
         if op in ("/", "%") and plan.type(args[1]).low < 1:
             raise ValueError("Dzielnik musi być zawsze dodatni.")
-    return Raster(plan).export(source)
+    try:
+        return Raster(plan).export(source)
+    except RecursionError as exc:
+        raise ValueError("Za głęboki graf w eksperymencie Lab 04. Użyj raster AIM 7.") from exc
 
 
 if __name__ == "__main__":

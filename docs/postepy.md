@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 7.0
+
+[Etapy 6.1–7.0](../conformance/7.0.md) umożliwiają połączenie planisty, komunikatu i wykresu w jeden model. [AIM Lab 05](laboratorium-5.md) tworzy wzory ze zdjęć, a [AIM Lab 06](laboratorium-6.md) porządkuje polskie notatki. [Strona](strona.md) pozwala wypróbować pięć programów offline po wczytaniu.
+
 ## AIM 6.0
 
 [Etapy 5.0.1–6.0 i testy](../conformance/6.0.md) obejmują wznawianie pracy, rekordy, kontrolę propozycji i wybór optymalnego rozwiązania w małej dziedzinie. [Czytnik](odczyt.md) wymaga potwierdzenia przez człowieka.

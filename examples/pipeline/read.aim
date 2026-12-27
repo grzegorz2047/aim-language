@@ -1,0 +1,6 @@
+# Eksperyment offline po zeskanowaniu sześciu pól. Wynik wymaga potwierdzenia.
+pipeline Read input 387 {
+    step number from "../recognition/review.aim" (input[0:384])
+    step words from "../generation/notice.aim" (number, input[384:387])
+    return words
+}

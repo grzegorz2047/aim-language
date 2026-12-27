@@ -1,0 +1,73 @@
+# Wykres obciążenia dwóch drukarek jako raster AIM 7.
+# Parametry: [load_a, load_b, deadline, verdict] (wszystkie 0…255).
+# verdict: 0 = UNKNOWN, 1 = OPTIMAL, 2 = INFEASIBLE.
+# Indeksy kolorów:
+#   0  = tło
+#   1  = ramka wykresu
+#   2  = siatka pomocnicza
+#   3  = pasek drukarki A (w terminie)
+#   4  = pasek drukarki B (w terminie)
+#   5  = przekroczenie terminu na pasku (czerwony)
+#   6  = linia terminu
+#   7  = pasek statusu UNKNOWN
+#   8  = pasek statusu OPTIMAL
+#   9  = pasek statusu INFEASIBLE
+raster pixel: [u8; 6] size 192 108 {
+    let x = pixel[0]
+    let y = pixel[1]
+    let load_a = pixel[2]
+    let load_b = pixel[3]
+    let deadline = pixel[4]
+    let verdict = pixel[5]
+
+    let left = 16
+    let right = 175
+    let span = right - left + 1
+    let bar_a_end = left + (load_a * span + 254) / 255
+    let bar_b_end = left + (load_b * span + 254) / 255
+    let limit_x = left + (deadline * span + 254) / 255
+
+    let in_plot = x >= 15 && x <= 177 && y >= 14 && y <= 84
+    let on_border = (x == 15 || x == 177) && y >= 14 && y <= 84 || (y == 14 || y == 84) && x >= 15 && x <= 177
+    let on_grid = in_plot && x % 32 == 16
+    let in_bar_a = x >= left && x < bar_a_end && y >= 24 && y < 44
+    let in_bar_b = x >= left && x < bar_b_end && y >= 54 && y < 74
+    let on_deadline = x == limit_x && y >= 16 && y <= 82
+
+    let color = 0
+    if on_grid {
+        color = 2
+    }
+    if on_deadline {
+        color = 6
+    }
+    if in_bar_a {
+        if x >= limit_x {
+            color = 5
+        } else {
+            color = 3
+        }
+    }
+    if in_bar_b {
+        if x >= limit_x {
+            color = 5
+        } else {
+            color = 4
+        }
+    }
+    if on_border {
+        color = 1
+    }
+    if y >= 92 && y < 102 && x >= left && x <= right {
+        if verdict == 1 {
+            color = 8
+        } else {
+            if verdict == 2 {
+                color = 9
+            } else {
+                color = 7
+            }
+        }
+    }
+    emit color
+}

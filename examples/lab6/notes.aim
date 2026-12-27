@@ -1,0 +1,21 @@
+# Jeden rekord oznacza jedno zdanie lub wiersz polskiej notatki.
+record Line { flags: [u8; 16] }
+model intent from "intent.safetensors"
+
+frame row: Line output 2 {
+    if max(row.flags) > 1 {
+        emit 255
+        emit 0
+    } else {
+        if row.flags[0] == 1 {
+            emit 3
+        } else {
+            if row.flags[8] == 1 || row.flags[15] == 1 {
+                emit 0
+            } else {
+                emit intent(row.flags)
+            }
+        }
+        emit max(row.flags[10:12])
+    }
+}

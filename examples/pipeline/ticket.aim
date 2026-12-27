@@ -1,0 +1,13 @@
+# Numer ASCII, ziarno i rekord planisty.
+pipeline Ticket input 34 {
+    step schedule from "../planning/shop.aim" (input[7:34])
+    require schedule[0] == 1
+    require input[7] > 0
+    step bars from "scale.aim" (
+        schedule[2] as u16le, schedule[3] as u16le,
+        schedule[4] as u16le, input[32:34]
+    )
+    step picture from "../raster/load_chart.aim" (bars)
+    step words from "../generation/notice.aim" (input[0:6], schedule[4] as u16le, input[6:7])
+    return words image picture report schedule
+}

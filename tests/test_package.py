@@ -46,21 +46,41 @@ class PackageTests(unittest.TestCase):
         read = ROOT / "examples/recognition"
         self.python("-I", self.archive, "test", read / "review.aim", read / "review.test.csv")
 
+    def test_70_portable_card_raster_and_writer(self):
+        ticket = ROOT / "examples/pipeline/ticket.aim"
+        self.python("-I", self.archive, "test", ticket, ticket.with_suffix(".test.csv"))
+        tokens = [48, 48, 51, 49, 50, 52, 9, 5, 3, 3, 2, 2, 2] + [0]*19 + [8, 0]
+        for ext in (".safetensors", ".onnx"):
+            name = "portable" + ext
+            shutil.copyfile(ticket.with_suffix(ext), self.directory / name)
+            item = json.loads(self.python("-I", self.archive, "run", name, "--bytes", *map(str, tokens), "--json"))
+            self.assertEqual(item["report"][-1], 6)
+            self.assertIn("003124", item["text"])
+            self.assertEqual(item["image"][26][176], 6)
+        raw = self.python("-I", self.archive, "verify", ROOT / "examples/raster/load_chart.aim",
+                          "--bytes", "12", "30", "52", "1")
+        self.assertEqual(len(raw), 192 * 108)
+        trace = self.python("-I", self.archive, "writer", "trace", ROOT / "examples/generation/notice.aim",
+                            "--row", "48", "48", "51", "49", "50", "52", "240", "0", "9")
+        self.assertIn("240 min.", json.loads(trace)["text"])
+
     def test_deterministic_archive_contains_only_cli_sources(self):
         other = self.directory / "different name" / "aim-release.pyz"
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
-            "aim_extensions.py", "aim_records.py", "decisions.py", "recognition.py",
-            "recognition_graph.py", "recognition_runtime.py", "recognition_report.py", "program_tests.py",
-            "planner.py", "planner_graph.py", "planner_graph_onnx.py", "planner_training.py",
-            "LICENSE", "frame_io.py", "frame_ir.py", "frame_compiler.py",
-            "frame_onnx.py", "aim.py", "compiler.py", "integers.py",
-            "memory.py", "model_onnx.py", "models.py", "network.py",
-            "onnx_export.py", "optimizer.py", "runtime.py", "syntax.py",
-            "training.py", "sparse.py", "streaming.py", "contracts.py",
-            "evaluation.py", "replacement.py", "audit.py", "onnx_learning.py",
-            "tuning.py", "promotion.py", "profiling.py",
+            "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
+            "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
+            "decisions.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",
+            "recognition_report.py", "program_tests.py", "planner.py", "planner_graph.py",
+            "planner_graph_onnx.py", "planner_training.py", "LICENSE", "frame_io.py",
+            "frame_ir.py", "frame_compiler.py", "frame_onnx.py", "aim.py",
+            "compiler.py", "integers.py", "memory.py", "model_onnx.py",
+            "models.py", "network.py", "onnx_export.py", "optimizer.py",
+            "runtime.py", "syntax.py", "training.py", "sparse.py",
+            "streaming.py", "contracts.py", "evaluation.py", "replacement.py",
+            "audit.py", "onnx_learning.py", "tuning.py", "promotion.py",
+            "profiling.py",
         )
         with ZipFile(other) as package:
             self.assertCountEqual(package.namelist(), ("__main__.py", *modules))

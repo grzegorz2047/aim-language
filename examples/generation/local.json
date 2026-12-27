@@ -1,0 +1,58 @@
+{
+  "request": {
+    "schema": "aim.local.v1",
+    "model_sha256": "c90a98d83ab89900d54a351f9b415eb3d3696d9b541520cf751e8d0a62e93fd2",
+    "grammar_sha256": "4cb74218d210338d58667e4c26afcd1b0d062609cf9a5a6f94e6e6d4f5dbcf1e",
+    "row": [
+      48,
+      48,
+      51,
+      49,
+      50,
+      52,
+      240,
+      0,
+      9
+    ],
+    "seed": 9,
+    "max_bytes": 128,
+    "attempts": 3,
+    "timeout_ms": 1000,
+    "alternatives": [
+      [
+        "Potwierdzamy zlecenie ",
+        "Przyjęliśmy zlecenie ",
+        "Zaplanowano zlecenie "
+      ],
+      [
+        "003124"
+      ],
+      [
+        ". Czas pracy ",
+        ". Druk potrwa ",
+        ". Planowany czas druku "
+      ],
+      [
+        "240"
+      ],
+      [
+        " min."
+      ],
+      [
+        " Zachowaj numer.",
+        " Zapisz numer zlecenia.",
+        " Zachowaj potwierdzenie."
+      ]
+    ]
+  },
+  "drafts": [
+    {
+      "text": "Potwierdzamy zlecenie 003124. Czas pracy 240 h. Zachowaj numer.",
+      "elapsed_ms": 500
+    },
+    {
+      "text": "Potwierdzamy zlecenie 003124. Czas pracy 240 min. Zachowaj numer.",
+      "elapsed_ms": 375
+    }
+  ]
+}

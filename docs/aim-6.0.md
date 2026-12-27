@@ -37,7 +37,7 @@ frame t: Ticket output 40 {
 }
 ```
 
-Zapisz ten przykład w pliku `czas.aim`. Pole `number` zajmuje bajty 0–5, `minutes` bajty 6–7. Pola leżą jedno za drugim, bez wyrównania. `u16le` ma zakres 0…65535 i młodszy bajt jako pierwszy. `emit` zwraca bajt 0…255, `print` zapisuje tekst UTF-8 lub dziesiętny zapis liczby. Odpowiedź może mieć do 256 bajtów. W `inspect` odczytasz przesunięcia, szerokości i maksymalną wielkość partii.
+Zapisz ten przykład w pliku `czas.aim`. Pole `number` zajmuje bajty 0–5, `minutes` bajty 6–7. Pola leżą jedno za drugim, bez wyrównania. `u16le` ma zakres 0…65535 i młodszy bajt jako pierwszy. `emit` zwraca bajt 0…255, `print` zapisuje tekst UTF-8 lub dziesiętny zapis liczby. Odpowiedź może mieć do 256 bajtów. Aby zobaczyć również niewidoczne bajty, użyj `python aim.py verify examples/decisions/order.aim --bytes 0 0 0 0 0 0 45 1 --json`. W `inspect` odczytasz przesunięcia, szerokości i maksymalną wielkość partii.
 
 Rekord ma 1…4096 bajtów. Tablice mają do czterech wymiarów i stałe rozmiary. `cells: [[u8; 64]; 6]` zajmuje 384 bajty. `f.cells[2]` to 64 piksele trzeciego pola, `f.cells[2][63]` to ostatni piksel. `f.cells[2][0:8]` wybiera pierwszy rząd. Wyrażenie tablicowe bez pełnego indeksu spłaszcza bajty w kolejności wierszy. Pola `u16le` odczytujemy po pełnym indeksowaniu.
 

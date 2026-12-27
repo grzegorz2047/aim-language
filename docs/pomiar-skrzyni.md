@@ -1,6 +1,6 @@
 # Pomiar skrzyni `crate.aim` (AIM 6, etap 5.9)
 
-Ten dokument opisuje porównanie deklaratywnego programu [`examples/decisions/crate.aim`](crate.aim) w formatach **AIM 6 ONNX** i **SafeTensors** z wektorowym NumPy, czystym Pythonem oraz zoptymalizowanym **C (`gcc 16.2.0 -O3 -march=native -std=c11`)**.
+Ten dokument opisuje porównanie deklaratywnego programu [`examples/decisions/crate.aim`](../examples/decisions/crate.aim) w formatach **AIM 6 ONNX** i **SafeTensors** z wektorowym NumPy, czystym Pythonem oraz zoptymalizowanym **C (`gcc 16.2.0 -O3 -march=native -std=c11`)**.
 
 ## Środowisko i dane
 

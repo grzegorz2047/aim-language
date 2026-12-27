@@ -99,7 +99,7 @@ def classifier_step(model, tensors):
     ]
 
 
-def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
+def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
     """Build a byte-stream model. Checked programs also return an int64 status."""
     width = weights["h0"].size
     models = classifiers(weights)
@@ -190,6 +190,14 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
         op("Cast", ["halt"], ["done"], to=T.BOOL),
         op("Not", ["done"], ["running"]),
     ])
+    if stream:
+        # A non-final cut cannot read the extra EOF token, even transiently.
+        step[-1].output[0] = "not_halted"
+        step.extend([
+            op("Less", ["next_cursor", "chunk_size"], ["more_data"]),
+            op("Or", ["more_data", "final"], ["can_continue"]),
+            op("And", ["can_continue", "not_halted"], ["running"]),
+        ])
     inputs = [
         value("tick", T.INT64, []),
         value("condition", T.BOOL, []),
@@ -203,7 +211,7 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     ]
     loop_inputs = ["limit", "start", "h0", "zero"]
     loop_outputs = ["final_h", "final_cursor"]
-    if checked:
+    if checked or stream:
         # Carry just the last halt code. Zero means no STOP before the budget ran out.
         inputs.append(value("previous_halt", T.INT64, []))
         outputs.append(value("next_halt", T.INT64, []))
@@ -215,32 +223,68 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     body = make_graph(step, "cell", inputs, outputs)
 
     # Include the EOF token even when the input is empty.
+    ports = [value("input", T.UINT8, ["N"])]
     run = [
         *casts,
         op("Cast", ["input"], ["data"], to=T.INT64),
         op("Concat", ["data", "eof"], ["tokens"], axis=0),
-        op("Size", ["tokens"], ["count"]),
+    ]
+    if stream:
+        ports.extend([value("state", T.FLOAT, ["S"]), value("final", T.BOOL, [])])
+        # A zero-length state selects h0, so no external model reader is needed.
+        tensors.pop("start")
+        tensors["state_shape"] = np.array([width], dtype=np.int64)
+        initial = make_graph([op("Identity", ["h0"], ["init"])],
+                             "init", [], [value("init", T.FLOAT, [width])])
+        resume = make_graph([op("Reshape", ["state", "state_shape"], ["resumed"])],
+                            "resume", [], [value("resumed", T.FLOAT, [width])])
+        run.extend([
+            op("Size", ["state"], ["saved"]),
+            op("Equal", ["saved", "zero"], ["reset"]),
+            op("If", ["reset"], ["incoming"], then_branch=initial, else_branch=resume),
+            op("Size", ["data"], ["chunk_size"]),
+            op("Cast", ["final"], ["extra_token"], to=T.INT64),
+            op("Add", ["chunk_size", "extra_token"], ["count"]),
+            op("Greater", ["count", "zero"], ["start"]),
+        ])
+        loop_inputs[2] = "incoming"
+        loop_outputs[0] = "state_out"
+    else:
+        run.append(op("Size", ["tokens"], ["count"]))
+    run.extend([
         op("Mul", ["count", budget], ["limit"]),
         op("Loop", loop_inputs, loop_outputs, body=body),
         # Some evaluators stack scalar scan outputs as columns.
         op("Reshape", ["writes", "vector"], ["mask"]),
-    ]
+    ])
     results = [value("output", T.UINT8, ["M"])]
     mask = "mask"
-    if checked:
-        # Discard partial output on failure even when a caller requests only output.
+    if checked or stream:
+        # An ordinary cut is a successful suspension, not a budget failure.
+        if stream:
+            run.extend([
+                op("Equal", ["final_cursor", "chunk_size"], ["consumed"]),
+                op("Not", ["final"], ["nonfinal"]),
+                op("And", ["consumed", "nonfinal"], ["at_cut"]),
+                op("Equal", ["final_halt", "zero"], ["no_stop"]),
+                op("And", ["no_stop", "at_cut"], ["paused"]),
+                op("Not", ["paused"], ["halted"]),
+                op("Where", ["paused", "one", "final_halt"], ["exit_kind"]),
+            ])
         run.extend([
-            op("Sub", ["final_halt", "one"], ["status"]),
+            op("Sub", ["exit_kind" if stream else "final_halt", "one"], ["status"]),
             op("Equal", ["status", "zero"], ["ok"]),
             op("And", ["mask", "ok"], ["valid_writes"]),
         ])
         results.append(value("status", T.INT64, []))
         mask = "valid_writes"
+        if stream:
+            results.extend([value("state_out", T.FLOAT, [width]), value("halted", T.BOOL, [])])
     run.append(op("Compress", ["bytes", mask], ["output"]))
     graph = make_graph(
         run,
         "AIM Language",
-        [value("input", T.UINT8, ["N"])],
+        ports,
         results,
         initializer=[from_array(np.asarray(a), name) for name, a in tensors.items()],
     )

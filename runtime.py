@@ -210,15 +210,25 @@ def prepare_cell(weights):
 
 def infer(weights, data: bytes = b"", trace=None) -> bytes:
     """Jeden krok sieci emituje najwyżej jeden bajt."""
-    h, W, b, V, models = prepare_cell(weights)
+    cell = prepare_cell(weights)
+    output, _, _ = run_chunk(cell, cell[0], data, True, steps_per_token(weights),
+                             "steps_per_token" in weights, trace)
+    return output
+
+
+def run_chunk(cell, h, data, final, budget, checked, trace=None):
+    """Stop immediately after consuming the last byte of a non-final chunk."""
+    _, W, b, V, models = cell
     H = h.size
+    if not data and not final:
+        return b"", h, False
     # 0..255 to bajty, 256 oznacza koniec wejścia. Najmłodszy bit jest pierwszy.
     bits = ((np.arange(257)[:, None] >> np.arange(9)) & 1).astype(np.float32)
     powers = (1 << np.arange(8)).astype(np.float32)
     result = bytearray()
     cursor = 0
     status = -1  # Wyczerpanie budżetu, jeżeli model nie wyśle sygnału STOP.
-    for step in range(steps_per_token(weights) * (len(data) + 1)):
+    for step in range(budget * (len(data) + int(final))):
         token = data[cursor] if cursor < len(data) else 256
         x = np.concatenate((h, bits[token]))
         if models:
@@ -239,10 +249,12 @@ def infer(weights, data: bytes = b"", trace=None) -> bytes:
                 raise ValueError("Model przekroczył koniec wejścia.")
             cursor += 1
         if halt:
-            status = int(halt) - 1 if "steps_per_token" in weights else 0
+            status = int(halt) - 1 if checked else 0
             break
+        if not final and cursor == len(data):
+            return bytes(result), h, False
     _check_status(status)
-    return bytes(result)
+    return bytes(result), h, True
 
 
 def infer_onnx(path, data: bytes) -> bytes:
@@ -252,6 +264,9 @@ def infer_onnx(path, data: bytes) -> bytes:
     options.intra_op_num_threads = 1
     model = path if isinstance(path, bytes) else str(path)
     session = ort.InferenceSession(model, options, providers=["CPUExecutionProvider"])
+    if any(inp.name == "state" for inp in session.get_inputs()):
+        from streaming import Stream
+        return Stream(session).feed(data, final=True)
     names = ["output"]
     if any(out.name == "status" for out in session.get_outputs()):
         names.append("status")

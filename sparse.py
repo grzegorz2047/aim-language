@@ -77,10 +77,13 @@ def read_sparse(weights, name, shape):
     return Sparse(shape, row.astype(np.intp), col.astype(np.intp), values.astype(np.float32, copy=False))
 
 
-def output_pair(weights, layout=None):
+def output_pair(weights, layout=None, *, stream=False):
     """Wybór krótszej serializacji niezależnie dla każdego formatu."""
     from onnx_export import export_onnx
     from safetensors.numpy import save
+    from functools import partial
+
+    export_onnx = partial(export_onnx, stream=stream)
 
     if layout not in (None, "sparse", "dense", "auto"):
         raise ValueError("Układ wag musi być jednym z dense, sparse lub auto.")

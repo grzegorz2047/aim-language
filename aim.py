@@ -83,7 +83,7 @@ def verify(path, data, *, layout=None):
     return expected
 
 
-def build(path, *, train_only=False, optimize=False, layout=None):
+def build(path, *, train_only=False, optimize=False, layout=None, stream=False):
     from compiler import compile_program
     from models import export_classifier
     from sparse import output_pair
@@ -94,7 +94,7 @@ def build(path, *, train_only=False, optimize=False, layout=None):
     suffixes = (".safetensors", ".onnx")
     targets = [path.with_suffix(f".{name}{ext}") for name in program.training for ext in suffixes]
     if not train_only:
-        prefix = ".opt" if optimize else ""
+        prefix = (".opt" if optimize else "") + (".stream" if stream else "")
         targets.extend(path.with_suffix(prefix + ext) for ext in suffixes)
     program.dependencies.add(path.resolve())
     program.check_outputs(targets)
@@ -115,7 +115,7 @@ def build(path, *, train_only=False, optimize=False, layout=None):
             after = sum(t.nbytes for t in weights.values())
             print(f"Neurony ReLU: {neurons} → {weights['b'].size}")
             print(f"Dane tensorów: {before} B → {after} B (oszczędność {1 - after / before:.1%})")
-        blobs.extend(output_pair(weights, layout))
+        blobs.extend(output_pair(weights, layout, stream=stream))
         parameters = sum(t.size for name, t in weights.items()
                          if name in ("h0", "W", "b", "V", "W.values", "V.values") or ".layers." in name)
         print(f"Parametry sieci: {parameters}")
@@ -171,6 +171,15 @@ def input_bytes(args):
 def run(args):
     from runtime import infer, infer_onnx
 
+    if args.chunk_size is not None or args.live:
+        from streaming import run_stream
+        import io
+        if args.trace:
+            raise ValueError("Śledzenie wymaga jednorazowego wykonania.")
+        source = sys.stdin.buffer if args.stdin else io.BytesIO(input_bytes(args))
+        size = 64 if args.chunk_size is None else args.chunk_size
+        run_stream(args.model, source, sys.stdout.buffer, size, live=args.live)
+        return
     data = input_bytes(args)
     ext = args.model.suffix.lower()
     if ext == ".safetensors":
@@ -197,7 +206,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.5")
+    parser.add_argument("--version", action="version", version="AIM Language 1.6")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -207,6 +216,8 @@ def main():
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler.add_argument("-O", "--optimize", action="store_true",
                           help="Zapisz program z mniejszymi wagami jako .opt.onnx i .opt.safetensors")
+    compiler.add_argument("--stream", action="store_true",
+                          help="Eksportuj również interfejs stanu w programie .stream.onnx")
     for command in (compiler, verifier):
         command.add_argument("--layout", choices=("dense", "sparse", "auto"),
                              help="Gęste lub rzadkie W i V albo wybór mniejszego pliku")
@@ -231,6 +242,10 @@ def main():
         inputs.add_argument("--stdin", action="store_true", help="Czytaj surowe bajty ze stdin")
         inputs.add_argument("--bytes", nargs="+", type=byte_value, metavar="N",
                             help="Podaj bajty jako liczby 0–255 oddzielone spacjami")
+    runner.add_argument("--chunk-size", type=int, metavar="N",
+                        help="Czytaj maksymalnie N bajtów na porcję")
+    runner.add_argument("--live", action="store_true",
+                        help="Wysyłaj wyniki po każdej porcji, także przed końcem strumienia")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
@@ -241,7 +256,7 @@ def main():
         elif args.command in ("build", "train"):
             build(args.source, train_only=args.command == "train",
                   optimize=args.command == "build" and args.optimize,
-                  layout=getattr(args, "layout", None))
+                  layout=getattr(args, "layout", None), stream=getattr(args, "stream", False))
         elif args.command == "inspect":
             inspect_model(args.model, args.json)
         elif args.command == "profile":

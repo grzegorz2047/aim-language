@@ -122,6 +122,17 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
         "vector": np.array([-1], dtype=np.int64),
     }
 
+    # Rozpakowanie jest poza pętlą. Pliki bez optymalizacji zachowują poprzedni graf.
+    casts = []
+    control = {}
+    for key in ("W", "b", "V"):
+        if weights[key].dtype in (np.int8, np.int16):
+            control[key] = key + "_float"
+            casts.append(op("Cast", [key], [control[key]], to=T.FLOAT))
+        elif weights[key].dtype == np.float32:
+            control[key] = key
+        else:
+            raise ValueError(f"Nieobsługiwany typ wag {key}.")
     # The ninth bit marks EOF. Even an empty input has a token at cursor 0.
     step = [
         op("Gather", ["tokens", "cursor"], ["token"]),
@@ -143,10 +154,10 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
             cell_inputs.append(model.prefix + "prediction")
     step.extend([
         op("Concat", cell_inputs, ["hx"], axis=0),
-        op("MatMul", ["hx", "W"], ["linear"]),
-        op("Add", ["linear", "b"], ["biased"]),
+        op("MatMul", ["hx", control["W"]], ["linear"]),
+        op("Add", ["linear", control["b"]], ["biased"]),
         op("Relu", ["biased"], ["hidden"]),
-        op("MatMul", ["hidden", "V"], ["z"]),
+        op("MatMul", ["hidden", control["V"]], ["z"]),
         op("Split", ["z", "sizes"], ["next_h", "out_bits", "flags"]),
         op("MatMul", ["out_bits", "powers"], ["number"]),
         op("Cast", ["number"], ["byte"], to=T.UINT8),
@@ -185,6 +196,7 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
 
     # Include the EOF token even when the input is empty.
     run = [
+        *casts,
         op("Cast", ["input"], ["data"], to=T.INT64),
         op("Concat", ["data", "eof"], ["tokens"], axis=0),
         op("Size", ["tokens"], ["count"]),

@@ -41,7 +41,7 @@ def write_outputs(targets, blobs):
         print(f"{target}  ({len(blob)} B)")
 
 
-def build(path, *, train_only=False):
+def build(path, *, train_only=False, optimize=False):
     from safetensors.numpy import save
     from compiler import Program, compile_program
     from models import export_classifier
@@ -55,7 +55,8 @@ def build(path, *, train_only=False):
     suffixes = (".safetensors", ".onnx")
     targets = [path.with_suffix(f".{name}{ext}") for name in program.training for ext in suffixes]
     if not train_only:
-        targets.extend(path.with_suffix(ext) for ext in suffixes)
+        prefix = ".opt" if optimize else ""
+        targets.extend(path.with_suffix(prefix + ext) for ext in suffixes)
     program.dependencies.add(path.resolve())
     program.check_outputs(targets)
     weights = compile_program(program)
@@ -66,9 +67,19 @@ def build(path, *, train_only=False):
         if result.validation_rows:
             print(f"Walidacja {name}: {result.validation_correct}/{result.validation_rows}")
     if not train_only:
+        if optimize:
+            from optimizer import optimize as optimize_weights
+
+            before = sum(t.nbytes for t in weights.values())
+            neurons = weights["b"].size
+            weights = optimize_weights(weights)
+            after = sum(t.nbytes for t in weights.values())
+            print(f"Neurony ReLU: {neurons} → {weights['b'].size}")
+            print(f"Dane tensorów: {before} B → {after} B (oszczędność {1 - after / before:.1%})")
         blobs.extend((save(weights), export_onnx(weights)))
-        parameters = sum(t.size for t in weights.values() if t.dtype.name == "float32")
-        print(f"Parametry float32: {parameters}")
+        parameters = sum(t.size for name, t in weights.items()
+                         if name in ("h0", "W", "b", "V") or ".layers." in name)
+        print(f"Parametry sieci: {parameters}")
         learned = sum(t.size for name, t in weights.items() if ".layers." in name)
         if learned:
             print(f"W tym parametry klasyfikatorów: {learned}")
@@ -133,10 +144,12 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 0.7")
+    parser.add_argument("--version", action="version", version="AIM Language 0.8")
     commands = parser.add_subparsers(dest="command", required=True)
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    compiler.add_argument("-O", "--optimize", action="store_true",
+                          help="Zapisz program z mniejszymi wagami jako .opt.onnx i .opt.safetensors")
     trainer = commands.add_parser("train", help="Wytrenuj i zapisz same klasyfikatory")
     trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
     inspector = commands.add_parser("inspect", help="Sprawdź klasyfikator przed importem")
@@ -152,7 +165,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.command in ("build", "train"):
-            build(args.source, train_only=args.command == "train")
+            build(args.source, train_only=args.command == "train",
+                  optimize=args.command == "build" and args.optimize)
         elif args.command == "inspect":
             inspect_model(args.model)
         else:

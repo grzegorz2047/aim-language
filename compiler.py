@@ -599,8 +599,13 @@ def compile_program(program):
     return weights(parser.ops, parser.initial, program.models)
 
 
-def compile_source(source: str, *, base_dir=".", output_paths=()) -> dict[str, np.ndarray]:
+def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False) -> dict[str, np.ndarray]:
     """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
     program = Program(source, base_dir)
     program.check_outputs(output_paths)
-    return compile_program(program)
+    weights = compile_program(program)
+    if optimize:
+        from optimizer import optimize as optimize_weights
+
+        return optimize_weights(weights)
+    return weights

@@ -1,4 +1,4 @@
-# AIM Language 0.7
+# AIM Language 0.8
 
 AIM to eksperymentalny język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma dokładne odwzorowanie w macierzach. Kompilacja nie wymaga treningu.
 
@@ -35,6 +35,15 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 | [hello.onnx](examples/hello.onnx) | Te same wagi, graf obliczeń i pętla wejścia/wyjścia | ONNX Runtime, jedno wywołanie |
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
+
+## Mniejsze pliki wynikowe
+
+Opcja `-O` zapisuje mniejszy program jako `.opt.onnx` i `.opt.safetensors`. Dla sortowania rozmiar pliku ONNX spadł z 2 431 485 do 608 991 bajtów. Kompilator zachowuje wyuczone parametry klasyfikatorów. [Instrukcja optymalizacji](docs/optymalizacja.md) opisuje sposób zapisu wag i porównanie rozmiarów.
+
+```powershell
+.\aim.cmd build -O .\examples\sort.aim
+.\aim.cmd run .\examples\sort.opt.onnx --bytes 7 0 2 255 3 80 7 1
+```
 
 ## Trening z pliku CSV
 

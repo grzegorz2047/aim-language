@@ -185,8 +185,11 @@ def infer(weights, data: bytes = b"", trace=None) -> bytes:
     if (h.shape != (H,) or b.shape != (R,) or W.shape != (H + 9 + extra, R)
             or V.shape != (R, H + 11) or not H or not R):
         raise ValueError("Kształty tensorów nie pasują do architektury AIM.")
-    if any(t.dtype != np.float32 for t in (h, W, b, V)):
-        raise ValueError("AIM wymaga tensorów float32.")
+    if h.dtype != np.float32 or any(t.dtype not in (np.float32, np.int8, np.int16)
+                                    for t in (W, b, V)):
+        raise ValueError("AIM wymaga stanu float32 i wag sterujących float32, int8 lub int16.")
+    # Rozpakuj współczynniki tylko raz. Obliczenia w każdym kroku pozostają w float32.
+    W, b, V = (t.astype(np.float32, copy=False) for t in (W, b, V))
 
     # 0..255 to bajty, 256 oznacza koniec wejścia. Najmłodszy bit jest pierwszy.
     bits = ((np.arange(257)[:, None] >> np.arange(9)) & 1).astype(np.float32)

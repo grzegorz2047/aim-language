@@ -1,0 +1,16 @@
+# Wartości pochodzą z bloków 4 × 4, jak w zbiorze UCI.
+model digit from "../lab2/fields.batch4.onnx"
+
+frame pixels: [u8; 64] output 8 {
+    if max(pixels) > 16 {
+        print "INVALID"
+    } else {
+        if max(pixels) == 0 {
+            print "BLANK"
+        } else {
+            let (id, score) = digit(pixels)
+            if score >= 90 { print id } else { print "?" }
+        }
+    }
+    print "\n"
+}

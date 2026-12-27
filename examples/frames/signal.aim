@@ -1,0 +1,12 @@
+# Każdy pomiar jest niezależny. 0 oznacza spoczynek, 1 oznacza ruch.
+model sensor { input 1 output 2 }
+train sensor from "../adaptive/factory.csv" {
+    epochs 50
+    learning_rate 0.3
+    classes ["spoczynek", "ruch"]
+}
+
+frame sample: [u8; 1] output 2 {
+    print sensor(sample)
+    print "\n"
+}

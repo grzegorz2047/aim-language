@@ -27,7 +27,7 @@ W gramatyce EBNF cudzysłowy oznaczają dosłowne tokeny, nawiasy kwadratowe cz�
 plik        = { ( definicja | instrukcja ) [ ";" ] }
 modul       = { definicja [ ";" ] }
 definicja   = "import" napis | funkcja | model | zespol | trening
-funkcja     = "fn" id "(" [ parametr { "," parametr } ] ")" [ "->" typ ] blok
+funkcja     = [ "immutable" ] "fn" id "(" [ parametr { "," parametr } ] ")" [ "->" typ ] blok
 parametr    = id ":" ( typ | typTablicy )
 typTablicy  = "[" typ ";" nat "]"
 blok        = "{" { instrukcja [ ";" ] } "}"
@@ -38,6 +38,8 @@ instrukcja  = "let" ( id [ ":" typ ] "=" wartosc | tablica | para )
             | "if" warunek blok [ "else" blok ]
             | "while" warunek [ "limit" nat ] blok
             | "for" id "in" "input" blok
+            | "learn" wywolanie "=" liczba
+            | "teach" id "from" wywolanie "threshold" nat
 para        = "(" id "," id ")" "=" wywolanie
 tablica     = id ":" typTablicy "=" "[" wartosc ( ";" nat | { "," wartosc } ) "]"
 ```
@@ -181,7 +183,7 @@ SafeTensors zachowuje te same tensory dla obu trybów. Eksport ONNX z `--stream`
 ## 7. Klasyfikatory, zespoły i trening
 
 ```ebnf
-model       = "model" id ( "from" napis | "{" "input" nat [ ";" ]
+model       = [ "immutable" | "adaptive" ] "model" id ( "from" napis | "{" "input" nat [ ";" ]
               { "hidden" nat "relu" [ ";" ] } "output" nat [ ";" ] "}" )
 zespol      = "ensemble" id "=" "[" id "," id { "," id } "]"
 trening     = "train" id "from" napis "{" { opcja [ ";" ] } "}"
@@ -250,6 +252,8 @@ Błędy składni, nieznane nazwy, niezgodność typów lub zakresów, nieprawid�
 | 1 | Indeks dynamiczny poza tablicą. |
 | 2 | Warunek `while` nadal prawdziwy po wyczerpaniu limitu. |
 | 3 | Dzielenie lub modulo przez zero. |
+| 4 | Błędna etykieta przekazana do `learn`. |
+| 5 | Uczona sieć wygenerowała wynik poza zakresem `float32`. |
 | −1 | Wyczerpany budżet kroków bez wymaganego zatrzymania albo przejścia do kolejnej porcji. |
 
 Przy wykonaniu jednorazowym i domyślnym wykonaniu porcjami w CLI błąd unieważnia cały wynik, także bajty wypisane wcześniej. Przy `--live` oraz bezpośrednim odbieraniu kolejnych porcji z modelu błąd unieważnia bieżącą porcję. Odbiorca może już mieć bajty z wcześniejszych udanych porcji.

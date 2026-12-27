@@ -1,0 +1,11 @@
+# Jedna ramka zawiera liczbę zleceń i poziom ryzyka.
+immutable model presses from "../lab/capacity.safetensors"
+
+frame job: [u8; 2] output 2 {
+    if job[1] > 15 {
+        print "?\n"
+    } else {
+        if job[0] == 0 { print "-" } else { print presses(job) }
+        print "\n"
+    }
+}

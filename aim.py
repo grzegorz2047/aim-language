@@ -92,7 +92,7 @@ def verify(path, data, *, layout=None):
     return expected
 
 
-def build(path, *, train_only=False, optimize=False, layout=None, stream=False):
+def build(path, *, train_only=False, optimize=False, layout=None, stream=False, batch=None):
     from compiler import compile_program
     from models import export_classifier
     from sparse import output_pair
@@ -101,7 +101,10 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False):
     if train_only and not program.training:
         raise ValueError("Polecenie train wymaga przynajmniej jednego bloku train.")
     suffixes = (".safetensors", ".onnx")
-    targets = [path.with_suffix(f".{name}{ext}") for name in program.training for ext in suffixes]
+    if batch is not None and not 1 <= batch <= 65536:
+        raise ValueError("Rozmiar partii musi być z zakresu 1…65536.")
+    tag = "" if batch is None else f".batch{batch}"
+    targets = [path.with_suffix(f".{name}{tag}{ext}") for name in program.training for ext in suffixes]
     if not train_only:
         prefix = (".opt" if optimize else "") + (".stream" if stream else "")
         targets.extend(path.with_suffix(prefix + ext) for ext in suffixes)
@@ -111,7 +114,11 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False):
     emit_warnings(program)
     blobs = []
     for name, result in program.trained.items():
-        blobs.extend(export_classifier(result.layers, result.contract))
+        if batch is None:
+            blobs.extend(export_classifier(result.layers, result.contract))
+        else:
+            from frame_compiler import export_batch
+            blobs.extend(export_batch(result.layers, result.contract, batch))
         print(f"Trening {name}: {result.correct}/{result.rows}, strata {result.loss:.6f}")
         if result.validation_rows:
             print(f"Walidacja {name}: {result.validation_correct}/{result.validation_rows}")
@@ -144,6 +151,12 @@ def inspect_model(path, as_json=False):
     if as_json:
         import json
         print(json.dumps(info, ensure_ascii=False))
+    elif info["kind"] == "frames":
+        print(f"Ramki AIM {info['format_version']}: {path}  ({info['file_bytes']} B)")
+        print(f"Wejście {info['width']} B, wyjście do {info['output']} B, "
+              f"limit partii {info['max_batch']}, obliczenia {info['precision']}")
+        for name, spec in info["models"].items():
+            print(f"{name}: {spec['policy']}")
     elif info["kind"] == "program":
         print(f"Program AIM: {path}  ({info['file_bytes']} B)")
         print(f"Format programu: {info['format_version'] or 'bez oznaczenia'}")
@@ -158,6 +171,8 @@ def inspect_model(path, as_json=False):
                 print(f"{name}: {mode}")
     else:
         sizes = info["layers"]
+        if "batch" in info:
+            print(f"Rozmiar partii: {info['batch']}")
         print(f"Klasyfikator: {path}")
         print(f"Wejścia: {sizes[0]} (każde 0…255)")
         print("Warstwy: " + " → ".join(map(str, sizes)))
@@ -188,6 +203,20 @@ def input_bytes(args):
 
 def run(args):
     from runtime import infer, infer_onnx
+    import frame_io
+    kind = frame_io.kind(args.model)
+    if kind == "frames":
+        import io
+        if args.rows is not None:
+            if not frame_io.execute_csv(args, sys.stdout.buffer):
+                raise SystemExit(1)
+            return
+        source = sys.stdin.buffer if args.stdin else io.BytesIO(input_bytes(args))
+        if not frame_io.execute(args, source, sys.stdout.buffer):
+            raise SystemExit(1)
+        return
+    if args.rows_json or args.rows is not None:
+        raise ValueError("--rows i --rows-json wymagają programu ramkowego.")
 
     if args.chunk_size is not None or args.live or args.resume or args.save_state:
         from streaming import run_stream
@@ -224,8 +253,11 @@ def run(args):
 
 
 def main():
+    # Również przy przekierowaniu do pliku lub potoku w Windows.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 3.0")
+    parser.add_argument("--version", action="version", version="AIM Language 4.0")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -242,6 +274,10 @@ def main():
                              help="Gęste lub rzadkie W i V albo wybór mniejszego pliku")
     trainer = commands.add_parser("train", help="Wytrenuj i zapisz same klasyfikatory")
     trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    trainer.add_argument("--batch", type=int, help="Eksportuj klasyfikator dla partii N próbek")
+    for action in (compiler, verifier, checker):
+        action.add_argument("--target", choices=("frames",), help="Niezależne rekordy frame")
+        action.add_argument("--precision", choices=("f32", "f64"), help="Akumulacja ramek")
     tuner = commands.add_parser("tune", help="Wybierz architekturę na zbiorze walidacyjnym")
     tuner.add_argument("source", type=Path, metavar="PROGRAM.aim")
     tuner.add_argument("--model", required=True, help="Nazwa klasyfikatora z blokiem train")
@@ -292,7 +328,11 @@ def main():
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
+        command.add_argument("--rows-json", action="store_true", help="Bajty i status każdej ramki")
         inputs = command.add_mutually_exclusive_group()
+        if command is runner:
+            inputs.add_argument("--rows", type=Path, metavar="CSV",
+                                help="Ramki w pliku CSV bez nagłówka, jeden rekord na linię")
         inputs.add_argument("text", nargs="?", default="", help="Tekst wejściowy UTF-8")
         inputs.add_argument("--stdin", action="store_true", help="Czytaj surowe bajty ze stdin")
         inputs.add_argument("--bytes", nargs="+", type=byte_value, metavar="N",
@@ -308,6 +348,14 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
+        if args.command in ("check", "verify", "build") and args.source.suffix.lower() == ".aim":
+            import frame_io
+            if args.target == "frames" or frame_io.frame_source(args.source):
+                frame_io.command(args, input_bytes(args) if args.command == "verify" else None,
+                                 write_outputs)
+                return
+            if args.precision or getattr(args, "rows_json", False):
+                raise ValueError("--precision i --rows-json są przeznaczone do ramek.")
         if args.command == "check":
             check(args.source)
         elif args.command == "verify":
@@ -315,7 +363,8 @@ def main():
         elif args.command in ("build", "train"):
             build(args.source, train_only=args.command == "train",
                   optimize=args.command == "build" and args.optimize,
-                  layout=getattr(args, "layout", None), stream=getattr(args, "stream", False))
+                  layout=getattr(args, "layout", None), stream=getattr(args, "stream", False),
+                  batch=getattr(args, "batch", None))
         elif args.command == "tune":
             from tuning import tune, format_report
 
@@ -384,7 +433,4 @@ def main():
 
 
 if __name__ == "__main__":
-    # Również przy przekierowaniu do pliku lub potoku w Windows.
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

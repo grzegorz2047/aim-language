@@ -7,6 +7,7 @@ from zipfile import ZipFile, ZipInfo
 
 
 MODULES = (
+    "LICENSE", "frame_io.py", "frame_ir.py", "frame_compiler.py", "frame_onnx.py",
     "aim.py", "compiler.py", "integers.py", "memory.py", "model_onnx.py",
     "models.py", "network.py", "onnx_export.py", "optimizer.py", "runtime.py",
     "syntax.py", "training.py", "sparse.py", "streaming.py", "contracts.py",

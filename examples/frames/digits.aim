@@ -1,0 +1,6 @@
+# Wektor 64 bajtów reprezentuje jedno wycięte pole cyfr.
+model digit from "../lab2/fields.batch4.onnx"
+
+frame pixels: [u8; 64] output 1 {
+    print digit(pixels)
+}

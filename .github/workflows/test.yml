@@ -28,3 +28,5 @@ jobs:
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
       - run: python aim.py profile -O examples/hello.aim examples/sort.aim --bytes 7 0 2 --repeat 2 --json
+      - run: python -m pip install . --no-deps
+      - run: aim verify examples/frames/press.aim --bytes 100 5

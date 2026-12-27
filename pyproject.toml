@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aim-language"
+version = "4.0"
+description = "Kompilator AIM do modeli SafeTensors i ONNX"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.26,<3", "safetensors>=0.5,<1", "onnx>=1.17,<2", "onnxruntime>=1.20,<2"]
+
+[project.scripts]
+aim = "aim:main"
+
+[tool.setuptools]
+py-modules = [
+  "frame_io",
+  "frame_ir",
+  "frame_compiler",
+  "frame_onnx",
+  "aim",
+  "compiler",
+  "integers",
+  "memory",
+  "model_onnx",
+  "models",
+  "network",
+  "onnx_export",
+  "optimizer",
+  "runtime",
+  "syntax",
+  "training",
+  "sparse",
+  "streaming",
+  "contracts",
+  "evaluation",
+  "replacement",
+  "audit",
+  "onnx_learning",
+  "tuning",
+  "promotion",
+  "profiling"
+]

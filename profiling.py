@@ -30,6 +30,11 @@ def inspect_file(path):
 
     ext = path.suffix.lower()
     raw = path.read_bytes()
+    if b"aim.kind" in raw:
+        from frame_io import frame_spec, metadata
+        meta = metadata(raw, ext)
+        if meta.get("aim.kind") == "frames":
+            return dict(kind="frames", file_bytes=len(raw), format_version="4", **frame_spec(meta))
     try:
         if ext == ".safetensors":
             from safetensors.numpy import load
@@ -61,8 +66,14 @@ def inspect_file(path):
             return report
         except KeyError as error:
             raise ValueError(f"Brak tensora AIM {error}.") from error
-    layers, contract = load_classifier(path)
-    return dict(kind="classifier", file_bytes=len(raw),
+    options = {}
+    if b"aim.kind" in raw and meta.get("aim.kind") == "classifier":
+        from frame_compiler import _load_layers
+        layers, contract = _load_layers(path)
+        options["batch"] = meta["aim.batch"]
+    else:
+        layers, contract = load_classifier(path)
+    return dict(kind="classifier", file_bytes=len(raw), **options,
                 contract=contract.describe() if contract else None,
                 layers=[layers[0][0].shape[1], *(w.shape[0] for w, _ in layers)],
                 learned_parameters=sum(w.size + b.size for w, b in layers))

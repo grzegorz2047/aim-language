@@ -1,0 +1,7 @@
+# Użyj --rows-json, aby zobaczyć także statusy błędnych wierszy.
+frame pair: [u8; 2] output 4 {
+    if pair[0] != 0 {
+        print pair[0] / pair[1]
+        print "\n"
+    }
+}

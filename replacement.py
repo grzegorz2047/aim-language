@@ -48,6 +48,12 @@ def load_safe_program(path):
             tensors = {k: file.get_tensor(k) for k in file.keys()}
     except (SafetensorError, TypeError, KeyError) as error:
         raise ValueError("Nie można odczytać programu SafeTensors.") from error
+    if (metadata or {}).get("aim.kind") == "frames":
+        from frame_compiler import validate_frames
+        from frame_io import frame_spec
+        if validate_frames(tensors) != frame_spec(metadata):
+            raise ValueError("Niepoprawny opis ramek.")
+        return tensors, metadata
     if "h0" not in tensors or "b" not in tensors:
         raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
     prepare_cell(tensors)
@@ -86,6 +92,11 @@ def _require_inline_tensors(model):
 def load_onnx_program(path):
     model = load_artifact(path)
     _require_inline_tensors(model)
+    meta = {item.key: item.value for item in model.metadata_props}
+    if meta.get("aim.kind") == "frames":
+        from frame_io import frame_spec
+        frame_spec(meta)
+        return model
     if not any(node.op_type == "Loop" for node in model.graph.node):
         raise ValueError("Podaj gotowy program AIM jako pierwszy argument.")
     return model

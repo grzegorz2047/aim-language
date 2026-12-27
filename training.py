@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from contracts import Contract
 from runtime import Network, read_layers
 
 
@@ -21,6 +22,7 @@ class TrainingResult:
     loss: float
     validation_rows: int = 0
     validation_correct: int = 0
+    contract: Contract | None = None
 
 
 def _read_csv(path, features, classes):
@@ -133,6 +135,12 @@ def _evaluate(layers, x, y):
 
 
 def datasets(path, sizes, validation=None):
+    """Wczytaj dwa zbiory w formie zwracanej przez AIM 1.0."""
+    train, test, _ = load_datasets(path, sizes, validation)
+    return train, test
+
+
+def load_datasets(path, sizes, validation=None, *, classes=None):
     """Sprawdź dane oraz ich zgodność z definicją modelu przed treningiem."""
     if (not 2 <= len(sizes) <= 9 or not all(1 <= n <= 256 for n in sizes)
             or sizes[-1] < 2):
@@ -141,6 +149,12 @@ def datasets(path, sizes, validation=None):
     if not path.is_file():
         raise ValueError(f"Nie znaleziono pliku treningowego CSV {path}.")
     x, y, header, _ = _read_csv(path, sizes[0], sizes[-1])
+    contract = None
+    if classes is not None:
+        if header is None:
+            raise ValueError(f"{path}: opcja classes wymaga nagłówka CSV z nazwami cech i label.")
+        contract = Contract(header[:-1], classes)
+        contract.check_shape(sizes[0], sizes[-1])
     missing = np.flatnonzero(np.bincount(y, minlength=sizes[-1]) == 0)
     if missing.size:
         raise ValueError(f"{path}: w treningu brakuje klas {', '.join(map(str, missing))}.")
@@ -154,21 +168,21 @@ def datasets(path, sizes, validation=None):
         if header != other_header:
             raise ValueError(f"{validation}, wiersz {line}: nagłówki i kolejność kolumn "
                              "w obu plikach muszą być identyczne.")
-        return (x, y), (vx, vy)
-    return (x, y), None
+        return (x, y), (vx, vy), contract
+    return (x, y), None, contract
 
 
-def fit(path, sizes, *, epochs, learning_rate, seed, validation=None) -> TrainingResult:
+def fit(path, sizes, *, epochs, learning_rate, seed, validation=None, classes=None) -> TrainingResult:
     """Wytrenuj sieć. Dane walidacyjne służą wyłącznie do końcowej oceny."""
-    (x, y), test = datasets(path, sizes, validation)
+    (x, y), test, contract = load_datasets(path, sizes, validation, classes=classes)
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
             layers = _train(x, y, sizes, epochs, learning_rate, seed)
             correct, loss = _evaluate(layers, x, y)
             if test is None:
-                return TrainingResult(layers, len(y), correct, loss)
+                return TrainingResult(layers, len(y), correct, loss, contract=contract)
             vx, vy = test
             validation_correct, _ = _evaluate(layers, vx, vy)
-            return TrainingResult(layers, len(y), correct, loss, len(vy), validation_correct)
+            return TrainingResult(layers, len(y), correct, loss, len(vy), validation_correct, contract)
     except FloatingPointError as exc:
         raise ValueError("Trening przekroczył zakres liczbowy. Zmniejsz learning_rate.") from exc

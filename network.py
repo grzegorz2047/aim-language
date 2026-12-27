@@ -129,7 +129,7 @@ def step_budget(ops):
     return cost[-1] if checked else None
 
 
-def weights(ops, initial, models=None, *, check_only=False, layout=None):
+def weights(ops, initial, models=None, *, check_only=False, layout=None, contracts=None):
     # h = [jedna aktywna pozycja w programie, bity i cyfry robocze].
     n = len(ops)
     H = n + len(initial)
@@ -157,6 +157,15 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None):
     networks = dict.fromkeys(alias for op in calls.values() for alias in op.members)
     indices = {name: i for i, name in enumerate(dict.fromkeys([*calls, *networks]))}
     model_inputs, model_tensors = {}, {}
+    if contracts:
+        from contracts import KEY, encode
+
+        descriptions = [
+            {"index": i, "name": name, "schema": contracts[name].describe()}
+            for name, i in indices.items() if contracts.get(name) is not None
+        ]
+        if descriptions:
+            model_tensors[KEY] = encode(models=descriptions)
     input_width = H + 9
     for name, index in indices.items():
         prefix = f"model.{index}."

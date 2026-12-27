@@ -20,6 +20,8 @@ Pierwsza trójka opisuje czerwony piksel, druga niebieski. Program wypisuje nume
 
 Możesz zmienić dane po `--bytes` i powtórzyć samo `run`. Puste wejście daje pusty wynik. Gdy na końcu pozostanie jeden lub dwa bajty, program dopisze wiersz `Brakuje składowych RGB`.
 
+Aby porównać jakość klasyfikatorów na kolejnym zbiorze, dodaj nazwy klas do treningu i wywołaj [polecenie `evaluate`](ocena.md). Opis pozwala sprawdzić, czy modele zespołu stosują tę samą kolejność cech i klas.
+
 ## Co zapisuje kompilator
 
 Polecenie `build` zapisuje obok źródła program z wbudowanymi wagami oraz osobny klasyfikator, którego możesz użyć w innym programie.

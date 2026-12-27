@@ -7,7 +7,7 @@ import numpy as np
 
 from integers import BYTE, Integers, Value, bounds
 from memory import Array
-from models import load_model
+from models import load_classifier
 from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
 from syntax import ArrayType, Tokens, source_error, split_program
 
@@ -26,6 +26,7 @@ class Program:
         self.base = Path(base_dir)
         self.checked = set()
         self.models = {}
+        self.contracts = {}
         self.sizes = {}
         self.trained = {}
         loaded = {}
@@ -39,8 +40,9 @@ class Program:
                 path = (self.base / spec).resolve()
                 self.dependencies.add(path)
                 if path not in loaded:
-                    loaded[path] = load_model(path)
-                layers = self.models[name] = loaded[path]
+                    loaded[path] = load_classifier(path)
+                layers, self.contracts[name] = loaded[path]
+                self.models[name] = layers
                 self.sizes[name] = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
             except (OSError, ValueError) as error:
                 raise source_error(source, pos, f"Model {name!r} ({spec}): {error}") from error
@@ -53,6 +55,7 @@ class Program:
                     if Path(filename).suffix.lower() != ".csv":
                         raise source_error(source, plan.position, "Użyj danych z pliku .csv.")
                     self.dependencies.add((self.base / filename).resolve())
+        self.groups = groups
         self.ensembles = {}
         for name, (members, pos) in groups.items():
             shapes = set()
@@ -66,6 +69,15 @@ class Program:
                 raise source_error(source, pos, f"Modele w zespole {name!r} muszą mieć "
                                    "taką samą liczbę wejść i klas.")
             self.ensembles[name] = tuple(members)
+        self.check_contracts()
+
+    def check_contracts(self):
+        for name, (members, pos) in self.groups.items():
+            schemas = [self.contracts[member] for member in members if member in self.contracts]
+            if len(set(schemas)) > 1:
+                raise source_error(self.source, pos, f"Zespół {name!r} wymaga tych samych nazw "
+                                   "i kolejności cech i klas. Sprawdź nagłówki CSV i classes "
+                                   "we wszystkich modelach.")
 
     def check_outputs(self, paths):
         used = set(self.dependencies)
@@ -78,21 +90,26 @@ class Program:
             used.add(path)
 
     def train(self, *, check_only=False):
-        from training import datasets, fit
+        from training import fit, load_datasets
 
         for name, plan in self.training.items():
             try:
                 data = self.base / plan.data
                 validation = self.base / plan.validate if plan.validate else None
                 if check_only:
-                    datasets(data, self.sizes[name], validation)
+                    _, _, self.contracts[name] = load_datasets(
+                        data, self.sizes[name], validation, classes=plan.classes
+                    )
                     continue
                 result = fit(data, self.sizes[name], epochs=plan.epochs,
-                             learning_rate=plan.learning_rate, seed=plan.seed, validation=validation)
+                             learning_rate=plan.learning_rate, seed=plan.seed,
+                             validation=validation, classes=plan.classes)
             except (OSError, ValueError) as error:
                 raise source_error(self.source, plan.position, f"Trening {name!r}: {error}") from error
             self.trained[name] = result
             self.models[name] = result.layers
+            self.contracts[name] = result.contract
+        self.check_contracts()
 
 
 class Parser(Tokens):
@@ -696,7 +713,8 @@ def compile_program(program, *, check_only=False, layout=None):
             program.train(check_only=check_only)
         if check_only:
             return dimensions
-    return weights(parser.ops, parser.initial, program.models, layout=layout)
+    return weights(parser.ops, parser.initial, program.models, layout=layout,
+                   contracts=program.contracts)
 
 
 def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False, layout=None) -> dict[str, np.ndarray]:

@@ -7,6 +7,7 @@ from onnx.helper import make_graph, make_model, make_node as op, make_opsetid
 from onnx.helper import make_tensor_value_info as value
 from onnx.numpy_helper import from_array
 
+from contracts import KEY, write_onnx_contract
 from runtime import classifiers, prepare_cell, steps_per_token
 
 
@@ -112,7 +113,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
     budget = "steps_per_token" if checked else "width"
     places = 1 << np.arange(9, dtype=np.int64)
     tensors = {
-        **weights,
+        **{k: v for k, v in weights.items() if k != KEY},
         "zero": np.int64(0),
         "one": np.int64(1),
         "two": np.int64(2),
@@ -289,5 +290,7 @@ def export_onnx(weights: dict[str, np.ndarray], *, stream=False) -> bytes:
         initializer=[from_array(np.asarray(a), name) for name, a in tensors.items()],
     )
     model = make_model(graph, opset_imports=[make_opsetid("", 17)], ir_version=8)
+    if KEY in weights:
+        write_onnx_contract(model, weights[KEY])
     onnx.checker.check_model(model, full_check=True)
     return model.SerializeToString()

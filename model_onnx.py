@@ -43,6 +43,10 @@ def read_onnx(data: bytes) -> list[tuple[np.ndarray, np.ndarray]]:
         model = onnx.load_model_from_string(data)
     except (DecodeError, ValueError, TypeError) as exc:
         raise ValueError("Nie można odczytać modelu ONNX.") from exc
+    return read_graph(model)
+
+
+def read_graph(model):
     graph = model.graph
     if (not 4 <= model.ir_version <= onnx.IR_VERSION
             or len(model.opset_import) != 1 or model.opset_import[0].domain

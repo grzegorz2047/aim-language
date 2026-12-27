@@ -11,3 +11,4 @@
 | 1.4 | [Mnożenie, dzielenie, reszta i warunki logiczne](operatory.md) |
 | 1.5 | [Moduły, tablice jako argumenty i całe wektory wejściowe modeli](moduly.md) |
 | 1.6 | [Strumienie, jawny stan i obsługa EOF w ONNX](strumienie.md) |
+| 1.7 | [Etykiety cech, klasy, pomiar trafności i odrzuceń](ocena.md) |

@@ -1,0 +1,11 @@
+# Nazwy klas odpowiadają indeksom 0…5 w ostatniej kolumnie CSV.
+model rgb { input 3 hidden 12 relu output 6 }
+train rgb from "../data/colors.csv" {
+    classes ["czarny", "biały", "czerwony", "zielony", "niebieski", "żółty"]
+    epochs 250
+    learning_rate 0.5
+    seed 42
+}
+
+print rgb(230, 32, 55)
+print "\n"

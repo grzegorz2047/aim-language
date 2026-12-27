@@ -52,6 +52,7 @@ class Training:
     learning_rate: float
     seed: int = 42
     validate: str | None = None
+    classes: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -225,8 +226,23 @@ class Tokens:
                 options[key] = rate
             elif self.accept("validate"):
                 options[key] = self.path()
+            elif self.accept("classes"):
+                self.expect("[")
+                names = []
+                while self.token != "]":
+                    if names:
+                        self.expect(",")
+                    if len(names) == 256 or not self.token.startswith('"'):
+                        self.error('W classes podaj do 256 nazw w podwójnych cudzysłowach.')
+                    try:
+                        names.append(json.loads(self.token))
+                    except ValueError:
+                        self.error("Niepoprawny napis w classes.")
+                    self.advance()
+                self.expect("]")
+                options[key] = tuple(names)
             else:
-                self.error("Oczekiwano epochs, learning_rate, seed, validate lub końca bloku train.")
+                self.error("Oczekiwano epochs, learning_rate, seed, validate, classes lub końca train.")
             self.accept(";")
         self.expect("}")
         self.accept(";")

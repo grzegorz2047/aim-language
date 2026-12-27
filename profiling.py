@@ -26,7 +26,7 @@ def describe(weights, size):
 
 
 def inspect_file(path):
-    from models import load_model
+    from models import load_classifier
 
     ext = path.suffix.lower()
     raw = path.read_bytes()
@@ -49,8 +49,9 @@ def inspect_file(path):
             return describe(weights, len(raw))
         except KeyError as error:
             raise ValueError(f"Brak tensora AIM {error}.") from error
-    layers = load_model(path)
+    layers, contract = load_classifier(path)
     return dict(kind="classifier", file_bytes=len(raw),
+                contract=contract.describe() if contract else None,
                 layers=[layers[0][0].shape[1], *(w.shape[0] for w, _ in layers)],
                 learned_parameters=sum(w.size + b.size for w, b in layers))
 

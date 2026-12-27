@@ -101,7 +101,7 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False):
     weights = compile_program(program, layout=layout)
     blobs = []
     for name, result in program.trained.items():
-        blobs.extend(export_classifier(result.layers))
+        blobs.extend(export_classifier(result.layers, result.contract))
         print(f"Trening {name}: {result.correct}/{result.rows}, strata {result.loss:.6f}")
         if result.validation_rows:
             print(f"Walidacja {name}: {result.validation_correct}/{result.validation_rows}")
@@ -148,6 +148,9 @@ def inspect_model(path, as_json=False):
         print("Warstwy: " + " → ".join(map(str, sizes)))
         print(f"Klasy: {sizes[-1]} (0…{sizes[-1] - 1})")
         print(f"Parametry float32: {info['learned_parameters']}")
+        if info["contract"]:
+            print("Cechy u8: " + ", ".join(info["contract"]["features"]))
+            print("Klasy według indeksu: " + ", ".join(info["contract"]["classes"]))
 
 
 def trace_step(step, cursor, h, byte, advance, halt):
@@ -206,7 +209,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.6")
+    parser.add_argument("--version", action="version", version="AIM Language 1.7")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -234,6 +237,12 @@ def main():
     profiler.add_argument("--layout", choices=("dense", "sparse"))
     profiler.add_argument("--json", action="store_true")
     profiler.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
+    evaluator = commands.add_parser("evaluate", help="Oceń klasyfikator na oznaczonych danych CSV")
+    evaluator.add_argument("artifact", type=Path, help="Klasyfikator albo program AIM z opisem klas")
+    evaluator.add_argument("csv", type=Path)
+    evaluator.add_argument("--model", help="Nazwa klasyfikatora wewnątrz programu")
+    evaluator.add_argument("--threshold", type=int, default=0, help="Minimalna ocena 0…100")
+    evaluator.add_argument("--json", action="store_true", help="Wypisz raport JSON")
     runner = commands.add_parser("run", help="Wykonaj model")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
@@ -267,6 +276,11 @@ def main():
                                          args.repeat, args.optimize, args.layout)))
             else:
                 profile(args)
+        elif args.command == "evaluate":
+            from evaluation import evaluate, format_report
+
+            report = evaluate(args.artifact, args.csv, name=args.model, threshold=args.threshold)
+            print(format_report(report, as_json=args.json))
         else:
             run(args)
     except (OSError, ValueError, KeyError) as error:

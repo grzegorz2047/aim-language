@@ -11,7 +11,7 @@ Plik ma kodowanie UTF-8 z opcjonalnym BOM. Wielkość liter ma znaczenie. Białe
 | Symbol | Znaczenie |
 |---|---|
 | `id` | Nazwa zaczynająca się od litery Unicode lub `_`. Dalej dopuszczalne są litery, cyfry i `_`. Przykłady to `licznik`, `żółty` i `_x2`. Nazwy porównuje się bez normalizacji tekstu. |
-| `nat` | Co najmniej jedna cyfra dziesiętna. W wyrażeniu liczbowym wartość literału przed zastosowaniem minusa wynosi najwyżej 2⁶⁴ − 1. |
+| `nat` | Co najmniej jedna cyfra dziesiętna ASCII `0–9` lub inna cyfra dziesiętna Unicode. Od 2.1 cyfry spoza ASCII powodują ostrzeżenie. W wyrażeniu liczbowym wartość literału przed zastosowaniem minusa wynosi najwyżej 2⁶⁴ − 1. |
 | `napis` | Napis w podwójnych cudzysłowach z regułami ucieczki JSON, np. `"A\n"`. Po odkodowaniu musi być poprawnym tekstem UTF-8. |
 | `typ` | `bool`, `u1`…`u64` lub `i2`…`i64`. |
 

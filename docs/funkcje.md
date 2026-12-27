@@ -215,6 +215,7 @@ Kompilator sprawdza także nieużywane definicje, ale nie dołącza ich do wag. 
 | Problem | Jak go poprawić |
 |---|---|
 | Liczba argumentów jest niezgodna z definicją | Dla `fn add(a: u8, b: u8) -> u9` podaj dokładnie dwa argumenty, np. `add(2, 3)`. |
+| Brakuje dwukropka, typu lub przecinka w nagłówku `fn` | Dla każdego parametru podaj `nazwa: typ` i oddziel parametry przecinkiem bez końcowego przecinka przed `)`. |
 | Argument nie mieści się w typie parametru | Porównaj cały zakres argumentu z typem parametru. Zmienna `u9` może przekroczyć 255, nawet gdy właśnie zapisano w niej 7. Rozważ szerszy parametr. |
 | Wynik nie mieści się w zadeklarowanym typie | Poszerz typ po `->`. Jeśli celowo odrzucasz starsze bity, użyj `return wrap(...)`. |
 | Brakuje wyniku na jednej ze ścieżek | Dodaj `return` w brakującej gałęzi albo za warunkiem. |

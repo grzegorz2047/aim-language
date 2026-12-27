@@ -9,7 +9,7 @@ from integers import BYTE, Integers, Value, bounds
 from memory import Array
 from models import load_classifier
 from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
-from syntax import ArrayType, Tokens, source_error, split_program
+from syntax import ArrayType, Tokens, source_error, source_message, split_program
 
 
 COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
@@ -19,9 +19,11 @@ DEFAULT_ITERATIONS = 256
 class Program:
     def __init__(self, source, base_dir="."):
         self.source = source
+        self.warnings = []
+        self._seen_warnings = set()
         self.dependencies = set()
         self.functions, self.script, declarations, groups, self.training = split_program(
-            source, base_dir=base_dir, dependencies=self.dependencies
+            source, base_dir=base_dir, dependencies=self.dependencies, warn=self.warn
         )
         self.base = Path(base_dir)
         self.checked = set()
@@ -79,6 +81,12 @@ class Program:
                                    "i kolejności cech i klas. Sprawdź nagłówki CSV i classes "
                                    "we wszystkich modelach.")
 
+    def warn(self, pos, message):
+        key = (pos, message)
+        if key not in self._seen_warnings:
+            self._seen_warnings.add(key)
+            self.warnings.append(source_message(self.source, pos, f"Ostrzeżenie: {message}"))
+
     def check_outputs(self, paths):
         used = set(self.dependencies)
         for target in paths:
@@ -114,7 +122,11 @@ class Program:
 
 class Parser(Tokens):
     def __init__(self, program, function=None, caller=None, depth=0):
-        super().__init__(program.source, function.body if function else program.script)
+        super().__init__(
+            program.source,
+            function.body if function else program.script,
+            warn=program.warn,
+        )
         self.program = program
         self.function = function
         self.chain = caller.chain if caller else ()
@@ -386,9 +398,13 @@ class Parser(Tokens):
             return BYTE
         negative = self.accept("-")
         if self.token.isdecimal():
-            digits = self.token.lstrip("0") or "0"
+            raw, start = self.token, self.pos
+            normalized = self.ascii_digits(raw, start, emit_warning=False)
+            digits = normalized.lstrip("0") or "0"
             if len(digits) > 20 or int(digits) >= 1 << 64:
                 self.error("Literał liczbowy przekracza 64 bity.")
+            if not raw.isascii():
+                self.ascii_digits(raw, start, emit_warning=True)
             value = int(digits)
             self.advance()
             return Value.literal(-value if negative else value)
@@ -717,13 +733,16 @@ def compile_program(program, *, check_only=False, layout=None):
                    contracts=program.contracts)
 
 
-def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False, layout=None) -> dict[str, np.ndarray]:
+def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False, layout=None,
+                   warnings_out=None) -> dict[str, np.ndarray]:
     """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
     program = Program(source, base_dir)
     program.check_outputs(output_paths)
     if layout not in (None, "dense", "sparse"):
         raise ValueError("compile_source obsługuje układy dense i sparse.")
     weights = compile_program(program, layout=layout)
+    if warnings_out is not None:
+        warnings_out.extend(program.warnings)
     if optimize:
         from optimizer import optimize as optimize_weights
 

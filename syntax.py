@@ -34,14 +34,18 @@ class ModulePosition:
 Position = int | ModulePosition
 
 
-def source_error(source, pos, message):
+def source_message(source, pos, message):
     prefix = ""
     if isinstance(pos, ModulePosition):
         prefix = f"{pos.path}:"
         source, pos = pos.source, pos.offset
     line = source.count("\n", 0, pos) + 1
     col = pos - source.rfind("\n", 0, pos)
-    return CompileError(f"{prefix}{line}:{col}  {message}")
+    return f"{prefix}{line}:{col}  {message}"
+
+
+def source_error(source, pos, message):
+    return CompileError(source_message(source, pos, message))
 
 
 @dataclass(frozen=True)
@@ -65,10 +69,11 @@ class Function:
 
 
 class Tokens:
-    def __init__(self, source, tokens):
+    def __init__(self, source, tokens, *, warn=None):
         self.source = source
         self.tokens = iter(tokens)
         self.pending = deque()
+        self._warn = warn
         self.advance()
 
     def advance(self):
@@ -82,6 +87,23 @@ class Tokens:
 
     def error(self, message, pos=None):
         raise source_error(self.source, self.pos if pos is None else pos, message)
+
+    def warn(self, message, pos=None):
+        if self._warn is not None:
+            self._warn(self.pos if pos is None else pos, message)
+
+    def ascii_digits(self, token=None, pos=None, *, emit_warning=True):
+        raw = self.token if token is None else token
+        if raw.isascii():
+            return raw
+        normalized = "".join(str(int(char)) for char in raw)
+        if emit_warning:
+            self.warn(
+                f"Literał {raw!r} zawiera cyfry spoza ASCII (odczytano jako {normalized}). "
+                "Użyj cyfr 0–9.",
+                self.pos if pos is None else pos,
+            )
+        return normalized
 
     def accept(self, expected):
         if self.token != expected:
@@ -160,10 +182,15 @@ class Tokens:
         return path
 
     def bounded_literal(self, label, low, high):
-        digits = self.token.lstrip("0") or "0"
-        if (not self.token.isdecimal() or len(digits) > len(str(high))
-                or not low <= int(digits) <= high):
+        raw, pos = self.token, self.pos
+        if not raw.isdecimal():
             self.error(f"{label} wymaga stałej całkowitej z zakresu {low}…{high}.")
+        normalized = self.ascii_digits(raw, pos, emit_warning=False)
+        digits = normalized.lstrip("0") or "0"
+        if len(digits) > len(str(high)) or not low <= int(digits) <= high:
+            self.error(f"{label} wymaga stałej całkowitej z zakresu {low}…{high}.")
+        if not raw.isascii():
+            self.ascii_digits(raw, pos, emit_warning=True)
         self.advance()
         return int(digits)
 
@@ -211,18 +238,30 @@ class Tokens:
                 options[key] = self.bounded_literal(key, 0, 2**32 - 1)
             elif self.accept("learning_rate"):
                 start = self.pos
-                number = self.token
-                if not number.isdecimal():
+                raw_int = self.token
+                if not raw_int.isdecimal():
                     self.error("Podaj learning_rate jako liczbę, np. 0.1.")
+                norm_int = self.ascii_digits(raw_int, start, emit_warning=False)
                 self.advance()
                 if self.accept("."):
                     if not self.token.isdecimal():
                         self.error("Po kropce podaj cyfry.")
-                    number += "." + self.token
+                    raw_frac = self.token
+                    norm_frac = self.ascii_digits(raw_frac, self.pos, emit_warning=False)
+                    raw = f"{raw_int}.{raw_frac}"
+                    normalized = f"{norm_int}.{norm_frac}"
                     self.advance()
-                rate = float(number)
+                else:
+                    raw, normalized = raw_int, norm_int
+                rate = float(normalized)
                 if not 0 < rate <= 1:
                     self.error("learning_rate musi być większe od 0 i nie większe niż 1.", start)
+                if not raw.isascii():
+                    self.warn(
+                        f"Literał {raw!r} zawiera cyfry spoza ASCII (odczytano jako {normalized}). "
+                        "Użyj cyfr 0–9.",
+                        start,
+                    )
                 options[key] = rate
             elif self.accept("validate"):
                 options[key] = self.path()
@@ -261,14 +300,18 @@ class Tokens:
         params = {}
         if self.token != ")":
             while True:
+                if self.token == ")":
+                    self.error("Usuń nadmiarowy przecinek przed ')' w liście parametrów.")
                 if self.token in params:
                     self.error(f"Powtórzony parametr {self.token!r}.")
                 parameter = self.identifier()
-                self.expect(":")
+                if not self.accept(":"):
+                    self.error(f"Parametr {parameter!r} wymaga dwukropka i typu, np. {parameter}: u8.")
                 params[parameter] = self.array_type() if self.accept("[") else self.declared_type()
                 if not self.accept(","):
                     break
-        self.expect(")")
+        if not self.accept(")"):
+            self.error("Oczekiwano ',' między parametrami lub ')' na końcu listy.")
         result = self.declared_type() if self.accept("->") else None
         if name == "main" and (params or result is not None):
             self.error("Punkt wejścia musi mieć postać fn main() bez typu wyniku.", position)
@@ -293,7 +336,31 @@ class Tokens:
         self.error(f"Brak zamknięcia ciała funkcji {name!r}.")
 
 
-def _split_file(source, module=None):
+def _looks_like_function(cursor):
+    """Rozpoznaj nagłówek fn, zachowując zgodność ze zmienną fn sprzed 0.3."""
+    following = cursor.peek()
+    if (cursor.token != "fn" or not following.isidentifier()
+            or following in KEYWORDS or cursor.peek(2) != "("):
+        return False
+    i = 3
+    parens = 1
+    while i <= 1024:
+        tok = cursor.peek(i)
+        if not tok or tok in ("{", "}"):
+            return False
+        if tok == ":" and parens == 1:
+            return True
+        if tok == "(":
+            parens += 1
+        elif tok == ")":
+            parens -= 1
+            if parens == 0:
+                return cursor.peek(i + 1) in ("{", "->")
+        i += 1
+    return False
+
+
+def _split_file(source, module=None, warn=None):
     def position(offset):
         return offset if module is None else ModulePosition(module, source, offset)
 
@@ -304,7 +371,7 @@ def _split_file(source, module=None):
                 yield token, position(match.start())
         yield "", position(len(source))
 
-    cursor = Tokens(source, lex())
+    cursor = Tokens(source, lex(), warn=warn)
     imports = []
     functions = {}
     models = {}
@@ -349,9 +416,7 @@ def _split_file(source, module=None):
             declarations[name] = (spec, pos)
             if script:
                 script.append(("<fn>", pos))
-        elif (cursor.token == "fn" and named and cursor.peek(2) == "("
-              and (cursor.peek(4) == ":" or
-                   (cursor.peek(3) == ")" and cursor.peek(4) in ("{", "->")))):
+        elif _looks_like_function(cursor):
             if depth:
                 cursor.error("Funkcję zadeklaruj na najwyższym poziomie.")
             function = cursor.function()
@@ -372,9 +437,9 @@ def _split_file(source, module=None):
     return functions, script, models, ensembles, training, imports
 
 
-def split_program(source, *, base_dir=".", dependencies=None):
+def split_program(source, *, base_dir=".", dependencies=None, warn=None):
     """Rozwiąż importy w jednej przestrzeni nazw przed rozwinięciem wywołań."""
-    functions, script, models, ensembles, training, imports = _split_file(source)
+    functions, script, models, ensembles, training, imports = _split_file(source, warn=warn)
     loaded = set()
     visiting = []
 
@@ -400,7 +465,7 @@ def split_program(source, *, base_dir=".", dependencies=None):
             text = path.read_text(encoding="utf-8-sig")
         except (OSError, ValueError) as error:
             fail(f"Nie można odczytać modułu {spec!r}. {error}")
-        fns, statements, nets, groups, plans, links = _split_file(text, path)
+        fns, statements, nets, groups, plans, links = _split_file(text, path, warn=warn)
         for nested, pos in links:
             load(path.parent, nested, pos)
         if statements or "main" in fns:

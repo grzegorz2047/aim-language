@@ -49,10 +49,17 @@ def source_program(path):
     return Program(path.read_text(encoding="utf-8-sig"), path.parent)
 
 
+def emit_warnings(program):
+    for warning in program.warnings:
+        print(warning, file=sys.stderr)
+
+
 def check(path):
     from compiler import compile_program
 
-    h, neurons = compile_program(source_program(path), check_only=True)
+    program = source_program(path)
+    h, neurons = compile_program(program, check_only=True)
+    emit_warnings(program)
     print(f"OK: {path} (stan {h}, neurony ReLU {neurons})")
 
 
@@ -64,7 +71,9 @@ def verify(path, data, *, layout=None):
     from optimizer import optimize
     from runtime import infer, infer_onnx
 
-    weights = compile_program(source_program(path), layout=layout)
+    program = source_program(path)
+    weights = compile_program(program, layout=layout)
+    emit_warnings(program)
     expected = None
     for variant, tensors in (("bez optymalizacji", weights), ("-O", optimize(weights))):
         blob, graph = output_pair(tensors, layout)
@@ -99,6 +108,7 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False):
     program.dependencies.add(path.resolve())
     program.check_outputs(targets)
     weights = compile_program(program, layout=layout)
+    emit_warnings(program)
     blobs = []
     for name, result in program.trained.items():
         blobs.extend(export_classifier(result.layers, result.contract))
@@ -210,7 +220,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 2.0")
+    parser.add_argument("--version", action="version", version="AIM Language 2.1")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")

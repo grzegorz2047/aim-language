@@ -40,3 +40,24 @@ $LASTEXITCODE
 ```
 
 Porównanie dotyczy tylko podanego wejścia. Nawet przy pełnej zgodności czterech wersji warto porównać odpowiedź z oczekiwanym wynikiem i sprawdzić przypadki graniczne. Do wykonania konkretnego pliku z dysku służy `run`.
+
+## Ostrzeżenia o cyfrach i diagnostyka nagłówków fn
+
+Ze względu na zgodność z AIM 1.0 kompilator nadal odczytuje cyfry dziesiętne Unicode (np. arabsko-indyjskie `١٢`) w literałach liczbowych, limitach pętli, rozmiarach tablic i parametrach `model`/`train`. Każde takie użycie wypisuje ostrzeżenie na `stderr` w formacie `wiersz:kolumna  Ostrzeżenie: ...` z podpowiedzią odczytanej wartości i zaleceniem użycia cyfr ASCII `0–9`. Ostrzeżenia nie zmieniają bajtów na `stdout` ani kodu zakończenia. Polecenie `aim check` wykrywa je jeszcze przed `build`.
+
+W błędnych nagłówkach funkcji kompilator wskazuje bezpośrednio przyczynę i pozycję każdego z poniższych błędów.
+
+- brak `: typ` po nazwie parametru (np. `fn f(x) {}`) zgłasza `Parametr 'x' wymaga dwukropka i typu, np. x: u8.`,
+- nadmiarowy przecinek przed `)` (np. `fn f(a: u8,) {}`) zgłasza `Usuń nadmiarowy przecinek przed ')' w liście parametrów.`,
+- brak przecinka między parametrami lub brak `)` (np. `fn f(a: u8 b: u8) {}`) zgłasza `Oczekiwano ',' między parametrami lub ')' na końcu listy.`.
+
+Starsze programy używające zmiennej o nazwie `fn` nadal się kompilują.
+
+```aim
+fn double(x: u8) -> u9 {
+    return x + x
+}
+
+print double(21)
+```
+<!-- output: "42" -->

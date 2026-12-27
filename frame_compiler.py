@@ -298,7 +298,7 @@ class Parser(Tokens):
         return self.plan
 
 
-def _prepare(source, base_dir, precision, checking):
+def _prepare(source, base_dir, precision, checking, *, trained=None):
     from training import fit, load_datasets
 
     policies = {}
@@ -338,6 +338,8 @@ def _prepare(source, base_dir, precision, checking):
                 continue
             result = fit(path, sizes[name], epochs=config.epochs, seed=config.seed,
                          learning_rate=config.learning_rate, validation=validation, classes=config.classes)
+            if trained is not None:
+                trained[name] = result
             networks[name] = result.layers
             contracts[name] = result.contract
         except (OSError, ValueError) as error:

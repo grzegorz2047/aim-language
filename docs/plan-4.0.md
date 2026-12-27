@@ -1,6 +1,6 @@
 # Propozycja AIM 4.0 • Wiele decyzji w jednym wywołaniu
 
-**Stan projektu** · Wydana wersja to [AIM 3.0](https://github.com/grzegorz2047/aim-language/releases/tag/v3.0). Poniższe etapy, polecenia, składnia i progi wydajności są propozycją do oceny. Działający dziś [eksperyment z ramkami](proba-ramki.md) można powtórzyć bez zmiany kompilatora.
+**Plan archiwalny** · [Wdrożenie i wyniki AIM 4.0](aim-4.0.md) · [Obowiązująca składnia](ramki.md)
 
 **Cel użytkownika** · Wyobraź sobie skaner formularzy. Dostarcza jednocześnie 1024 pola po 64 bajty. Chcesz jednym wywołaniem przekazać je do modelu, odebrać odpowiedzi w tej samej kolejności i odłożyć do weryfikacji tylko pola z błędem lub zbyt słabym wynikiem. Wystarczy pojedynczy ONNX z regułami i wagami. Drugi wariant to SafeTensors z ogólnym wykonawcą AIM.
 

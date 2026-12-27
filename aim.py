@@ -348,13 +348,13 @@ def main():
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
     try:
-        if args.command in ("check", "verify", "build") and args.source.suffix.lower() == ".aim":
+        if args.command in ("check", "verify", "build", "train") and args.source.suffix.lower() == ".aim":
             import frame_io
-            if args.target == "frames" or frame_io.frame_source(args.source):
+            if getattr(args, "target", None) == "frames" or frame_io.frame_source(args.source):
                 frame_io.command(args, input_bytes(args) if args.command == "verify" else None,
                                  write_outputs)
                 return
-            if args.precision or getattr(args, "rows_json", False):
+            if getattr(args, "precision", None) or getattr(args, "rows_json", False):
                 raise ValueError("--precision i --rows-json są przeznaczone do ramek.")
         if args.command == "check":
             check(args.source)

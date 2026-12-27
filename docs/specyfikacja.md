@@ -1,4 +1,6 @@
-# AIM Language 3.0 — specyfikacja języka
+# AIM Language 4.0 — specyfikacja języka
+
+**Format 4** · Program z deklaracją `frame nazwa: [u8; F] output M { ... }` ma niezależne rekordy. Obowiązują [reguły ramek](ramki.md) i [obsługa porcji danych](aim-4.0.md). Poniższe rozdziały opisują programy sekwencyjne.
 
 Program AIM przyjmuje ciąg bajtów i zwraca ciąg bajtów albo błąd. Kompilator koduje instrukcje w wagach sieci neuronowej. Może dołączyć klasyfikatory wczytane z plików lub wytrenowane na danych CSV. Podczas wykonania zmienia się stan programu. Od wersji 2.6 może on zawierać także parametry ostatniej warstwy uczonych klasyfikatorów. Wagi sterowania pozostają stałe.
 

@@ -297,14 +297,32 @@ def command(args, data, write):
         spec = check_frames(source, path.parent, precision=precision)
         print(f"OK: {path} (ramka {spec['width']} B, odpowiedź do {spec['output']} B)")
         return
-    if args.layout or getattr(args, "optimize", False) or getattr(args, "stream", False):
+    if getattr(args, "layout", None) or getattr(args, "optimize", False) or getattr(args, "stream", False):
         raise ValueError("Ramki mają własny układ. Pomiń --layout, -O i --stream.")
     targets = [path.with_suffix(ext) for ext in (".safetensors", ".onnx")]
-    if args.command == "build":
+    if args.command == "train":
+        from frame_compiler import _prepare, export_batch
+        from models import export_classifier
+        results = {}
+        _prepare(source, path.parent, precision, False, trained=results)
+        if not results:
+            raise ValueError("Polecenie train wymaga bloku train.")
+        tag = "" if args.batch is None else f".batch{args.batch}"
+        targets = [path.with_suffix(f".{name}{tag}{ext}") for name in results
+                   for ext in (".safetensors", ".onnx")]
+    if args.command in ("build", "train"):
         for dep in frame_dependencies(source, path.parent):
             if any(t.resolve() == dep.resolve() or
                    (t.exists() and dep.exists() and t.samefile(dep)) for t in targets):
                 raise ValueError("Kolizja z plikiem wejściowym. Zmień nazwę źródła.")
+    if args.command == "train":
+        blobs = []
+        for result in results.values():
+            if args.batch is None:
+                blobs.extend(export_classifier(result.layers, result.contract))
+            else:
+                blobs.extend(export_batch(result.layers, result.contract, args.batch))
+        return write(targets, blobs)
     blobs = compile_frames(source, path.parent, precision=precision)
     if args.command == "build":
         write(targets, blobs)

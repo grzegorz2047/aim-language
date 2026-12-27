@@ -1,0 +1,2660 @@
+{
+  "python": "3.14.6",
+  "numpy": "2.5.5",
+  "ort": "1.32.0",
+  "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+  "system": "Windows-11-10.0.26300-SP0",
+  "threads": 1,
+  "tasks": [
+    {
+      "case": "press",
+      "series": 5,
+      "repeats": 3,
+      "setup": {
+        "sequential": {
+          "compile_us": 17867.2,
+          "export_us": 21325.9,
+          "load_us": 13849.1,
+          "size": 7535
+        },
+        "frames_compile_us": 10727.6,
+        "onnx": {
+          "load_us": 5408.7,
+          "size": 2788
+        },
+        "numpy": {
+          "load_us": 1157.7,
+          "size": 2188
+        }
+      },
+      "rows": [
+        {
+          "batch": 1,
+          "series": 0,
+          "python_setup_us": 191763.1,
+          "inputs": "b52e2bad8ecf98d5e10d517cdf0d7599cb37d5c4bb8283a6fd131e34a9be106b",
+          "outputs": "30f9c417b22d3f476c4d6f59b89f0aead9e7211e6b857d732b66d444cb833673",
+          "results": {
+            "numpy": {
+              "p50_us": 104.6,
+              "p95_us": 140.14999999999998,
+              "times_us": [
+                144.1,
+                104.6,
+                91.7
+              ],
+              "rows_per_second": 9560.2
+            },
+            "onnx": {
+              "p50_us": 83.7,
+              "p95_us": 244.97999999999996,
+              "times_us": [
+                262.9,
+                83.7,
+                69.2
+              ],
+              "rows_per_second": 11947.4
+            },
+            "python": {
+              "p50_us": 0.3,
+              "p95_us": 1.1099999999999999,
+              "times_us": [
+                1.2,
+                0.3,
+                0.3
+              ],
+              "rows_per_second": 3333333.3
+            },
+            "sequential": {
+              "p50_us": 1272.8,
+              "p95_us": 1311.14,
+              "times_us": [
+                1272.8,
+                1246.7,
+                1315.4
+              ],
+              "rows_per_second": 785.7
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 1,
+          "python_setup_us": 191763.1,
+          "inputs": "c1e55b11a7f3934719d2b515455316601061d21ab51fb5fa364af7ef14d63ca6",
+          "outputs": "ea81256eacc94eac38642898eae6d2c1a260cfcd268350a6553b185d935e02dd",
+          "results": {
+            "sequential": {
+              "p50_us": 836.7,
+              "p95_us": 1097.88,
+              "times_us": [
+                1126.9,
+                836.7,
+                770.7
+              ],
+              "rows_per_second": 1195.2
+            },
+            "python": {
+              "p50_us": 0.4,
+              "p95_us": 0.76,
+              "times_us": [
+                0.8,
+                0.4,
+                0.3
+              ],
+              "rows_per_second": 2500000.0
+            },
+            "onnx": {
+              "p50_us": 49.2,
+              "p95_us": 96.08999999999999,
+              "times_us": [
+                101.3,
+                49.2,
+                43.5
+              ],
+              "rows_per_second": 20325.2
+            },
+            "numpy": {
+              "p50_us": 70.5,
+              "p95_us": 127.11,
+              "times_us": [
+                133.4,
+                70.5,
+                61.2
+              ],
+              "rows_per_second": 14184.4
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 2,
+          "python_setup_us": 191763.1,
+          "inputs": "62059b1372aa90ef86c46fb472f482f7991078a29466604e1b2bcf05d0cf251b",
+          "outputs": "88154642c5c1b41819d8c6fa95519e1a4522c24e721e308b9fdc62c7de6a6a07",
+          "results": {
+            "numpy": {
+              "p50_us": 311.4,
+              "p95_us": 340.74,
+              "times_us": [
+                311.4,
+                101.1,
+                344.0
+              ],
+              "rows_per_second": 3211.3
+            },
+            "onnx": {
+              "p50_us": 103.3,
+              "p95_us": 311.92,
+              "times_us": [
+                335.1,
+                103.3,
+                78.3
+              ],
+              "rows_per_second": 9680.5
+            },
+            "python": {
+              "p50_us": 0.4,
+              "p95_us": 2.02,
+              "times_us": [
+                2.2,
+                0.3,
+                0.4
+              ],
+              "rows_per_second": 2500000.0
+            },
+            "sequential": {
+              "p50_us": 1231.3,
+              "p95_us": 1301.68,
+              "times_us": [
+                1309.5,
+                1186.2,
+                1231.3
+              ],
+              "rows_per_second": 812.1
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 3,
+          "python_setup_us": 191763.1,
+          "inputs": "50564174635035a354ae4ec3e8257586633b95d81b3738a0168858c6a76deb09",
+          "outputs": "0cf2f30e3646100ee53ecc087400a1d9f0fd358972517b41b4478e7a0c9a87ae",
+          "results": {
+            "sequential": {
+              "p50_us": 1347.0,
+              "p95_us": 1703.04,
+              "times_us": [
+                1742.6,
+                1347.0,
+                1170.4
+              ],
+              "rows_per_second": 742.4
+            },
+            "python": {
+              "p50_us": 0.5,
+              "p95_us": 1.4,
+              "times_us": [
+                1.5,
+                0.5,
+                0.4
+              ],
+              "rows_per_second": 2000000.0
+            },
+            "onnx": {
+              "p50_us": 85.5,
+              "p95_us": 178.10999999999999,
+              "times_us": [
+                188.4,
+                85.5,
+                72.8
+              ],
+              "rows_per_second": 11695.9
+            },
+            "numpy": {
+              "p50_us": 111.4,
+              "p95_us": 190.32999999999998,
+              "times_us": [
+                199.1,
+                111.4,
+                95.2
+              ],
+              "rows_per_second": 8976.7
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 4,
+          "python_setup_us": 191763.1,
+          "inputs": "772ee52b27bb4b988b782392e8ddadeb329b3d923139ad54d6fb8828f6dd16eb",
+          "outputs": "f18416f9073db0a931009210a8306570fb1507e1f2a60af9634d6c2feeff8f72",
+          "results": {
+            "numpy": {
+              "p50_us": 204.4,
+              "p95_us": 206.74,
+              "times_us": [
+                207.0,
+                159.4,
+                204.4
+              ],
+              "rows_per_second": 4892.4
+            },
+            "onnx": {
+              "p50_us": 80.9,
+              "p95_us": 214.91,
+              "times_us": [
+                229.8,
+                80.9,
+                68.2
+              ],
+              "rows_per_second": 12360.9
+            },
+            "python": {
+              "p50_us": 0.4,
+              "p95_us": 1.1199999999999999,
+              "times_us": [
+                1.2,
+                0.4,
+                0.4
+              ],
+              "rows_per_second": 2500000.0
+            },
+            "sequential": {
+              "p50_us": 1150.8,
+              "p95_us": 1226.1299999999999,
+              "times_us": [
+                1234.5,
+                1150.8,
+                1128.9
+              ],
+              "rows_per_second": 869.0
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 0,
+          "python_setup_us": 174593.6,
+          "inputs": "0801e6094bbe90e6a8a4c06151584a0c20208e1e422ebb7cc35b144e7048efbb",
+          "outputs": "8a5c20a0fa59b4cd1c6d0e4e2a3755215b72cf4dab9f44b7a6b03c7643714fe7",
+          "results": {
+            "numpy": {
+              "p50_us": 110.9,
+              "p95_us": 244.64,
+              "times_us": [
+                259.5,
+                110.9,
+                94.6
+              ],
+              "rows_per_second": 36068.5
+            },
+            "onnx": {
+              "p50_us": 91.8,
+              "p95_us": 228.86999999999998,
+              "times_us": [
+                244.1,
+                91.8,
+                77.8
+              ],
+              "rows_per_second": 43573.0
+            },
+            "python": {
+              "p50_us": 3.4,
+              "p95_us": 12.129999999999999,
+              "times_us": [
+                13.1,
+                3.4,
+                2.6
+              ],
+              "rows_per_second": 1176470.6
+            },
+            "sequential": {
+              "p50_us": 4376.9,
+              "p95_us": 4466.54,
+              "times_us": [
+                4476.5,
+                4376.9,
+                4360.0
+              ],
+              "rows_per_second": 913.9
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 1,
+          "python_setup_us": 174593.6,
+          "inputs": "54080111feab8f1f91052b6f3678f3b7a7a1a5e572390d687f72156d4c77b2c8",
+          "outputs": "1d281f2623034c81ae19a6e30c240faedfd1960509406c4d3817e07b66c5ea4a",
+          "results": {
+            "sequential": {
+              "p50_us": 4409.6,
+              "p95_us": 5129.150000000001,
+              "times_us": [
+                5209.1,
+                4397.2,
+                4409.6
+              ],
+              "rows_per_second": 907.1
+            },
+            "python": {
+              "p50_us": 5.5,
+              "p95_us": 19.72,
+              "times_us": [
+                21.3,
+                5.5,
+                2.7
+              ],
+              "rows_per_second": 727272.7
+            },
+            "onnx": {
+              "p50_us": 101.5,
+              "p95_us": 181.32999999999998,
+              "times_us": [
+                190.2,
+                101.5,
+                78.0
+              ],
+              "rows_per_second": 39408.9
+            },
+            "numpy": {
+              "p50_us": 128.1,
+              "p95_us": 239.33999999999997,
+              "times_us": [
+                251.7,
+                128.1,
+                100.9
+              ],
+              "rows_per_second": 31225.6
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 2,
+          "python_setup_us": 174593.6,
+          "inputs": "9bd8104c2cfbfdb787262c0880a31f3063e217fd14d7b7c5a778e9f574462dea",
+          "outputs": "f5f82ca7debd3842f8885c029088a2daf5be8431bb5c4646751bc5f0ad43c3f7",
+          "results": {
+            "numpy": {
+              "p50_us": 144.7,
+              "p95_us": 249.91,
+              "times_us": [
+                261.6,
+                144.7,
+                122.4
+              ],
+              "rows_per_second": 27643.4
+            },
+            "onnx": {
+              "p50_us": 137.7,
+              "p95_us": 245.42999999999998,
+              "times_us": [
+                257.4,
+                135.0,
+                137.7
+              ],
+              "rows_per_second": 29048.7
+            },
+            "python": {
+              "p50_us": 6.0,
+              "p95_us": 15.27,
+              "times_us": [
+                16.3,
+                6.0,
+                4.7
+              ],
+              "rows_per_second": 666666.7
+            },
+            "sequential": {
+              "p50_us": 6281.9,
+              "p95_us": 6487.37,
+              "times_us": [
+                6281.9,
+                6510.2,
+                4515.2
+              ],
+              "rows_per_second": 636.8
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 3,
+          "python_setup_us": 174593.6,
+          "inputs": "6ec837df12ad5e385d0d357833c2e96c3aedfdf6a3c0122e7bba137f938df076",
+          "outputs": "1b85a3a8b4236b0532c3a1b37a7bb1f2d217b37afd03a7583f740cc34f6f238a",
+          "results": {
+            "sequential": {
+              "p50_us": 5141.6,
+              "p95_us": 5397.650000000001,
+              "times_us": [
+                5426.1,
+                5141.6,
+                5111.3
+              ],
+              "rows_per_second": 778.0
+            },
+            "python": {
+              "p50_us": 3.5,
+              "p95_us": 19.52,
+              "times_us": [
+                21.3,
+                3.5,
+                3.0
+              ],
+              "rows_per_second": 1142857.1
+            },
+            "onnx": {
+              "p50_us": 137.8,
+              "p95_us": 246.15999999999997,
+              "times_us": [
+                258.2,
+                137.8,
+                96.1
+              ],
+              "rows_per_second": 29027.6
+            },
+            "numpy": {
+              "p50_us": 149.8,
+              "p95_us": 246.45999999999998,
+              "times_us": [
+                257.2,
+                149.8,
+                132.7
+              ],
+              "rows_per_second": 26702.3
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 4,
+          "python_setup_us": 174593.6,
+          "inputs": "d71a36cc2c34d82aad6cbdb53f6e6307dfaeebd7f92839d523d5212babaddc19",
+          "outputs": "74aec62da5201cdede90b9e3cca4c478ef8b65a827386826276be39d63f3d04d",
+          "results": {
+            "numpy": {
+              "p50_us": 136.9,
+              "p95_us": 221.05,
+              "times_us": [
+                230.4,
+                136.9,
+                111.5
+              ],
+              "rows_per_second": 29218.4
+            },
+            "onnx": {
+              "p50_us": 92.3,
+              "p95_us": 224.95999999999998,
+              "times_us": [
+                239.7,
+                92.3,
+                72.6
+              ],
+              "rows_per_second": 43336.9
+            },
+            "python": {
+              "p50_us": 3.2,
+              "p95_us": 10.49,
+              "times_us": [
+                11.3,
+                3.2,
+                2.6
+              ],
+              "rows_per_second": 1250000.0
+            },
+            "sequential": {
+              "p50_us": 4834.2,
+              "p95_us": 5035.98,
+              "times_us": [
+                4428.4,
+                5058.4,
+                4834.2
+              ],
+              "rows_per_second": 827.4
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 0,
+          "python_setup_us": 193760.3,
+          "inputs": "93ada7a266eb8e51a2d62a887a947fcdb71390fc7a453c692f66c0c93edbbfa9",
+          "outputs": "259c5c96c43aaff8eced31f7d91d61f2a807ea9b8799c1743f3f0218b80494fc",
+          "results": {
+            "numpy": {
+              "p50_us": 129.8,
+              "p95_us": 247.15999999999997,
+              "times_us": [
+                260.2,
+                129.8,
+                113.4
+              ],
+              "rows_per_second": 246533.1
+            },
+            "onnx": {
+              "p50_us": 112.2,
+              "p95_us": 276.9,
+              "times_us": [
+                295.2,
+                112.2,
+                91.3
+              ],
+              "rows_per_second": 285205.0
+            },
+            "python": {
+              "p50_us": 4.3,
+              "p95_us": 13.93,
+              "times_us": [
+                15.0,
+                4.3,
+                3.4
+              ],
+              "rows_per_second": 7441860.5
+            },
+            "sequential": {
+              "p50_us": 39909.1,
+              "p95_us": 40277.74,
+              "times_us": [
+                39909.1,
+                40318.7,
+                31955.7
+              ],
+              "rows_per_second": 801.8
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 1,
+          "python_setup_us": 193760.3,
+          "inputs": "961e89be28af6e7a413566d458656c276bebc423b836ec561fc1e0e0c502a734",
+          "outputs": "4f5776c50aecc08a01fd0cb1b17a92f7eece6580c72f198a0b992bb702c7f849",
+          "results": {
+            "sequential": {
+              "p50_us": 36977.2,
+              "p95_us": 41898.759999999995,
+              "times_us": [
+                42445.6,
+                36977.2,
+                36803.4
+              ],
+              "rows_per_second": 865.4
+            },
+            "python": {
+              "p50_us": 5.0,
+              "p95_us": 23.809999999999995,
+              "times_us": [
+                25.9,
+                5.0,
+                3.7
+              ],
+              "rows_per_second": 6400000.0
+            },
+            "onnx": {
+              "p50_us": 142.9,
+              "p95_us": 240.1,
+              "times_us": [
+                250.9,
+                142.9,
+                93.4
+              ],
+              "rows_per_second": 223932.8
+            },
+            "numpy": {
+              "p50_us": 133.8,
+              "p95_us": 234.86999999999998,
+              "times_us": [
+                246.1,
+                133.8,
+                109.9
+              ],
+              "rows_per_second": 239162.9
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 2,
+          "python_setup_us": 193760.3,
+          "inputs": "575c6eff45205e93801af413754b7eea6475ec31692794b42e98addf30955ec2",
+          "outputs": "37c9cf098c36802a062aeff74e5ee5c4aa4c2f2e1f152b19accc38d9e1544520",
+          "results": {
+            "numpy": {
+              "p50_us": 145.9,
+              "p95_us": 217.17999999999998,
+              "times_us": [
+                225.1,
+                145.9,
+                119.0
+              ],
+              "rows_per_second": 219328.3
+            },
+            "onnx": {
+              "p50_us": 105.8,
+              "p95_us": 223.15999999999997,
+              "times_us": [
+                236.2,
+                105.8,
+                81.2
+              ],
+              "rows_per_second": 302457.5
+            },
+            "python": {
+              "p50_us": 3.6,
+              "p95_us": 13.32,
+              "times_us": [
+                14.4,
+                3.6,
+                2.9
+              ],
+              "rows_per_second": 8888888.9
+            },
+            "sequential": {
+              "p50_us": 39160.3,
+              "p95_us": 42012.49,
+              "times_us": [
+                38209.3,
+                42329.4,
+                39160.3
+              ],
+              "rows_per_second": 817.2
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 3,
+          "python_setup_us": 193760.3,
+          "inputs": "ebf6d8f79804fb006e3893429cb3c03cd5a7ad4fbfd649bcbbdf35ca5ac19742",
+          "outputs": "aaa77158f5b5fcafc14d2420ad3d8cc2d0ee885da98b9d705cc2a7e508aa3ae3",
+          "results": {
+            "sequential": {
+              "p50_us": 38627.1,
+              "p95_us": 39707.549999999996,
+              "times_us": [
+                38627.1,
+                39827.6,
+                34916.5
+              ],
+              "rows_per_second": 828.4
+            },
+            "python": {
+              "p50_us": 5.0,
+              "p95_us": 23.0,
+              "times_us": [
+                25.0,
+                5.0,
+                3.3
+              ],
+              "rows_per_second": 6400000.0
+            },
+            "onnx": {
+              "p50_us": 111.8,
+              "p95_us": 238.79,
+              "times_us": [
+                252.9,
+                111.8,
+                82.4
+              ],
+              "rows_per_second": 286225.4
+            },
+            "numpy": {
+              "p50_us": 130.4,
+              "p95_us": 226.07,
+              "times_us": [
+                236.7,
+                130.4,
+                112.4
+              ],
+              "rows_per_second": 245398.8
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 4,
+          "python_setup_us": 193760.3,
+          "inputs": "d1e1f37f7861bf12306f0e16e6cee89cf9b7a0fdcd65306af6c985564786e981",
+          "outputs": "9059290a549327422cb6c345a686bf9c7edd8c93094bc795ac943651e446a18c",
+          "results": {
+            "numpy": {
+              "p50_us": 144.9,
+              "p95_us": 245.88000000000002,
+              "times_us": [
+                257.1,
+                144.9,
+                133.7
+              ],
+              "rows_per_second": 220842.0
+            },
+            "onnx": {
+              "p50_us": 117.2,
+              "p95_us": 221.24,
+              "times_us": [
+                232.8,
+                117.2,
+                94.2
+              ],
+              "rows_per_second": 273037.5
+            },
+            "python": {
+              "p50_us": 4.4,
+              "p95_us": 14.03,
+              "times_us": [
+                15.1,
+                4.4,
+                3.8
+              ],
+              "rows_per_second": 7272727.3
+            },
+            "sequential": {
+              "p50_us": 37693.4,
+              "p95_us": 39895.07,
+              "times_us": [
+                37693.4,
+                37167.3,
+                40139.7
+              ],
+              "rows_per_second": 849.0
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 0,
+          "python_setup_us": 169584.4,
+          "inputs": "be7f8a9ed7630c3d29aedbb4836720642beb1dfee5bc833551ea428b70a59979",
+          "outputs": "bcb06915ce7f8ace5f369fbc6931b39bcdba44a3f5415ed6f91283277640a956",
+          "results": {
+            "numpy": {
+              "p50_us": 380.5,
+              "p95_us": 448.72,
+              "times_us": [
+                380.5,
+                456.3,
+                288.9
+              ],
+              "rows_per_second": 2691195.8
+            },
+            "onnx": {
+              "p50_us": 253.8,
+              "p95_us": 469.08,
+              "times_us": [
+                493.0,
+                253.8,
+                224.4
+              ],
+              "rows_per_second": 4034673.0
+            },
+            "python": {
+              "p50_us": 12.6,
+              "p95_us": 24.93,
+              "times_us": [
+                26.3,
+                12.6,
+                11.7
+              ],
+              "rows_per_second": 81269841.3
+            },
+            "sequential": {
+              "p50_us": 1275030.0,
+              "p95_us": 1279754.6400000001,
+              "times_us": [
+                1280279.6,
+                1275030.0,
+                869264.3
+              ],
+              "rows_per_second": 803.1
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 1,
+          "python_setup_us": 169584.4,
+          "inputs": "3d6655dfe092e156abea634245fe6d22403ec81bef8ef99f30dc83a9f49e9a64",
+          "outputs": "5d2bea81ce8046fe0c4678d2d0051c6168f4d12807ba67462d5520e85823ad25",
+          "results": {
+            "sequential": {
+              "p50_us": 879410.7,
+              "p95_us": 929425.68,
+              "times_us": [
+                934982.9,
+                879410.7,
+                878912.0
+              ],
+              "rows_per_second": 1164.4
+            },
+            "python": {
+              "p50_us": 12.9,
+              "p95_us": 28.02,
+              "times_us": [
+                29.7,
+                12.9,
+                9.6
+              ],
+              "rows_per_second": 79379845.0
+            },
+            "onnx": {
+              "p50_us": 227.5,
+              "p95_us": 323.71,
+              "times_us": [
+                334.4,
+                227.5,
+                190.1
+              ],
+              "rows_per_second": 4501098.9
+            },
+            "numpy": {
+              "p50_us": 208.5,
+              "p95_us": 454.91999999999996,
+              "times_us": [
+                482.3,
+                208.5,
+                158.0
+              ],
+              "rows_per_second": 4911271.0
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 2,
+          "python_setup_us": 169584.4,
+          "inputs": "899c19517d3a029aa42b7623e10897ae25e5b0f703ebff2b677d42689f757438",
+          "outputs": "f64e1357ed58840de3fcda69cf7b122b9f5dbd78cca4c6f413ee4d6d1542bfa4",
+          "results": {
+            "numpy": {
+              "p50_us": 282.8,
+              "p95_us": 362.63,
+              "times_us": [
+                371.5,
+                282.8,
+                194.2
+              ],
+              "rows_per_second": 3620933.5
+            },
+            "onnx": {
+              "p50_us": 302.0,
+              "p95_us": 391.64,
+              "times_us": [
+                401.6,
+                302.0,
+                212.3
+              ],
+              "rows_per_second": 3390728.5
+            },
+            "python": {
+              "p50_us": 10.9,
+              "p95_us": 20.259999999999998,
+              "times_us": [
+                21.3,
+                10.9,
+                9.6
+              ],
+              "rows_per_second": 93944954.1
+            },
+            "sequential": {
+              "p50_us": 806563.0,
+              "p95_us": 827563.87,
+              "times_us": [
+                791850.1,
+                806563.0,
+                829897.3
+              ],
+              "rows_per_second": 1269.6
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 3,
+          "python_setup_us": 169584.4,
+          "inputs": "51fc191c2d04b15e2bd9fb6e434abf8ccca2dc9fc0ef8e673b7e133edcb6c67c",
+          "outputs": "d37f718c358de001a6cfe9a114c03cffb2bcf0ba01b277a42e8bf69acdf727ee",
+          "results": {
+            "sequential": {
+              "p50_us": 803711.4,
+              "p95_us": 818971.53,
+              "times_us": [
+                820667.1,
+                788674.8,
+                803711.4
+              ],
+              "rows_per_second": 1274.1
+            },
+            "python": {
+              "p50_us": 10.6,
+              "p95_us": 23.29,
+              "times_us": [
+                24.7,
+                10.6,
+                7.9
+              ],
+              "rows_per_second": 96603773.6
+            },
+            "onnx": {
+              "p50_us": 180.0,
+              "p95_us": 269.82,
+              "times_us": [
+                279.8,
+                180.0,
+                165.3
+              ],
+              "rows_per_second": 5688888.9
+            },
+            "numpy": {
+              "p50_us": 176.1,
+              "p95_us": 347.46,
+              "times_us": [
+                366.5,
+                176.1,
+                158.4
+              ],
+              "rows_per_second": 5814877.9
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 4,
+          "python_setup_us": 169584.4,
+          "inputs": "ca060e9e5fab5c9359a8b80ab9db282cbcb33b4e099432307437bb4365bf75cf",
+          "outputs": "fb8db9a84cd677a0566fccc5a59ca8a442bc984d9d6e37bb5373366169f26c9e",
+          "results": {
+            "numpy": {
+              "p50_us": 222.3,
+              "p95_us": 283.14,
+              "times_us": [
+                289.9,
+                222.3,
+                221.1
+              ],
+              "rows_per_second": 4606387.8
+            },
+            "onnx": {
+              "p50_us": 219.2,
+              "p95_us": 295.16,
+              "times_us": [
+                303.6,
+                219.2,
+                210.7
+              ],
+              "rows_per_second": 4671532.8
+            },
+            "python": {
+              "p50_us": 9.7,
+              "p95_us": 14.92,
+              "times_us": [
+                15.5,
+                9.7,
+                9.1
+              ],
+              "rows_per_second": 105567010.3
+            },
+            "sequential": {
+              "p50_us": 1132271.4,
+              "p95_us": 1150065.21,
+              "times_us": [
+                882017.1,
+                1132271.4,
+                1152042.3
+              ],
+              "rows_per_second": 904.4
+            }
+          }
+        }
+      ],
+      "process_peak_bytes": 145739776
+    },
+    {
+      "case": "signal",
+      "series": 5,
+      "repeats": 3,
+      "setup": {
+        "sequential": {
+          "compile_us": 9318.9,
+          "export_us": 1493.2,
+          "load_us": 4853.4,
+          "size": 4170
+        },
+        "frames_compile_us": 2572.0,
+        "onnx": {
+          "load_us": 2982.0,
+          "size": 1369
+        },
+        "numpy": {
+          "load_us": 702.3,
+          "size": 999
+        }
+      },
+      "rows": [
+        {
+          "batch": 1,
+          "series": 0,
+          "python_setup_us": 118.0,
+          "inputs": "3e0d7aafe92d9ac26b376b5dd55299064463417407a310a79f6cd628ab3c2b2e",
+          "outputs": "88fb1949a818a3ac0a5721e13e120088287f89eeaeff214e69a16587b6b159b9",
+          "results": {
+            "numpy": {
+              "p50_us": 55.8,
+              "p95_us": 69.21000000000001,
+              "times_us": [
+                70.7,
+                55.8,
+                49.4
+              ],
+              "rows_per_second": 17921.1
+            },
+            "onnx": {
+              "p50_us": 53.1,
+              "p95_us": 106.56,
+              "times_us": [
+                112.5,
+                53.1,
+                43.1
+              ],
+              "rows_per_second": 18832.4
+            },
+            "python": {
+              "p50_us": 0.2,
+              "p95_us": 0.74,
+              "times_us": [
+                0.8,
+                0.2,
+                0.2
+              ],
+              "rows_per_second": 5000000.0
+            },
+            "sequential": {
+              "p50_us": 314.5,
+              "p95_us": 516.91,
+              "times_us": [
+                539.4,
+                314.5,
+                235.6
+              ],
+              "rows_per_second": 3179.7
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 1,
+          "python_setup_us": 118.0,
+          "inputs": "92add0b89e386467632a2df376c57cd17beeea704d379d336314a5c13f0b338e",
+          "outputs": "88154642c5c1b41819d8c6fa95519e1a4522c24e721e308b9fdc62c7de6a6a07",
+          "results": {
+            "sequential": {
+              "p50_us": 287.7,
+              "p95_us": 386.34,
+              "times_us": [
+                397.3,
+                287.7,
+                246.8
+              ],
+              "rows_per_second": 3475.8
+            },
+            "python": {
+              "p50_us": 0.7,
+              "p95_us": 0.79,
+              "times_us": [
+                0.8,
+                0.7,
+                0.1
+              ],
+              "rows_per_second": 1428571.4
+            },
+            "onnx": {
+              "p50_us": 51.7,
+              "p95_us": 95.61999999999999,
+              "times_us": [
+                100.5,
+                51.7,
+                39.7
+              ],
+              "rows_per_second": 19342.4
+            },
+            "numpy": {
+              "p50_us": 108.6,
+              "p95_us": 164.31,
+              "times_us": [
+                108.6,
+                59.3,
+                170.5
+              ],
+              "rows_per_second": 9208.1
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 2,
+          "python_setup_us": 118.0,
+          "inputs": "206b19e445adfc0f84402736ef7e37c82df602539b8e78fbbdb7909779daadbd",
+          "outputs": "a714acf0208a1a2e55902965ae577dcc30aa50e1fb1ba16a525e7f5cca653428",
+          "results": {
+            "numpy": {
+              "p50_us": 124.3,
+              "p95_us": 211.42,
+              "times_us": [
+                221.1,
+                124.3,
+                98.5
+              ],
+              "rows_per_second": 8045.1
+            },
+            "onnx": {
+              "p50_us": 115.2,
+              "p95_us": 211.95,
+              "times_us": [
+                222.7,
+                115.2,
+                76.6
+              ],
+              "rows_per_second": 8680.6
+            },
+            "python": {
+              "p50_us": 0.4,
+              "p95_us": 1.5699999999999998,
+              "times_us": [
+                1.7,
+                0.4,
+                0.4
+              ],
+              "rows_per_second": 2500000.0
+            },
+            "sequential": {
+              "p50_us": 383.6,
+              "p95_us": 511.40000000000003,
+              "times_us": [
+                525.6,
+                383.6,
+                325.8
+              ],
+              "rows_per_second": 2606.9
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 3,
+          "python_setup_us": 118.0,
+          "inputs": "e65f1dc19513e7eba4b2c5753d600b85b30005005dbcc1d9c7c2fa58f8e4dadb",
+          "outputs": "f456c1ffc6a33cd5dae1ca90cf499aadeabb167b9e687175a8fc62476833374c",
+          "results": {
+            "sequential": {
+              "p50_us": 342.3,
+              "p95_us": 863.5799999999999,
+              "times_us": [
+                921.5,
+                342.3,
+                311.4
+              ],
+              "rows_per_second": 2921.4
+            },
+            "python": {
+              "p50_us": 0.3,
+              "p95_us": 1.47,
+              "times_us": [
+                1.6,
+                0.3,
+                0.2
+              ],
+              "rows_per_second": 3333333.3
+            },
+            "onnx": {
+              "p50_us": 54.7,
+              "p95_us": 118.6,
+              "times_us": [
+                125.7,
+                51.5,
+                54.7
+              ],
+              "rows_per_second": 18281.5
+            },
+            "numpy": {
+              "p50_us": 56.7,
+              "p95_us": 103.85999999999999,
+              "times_us": [
+                109.1,
+                56.7,
+                48.5
+              ],
+              "rows_per_second": 17636.7
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 4,
+          "python_setup_us": 118.0,
+          "inputs": "1f1ce52b61d3dbdfacdc3955e85248b78bb06995b8a767c2151c72e449eddca7",
+          "outputs": "f456c1ffc6a33cd5dae1ca90cf499aadeabb167b9e687175a8fc62476833374c",
+          "results": {
+            "numpy": {
+              "p50_us": 102.6,
+              "p95_us": 228.14999999999998,
+              "times_us": [
+                102.6,
+                242.1,
+                93.1
+              ],
+              "rows_per_second": 9746.6
+            },
+            "onnx": {
+              "p50_us": 57.5,
+              "p95_us": 157.22,
+              "times_us": [
+                168.3,
+                57.5,
+                44.8
+              ],
+              "rows_per_second": 17391.3
+            },
+            "python": {
+              "p50_us": 0.2,
+              "p95_us": 0.83,
+              "times_us": [
+                0.9,
+                0.2,
+                0.1
+              ],
+              "rows_per_second": 5000000.0
+            },
+            "sequential": {
+              "p50_us": 437.1,
+              "p95_us": 547.8,
+              "times_us": [
+                560.1,
+                437.1,
+                323.5
+              ],
+              "rows_per_second": 2287.8
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 0,
+          "python_setup_us": 63.6,
+          "inputs": "6e231060e32bd08fffa8ae21be3550a83640ec6699a22a8a23e638a43e22fccc",
+          "outputs": "454460c023253b53947c847f45eb98a01a14e7e9e28fd17417a3dcd7de671f57",
+          "results": {
+            "numpy": {
+              "p50_us": 97.7,
+              "p95_us": 125.96,
+              "times_us": [
+                129.1,
+                87.5,
+                97.7
+              ],
+              "rows_per_second": 40941.7
+            },
+            "onnx": {
+              "p50_us": 107.1,
+              "p95_us": 218.78999999999996,
+              "times_us": [
+                231.2,
+                107.1,
+                97.9
+              ],
+              "rows_per_second": 37348.3
+            },
+            "python": {
+              "p50_us": 6.1,
+              "p95_us": 47.5,
+              "times_us": [
+                52.1,
+                6.1,
+                2.6
+              ],
+              "rows_per_second": 655737.7
+            },
+            "sequential": {
+              "p50_us": 1167.4,
+              "p95_us": 1262.3500000000001,
+              "times_us": [
+                1272.9,
+                1167.4,
+                1012.1
+              ],
+              "rows_per_second": 3426.4
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 1,
+          "python_setup_us": 63.6,
+          "inputs": "8c670d4fc7374c86788733a5c40b84f24fb76493a857eac6fd4245669807fcf0",
+          "outputs": "bf6c5a91a81254d94d288370fd3df9d62470faf6b7d9f78e31cb7a2858d26d2a",
+          "results": {
+            "sequential": {
+              "p50_us": 993.5,
+              "p95_us": 1067.03,
+              "times_us": [
+                1075.2,
+                993.5,
+                724.1
+              ],
+              "rows_per_second": 4026.2
+            },
+            "python": {
+              "p50_us": 3.6,
+              "p95_us": 15.75,
+              "times_us": [
+                17.1,
+                3.6,
+                2.1
+              ],
+              "rows_per_second": 1111111.1
+            },
+            "onnx": {
+              "p50_us": 161.7,
+              "p95_us": 301.46999999999997,
+              "times_us": [
+                317.0,
+                161.7,
+                84.3
+              ],
+              "rows_per_second": 24737.2
+            },
+            "numpy": {
+              "p50_us": 96.3,
+              "p95_us": 194.13,
+              "times_us": [
+                205.0,
+                96.3,
+                81.6
+              ],
+              "rows_per_second": 41536.9
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 2,
+          "python_setup_us": 63.6,
+          "inputs": "1b44db7a1bcf8fb82451790490ed2e187aa004c2055a8e87c1ff1232da1a32a5",
+          "outputs": "04374d627a0e77371defce1b1989b3c6ca3fc18735848f39b97ed63dde4706b8",
+          "results": {
+            "numpy": {
+              "p50_us": 156.9,
+              "p95_us": 199.92,
+              "times_us": [
+                156.9,
+                69.9,
+                204.7
+              ],
+              "rows_per_second": 25493.9
+            },
+            "onnx": {
+              "p50_us": 50.5,
+              "p95_us": 153.73,
+              "times_us": [
+                165.2,
+                50.5,
+                39.5
+              ],
+              "rows_per_second": 79207.9
+            },
+            "python": {
+              "p50_us": 2.6,
+              "p95_us": 7.459999999999999,
+              "times_us": [
+                8.0,
+                2.6,
+                1.8
+              ],
+              "rows_per_second": 1538461.5
+            },
+            "sequential": {
+              "p50_us": 1009.9,
+              "p95_us": 1112.14,
+              "times_us": [
+                778.8,
+                1009.9,
+                1123.5
+              ],
+              "rows_per_second": 3960.8
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 3,
+          "python_setup_us": 63.6,
+          "inputs": "6e1e8ce5e7b7e7f80fc724ca562ed945b4cd680083a507fc7bc94387720ca3bc",
+          "outputs": "724b37e80aad265d8d93437ef450650a2b02fac94b560f0453d3a5713c42a486",
+          "results": {
+            "sequential": {
+              "p50_us": 1303.1,
+              "p95_us": 1322.8999999999999,
+              "times_us": [
+                1174.4,
+                1303.1,
+                1325.1
+              ],
+              "rows_per_second": 3069.6
+            },
+            "python": {
+              "p50_us": 2.9,
+              "p95_us": 14.149999999999999,
+              "times_us": [
+                15.4,
+                2.9,
+                1.7
+              ],
+              "rows_per_second": 1379310.3
+            },
+            "onnx": {
+              "p50_us": 50.4,
+              "p95_us": 115.38,
+              "times_us": [
+                122.6,
+                50.4,
+                39.4
+              ],
+              "rows_per_second": 79365.1
+            },
+            "numpy": {
+              "p50_us": 58.7,
+              "p95_us": 98.03,
+              "times_us": [
+                102.4,
+                58.7,
+                47.9
+              ],
+              "rows_per_second": 68143.1
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 4,
+          "python_setup_us": 63.6,
+          "inputs": "e9d604233f035abb8100ed4a1a1cf38ae5fe65bd3b75919f6f33d7c735cf3771",
+          "outputs": "83b8996548695d07f206a2c1b8e200baf7ceee8120ffab8d05d43bd74df84e79",
+          "results": {
+            "numpy": {
+              "p50_us": 181.1,
+              "p95_us": 286.13,
+              "times_us": [
+                297.8,
+                181.1,
+                82.3
+              ],
+              "rows_per_second": 22087.2
+            },
+            "onnx": {
+              "p50_us": 237.1,
+              "p95_us": 434.02,
+              "times_us": [
+                138.8,
+                455.9,
+                237.1
+              ],
+              "rows_per_second": 16870.5
+            },
+            "python": {
+              "p50_us": 3.0,
+              "p95_us": 13.62,
+              "times_us": [
+                14.8,
+                3.0,
+                2.1
+              ],
+              "rows_per_second": 1333333.3
+            },
+            "sequential": {
+              "p50_us": 1128.9,
+              "p95_us": 1295.1299999999999,
+              "times_us": [
+                1128.9,
+                1048.3,
+                1313.6
+              ],
+              "rows_per_second": 3543.3
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 0,
+          "python_setup_us": 125.2,
+          "inputs": "65950a1c616bee13ec566b0cf1a36b029cf2fa9728523befe64bddba0b178ae0",
+          "outputs": "902607d10203eb45c7409bbc5a27ba643a34bbae53090765ce94651261cd5436",
+          "results": {
+            "numpy": {
+              "p50_us": 105.5,
+              "p95_us": 157.42999999999998,
+              "times_us": [
+                163.2,
+                105.5,
+                86.3
+              ],
+              "rows_per_second": 303317.5
+            },
+            "onnx": {
+              "p50_us": 58.5,
+              "p95_us": 161.46,
+              "times_us": [
+                172.9,
+                58.5,
+                46.0
+              ],
+              "rows_per_second": 547008.5
+            },
+            "python": {
+              "p50_us": 3.5,
+              "p95_us": 10.61,
+              "times_us": [
+                11.4,
+                3.5,
+                2.4
+              ],
+              "rows_per_second": 9142857.1
+            },
+            "sequential": {
+              "p50_us": 6247.3,
+              "p95_us": 8208.67,
+              "times_us": [
+                6075.6,
+                6247.3,
+                8426.6
+              ],
+              "rows_per_second": 5122.2
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 1,
+          "python_setup_us": 125.2,
+          "inputs": "438813a045860f79d65ef4acedcfa92a37aa9d8ad428e8c9775957e0ad55c7e7",
+          "outputs": "2ad98ecac9b179918d454f77efb159ecf02fc7c53a133d44e7345d5beb664a50",
+          "results": {
+            "sequential": {
+              "p50_us": 6619.0,
+              "p95_us": 6973.6,
+              "times_us": [
+                5631.0,
+                7013.0,
+                6619.0
+              ],
+              "rows_per_second": 4834.6
+            },
+            "python": {
+              "p50_us": 3.6,
+              "p95_us": 16.47,
+              "times_us": [
+                17.9,
+                3.6,
+                2.7
+              ],
+              "rows_per_second": 8888888.9
+            },
+            "onnx": {
+              "p50_us": 62.9,
+              "p95_us": 140.21,
+              "times_us": [
+                148.8,
+                62.9,
+                50.8
+              ],
+              "rows_per_second": 508744.0
+            },
+            "numpy": {
+              "p50_us": 236.5,
+              "p95_us": 289.51,
+              "times_us": [
+                295.4,
+                104.1,
+                236.5
+              ],
+              "rows_per_second": 135306.6
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 2,
+          "python_setup_us": 125.2,
+          "inputs": "1a62d02a7db2c8513122bd1849a2c2aa1242fa04de9998fbbee3ad73d65d9ba6",
+          "outputs": "d55ab491753d2e7b9e32ffaa8dd444d27f547be6ce4d5da7b1809ecfda92b0ec",
+          "results": {
+            "numpy": {
+              "p50_us": 245.7,
+              "p95_us": 434.52,
+              "times_us": [
+                245.7,
+                455.5,
+                157.9
+              ],
+              "rows_per_second": 130240.1
+            },
+            "onnx": {
+              "p50_us": 85.2,
+              "p95_us": 228.29999999999998,
+              "times_us": [
+                244.2,
+                85.2,
+                65.6
+              ],
+              "rows_per_second": 375586.9
+            },
+            "python": {
+              "p50_us": 4.5,
+              "p95_us": 13.229999999999999,
+              "times_us": [
+                14.2,
+                4.5,
+                3.2
+              ],
+              "rows_per_second": 7111111.1
+            },
+            "sequential": {
+              "p50_us": 5915.3,
+              "p95_us": 6061.55,
+              "times_us": [
+                5492.9,
+                6077.8,
+                5915.3
+              ],
+              "rows_per_second": 5409.7
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 3,
+          "python_setup_us": 125.2,
+          "inputs": "d07f86aafaf3698059b747996afb67ff088eadbaeb5c83beeac5d2e312855b16",
+          "outputs": "b3231239be4c927160119c5f6368efe90d8f01aec260aa360b78989ae7bf1a02",
+          "results": {
+            "sequential": {
+              "p50_us": 5983.3,
+              "p95_us": 6708.339999999999,
+              "times_us": [
+                5869.5,
+                5983.3,
+                6788.9
+              ],
+              "rows_per_second": 5348.2
+            },
+            "python": {
+              "p50_us": 3.2,
+              "p95_us": 15.079999999999998,
+              "times_us": [
+                16.4,
+                3.2,
+                2.5
+              ],
+              "rows_per_second": 10000000.0
+            },
+            "onnx": {
+              "p50_us": 51.0,
+              "p95_us": 136.95,
+              "times_us": [
+                146.5,
+                51.0,
+                40.9
+              ],
+              "rows_per_second": 627451.0
+            },
+            "numpy": {
+              "p50_us": 59.6,
+              "p95_us": 101.36,
+              "times_us": [
+                106.0,
+                59.6,
+                50.3
+              ],
+              "rows_per_second": 536912.8
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 4,
+          "python_setup_us": 125.2,
+          "inputs": "b4b585525dcee3e6c262d8e6d8107abd5f473aece0adff9bbd764c4b00d9941b",
+          "outputs": "3d42c1a148661c493827f26b7a545a420c0515a1b2bee6991ef10731f5233c92",
+          "results": {
+            "numpy": {
+              "p50_us": 113.4,
+              "p95_us": 120.78,
+              "times_us": [
+                121.6,
+                113.4,
+                71.9
+              ],
+              "rows_per_second": 282186.9
+            },
+            "onnx": {
+              "p50_us": 72.3,
+              "p95_us": 334.2,
+              "times_us": [
+                363.3,
+                72.3,
+                65.1
+              ],
+              "rows_per_second": 442600.3
+            },
+            "python": {
+              "p50_us": 3.0,
+              "p95_us": 10.47,
+              "times_us": [
+                11.3,
+                3.0,
+                2.3
+              ],
+              "rows_per_second": 10666666.7
+            },
+            "sequential": {
+              "p50_us": 5279.5,
+              "p95_us": 5873.32,
+              "times_us": [
+                5272.5,
+                5939.3,
+                5279.5
+              ],
+              "rows_per_second": 6061.2
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 0,
+          "python_setup_us": 143.9,
+          "inputs": "cb1845ad32622f8cc0254087bd9eb56686321d9c28f2f58fb0628a808301d2be",
+          "outputs": "e275a139a5182fd7a8a34c858d307ee3429455ea41bd124c60053a3d0f7b5999",
+          "results": {
+            "numpy": {
+              "p50_us": 121.4,
+              "p95_us": 141.65,
+              "times_us": [
+                143.9,
+                121.4,
+                116.9
+              ],
+              "rows_per_second": 8434925.9
+            },
+            "onnx": {
+              "p50_us": 112.8,
+              "p95_us": 187.14,
+              "times_us": [
+                195.4,
+                112.8,
+                89.4
+              ],
+              "rows_per_second": 9078014.2
+            },
+            "python": {
+              "p50_us": 9.6,
+              "p95_us": 13.29,
+              "times_us": [
+                13.7,
+                9.6,
+                8.9
+              ],
+              "rows_per_second": 106666666.7
+            },
+            "sequential": {
+              "p50_us": 207670.6,
+              "p95_us": 229106.71,
+              "times_us": [
+                207670.6,
+                201946.3,
+                231488.5
+              ],
+              "rows_per_second": 4930.9
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 1,
+          "python_setup_us": 143.9,
+          "inputs": "567c2bc8cc751afdcdf82895964962f83159195de8c82f6e2d19e39d5fc8d7b7",
+          "outputs": "d48d53c6f4bea86eefc7fd861a011b82ed937a1aedee7846b12c9ee7556abb05",
+          "results": {
+            "sequential": {
+              "p50_us": 216707.2,
+              "p95_us": 328961.32,
+              "times_us": [
+                341434.0,
+                216707.2,
+                184968.1
+              ],
+              "rows_per_second": 4725.3
+            },
+            "python": {
+              "p50_us": 63.0,
+              "p95_us": 74.61,
+              "times_us": [
+                75.9,
+                63.0,
+                26.8
+              ],
+              "rows_per_second": 16253968.3
+            },
+            "onnx": {
+              "p50_us": 243.6,
+              "p95_us": 334.86,
+              "times_us": [
+                345.0,
+                243.6,
+                170.5
+              ],
+              "rows_per_second": 4203612.5
+            },
+            "numpy": {
+              "p50_us": 305.8,
+              "p95_us": 338.02000000000004,
+              "times_us": [
+                305.8,
+                213.3,
+                341.6
+              ],
+              "rows_per_second": 3348593.9
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 2,
+          "python_setup_us": 143.9,
+          "inputs": "056795f6455f7699df91c4d1281db0696ff11e9b621feb9fb1aa57f4dab149f8",
+          "outputs": "22816f84e75e70dacac26dd7dc37b09886c6fb43031bdfea0c755d3a4f0a36f6",
+          "results": {
+            "numpy": {
+              "p50_us": 399.3,
+              "p95_us": 465.35999999999996,
+              "times_us": [
+                399.3,
+                293.3,
+                472.7
+              ],
+              "rows_per_second": 2564487.9
+            },
+            "onnx": {
+              "p50_us": 341.5,
+              "p95_us": 485.5,
+              "times_us": [
+                341.5,
+                287.9,
+                501.5
+              ],
+              "rows_per_second": 2998535.9
+            },
+            "python": {
+              "p50_us": 13.5,
+              "p95_us": 33.66,
+              "times_us": [
+                35.9,
+                13.5,
+                11.0
+              ],
+              "rows_per_second": 75851851.9
+            },
+            "sequential": {
+              "p50_us": 192744.7,
+              "p95_us": 203959.78,
+              "times_us": [
+                205205.9,
+                189615.6,
+                192744.7
+              ],
+              "rows_per_second": 5312.7
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 3,
+          "python_setup_us": 143.9,
+          "inputs": "8dc04579d369875ac867e67824d822f83c9ff36bb9d17d892a08f4f4ca1e0348",
+          "outputs": "ef7a003559428202f91d17c63836788650585869699f967ccd131f60fd105e45",
+          "results": {
+            "sequential": {
+              "p50_us": 160115.7,
+              "p95_us": 172269.75,
+              "times_us": [
+                173620.2,
+                160115.7,
+                151326.0
+              ],
+              "rows_per_second": 6395.4
+            },
+            "python": {
+              "p50_us": 10.7,
+              "p95_us": 21.59,
+              "times_us": [
+                22.8,
+                10.7,
+                9.2
+              ],
+              "rows_per_second": 95700934.6
+            },
+            "onnx": {
+              "p50_us": 89.2,
+              "p95_us": 175.32999999999998,
+              "times_us": [
+                184.9,
+                87.2,
+                89.2
+              ],
+              "rows_per_second": 11479820.6
+            },
+            "numpy": {
+              "p50_us": 110.1,
+              "p95_us": 165.89999999999998,
+              "times_us": [
+                172.1,
+                110.1,
+                89.7
+              ],
+              "rows_per_second": 9300635.8
+            }
+          }
+        },
+        {
+          "batch": 1024,
+          "series": 4,
+          "python_setup_us": 143.9,
+          "inputs": "23fd7e26ad56c3980a640962b3be3d6736d6d4d3858463b40968c504834b7986",
+          "outputs": "bc4d5c6951414ce22856a76b439fac1367bd58d1d1c21ccffaa79f3c92dbf3a4",
+          "results": {
+            "numpy": {
+              "p50_us": 269.6,
+              "p95_us": 393.44,
+              "times_us": [
+                186.8,
+                407.2,
+                269.6
+              ],
+              "rows_per_second": 3798219.6
+            },
+            "onnx": {
+              "p50_us": 233.5,
+              "p95_us": 306.49,
+              "times_us": [
+                314.6,
+                233.5,
+                174.0
+              ],
+              "rows_per_second": 4385439.0
+            },
+            "python": {
+              "p50_us": 15.4,
+              "p95_us": 24.849999999999998,
+              "times_us": [
+                25.9,
+                13.5,
+                15.4
+              ],
+              "rows_per_second": 66493506.5
+            },
+            "sequential": {
+              "p50_us": 147839.4,
+              "p95_us": 150381.18,
+              "times_us": [
+                144993.6,
+                150663.6,
+                147839.4
+              ],
+              "rows_per_second": 6926.4
+            }
+          }
+        }
+      ],
+      "process_peak_bytes": 145739776
+    },
+    {
+      "case": "digits",
+      "series": 5,
+      "repeats": 1,
+      "setup": {
+        "sequential": {
+          "compile_us": 51067.0,
+          "export_us": 4300.7,
+          "load_us": 13121.3,
+          "size": 379776
+        },
+        "frames_compile_us": 8111.9,
+        "onnx": {
+          "load_us": 4127.7,
+          "size": 306262
+        },
+        "numpy": {
+          "load_us": 726.5,
+          "size": 305490
+        }
+      },
+      "rows": [
+        {
+          "batch": 1,
+          "series": 0,
+          "python_setup_us": 123.6,
+          "inputs": "a86195edcad2738756e18f9465ec4baa8ead77f0a0f4c82114cd0d1ee9c92a01",
+          "outputs": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+          "results": {
+            "numpy": {
+              "p50_us": 347.4,
+              "p95_us": 347.4,
+              "times_us": [
+                347.4
+              ],
+              "rows_per_second": 2878.5
+            },
+            "onnx": {
+              "p50_us": 255.2,
+              "p95_us": 255.2,
+              "times_us": [
+                255.2
+              ],
+              "rows_per_second": 3918.5
+            },
+            "python": {
+              "p50_us": 46.6,
+              "p95_us": 46.6,
+              "times_us": [
+                46.6
+              ],
+              "rows_per_second": 21459.2
+            },
+            "sequential": {
+              "p50_us": 178261.7,
+              "p95_us": 178261.7,
+              "times_us": [
+                178261.7
+              ],
+              "rows_per_second": 5.6
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 1,
+          "python_setup_us": 123.6,
+          "inputs": "9ccfe0aa0bb9caff8bffec2f09db111da367e537be4c7e8bdf42ed354b760f8b",
+          "outputs": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+          "results": {
+            "sequential": {
+              "p50_us": 170259.8,
+              "p95_us": 170259.8,
+              "times_us": [
+                170259.8
+              ],
+              "rows_per_second": 5.9
+            },
+            "python": {
+              "p50_us": 43.1,
+              "p95_us": 43.1,
+              "times_us": [
+                43.1
+              ],
+              "rows_per_second": 23201.9
+            },
+            "onnx": {
+              "p50_us": 201.7,
+              "p95_us": 201.7,
+              "times_us": [
+                201.7
+              ],
+              "rows_per_second": 4957.9
+            },
+            "numpy": {
+              "p50_us": 168.8,
+              "p95_us": 168.8,
+              "times_us": [
+                168.8
+              ],
+              "rows_per_second": 5924.2
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 2,
+          "python_setup_us": 123.6,
+          "inputs": "0aa7c78b331177e3f5f17f349f5133f4c8d248cfb96bc2810110092d01c6efed",
+          "outputs": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+          "results": {
+            "numpy": {
+              "p50_us": 154.2,
+              "p95_us": 154.2,
+              "times_us": [
+                154.2
+              ],
+              "rows_per_second": 6485.1
+            },
+            "onnx": {
+              "p50_us": 200.7,
+              "p95_us": 200.7,
+              "times_us": [
+                200.7
+              ],
+              "rows_per_second": 4982.6
+            },
+            "python": {
+              "p50_us": 43.7,
+              "p95_us": 43.7,
+              "times_us": [
+                43.7
+              ],
+              "rows_per_second": 22883.3
+            },
+            "sequential": {
+              "p50_us": 168330.9,
+              "p95_us": 168330.9,
+              "times_us": [
+                168330.9
+              ],
+              "rows_per_second": 5.9
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 3,
+          "python_setup_us": 123.6,
+          "inputs": "b05ba549bf80747170b6b5497202ff5f7defb732e6cc0656b8e76a612b537dbb",
+          "outputs": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "results": {
+            "sequential": {
+              "p50_us": 167350.5,
+              "p95_us": 167350.5,
+              "times_us": [
+                167350.5
+              ],
+              "rows_per_second": 6.0
+            },
+            "python": {
+              "p50_us": 40.8,
+              "p95_us": 40.8,
+              "times_us": [
+                40.8
+              ],
+              "rows_per_second": 24509.8
+            },
+            "onnx": {
+              "p50_us": 312.5,
+              "p95_us": 312.5,
+              "times_us": [
+                312.5
+              ],
+              "rows_per_second": 3200.0
+            },
+            "numpy": {
+              "p50_us": 343.5,
+              "p95_us": 343.5,
+              "times_us": [
+                343.5
+              ],
+              "rows_per_second": 2911.2
+            }
+          }
+        },
+        {
+          "batch": 1,
+          "series": 4,
+          "python_setup_us": 123.6,
+          "inputs": "4534abff16139f0812843c50175cf70f4f514d3be41bc207d623aa3f25e7e293",
+          "outputs": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+          "results": {
+            "numpy": {
+              "p50_us": 192.1,
+              "p95_us": 192.1,
+              "times_us": [
+                192.1
+              ],
+              "rows_per_second": 5205.6
+            },
+            "onnx": {
+              "p50_us": 261.6,
+              "p95_us": 261.6,
+              "times_us": [
+                261.6
+              ],
+              "rows_per_second": 3822.6
+            },
+            "python": {
+              "p50_us": 37.3,
+              "p95_us": 37.3,
+              "times_us": [
+                37.3
+              ],
+              "rows_per_second": 26809.7
+            },
+            "sequential": {
+              "p50_us": 168749.4,
+              "p95_us": 168749.4,
+              "times_us": [
+                168749.4
+              ],
+              "rows_per_second": 5.9
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 0,
+          "python_setup_us": 75.6,
+          "inputs": "3c33405388d73bdb15227d5b98ad2b5fb5d2c2f8e25076073850385a713195fe",
+          "outputs": "c21c1a4d4f1e71a2f371d4431b92639129dedb0d4674c6c9ef97605bd321040c",
+          "results": {
+            "numpy": {
+              "p50_us": 202.5,
+              "p95_us": 202.5,
+              "times_us": [
+                202.5
+              ],
+              "rows_per_second": 19753.1
+            },
+            "onnx": {
+              "p50_us": 193.4,
+              "p95_us": 193.4,
+              "times_us": [
+                193.4
+              ],
+              "rows_per_second": 20682.5
+            },
+            "python": {
+              "p50_us": 35.0,
+              "p95_us": 35.0,
+              "times_us": [
+                35.0
+              ],
+              "rows_per_second": 114285.7
+            },
+            "sequential": {
+              "p50_us": 686655.5,
+              "p95_us": 686655.5,
+              "times_us": [
+                686655.5
+              ],
+              "rows_per_second": 5.8
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 1,
+          "python_setup_us": 75.6,
+          "inputs": "53db61fe5fed4dc17bfa1d3ec8ce85261ae18b4993437a28ee904c3fab045bc5",
+          "outputs": "d7697570462f7562b83e81258de0f1e41832e98072e44c36ec8efec46786e24e",
+          "results": {
+            "sequential": {
+              "p50_us": 685873.4,
+              "p95_us": 685873.4,
+              "times_us": [
+                685873.4
+              ],
+              "rows_per_second": 5.8
+            },
+            "python": {
+              "p50_us": 60.6,
+              "p95_us": 60.6,
+              "times_us": [
+                60.6
+              ],
+              "rows_per_second": 66006.6
+            },
+            "onnx": {
+              "p50_us": 198.7,
+              "p95_us": 198.7,
+              "times_us": [
+                198.7
+              ],
+              "rows_per_second": 20130.9
+            },
+            "numpy": {
+              "p50_us": 229.1,
+              "p95_us": 229.1,
+              "times_us": [
+                229.1
+              ],
+              "rows_per_second": 17459.6
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 2,
+          "python_setup_us": 75.6,
+          "inputs": "c9dac21275992ece371222bd49485381a35ab147757feb1b2b6dad15236228e2",
+          "outputs": "8026c0fca20a68624bd640893f764dd69d62faebb55e15ce79ce461f000cbeeb",
+          "results": {
+            "numpy": {
+              "p50_us": 233.8,
+              "p95_us": 233.8,
+              "times_us": [
+                233.8
+              ],
+              "rows_per_second": 17108.6
+            },
+            "onnx": {
+              "p50_us": 230.9,
+              "p95_us": 230.9,
+              "times_us": [
+                230.9
+              ],
+              "rows_per_second": 17323.5
+            },
+            "python": {
+              "p50_us": 63.1,
+              "p95_us": 63.1,
+              "times_us": [
+                63.1
+              ],
+              "rows_per_second": 63391.4
+            },
+            "sequential": {
+              "p50_us": 625802.2,
+              "p95_us": 625802.2,
+              "times_us": [
+                625802.2
+              ],
+              "rows_per_second": 6.4
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 3,
+          "python_setup_us": 75.6,
+          "inputs": "3faeabbf414b2937fa0508bfd2a818ebf303d72e483522f07ea060b4d506a040",
+          "outputs": "f1ee529ef49111208f1c1646c53c8c311c9f093fd7891c1b46d77e98210b018d",
+          "results": {
+            "sequential": {
+              "p50_us": 850447.7,
+              "p95_us": 850447.7,
+              "times_us": [
+                850447.7
+              ],
+              "rows_per_second": 4.7
+            },
+            "python": {
+              "p50_us": 128.5,
+              "p95_us": 128.5,
+              "times_us": [
+                128.5
+              ],
+              "rows_per_second": 31128.4
+            },
+            "onnx": {
+              "p50_us": 395.2,
+              "p95_us": 395.2,
+              "times_us": [
+                395.2
+              ],
+              "rows_per_second": 10121.5
+            },
+            "numpy": {
+              "p50_us": 459.7,
+              "p95_us": 459.7,
+              "times_us": [
+                459.7
+              ],
+              "rows_per_second": 8701.3
+            }
+          }
+        },
+        {
+          "batch": 4,
+          "series": 4,
+          "python_setup_us": 75.6,
+          "inputs": "bda5eecb4f15d2308ee40fb50b279102565966c585cf2531584feb303a2335cb",
+          "outputs": "882018776b3ce76a1d2259b8d7d718f5b16def10f934cbab5334d1f1e340e46f",
+          "results": {
+            "numpy": {
+              "p50_us": 272.4,
+              "p95_us": 272.4,
+              "times_us": [
+                272.4
+              ],
+              "rows_per_second": 14684.3
+            },
+            "onnx": {
+              "p50_us": 233.8,
+              "p95_us": 233.8,
+              "times_us": [
+                233.8
+              ],
+              "rows_per_second": 17108.6
+            },
+            "python": {
+              "p50_us": 50.7,
+              "p95_us": 50.7,
+              "times_us": [
+                50.7
+              ],
+              "rows_per_second": 78895.5
+            },
+            "sequential": {
+              "p50_us": 903653.1,
+              "p95_us": 903653.1,
+              "times_us": [
+                903653.1
+              ],
+              "rows_per_second": 4.4
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 0,
+          "python_setup_us": 339.7,
+          "inputs": "b61afe479832aad96a97cd71ad9f425b5e81b00e1229c5918cb273815b197b4c",
+          "outputs": "f8a15e025f149fe82fa5394aa3bdc5bee69c79e9705dee7797195eac1cf2b3f3",
+          "results": {
+            "numpy": {
+              "p50_us": 416.5,
+              "p95_us": 416.5,
+              "times_us": [
+                416.5
+              ],
+              "rows_per_second": 76830.7
+            },
+            "onnx": {
+              "p50_us": 355.2,
+              "p95_us": 355.2,
+              "times_us": [
+                355.2
+              ],
+              "rows_per_second": 90090.1
+            },
+            "python": {
+              "p50_us": 119.0,
+              "p95_us": 119.0,
+              "times_us": [
+                119.0
+              ],
+              "rows_per_second": 268907.6
+            },
+            "sequential": {
+              "p50_us": 5491116.0,
+              "p95_us": 5491116.0,
+              "times_us": [
+                5491116.0
+              ],
+              "rows_per_second": 5.8
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 1,
+          "python_setup_us": 339.7,
+          "inputs": "6b9502e940902561f13c709cc8051f12d279e8a4f28d93ce9ce8d6f4e4e8643a",
+          "outputs": "521aa803fca23caff89431318dd579668ae160f7994b6918093e797448066aaf",
+          "results": {
+            "sequential": {
+              "p50_us": 5736247.2,
+              "p95_us": 5736247.2,
+              "times_us": [
+                5736247.2
+              ],
+              "rows_per_second": 5.6
+            },
+            "python": {
+              "p50_us": 132.8,
+              "p95_us": 132.8,
+              "times_us": [
+                132.8
+              ],
+              "rows_per_second": 240963.9
+            },
+            "onnx": {
+              "p50_us": 441.3,
+              "p95_us": 441.3,
+              "times_us": [
+                441.3
+              ],
+              "rows_per_second": 72513.0
+            },
+            "numpy": {
+              "p50_us": 480.3,
+              "p95_us": 480.3,
+              "times_us": [
+                480.3
+              ],
+              "rows_per_second": 66625.0
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 2,
+          "python_setup_us": 339.7,
+          "inputs": "a48af5d77b78436fd6b4ffa384e7f2a0aa9d813c0d1f3343b4c14942d7dbc505",
+          "outputs": "1bcfbba620fdb8ac98eb61231f6a08e5125f2c0c37b2f4dc5779435175f7a711",
+          "results": {
+            "numpy": {
+              "p50_us": 470.7,
+              "p95_us": 470.7,
+              "times_us": [
+                470.7
+              ],
+              "rows_per_second": 67983.9
+            },
+            "onnx": {
+              "p50_us": 353.0,
+              "p95_us": 353.0,
+              "times_us": [
+                353.0
+              ],
+              "rows_per_second": 90651.6
+            },
+            "python": {
+              "p50_us": 100.7,
+              "p95_us": 100.7,
+              "times_us": [
+                100.7
+              ],
+              "rows_per_second": 317775.6
+            },
+            "sequential": {
+              "p50_us": 5916662.1,
+              "p95_us": 5916662.1,
+              "times_us": [
+                5916662.1
+              ],
+              "rows_per_second": 5.4
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 3,
+          "python_setup_us": 339.7,
+          "inputs": "0f4c4866875ea9abb5ce0d1ba388f0c8227feccd9dbf7da7fb613ce60e99e266",
+          "outputs": "0986d741e65616f82714cbaf3f95a5fee6a511abc03f238a1ce27b7b08679886",
+          "results": {
+            "sequential": {
+              "p50_us": 6155909.3,
+              "p95_us": 6155909.3,
+              "times_us": [
+                6155909.3
+              ],
+              "rows_per_second": 5.2
+            },
+            "python": {
+              "p50_us": 116.2,
+              "p95_us": 116.2,
+              "times_us": [
+                116.2
+              ],
+              "rows_per_second": 275387.3
+            },
+            "onnx": {
+              "p50_us": 420.2,
+              "p95_us": 420.2,
+              "times_us": [
+                420.2
+              ],
+              "rows_per_second": 76154.2
+            },
+            "numpy": {
+              "p50_us": 443.9,
+              "p95_us": 443.9,
+              "times_us": [
+                443.9
+              ],
+              "rows_per_second": 72088.3
+            }
+          }
+        },
+        {
+          "batch": 32,
+          "series": 4,
+          "python_setup_us": 339.7,
+          "inputs": "a93c29daf08216b10cd20d218a24e6308da167da09d22132c41d1d2cbf4d7acf",
+          "outputs": "0780818ee7a3c8b85f4ac42374187169175f6987bbc2b88b2249ff09f7744d55",
+          "results": {
+            "numpy": {
+              "p50_us": 377.7,
+              "p95_us": 377.7,
+              "times_us": [
+                377.7
+              ],
+              "rows_per_second": 84723.3
+            },
+            "onnx": {
+              "p50_us": 443.4,
+              "p95_us": 443.4,
+              "times_us": [
+                443.4
+              ],
+              "rows_per_second": 72169.6
+            },
+            "python": {
+              "p50_us": 110.1,
+              "p95_us": 110.1,
+              "times_us": [
+                110.1
+              ],
+              "rows_per_second": 290644.9
+            },
+            "sequential": {
+              "p50_us": 5661224.2,
+              "p95_us": 5661224.2,
+              "times_us": [
+                5661224.2
+              ],
+              "rows_per_second": 5.7
+            }
+          }
+        }
+      ],
+      "process_peak_bytes": 166699008
+    }
+  ]
+}

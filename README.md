@@ -1,19 +1,26 @@
-# AIM Language 3.0
+# AIM Language 4.0
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
-AIM to język programowania, w którym **programem wynikowym jest sieć neuronowa**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. Każdy warunek, zapis flagi i wypisanie bajtu ma odwzorowanie w macierzach. Programy bez bloku `train` kompilują się bez treningu.
+AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i graf obliczeń**. Kompilator oblicza wagi sterujące programem bezpośrednio z kodu. W programie sekwencyjnym każdy warunek, zapis flagi i wypisanie bajtu ma odwzorowanie w macierzach. Programy bez bloku `train` kompilują się bez treningu.
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 3.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 4.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Propozycje kolejnych wersji
+## Co nowego w 4.0
 
-- [AIM 4.0 • Wiele decyzji w jednym wywołaniu](docs/plan-4.0.md) obejmuje [eksperyment z 65 536 parami bajtów](docs/proba-ramki.md).
-- [AIM 5.0 • Program, który sprawdza własne decyzje](docs/plan-5.0.md) pokazuje, jak znaleźć najlepszy podział zleceń między dwie drukarki i potwierdzić wynik.
+[Uruchom wiele zapytań w jednym wywołaniu](docs/aim-4.0.md). Jedna ramka drukarni to dwa bajty. Program może także czytać [wiersze CSV](examples/frames/press.csv). Po instalacji w aktywnym środowisku sprawdź pierwszy przykład.
 
-Obie propozycje zawierają etapy, kryteria odbioru oraz ćwiczenia, które można uruchomić już dziś. Nowa składnia pozostaje w fazie projektu.
+```sh
+python aim.py verify examples/frames/press.aim --bytes 100 0 100 5 100 7
+```
+
+Otrzymasz `2`, `4` i `0`. [Składnia i porty](docs/ramki.md) · [Plan rozwoju](docs/plan-4.0.md) · [Planowanie zleceń w 5.0](docs/plan-5.0.md)
+
+[**Ławica świateł**](docs/laboratorium-3.md) to gra 2D ze sterowaniem 32 rybami przez jeden model AIM. Uruchom `python examples/lab3/shoal.py` lub dodaj `--demo`, aby obejrzeć pokaz. Gra wymaga Tk.
+
+[![Ławica świateł](examples/lab3/preview.png)](docs/laboratorium-3.md)
 
 ## Co nowego w 3.0
 

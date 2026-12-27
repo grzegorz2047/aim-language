@@ -1,4 +1,6 @@
-# Format i wykonanie modelu AIM 3.0
+# Format i wykonanie modelu AIM 4.0
+
+**Format 4** · Program z deklaracją `frame nazwa: [u8; F] output M { ... }` ma niezależne rekordy. Obowiązują [reguły ramek](ramki.md) i [obsługa porcji danych](aim-4.0.md). Poniższe rozdziały opisują programy sekwencyjne.
 
 Kompilator tworzy po jednym pliku ONNX i SafeTensors dla programu. Oba zawierają komplet potrzebnych wag. Plik ONNX zawiera również graf wykonania. Do uruchomienia wersji SafeTensors służy funkcja `infer` z [runtime.py](../runtime.py), która korzysta z NumPy. Każde wywołanie zaczyna od stanu początkowego.
 

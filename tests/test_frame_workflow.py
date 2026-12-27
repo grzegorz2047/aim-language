@@ -129,6 +129,12 @@ class Workflow(unittest.TestCase):
             self.assertEqual(self.cli("run", path, "--bytes", "42", cli=archive, rc=1), b"")
         for name in ("calibrate.aim", "factory.csv"):
             shutil.copyfile(ADAPT / name, self.root / name)
+        f = self.root / "site.aim"
+        f.write_text((FRAMES / "signal.aim").read_text("utf8").replace("../adaptive/", ""), "utf8")
+        self.cli("train", f, cli=archive)
+        self.assertTrue((self.root / "site.sensor.onnx").is_file())
+        self.cli("train", f, "--batch", "4", cli=archive)
+        self.assertEqual(inspect_file(self.root / "site.sensor.batch4.onnx")["batch"], "4")
         self.cli("train", "calibrate.aim", "--batch", "4", cli=archive)
         session = bench.ort_session((self.root / "calibrate.sensor.batch4.onnx").read_bytes())
         self.assertEqual(session.get_inputs()[0].shape, [4, 1])

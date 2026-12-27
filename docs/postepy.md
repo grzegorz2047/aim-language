@@ -25,10 +25,14 @@
 | 2.8 | [Przekazywanie decyzji nauczyciela lub zespołu uczniowi](transfer.md) |
 | 2.9 | [Automatyczny dobór architektury na walidacji](dobor.md) |
 | 3.0 | [Samouczący się program](aim-3.0.md), [zapis wyuczonych wag](promocja.md) i [pomiar na cyfrach UCI](cyfry-uczenie.md) |
+| 3.1 | [Pomiar przed zmianą wykonawcy](aim-4.0.md) |
+| 3.2–3.6 | [Ramki, klasyfikacja partii, ONNX i SafeTensors, statusy](ramki.md) |
+| 3.7–3.9 | [Wznawianie, wymiana, pomiary całych programów](aim-4.0.md) |
+| 4.0 | [Zgodność](../conformance/4.0.md) i [AIM Lab 03, gra 2D i porównanie z C](laboratorium-3.md) |
 
-## Plany po 3.0
+## Założenia projektowe
 
-| Propozycja | Co można sprawdzić przed implementacją |
+| Propozycja | Eksperyment wstępny |
 |---|---|
 | [3.1–4.0](plan-4.0.md) | [Pełne rekordy w jednym grafie ONNX](proba-ramki.md) i [testy wszystkich par](../tests/test_roadmap_frames.py) |
 | [4.1–5.0](plan-5.0.md) | [Podział kolejki między dwie drukarki](../examples/roadmap/balance.py) i [niezależna kontrola przez pełny przegląd](../tests/test_roadmap_balance.py) |

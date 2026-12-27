@@ -176,21 +176,40 @@ def _check_status(status):
     raise ValueError(f"Nieznany status modelu AIM: {status}.")
 
 
-def infer(weights, data: bytes = b"", trace=None) -> bytes:
-    """Jeden krok sieci emituje najwyżej jeden bajt."""
-    h, W, b, V = (weights[name] for name in ("h0", "W", "b", "V"))
+def prepare_cell(weights):
+    """Przygotuj oba mnożenia tylko raz, również w przypadku zapisu COO."""
+    h, b = weights["h0"], weights["b"]
     H, R = h.size, b.size
     models = classifiers(weights)
     extra = sum(model.width for model in models)
-    if (h.shape != (H,) or b.shape != (R,) or W.shape != (H + 9 + extra, R)
-            or V.shape != (R, H + 11) or not H or not R):
+    shapes = ((H + 9 + extra, R), (R, H + 11))
+    if h.shape != (H,) or b.shape != (R,) or not H or not R:
         raise ValueError("Kształty tensorów nie pasują do architektury AIM.")
-    if h.dtype != np.float32 or any(t.dtype not in (np.float32, np.int8, np.int16)
-                                    for t in (W, b, V)):
+    dtypes = (np.float32, np.int8, np.int16)
+    if h.dtype != np.float32 or b.dtype not in dtypes:
         raise ValueError("AIM wymaga stanu float32 i wag sterujących float32, int8 lub int16.")
-    # Rozpakuj współczynniki tylko raz. Obliczenia w każdym kroku pozostają w float32.
-    W, b, V = (t.astype(np.float32, copy=False) for t in (W, b, V))
+    if "W" in weights or "V" in weights:
+        if any(key.startswith(("W.", "V.")) for key in weights):
+            raise ValueError("Nie można mieszać wag gęstych i rzadkich.")
+        if not {"W", "V"} <= weights.keys():
+            raise ValueError("Brak macierzy W lub V.")
+        W, V = weights["W"], weights["V"]
+        if (W.shape, V.shape) != shapes:
+            raise ValueError("Kształty tensorów nie pasują do architektury AIM.")
+        if W.dtype not in dtypes or V.dtype not in dtypes:
+            raise ValueError("AIM wymaga wag sterujących float32, int8 lub int16.")
+        W, V = (t.astype(np.float32, copy=False) for t in (W, V))
+    else:
+        from sparse import read_sparse
+        W, V = (read_sparse(weights, k, shape)
+                for k, shape in zip(("W", "V"), shapes, strict=True))
+    return h, W, b.astype(np.float32, copy=False), V, models
 
+
+def infer(weights, data: bytes = b"", trace=None) -> bytes:
+    """Jeden krok sieci emituje najwyżej jeden bajt."""
+    h, W, b, V, models = prepare_cell(weights)
+    H = h.size
     # 0..255 to bajty, 256 oznacza koniec wejścia. Najmłodszy bit jest pierwszy.
     bits = ((np.arange(257)[:, None] >> np.arange(9)) & 1).astype(np.float32)
     powers = (1 << np.arange(8)).astype(np.float32)

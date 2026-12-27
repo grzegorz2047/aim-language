@@ -56,24 +56,25 @@ def check(path):
     print(f"OK: {path} (stan {h}, neurony ReLU {neurons})")
 
 
-def verify(path, data):
+def verify(path, data, *, layout=None):
     """Porównaj gotowe do publikacji reprezentacje na jednym wspólnym wejściu."""
-    from safetensors.numpy import load, save
+    from safetensors.numpy import load
     from compiler import compile_program
-    from onnx_export import export_onnx
+    from sparse import output_pair
     from optimizer import optimize
     from runtime import infer, infer_onnx
 
     weights = compile_program(source_program(path))
     expected = None
     for variant, tensors in (("bez optymalizacji", weights), ("-O", optimize(weights))):
-        actual = infer(load(save(tensors)), data)
+        blob, graph = output_pair(tensors, layout)
+        actual = infer(load(blob), data)
         if expected is None:
             expected = actual
         if actual != expected:
             raise ValueError(f"Niezgodny wynik SafeTensors ({variant}).")
         try:
-            onnx_result = infer_onnx(export_onnx(tensors), data)
+            onnx_result = infer_onnx(graph, data)
         except Exception as error:
             raise ValueError(f"Błąd weryfikacji ONNX ({variant}): {error}") from error
         if onnx_result != expected:
@@ -82,11 +83,10 @@ def verify(path, data):
     return expected
 
 
-def build(path, *, train_only=False, optimize=False):
-    from safetensors.numpy import save
+def build(path, *, train_only=False, optimize=False, layout=None):
     from compiler import compile_program
     from models import export_classifier
-    from onnx_export import export_onnx
+    from sparse import output_pair
 
     program = source_program(path)
     if train_only and not program.training:
@@ -115,7 +115,7 @@ def build(path, *, train_only=False, optimize=False):
             after = sum(t.nbytes for t in weights.values())
             print(f"Neurony ReLU: {neurons} → {weights['b'].size}")
             print(f"Dane tensorów: {before} B → {after} B (oszczędność {1 - after / before:.1%})")
-        blobs.extend((save(weights), export_onnx(weights)))
+        blobs.extend(output_pair(weights, layout))
         parameters = sum(t.size for name, t in weights.items()
                          if name in ("h0", "W", "b", "V") or ".layers." in name)
         print(f"Parametry sieci: {parameters}")
@@ -136,6 +136,7 @@ def inspect_model(path, as_json=False):
         print(json.dumps(info, ensure_ascii=False))
     elif info["kind"] == "program":
         print(f"Program AIM: {path}  ({info['file_bytes']} B)")
+        print(f"Układ wag: {info['layout']}")
         print(f"Stan: {info['state']}, neurony ReLU: {info['neurons']}")
         print(f"Niezerowe wagi W i V: {info['nonzero']} / {info['connections']}")
         print(f"Budżet kroków na bajt lub EOF: {info['steps_per_token']}")
@@ -196,7 +197,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 1.1")
+    parser.add_argument("--version", action="version", version="AIM Language 1.2")
     commands = parser.add_subparsers(dest="command", required=True)
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
@@ -206,6 +207,9 @@ def main():
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler.add_argument("-O", "--optimize", action="store_true",
                           help="Zapisz program z mniejszymi wagami jako .opt.onnx i .opt.safetensors")
+    for command in (compiler, verifier):
+        command.add_argument("--layout", choices=("dense", "sparse", "auto"),
+                             help="Gęste lub rzadkie W i V albo wybór mniejszego pliku")
     trainer = commands.add_parser("train", help="Wytrenuj i zapisz same klasyfikatory")
     trainer.add_argument("source", type=Path, metavar="PROGRAM.aim")
     inspector = commands.add_parser("inspect", help="Pokaż wymiary programu lub klasyfikatora")
@@ -216,6 +220,7 @@ def main():
     profiler.add_argument("--repeat", type=int, default=5)
     profiler.add_argument("--bytes", type=byte_value, nargs="+", default=[])
     profiler.add_argument("-O", "--optimize", action="store_true")
+    profiler.add_argument("--layout", choices=("dense", "sparse"))
     profiler.add_argument("--json", action="store_true")
     profiler.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     runner = commands.add_parser("run", help="Wykonaj model")
@@ -232,10 +237,11 @@ def main():
         if args.command == "check":
             check(args.source)
         elif args.command == "verify":
-            sys.stdout.buffer.write(verify(args.source, input_bytes(args)))
+            sys.stdout.buffer.write(verify(args.source, input_bytes(args), layout=args.layout))
         elif args.command in ("build", "train"):
             build(args.source, train_only=args.command == "train",
-                  optimize=args.command == "build" and args.optimize)
+                  optimize=args.command == "build" and args.optimize,
+                  layout=getattr(args, "layout", None))
         elif args.command == "inspect":
             inspect_model(args.model, args.json)
         elif args.command == "profile":
@@ -243,7 +249,7 @@ def main():
             if args.worker:
                 import json
                 print(json.dumps(measure(args.sources[0], sys.stdin.buffer.read(),
-                                         args.repeat, args.optimize)))
+                                         args.repeat, args.optimize, args.layout)))
             else:
                 profile(args)
         else:

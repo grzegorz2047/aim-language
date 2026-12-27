@@ -22,3 +22,5 @@ Dla opublikowanego `hello.onnx` zobaczysz 12 pól stanu, 12 neuronów i 80 nieze
 | `peak_process_bytes` | Szczyt fizycznej pamięci całego procesu dla jednego programu, włącznie z Pythonem, bibliotekami, kompilacją i oboma wykonawcami |
 
 Raport zawiera także profil CPU, system, wersje Pythona i bibliotek, liczbę powtórzeń i dokładne wejście w zapisie szesnastkowym. Przy udostępnianiu raportu pamiętaj o zawartości wejścia. Porównuj tę samą maszynę, dane i liczbę powtórzeń. Rozmiar pliku i RAM mogą się znacznie różnić. Powtórzenia dotyczą wykonania. Jeśli otrzymasz błąd zakresu, podaj `--repeat` od 1 do 1000. Jeśli wykonawcy zwrócą różne bajty, polecenie przerywa pomiar z błędem.
+
+Od wersji 1.2 dodaj do `profile` opcję `--layout dense` lub `--layout sparse`, aby [porównać obie reprezentacje](rzadkie-wagi.md). Pole `layout` wskazuje zmierzony wariant.

@@ -607,7 +607,7 @@ def compile_program(program, *, check_only=False):
     return weights(parser.ops, parser.initial, program.models)
 
 
-def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False) -> dict[str, np.ndarray]:
+def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False, layout=None) -> dict[str, np.ndarray]:
     """Rozwiązuj ścieżki modeli względem katalogu źródła, zanim powstaną pliki wynikowe."""
     program = Program(source, base_dir)
     program.check_outputs(output_paths)
@@ -615,5 +615,10 @@ def compile_source(source: str, *, base_dir=".", output_paths=(), optimize=False
     if optimize:
         from optimizer import optimize as optimize_weights
 
-        return optimize_weights(weights)
+        weights = optimize_weights(weights)
+    if layout == "sparse":
+        from sparse import compress
+        return compress(weights)
+    if layout not in (None, "dense"):
+        raise ValueError("compile_source obsługuje układy dense i sparse.")
     return weights

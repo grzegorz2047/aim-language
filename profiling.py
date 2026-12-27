@@ -11,17 +11,16 @@ import numpy as np
 
 
 def describe(weights, size):
-    from runtime import steps_per_token
+    from runtime import prepare_cell, steps_per_token
 
-    h, b = weights["h0"], weights["b"]
-    w, v = weights["W"], weights["V"]
-    if (h.ndim != 1 or b.ndim != 1 or w.ndim != 2 or not (h.size and b.size)
-            or w.shape[1] != b.size or w.shape[0] < h.size + 9
-            or v.shape != (b.size, h.size + 11)):
-        raise ValueError("Niezgodne wymiary macierzy programu AIM.")
+    clean = {k: v for k, v in weights.items() if not k.endswith((".idle", ".labels"))}
+    h, w, b, v, _ = prepare_cell(clean)
+    sparse = "W" not in weights
+    wv = (w.values, v.values) if sparse else (w, v)
     return dict(kind="program", file_bytes=size, state=h.size, neurons=b.size,
-                connections=w.size + v.size,
-                nonzero=int(np.count_nonzero(w) + np.count_nonzero(v)),
+                layout="sparse" if sparse else "dense",
+                connections=int(np.prod(w.shape)) + int(np.prod(v.shape)),
+                nonzero=sum(int(np.count_nonzero(m)) for m in wv),
                 steps_per_token=steps_per_token(weights),
                 learned_parameters=sum(t.size for k, t in weights.items() if ".layers." in k))
 
@@ -86,7 +85,7 @@ def measured(fn):
     return result, round((time.perf_counter_ns() - start) / 1e6, 4)
 
 
-def measure(path, data, repeat, optimize):
+def measure(path, data, repeat, optimize, layout=None):
     import onnx
     import onnxruntime as ort
     import safetensors
@@ -99,7 +98,7 @@ def measure(path, data, repeat, optimize):
         raise ValueError("Profilowanie wymaga pliku .aim.")
     source = path.read_text("utf-8-sig")
     weights, compile_ms = measured(lambda: compile_source(
-        source, base_dir=path.parent, optimize=optimize))
+        source, base_dir=path.parent, optimize=optimize, layout=layout))
     safe, safe_export = measured(lambda: save(weights))
     graph, onnx_export = measured(lambda: export_onnx(weights))
     loaded, safe_start = measured(lambda: load(safe))
@@ -149,6 +148,8 @@ def profile(args):
     for path in args.sources:
         cmd = [sys.executable, sys.argv[0], "profile", str(path),
                "--repeat", str(args.repeat), "--worker"]
+        if args.layout:
+            cmd.extend(["--layout", args.layout])
         if args.optimize:
             cmd.append("-O")
         p = subprocess.run(cmd, input=bytes(args.bytes), capture_output=True,

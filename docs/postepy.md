@@ -6,3 +6,4 @@
 |---|---|
 | 1.0 | [Język i 25 przypadków zgodności](../conformance/README.md) |
 | 1.1 | [Inspekcja, pomiar czasu i pamięci w osobnych procesach](profilowanie.md) |
+| 1.2 | [Wykonanie rzadkich wag i wybór układu](rzadkie-wagi.md) |

@@ -7,7 +7,7 @@ from onnx.helper import make_graph, make_model, make_node as op, make_opsetid
 from onnx.helper import make_tensor_value_info as value
 from onnx.numpy_helper import from_array
 
-from runtime import classifiers, steps_per_token
+from runtime import classifiers, prepare_cell, steps_per_token
 
 
 def _logits(branch, member, features, prefix):
@@ -103,7 +103,10 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     """Build a byte-stream model. Checked programs also return an int64 status."""
     width = weights["h0"].size
     models = classifiers(weights)
-    if weights["W"].shape[0] != width + 9 + sum(m.width for m in models):
+    sparse = "W" not in weights
+    if sparse:
+        prepare_cell(weights)
+    elif weights["W"].shape[0] != width + 9 + sum(m.width for m in models):
         raise ValueError("Szerokość W nie pasuje do wejść modelu AIM.")
     checked = "steps_per_token" in weights
     budget = "steps_per_token" if checked else "width"
@@ -126,13 +129,30 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
     casts = []
     control = {}
     for key in ("W", "b", "V"):
-        if weights[key].dtype in (np.int8, np.int16):
+        name = f"{key}.values" if sparse and key != "b" else key
+        if weights[name].dtype in (np.int8, np.int16):
             control[key] = key + "_float"
-            casts.append(op("Cast", [key], [control[key]], to=T.FLOAT))
-        elif weights[key].dtype == np.float32:
-            control[key] = key
+            casts.append(op("Cast", [name], [control[key]], to=T.FLOAT))
+        elif weights[name].dtype == np.float32:
+            control[key] = name
         else:
             raise ValueError(f"Nieobsługiwany typ wag {key}.")
+    def multiply(x, key, out, length):
+        if not sparse:
+            return [op("MatMul", [x, control[key]], [out])]
+        # Indeksy i pusty akumulator są stałe. Graf nie rekonstruuje macierzy.
+        for axis in ("row", "col"):
+            name = f"{key}.{axis}"
+            casts.append(op("Cast", [name], [name + "_i32"], to=T.INT32))
+        tensors[key + ".size"] = np.array([length], dtype=np.int64)
+        casts.append(op("ConstantOfShape", [key + ".size"], [key + ".initial"]))
+        return [
+            op("Gather", [x, key + ".row_i32"], [key + ".x"]),
+            op("Mul", [key + ".x", control[key]], [key + ".products"]),
+            op("ScatterElements", [key + ".initial", key + ".col_i32", key + ".products"],
+               [out], reduction="add"),
+        ]
+
     # The ninth bit marks EOF. Even an empty input has a token at cursor 0.
     step = [
         op("Gather", ["tokens", "cursor"], ["token"]),
@@ -154,10 +174,10 @@ def export_onnx(weights: dict[str, np.ndarray]) -> bytes:
             cell_inputs.append(model.prefix + "prediction")
     step.extend([
         op("Concat", cell_inputs, ["hx"], axis=0),
-        op("MatMul", ["hx", control["W"]], ["linear"]),
+        *multiply("hx", "W", "linear", weights["b"].size),
         op("Add", ["linear", control["b"]], ["biased"]),
         op("Relu", ["biased"], ["hidden"]),
-        op("MatMul", ["hidden", control["V"]], ["z"]),
+        *multiply("hidden", "V", "z", width + 11),
         op("Split", ["z", "sizes"], ["next_h", "out_bits", "flags"]),
         op("MatMul", ["out_bits", "powers"], ["number"]),
         op("Cast", ["number"], ["byte"], to=T.UINT8),

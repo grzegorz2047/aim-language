@@ -52,6 +52,21 @@ class ProfileTests(unittest.TestCase):
                 self.assertEqual(len(item[ext]["samples_ms"]), 2)
                 self.assertGreater(item[ext]["file_bytes"], 0)
 
+    def test_sparse_profile_counts_and_onnx_inspection(self):
+        from compiler import compile_source
+        from onnx_export import export_onnx
+        from profiling import describe
+        weights = compile_source((EXAMPLES / "hybrid.aim").read_text("utf-8"),
+                                 base_dir=EXAMPLES, layout="sparse")
+        graph = export_onnx(weights)
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "hybrid.onnx"
+            path.write_bytes(graph)
+            result = inspect_file(path)
+            self.assertEqual(result["layout"], "sparse")
+            self.assertEqual(result["connections"], 458014)
+            self.assertEqual(result, describe(weights, len(graph)))
+
     def test_bad_repeat(self):
         p = subprocess.run([sys.executable, ROOT / "aim.py", "profile", "x.aim", "--repeat", "0"],
                            capture_output=True, timeout=15)

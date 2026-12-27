@@ -203,11 +203,13 @@ async function notice() {
   $('notice-answer').value=Number(status[0])?'Sprawdź dane zlecenia.':decoder.decode(output.slice(0,Number(length[0])));
 }
 function features(s) {
-  const words=s.normalize('NFC').toLowerCase().match(/[a-ząćęłńóśźż]+/g)||[];
+  s=s.normalize('NFC').toLowerCase();
+  const words=s.match(/[a-ząćęłńóśźż]+/g)||[];
   const hit=k=>words.some(w=>dictionary[k].includes(w));
   return [s.includes('?'),dictionary.interrogative.includes(words[0]),hit('task'),hit('command'),hit('promise'),
     hit('necessary'),hit('decision'),hit('choice'),hit('done'),hit('negation'),hit('time'),
-    /\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])(?:[./]\d{2,4})?\b/.test(s),
+    // Python re: word characters are letters, numbers and "_", and \d includes Unicode Nd.
+    /(?:^|[^\p{L}\p{N}_])(?:(?:[01]?\p{Nd}|2[0-3]):[0-5]\p{Nd}|(?:0?[1-9]|[12]\p{Nd}|3[01])[./](?:0?[1-9]|1[0-2])(?:[./]\p{Nd}{2,4})?)(?![\p{L}\p{N}_])/u.test(s),
     words.some(w=>w.length>=4&&w.endsWith('ć')),hit('request'),hit('info'),hit('cancelled')].map(Number);
 }
 async function notes() {

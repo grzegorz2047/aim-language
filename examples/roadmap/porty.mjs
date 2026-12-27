@@ -24,6 +24,7 @@ try {
   assert.equal(responses.length, notes.length);
   const different = notes.filter((r,i)=>responses[i] !== r.label+(r.timed?' · termin':'')+' — '+r.text);
   console.log('UI comparisons:',notes.length,'differences:',JSON.stringify(different.map(r=>r.text)));
+  assert.deepEqual(different, [], 'Python i przeglądarka zwróciły inne oznaczenia notatek.');
 
   // Only the two repository examples below are ever loaded.
   for (const {stem,rows} of models) {

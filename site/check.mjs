@@ -78,6 +78,16 @@ try {
       await page.locator('#sentence').fill('Zamów wodę do piątku.\nKto odbierze klucze?\nWybieramy polanę przy stawie.');
       await page.locator('#notes-form button').click();
       await result('#notes-answer',/Zadanie · termin[\s\S]*Pytanie[\s\S]*Decyzja/);
+      const expected = [
+        ['Spotkanie 9:15Ł',false], ['Sala Ł12:30',false], ['Dzień 9:15.',true],
+        ['Sala 12:30_1',false], ['(1.09.2025)',true], ['_1.09',false],
+        ['O ١:٣٠.',false], ['O ١:3٠.',true], ['Spotkanie 9:15s\u0301',false],
+      ];
+      await page.locator('#sentence').fill(expected.map(([text])=>text).join('\n'));
+      await page.locator('#notes-form button').click();
+      await result('#notes-answer',expected.at(-1)[0]);
+      const lines=(await page.locator('#notes-answer').textContent()).split('\n');
+      assert.deepEqual(lines.map(line=>line.includes(' · termin')),expected.map(([,timed])=>timed));
     }
   }
   assert.deepEqual(errors,[]);

@@ -18,7 +18,10 @@ from examples.lab6.organizer import Organizer
 from planner import encode_jobs
 
 NOTES = ("Zamów wodę do piątku.", "Czy to jest gotowe?", "Środa o 09:00.",
-         "S\u0301roda o 09:00.", "Termin 28:99", "Spotkanie 9:15Ł", "Sala Ł12:30", "O ١:٣٠.")
+         "S\u0301roda o 09:00.", "Termin 28:99", "Spotkanie 9:15Ł", "Sala Ł12:30", "O ١:٣٠.",
+         "O ١:3٠.", "Sala 12:30_1", "Dzień 9:15.", "Wpis 1.09ł", "(1.09.2025)",
+         "_1.09", "Termin 9:15s\u0301", "Termin 23:59!", "Pora Ⅲ12:30", "📅12:30")
+EXPECTED_TIMES = (1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1)
 
 
 def cases():
@@ -56,6 +59,8 @@ def inputs():
         models.append(dict(stem=stem, rows=rows))
     labels = ["Informacja", "Zadanie", "Decyzja", "Pytanie"]
     notes = Organizer().process("\n".join(NOTES), sentences=False)
+    if tuple(n.timed for n in notes) != EXPECTED_TIMES:
+        raise ValueError("Oznaczenia czasu w Pythonie nie pasują do wzorca kontrolnego.")
     return dict(models=models, notes=[dict(text=n.text, label=labels[n.label], timed=n.timed) for n in notes])
 
 

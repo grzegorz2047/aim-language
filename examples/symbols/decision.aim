@@ -1,0 +1,11 @@
+fn recognize(pixels: [u8; 64]) {
+    let (label, score) = symbol(pixels)
+    if score < 90 {
+        print "?"
+    } else {
+        if label == 0 { print "+" }
+        if label == 1 { print "−" }
+        if label == 2 { print "×" }
+    }
+    print "\n"
+}

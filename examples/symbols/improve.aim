@@ -1,0 +1,9 @@
+model symbol { input 64 hidden 24 relu output 3 }
+train symbol from "data/train.csv" {
+    classes ["+", "−", "×"]
+    epochs 180
+    learning_rate 0.3
+    seed 42
+    validate "data/validation.csv"
+}
+print "ok"

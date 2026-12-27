@@ -1,0 +1,27 @@
+import "decision.aim"
+
+model symbol { input 64 hidden 24 relu output 3 }
+train symbol from "data/centered.csv" {
+    classes ["+", "−", "×"]
+    epochs 180
+    learning_rate 0.3
+    seed 42
+    validate "data/validation.csv"
+}
+
+fn main() {
+    let frame: [u8; 64] = [0; 64]
+    let i: u7 = 0
+    let blank = true
+    for b in input {
+        frame[i] = b
+        if b >= 64 { blank = false }
+        i = wrap(i + 1)
+        if i == len(frame) {
+            if blank { print "?\n" } else { recognize(frame) }
+            blank = true
+            i = 0
+        }
+    }
+    if i != 0 { print "Niepełny obraz\n" }
+}

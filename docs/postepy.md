@@ -13,3 +13,4 @@
 | 1.6 | [Strumienie, jawny stan i obsługa EOF w ONNX](strumienie.md) |
 | 1.7 | [Etykiety cech, klasy, pomiar trafności i odrzuceń](ocena.md) |
 | 1.8 | [Wymiana zgodnego klasyfikatora w kopii programu](wymiana.md) |
+| 1.9 | [Czytnik znaków 8 × 8 i wymiana wyuczonej części](symbole.md) |

@@ -2,7 +2,7 @@
 
 Strona [AIM Studio](https://grzegorz2047.pl/aim-language/) działa w katalogu projektu `/aim-language/`. Zasoby strony są lokalne względem tego katalogu. Strona główna wczytuje pięć modeli. [Katalog](katalog.md) pobiera na żądanie wybrany z 92 grafów ONNX. [Playground](playground.md) pozwala skompilować własny program i zawiera 42 samodzielne szablony. Po publikacji wystarczy statyczny serwer plików. Kompilację i wykonanie obsługuje urządzenie użytkownika.
 
-W lokalnej budowie z 92 przykładami naliczono **182 pliki, 37 968 647 bajtów** z manifestem, czyli około 36 MiB. To rozmiar plików przed ewentualną kompresją HTTP. Kolejne rewizje, wersje zależności i zakończenia wierszy mogą go zmienić. Budowa, walidator i instalacja offline mają wspólny limit **48 MiB**.
+W lokalnej budowie z 92 przykładami naliczono **183 pliki, 38 023 767 bajtów** z manifestem, czyli około 36 MiB. To rozmiar plików przed ewentualną kompresją HTTP. Kolejne rewizje, wersje zależności i zakończenia wierszy mogą go zmienić. Budowa, walidator i instalacja offline mają wspólny limit **48 MiB**.
 
 ## Uruchomienie lokalne
 
@@ -23,7 +23,11 @@ npm run test:pracownia
 npm run test:playground
 npm run test:rysik
 npm run test:13
+node ../demos/polka/check.mjs ../dist/site/polka.html
+node ../demos/polka/check.mjs ../dist/site/polka.html --firefox
 cd ..
+python -m unittest discover -s demos/polka
+python -m unittest discover -s demos/shadow
 node tools/check_pages.mjs
 node --test tools/check_pages.test.mjs
 node tools/pages_smoke.mjs
@@ -47,6 +51,7 @@ Na dole [Playground](https://grzegorz2047.pl/aim-language/playground.html), kata
 | Pracownia mozaiki | Drugi widok, moduły projektu i wydruku, obliczenia w tle, źródło, model, wagi, tukan, ikony, manifest i pamięć offline |
 | Katalog | Opisy, źródła i przykładowe dane w `catalog.json`, po jednym ONNX na program, widok użytkownika, wątek roboczy |
 | Pracownia | Czat, Pauza i Dublety, modele ONNX, przykładowe zdjęcie i tabela podróży |
+| [Półka](../demos/polka/README.md) | Samodzielny HTML z dwoma programami WebAssembly i przykładowymi danymi. |
 | [Nauka i Duet](aim-13.md) | Dwa widoki, przykłady, modele i ich parametry. Pliki modelu Qwen pozostają poza stroną. |
 | Playground | Edytor, wątek kompilatora, `vendor/aim-compiler.zip` z wybranymi modułami Pythona, adapterem i schematem ONNX, plik `runtime-licenses.txt` |
 | [Oferty](oferty.md) | Formularz, rozmowa i import dokumentu. Aplikacja używa wątku Pyodide i wykonawcy SafeTensors. |

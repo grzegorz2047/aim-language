@@ -1,5 +1,7 @@
 # AIM Language 13.0
 
+**[Półka · sprawdź stan magazynu](https://grzegorz2047.pl/aim-language/polka.html)** · [Czy wystarczy 17 pomiarów?](https://grzegorz2047.pl/aim-language/nauka.html#obserwacja) · [Plan 14.0](docs/plan-14.0.md) · [Plan 15.0](docs/plan-15.0.md)
+
 **[Zobacz, jak AIM dobiera następne pytanie](https://grzegorz2047.pl/aim-language/nauka.html)** · [Duet z Qwen](https://grzegorz2047.pl/aim-language/lab13.html) · [Przewodnik 13.0](docs/aim-13.md)
 
 **[Napisz program w AIM Playground](https://grzegorz2047.pl/aim-language/playground.html#hello.aim)** · [Porównaj oferty](https://grzegorz2047.pl/aim-language/oferty.html) · [Narysuj ikonę i zapisz SVG](https://grzegorz2047.pl/aim-language/rysik.html)

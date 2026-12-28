@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#122d35">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Półka · Spis magazynowy AIM</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#16323a;background:#f4f6f4;--teal:#086654;--rule:#d8e1de;--gray:#53686c}
+body,h1,h2,p{margin:0}
+main,header>div{max-width:1180px;width:93%;margin:auto}
+header{background:#122d35;color:white}
+header>div,.bar,.actions,.file{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{min-height:74px}
+header svg{color:#8cf1c5}
+h1{font-size:29px;letter-spacing:-.05em}
+header b{font-size:13px;font-weight:600;color:#b8d2d2}
+header span{font-size:13px;color:#b8f3da;margin-left:auto}
+main{padding:24px 0 56px}
+h2{font-size:21px;letter-spacing:-.025em}
+p,details,small{font-size:14px;color:var(--gray)}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid #c8d6d3;background:white;border-radius:8px;max-width:100%}
+button,select,input[type=search],input[type=text]{min-height:42px;padding:8px 13px}
+button{font-weight:650;font-size:14px;cursor:pointer}
+button:hover{background:#e2f5ee}
+button:disabled{opacity:.55;cursor:default}
+.primary{color:white;background:var(--teal);border-color:#075344}
+.primary:hover{background:#084737}
+:focus-visible{outline:3px solid #247a9e;outline-offset:3px}
+.bar>h2,.file>label,.actions>span{margin-right:auto}
+.panel{padding:18px 20px;background:white;border:1px solid var(--rule);border-radius:14px;box-shadow:0 3px 4px #164c3b04}
+.sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}
+.file{gap:6px}
+.file>label{font-weight:700}
+.link{border:0;color:var(--teal);padding-inline:7px}
+textarea{margin-top:7px;width:100%;padding:10px 12px;min-height:114px;font:14px/1.4 Consolas,monospace;background:#f8faf9;resize:vertical;display:block;white-space:pre}
+.status{font-size:14px;color:var(--gray);overflow-wrap:anywhere}
+#notice:not(:empty){margin:12px 0 0;padding:12px;background:#fff0d9;color:#813514;border-radius:8px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:650;color:var(--teal)}
+details p{max-width:85ch;margin-top:8px}
+code{font:14px/1.5 Consolas,monospace}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+.metric{background:white;border:1px solid var(--rule);border-radius:12px;padding:12px 17px;display:grid;gap:4px}
+.metric small{font-weight:650}
+.metric strong{font-size:29px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.metric:first-child{background:#143c3f;color:white;border:0}
+.metric:first-child small{color:#cef6e9}
+.metric:nth-child(3){color:#a63d22}
+.metric:nth-child(4){color:#145c94}
+.toolbar{margin:16px 0}
+.queue{border-radius:10px;padding:12px 15px;background:#eef7f3;color:#144d46}
+.queue summary{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.queue summary span:last-child{font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.queue .bar{margin-top:12px}.queue select{margin-left:4px}
+.queue p{color:#244945}
+#lines small.reason{color:var(--teal);font-weight:600}
+.toolbar input{width:240px}
+.toolbar span{font-size:14px;color:var(--gray)}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;table-layout:fixed}
+thead{color:var(--gray);font-size:13px}
+th,td{border-bottom:1px solid #e6ece9;padding:9px 7px;overflow-wrap:anywhere}
+th:nth-child(1){width:11%}th:nth-child(2){width:21%}
+th:nth-child(n+3):nth-child(-n+5){width:11%}
+td:nth-child(-n+2){white-space:pre-wrap}
+td:nth-child(2){font-weight:650}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;background:#fff1cf;color:#74400b;border-radius:6px;padding:4px 8px;font-weight:650;font-size:13px}
+.s0{background:#e4f6eb;color:#09644f}
+.s1{background:#ffebe5;color:#a32b18}
+.s2{background:#e4f0ff;color:#115d95}
+.s5{background:#f4e7fb;color:#663784}
+td small{display:block;font-size:12px;margin-top:3px}
+td button{min-height:36px;font-size:13px;padding:6px 9px}
+tr:hover td{background:#f7fbfa}
+.pager{justify-content:flex-end;margin-top:12px}
+#page{font-size:13px}
+#scope{margin-top:10px}
+#result{margin-top:12px}
+#check{border:0;border-radius:16px;color:inherit;padding:22px;width:min(420px,94vw)}
+#check::backdrop{background:#0b2836a8}
+#check label{font-weight:600;display:block;margin:16px 0 8px}
+#check input{width:100%;margin-bottom:14px}
+#check h2{white-space:pre-wrap;overflow-wrap:anywhere}
+#issue{color:#a32b18}
+footer{margin-top:18px;color:var(--gray);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:850px){
+  .sources{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel{padding:13px}
+  .toolbar input{flex:1;min-width:145px}
+  table,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{padding:10px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border-bottom:1px solid var(--rule)}
+  td,td.num{text-align:left;border:none;padding:2px;min-width:0}
+  td:before{display:block;content:attr(data-caption);font-size:12px;font-weight:500;color:var(--gray)}
+  td:nth-child(2),td:nth-child(6){grid-column:span 2}
+  td button{min-height:42px}
+}
+@media(max-width:570px){
+  header>div{gap:6px 12px;padding:12px 0}
+  header span{width:100%;margin:0}
+  main{padding-block:14px}
+  h2{font-size:19px}
+  .file>label{width:100%}
+  .actions{gap:8px}
+  .toolbar select,.toolbar input{width:100%;flex:auto}
+  .metric{padding:10px}
+  .metric small{font-size:13px}
+  textarea{font-size:16px}
+}
+</style>
+<header><div>
+  <svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 16h30M3 31h30M6 4h10v12H6zM20 7h10v9H20zM6 21h7v10H6zm11 0h13v10H17z"/>
+  </svg>
+  <h1>Półka</h1><b>Spis magazynowy</b><span>AIM · lokalnie na urządzeniu</span>
+</div></header>
+<main>
+<noscript>Włącz JavaScript i WebAssembly w przeglądarce.</noscript>
+<section class="panel">
+  <div class="bar"><h2>Porównaj stan systemu ze spisem</h2><button class="link" id="sample">Wczytaj przykład</button></div>
+  <p>Wybierz dwa pliki CSV lub wklej ich treść. Program łączy pozycje według magazynu i kodu SKU.</p>
+  <div class="sources">
+    <div><div class="file">
+      <label for="system">1. Stan w systemie</label><button class="link" id="download-book">Próbka CSV</button><button id="pick-book">Otwórz CSV</button>
+    </div><input hidden id="upload-book" type="file" accept=".csv,text/csv">
+    <textarea id="system" rows="5" spellcheck="false" autocomplete="off" wrap="off"></textarea></div>
+    <div><div class="file">
+      <label for="count">2. Spis z półek</label><button class="link" id="download-count">Próbka CSV</button><button id="pick-count">Otwórz CSV</button>
+    </div><input hidden id="upload-count" type="file" accept=".csv,text/csv">
+    <textarea id="count" rows="5" spellcheck="false" autocomplete="off" wrap="off"></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="run">Porównaj w AIM</button><span class="status" id="state" role="status"></span>
+    <button class="link" id="unlock" hidden>Odrzuć przeliczenia i edytuj dane</button>
+    <button class="link" id="clear">Wyczyść dane</button>
+  </div>
+  <p id="notice" role="alert"></p>
+  <details><summary>Format CSV i zasady porównania</summary>
+    <p>Nagłówek <code>magazyn;sku;ilosc</code>. Dozwolone też przecinki i „ilość”. Plik UTF-8 do 2 MiB i 10 000 wierszy danych. Ilość od 0 do 16 777 215 całych sztuk. Nie usuwaj zer z początku SKU. Przy otwieraniu w arkuszu wybierz import jako tekst dla magazynu i SKU.</p>
+    <p>Duplikaty wymagają wyjaśnienia. Brak wiersza spisu nie oznacza zera. Podsumowania sztuk obejmują tylko jednoznaczne pary. Ponowne liczenie zmienia kopię wyniku w tej karcie. Pobierz raport przed edycją źródeł lub zamknięciem. Zmiana źródeł usuwa przeliczenia.</p>
+    <p>Raport obejmuje wszystkie pozycje, również ukryte przez filtr. W eksporcie dodajemy apostrof przed kodami zaczynającymi się od =, +, - (minus), @ i podobnych znaków. Sprawdź go przy imporcie do arkusza. Niewidoczne znaki formatujące Unicode w magazynie lub SKU powodują odrzucenie pliku.</p>
+  </details>
+</section>
+<section id="report" hidden>
+  <div class="metrics" id="metrics"></div>
+  <div class="panel" id="result">
+    <div class="bar"><h2>Weryfikacja pozycji</h2><button id="recount">Arkusz do przeliczenia</button><button class="primary" id="export">Pobierz raport</button></div>
+    <p id="scope"></p>
+    <details class="queue" id="rules">
+      <summary><span id="first" role="status"></span><span>Ustaw progi</span></summary>
+      <div class="bar">
+        <label>Różnica od <select id="absolute" aria-label="Próg sztuk"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option><option>25</option><option>50</option><option>100</option></select> szt.</label>
+        <label>lub od <select id="percent" aria-label="Próg procentowy"><option>1</option><option>5</option><option>10</option><option selected>20</option><option>25</option><option>50</option><option>100</option></select> % stanu</label>
+        <button id="defaults">Przywróć progi</button>
+      </div>
+      <p>Najpierw brak spisu i różnica przy stanie systemowym zero. Potem pozycje spełniające co najmniej jeden próg, od największej różnicy w sztukach. Duplikaty i nowe kody wymagają osobnego wyjaśnienia.</p>
+      <p id="changes" role="status"></p>
+    </details>
+    <p><strong>przelicz.csv służy wyłącznie do ręcznego liczenia.</strong> Wyniki wpisz przyciskiem „Przelicz”. Wczytanie uzupełnionego arkusza jako spisu zastąpi cały dotychczasowy spis.</p>
+    <div class="bar toolbar">
+      <input id="find" type="search" placeholder="Szukaj magazynu lub SKU" aria-label="Szukaj magazynu lub SKU">
+      <select id="filter" aria-label="Filtr stanu"></select>
+      <span id="matches" role="status"></span>
+    </div>
+    <table><thead><tr><th>Magazyn</th><th>SKU</th><th class="num">System</th><th class="num">Spis</th><th class="num">Różnica</th><th>Stan</th><th>Kontrola</th></tr></thead><tbody id="lines"></tbody></table>
+    <div class="actions pager"><button id="prev">Wstecz</button><span id="page"></span><button id="next">Dalej</button></div>
+  </div>
+</section>
+<footer>Podgląd lokalny · Bez zmian w systemie magazynowym. Raport obejmuje wszystkie pozycje, również ukryte przez filtr.</footer>
+</main>
+<dialog id="check">
+  <h2 id="key"></h2>
+  <p id="check-info"></p>
+  <label for="again">Nowa liczba sztuk</label>
+  <input id="again" type="text" inputmode="numeric" maxlength="8" autocomplete="off">
+  <p id="issue" role="alert"></p>
+  <div class="actions"><button id="apply" class="primary">Zastosuj</button><button id="undo">Przywróć spis</button><button id="cancel">Anuluj</button></div>
+</dialog>
+<script>__SCRIPT__</script>
+</html>

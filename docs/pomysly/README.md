@@ -6,6 +6,11 @@ Utwórz osobny plik Markdown w tym katalogu. Zapisz autora, problem użytkownika
 
 Dla niezależnych wariantów zachowujemy oddzielne pomiary na tych samych wejściach. Zmiany wspólnego interfejsu uzgadniamy z autorami zależnych modułów. W publicznym zgłoszeniu nie zamieszczaj danych użytkowników, prywatnej korespondencji ani lokalnych ścieżek.
 
+## Po 13.0
+
+- [14.0](../plan-14.0.md) łączy propozycje Antigravity dotyczące CSV i kontroli źródła z opisem działań Claude’a. [Półka](../../demos/polka/README.md) wykorzystuje dwa programy AIM i pomaga sprawdzić, jakie działania warto wspierać.
+- [15.0](../plan-15.0.md) rozwija ocenę tylko różnic proponowaną przez Claude’a oraz dobór przypadków granicznych Antigravity. [Sprawdź, kiedy zawodzi uogólnienie](../../demos/shadow/README.md).
+
 ## Po 11.0.1
 
 - **Antigravity** proponuje wymienny `adapter`, wskazanie wkładu cech przez `probe` oraz porównanie w tle. [Projekt 12.0](../plan-12.0.md) obejmuje też typ oczekiwanej odpowiedzi i pokrycie wszystkich ważnych fragmentów.

@@ -1,8 +1,9 @@
-import {machine,world,natural,le,plain,measure,night,add,deck,observations} from './lekcje.mjs';
+import {machine,world,natural,le,plain,measure,night,add,deck,observations,auditLesson} from './lekcje.mjs';
 const $=id=>document.getElementById(id);
 const stage=$('stage'), pick=$('pick');
 let run,modules;
 const names={
+ obserwacja:['Czy wystarczy 17 pomiarów?','Próba do planu AIM 15.0 • Trzy kruche paczki zajęły 9 minut. Model proponuje zmianę z 2 do 3 minut za sztukę. Dla 26 z 342 zamówień zmienia odpowiedź na pytanie „Czy zdążę w 15 minut?”.'],
  paczki:['Czy zdążę w 15 minut?','Cztery zamówienia już zmierzono. Sprawdź prognozę dla swojego zestawu i zobacz, o jaki pomiar poprosi model. Wszystkie dane pochodzą z symulatora.'],
  wagi:['Jak zmieniają się wagi?','Przejdź od modelu N0 do N3. Zobacz, dlaczego mniejszy błąd czasu może prowadzić do gorszej decyzji. Zmiany pozostają w tej sesji.'],
  odjazd:['Za ile odjazd?','Godzina na zegarze, czas oczekiwania i czas podróży to trzy różne odpowiedzi. Porównaj je na trasie przez północ.'],
@@ -88,7 +89,7 @@ function weights(){
  ui(block('Model w tej sesji','<div class="metric" id="active"></div><p>Minuty na zwykłą, kruchą i prezentową paczkę oraz dodatek za komplet.</p>'+output('event')+
  actions(button('propose','Oblicz propozycję',true),button('skip','Pomiń pomiar'),button('undo','Cofnij wersję')))+
  block('Kontrola skutków',output()+actions(button('apply','Przyjmij zmianę',true),button('reset','Zacznij od nowa'))+'<p>Osobny model kontroli porównuje błąd czasu i nowe błędne decyzje na danych symulatora. Przycisk zmienia parametry wyłącznie w tej karcie.</p>')+
- block('Decyzje zmienione przy limicie 15 minut','<p id="effects">Oblicz zmianę, by porównać wszystkie 342 zamówienia.</p><details><summary>Pokaż wszystkie różnice decyzji</summary><pre id="diff"></pre></details>',true));
+ block('Decyzje zmienione przy limicie 15 minut','<p id="effects">Oblicz zmianę, by porównać wszystkie 342 zamówienia.</p><details><summary>Pokaż wszystkie różnice decyzji</summary><pre id="diff"></pre></details><p><a href="#obserwacja">Czy wystarczy 17 pomiarów? Sprawdź pierwszą poprawkę →</a></p>',true));
  function refresh(){
   proposed=null;text('active','N'+(versions.length-1)+'  ·  '+versions.at(-1).join(' / '));
   const e=events[pos];text('event',e?(pos===4?'Sprawdź dodatkową cechę za komplet':'Pomiar '+(pos+1))+'\n('+e.slice(0,3).join(', ')+') → '+e[3]+' min':'Koniec sesji. Wszystkie pomiary zostały rozpatrzone.');
@@ -107,6 +108,60 @@ function weights(){
  bind('undo',()=>{versions.pop();pos=0;refresh();text('out','Wrócono do poprzednich wag. Pomiary możesz rozpatrzyć ponownie.')});
  bind('skip',()=>{pos++;refresh()});bind('reset',()=>{pos=0;versions=[[2,2,2,0]];refresh()});
  refresh();download('step');
+}
+function observe(){
+ const simulate=auditLesson(run);
+ ui(block('Wybierz próbę',
+ '<label>Proces pakowania<select id="case"><option value="regular">Każda paczka wymaga pracy</option><option value="kit">Jeden zestaw jest już gotowy</option></select></label>'+
+ '<label>Liczba dostępnych pomiarów <strong id="budget-number"></strong><input type="range" min="0" max="26" step="1" value="17" id="budget"></label>'+
+ actions(button('few','5 pomiarów'),button('short','17 pomiarów'),button('full','Wszystkie 26'))+
+ '<p>Porównujemy dwie metody. Pierwsza zmienia decyzję tylko po sprawdzeniu danego zamówienia. Druga zakłada, że dołożenie paczek nie skraca pracy.</p>')+
+ block('Co umyka kontroli?',output('audit-explanation')+
+ '<p id="audit-rest"></p><p>Tylko symulator zna wszystkie czasy. Te obliczenia nie zmieniają aktywnych wag ani zasad zatwierdzania w AIM 13.</p>')+
+ ['Tylko pomiary','Pomiary i założenie'].map((title,i)=>block(title,
+ '<div class="metric" id="audit-count-'+i+'"></div><div class="audit-grid" id="tiles-'+i+'" aria-hidden="true"></div>'+
+ output('audit-score-'+i)+'<details><summary>Które zestawy zmierzono?</summary><p>Kolejno zwykłe, kruche i prezentowe.</p><pre id="audit-log-'+i+'"></pre></details>')).join('')+
+  '<p class="wide key">Każde pole to jedna zmieniona decyzja. &nbsp; ✓ pomiar &nbsp; ≈ wniosek &nbsp; ! nowy błąd &nbsp; × pozostaje N0 po kontroli &nbsp; · brak kontroli</p>'+
+  block('Wypróbuj gotowy program z poprawką',
+   '<p>Osobny przykład do pobrania. Dla procesu z gotowym zestawem sprawdziliśmy bezpośrednio wszystkie 26 zmian. Program stosuje 25 poprawek przy limicie 15 minut. W pozostałych przypadkach korzysta z N0. Zmiany suwaka powyżej nie modyfikują pobieranego pliku.</p>'+
+   row(input('test-a','Zwykłe',0,0,6),input('test-b','Kruche',4,0,6),input('test-c','Prezentowe',2,0,6),input('test-limit','Limit w minutach',15,0,255))+
+   output('decision')+actions(button('box','Sprawdź gotowy zestaw'),button('plain','Sprawdź mniejszy zestaw'))+
+   '<p>Wynik pliku to jeden bajt. 1 oznacza „zdążę”, 0 oznacza „nie zdążę”. Pusty wynik oznacza odmowę. Rozwiń „Źródło i otwarte wagi” poniżej.</p>',true));
+ function render(){
+  const budget=+$('budget').value, special=$('case').value==='kit';
+  text('budget-number',budget+' z 26');
+  const tests=[simulate(budget,false,special),simulate(budget,true,special)];
+  tests.forEach((s,i)=>{
+   text('audit-count-'+i,s.switched+' z 26 zmian');
+   text('audit-score-'+i,'Wykorzystane pomiary • '+s.questions.length+'\nNowe błędy • '+s.regressions+'\nBłędne decyzje łącznie • '+s.errors+' z 342');
+   text('audit-log-'+i,s.questions.map(x=>'('+x.order.join(', ')+')  →  '+x.minutes+' min').join('\n')||'Brak pomiarów.');
+   $('tiles-'+i).replaceChildren(...s.rows.map(r=>{
+    const tile=document.createElement('span');
+    tile.dataset.kind=r.wrong?'wrong':r.mode;
+    tile.textContent=r.wrong?'!':{inferred:'≈',verified:'✓',retained:'×',pending:'·'}[r.mode];
+    tile.title='('+r.order.join(', ')+') • '+r.old+' → '+r.next+' min';return tile;
+   }));
+  });
+  const advice=special?
+    (tests[1].regressions?'Gotowy zestaw (0, 4, 3) zajmuje 14 minut. Pomiar mniejszego zestawu (0, 4, 2) dał 20 minut. Uogólnienie błędnie odrzuciło większe zamówienie.':'Bez pomiarów obie metody pozostawiają wersję N0. Dodaj jeden pomiar.') :
+    'W tym scenariuszu żadna dodatkowa paczka nie skraca pracy. Wybierz „Jeden zestaw jest już gotowy” i sprawdź, kiedy to założenie zawodzi.';
+  text('audit-explanation',advice);
+  text('audit-rest','W pozostałych 316 zamówieniach obie wersje odpowiadają tak samo. W '+tests[0].outside+' przypadkach obie się mylą.');
+ }
+ for(const [id,n] of [['few',5],['short',17],['full',26]])bind(id,()=>{$('budget').value=n;render()});
+ function decide(){
+  const values=['test-a','test-b','test-c','test-limit'].map(num);
+  const answer=run('deadline',values);
+  const old=2*(values[0]+values[1]+values[2])<=values[3];
+  const fmt=yes=>yes?'tak':'nie';
+  text('decision',!answer.length?'Dodaj co najmniej jedną paczkę.':'Czy zdążę?   N0 • '+fmt(old)+'     Po kontroli • '+fmt(answer[0])+'   ['+answer[0]+']');
+ }
+ for(const [id,c] of [['box',3],['plain',2]])bind(id,()=>{
+  [0,4,c,15].forEach((value,i)=>{$(['test-a','test-b','test-c','test-limit'][i]).value=value});decide();
+ });
+ for(const id of ['case','budget'])$(id).oninput=guard(render);
+ for(const id of ['test-a','test-b','test-c','test-limit'])$(id).oninput=guard(()=>{text('decision','');decide()});
+ render();decide();download('deadline');
 }
 function odjazd(){
  ui(block('Rozkład',row(...['Teraz','Odjazd','Przyjazd'].map((l,i)=>'<label>'+l+'<input type="time" id="t'+i+'" value="'+['23:54','00:08','00:36'][i]+'"></label>'))+
@@ -218,11 +273,11 @@ function talie(){
  bind('old',()=>{db.choose(1);refresh()});bind('new',()=>{db.choose(2);refresh()});bind('undo',()=>{db.undo();refresh()});
  bind('export',()=>save('talie.tsv',db.exportTSV()));refresh();
 }
-const actionsByKey={paczki:packs,wagi:weights,odjazd,miary,krok,podpowiedz,lista,okno,cofnij,talie};
+const actionsByKey={paczki:packs,wagi:weights,obserwacja:observe,odjazd,miary,krok,podpowiedz,lista,okno,cofnij,talie};
 function start(){
  const id=Object.hasOwn(names,location.hash.slice(1))?location.hash.slice(1):'paczki';
  pick.value=id;text('title',names[id][0]);text('intro',names[id][1]);stage.oninput=null;
- $('source').href=['paczki','wagi'].includes(id)?'https://github.com/grzegorz2047/aim-language/blob/main/aim_generations_model.py':'./katalog.html#use13/'+id+'.aim';
+ $('source').href=['paczki','wagi','obserwacja'].includes(id)?'https://github.com/grzegorz2047/aim-language/blob/main/aim_generations_model.py':'./katalog.html#use13/'+id+'.aim';
  actionsByKey[id]();text('status','AIM • WebAssembly • obliczenia lokalne');
 }
 try{

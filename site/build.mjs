@@ -15,6 +15,8 @@ const venv = join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.
 const python = process.env.AIM_PYTHON || (existsSync(venv) ? venv : 'python');
 execFileSync(python, ['-X', 'utf8', 'tools/pages_catalog.py'], {cwd:root, stdio:'inherit'});
 const stage = join(root, 'dist/pages-catalog');
+execFileSync(python, ['-B','-X','utf8','demos/polka/build.py','--output',join(stage,'polka.html')], {cwd:root, stdio:'inherit'});
+copies.set('polka.html', join(stage, 'polka.html'));
 execFileSync(python, ['-X','utf8','tools/pages_playground.py'], {cwd:root, stdio:'inherit'});
 copies.set('runtime-licenses.txt', join(stage, 'runtime-licenses.txt'));
 copies.set('vendor/aim-compiler.zip', join(stage, 'aim-compiler.zip'));

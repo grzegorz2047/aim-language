@@ -1,0 +1,28 @@
+# Półka. Stan i bezwzględna różnica w sztukach, po trzy bajty little-endian.
+record Count {
+    status: u8
+    book: [u8; 3]
+    diff: [u8; 3]
+    absolute: u8
+    percent: u8
+}
+frame r: Count output 1 {
+    let stock = r.book[0] + 256 * r.book[1] + 65536 * r.book[2]
+    let gap = r.diff[0] + 256 * r.diff[1] + 65536 * r.diff[2]
+    let rate = r.percent % 101
+    if r.status <= 5 && r.absolute > 0 && r.percent > 0 && r.percent <= 100 {
+        if r.status >= 4 { emit 6 } else {
+            if r.status == 3 { emit 5 } else {
+                if r.status == 0 { emit 0 } else {
+                    if gap > 0 {
+                        if stock == 0 { emit 4 } else {
+                            if gap >= r.absolute { emit 2 } else {
+                                if 100 * gap >= rate * stock { emit 3 } else { emit 1 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

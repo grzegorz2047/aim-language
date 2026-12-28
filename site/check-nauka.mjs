@@ -2,10 +2,32 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium,firefox} from 'playwright';
 import {serve} from './serve.mjs';
-import {machine,world,deck,observations,measure,night,add} from './lekcje.mjs';
+import {machine,world,deck,observations,measure,night,add,auditLesson} from './lekcje.mjs';
 
 const library=JSON.parse(readFileSync(new URL('../dist/site/lessons.json',import.meta.url)));
 const run=machine(library),lab=world(run);
+const observe=auditLesson(run);
+const corrected=observe(26,false,true).rows.filter(r=>r.switched);
+for(let a=0;a<=6;a++)for(let b=0;b<=6;b++)for(let c=0;c<=6;c++)for(const limit of [14,15,16]){
+ const actual=run('deadline',[a,b,c,limit]);
+ const changed=limit===15 && corrected.some(r=>r.order.join()===[a,b,c].join());
+ assert.deepEqual([...actual],a+b+c===0?[]:[Number(!changed&&2*(a+b+c)<=limit)]);
+}
+assert.equal(run('deadline',[7,0,0,15]).length,0);
+for(const special of [false,true]){
+ const short=observe(5,true,special),full=observe(26,false,special);
+ assert.deepEqual(short.questions.map(q=>q.order),[[0,4,2],[1,5,0],[2,4,0],[0,5,1],[0,6,0]]);
+ assert.deepEqual([short.switched,short.errors],[14,special?54:53]);
+ assert.deepEqual([full.switched,full.errors,full.regressions],[special?25:26,41,0]);
+ for(let n=0;n<=26;n++){
+  const direct=observe(n,false,special),fast=observe(n,true,special);
+  assert.equal(direct.questions.length,n);assert.equal(direct.regressions,0);
+  assert.equal(fast.questions.length,Math.min(n,17));
+  assert.equal(fast.regressions,Number(n>0&&special));
+  assert.equal(fast.outside,41);
+  if(n>=17)assert.equal(fast.errors,special?42:41);
+ }
+}
 assert.throws(()=>run('krok',[0.1]));
 assert.throws(()=>run('krok',[1,1,1,1,1,1,256]));
 const order=[1,3,1];
@@ -75,6 +97,19 @@ try{
    await click('skip');
    for(let i=1;i<=4;i++){await click('propose');await click('apply');assert.ok((await show('active')).startsWith('N'+i))}
    await click('undo');assert.match(await show('active'),/^N3/);
+   await page('obserwacja','budget');
+   assert.match(await show('audit-count-1'),/^26 z 26/);
+   await id('case').selectOption('kit');
+   assert.match(await show('audit-score-1'),/Nowe błędy • 1/);
+   await click('few');assert.match(await show('audit-count-1'),/^14 z 26/);
+   await click('full');assert.match(await show('audit-count-0'),/^25 z 26/);
+   assert.equal(await p.locator('[data-kind=wrong]').count(),1);
+   assert.equal(await p.locator('[data-kind=retained]').count(),1);
+   assert.match(await show('decision'),/Po kontroli • nie/);
+   await click('box');assert.match(await show('decision'),/Po kontroli • tak/);
+   await click('plain');await id('test-limit').fill('14');assert.match(await show('decision'),/Po kontroli • tak/);
+   await id('test-a').fill('7');assert.equal(await show('decision'),'');
+   await id('test-a').fill('0');assert.equal(await show('alert'),'');
    await page('odjazd','t0');assert.match(await show('out'),/14 min[\s\S]+28 min/);
    await id('t2').fill('');assert.match(await show('out'),/Sprawdź/);
    await page('miary','ingredients');assert.match(await show('out'),/116 g/);

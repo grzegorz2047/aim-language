@@ -10,6 +10,8 @@ on:
       - "tools/lab13-*.mjs"
       - "LICENSE"
       - "examples/**"
+      - "demos/polka/**"
+      - "demos/shadow/**"
       - "tools/*pages*.py"
       - "*.py"
       - "requirements.txt"
@@ -47,6 +49,8 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt pillow
       - run: python -m unittest tools.pages_compile_test
+      - run: python -W error -m unittest discover -s demos/shadow
+      - run: python -m unittest discover -s demos/polka
       - name: Build the static site
         working-directory: site
         run: |
@@ -68,6 +72,8 @@ jobs:
           npm run test:playground
           npm run test:rysik
           npm run test:13
+          node ../demos/polka/check.mjs ../dist/site/polka.html
+          node ../demos/polka/check.mjs ../dist/site/polka.html --firefox
       - name: Check project path and final artifact
         run: |
           node tools/pages_smoke.mjs

@@ -11,6 +11,7 @@ from aim_extensions import compile_pair
 from aim_generations_model import STEP, TRIAL, VERIFIER
 from aim_wasm import compile_plan
 from frame_io import FrameProgram
+from demos.shadow import export_shadow, shadow
 
 HERE=ROOT/"examples/use13"
 
@@ -20,12 +21,13 @@ def build():
     examples=json.loads((HERE/"catalog.json").read_text("utf8"))
     programs={Path(key).stem:(ROOT/"examples"/key).read_text("utf8") for key in examples}
     programs.update(step=STEP, time=TRIAL, verifier=VERIFIER)
+    programs["deadline"]=export_shadow.assemble(*shadow.forecasts(), shadow.special)[0]
     for name,src in programs.items():
         raw, graph=compile_pair(src,HERE)
         model=FrameProgram(raw,".safetensors")
         wasm,spec=compile_plan(model.plan,model.networks)
         entry=dict(spec, code=b64encode(wasm).decode(), source=src)
-        if name in ("time","step","verifier"):
+        if name in ("time","step","verifier","deadline"):
             entry.update(safe=b64encode(raw).decode(),onnx=b64encode(graph).decode())
         output[name]=entry
     path=ROOT/"dist/pages-catalog/lessons.json"

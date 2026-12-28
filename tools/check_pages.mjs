@@ -14,6 +14,7 @@ const fontBase = modules + '/@fontsource-variable';
 function expectedFiles() {
   const sources = new Map([
     ['index.html', 'site/index.html'],
+    ['polka.html', 'dist/pages-catalog/polka.html'],
     ['style.css', 'site/style.css'],
     ['lessons.json', 'dist/pages-catalog/lessons.json'],
     ['lab13.webmanifest', 'site/lab13.webmanifest'],

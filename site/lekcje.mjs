@@ -138,3 +138,44 @@ export function world(run){
  }
  return {truth,predict,compare};
 }
+
+// The observation policy can see measured values only. The simulator scores
+// the decisions on the entire domain afterwards, including hidden exceptions.
+export function auditLesson(run) {
+ const initial=[2,2,2,0];
+ const candidate=Array.from(run('step',[0,3,0,...initial,9,0]).slice(1));
+ const changed=[], unchanged=[];
+ for(let a=0;a<=6;a++) for(let b=0;b<=6;b++) for(let c=0;c<=6;c++) {
+  if(!(a+b+c))continue;
+  const order=[a,b,c];
+  const old=run('time',[...order,...initial])[0], next=run('time',[...order,...candidate])[0];
+  if(old>15 && next<=15)throw Error('To doświadczenie wymaga przejść od „tak” do „nie”.');
+  (old<=15 && next>15?changed:unchanged).push({order,old,next});
+ }
+ const sum=x=>x.order.reduce((s,n)=>s+n,0);
+ function simulate(limit,extend,exception) {
+  const truth=({order:[a,b,c]})=>exception && a===0 && b===4 && c===3?14:2*a+3*b+4*c+Number(a*b*c>0);
+  const results=new Map(), questions=[];
+  while(questions.length<limit && results.size<changed.length) {
+   const pending=changed.filter(x=>!results.has(x));
+   const options=pending.map(x=>({x,covered:pending.filter(y=>y.order.every((v,i)=>v>=x.order[i]))}));
+   // Stable sorting preserves the lexicographic order of triples.
+   options.sort((a,b)=>b.covered.length-a.covered.length||sum(a.x)-sum(b.x));
+   const {x,covered}=options[0], minutes=truth(x);
+   questions.push({order:x.order,minutes});
+   if(minutes>15 && extend) for(const y of covered)results.set(y,'inferred');
+   results.set(x,minutes>15?'verified':'retained');
+  }
+  const rows=changed.map(x=>{
+   const mode=results.get(x)||'pending';
+   const switched=mode==='verified'||mode==='inferred';
+   const wrong=switched && truth(x)<=15;
+   return {...x,mode,switched,wrong};
+  });
+  const outside=unchanged.filter(x=>(x.old<=15)!==(truth(x)<=15)).length;
+  const regressions=rows.filter(x=>x.wrong).length;
+  const errors=outside+rows.filter(x=>x.switched===(truth(x)<=15)).length;
+  return {rows,questions,outside,errors,regressions,switched:rows.filter(x=>x.switched).length};
+ }
+ return simulate;
+}

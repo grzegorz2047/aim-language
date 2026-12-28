@@ -42,7 +42,7 @@ def files(root):
 class ParserTests(unittest.TestCase):
     def test_tutorial_examples_match_live_projects(self):
         guide = (DEMO.parents[1] / "docs/fakty-21.md").read_text("utf8")
-        examples = re.findall(r"```aim\n(.+?)```", guide, re.S)
+        examples = re.findall(r"```aim-assistant\n(.+?)```", guide, re.S)
         self.assertEqual(len(examples), 2)
         for example, file in zip(examples, [DEMO / "dojazd.aim", DEMO.parent / "zwroty21/zwroty.aim"]):
             live = file.read_text("utf8")

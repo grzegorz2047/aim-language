@@ -2,7 +2,7 @@
 
 [Plan i warunki oceny](plan-17.0.md) · [Eksperyment z nazwami](../demos/uczenie17/README.md) · [Kolejny pomiar](../demos/proba17/)
 
-**Funkcja eksperymentalna.** W projekcie „Dokumenty” możesz nauczyć AIM, że „Alfa Druk” w roli wystawcy oznacza `ALFA`. W innym projekcie „nasz spacer” może oznaczać Kraków. Każda podpowiedź pozostawia decyzję człowiekowi. `aim learn` nie łączy się z siecią, nie przenosi dokumentów, nie wysyła zapytania do API i nie daje uprawnień do tych czynności. Nadal potrzebujemy pilotażu z ludźmi wykonującymi własne zadania.
+**Funkcja eksperymentalna.** W próbie z dwiema zatwierdzonymi nazwami projekt rozpoznał wystawcę w 6 ze 116 jednoznacznych notatek (około 5%). Najlepiej użyć krótkiego zapisu „Wystawca: nazwa firmy”. W projekcie „Dokumenty” możesz nauczyć AIM, że „Alfa Druk” w roli wystawcy oznacza `ALFA`. W innym projekcie „nasz spacer” może oznaczać Kraków. Każda podpowiedź pozostawia decyzję człowiekowi. `aim learn` nie łączy się z siecią, nie przenosi dokumentów, nie wysyła zapytania do API i nie daje uprawnień do tych czynności. Nadal potrzebujemy pilotażu z ludźmi wykonującymi własne zadania.
 
 Użyj polecenia `aim` z instalacji AIM. W katalogu repozytorium możesz zamiast niego wpisać `python aim.py` albo w PowerShell `.\aim.cmd`. W przykładach używamy fikcyjnych danych i nowych katalogów. Przed zamianą ich na własne zapoznaj się z [zasadami przechowywania danych](#co-jest-zapisywane).
 
@@ -45,7 +45,7 @@ aim learn correct Dokumenty "Sprzedawca Beta Papier" "Beta Papier" BETA --feedba
 
 Nie obcinaj łącznika ani końcówki nazwy. W dokumencie „Wystawca Alfa Druk GmbH” zaznacz całe „Alfa Druk GmbH”. „Alfa Druk”, „Alfy Druk” i „Alfa Druk GmbH” to odrębne zakresy aktywacji. Wielkość liter i równoważne zapisy znaków Unicode są ujednolicane. Program może odmówić potwierdzenia, gdy wykryje negację, niejednoznaczną rolę, cudzy cytat, ukryte znaki lub nierozpoznaną konstrukcję. W takim przypadku rozstrzygnij sprawę ręcznie.
 
-Wpisz krótką notatkę z jednoznacznym polem „Wystawca: Alfa Druk” albo „Sprzedawca: Alfa Druk, nabywca: Beta Papier”. Projekt sprawdza **cały tekst**. Dopuszcza również niektóre krótkie opisy sprzedaży, takie jak „Faktura od Alfa Druk za wizytówki” i „Alfa Druk przysłała fakturę”. Nadawca może być pośrednikiem. Przed przyjęciem podpowiedzi sprawdź pole wystawcy na dokumencie.
+Wpisz krótką notatkę z jednoznacznym polem „Wystawca: Alfa Druk” albo „Sprzedawca: Alfa Druk, nabywca: Beta Papier”. Projekt sprawdza **cały tekst**. Dopuszcza również niektóre krótkie opisy sprzedaży, takie jak „Faktura od Alfa Druk za wizytówki” i „Alfa Druk przysłała fakturę”. Po „za” program dopuszcza tylko krótki opis zakupu złożony z jednego lub dwóch słów małymi literami. Skróty, nazwy własne i słowa sugerujące działanie w czyimś imieniu mogą prowadzić do pytania. Nadawca może być pośrednikiem. Przed przyjęciem podpowiedzi sprawdź pole wystawcy na dokumencie.
 
 „Przelew od Alfa Druk za fakturę”, „Alfa Druk przysłała fakturę firmy Delta” i „Wystawca: Alfa Druk. Korekta: Delta” zwracają `ASK`. W poprzedniej próbie te rodzaje notatek prowadziły do pomyłek. Nagłówki bez roli, luźna korespondencja, kilka dokumentów i większość dłuższych notatek także wymagają ręcznej decyzji. Nie potwierdzaj skróconego fragmentu, jeżeli zmienia sens wypowiedzi.
 
@@ -92,12 +92,12 @@ Pierwsza odpowiedź powinna brzmieć `ALFA`, kolejne dwie `ASK`. Włączenie dot
 ```sh
 aim learn correct Dokumenty "Wystawca Beta Papier" "Beta Papier" BETA
 aim learn grant Dokumenty "Wystawca Beta Papier" "Beta Papier" BETA --confirm KOD_DRUGIEJ_POPRAWKI
-aim learn ask Dokumenty "Rachunek od Beta Papier dla Alfa Druk." --shadow
+aim learn ask Dokumenty "Wystawca: Beta Papier, nabywca: Alfa Druk." --shadow
 aim learn compare Dokumenty 2
 aim learn activate Dokumenty 2 --confirm KOD_DRUGIEGO_RAPORTU
 ```
 
-W osobnym podglądzie zobaczysz `N0`, `N1` i `N2`. Modele wcześniejszych wersji pozostają do porównania. Projekt dopuszcza jedną oczekującą lekcję naraz.
+W osobnym podglądzie zobaczysz `N0`, `N1` i `N2`. W tym przykładzie pierwsze dwie wersje pytają, a `N2` podpowiada `BETA`. Zapis „Rachunek od Beta Papier dla Alfa Druk” bez oznaczonych pól nadal daje `ASK`. Modele wcześniejszych wersji pozostają do porównania. Projekt dopuszcza jedną oczekującą lekcję naraz.
 
 Jeżeli potwierdzisz przez `grant` dwie różne odpowiedzi dla tej samej roli i zwrotu, program od razu wstrzyma tę podpowiedź. Od tego momentu bezpiecznym wynikiem jest `ASK`. Raport pokazuje konflikt względem wcześniejszej wersji. Nawet po aktywacji konfliktu nowa odpowiedź nie wygrywa głosowaniem. Aby przywrócić poprzedni stan, wycofaj sprzeczną lekcję.
 
@@ -190,4 +190,4 @@ Testy obejmują między innymi ponowne wycięcie cytatów UTF-8, ukryte znaki, r
 
 Wariant obserwacyjny `aim_reader17.benchmark` stosuje próg trzech odrębnych przykładów bazowej nazwy i rozpoznaje część odmian. W znanych zestawach 95 i 124 zdań uzyskał odpowiednio 37 i 57 prawidłowych wskazań oraz 58 i 67 pytań, bez błędnych wyborów. Oba zestawy były znane podczas prac, więc to pomiar regresji. W projekcie użytkownik zatwierdza pojedynczy, dokładnie wskazany zwrot. Wyników obserwacji nie należy przenosić na ten odrębny tryb aktywacji ani na rzeczywistą częstość błędów.
 
-**Wynik dla zwykłego projektu z dwiema lekcjami.** Na [220 przykładach](../demos/proba17/) po włączeniu nazw „Alfa Druk” oraz „Beta Papier” uzyskaliśmy 8 prawidłowych wskazań, 0 błędnych i 212 pytań. Aż 108 pytań było zbędnych. Przed dodatkową kontrolą roli wynik wynosił 38 prawidłowych wskazań, 0 błędnych i 182 pytania. Na osobnej próbie 7800 sztucznie złożonych zdań z nieznanym wystawcą i znaną firmą pełniącą inną rolę liczba błędnych wskazań spadła z 958 do 0. To ponowne sprawdzenie znanych przypadków po zmianie reguły. Obecny projekt nie osiąga założonej redukcji liczby pytań o 25%.
+**Wynik dla zwykłego projektu z dwiema lekcjami.** Na [220 przykładach](../demos/proba17/) po włączeniu nazw „Alfa Druk” oraz „Beta Papier” uzyskaliśmy 6 prawidłowych wskazań, 0 błędnych i 214 pytań. Aż 110 pytań było zbędnych. Przed dodatkową kontrolą roli wynik wynosił 38 prawidłowych wskazań, 0 błędnych i 182 pytania. Na osobnej próbie 7800 sztucznie złożonych zdań z nieznanym wystawcą i znaną firmą pełniącą inną rolę liczba błędnych wskazań spadła z 958 do 0. To ponowne sprawdzenie znanych przypadków po zmianie reguły. Obecny projekt nie osiąga założonej redukcji liczby pytań o 25%.

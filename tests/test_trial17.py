@@ -10,11 +10,11 @@ class Trial(unittest.TestCase):
         self.assertEqual(result["raw"],result["unique"])
         self.assertFalse(result["general_activation"])
         self.assertFalse(result["human_trial"])
-        for values, wanted in ((result["project"],(8,0,212)),(result["unique"]["N1"],(45,27,148)),(result["previous"],(67,5,148)),
+        for values, wanted in ((result["project"],(6,0,214)),(result["unique"]["N1"],(45,27,148)),(result["previous"],(67,5,148)),
                                (result["unique"]["candidate"],(67,0,153))):
             self.assertEqual((values["correct"],values["wrong"],values["refused"]),wanted)
         self.assertEqual([p["candidate"]["correct"] for p in result["by_source"]],[38,29])
-        self.assertEqual([p["correct"] for p in result["project_sources"]],[8,0])
+        self.assertEqual([p["correct"] for p in result["project_sources"]],[6,0])
         for r in result["rows"]:
             if r["candidate"] != "ASK":
                 ev = r["evidence"]

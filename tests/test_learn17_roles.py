@@ -64,7 +64,14 @@ class Roles(unittest.TestCase):
                 "Nadawca Alfa Druk, zwrot naszej faktury 12.", "Alfa Druk, faktura Delta nr 12.",
                 "Alfa Druk, faktura do wystawienia.", "Wystawca: Alfa Druk, przepraszam, Delta.",
                 "Wystawca: Alfa Druk. Korekta: Delta.", "Wystawca: Alfa Druk, a właściwie Delta.",
-                "Wystawca Alfa Druk do ustalenia.",
+                "Wystawca Alfa Druk do ustalenia.", "Wystawca: Alfa Druk, dział: reklamacja faktury.",
+                "Faktura od Alfa Druk za ulotki wystawiona przez Deltę.",
+                "Faktura od Alfa Druk za druk wystawiła Delta.",
+                "Alfa Druk wystawiła fakturę za Deltę.",
+                "Fakturę wystawiła Alfa Druk za namową Delty.",
+                "Wystawca: Alfa Druk za zgodą Delty.",
+                "Alfa Druk wystawiła fakturę za nich.",
+                "Faktura od Alfa Druk za wystawienie dokumentu.",
             ]
             self.assertEqual([r["candidate"] for r in project.predict_many(ambiguous)], ["ASK"] * len(ambiguous))
             for text in ambiguous:

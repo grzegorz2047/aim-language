@@ -31,7 +31,7 @@ Otwórz `pranie.html` w przeglądarce, wybierz gotowy przykład albo zmień licz
 
 Oprócz opisanych wyżej sekwencji obsługiwany jest program `frame` albo `record` z jedną ramką, ze źródła `.aim` lub z gotowego `.safetensors`. Źródło i komentarze nie trafiają do strony. Nazwy pól, wagi i stałe można z niej odczytać.
 
-Nieobsługiwane są między innymi `score`, `decide`, `raster`, `batch`, `pipeline`, wznawianie strumienia i dodatkowe klasyfikatory w sekwencji. Polecenie kończy się wtedy błędem i nie zapisuje pliku. Pole złożone z bajtów można wpisać jako liczby albo tekst UTF-8, reszta pola to wtedy zera. Gdy zmiana sposobu wpisywania zmieniłaby dane, strona jej nie wykona. Wynik z jednego bajtu strona pokazuje jako liczbę i jako znak.
+Nieobsługiwane są między innymi `score`, `decide`, `raster`, `batch`, `pipeline`, wznawianie strumienia i dodatkowe klasyfikatory w sekwencji. Polecenie kończy się wtedy błędem i nie zapisuje pliku. Pole złożone z bajtów można wpisać jako liczby albo tekst UTF-8, reszta pola to wtedy zera. Koniec wiersza w tekście to zawsze jeden bajt 10. Bajt 13 podaj w trybie liczbowym. Gdy zmiana sposobu wpisywania zmieniłaby dane, strona jej nie wykona. Wynik z jednego bajtu strona pokazuje jako liczbę i jako znak.
 
 ## Jak działa kontrola ramek WebAssembly
 

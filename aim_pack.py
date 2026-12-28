@@ -245,11 +245,12 @@ const inputs=data.fields.map((f,i)=>{
   const box=node('div'),label=node('label',f.name),max=256**f.bytes-1,many=f.count>1||f.shape!=='';
   label.htmlFor='f'+i;
   const hint=node('span');label.append(hint);
-  const field=node(f.count>12?'textarea':'input');
+  // Jednowierszowe pole zamienia wklejony koniec wiersza na spację, czyli zmienia dane.
+  const field=node(many&&(f.bytes===1||f.count>12)?'textarea':'input');
   field.id='f'+i;field.autocomplete='off';field.spellcheck=false;
   let mode=null;
   if(many){
-    box.className='wide';if(f.count>12)field.rows=Math.min(6,Math.ceil(f.count/16)+1);
+    box.className='wide';field.rows=f.count>12?Math.min(6,Math.ceil(f.count/16)+1):1;
     const top=node('div','','top');top.append(label);
     if(f.bytes===1){
       mode=node('select');mode.id='m'+i;mode.setAttribute('aria-label',f.name+': sposób wpisywania');

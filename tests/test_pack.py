@@ -22,10 +22,10 @@ EX = ROOT / "examples"
 PAGE = r"""const fs=require('fs'),out=[],steps=JSON.parse(process.argv[1]);
 for(const file of process.argv.slice(2)){
  const js=fs.readFileSync(file,'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
- const all={},make=()=>{const e={children:[],dataset:{},style:{},value:'',append(...x){e.children.push(...x);for(const c of x)if(c&&c.id)all[c.id]=c;},setAttribute(){},removeAttribute(){}};return e;};
+ const all={},make=tag=>{const e={tag,children:[],dataset:{},style:{},value:'',append(...x){e.children.push(...x);for(const c of x)if(c&&c.id)all[c.id]=c;},setAttribute(){},removeAttribute(){}};return e;};
  const document={getElementById:i=>all[i]??=make(),createElement:make,documentElement:make()};
  new Function('document','Option','globalThis',js)(document,function(t,v){this.text=t;this.value=v;},{});
- out.push(new Promise(r=>setTimeout(()=>r({head:all.head.textContent,text:all.text.textContent,raw:all.raw.textContent,ready:document.documentElement.dataset.ready??null,steps:steps.map(([value,mode])=>{
+ out.push(new Promise(r=>setTimeout(()=>r({head:all.head.textContent,text:all.text.textContent,raw:all.raw.textContent,fields:Object.keys(all).filter(k=>/^f\d+$/.test(k)).map(k=>all[k].tag),ready:document.documentElement.dataset.ready??null,steps:steps.map(([value,mode])=>{
   const f=all.f0,m=all.m0;m.value='n';m.onchange();f.value=value;m.value=mode;m.onchange();
   const text=m.value===mode?f.value:null;m.value='n';m.onchange();return {text,back:f.value};})}),300)));
 }
@@ -203,6 +203,14 @@ class PackedPage(unittest.TestCase):
             self.assertEqual([x["text"] for x in result], ["AB", "   ", "\t", "\ufeffB", None, "", None])
             for (before, _), x in zip(steps, result):
                 self.assertEqual(x["back"], before or "0 0 0 0 0 0")
+
+    def test_text_fields_keep_line_breaks(self):
+        # input zamienia wklejony LF na spację. textarea zostawia dane bez zmian.
+        source = "record Row { a: u8, b: [u8; 1], c: [u8; 12], d: [u8; 13], e: u16le }\nframe r: Row output 1 { emit r.a }\n"
+        with folder() as d:
+            (d / "p.aim").write_text(source, "utf-8")
+            create(d / "p.aim", d / "p.html")
+            self.assertEqual(open_pages(d / "p.html")[0]["fields"], ["input", "textarea", "textarea", "textarea", "input"])
 
     def test_changed_module_stops_the_page(self):
         with folder() as d:

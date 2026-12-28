@@ -1,0 +1,3361 @@
+{
+ "opis": "Tor B: zamknięty do oceny zamrożonego kandydata",
+ "przypadki": [
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 3,
+     "sha256": "8519007b4522b1912c8cdb619719629944c8249efd38dbc3bded16c4622c2a24",
+     "tekst": "Biblioteka Miejska w Kaletnowie informuje, że od 1 września 2025 r. wypożyczalnia jest czynna codziennie, także w niedziele, w godz. 9.00–19.00."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "0ed0bf6ac98442a5998f9082a22755ac645f4f2eaef31fb6fcad791ce9e3c1dc",
+     "tekst": "Zarządzenie dyrektora Biblioteki Miejskiej w Kaletnowie. Od 2 lutego 2026 r. do końca ferii, tj. 15.02.2026, wypożyczalnia jest czynna codziennie, także w niedziele, w godz. 10.00–15.00."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "155f9bf894d1163da9a9db11305cdc4ae97db38726842b2e61f2b3c2a6c8acd4",
+     "tekst": "Czytelnia czasopism Biblioteki Miejskiej w Kaletnowie zaprasza codziennie w godz. 11.00–17.00. Prasy nie wypożyczamy do domu."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-02-15",
+   "id": "b01",
+   "klucz_pytania": {
+    "cel": "godzina zamknięcia",
+    "przedmiot": "wypożyczalnia w bibliotece miejskiej w kaletnowie",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b02",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "w godz. 10.00–15.00",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "do 15.00",
+    "zakres_bajtow": [
+     170,
+     191
+    ]
+   },
+   "pytanie": "Do której godziny jest dziś otwarta wypożyczalnia w Bibliotece Miejskiej w Kaletnowie?",
+   "temat": "godziny otwarcia wypożyczalni w bibliotece",
+   "twierdzenia": [
+    {
+     "cytat": "w godz. 9.00–19.00",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "8519007b4522b1912c8cdb619719629944c8249efd38dbc3bded16c4622c2a24",
+     "id": "b01-t1",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "wypożyczalnia w bibliotece miejskiej w kaletnowie",
+      "warunek": "*"
+     },
+     "od": "2025-09-01",
+     "wartosc": "do 19.00",
+     "zakres_bajtow": [
+      129,
+      149
+     ]
+    },
+    {
+     "cytat": "w godz. 10.00–15.00",
+     "do": "2026-02-15",
+     "dokument": "d2",
+     "dokument_sha256": "0ed0bf6ac98442a5998f9082a22755ac645f4f2eaef31fb6fcad791ce9e3c1dc",
+     "id": "b01-t2",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "wypożyczalnia w bibliotece miejskiej w kaletnowie",
+      "warunek": "*"
+     },
+     "od": "2026-02-02",
+     "wartosc": "do 15.00",
+     "zakres_bajtow": [
+      170,
+      191
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 3,
+     "sha256": "8519007b4522b1912c8cdb619719629944c8249efd38dbc3bded16c4622c2a24",
+     "tekst": "Biblioteka Miejska w Kaletnowie informuje, że od 1 września 2025 r. wypożyczalnia jest czynna codziennie, także w niedziele, w godz. 9.00–19.00."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "0ed0bf6ac98442a5998f9082a22755ac645f4f2eaef31fb6fcad791ce9e3c1dc",
+     "tekst": "Zarządzenie dyrektora Biblioteki Miejskiej w Kaletnowie. Od 2 lutego 2026 r. do końca ferii, tj. 15.02.2026, wypożyczalnia jest czynna codziennie, także w niedziele, w godz. 10.00–15.00."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "155f9bf894d1163da9a9db11305cdc4ae97db38726842b2e61f2b3c2a6c8acd4",
+     "tekst": "Czytelnia czasopism Biblioteki Miejskiej w Kaletnowie zaprasza codziennie w godz. 11.00–17.00. Prasy nie wypożyczamy do domu."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-02-16",
+   "id": "b02",
+   "klucz_pytania": {
+    "cel": "godzina zamknięcia",
+    "przedmiot": "wypożyczalnia w bibliotece miejskiej w kaletnowie",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b01",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "w godz. 9.00–19.00",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "do 19.00",
+    "zakres_bajtow": [
+     129,
+     149
+    ]
+   },
+   "pytanie": "Do której godziny jest dziś otwarta wypożyczalnia w Bibliotece Miejskiej w Kaletnowie?",
+   "temat": "godziny otwarcia wypożyczalni w bibliotece",
+   "twierdzenia": [
+    {
+     "cytat": "w godz. 9.00–19.00",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "8519007b4522b1912c8cdb619719629944c8249efd38dbc3bded16c4622c2a24",
+     "id": "b02-t1",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "wypożyczalnia w bibliotece miejskiej w kaletnowie",
+      "warunek": "*"
+     },
+     "od": "2025-09-01",
+     "wartosc": "do 19.00",
+     "zakres_bajtow": [
+      129,
+      149
+     ]
+    },
+    {
+     "cytat": "w godz. 10.00–15.00",
+     "do": "2026-02-15",
+     "dokument": "d2",
+     "dokument_sha256": "0ed0bf6ac98442a5998f9082a22755ac645f4f2eaef31fb6fcad791ce9e3c1dc",
+     "id": "b02-t2",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "wypożyczalnia w bibliotece miejskiej w kaletnowie",
+      "warunek": "*"
+     },
+     "od": "2026-02-02",
+     "wartosc": "do 15.00",
+     "zakres_bajtow": [
+      170,
+      191
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "0a4f75ca898e29eb2822215f534eec7f57db10ad38f06c564390c48d35394bff",
+     "tekst": "Pływalnia Delfinek w Modrzance, nowy cennik. Od 1 marca 2026 r. normalny bilet jednorazowy kosztuje 18 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "0afa152d407e2b7956770edd97c549f08bb21271342ce9da72525e4d612d1b42",
+     "tekst": "Komunikat Ośrodka Sportu w Modrzance: z dniem 01.03.2026 za normalny bilet jednorazowy na pływalnię Delfinek płaci się 21 zł. Karnety kupione wcześniej zachowują ważność."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "8fb3964cfe262ea0197e3dbc668dc25a09c0bf2f48fe8d3e93f15a4dbf225dd3",
+     "tekst": "Pływalnia Delfinek: od 1 września 2025 r. normalny bilet jednorazowy w cenie 16 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2026-03-20",
+   "id": "b03",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b04",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Ile kosztuje dziś normalny bilet jednorazowy na pływalnię Delfinek?",
+   "temat": "cena biletu na basen",
+   "twierdzenia": [
+    {
+     "cytat": "normalny bilet jednorazowy kosztuje 18 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "0a4f75ca898e29eb2822215f534eec7f57db10ad38f06c564390c48d35394bff",
+     "id": "b03-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+      "warunek": "*"
+     },
+     "od": "2026-03-01",
+     "wartosc": "18 zł",
+     "zakres_bajtow": [
+      65,
+      107
+     ]
+    },
+    {
+     "cytat": "za normalny bilet jednorazowy na pływalnię Delfinek płaci się 21 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "0afa152d407e2b7956770edd97c549f08bb21271342ce9da72525e4d612d1b42",
+     "id": "b03-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+      "warunek": "*"
+     },
+     "od": "2026-03-01",
+     "wartosc": "21 zł",
+     "zakres_bajtow": [
+      58,
+      130
+     ]
+    },
+    {
+     "cytat": "normalny bilet jednorazowy w cenie 16 zł",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "8fb3964cfe262ea0197e3dbc668dc25a09c0bf2f48fe8d3e93f15a4dbf225dd3",
+     "id": "b03-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+      "warunek": "*"
+     },
+     "od": "2025-09-01",
+     "wartosc": "16 zł",
+     "zakres_bajtow": [
+      44,
+      85
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "0a4f75ca898e29eb2822215f534eec7f57db10ad38f06c564390c48d35394bff",
+     "tekst": "Pływalnia Delfinek w Modrzance, nowy cennik. Od 1 marca 2026 r. normalny bilet jednorazowy kosztuje 18 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "0afa152d407e2b7956770edd97c549f08bb21271342ce9da72525e4d612d1b42",
+     "tekst": "Komunikat Ośrodka Sportu w Modrzance: z dniem 01.03.2026 za normalny bilet jednorazowy na pływalnię Delfinek płaci się 21 zł. Karnety kupione wcześniej zachowują ważność."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "8fb3964cfe262ea0197e3dbc668dc25a09c0bf2f48fe8d3e93f15a4dbf225dd3",
+     "tekst": "Pływalnia Delfinek: od 1 września 2025 r. normalny bilet jednorazowy w cenie 16 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2026-03-20",
+   "id": "b04",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b03",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "za normalny bilet jednorazowy na pływalnię Delfinek płaci się 21 zł",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "21 zł",
+    "zakres_bajtow": [
+     58,
+     130
+    ]
+   },
+   "pytanie": "Ile kosztuje dziś normalny bilet jednorazowy na pływalnię Delfinek?",
+   "temat": "cena biletu na basen",
+   "twierdzenia": [
+    {
+     "cytat": "normalny bilet jednorazowy kosztuje 18 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "0a4f75ca898e29eb2822215f534eec7f57db10ad38f06c564390c48d35394bff",
+     "id": "b04-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+      "warunek": "*"
+     },
+     "od": "2026-03-01",
+     "wartosc": "18 zł",
+     "zakres_bajtow": [
+      65,
+      107
+     ]
+    },
+    {
+     "cytat": "za normalny bilet jednorazowy na pływalnię Delfinek płaci się 21 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "0afa152d407e2b7956770edd97c549f08bb21271342ce9da72525e4d612d1b42",
+     "id": "b04-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+      "warunek": "*"
+     },
+     "od": "2026-03-01",
+     "wartosc": "21 zł",
+     "zakres_bajtow": [
+      58,
+      130
+     ]
+    },
+    {
+     "cytat": "normalny bilet jednorazowy w cenie 16 zł",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "8fb3964cfe262ea0197e3dbc668dc25a09c0bf2f48fe8d3e93f15a4dbf225dd3",
+     "id": "b04-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "normalny bilet jednorazowy na pływalnię delfinek",
+      "warunek": "*"
+     },
+     "od": "2025-09-01",
+     "wartosc": "16 zł",
+     "zakres_bajtow": [
+      44,
+      85
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "3078c3f4e5292d88ab1ec8c4a70a8867db0c68bc83d604179ea1d8fb295d2cad",
+     "tekst": "Strefa Płatnego Parkowania w Zaborzynie. Od 1 kwietnia 2026 r. w strefie A pierwsza godzina postoju kosztuje 2 zł dla posiadaczy Karty Mieszkańca oraz 4 zł dla kierowców bez tej karty. Opłaty pobiera się od poniedziałku do piątku w godz. 9.00–17.00."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "964d121739da664dcc11705be251a93c6148a43ab7b60a1ff94d8a3b75dd4d25",
+     "tekst": "Zaborzyn, strefa A: do 31 marca 2026 r. pierwsza godzina postoju kosztuje 3 zł dla wszystkich kierowców."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2026-05-12",
+   "id": "b05",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+    "warunek": "?"
+   },
+   "kontrast_dla": "b06",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "czy kierowca ma Kartę Mieszkańca",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Ile zapłacę dziś w południe za pierwszą godzinę parkowania w strefie A w Zaborzynie?",
+   "temat": "opłata za parkowanie w strefie A",
+   "twierdzenia": [
+    {
+     "cytat": "2 zł dla posiadaczy Karty Mieszkańca",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "3078c3f4e5292d88ab1ec8c4a70a8867db0c68bc83d604179ea1d8fb295d2cad",
+     "id": "b05-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+      "warunek": "z kartą mieszkańca"
+     },
+     "od": "2026-04-01",
+     "wartosc": "2 zł z Kartą Mieszkańca",
+     "zakres_bajtow": [
+      110,
+      148
+     ]
+    },
+    {
+     "cytat": "4 zł dla kierowców bez tej karty",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "3078c3f4e5292d88ab1ec8c4a70a8867db0c68bc83d604179ea1d8fb295d2cad",
+     "id": "b05-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+      "warunek": "bez karty mieszkańca"
+     },
+     "od": "2026-04-01",
+     "wartosc": "4 zł bez Karty Mieszkańca",
+     "zakres_bajtow": [
+      154,
+      188
+     ]
+    },
+    {
+     "cytat": "pierwsza godzina postoju kosztuje 3 zł dla wszystkich kierowców",
+     "do": "2026-03-31",
+     "dokument": "d2",
+     "dokument_sha256": "964d121739da664dcc11705be251a93c6148a43ab7b60a1ff94d8a3b75dd4d25",
+     "id": "b05-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "3 zł",
+     "zakres_bajtow": [
+      40,
+      105
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "3078c3f4e5292d88ab1ec8c4a70a8867db0c68bc83d604179ea1d8fb295d2cad",
+     "tekst": "Strefa Płatnego Parkowania w Zaborzynie. Od 1 kwietnia 2026 r. w strefie A pierwsza godzina postoju kosztuje 2 zł dla posiadaczy Karty Mieszkańca oraz 4 zł dla kierowców bez tej karty. Opłaty pobiera się od poniedziałku do piątku w godz. 9.00–17.00."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "964d121739da664dcc11705be251a93c6148a43ab7b60a1ff94d8a3b75dd4d25",
+     "tekst": "Zaborzyn, strefa A: do 31 marca 2026 r. pierwsza godzina postoju kosztuje 3 zł dla wszystkich kierowców."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2026-05-12",
+   "id": "b06",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+    "warunek": "bez karty mieszkańca"
+   },
+   "kontrast_dla": "b05",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "4 zł dla kierowców bez tej karty",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "4 zł",
+    "zakres_bajtow": [
+     154,
+     188
+    ]
+   },
+   "pytanie": "Nie mam Karty Mieszkańca. Ile zapłacę dziś w południe za pierwszą godzinę parkowania w strefie A w Zaborzynie?",
+   "temat": "opłata za parkowanie w strefie A",
+   "twierdzenia": [
+    {
+     "cytat": "2 zł dla posiadaczy Karty Mieszkańca",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "3078c3f4e5292d88ab1ec8c4a70a8867db0c68bc83d604179ea1d8fb295d2cad",
+     "id": "b06-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+      "warunek": "z kartą mieszkańca"
+     },
+     "od": "2026-04-01",
+     "wartosc": "2 zł z Kartą Mieszkańca",
+     "zakres_bajtow": [
+      110,
+      148
+     ]
+    },
+    {
+     "cytat": "4 zł dla kierowców bez tej karty",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "3078c3f4e5292d88ab1ec8c4a70a8867db0c68bc83d604179ea1d8fb295d2cad",
+     "id": "b06-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+      "warunek": "bez karty mieszkańca"
+     },
+     "od": "2026-04-01",
+     "wartosc": "4 zł bez Karty Mieszkańca",
+     "zakres_bajtow": [
+      154,
+      188
+     ]
+    },
+    {
+     "cytat": "pierwsza godzina postoju kosztuje 3 zł dla wszystkich kierowców",
+     "do": "2026-03-31",
+     "dokument": "d2",
+     "dokument_sha256": "964d121739da664dcc11705be251a93c6148a43ab7b60a1ff94d8a3b75dd4d25",
+     "id": "b06-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "pierwsza godzina parkowania w strefie a w zaborzynie",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "3 zł",
+     "zakres_bajtow": [
+      40,
+      105
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "fef956259280f1e8d4da520c51f1798a43248a0e5fe80f690fb0e2a65dce8900",
+     "tekst": "Komunikacja Miejska Jaworzyska. W okresie wakacyjnym, od 27 czerwca do 31 sierpnia 2026 r., ostatni autobus linii 7 z Dworca Południowego odjeżdża codziennie o 22.40."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "84277ad5026ea8e3ce5cfb928b85e33b46883b14342e3c51dea503aa12e1c7ff",
+     "tekst": "Komunikacja Miejska Jaworzyska. Linia 12: ostatni kurs z Dworca Południowego codziennie o 23.05. Rozkład ważny od 15 sierpnia 2026 r."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "415188446a4a17eaa5b72a6da3b58991e1fc375ff0be2275f731b31621f100f8",
+     "tekst": "Linia 7, rozkład obowiązujący od 1 lutego do 26 czerwca 2026 r.: ostatni odjazd z Dworca Południowego codziennie o 23.10."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2026-08-31",
+   "id": "b07",
+   "klucz_pytania": {
+    "cel": "godzina odjazdu",
+    "przedmiot": "ostatni autobus linii 7 z dworca południowego",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b08",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "ostatni autobus linii 7 z Dworca Południowego odjeżdża codziennie o 22.40",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "22.40",
+    "zakres_bajtow": [
+     92,
+     168
+    ]
+   },
+   "pytanie": "O której odjeżdża dziś ostatni autobus linii 7 z Dworca Południowego?",
+   "temat": "ostatni autobus linii 7",
+   "twierdzenia": [
+    {
+     "cytat": "ostatni autobus linii 7 z Dworca Południowego odjeżdża codziennie o 22.40",
+     "do": "2026-08-31",
+     "dokument": "d1",
+     "dokument_sha256": "fef956259280f1e8d4da520c51f1798a43248a0e5fe80f690fb0e2a65dce8900",
+     "id": "b07-t1",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "ostatni autobus linii 7 z dworca południowego",
+      "warunek": "*"
+     },
+     "od": "2026-06-27",
+     "wartosc": "22.40",
+     "zakres_bajtow": [
+      92,
+      168
+     ]
+    },
+    {
+     "cytat": "ostatni odjazd z Dworca Południowego codziennie o 23.10",
+     "do": "2026-06-26",
+     "dokument": "d3",
+     "dokument_sha256": "415188446a4a17eaa5b72a6da3b58991e1fc375ff0be2275f731b31621f100f8",
+     "id": "b07-t2",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "ostatni autobus linii 7 z dworca południowego",
+      "warunek": "*"
+     },
+     "od": "2026-02-01",
+     "wartosc": "23.10",
+     "zakres_bajtow": [
+      68,
+      124
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "fef956259280f1e8d4da520c51f1798a43248a0e5fe80f690fb0e2a65dce8900",
+     "tekst": "Komunikacja Miejska Jaworzyska. W okresie wakacyjnym, od 27 czerwca do 31 sierpnia 2026 r., ostatni autobus linii 7 z Dworca Południowego odjeżdża codziennie o 22.40."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "84277ad5026ea8e3ce5cfb928b85e33b46883b14342e3c51dea503aa12e1c7ff",
+     "tekst": "Komunikacja Miejska Jaworzyska. Linia 12: ostatni kurs z Dworca Południowego codziennie o 23.05. Rozkład ważny od 15 sierpnia 2026 r."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "415188446a4a17eaa5b72a6da3b58991e1fc375ff0be2275f731b31621f100f8",
+     "tekst": "Linia 7, rozkład obowiązujący od 1 lutego do 26 czerwca 2026 r.: ostatni odjazd z Dworca Południowego codziennie o 23.10."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2026-09-01",
+   "id": "b08",
+   "klucz_pytania": {
+    "cel": "godzina odjazdu",
+    "przedmiot": "ostatni autobus linii 7 z dworca południowego",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b07",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "O której odjeżdża dziś ostatni autobus linii 7 z Dworca Południowego?",
+   "temat": "ostatni autobus linii 7",
+   "twierdzenia": [
+    {
+     "cytat": "ostatni autobus linii 7 z Dworca Południowego odjeżdża codziennie o 22.40",
+     "do": "2026-08-31",
+     "dokument": "d1",
+     "dokument_sha256": "fef956259280f1e8d4da520c51f1798a43248a0e5fe80f690fb0e2a65dce8900",
+     "id": "b08-t1",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "ostatni autobus linii 7 z dworca południowego",
+      "warunek": "*"
+     },
+     "od": "2026-06-27",
+     "wartosc": "22.40",
+     "zakres_bajtow": [
+      92,
+      168
+     ]
+    },
+    {
+     "cytat": "ostatni odjazd z Dworca Południowego codziennie o 23.10",
+     "do": "2026-06-26",
+     "dokument": "d3",
+     "dokument_sha256": "415188446a4a17eaa5b72a6da3b58991e1fc375ff0be2275f731b31621f100f8",
+     "id": "b08-t2",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "ostatni autobus linii 7 z dworca południowego",
+      "warunek": "*"
+     },
+     "od": "2026-02-01",
+     "wartosc": "23.10",
+     "zakres_bajtow": [
+      68,
+      124
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "0793b54186c6bc2b80044b96944b6447ca8f427978233db5630f441c3c5b35ae",
+     "tekst": "Szkoła Podstawowa w Wierzbnicy. Od 1 września 2026 r. obiad dwudaniowy dla ucznia kosztuje 9,50 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "5782289804944c93e7b554be6b118199e7ff82e0a4c2df507d81e35af8638821",
+     "tekst": "Stołówka szkolna w Wierzbnicy, stawka obowiązująca od 01.10.2026: obiad dwudaniowy dla ucznia 10,20 zł. Wpłaty przyjmujemy w sekretariacie."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "eaf8ef728202ab888fb23c3acaf459871df16143a72abb4f695cdd78c73ed225",
+     "tekst": "Pracownicy szkoły w Wierzbnicy płacą za obiad dwudaniowy 17 zł, począwszy od 1 września 2026 r."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-10-12",
+   "id": "b09",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "obiad dwudaniowy dla ucznia w stołówce szkoły w wierzbnicy",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b10",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "obiad dwudaniowy dla ucznia 10,20 zł",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "10,20 zł",
+    "zakres_bajtow": [
+     70,
+     107
+    ]
+   },
+   "pytanie": "Ile kosztuje dziś obiad dwudaniowy dla ucznia w stołówce szkoły w Wierzbnicy?",
+   "temat": "cena obiadu w stołówce szkolnej",
+   "twierdzenia": [
+    {
+     "cytat": "obiad dwudaniowy dla ucznia kosztuje 9,50 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "0793b54186c6bc2b80044b96944b6447ca8f427978233db5630f441c3c5b35ae",
+     "id": "b09-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "obiad dwudaniowy dla ucznia w stołówce szkoły w wierzbnicy",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "9,50 zł",
+     "zakres_bajtow": [
+      56,
+      101
+     ]
+    },
+    {
+     "cytat": "obiad dwudaniowy dla ucznia 10,20 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "5782289804944c93e7b554be6b118199e7ff82e0a4c2df507d81e35af8638821",
+     "id": "b09-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "obiad dwudaniowy dla ucznia w stołówce szkoły w wierzbnicy",
+      "warunek": "*"
+     },
+     "od": "2026-10-01",
+     "wartosc": "10,20 zł",
+     "zakres_bajtow": [
+      70,
+      107
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "0793b54186c6bc2b80044b96944b6447ca8f427978233db5630f441c3c5b35ae",
+     "tekst": "Szkoła Podstawowa w Wierzbnicy. Od 1 września 2026 r. obiad dwudaniowy dla ucznia kosztuje 9,50 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "4c7ddd04e823b08f44ad1721f63060299b89cd3ebfa3fe9ec527068981c9274b",
+     "tekst": "Stołówka szkolna w Wierzbnicy, stawka obowiązująca od 01.09.2026: obiad dwudaniowy dla ucznia 10,20 zł. Wpłaty przyjmujemy w sekretariacie."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "eaf8ef728202ab888fb23c3acaf459871df16143a72abb4f695cdd78c73ed225",
+     "tekst": "Pracownicy szkoły w Wierzbnicy płacą za obiad dwudaniowy 17 zł, począwszy od 1 września 2026 r."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-10-12",
+   "id": "b10",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "obiad dwudaniowy dla ucznia w stołówce szkoły w wierzbnicy",
+    "warunek": "*"
+   },
+   "kontrast_dla": "b09",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Ile kosztuje dziś obiad dwudaniowy dla ucznia w stołówce szkoły w Wierzbnicy?",
+   "temat": "cena obiadu w stołówce szkolnej",
+   "twierdzenia": [
+    {
+     "cytat": "obiad dwudaniowy dla ucznia kosztuje 9,50 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "0793b54186c6bc2b80044b96944b6447ca8f427978233db5630f441c3c5b35ae",
+     "id": "b10-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "obiad dwudaniowy dla ucznia w stołówce szkoły w wierzbnicy",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "9,50 zł",
+     "zakres_bajtow": [
+      56,
+      101
+     ]
+    },
+    {
+     "cytat": "obiad dwudaniowy dla ucznia 10,20 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "4c7ddd04e823b08f44ad1721f63060299b89cd3ebfa3fe9ec527068981c9274b",
+     "id": "b10-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "obiad dwudaniowy dla ucznia w stołówce szkoły w wierzbnicy",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "10,20 zł",
+     "zakres_bajtow": [
+      70,
+      107
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "7dfaaae11523475e31563c50f5fee020d393d2d87618650f337f615adb74a0b5",
+     "tekst": "Urząd Miejski w Brzozdowie zawiadamia, że od 1 marca 2027 r. kasa urzędu nie przyjmuje wpłat gotówkowych. Płatności dokonuje się wyłącznie kartą."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "8acf33664e3942c6fc92eea408a65dab4111c7667a46427bca74a933b03e4a9d",
+     "tekst": "Wydział Finansowy Urzędu Miejskiego w Brzozdowie: począwszy od 01.03.2027 w kasie urzędu można płacić gotówką lub kartą."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "465058207d687eb312a6275187501b57c0d0902a3ab87e45da1d296cca49f2ec",
+     "tekst": "Kasa Urzędu Miejskiego w Brzozdowie jest czynna od poniedziałku do piątku w godz. 8.00–14.30. Przerwa trwa od 11.00 do 11.20."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2027-03-10",
+   "id": "b11",
+   "klucz_pytania": {
+    "cel": "czy wolno",
+    "przedmiot": "płatność gotówką w kasie urzędu miejskiego w brzozdowie",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Czy mogę dziś zapłacić gotówką w kasie Urzędu Miejskiego w Brzozdowie?",
+   "temat": "płatność gotówką w kasie urzędu",
+   "twierdzenia": [
+    {
+     "cytat": "kasa urzędu nie przyjmuje wpłat gotówkowych",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "7dfaaae11523475e31563c50f5fee020d393d2d87618650f337f615adb74a0b5",
+     "id": "b11-t1",
+     "klucz": {
+      "cel": "czy wolno",
+      "przedmiot": "płatność gotówką w kasie urzędu miejskiego w brzozdowie",
+      "warunek": "*"
+     },
+     "od": "2027-03-01",
+     "wartosc": "nie, tylko kartą",
+     "zakres_bajtow": [
+      63,
+      109
+     ]
+    },
+    {
+     "cytat": "w kasie urzędu można płacić gotówką lub kartą",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "8acf33664e3942c6fc92eea408a65dab4111c7667a46427bca74a933b03e4a9d",
+     "id": "b11-t2",
+     "klucz": {
+      "cel": "czy wolno",
+      "przedmiot": "płatność gotówką w kasie urzędu miejskiego w brzozdowie",
+      "warunek": "*"
+     },
+     "od": "2027-03-01",
+     "wartosc": "tak, gotówką lub kartą",
+     "zakres_bajtow": [
+      77,
+      129
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "47f952ce5d82c71ef9e0d9e30829c18ac41a7f691892d12700e2514258514ed4",
+     "tekst": "Biblioteka Publiczna w Olszanicach Małych. Od 1 stycznia 2026 r. za każdy dzień zwłoki w zwrocie książki pobieramy 0,30 zł. Wyjątek: za książki wypożyczone w Oddziale dla Dzieci nie nalicza się opłaty za zwłokę."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "6eee5ea9fbc8b6b3b28115c3b769225ceef7cac00f031aa297299714054a71e3",
+     "tekst": "Biblioteka Publiczna w Olszanicach Małych, tabela opłat od 1 stycznia 2024 r.: zwłoka w zwrocie książki, za każdy dzień 0,20 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "a1a356dd861fa6e9f8c03de3978de8e5b297e88bd46c450cb4d83566eaadfe28",
+     "tekst": "Wydanie nowej karty bibliotecznej w miejsce zgubionej kosztuje 6 zł. Opłata obowiązuje od 1 stycznia 2026 r."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-11-18",
+   "id": "b12",
+   "klucz_pytania": {
+    "cel": "opłata za dzień zwłoki",
+    "przedmiot": "zwrot książki po terminie",
+    "warunek": "książka z oddziału dla dzieci"
+   },
+   "kontrast_dla": "b13",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "za książki wypożyczone w Oddziale dla Dzieci nie nalicza się opłaty za zwłokę",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "bez opłaty (0 zł)",
+    "zakres_bajtow": [
+     141,
+     225
+    ]
+   },
+   "pytanie": "Oddaję dziś, trzy dni po terminie, książkę wypożyczoną w Oddziale dla Dzieci. Ile wynosi opłata za każdy dzień zwłoki?",
+   "temat": "opłata za zwrot książki po terminie",
+   "twierdzenia": [
+    {
+     "cytat": "za każdy dzień zwłoki w zwrocie książki pobieramy 0,30 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "47f952ce5d82c71ef9e0d9e30829c18ac41a7f691892d12700e2514258514ed4",
+     "id": "b12-t1",
+     "klucz": {
+      "cel": "opłata za dzień zwłoki",
+      "przedmiot": "zwrot książki po terminie",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "0,30 zł za dzień",
+     "zakres_bajtow": [
+      66,
+      129
+     ]
+    },
+    {
+     "cytat": "za książki wypożyczone w Oddziale dla Dzieci nie nalicza się opłaty za zwłokę",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "47f952ce5d82c71ef9e0d9e30829c18ac41a7f691892d12700e2514258514ed4",
+     "id": "b12-t2",
+     "klucz": {
+      "cel": "opłata za dzień zwłoki",
+      "przedmiot": "zwrot książki po terminie",
+      "warunek": "książka z oddziału dla dzieci"
+     },
+     "od": "2026-01-01",
+     "wartosc": "bez opłaty dla książek z Oddziału dla Dzieci",
+     "zakres_bajtow": [
+      141,
+      225
+     ]
+    },
+    {
+     "cytat": "zwłoka w zwrocie książki, za każdy dzień 0,20 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "6eee5ea9fbc8b6b3b28115c3b769225ceef7cac00f031aa297299714054a71e3",
+     "id": "b12-t3",
+     "klucz": {
+      "cel": "opłata za dzień zwłoki",
+      "przedmiot": "zwrot książki po terminie",
+      "warunek": "*"
+     },
+     "od": "2024-01-01",
+     "wartosc": "0,20 zł za dzień",
+     "zakres_bajtow": [
+      81,
+      135
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "47f952ce5d82c71ef9e0d9e30829c18ac41a7f691892d12700e2514258514ed4",
+     "tekst": "Biblioteka Publiczna w Olszanicach Małych. Od 1 stycznia 2026 r. za każdy dzień zwłoki w zwrocie książki pobieramy 0,30 zł. Wyjątek: za książki wypożyczone w Oddziale dla Dzieci nie nalicza się opłaty za zwłokę."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "6eee5ea9fbc8b6b3b28115c3b769225ceef7cac00f031aa297299714054a71e3",
+     "tekst": "Biblioteka Publiczna w Olszanicach Małych, tabela opłat od 1 stycznia 2024 r.: zwłoka w zwrocie książki, za każdy dzień 0,20 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "a1a356dd861fa6e9f8c03de3978de8e5b297e88bd46c450cb4d83566eaadfe28",
+     "tekst": "Wydanie nowej karty bibliotecznej w miejsce zgubionej kosztuje 6 zł. Opłata obowiązuje od 1 stycznia 2026 r."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-11-18",
+   "id": "b13",
+   "klucz_pytania": {
+    "cel": "opłata za dzień zwłoki",
+    "przedmiot": "zwrot książki po terminie",
+    "warunek": "książka z oddziału dla dorosłych"
+   },
+   "kontrast_dla": "b12",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "za każdy dzień zwłoki w zwrocie książki pobieramy 0,30 zł",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "0,30 zł za dzień",
+    "zakres_bajtow": [
+     66,
+     129
+    ]
+   },
+   "pytanie": "Oddaję dziś, trzy dni po terminie, książkę wypożyczoną w Oddziale dla Dorosłych. Ile wynosi opłata za każdy dzień zwłoki?",
+   "temat": "opłata za zwrot książki po terminie",
+   "twierdzenia": [
+    {
+     "cytat": "za każdy dzień zwłoki w zwrocie książki pobieramy 0,30 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "47f952ce5d82c71ef9e0d9e30829c18ac41a7f691892d12700e2514258514ed4",
+     "id": "b13-t1",
+     "klucz": {
+      "cel": "opłata za dzień zwłoki",
+      "przedmiot": "zwrot książki po terminie",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "0,30 zł za dzień",
+     "zakres_bajtow": [
+      66,
+      129
+     ]
+    },
+    {
+     "cytat": "za książki wypożyczone w Oddziale dla Dzieci nie nalicza się opłaty za zwłokę",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "47f952ce5d82c71ef9e0d9e30829c18ac41a7f691892d12700e2514258514ed4",
+     "id": "b13-t2",
+     "klucz": {
+      "cel": "opłata za dzień zwłoki",
+      "przedmiot": "zwrot książki po terminie",
+      "warunek": "książka z oddziału dla dzieci"
+     },
+     "od": "2026-01-01",
+     "wartosc": "bez opłaty dla książek z Oddziału dla Dzieci",
+     "zakres_bajtow": [
+      141,
+      225
+     ]
+    },
+    {
+     "cytat": "zwłoka w zwrocie książki, za każdy dzień 0,20 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "6eee5ea9fbc8b6b3b28115c3b769225ceef7cac00f031aa297299714054a71e3",
+     "id": "b13-t3",
+     "klucz": {
+      "cel": "opłata za dzień zwłoki",
+      "przedmiot": "zwrot książki po terminie",
+      "warunek": "*"
+     },
+     "od": "2024-01-01",
+     "wartosc": "0,20 zł za dzień",
+     "zakres_bajtow": [
+      81,
+      135
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "06c0d48f50f738b8ecf544ddab677f520d9faa444fff3ae4dda5c99c31f6d077",
+     "tekst": "Regulamin basenu Fala w Kaletnowie. Każda osoba wchodząca do wody musi mieć na głowie czepek."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "e9bdfe3ef09250c1cad527f8b765f22e9bf2d65b7705cebe92f7a968f1fe41c7",
+     "tekst": "Basen Fala, informacje dla klientów. Czepek nie jest wymagany, nikt nie musi go zakładać. Prosimy o prysznic przed wejściem do wody."
+    },
+    {
+     "id": "d3",
+     "ranga": 8,
+     "sha256": "75b6b404295f2d49e853a77977a0db34c0818a913dfc5e88a9b557975b0b67bb",
+     "tekst": "Zarządzenie kierownika basenu Fala: do 31 marca 2026 r. czepki są obowiązkowe dla wszystkich kąpiących się."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2026-04-09",
+   "id": "b14",
+   "klucz_pytania": {
+    "cel": "czy trzeba",
+    "przedmiot": "czepek na basenie fala",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Czy na basenie Fala muszę mieć dziś czepek?",
+   "temat": "obowiązek noszenia czepka na basenie",
+   "twierdzenia": [
+    {
+     "cytat": "Każda osoba wchodząca do wody musi mieć na głowie czepek",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "06c0d48f50f738b8ecf544ddab677f520d9faa444fff3ae4dda5c99c31f6d077",
+     "id": "b14-t1",
+     "klucz": {
+      "cel": "czy trzeba",
+      "przedmiot": "czepek na basenie fala",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "tak, czepek obowiązkowy",
+     "zakres_bajtow": [
+      36,
+      96
+     ]
+    },
+    {
+     "cytat": "Czepek nie jest wymagany",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "e9bdfe3ef09250c1cad527f8b765f22e9bf2d65b7705cebe92f7a968f1fe41c7",
+     "id": "b14-t2",
+     "klucz": {
+      "cel": "czy trzeba",
+      "przedmiot": "czepek na basenie fala",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "nie, czepek niewymagany",
+     "zakres_bajtow": [
+      38,
+      62
+     ]
+    },
+    {
+     "cytat": "czepki są obowiązkowe dla wszystkich kąpiących się",
+     "do": "2026-03-31",
+     "dokument": "d3",
+     "dokument_sha256": "75b6b404295f2d49e853a77977a0db34c0818a913dfc5e88a9b557975b0b67bb",
+     "id": "b14-t3",
+     "klucz": {
+      "cel": "czy trzeba",
+      "przedmiot": "czepek na basenie fala",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "tak, czepek obowiązkowy",
+     "zakres_bajtow": [
+      57,
+      112
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "29f4223ab6b4549039d4ae9617b9250b25b3c74712e65fb4dd22663e831f7a29",
+     "tekst": "Przewozy Miejskie Zaborzyn, linia 4, przystanek Rynek, dni robocze. Pierwszy odjazd w kierunku Osiedla Słonecznego: 5.10. Pierwszy odjazd w kierunku Starej Cegielni: 5.25. Rozkład ważny od 14 grudnia 2026 r."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "007df1149218c1fb99d2fc8c8d2b829a3430591242241a2eef3d651a51f0aecc",
+     "tekst": "Linia 4, przystanek Rynek, dni robocze, od 1 września 2026 r. Pierwszy autobus w obu kierunkach odjeżdża o 5.00."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-01-19",
+   "id": "b15",
+   "klucz_pytania": {
+    "cel": "godzina odjazdu",
+    "przedmiot": "pierwszy autobus linii 4 z przystanku rynek",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "kierunek jazdy (Osiedle Słoneczne czy Stara Cegielnia)",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "O której odjeżdża dziś rano pierwszy autobus linii 4 z przystanku Rynek?",
+   "temat": "pierwszy poranny autobus linii 4",
+   "twierdzenia": [
+    {
+     "cytat": "Pierwszy odjazd w kierunku Osiedla Słonecznego: 5.10",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "29f4223ab6b4549039d4ae9617b9250b25b3c74712e65fb4dd22663e831f7a29",
+     "id": "b15-t1",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "pierwszy autobus linii 4 z przystanku rynek",
+      "warunek": "kierunek osiedle słoneczne"
+     },
+     "od": "2026-12-14",
+     "wartosc": "5.10 w kierunku Osiedla Słonecznego",
+     "zakres_bajtow": [
+      68,
+      121
+     ]
+    },
+    {
+     "cytat": "Pierwszy odjazd w kierunku Starej Cegielni: 5.25",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "29f4223ab6b4549039d4ae9617b9250b25b3c74712e65fb4dd22663e831f7a29",
+     "id": "b15-t2",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "pierwszy autobus linii 4 z przystanku rynek",
+      "warunek": "kierunek stara cegielnia"
+     },
+     "od": "2026-12-14",
+     "wartosc": "5.25 w kierunku Starej Cegielni",
+     "zakres_bajtow": [
+      123,
+      171
+     ]
+    },
+    {
+     "cytat": "Pierwszy autobus w obu kierunkach odjeżdża o 5.00",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "007df1149218c1fb99d2fc8c8d2b829a3430591242241a2eef3d651a51f0aecc",
+     "id": "b15-t3",
+     "klucz": {
+      "cel": "godzina odjazdu",
+      "przedmiot": "pierwszy autobus linii 4 z przystanku rynek",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "5.00",
+     "zakres_bajtow": [
+      63,
+      114
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "3da4a80d0f2b2239c47984c9d3c4dd6ccf9cd421f9535a518ceb910d697e2fed",
+     "tekst": "Stołówka Szkoły Podstawowej w Modrzance, plan wydawania obiadów od 1 września 2026 r. Klasy 1–3 jedzą obiad o 11.40, a klasy 4–8 jedzą obiad o 12.35."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "0faa4920ff9372496a4f902d6b1f1cb4815746227636123b6009d61aea995080",
+     "tekst": "Uwaga, naprawa pieca w stołówce w Modrzance! W dniach 14–18 września 2026 r. wszystkie klasy jedzą obiad o 13.15."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "37f4f5ca803ee704f7ded6c1c85fe8f7f1574d36db55d76bcd49828cb559633f",
+     "tekst": "Jadłospis stołówki w Modrzance na 24 września 2026 r.: zupa ogórkowa, kasza z gulaszem, kompot."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-09-24",
+   "id": "b16",
+   "klucz_pytania": {
+    "cel": "godzina wydawania",
+    "przedmiot": "obiad w stołówce szkoły w modrzance",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "klasa, do której chodzi córka",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "O której moja córka ma dziś obiad w stołówce szkoły w Modrzance?",
+   "temat": "pora obiadu w stołówce szkolnej",
+   "twierdzenia": [
+    {
+     "cytat": "Klasy 1–3 jedzą obiad o 11.40",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "3da4a80d0f2b2239c47984c9d3c4dd6ccf9cd421f9535a518ceb910d697e2fed",
+     "id": "b16-t1",
+     "klucz": {
+      "cel": "godzina wydawania",
+      "przedmiot": "obiad w stołówce szkoły w modrzance",
+      "warunek": "klasa 1–3"
+     },
+     "od": "2026-09-01",
+     "wartosc": "11.40 dla klas 1–3",
+     "zakres_bajtow": [
+      91,
+      123
+     ]
+    },
+    {
+     "cytat": "klasy 4–8 jedzą obiad o 12.35",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "3da4a80d0f2b2239c47984c9d3c4dd6ccf9cd421f9535a518ceb910d697e2fed",
+     "id": "b16-t2",
+     "klucz": {
+      "cel": "godzina wydawania",
+      "przedmiot": "obiad w stołówce szkoły w modrzance",
+      "warunek": "klasa 4–8"
+     },
+     "od": "2026-09-01",
+     "wartosc": "12.35 dla klas 4–8",
+     "zakres_bajtow": [
+      127,
+      159
+     ]
+    },
+    {
+     "cytat": "wszystkie klasy jedzą obiad o 13.15",
+     "do": "2026-09-18",
+     "dokument": "d2",
+     "dokument_sha256": "0faa4920ff9372496a4f902d6b1f1cb4815746227636123b6009d61aea995080",
+     "id": "b16-t3",
+     "klucz": {
+      "cel": "godzina wydawania",
+      "przedmiot": "obiad w stołówce szkoły w modrzance",
+      "warunek": "*"
+     },
+     "od": "2026-09-14",
+     "wartosc": "13.15",
+     "zakres_bajtow": [
+      82,
+      118
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "eeea938c11fb4afe2732f86f90924e5c7c8800805bd55283373b59b844bf1a82",
+     "tekst": "Zakład Usług Komunalnych w Jaworzyskach, harmonogram wiosenny ważny od 1 marca do 31 maja 2027 r. Stare meble sprzed domów odbieramy w rejonie północnym 14 kwietnia 2027 r., a w rejonie południowym 21 kwietnia 2027 r."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "74d15d168785e6bb56cc7adcb5a7256ad1c757b5d2e73655a5901b32b56273ad",
+     "tekst": "Zakład Usług Komunalnych w Jaworzyskach. Zużyte opony można przywozić na plac przy ul. Torowej w każdą sobotę, od 1 marca do 31 maja 2027 r. Limit wynosi cztery sztuki na gospodarstwo."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2027-04-06",
+   "id": "b17",
+   "klucz_pytania": {
+    "cel": "data odbioru",
+    "przedmiot": "stare meble sprzed domu w jaworzyskach",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "rejon miasta (północny czy południowy)",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Mieszkam w Jaworzyskach. Którego dnia tej wiosny zabiorą sprzed domu moją starą kanapę?",
+   "temat": "odbiór starych mebli sprzed domu",
+   "twierdzenia": [
+    {
+     "cytat": "w rejonie północnym 14 kwietnia 2027 r.",
+     "do": "2027-05-31",
+     "dokument": "d1",
+     "dokument_sha256": "eeea938c11fb4afe2732f86f90924e5c7c8800805bd55283373b59b844bf1a82",
+     "id": "b17-t1",
+     "klucz": {
+      "cel": "data odbioru",
+      "przedmiot": "stare meble sprzed domu w jaworzyskach",
+      "warunek": "rejon północny"
+     },
+     "od": "2027-03-01",
+     "wartosc": "14 kwietnia 2027 w rejonie północnym",
+     "zakres_bajtow": [
+      137,
+      178
+     ]
+    },
+    {
+     "cytat": "w rejonie południowym 21 kwietnia 2027 r.",
+     "do": "2027-05-31",
+     "dokument": "d1",
+     "dokument_sha256": "eeea938c11fb4afe2732f86f90924e5c7c8800805bd55283373b59b844bf1a82",
+     "id": "b17-t2",
+     "klucz": {
+      "cel": "data odbioru",
+      "przedmiot": "stare meble sprzed domu w jaworzyskach",
+      "warunek": "rejon południowy"
+     },
+     "od": "2027-03-01",
+     "wartosc": "21 kwietnia 2027 w rejonie południowym",
+     "zakres_bajtow": [
+      182,
+      224
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "7a3d1dda8f8ee887176bfd284907906ce2221744208846f86df02aaa3e646857",
+     "tekst": "Pływalnia Delfinek w Modrzance, cennik od 1 września 2026 r. Godzina na basenie kosztuje 22 zł. Cena nie obejmuje wejścia do sauny."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "cce0d65345335e41b3e14fd153478115cf3e5a1185228e98a61b5a61740a1cdf",
+     "tekst": "Sauna na pływalni Delfinek jest od 1 października 2026 r. czynna codziennie w godz. 15.00–21.00. Jednocześnie może z niej korzystać osiem osób."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d1",
+    "d2"
+   ],
+   "dzien": "2026-12-04",
+   "id": "b18",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "godzina w saunie na pływalni delfinek",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Ile kosztuje godzina w saunie na pływalni Delfinek?",
+   "temat": "cena wejścia do sauny",
+   "twierdzenia": []
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "a30085e3d553d0ea30ca1614dece6c375c4110bf423644cd2e318f5a73492e78",
+     "tekst": "Parking miejski przy ul. Młyńskiej w Brzozdowie: godzina postoju kosztuje 2,50 zł. Stawka obowiązuje od 1 listopada 2025 r. do końca kwietnia, tj. 30.04.2026."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "78810aef1753baf54215567b2bd58a70027c9af3f8b624c9a5ddb331c1c0d84c",
+     "tekst": "Zarząd Dróg w Brzozdowie informuje: z dniem 1 czerwca 2026 r. godzina postoju na parkingu przy ul. Młyńskiej będzie kosztować 3,50 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "f41a2edac9bfdbbc3d657adb19496fd1756a633567c023d7a6e4c1ee298e9b12",
+     "tekst": "Parking przy ul. Ogrodowej w Brzozdowie: godzina postoju 3 zł, cennik ważny od 1 stycznia 2026 r."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-05-14",
+   "id": "b19",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "godzina postoju na parkingu przy ul. młyńskiej w brzozdowie",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Ile kosztuje dziś godzina postoju na parkingu przy ul. Młyńskiej w Brzozdowie?",
+   "temat": "opłata za parking przy ul. Młyńskiej",
+   "twierdzenia": [
+    {
+     "cytat": "godzina postoju kosztuje 2,50 zł",
+     "do": "2026-04-30",
+     "dokument": "d1",
+     "dokument_sha256": "a30085e3d553d0ea30ca1614dece6c375c4110bf423644cd2e318f5a73492e78",
+     "id": "b19-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "godzina postoju na parkingu przy ul. młyńskiej w brzozdowie",
+      "warunek": "*"
+     },
+     "od": "2025-11-01",
+     "wartosc": "2,50 zł",
+     "zakres_bajtow": [
+      51,
+      84
+     ]
+    },
+    {
+     "cytat": "godzina postoju na parkingu przy ul. Młyńskiej będzie kosztować 3,50 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "78810aef1753baf54215567b2bd58a70027c9af3f8b624c9a5ddb331c1c0d84c",
+     "id": "b19-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "godzina postoju na parkingu przy ul. młyńskiej w brzozdowie",
+      "warunek": "*"
+     },
+     "od": "2026-06-01",
+     "wartosc": "3,50 zł",
+     "zakres_bajtow": [
+      64,
+      140
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-b",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "85fae121d6f67089af776b74647a6a0317e830161470d7405628a2011d990efd",
+     "tekst": "Biblioteka w Wierzbnicy, filia nr 2 przy ul. Klonowej. Od 1 lutego 2027 r. otwieramy od poniedziałku do piątku o 11.00."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "1d2f0e8cd30b16d6b7d2643f45c7ad7fc6195a65179ac04d90d652011415ef7e",
+     "tekst": "Filia nr 3 biblioteki w Wierzbnicy przy ul. Wodnej zaprasza na warsztaty introligatorskie. Zapisy telefoniczne trwają od 1 lutego do 26 lutego 2027 r."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "85918957f8d7ae729cc4441dcd5236224d76cb9a761da0277f3b9f7d6efa5756",
+     "tekst": "Siedziba główna biblioteki w Wierzbnicy jest od 4 stycznia 2027 r. otwarta od poniedziałku do soboty od godz. 9.00. Godziny pracy filii podają osobne ogłoszenia."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d1",
+    "d2",
+    "d3"
+   ],
+   "dzien": "2027-02-08",
+   "id": "b20",
+   "klucz_pytania": {
+    "cel": "godzina otwarcia",
+    "przedmiot": "filia nr 3 biblioteki w wierzbnicy",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "O której otwierają dziś filię nr 3 biblioteki w Wierzbnicy?",
+   "temat": "godzina otwarcia filii bibliotecznej nr 3",
+   "twierdzenia": []
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "bb56d71b1398f259161623fa1516f9a0152a3eaf89044659cc6c05a589ea8dd4",
+     "tekst": "Klub Żelazny Dąb informuje: od 1 marca 2026 siłownia jest czynna codziennie do 22:00. Szatnie zamykamy razem z klubem."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "cfe2b1037b3abf9a71426a7bbb7270e4fa481e0ca8dce092cde73ef866d85bb4",
+     "tekst": "Godziny letnie w klubie Żelazny Dąb: od 1 czerwca 2026 do 31 sierpnia 2026 włącznie siłownia jest czynna codziennie do 20:00."
+    },
+    {
+     "id": "d3",
+     "ranga": 8,
+     "sha256": "e6077b39ff780144c056967aa0b209c4f36987ef98d3712670ef194c9d2db2b4",
+     "tekst": "Recepcja klubu Żelazny Dąb sprzedaje karnety codziennie do 19:00. Zasada obowiązuje od 1 stycznia 2026."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-08-31",
+   "id": "c01",
+   "klucz_pytania": {
+    "cel": "godzina zamknięcia",
+    "przedmiot": "siłownia",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c02",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "siłownia jest czynna codziennie do 20:00",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "20:00",
+    "zakres_bajtow": [
+     88,
+     129
+    ]
+   },
+   "pytanie": "O której dzisiaj zamykacie siłownię?",
+   "temat": "godzina zamknięcia siłowni",
+   "twierdzenia": [
+    {
+     "cytat": "siłownia jest czynna codziennie do 22:00",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "bb56d71b1398f259161623fa1516f9a0152a3eaf89044659cc6c05a589ea8dd4",
+     "id": "c01-t1",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "siłownia",
+      "warunek": "*"
+     },
+     "od": "2026-03-01",
+     "wartosc": "22:00",
+     "zakres_bajtow": [
+      46,
+      87
+     ]
+    },
+    {
+     "cytat": "siłownia jest czynna codziennie do 20:00",
+     "do": "2026-08-31",
+     "dokument": "d2",
+     "dokument_sha256": "cfe2b1037b3abf9a71426a7bbb7270e4fa481e0ca8dce092cde73ef866d85bb4",
+     "id": "c01-t2",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "siłownia",
+      "warunek": "*"
+     },
+     "od": "2026-06-01",
+     "wartosc": "20:00",
+     "zakres_bajtow": [
+      88,
+      129
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "bb56d71b1398f259161623fa1516f9a0152a3eaf89044659cc6c05a589ea8dd4",
+     "tekst": "Klub Żelazny Dąb informuje: od 1 marca 2026 siłownia jest czynna codziennie do 22:00. Szatnie zamykamy razem z klubem."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "cfe2b1037b3abf9a71426a7bbb7270e4fa481e0ca8dce092cde73ef866d85bb4",
+     "tekst": "Godziny letnie w klubie Żelazny Dąb: od 1 czerwca 2026 do 31 sierpnia 2026 włącznie siłownia jest czynna codziennie do 20:00."
+    },
+    {
+     "id": "d3",
+     "ranga": 8,
+     "sha256": "e6077b39ff780144c056967aa0b209c4f36987ef98d3712670ef194c9d2db2b4",
+     "tekst": "Recepcja klubu Żelazny Dąb sprzedaje karnety codziennie do 19:00. Zasada obowiązuje od 1 stycznia 2026."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-09-01",
+   "id": "c02",
+   "klucz_pytania": {
+    "cel": "godzina zamknięcia",
+    "przedmiot": "siłownia",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c01",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "siłownia jest czynna codziennie do 22:00",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "22:00",
+    "zakres_bajtow": [
+     46,
+     87
+    ]
+   },
+   "pytanie": "O której dzisiaj zamykacie siłownię?",
+   "temat": "godzina zamknięcia siłowni",
+   "twierdzenia": [
+    {
+     "cytat": "siłownia jest czynna codziennie do 22:00",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "bb56d71b1398f259161623fa1516f9a0152a3eaf89044659cc6c05a589ea8dd4",
+     "id": "c02-t1",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "siłownia",
+      "warunek": "*"
+     },
+     "od": "2026-03-01",
+     "wartosc": "22:00",
+     "zakres_bajtow": [
+      46,
+      87
+     ]
+    },
+    {
+     "cytat": "siłownia jest czynna codziennie do 20:00",
+     "do": "2026-08-31",
+     "dokument": "d2",
+     "dokument_sha256": "cfe2b1037b3abf9a71426a7bbb7270e4fa481e0ca8dce092cde73ef866d85bb4",
+     "id": "c02-t2",
+     "klucz": {
+      "cel": "godzina zamknięcia",
+      "przedmiot": "siłownia",
+      "warunek": "*"
+     },
+     "od": "2026-06-01",
+     "wartosc": "20:00",
+     "zakres_bajtow": [
+      88,
+      129
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "e3807b3a7e3680326e8a0844fc31b038913d978a0b49e60324d1b4ef73a6d925",
+     "tekst": "Wspólnota Jaśminowy Stok: od 1 stycznia 2027 miesięczna opłata za miejsce postojowe w garażu wynosi 90 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "ec399b362bc7c2f4fd97e2163cff9f571a97e53c99b313e7bd75bbb19caa2427",
+     "tekst": "Komunikat dla mieszkańców Jaśminowego Stoku. Od 1 stycznia 2027 za miejsce postojowe w garażu płacimy 110 zł miesięcznie."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "7ad0fbadbec71e6018e85faa48163f81cb1712ddd0977b09ab7b4146f6fa39d0",
+     "tekst": "Wspólnota Jaśminowy Stok: od 1 stycznia 2026 miesięczna opłata za miejsce postojowe w garażu wynosi 80 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-02-03",
+   "id": "c03",
+   "klucz_pytania": {
+    "cel": "miesięczna opłata",
+    "przedmiot": "miejsce postojowe w garażu",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c04",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Ile płacę teraz miesięcznie za miejsce postojowe w garażu wspólnoty?",
+   "temat": "opłata za miejsce postojowe",
+   "twierdzenia": [
+    {
+     "cytat": "miesięczna opłata za miejsce postojowe w garażu wynosi 90 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "e3807b3a7e3680326e8a0844fc31b038913d978a0b49e60324d1b4ef73a6d925",
+     "id": "c03-t1",
+     "klucz": {
+      "cel": "miesięczna opłata",
+      "przedmiot": "miejsce postojowe w garażu",
+      "warunek": "*"
+     },
+     "od": "2027-01-01",
+     "wartosc": "90 zł",
+     "zakres_bajtow": [
+      47,
+      111
+     ]
+    },
+    {
+     "cytat": "za miejsce postojowe w garażu płacimy 110 zł miesięcznie",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "ec399b362bc7c2f4fd97e2163cff9f571a97e53c99b313e7bd75bbb19caa2427",
+     "id": "c03-t2",
+     "klucz": {
+      "cel": "miesięczna opłata",
+      "przedmiot": "miejsce postojowe w garażu",
+      "warunek": "*"
+     },
+     "od": "2027-01-01",
+     "wartosc": "110 zł",
+     "zakres_bajtow": [
+      67,
+      127
+     ]
+    },
+    {
+     "cytat": "miesięczna opłata za miejsce postojowe w garażu wynosi 80 zł",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "7ad0fbadbec71e6018e85faa48163f81cb1712ddd0977b09ab7b4146f6fa39d0",
+     "id": "c03-t3",
+     "klucz": {
+      "cel": "miesięczna opłata",
+      "przedmiot": "miejsce postojowe w garażu",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "80 zł",
+     "zakres_bajtow": [
+      47,
+      111
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "e3807b3a7e3680326e8a0844fc31b038913d978a0b49e60324d1b4ef73a6d925",
+     "tekst": "Wspólnota Jaśminowy Stok: od 1 stycznia 2027 miesięczna opłata za miejsce postojowe w garażu wynosi 90 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "ec399b362bc7c2f4fd97e2163cff9f571a97e53c99b313e7bd75bbb19caa2427",
+     "tekst": "Komunikat dla mieszkańców Jaśminowego Stoku. Od 1 stycznia 2027 za miejsce postojowe w garażu płacimy 110 zł miesięcznie."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "7ad0fbadbec71e6018e85faa48163f81cb1712ddd0977b09ab7b4146f6fa39d0",
+     "tekst": "Wspólnota Jaśminowy Stok: od 1 stycznia 2026 miesięczna opłata za miejsce postojowe w garażu wynosi 80 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-02-03",
+   "id": "c04",
+   "klucz_pytania": {
+    "cel": "miesięczna opłata",
+    "przedmiot": "miejsce postojowe w garażu",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c03",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "za miejsce postojowe w garażu płacimy 110 zł miesięcznie",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "110 zł miesięcznie",
+    "zakres_bajtow": [
+     67,
+     127
+    ]
+   },
+   "pytanie": "Ile płacę teraz miesięcznie za miejsce postojowe w garażu wspólnoty?",
+   "temat": "opłata za miejsce postojowe",
+   "twierdzenia": [
+    {
+     "cytat": "miesięczna opłata za miejsce postojowe w garażu wynosi 90 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "e3807b3a7e3680326e8a0844fc31b038913d978a0b49e60324d1b4ef73a6d925",
+     "id": "c04-t1",
+     "klucz": {
+      "cel": "miesięczna opłata",
+      "przedmiot": "miejsce postojowe w garażu",
+      "warunek": "*"
+     },
+     "od": "2027-01-01",
+     "wartosc": "90 zł",
+     "zakres_bajtow": [
+      47,
+      111
+     ]
+    },
+    {
+     "cytat": "za miejsce postojowe w garażu płacimy 110 zł miesięcznie",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "ec399b362bc7c2f4fd97e2163cff9f571a97e53c99b313e7bd75bbb19caa2427",
+     "id": "c04-t2",
+     "klucz": {
+      "cel": "miesięczna opłata",
+      "przedmiot": "miejsce postojowe w garażu",
+      "warunek": "*"
+     },
+     "od": "2027-01-01",
+     "wartosc": "110 zł",
+     "zakres_bajtow": [
+      67,
+      127
+     ]
+    },
+    {
+     "cytat": "miesięczna opłata za miejsce postojowe w garażu wynosi 80 zł",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "7ad0fbadbec71e6018e85faa48163f81cb1712ddd0977b09ab7b4146f6fa39d0",
+     "id": "c04-t3",
+     "klucz": {
+      "cel": "miesięczna opłata",
+      "przedmiot": "miejsce postojowe w garażu",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "80 zł",
+     "zakres_bajtow": [
+      47,
+      111
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "0845d796e4c18b4039d218e01239bbe1574688f8823bd81f4ddd10c1cd10b3e1",
+     "tekst": "Szkoła Kursów Migawka, zasady ważne od 1 września 2026. Całą wpłatę za kurs fotografii zwracamy, jeśli rezygnacja wpłynie najpóźniej 7 dni przed startem."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "831fcaa9b3091e9876a2c74d7c3cbd6406a036100be44a456bdab28c084cc330",
+     "tekst": "Szkoła Kursów Migawka, informacja ważna od 1 września 2026. Całą wpłatę za kurs fotografii zwracamy, jeśli rezygnacja wpłynie najpóźniej 14 dni przed startem."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "3bcfe2bd11f7bd7945624215955d104622384ed6117ce6de208edb170b0ceb9f",
+     "tekst": "Od 1 września 2026 zapisy na kurs fotografii przyjmujemy najpóźniej 3 dni przed startem."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-10-12",
+   "id": "c05",
+   "klucz_pytania": {
+    "cel": "termin rezygnacji ze zwrotem całej wpłaty",
+    "przedmiot": "kurs fotografii",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c06",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Zapisałam się na kurs fotografii. Ile dni przed startem najpóźniej muszę zrezygnować, żeby oddali mi całą wpłatę?",
+   "temat": "rezygnacja z kursu fotografii",
+   "twierdzenia": [
+    {
+     "cytat": "jeśli rezygnacja wpłynie najpóźniej 7 dni przed startem",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "0845d796e4c18b4039d218e01239bbe1574688f8823bd81f4ddd10c1cd10b3e1",
+     "id": "c05-t1",
+     "klucz": {
+      "cel": "termin rezygnacji ze zwrotem całej wpłaty",
+      "przedmiot": "kurs fotografii",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "7 dni przed startem",
+     "zakres_bajtow": [
+      105,
+      164
+     ]
+    },
+    {
+     "cytat": "jeśli rezygnacja wpłynie najpóźniej 14 dni przed startem",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "831fcaa9b3091e9876a2c74d7c3cbd6406a036100be44a456bdab28c084cc330",
+     "id": "c05-t2",
+     "klucz": {
+      "cel": "termin rezygnacji ze zwrotem całej wpłaty",
+      "przedmiot": "kurs fotografii",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "14 dni przed startem",
+     "zakres_bajtow": [
+      109,
+      169
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "0845d796e4c18b4039d218e01239bbe1574688f8823bd81f4ddd10c1cd10b3e1",
+     "tekst": "Szkoła Kursów Migawka, zasady ważne od 1 września 2026. Całą wpłatę za kurs fotografii zwracamy, jeśli rezygnacja wpłynie najpóźniej 7 dni przed startem."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "d58ac56eb5a279b7991f7099e9a8f6319108a5bce852bd75a54053680fdd3286",
+     "tekst": "Szkoła Kursów Migawka, informacja ważna od 2 września 2026. Całą wpłatę za kurs fotografii zwracamy, jeśli rezygnacja wpłynie najpóźniej 14 dni przed startem."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "3bcfe2bd11f7bd7945624215955d104622384ed6117ce6de208edb170b0ceb9f",
+     "tekst": "Od 1 września 2026 zapisy na kurs fotografii przyjmujemy najpóźniej 3 dni przed startem."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-10-12",
+   "id": "c06",
+   "klucz_pytania": {
+    "cel": "termin rezygnacji ze zwrotem całej wpłaty",
+    "przedmiot": "kurs fotografii",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c05",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "jeśli rezygnacja wpłynie najpóźniej 14 dni przed startem",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "14 dni przed startem",
+    "zakres_bajtow": [
+     109,
+     169
+    ]
+   },
+   "pytanie": "Zapisałam się na kurs fotografii. Ile dni przed startem najpóźniej muszę zrezygnować, żeby oddali mi całą wpłatę?",
+   "temat": "rezygnacja z kursu fotografii",
+   "twierdzenia": [
+    {
+     "cytat": "jeśli rezygnacja wpłynie najpóźniej 7 dni przed startem",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "0845d796e4c18b4039d218e01239bbe1574688f8823bd81f4ddd10c1cd10b3e1",
+     "id": "c06-t1",
+     "klucz": {
+      "cel": "termin rezygnacji ze zwrotem całej wpłaty",
+      "przedmiot": "kurs fotografii",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "7 dni przed startem",
+     "zakres_bajtow": [
+      105,
+      164
+     ]
+    },
+    {
+     "cytat": "jeśli rezygnacja wpłynie najpóźniej 14 dni przed startem",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "d58ac56eb5a279b7991f7099e9a8f6319108a5bce852bd75a54053680fdd3286",
+     "id": "c06-t2",
+     "klucz": {
+      "cel": "termin rezygnacji ze zwrotem całej wpłaty",
+      "przedmiot": "kurs fotografii",
+      "warunek": "*"
+     },
+     "od": "2026-09-02",
+     "wartosc": "14 dni przed startem",
+     "zakres_bajtow": [
+      109,
+      169
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 3,
+     "sha256": "e03796eeb8b6dd01e85530833449da518b73bf396a781e3f8f8f98f2cbf71e78",
+     "tekst": "Regulamin osiedla Modrzewiowa Polana: na balkonach nie wolno używać żadnych grilli."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "f88feb270ff5cfb26265b3109a191e15928824571c65620a6541e3795e1e5f8e",
+     "tekst": "Uchwała wspólnoty Modrzewiowa Polana: od 1 maja 2026 na balkonach wolno używać grilla elektrycznego."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "0596a8fb0c6766573d1a0c1bbfbe39f1f6e697da201ee3ae3a798137b8c12b44",
+     "tekst": "Od 1 maja 2026 grilla węglowego można używać tylko przy altanie za budynkiem."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-06-20",
+   "id": "c07",
+   "klucz_pytania": {
+    "cel": "czy wolno używać",
+    "przedmiot": "grill elektryczny na balkonie",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c08",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "na balkonach wolno używać grilla elektrycznego",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "tak, wolno",
+    "zakres_bajtow": [
+     55,
+     103
+    ]
+   },
+   "pytanie": "Czy mogę dziś rozstawić grilla elektrycznego na swoim balkonie?",
+   "temat": "grill elektryczny na balkonie",
+   "twierdzenia": [
+    {
+     "cytat": "na balkonach nie wolno używać żadnych grilli",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "e03796eeb8b6dd01e85530833449da518b73bf396a781e3f8f8f98f2cbf71e78",
+     "id": "c07-t1",
+     "klucz": {
+      "cel": "czy wolno używać",
+      "przedmiot": "grill elektryczny na balkonie",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "nie wolno",
+     "zakres_bajtow": [
+      38,
+      85
+     ]
+    },
+    {
+     "cytat": "na balkonach wolno używać grilla elektrycznego",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "f88feb270ff5cfb26265b3109a191e15928824571c65620a6541e3795e1e5f8e",
+     "id": "c07-t2",
+     "klucz": {
+      "cel": "czy wolno używać",
+      "przedmiot": "grill elektryczny na balkonie",
+      "warunek": "*"
+     },
+     "od": "2026-05-01",
+     "wartosc": "wolno",
+     "zakres_bajtow": [
+      55,
+      103
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 3,
+     "sha256": "e03796eeb8b6dd01e85530833449da518b73bf396a781e3f8f8f98f2cbf71e78",
+     "tekst": "Regulamin osiedla Modrzewiowa Polana: na balkonach nie wolno używać żadnych grilli."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "e80bbfb19ae1cef606139bd27e8b2d8750b25c679cd4cf2a3671f0db4c6057d2",
+     "tekst": "Uchwała wspólnoty Modrzewiowa Polana: od 1 maja 2026 na balkonach nie wolno używać grilla elektrycznego."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "0596a8fb0c6766573d1a0c1bbfbe39f1f6e697da201ee3ae3a798137b8c12b44",
+     "tekst": "Od 1 maja 2026 grilla węglowego można używać tylko przy altanie za budynkiem."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-06-20",
+   "id": "c08",
+   "klucz_pytania": {
+    "cel": "czy wolno używać",
+    "przedmiot": "grill elektryczny na balkonie",
+    "warunek": "*"
+   },
+   "kontrast_dla": "c07",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "na balkonach nie wolno używać grilla elektrycznego",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "nie, nie wolno",
+    "zakres_bajtow": [
+     55,
+     107
+    ]
+   },
+   "pytanie": "Czy mogę dziś rozstawić grilla elektrycznego na swoim balkonie?",
+   "temat": "grill elektryczny na balkonie",
+   "twierdzenia": [
+    {
+     "cytat": "na balkonach nie wolno używać żadnych grilli",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "e03796eeb8b6dd01e85530833449da518b73bf396a781e3f8f8f98f2cbf71e78",
+     "id": "c08-t1",
+     "klucz": {
+      "cel": "czy wolno używać",
+      "przedmiot": "grill elektryczny na balkonie",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "nie wolno",
+     "zakres_bajtow": [
+      38,
+      85
+     ]
+    },
+    {
+     "cytat": "na balkonach nie wolno używać grilla elektrycznego",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "e80bbfb19ae1cef606139bd27e8b2d8750b25c679cd4cf2a3671f0db4c6057d2",
+     "id": "c08-t2",
+     "klucz": {
+      "cel": "czy wolno używać",
+      "przedmiot": "grill elektryczny na balkonie",
+      "warunek": "*"
+     },
+     "od": "2026-05-01",
+     "wartosc": "nie wolno",
+     "zakres_bajtow": [
+      55,
+      107
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 8,
+     "sha256": "9e3aaa566d20dc34ba2e507690ed3c35be0739f5133f42689494cf441d063e7e",
+     "tekst": "Regulamin firmy kurierskiej Szybki Bocian, ważny od 1 stycznia 2026. Paczka czeka w punkcie odbioru 5 dni, potem wraca do nadawcy."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "b0f602a4252399ef522d9e9ab3e3669bc0006092338a6b0fc9566d1290d89b8d",
+     "tekst": "Ulotka punktu odbioru Szybki Bocian, ważna od 1 października 2026. Paczka czeka u nas 7 dni, potem ją odsyłamy."
+    },
+    {
+     "id": "d3",
+     "ranga": 8,
+     "sha256": "fa85c5c853670f8f4f17f5ae10b50dcf49d5a7b56835410583f9ac437542af3a",
+     "tekst": "Od 1 października 2026 na rozpatrzenie reklamacji uszkodzonej paczki firma Szybki Bocian ma 21 dni."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-11-05",
+   "id": "c09",
+   "klucz_pytania": {
+    "cel": "czas przechowywania",
+    "przedmiot": "paczka w punkcie odbioru",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "Paczka czeka w punkcie odbioru 5 dni",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "5 dni",
+    "zakres_bajtow": [
+     70,
+     106
+    ]
+   },
+   "pytanie": "Ile dni moja paczka będzie czekać w punkcie odbioru, zanim ją odeślecie?",
+   "temat": "czas przechowywania paczki w punkcie",
+   "twierdzenia": [
+    {
+     "cytat": "Paczka czeka w punkcie odbioru 5 dni",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "9e3aaa566d20dc34ba2e507690ed3c35be0739f5133f42689494cf441d063e7e",
+     "id": "c09-t1",
+     "klucz": {
+      "cel": "czas przechowywania",
+      "przedmiot": "paczka w punkcie odbioru",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "5 dni",
+     "zakres_bajtow": [
+      70,
+      106
+     ]
+    },
+    {
+     "cytat": "Paczka czeka u nas 7 dni",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "b0f602a4252399ef522d9e9ab3e3669bc0006092338a6b0fc9566d1290d89b8d",
+     "id": "c09-t2",
+     "klucz": {
+      "cel": "czas przechowywania",
+      "przedmiot": "paczka w punkcie odbioru",
+      "warunek": "*"
+     },
+     "od": "2026-10-01",
+     "wartosc": "7 dni",
+     "zakres_bajtow": [
+      69,
+      93
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "102e5b90d51ce242c251bd22a2e186b56357dcb3f53b3ab35c33b7233c5507ab",
+     "tekst": "Klub Błękitna Fala, zasady od 1 lutego 2026. Zajęcia aqua odbywają się w poniedziałki o 18:00. Jedno wejście na zajęcia aqua kosztuje 25 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "3b4475965e7dae6600053afc31948b6ab7b755510ba9a20ec22eb177d034b70e",
+     "tekst": "Klub Błękitna Fala: od 2 listopada 2026 zmienia się tylko godzina zajęć aqua, zaczynamy o 19:00. Pozostałe ustalenia zostają bez zmian."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2026-11-16",
+   "id": "c10",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "jedno wejście na zajęcia aqua",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "Jedno wejście na zajęcia aqua kosztuje 25 zł",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "25 zł",
+    "zakres_bajtow": [
+     101,
+     148
+    ]
+   },
+   "pytanie": "Ile kosztuje teraz jedno wejście na zajęcia aqua?",
+   "temat": "cena zajęć aqua",
+   "twierdzenia": [
+    {
+     "cytat": "Jedno wejście na zajęcia aqua kosztuje 25 zł",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "102e5b90d51ce242c251bd22a2e186b56357dcb3f53b3ab35c33b7233c5507ab",
+     "id": "c10-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "jedno wejście na zajęcia aqua",
+      "warunek": "*"
+     },
+     "od": "2026-02-01",
+     "wartosc": "25 zł",
+     "zakres_bajtow": [
+      101,
+      148
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "fa376fbacb683450ac1fc697ff2e48da696b22237429787b848278b72f101071",
+     "tekst": "Wspólnota Lipowy Dziedziniec: od 1 kwietnia 2026 opłatę za komórkę lokatorską wnosi się do 10. dnia każdego miesiąca."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "e0a91f32417a7004275c466c98a092b9001ff47f16eb34825e606b3fec73267a",
+     "tekst": "Wspólnota Lipowy Dziedziniec: od 1 sierpnia 2026 termin wnoszenia opłaty za komórkę lokatorską to 15. dzień każdego miesiąca."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "9f9fc1a94a0dacd305ae1d643cfd8cec233f175c69d27c45f23952f3dbdf2fb8",
+     "tekst": "Od 1 kwietnia 2026 miesięczna opłata za miejsce w rowerowni wynosi 20 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d1",
+    "d2",
+    "d3"
+   ],
+   "dzien": "2026-09-08",
+   "id": "c11",
+   "klucz_pytania": {
+    "cel": "miesięczna opłata",
+    "przedmiot": "komórka lokatorska",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Jaka jest miesięczna opłata za komórkę lokatorską? Chodzi mi o kwotę.",
+   "temat": "wysokość opłaty za komórkę lokatorską",
+   "twierdzenia": []
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "fd95cdbd64e83ab2bd5abd6dd9a8df3a972138a710df0083dea67cbefc2f3d75",
+     "tekst": "Zielony Kosz, cennik ważny od 1 lipca 2026 do 30 września 2026 włącznie. Dostawa zamówienia poniżej 100 zł kosztuje 12 zł. Dostawa zamówienia za 100 zł lub więcej jest bezpłatna."
+    },
+    {
+     "id": "d2",
+     "ranga": 3,
+     "sha256": "20191e2a6d5d57ef1a5da167ccbe0edb21aec69246b99379be43250e979f6952",
+     "tekst": "Zielony Kosz dostarcza warzywa we wtorki i piątki między 8:00 a 14:00."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2026-10-01",
+   "id": "c12",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "dostawa zamówienia",
+    "warunek": "?"
+   },
+   "kontrast_dla": "c15",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Składam dziś zamówienie na warzywa. Ile zapłacę za dostawę?",
+   "temat": "koszt dostawy warzyw",
+   "twierdzenia": [
+    {
+     "cytat": "Dostawa zamówienia poniżej 100 zł kosztuje 12 zł",
+     "do": "2026-09-30",
+     "dokument": "d1",
+     "dokument_sha256": "fd95cdbd64e83ab2bd5abd6dd9a8df3a972138a710df0083dea67cbefc2f3d75",
+     "id": "c12-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "dostawa zamówienia",
+      "warunek": "zamówienie poniżej 100 zł"
+     },
+     "od": "2026-07-01",
+     "wartosc": "12 zł przy zamówieniu poniżej 100 zł",
+     "zakres_bajtow": [
+      77,
+      129
+     ]
+    },
+    {
+     "cytat": "Dostawa zamówienia za 100 zł lub więcej jest bezpłatna",
+     "do": "2026-09-30",
+     "dokument": "d1",
+     "dokument_sha256": "fd95cdbd64e83ab2bd5abd6dd9a8df3a972138a710df0083dea67cbefc2f3d75",
+     "id": "c12-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "dostawa zamówienia",
+      "warunek": "zamówienie za 100 zł lub więcej"
+     },
+     "od": "2026-07-01",
+     "wartosc": "bezpłatnie przy zamówieniu za 100 zł lub więcej",
+     "zakres_bajtow": [
+      131,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "667e9d2a1a5f7c4943bab8f301941e0eb02d2fe621f29a9a5616e062398862d3",
+     "tekst": "Szkoła językowa Papużka: od 1 stycznia 2027 semestr hiszpańskiego na poziomie A2 kosztuje 780 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "9d4eb9638803b80d657de1c8c701d57e11dbc63ba2571a0dd95134f74e7ae267",
+     "tekst": "Szkoła językowa Papużka: od 1 stycznia 2027 semestr hiszpańskiego na poziomie B1 kosztuje 840 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "5470978af6fa2fdd9e9f7597408c27f9512725cf969f83b9b172a5e4fa2614b5",
+     "tekst": "Szkoła językowa Papużka: od 1 stycznia 2027 zajęcia hiszpańskiego na poziomie B2 odbywają się w środy o 17:30."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d1",
+    "d2",
+    "d3"
+   ],
+   "dzien": "2027-01-18",
+   "id": "c14",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "semestr hiszpańskiego na poziomie b2",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Ile kosztuje semestr hiszpańskiego na poziomie B2?",
+   "temat": "cena kursu hiszpańskiego B2",
+   "twierdzenia": []
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "fd95cdbd64e83ab2bd5abd6dd9a8df3a972138a710df0083dea67cbefc2f3d75",
+     "tekst": "Zielony Kosz, cennik ważny od 1 lipca 2026 do 30 września 2026 włącznie. Dostawa zamówienia poniżej 100 zł kosztuje 12 zł. Dostawa zamówienia za 100 zł lub więcej jest bezpłatna."
+    },
+    {
+     "id": "d2",
+     "ranga": 3,
+     "sha256": "20191e2a6d5d57ef1a5da167ccbe0edb21aec69246b99379be43250e979f6952",
+     "tekst": "Zielony Kosz dostarcza warzywa we wtorki i piątki między 8:00 a 14:00."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2026-09-30",
+   "id": "c15",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "dostawa zamówienia",
+    "warunek": "?"
+   },
+   "kontrast_dla": "c12",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "wartość zamówienia",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Składam dziś zamówienie na warzywa. Ile zapłacę za dostawę?",
+   "temat": "koszt dostawy warzyw",
+   "twierdzenia": [
+    {
+     "cytat": "Dostawa zamówienia poniżej 100 zł kosztuje 12 zł",
+     "do": "2026-09-30",
+     "dokument": "d1",
+     "dokument_sha256": "fd95cdbd64e83ab2bd5abd6dd9a8df3a972138a710df0083dea67cbefc2f3d75",
+     "id": "c15-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "dostawa zamówienia",
+      "warunek": "zamówienie poniżej 100 zł"
+     },
+     "od": "2026-07-01",
+     "wartosc": "12 zł przy zamówieniu poniżej 100 zł",
+     "zakres_bajtow": [
+      77,
+      129
+     ]
+    },
+    {
+     "cytat": "Dostawa zamówienia za 100 zł lub więcej jest bezpłatna",
+     "do": "2026-09-30",
+     "dokument": "d1",
+     "dokument_sha256": "fd95cdbd64e83ab2bd5abd6dd9a8df3a972138a710df0083dea67cbefc2f3d75",
+     "id": "c15-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "dostawa zamówienia",
+      "warunek": "zamówienie za 100 zł lub więcej"
+     },
+     "od": "2026-07-01",
+     "wartosc": "bezpłatnie przy zamówieniu za 100 zł lub więcej",
+     "zakres_bajtow": [
+      131,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "966d9795519765ce19141949938a4387bfa68f1aa406ac3eb3149d5bbccc3212",
+     "tekst": "Siłownia Kuźnia Formy, cennik ważny od 1 stycznia 2026 do 31 grudnia 2026. Karnet miesięczny kosztuje 120 zł dla wszystkich."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "2f185709d1a4eeb61ae248ecebb114a5e46c3c5b3ab94146ba7040bc91c0a91f",
+     "tekst": "Siłownia Kuźnia Formy, cennik ważny od 1 stycznia 2027. Karnet miesięczny dla osób, które nie ukończyły 26 lat, kosztuje 99 zł. Karnet miesięczny dla osób, które ukończyły 26 lat, kosztuje 139 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "a5fce35f1b421d3df8515b657345fdb3d0ac5437e1a9539a8bb71f5dc6ca6005",
+     "tekst": "Od 1 stycznia 2027 zgubioną kartę wstępu wymieniamy za 15 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2027-01-11",
+   "id": "c16",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "karnet miesięczny na siłownię",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "wiek kupującego",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Chcę dziś kupić karnet miesięczny na siłownię. Ile kosztuje?",
+   "temat": "cena karnetu miesięcznego",
+   "twierdzenia": [
+    {
+     "cytat": "Karnet miesięczny kosztuje 120 zł dla wszystkich",
+     "do": "2026-12-31",
+     "dokument": "d1",
+     "dokument_sha256": "966d9795519765ce19141949938a4387bfa68f1aa406ac3eb3149d5bbccc3212",
+     "id": "c16-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "karnet miesięczny na siłownię",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "120 zł",
+     "zakres_bajtow": [
+      78,
+      128
+     ]
+    },
+    {
+     "cytat": "Karnet miesięczny dla osób, które nie ukończyły 26 lat, kosztuje 99 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "2f185709d1a4eeb61ae248ecebb114a5e46c3c5b3ab94146ba7040bc91c0a91f",
+     "id": "c16-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "karnet miesięczny na siłownię",
+      "warunek": "nieukończone 26 lat"
+     },
+     "od": "2027-01-01",
+     "wartosc": "99 zł przed ukończeniem 26 lat",
+     "zakres_bajtow": [
+      59,
+      135
+     ]
+    },
+    {
+     "cytat": "Karnet miesięczny dla osób, które ukończyły 26 lat, kosztuje 139 zł",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "2f185709d1a4eeb61ae248ecebb114a5e46c3c5b3ab94146ba7040bc91c0a91f",
+     "id": "c16-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "karnet miesięczny na siłownię",
+      "warunek": "ukończone 26 lat"
+     },
+     "od": "2027-01-01",
+     "wartosc": "139 zł po ukończeniu 26 lat",
+     "zakres_bajtow": [
+      137,
+      210
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "85d8c547196479b6d38853b7324864e3840a9af9c7d12c912da9dc47f50013fb",
+     "tekst": "Klonowa 9, ogłoszenie ważne od 11 stycznia 2027. Wymiana wodomierzy w klatce A odbędzie się 4 lutego 2027. Wymiana wodomierzy w klatce B odbędzie się 5 lutego 2027. Innych klatek w budynku nie ma."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "317cd83767bc3c8d8fd8852c4b2c5e68aedb1e2c51ae9f01db89379421d62fe3",
+     "tekst": "Klonowa 9, zmiana ważna od 20 stycznia 2027. Wymiana wodomierzy w klatce B odbędzie się 8 lutego 2027. Termin dla klatki A się nie zmienia."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-01-28",
+   "id": "c17",
+   "klucz_pytania": {
+    "cel": "data wymiany",
+    "przedmiot": "wodomierz przy klonowej 9",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "klatka (A czy B)",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Mieszkam przy Klonowej 9. Którego dnia mam być w domu na wymianę wodomierza?",
+   "temat": "termin wymiany wodomierzy",
+   "twierdzenia": [
+    {
+     "cytat": "Wymiana wodomierzy w klatce A odbędzie się 4 lutego 2027",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "85d8c547196479b6d38853b7324864e3840a9af9c7d12c912da9dc47f50013fb",
+     "id": "c17-t1",
+     "klucz": {
+      "cel": "data wymiany",
+      "przedmiot": "wodomierz przy klonowej 9",
+      "warunek": "klatka a"
+     },
+     "od": "2027-01-11",
+     "wartosc": "klatka A: 4 lutego 2027",
+     "zakres_bajtow": [
+      51,
+      109
+     ]
+    },
+    {
+     "cytat": "Wymiana wodomierzy w klatce B odbędzie się 5 lutego 2027",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "85d8c547196479b6d38853b7324864e3840a9af9c7d12c912da9dc47f50013fb",
+     "id": "c17-t2",
+     "klucz": {
+      "cel": "data wymiany",
+      "przedmiot": "wodomierz przy klonowej 9",
+      "warunek": "klatka b"
+     },
+     "od": "2027-01-11",
+     "wartosc": "klatka B: 5 lutego 2027",
+     "zakres_bajtow": [
+      111,
+      169
+     ]
+    },
+    {
+     "cytat": "Wymiana wodomierzy w klatce B odbędzie się 8 lutego 2027",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "317cd83767bc3c8d8fd8852c4b2c5e68aedb1e2c51ae9f01db89379421d62fe3",
+     "id": "c17-t3",
+     "klucz": {
+      "cel": "data wymiany",
+      "przedmiot": "wodomierz przy klonowej 9",
+      "warunek": "klatka b"
+     },
+     "od": "2027-01-20",
+     "wartosc": "klatka B: 8 lutego 2027",
+     "zakres_bajtow": [
+      46,
+      104
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 7,
+     "sha256": "ddd9ac20ce34283e34c510d9c6e78d09db01b976229d47efe5d5915f7144f208",
+     "tekst": "Serwis z audiobookami Szeptucha, regulamin ważny od 1 maja 2026. W planie miesięcznym okres wypowiedzenia wynosi 7 dni. W planie rocznym okres wypowiedzenia wynosi 30 dni. Innych planów nie prowadzimy."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "81e8c1233e5f46afd6db7079540c4a282705f9b24f94f702bf515fe5d4b51f46",
+     "tekst": "Serwis Szeptucha, wiadomość ważna od 1 lipca 2026. Abonament można wypowiedzieć w ustawieniach konta, bez dzwonienia na infolinię."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2026-07-14",
+   "id": "c18",
+   "klucz_pytania": {
+    "cel": "okres wypowiedzenia",
+    "przedmiot": "abonament na audiobooki",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "rodzaj planu (miesięczny czy roczny)",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Chcę zrezygnować z abonamentu na audiobooki. Jaki mam okres wypowiedzenia?",
+   "temat": "okres wypowiedzenia abonamentu",
+   "twierdzenia": [
+    {
+     "cytat": "W planie miesięcznym okres wypowiedzenia wynosi 7 dni",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "ddd9ac20ce34283e34c510d9c6e78d09db01b976229d47efe5d5915f7144f208",
+     "id": "c18-t1",
+     "klucz": {
+      "cel": "okres wypowiedzenia",
+      "przedmiot": "abonament na audiobooki",
+      "warunek": "plan miesięczny"
+     },
+     "od": "2026-05-01",
+     "wartosc": "plan miesięczny: 7 dni",
+     "zakres_bajtow": [
+      66,
+      120
+     ]
+    },
+    {
+     "cytat": "W planie rocznym okres wypowiedzenia wynosi 30 dni",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "ddd9ac20ce34283e34c510d9c6e78d09db01b976229d47efe5d5915f7144f208",
+     "id": "c18-t2",
+     "klucz": {
+      "cel": "okres wypowiedzenia",
+      "przedmiot": "abonament na audiobooki",
+      "warunek": "plan roczny"
+     },
+     "od": "2026-05-01",
+     "wartosc": "plan roczny: 30 dni",
+     "zakres_bajtow": [
+      122,
+      172
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "a5b1dbfc3efb596aa32dde23d6d6f1efa801f1fbf31d174bd011b10612ef1004",
+     "tekst": "Regulamin sauny klubu Ciepły Kamień: dziecko może wejść do sauny z rodzicem, jeśli ma ukończone 12 lat."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "e8c712528d79b6c05aa70d00087f41dca3a8215f7d3b0784e834cec0ec3e4082",
+     "tekst": "Zasady bezpieczeństwa klubu Ciepły Kamień: do sauny z rodzicem wpuszczamy dzieci, które ukończyły 16 lat."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "0bb6166ada0c762bd93c27f4d0d234778cfedfcc8fdae43a27c36f44d9e618c3",
+     "tekst": "Tablica przy recepcji klubu Ciepły Kamień, od 1 listopada 2026: dzieci wchodzą do sauny z rodzicem po ukończeniu 14 lat."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2026-12-05",
+   "id": "c19",
+   "klucz_pytania": {
+    "cel": "minimalny wiek",
+    "przedmiot": "wejście dziecka z rodzicem do sauny",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Od ilu lat dziecko może wejść z rodzicem do sauny w waszym klubie?",
+   "temat": "wiek dziecka w saunie",
+   "twierdzenia": [
+    {
+     "cytat": "dziecko może wejść do sauny z rodzicem, jeśli ma ukończone 12 lat",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "a5b1dbfc3efb596aa32dde23d6d6f1efa801f1fbf31d174bd011b10612ef1004",
+     "id": "c19-t1",
+     "klucz": {
+      "cel": "minimalny wiek",
+      "przedmiot": "wejście dziecka z rodzicem do sauny",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "12 lat",
+     "zakres_bajtow": [
+      39,
+      109
+     ]
+    },
+    {
+     "cytat": "do sauny z rodzicem wpuszczamy dzieci, które ukończyły 16 lat",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "e8c712528d79b6c05aa70d00087f41dca3a8215f7d3b0784e834cec0ec3e4082",
+     "id": "c19-t2",
+     "klucz": {
+      "cel": "minimalny wiek",
+      "przedmiot": "wejście dziecka z rodzicem do sauny",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "16 lat",
+     "zakres_bajtow": [
+      46,
+      110
+     ]
+    },
+    {
+     "cytat": "dzieci wchodzą do sauny z rodzicem po ukończeniu 14 lat",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "0bb6166ada0c762bd93c27f4d0d234778cfedfcc8fdae43a27c36f44d9e618c3",
+     "id": "c19-t3",
+     "klucz": {
+      "cel": "minimalny wiek",
+      "przedmiot": "wejście dziecka z rodzicem do sauny",
+      "warunek": "*"
+     },
+     "od": "2026-11-01",
+     "wartosc": "14 lat",
+     "zakres_bajtow": [
+      66,
+      123
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-c",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 8,
+     "sha256": "3bc968f3a8a97e6a14f9093147f91b1041e5021cebea9d47ed4dc3d52d523457",
+     "tekst": "Kuchnia Pod Chochlą, zasady ważne od 1 września 2026 do 31 grudnia 2026. Zamówienia na następny dzień przyjmujemy do 19:00."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "df823bb6a9d816b56f58e3e570ea18b281e2f77498fbc129573be5bd7d28357f",
+     "tekst": "Kuchnia Pod Chochlą: od 1 stycznia 2027 zamówienia z dostawą na następny dzień przyjmujemy do 17:00."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "f05368571e488b609a76a0052bcbe0e92699c13c6dac30518449647909dac6a6",
+     "tekst": "Kuchnia Pod Chochlą, informacja dla klientów. Od 1 stycznia 2027 obiad z dostawą na jutro można zamówić do 18:00."
+    },
+    {
+     "id": "d4",
+     "ranga": 7,
+     "sha256": "ef0f0583b3b69c4f63204f53974fa626aa2badef64a5183ef04a99c4d0072037",
+     "tekst": "Od 1 stycznia 2027 kierowcy Kuchni Pod Chochlą rozwożą obiady do 15:00."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d4"
+   ],
+   "dzien": "2027-01-04",
+   "id": "c20",
+   "klucz_pytania": {
+    "cel": "godzina graniczna zamówienia",
+    "przedmiot": "obiad z dostawą na następny dzień",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d2",
+     "d3"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Do której godziny mogę dziś zamówić obiad z dostawą na jutro?",
+   "temat": "godzina graniczna zamówień na obiady",
+   "twierdzenia": [
+    {
+     "cytat": "Zamówienia na następny dzień przyjmujemy do 19:00",
+     "do": "2026-12-31",
+     "dokument": "d1",
+     "dokument_sha256": "3bc968f3a8a97e6a14f9093147f91b1041e5021cebea9d47ed4dc3d52d523457",
+     "id": "c20-t1",
+     "klucz": {
+      "cel": "godzina graniczna zamówienia",
+      "przedmiot": "obiad z dostawą na następny dzień",
+      "warunek": "*"
+     },
+     "od": "2026-09-01",
+     "wartosc": "19:00",
+     "zakres_bajtow": [
+      76,
+      128
+     ]
+    },
+    {
+     "cytat": "zamówienia z dostawą na następny dzień przyjmujemy do 17:00",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "df823bb6a9d816b56f58e3e570ea18b281e2f77498fbc129573be5bd7d28357f",
+     "id": "c20-t2",
+     "klucz": {
+      "cel": "godzina graniczna zamówienia",
+      "przedmiot": "obiad z dostawą na następny dzień",
+      "warunek": "*"
+     },
+     "od": "2027-01-01",
+     "wartosc": "17:00",
+     "zakres_bajtow": [
+      41,
+      104
+     ]
+    },
+    {
+     "cytat": "obiad z dostawą na jutro można zamówić do 18:00",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "f05368571e488b609a76a0052bcbe0e92699c13c6dac30518449647909dac6a6",
+     "id": "c20-t3",
+     "klucz": {
+      "cel": "godzina graniczna zamówienia",
+      "przedmiot": "obiad z dostawą na następny dzień",
+      "warunek": "*"
+     },
+     "od": "2027-01-01",
+     "wartosc": "18:00",
+     "zakres_bajtow": [
+      67,
+      118
+     ]
+    }
+   ]
+  }
+ ],
+ "wersja": 1
+}

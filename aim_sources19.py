@@ -295,7 +295,27 @@ def _literal(quote, value, unit):
     return re.search(r"(?<!\w)" + re.escape(value) + r"(?!\w)", quote)
 
 
-def _locate(text, quote, name):
+def _quantity_context(text, start, quote, unit):
+    """Refuse a fragment hiding a range, currency subdivision or business-day qualifier."""
+    if unit not in ("PLN", "days"):
+        return
+    digits = [i for i, char in enumerate(quote) if char.isdigit()]
+    if not digits:
+        return
+    before = text[:start + digits[0]].rstrip()
+    after = text[start + digits[-1] + 1:].lstrip()
+    _check(not re.search(r"\d\s*[/⁄:÷–—−\-+]\s*$", before)
+           and not re.match(r"[/⁄:÷–—−\-+]\s*\d", after),
+           "Ułamek lub zakres nie jest pojedynczą wartością.")
+    if unit == "PLN":
+        _check(not re.match(r"(?:zł(?:ote|otych)?|pln)\.?\s*(?:i\s+)?\d+\s*(?:gr|grosz)", after, re.I),
+               "Podaj kwotę z groszami jako jedną wartość dziesiętną lub pełny tekst.")
+    else:
+        _check(not re.match(r"(?:dni|dnia|dzień)\s+robocz", after, re.I),
+               "Dni robocze wymagają osobnego celu tekstowego.")
+
+
+def _locate(text, quote, name, unit=None):
     """Match complete words and numbers, never '6 zł' inside '16 zł'."""
     _check(isinstance(quote, str), f"Brak cytatu dla pola {name}.")
     _string(quote.replace("\u00a0", " ").replace("\u202f", " "), f"proof.{name}")
@@ -309,6 +329,7 @@ def _locate(text, quote, name):
     match = next(hits, None)
     _check(match and next(hits, None) is None, f"Brak jednoznacznego cytatu dla {name}.")
     if name == "value":
+        _quantity_context(text, match.start(), quote, unit)
         if quote[0].isdigit():
             before = text[:match.start()].rstrip()
             _check(not re.search(r"(?:\d[.,]?|[+\-−])$", before),
@@ -335,7 +356,7 @@ def _text_rows(raw, source):
                 _check(quote is None, f"Pole {name} bez wartości wymaga null w proof.")
                 fields[name] = {"value": value, "span": None, "quote": None}
                 continue
-            a = _locate(text, quote, name)
+            a = _locate(text, quote, name, row["unit"])
             if name in ("start", "end", "value"):
                 kind = row["unit"] if name == "value" else "date"
                 _check(_literal(quote, value, kind), f"Wskaż jednoznaczny cytat dla wartości pola {name}.")

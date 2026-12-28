@@ -386,6 +386,11 @@ class SourceTests(unittest.TestCase):
                 ("1\u00a0234 zł", "1", "1.00"),
                 ("1\u202f000 zł", "000 zł", "0.00"),
                 ("- 6 zł", "6 zł", "6.00"),
+                ("3/7 zł", "7 zł", "7.00"),
+                ("3 ÷ 7 zł", "7 zł", "7.00"),
+                ("3/7 zł", "3", "3.00"),
+                ("6 zł 50 gr", "6 zł", "6.00"),
+                ("6 zł i 50 groszy", "6", "6.00"),
                 ("12,30 zł", "30 zł", "30.00"),
                 ("12,30 zł", "12", "12.00"),
                 ("1 23 zł", "1 23 zł", "1.00")):
@@ -427,13 +432,93 @@ class SourceTests(unittest.TestCase):
                     alias.rmdir()
 
 
+    def test_calendar_days_cannot_hide_ranges_or_business_days(self):
+        data = self.read(self.shop)
+        src = data["sources"][-1]
+        claim = src["claims"][0]
+        original = (self.root / src["path"]).read_text("utf8")
+        for full, fragment in (("8–14 dni", "14 dni"), ("8 — 14 dni", "14 dni"),
+                               ("8–14 dni", "8"), ("14 dni roboczych", "14 dni"),
+                               ("1 dnia roboczego", "1 dnia")):
+            raw = original.replace("30 dni", full).encode()
+            (self.root / src["path"]).write_bytes(raw)
+            src["sha256"] = sha256(raw).hexdigest()
+            claim["value"] = fragment.split()[0]
+            claim["proof"].update(value=fragment, unit=full)
+            self.write(self.shop, data)
+            with self.subTest(full=full, fragment=fragment), self.assertRaises(SourceError):
+                review(self.shop)
+
+    def test_signed_on_and_valid_from_require_separate_proofs(self):
+        data = self.read(self.shop)
+        src = data["sources"][-1]
+        original = (self.root / src["path"]).read_text("utf8")
+        text = "Podpisano 10 grudnia 2025 r. " + original
+        raw = text.encode("utf8")
+        (self.root / src["path"]).write_bytes(raw)
+        src["sha256"] = sha256(raw).hexdigest()
+        claim = src["claims"][0]
+        for start, quote in (("2026-01-01", "Podpisano 10 grudnia 2025 r."),
+                             ("2026-12-31", "od 2026-01-01 do 2026-12-31")):
+            claim["start"] = start
+            claim["proof"]["start"] = quote
+            self.write(self.shop, data)
+            with self.subTest(quote=quote), self.assertRaises(SourceError):
+                review(self.shop)
+
+    def test_invalid_claim_for_another_service_blocks_inconsistent_file(self):
+        self.approve()
+        data = self.read(self.shop)
+        source = data["sources"][1]
+        path = self.root / source["path"]
+        raw = path.read_bytes().replace(b"49.50,PLN", b"49.50,days")
+        path.write_bytes(raw)
+        source["sha256"] = sha256(raw).hexdigest()
+        self.write(self.shop, data)
+        with self.assertRaises(SourceError):
+            self.limit(intent="koszt", subject="zwrot")
+
+    def test_replacement_cannot_silently_change_the_condition(self):
+        data = self.read(self.cal)
+        digest = data["sources"][0]["sha256"]
+        self.add_table([f"N,lipowa,odbior,bio,wyjatek,2027-01-01,,2027-01-15,date,G03@{digest}"],
+                       authority=["gmina"])
+        # A specific exception and a general rule can coexist, but the
+        # exception is not authorized to suppress the rule for everyone.
+        with self.assertRaisesRegex(SourceError, "innego faktu lub warunku"):
+            self.ask(subject="bio", condition="none")
+
+    def test_supersession_chain_and_expiry(self):
+        digest = self.read(self.cal)["sources"][0]["sha256"]
+        mid = self.add_table([f"M,lipowa,odbior,szklo,*,2027-01-01,2027-01-03,2027-01-15,date,G02@{digest}"],
+                             name="mid", authority=["gmina"])
+        self.add_table([f"N,lipowa,odbior,szklo,*,2027-01-01,2027-01-05,2027-01-16,date,M@{mid['sha256']}"],
+                       authority=["mid"])
+        self.assertEqual(self.ask(subject="szklo")["slots"], ["N"])
+        self.assertEqual(self.ask(subject="szklo", day="2027-01-04")["decision"], "CONFLICT")
+        self.assertEqual(self.ask(subject="szklo", day="2027-01-06")["value"], "2027-01-13")
+
+    def test_disputed_cancellation(self):
+        self.add_table(["N,sosnowa,odbior,szklo,*,2027-01-01,2027-01-31,2027-01-16,date,"],
+                       scopes=("sosnowa",))
+        result = self.ask(scope="sosnowa", subject="szklo")
+        self.assertEqual(result["decision"], "CONFLICT")
+        self.assertEqual(result["slots"], ["N", "W03"])
+        self.assertEqual(result["mask"], 3)
+
+
 class PolicyTests(unittest.TestCase):
     def test_prepared_track_a_without_expected_answers(self):
-        raw = (DEMO / "tor-a.json").read_bytes()
-        self.assertEqual(sha256(raw).hexdigest(),
-                         "e4c491b485dcb03d9bad672146535a8a20975747ebeb341d93b5bdb97244d9c6")
+        self.check_track("tor-a.json", 19, "e4c491b485dcb03d9bad672146535a8a20975747ebeb341d93b5bdb97244d9c6")
+
+    def test_prepared_track_b_after_unblinding(self):
+        self.check_track("tor-b.json", 39, "39978a533304931fd255346ed64b87b4b92f3566111170c954f6a012e7ec99ee")
+
+    def check_track(self, filename, count, checksum):
+        raw = (DEMO / filename).read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), checksum)
         cases = json.loads(raw)["przypadki"]
-        self.assertEqual(len(cases), 19)
+        self.assertEqual(len(cases), count)
         for case in cases:
             expected = case["oczekiwane"]
             clean = {k: case[k] for k in ("dzien", "dokumenty", "dokumenty_bez_faktu",

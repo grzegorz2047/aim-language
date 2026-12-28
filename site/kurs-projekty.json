@@ -1,5 +1,33 @@
 [
   {
+    "id": "paczka22",
+    "group": "Wiedza i uczenie",
+    "title": "AIM 22 · Od dokumentów do decyzji",
+    "lead": "O 18:15 zdążysz odebrać paczkę na Rynku. Co się stanie, gdy przewoźnik zmieni punkt odbioru?",
+    "body": [
+      "Otwórz Paczkę. W pierwszym scenariuszu zostaw godzinę 18:15. Na Rynku 8 punkt zamyka się o 20:00, ale termin odbioru upływa o 19:30. Wybierz „Zmiana”. Na Lipowej 4 drzwi zamykają się już o 18:00.",
+      "Rozwiń „Skąd pochodzą dane?”. Wpis P2 potwierdza przekierowanie. Dzięki niemu AIM wybiera godziny L1 i L2 dla Lipowej. Nowy termin wymaga własnego potwierdzenia T2. Czas przyjazdu pochodzi od Ciebie.",
+      "W terminalu `aim bind` sprawdza dowody, datę, strefę i jednostki. Środowisko wykonawcze przelicza 18:15 na 1095 minut i wypełnia pola `record`. Wagi programu `odbior.aim` zawierają obliczenie, które porównuje przyjazd z otwarciem, zamknięciem i terminem.",
+      "Strona korzysta z kopii źródeł sprawdzonych przy budowie. Decyzję oblicza na urządzeniu przez WebAssembly. Poniższe polecenia uruchom w katalogu repozytorium dla pierwotnego planu na Rynku."
+    ],
+    "app": "paczka22.html",
+    "cta": "Sprawdź odbiór paczki →",
+    "code": "aim bind demos/paczka22/binding.json --set przyjazd=18:15\naim bind demos/paczka22/binding.json --set przyjazd=19:30 --json",
+    "lang": "pwsh",
+    "task": "Po przekierowaniu porównaj 17:59 i 18:00. Potem wybierz „Brak danych”. Sprawdź, czego zabrakło do uruchomienia obliczenia.",
+    "quiz": {
+      "question": "Po przekierowaniu punkt zamyka się o 18:00. Termin odbioru to 19:30. Czy przyjazd dokładnie o 18:00 wystarczy?",
+      "options": [
+        "Nie, w chwili zamknięcia jest już za późno",
+        "Tak, do upływu terminu zostało 90 minut",
+        "Tak, bo pierwszy punkt działa do 20:00"
+      ],
+      "correct": 0,
+      "why": "Liczy się wcześniejsza z dwóch granic dla aktualnego punktu. Przyjazd o 17:59 spełnia warunek, a o 18:00 już go nie spełnia."
+    },
+    "ref": "docs/paczka-22.md"
+  },
+  {
     "id": "zwroty21",
     "group": "Wiedza i uczenie",
     "title": "AIM 21 · Dwa źródła w rozmowie",

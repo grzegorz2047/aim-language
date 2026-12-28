@@ -1,0 +1,7 @@
+import "intencje.safetensors" as cel
+
+record Pytanie { dane: [u8; 256] }
+
+frame p: Pytanie output 1 {
+    emit cel(p.dane)
+}

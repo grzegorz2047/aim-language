@@ -33,6 +33,7 @@ jobs:
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz bind demos/paczka22/binding.json --set przyjazd=18:15 --json
       - run: python -I dist/aim.pyz check demos/zwroty21/zwroty.aim
       - run: python -I dist/aim.pyz test demos/zwroty21/zwroty.aim demos/zwroty21/rozmowy.json
       - run: python -I dist/aim.pyz pack demos/zwroty21/zwroty.aim --include reguly --include instrukcje -o dist/zwroty21.html

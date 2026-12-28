@@ -1,0 +1,5 @@
+id,scope,intent,subject,condition,start,end,value,unit,replaces
+R1,miasto,otwarcie,Rynek 8,*,2027-01-15,2027-01-15,2027-01-15 09:00 Europe/Warsaw,text,
+R2,miasto,zamkniecie,Rynek 8,*,2027-01-15,2027-01-15,2027-01-15 20:00 Europe/Warsaw,text,
+L1,miasto,otwarcie,Lipowa 4,*,2027-01-15,2027-01-15,2027-01-15 09:00 Europe/Warsaw,text,
+L2,miasto,zamkniecie,Lipowa 4,*,2027-01-15,2027-01-15,2027-01-15 18:00 Europe/Warsaw,text,

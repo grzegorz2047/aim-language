@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Paczka · AIM Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f4ee;color:#192f34;font:1rem/1.5 system-ui,sans-serif}
+main{max-width:1080px;padding:24px clamp(14px,4vw,48px) 48px;margin:auto}
+header,.top,.downloads{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #c9d1c8;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.03em}
+.badge{font-size:.84rem;padding:5px 12px;border:1px solid #abc8bd;border-radius:22px;color:#175545}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,4.7vw,3.8rem);line-height:1.04;letter-spacing:-.052em;margin:28px 0 12px}
+h2{font-size:1.27rem;letter-spacing:-.025em}
+.minor,small{color:#48605f;font-size:.92rem}
+.grid{display:grid;grid-template-columns: .9fr 1.15fr;gap:16px;margin:24px auto 16px}
+.panel,details{min-width:0;background:white;border-radius:19px;border:1px solid #dfe3dd;padding:clamp(16px,2.4vw,26px)}
+input,select,button,summary,a{font:inherit;color:inherit;cursor:pointer}
+input,select{width:100%;min-width:0;border:1px solid #aebdb6;border-radius:9px;padding:10px;background:white}
+input{font-size:1.45rem;font-weight:650;font-variant-numeric:tabular-nums}
+fieldset{padding:0;border:0;min-width:0;margin:18px 0}
+legend,label{display:block;font-size:.93rem;font-weight:650;margin-bottom:6px;padding:0}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{border-radius:8px;background:#f3f5f2;border:1px solid #d6ddd9;padding:10px 6px;font-size:.9rem;font-weight:600}
+button[aria-pressed=true]{background:#1b5045;color:#fff;border-color:#1b5045}
+button:hover{border-color:#175545}
+:focus-visible{outline:3px solid #025cbe;outline-offset:3px}
+#restart{border:none;background:transparent;text-decoration:underline;color:#185845}
+#hint{margin-top:8px;min-height:44px}
+#card{background:#dcefe1;color:#154433;padding:20px;border-radius:13px}
+#card[data-state=no]{background:#fce5d2;color:#632d10}
+#card[data-state=wait]{background:#f6edce;color:#51380b}
+#verdict{font-size:clamp(1.7rem,3vw,2.45rem);line-height:1.1;margin:7px 0 10px;letter-spacing:-.04em}
+#caption{font-size:.82rem;font-weight:750;letter-spacing:.04em}
+dl{margin:12px 0 0}dl div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:10px 0;border-bottom:1px solid #e6e9e4}
+dl div:last-child{border-bottom:0}dt{color:#48605f}dd{font-weight:620;margin:0;font-variant-numeric:tabular-nums}
+details{margin-top:12px;padding-block:16px}summary{font-weight:700}
+article{border-top:1px solid #e4e6df;margin-top:12px;padding-top:12px}
+code,pre{font: .85rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:#192f34;color:#f5fff7;padding:15px;border-radius:10px}
+.downloads{justify-content:flex-start}.downloads a{color:#175545;font-weight:650}
+footer,details p{margin-top:12px}footer{padding:0 4px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.badge{font-size:.75rem}#hint{min-height:0}main{padding-top:15px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <rect width="36" height="36" rx="10" fill="#1b5045"/>
+  <path d="M7 12l11-6 11 6v12l-11 6-11-6zM7 12l11 6 11-6M18 18v12M13 9l10 6v5" stroke="#f4e3a8" stroke-width="1.8" stroke-linejoin="round"/>
+ </svg>AIM Lab / Paczka</div>
+ <span class="badge">Offline · WebAssembly</span>
+</header>
+<h1>Czy zdążę odebrać paczkę?</h1>
+<p id="simulation" class="minor"></p>
+<p>Podaj godzinę przyjazdu. Potem wybierz zmianę i zobacz, który dokument wpłynął na decyzję.</p>
+<div class="grid">
+ <section class="panel" aria-label="Dane do obliczeń">
+  <div class="top"><label for="arrival">Przyjazd do punktu</label><button id="restart">Przywróć</button></div>
+  <input id="arrival" type="time" value="18:15" required step="60" aria-describedby="day">
+  <small id="day"></small>
+  <fieldset><legend>Wersja powiadomienia</legend>
+   <div class="choices" id="variants">
+    <button aria-pressed="true">Plan odbioru</button>
+    <button aria-pressed="false" id="change">Zmiana</button>
+    <button aria-pressed="false">Inny punkt</button>
+    <button aria-pressed="false" id="problem">Brak danych</button>
+   </div>
+   <p class="minor" id="hint"></p>
+  </fieldset>
+  <label for="scenario">Scenariusz ćwiczenia</label>
+  <select id="scenario"></select>
+ </section>
+ <section class="panel" aria-label="Wynik">
+  <div id="card" role="status" aria-live="polite">
+   <div id="caption">AIM</div><h2 id="verdict">Uruchamianie…</h2>
+   <p id="reason">Wymagana przeglądarka z obsługą JavaScript i Wasm.</p>
+  </div>
+  <dl>
+   <div><dt>Punkt odbioru</dt><dd id="point">—</dd></div>
+   <div><dt>Godziny otwarcia</dt><dd id="hours">—</dd></div>
+   <div><dt>Termin odbioru</dt><dd id="deadline">—</dd></div>
+   <div><dt>Twój przyjazd</dt><dd id="yourTime">—</dd></div>
+  </dl>
+ </section>
+</div>
+<details><summary>Skąd pochodzą dane?</summary>
+ <p>Dokumenty są fikcyjne. Przy budowie strony AIM zweryfikował dane przewoźnika i godziny punktów. Potwierdzone zmiany mają wyższą rangę. Przeglądarka korzysta z zapisanej wersji. Brak lub konflikt zatrzymuje obliczenie.</p>
+ <section id="proofs" aria-label="Dowody"></section>
+</details>
+<details><summary>Program AIM i wagi do pobrania</summary>
+ <p>Model porównuje minuty od północy. Możesz przyjechać dokładnie na otwarcie. Przyjazd w chwili zamknięcia albo upływu terminu oznacza spóźnienie. Drugi bajt wyniku wskazuje punkt.</p>
+ <pre id="program"></pre>
+ <div class="downloads" id="downloads"></div>
+</details>
+<footer class="minor">Ćwiczenie na danych z 15 stycznia 2027 r. • 30 scenariuszy, po 4 wersje każdego. Wybranie scenariusza przywraca przykładową godzinę. Aplikacja nie łączy się z przewoźnikiem.</footer>
+</main>
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el("payload").textContent);
+const fmt=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const buttons=Array.from(el("variants").children);
+const labels={punkt:"Punkt",otwarcie:"Otwarcie",zamkniecie:"Zamknięcie",termin:"Termin",przyjazd:"Przyjazd"};
+let current=0, variant=0, vm;
+function decide(c,arrival){
+ if(c.decision!=="HIT")return {decision:c.decision,reason:c.reason,output:null};
+ if(arrival==null||arrival==="")return {decision:"CLARIFY",reason:"MISSING_FIELD",output:null};
+ if(typeof arrival!=="string")return {decision:"CLARIFY",reason:"INVALID_TYPE",output:null};
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival))
+  return {decision:"CLARIFY",reason:"INVALID_TIME",output:null};
+ const t=Number(arrival.slice(0,2))*60+Number(arrival.slice(3)),f=c.fields;
+ const bytes=[f.punkt.value];
+ for(const n of [f.otwarcie.value,f.zamkniecie.value,f.termin.value,t])bytes.push(n&255,n>>8);
+ const mem=new Uint8Array(vm.memory.buffer);
+ if(bytes.length!==data.input)throw Error("Rozmiar danych");
+ mem.set(bytes);
+ if(vm.run()!==data.output)throw Error("Niepełna decyzja");
+ return {decision:"HIT",reason:"EXECUTED",output:Array.from(mem.slice(data.at,data.at+data.output))};
+}
+function show(state,caption,verdict,reason){
+ el("card").dataset.state=state;
+ el("caption").textContent=caption;
+ el("verdict").textContent=verdict;
+ el("reason").textContent=reason;
+}
+function add(parent,tag,text){
+ const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+}
+function render(){
+ const c=data.cases[current*4+variant], f=c.fields,t=el("arrival").value;
+ buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===variant)));
+ el("problem").textContent=current%5%2?"Konflikt":"Brak danych";
+ el("hint").textContent=["Obowiązuje pierwotne powiadomienie.",
+  ["Przesyłka trafiła z Rynku na Lipową.","Punkt wyjątkowo zamyka się wcześniej.",
+   "Przewoźnik skrócił termin odbioru.","Punkt otwiera się dziś później.",
+   "Przewoźnik wydłużył termin odbioru.","Punkt będzie dziś dłużej otwarty."][Math.floor(current/5)],
+  "Zmieniły się godziny drugiego punktu. Twoja paczka została na miejscu.",
+  c.field==="termin"?"Przekierowano paczkę bez potwierdzenia terminu dla Lipowej.":"Brak jednoznacznego potwierdzenia godziny zamknięcia."][variant];
+ el("point").textContent=f.punkt.original;
+ el("hours").textContent=f.zamkniecie?fmt(f.otwarcie.value)+" – "+fmt(f.zamkniecie.value):"Do potwierdzenia";
+ el("deadline").textContent=f.termin?"Przed "+fmt(f.termin.value):c.field==="termin"?"Brak potwierdzenia":"Nie sprawdzono";
+ el("yourTime").textContent=t||"—";
+ const proofs=el("proofs");proofs.replaceChildren();
+ for(const [key,claims] of Object.entries(c.evidence)){
+  const article=document.createElement("article");proofs.append(article);
+  add(article,"strong",labels[key]+" · "+(f[key]?f[key].value+" "+f[key].unit:"brak potwierdzenia"));
+  for(const claim of claims){
+   add(article,"p",claim.source_id+".csv · "+claim.claim_id);
+   add(article,"code",claim.quote);
+   add(article,"p","SHA-256 · "+claim.source_sha256).style.overflowWrap="anywhere";
+  }
+ }
+ add(proofs,"p","Przyjazd · podany przez użytkownika · "+(t||"brak"));
+ add(proofs,"p","Manifest SHA-256 · "+c.manifest).style.overflowWrap="anywhere";
+ const result=decide(c,t);
+ if(result.decision==="ASK"&&c.field==="termin")return show("wait","Brak danych","Sprawdź termin","Termin dla Rynku nie potwierdza terminu dla Lipowej. Program nie wykonał obliczenia.");
+ if(result.decision==="ASK")return show("wait","Brak danych","Sprawdź godziny","Brakuje godziny zamknięcia. Program nie wykonał obliczenia.");
+ if(result.decision==="CONFLICT")return show("wait","Sprzeczne wpisy","Potwierdź godziny","Dwa wpisy o tej samej randze podają różne godziny zamknięcia.");
+ if(!result.output)return show("wait","Uzupełnij dane","Brakuje godziny","Podaj godzinę przyjazdu z dokładnością do minuty.");
+ const close=f.zamkniecie.value,end=f.termin.value;
+ const messages={
+  1:["ok","Odbiór możliwy","Tak, zdążysz",f.punkt.original+" · Przyjedź przed "+fmt(Math.min(close,end))+
+   (end<close?". Wtedy upływa termin odbioru.":". Wtedy punkt zamyka drzwi.")],
+  2:["no","Za wcześnie","Jeszcze zamknięte","Punkt otwiera się o "+fmt(f.otwarcie.value)+"."],
+  3:["no","Po zamknięciu","Nie zdążysz","Punkt zamyka się o "+fmt(close)+". Przyjedź wcześniej."],
+  4:["no","Po terminie","Nie zdążysz","Termin odbioru upływa o "+fmt(end)+", przed zamknięciem punktu."],
+  6:["no",end===f.otwarcie.value?"Termin w chwili otwarcia":"Termin przed otwarciem","Brak okna odbioru",
+    "Termin mija o "+fmt(end)+". Punkt otwiera się o "+fmt(f.otwarcie.value)+"."]};
+ show(...messages[result.output[0]]);
+}
+function reset(i){
+ current=i;variant=0;el("scenario").value=String(i);
+ el("arrival").value=data.cases[i*4].arrival;render();
+}
+try{
+ vm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(data.wasm),c=>c.charCodeAt(0)))).exports;
+ el("day").textContent=data.day+" · "+data.zone;
+ const now=new Intl.DateTimeFormat("sv-SE",{timeZone:data.zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ el("simulation").textContent=(data.day<now?"Symulacja historyczna":"Symulacja na fikcyjnych danych")+
+  " · odbiór (day) "+data.day+" · weryfikacja (today) "+data.today+" · "+data.zone;
+ el("program").textContent=data.source;
+ for(const [ext,raw] of Object.entries(data.weights)){
+  const a=add(el("downloads"),"a","odbior"+ext);
+  a.download=a.textContent;a.href="data:application/octet-stream;base64,"+raw;
+ }
+ for(let i=0;i<30;i++)add(el("scenario"),"option",(i+1)+". "+data.titles[Math.floor(i/5)]+" · "+data.cases[i*4].arrival).value=i;
+ buttons.forEach((b,i)=>b.onclick=()=>{variant=i;render()});
+ el("scenario").onchange=e=>reset(Number(e.target.value));
+ el("restart").onclick=()=>reset(0);
+ el("arrival").oninput=render;reset(0);
+}catch(error){
+ show("wait","Nie udało się uruchomić","WebAssembly","Sprawdź obsługę Wasm w przeglądarce.");console.error(error);
+}
+</script>
+</body>
+</html>

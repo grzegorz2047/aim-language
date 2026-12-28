@@ -390,8 +390,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 21.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 22.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("bind", help="Wypełnij rekord potwierdzonymi danymi i oblicz wynik AIM")
+    if sys.argv[1:2] == ["bind"]:
+        from aim_binding22 import main as bind_main
+        raise SystemExit(bind_main(sys.argv[2:]))
     commands.add_parser("assistant", help="Czat, lekcje i odświeżanie wiedzy z wielu źródeł")
     if sys.argv[1:2] == ["assistant"]:
         from aim_assistant_cli import main as assistant_main

@@ -1,4 +1,6 @@
-# AIM Language 21.0 — specyfikacja języka
+# AIM Language 22.0 — specyfikacja języka
+
+[Wiązanie faktów z polami rekordu](paczka-22.md) · [Aktualizacja źródeł i lekcje](odswiez-22.md)
 
 [Asystent i cele fact](fakty-21.md) · [Stan rozmowy i daty](rozmowa-21.md) · [Test rozmów oraz eksport](aim-21.md)
 

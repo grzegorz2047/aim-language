@@ -1,0 +1,22 @@
+# Jeden dzień, godziny lokalne. Godzina otwarcia wchodzi do
+# przedziału, godzina zamknięcia i termin już do niego nie należą.
+record Odbior {
+    punkt: u8 in 1..=2,
+    otwarcie: u16le scale 1 unit "min" in 0.0..=1439.0,
+    zamkniecie: u16le scale 1 unit "min" in 0.0..=1439.0,
+    termin: u16le scale 1 unit "min" in 0.0..=1439.0,
+    przyjazd: u16le scale 1 unit "min" in 0.0..=1439.0
+}
+
+# Kod decyzji i numer potwierdzonego punktu.
+frame p: Odbior output 2 {
+    let koniec = min(raw(p.zamkniecie), raw(p.termin))
+    if raw(p.otwarcie) >= koniec { emit 6 }
+    else if p.przyjazd < p.otwarcie { emit 2 }
+    else if raw(p.przyjazd) >= koniec {
+        if p.zamkniecie <= p.termin { emit 3 }
+        else { emit 4 }
+    }
+    else { emit 1 }
+    emit p.punkt
+}

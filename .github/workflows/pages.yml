@@ -17,6 +17,7 @@ on:
       - "demos/odbior19/**"
       - "demos/kurs20/**"
       - "demos/zwroty21/**"
+      - "demos/paczka22/**"
       - "demos/semantyka20/**"
       - "demos/zrodla19/**"
       - "demos/spacer/**"
@@ -98,6 +99,7 @@ jobs:
           npm run test:playground
           npm run test:rysik
           npm run test:13
+          node ../demos/paczka22/check.cjs ../dist/site/paczka22.html
           node ../demos/zwroty21/check.cjs ../dist/site/zwroty21.html
           node ../demos/kurs20/check.cjs ../dist/site/kurs20.html
           node ../demos/odbior19/check.cjs ../dist/site/odbior19.html

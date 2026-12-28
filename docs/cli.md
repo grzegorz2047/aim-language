@@ -1,4 +1,6 @@
-# AIM Language 21.0 od instalacji do uruchomienia
+# AIM Language 22.0 od instalacji do uruchomienia
+
+**AIM 22.0** · [Wypełnij rekord przez aim bind](paczka-22.md) · [Trzy rodzaje korekt](odswiez-22.md) · [Porównaj podpowiedzi](badanie-22.md)
 
 **AIM 21.0** · [Asystent w pliku .aim, testy i paczka HTML](aim-21.md) · [Dodaj źródło lub przenieś projekt z 20.0](fakty-21.md) · [Rozmowa krok po kroku](rozmowa-21.md)
 

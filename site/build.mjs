@@ -21,7 +21,7 @@ execFileSync(python, ['-X', 'utf8', 'tools/pages_catalog.py'], {cwd:root, stdio:
 const stage = join(root, 'dist/pages-catalog');
 execFileSync(python, ['-B','-X','utf8','demos/polka/build.py','--output',join(stage,'polka.html')], {cwd:root, stdio:'inherit'});
 addFile('polka.html', join(stage, 'polka.html'));
-for (const name of ["okruch", "spacer", "docinka", "odbior19", "kurs20", "zwroty21"]) {
+for (const name of ["okruch", "spacer", "docinka", "odbior19", "kurs20", "zwroty21", "paczka22"]) {
   execFileSync(python, ['-B','-X','utf8',`demos/${name}/build.py`,'--output',join(stage,name+'.html')], {cwd:root, stdio:'inherit'});
   addFile(name+'.html', join(stage, name+'.html'));
 }

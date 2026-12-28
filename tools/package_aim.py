@@ -16,6 +16,7 @@ MODULES = (
     "aim_project21.py",
     "aim_project_cli.py",
     "aim_pack21.py",
+    "aim_binding22.py",
     "aim_assistant_cli.py",
     "aim_assistant20.py",
     "aim_semantic20.py",

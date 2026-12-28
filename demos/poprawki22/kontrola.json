@@ -1,0 +1,18 @@
+[
+  ["paczka", "Gdzie stoi automat z paczką?"],
+  ["paczka", "Potrzebny mi adres odbioru przesyłki."],
+  ["odpady", "Kiedy najbliższy odbiór szkła?"],
+  ["odpady", "Papier, którego dnia wystawić?"],
+  ["zwrot", "Czy książkę oddam do wrzutni przy bibliotece?"],
+  ["zwrot", "Co zrobić, żeby zwrócić grę?"],
+  ["cena", "Ile kosztuje wysłanie przesyłki?"],
+  ["cena", "Jaką kwotę zapłacę za nadanie paczki?"],
+  [null, "Paczka dla mojego taty, gdzie ją odebrać?"],
+  [null, "Kiedy odbiór mojego zamówienia z restauracji?"],
+  [null, "Czy kupię tu grę?"],
+  [null, "Zwrot książki i koszt wysyłki paczki"],
+  [null, "Jaka opłata za przetrzymanie książki?"],
+  [null, "Gdzie wystawić pojemnik na papier?"],
+  [null, "Dokąd nadać reklamację?"],
+  [null, "Nie pytam, kiedy odbiór odpadów."]
+]

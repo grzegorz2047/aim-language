@@ -1,0 +1,24 @@
+{
+  "version": 22,
+  "program": "odbior.aim",
+  "manifest": "manifest.json",
+  "scope": "miasto",
+  "item": "paczka-a",
+  "day": "2027-01-15",
+  "zone": "Europe/Warsaw",
+  "fields": {
+    "punkt": {"intent": "punkt", "type": "enum", "values": {"Rynek 8": 1, "Lipowa 4": 2}},
+    "otwarcie": {"intent": "otwarcie", "via": "punkt", "type": "minute"},
+    "zamkniecie": {"intent": "zamkniecie", "via": "punkt", "type": "minute"},
+    "termin": {"intent": "termin", "when": "punkt", "type": "minute"},
+    "przyjazd": {"user": true, "type": "minute"}
+  },
+  "interval": ["otwarcie", "zamkniecie"],
+  "results": {
+    "1": "Tak, zdążysz.",
+    "2": "Za wcześnie. Punkt będzie jeszcze zamknięty.",
+    "3": "Nie zdążysz. Punkt będzie już zamknięty.",
+    "4": "Nie zdążysz. Upłynie termin odbioru.",
+    "6": "Brak okna odbioru. Termin mija najpóźniej w chwili otwarcia."
+  }
+}

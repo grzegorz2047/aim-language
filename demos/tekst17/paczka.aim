@@ -1,0 +1,7 @@
+fn pasuje(dlugosc: u8, limit: u8) -> bool {
+    return dlugosc <= limit
+}
+
+fn razem(a: u8, b: u8) -> u9 {
+    return a + b
+}

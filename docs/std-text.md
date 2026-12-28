@@ -1,73 +1,106 @@
 # Filtry tekstowe z `std:text`
 
-Chcesz usunąć spacje z `A 1 2` i otrzymać `A12`? Zapisz ten program jako `filtr.aim`. Biblioteka `std:text` jest wbudowana w kompilator. Nie trzeba pobierać dodatkowych plików.
+W [lekcji o filtrze](https://grzegorz2047.pl/aim-language/kurs.html#filtr) wpisz `A 1 2` w polu **Tekst wejściowy**. Wybierz **Wypróbuj kod**. Otrzymasz `A12`.
 
 ```aim
 import "std:text"
-remove_spaces()
+
+let kod = remove_spaces(input)
+print kod
 ```
 <!-- output: "A12" -->
 <!-- input: "A 1 2" -->
 
-Możesz również pobrać gotowe źródła [filtr.aim](../demos/tekst17/filtr.aim), [odstepy.aim](../demos/tekst17/odstepy.aim) i [cyfry.aim](../demos/tekst17/cyfry.aim).
+1. `import "std:text"` udostępnia funkcje wbudowane w kompilator. Nie musisz pobierać modułu.
+2. `input` oznacza wejście programu. `remove_spaces(input)` opisuje, jak usunąć zwykłe spacje. `let kod` nadaje nazwę wynikowi.
+3. `print kod` odczytuje strumień, stosuje filtr i wypisuje wynik. Nie dopisuje końca wiersza.
 
-## Uruchomienie
+Wybierz **Edytuj kod** i zastąp ostatni wiersz instrukcją `print "Gotowe"`. Zobaczysz tylko `Gotowe`. Nieużyty filtr nie pobierze danych. Kompilator może zgłosić ostrzeżenie o nieużytym tekście.
 
-Po [instalacji](cli.md) otwórz PowerShell w katalogu projektu. W pierwszej komendzie tekst w cudzysłowie jest wejściem programu. Kolejne komendy tworzą dwa pliki modelu i uruchamiają każdy z nich osobno.
+Kliknij **Sprawdź 8 przypadków**, aby porównać swój program z oczekiwaniami dla ośmiu wejść w ONNX. Panel wyświetli też tabulatory, podziały wierszy i puste napisy. Użyj **Przywróć**, aby wrócić do początkowego przykładu.
+
+## Wybierz operację
+
+| Funkcja | Przykład wywołania | Wynik |
+|---|---|---|
+| [Usuń zwykłe spacje](https://grzegorz2047.pl/aim-language/kurs.html#filtr) | `remove_spaces("Ł ó d ź")` | `Łódź` |
+| [Uporządkuj odstępy](https://grzegorz2047.pl/aim-language/kurs.html#odstepy) | `normalize_spaces("  ul.\n Długa   2 ")` | `ul. Długa 2` |
+| [Wyodrębnij cyfry](https://grzegorz2047.pl/aim-language/kurs.html#cyfry) | `digits_only("PL-007 42")` | `00742` |
+
+- `remove_spaces` usuwa wyłącznie spację U+0020. Zachowuje tabulatory, końce wierszy i twarde spacje.
+- `normalize_spaces` pomija białe znaki ASCII na brzegach. W środku każdą grupę zastępuje jedną spacją. Rozpoznaje spację i znaki o kodach 9–13. Zachowuje twarde spacje.
+- `digits_only` zachowuje wyłącznie cyfry ASCII od `0` do `9`, również zera na początku. Uważaj przy kwotach. Z `-12,50` zostanie `1250`.
+
+## Złóż filtry i wybierz, co wypisać
+
+Poniższy program usuwa zwykłe spacje, po czym zamienia podział wierszy na pojedynczą spację. Wynik otacza nawiasami.
+
+```aim
+import "std:text"
+
+let kod = remove_spaces(input)
+let wiersz = normalize_spaces(kod)
+print "["
+print wiersz
+print "]"
+```
+<!-- output: "[A1 B2]" -->
+<!-- input: " A 1\n B 2 " -->
+
+Zamień kolejność filtrów. Dla tego samego wejścia `remove_spaces(normalize_spaces(input))` zwróci `A1B2`. Pierwszy krok zamienił koniec wiersza w spację, a drugi usunął wszystkie spacje.
+
+## Kiedy można powtórzyć wynik
+
+Napis w cudzysłowach jest znany podczas kompilacji. Możesz używać go wielokrotnie, także obok danych podanych przy uruchomieniu.
+
+```aim
+import "std:text"
+
+let znak = remove_spaces(" * ")
+print znak
+print digits_only(input)
+print znak
+```
+<!-- output: "*00742*" -->
+<!-- input: "PL-007 42" -->
+
+`input` jest jednym strumieniem. Możesz złożyć kilka filtrów i nadać wynikom nazwy. W całym programie wybierz jedno miejsce, które zużyje wejście. Może to być `print input`, `print` tekstu zależnego od wejścia albo pętla `for b in input`. Umieść je bezpośrednio na poziomie pliku lub w `fn main()`. Drugie odczytanie wejścia powoduje błąd kompilacji, również przez inną nazwę.
+
+Nazwa nadana tekstowi przez `let` jest niezmienna. W AIM 17.1 można taki tekst przekazać kolejnemu filtrowi albo wypisać. Własne funkcje `fn` nie przyjmują jeszcze typu tekstowego. Operatory dodawania i porównania tekstów nie są dostępne w kodzie programu.
+
+We wczesnym przykładzie na stronie wywołanie `remove_spaces()` samo czytało i wypisywało tekst. Ta pisownia pozostaje dostępna z ostrzeżeniem. Zastąp ją przez `print remove_spaces(input)` albo rozdziel obliczenie i wypisanie jak w pierwszym przykładzie. Tak samo zmień dwa pozostałe filtry.
+
+## Jak działa print
+
+Dla wejścia `A` poniższe zapisy dają różne wyniki.
+
+| Fragment | Wynik | Dlaczego |
+|---|---|---|
+| `print input` | `A` | Kopiuje cały strumień. |
+| `for b in input { print b }` | `A` | Sam bieżący bajt pętli trafia na wyjście bez przeliczania. |
+| `for b in input { print b + 0 }` | `65` | Działanie daje liczbę, którą `print` zapisuje dziesiętnie. |
+| `fn f(b: u8) { print b }` wywołana przez `for b in input { f(b) }` | `65` | Parametr funkcji jest zwykłą liczbą, nawet jeśli ma tę samą nazwę co bajt pętli. |
+
+W kursie edytuj pole pod kodem. Zmiana tekstu podczas uruchamiania przerywa poprzednią próbę. Wybierz **Uruchom** ponownie. Wariant **Bajty** pozwala obejrzeć kodowanie. Przy ryzyku utraty danych edytor pozostawi dotychczasowy format. W przykładach liczbowych wybierz **Pola**. Na przykład w [termometrze](https://grzegorz2047.pl/aim-language/kurs.html#liczby-ujemne) podajesz `-2,3`. Po zmianie typów rekordu w kodzie wbudowany formularz nadal odpowiada pierwotnej lekcji.
+
+## Uruchom i przetestuj lokalnie
+
+Po [instalacji](cli.md) otwórz PowerShell w katalogu repozytorium. Skorzystaj z [filtr.aim](../demos/tekst17/filtr.aim), [odstepy.aim](../demos/tekst17/odstepy.aim) i [cyfry.aim](../demos/tekst17/cyfry.aim).
 
 ```powershell
-.\aim.cmd verify filtr.aim "A 1 2"
-.\aim.cmd build filtr.aim
-.\aim.cmd run filtr.onnx "A 1 2"
-.\aim.cmd run filtr.safetensors "A 1 2"
+.\.venv\Scripts\python.exe aim.py verify demos/tekst17/filtr.aim "A 1 2"
+.\.venv\Scripts\python.exe aim.py test demos/tekst17/tekst.test.aim
+.\.venv\Scripts\python.exe aim.py test demos/tekst17/filtr.aim demos/tekst17/filtr.test.csv
 ```
 
-Każde uruchomienie wypisze `A12` bez dodatkowego końca wiersza. Możesz teraz zmieniać dane bez ponownej kompilacji, np. `.\aim.cmd run filtr.onnx "Ł ó d ź"` zwróci `Łódź`.
+Pierwsze polecenie sprawdzi wynik `A12` w obu formatach z optymalizacją i bez niej. Następne dwa sprawdzą [funkcje i cały program](test-programu.md). Każde z nich powinno wypisać `8/8 zgodne`.
 
-W [lekcji o filtrze](https://grzegorz2047.pl/aim-language/kurs.html#filtr) wpisz `A 1 2` w polu **Tekst wejściowy** i wybierz **Wypróbuj kod**. Wynikiem jest `A12`. Wpisz `Ł ó d ź` i wybierz **Uruchom**. Wynikiem jest `Łódź`. Aby sprawdzić inne operacje, otwórz [porządkowanie odstępów](https://grzegorz2047.pl/aim-language/kurs.html#odstepy) albo [wyodrębnianie cyfr](https://grzegorz2047.pl/aim-language/kurs.html#cyfry).
+Aby zapisać model, uruchom poniższe polecenia. `build` zapisuje pliki obok źródła i zastępuje wcześniejsze wagi o tych samych nazwach. Kolejne wywołania `run` korzystają z gotowego modelu.
 
-Edytor zachowuje spacje i wiersze. Opcja **Bajty** pozwala obejrzeć kodowanie UTF-8. Przełączenie na **Tekst** jest możliwe tylko wtedy, gdy treść da się przedstawić bez utraty danych. W lekcjach liczbowych wybierz **Pola**. Na przykład w [termometrze](https://grzegorz2047.pl/aim-language/kurs.html#liczby-ujemne) podajesz `-2,3` albo `-2.3`. Formularz odpowiada pierwotnemu układowi danych w danej lekcji. Po zmianie typów lub liczby pól w kodzie możesz przejść na **Bajty**.
-
-Odpowiednik `remove_spaces()` zapisany z użyciem pętli wygląda tak.
-
-```aim
-for b in input {
-    if b != " " { print b }
-}
+```powershell
+.\.venv\Scripts\python.exe aim.py build demos/tekst17/filtr.aim
+.\.venv\Scripts\python.exe aim.py run demos/tekst17/filtr.onnx "Ł ó d ź"
+.\.venv\Scripts\python.exe aim.py run demos/tekst17/filtr.safetensors "Ł ó d ź"
 ```
-<!-- output: "A12" -->
-<!-- input: "A 1 2" -->
 
-## Wybierz jeden filtr
-
-| Wywołanie | Działanie |
-|---|---|
-| `remove_spaces()` | Usuwa tylko zwykłą spację ASCII (bajt 32). Pozostawia tabulatory, końce wierszy i twarde spacje. |
-| `digits_only()` | Zachowuje wyłącznie cyfry ASCII od `0` do `9`, w tym zera na początku. Usuwa też znaki `+` i `-` oraz cyfry z innych alfabetów. |
-| `normalize_spaces()` | Usuwa białe znaki ASCII z początku i końca. Każdą wewnętrzną serię zamienia w jedną zwykłą spację. Rozpoznaje bajty 9–13 oraz 32. |
-
-Aby wyodrębnić cyfry z numeru telefonu, zastąp zawartość `filtr.aim` następującym kodem. Dla `+48 123-045` wynikiem będzie `48123045`.
-
-```aim
-import "std:text"
-digits_only()
-```
-<!-- output: "48123045" -->
-<!-- input: "+48 123-045" -->
-
-Jeśli chcesz zachować wyrazy i wyrównać odstępy, użyj poniższego programu. Dla tekstu `  Łódź   Fabryczna  ` wynikiem będzie `Łódź Fabryczna`.
-
-```aim
-import "std:text"
-normalize_spaces()
-```
-<!-- output: "Łódź Fabryczna" -->
-<!-- input: "  Łódź   Fabryczna  " -->
-
-Po zmianie źródła uruchom ponownie `verify` lub `build`. Filtry działają na bajtach, zachowując poprawność wejściowego UTF-8. Filtry odstępów pozostawiają wszystkie znaki spoza ASCII bez zmian. Puste wejście daje pusty wynik.
-
-## Reguły wywołania
-
-Każdy filtr sam czyta całe wejście i wypisuje wynik. Wywołaj go bez argumentów bezpośrednio na poziomie pliku głównego albo w `fn main()`. Zapis `print remove_spaces()` jest błędem, bo procedura niczego nie zwraca. Tekst do filtrowania podaj przy uruchomieniu programu. Instrukcja `print "A 1 2"` wypisałaby dosłownie `A 1 2` na wyjściu.
-
-W jednym programie wybierz pojedynczy filtr albo własną pętlę `for … in input`. Nie umieszczaj wywołania filtra wewnątrz warunku, pętli lub funkcji pomocniczej. Powtórzenie importu jest dozwolone. Jeśli własna funkcja, model lub zespół ma nazwę jednego z filtrów, zmień tę nazwę lub pomiń import.
+Obie wersje zwrócą `Łódź`. Dla tekstu zawierającego np. `&`, `>` lub `%` pozostań przy bezpośrednim wywołaniu Pythona w PowerShell. [Skrypt aim.cmd](cli.md) dodatkowo przekazuje argumenty do powłoki Windows.

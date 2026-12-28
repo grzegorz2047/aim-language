@@ -42,6 +42,33 @@ try {
   await page.goto(url+'playground.html#greet.aim');
   await page.locator('#template:enabled').waitFor();
   await fit();
+  const field=id('input'), mode=id('mode');
+  // Hold the catalog until after Firefox would normally restore form fields.
+  await mode.selectOption('bytes');
+  let releaseCatalog;
+  const hold=new Promise(resolve=>{releaseCatalog=resolve;});
+  await page.route(url+'catalog.json',async route=>{
+    await hold;
+    await route.continue();
+  },{times:1});
+  try {
+    await page.reload();
+    assert.ok(await id('template').isDisabled());
+    assert.equal(await mode.inputValue(),'text');
+    await field.fill('65');
+    assert.match(await id('hint').textContent(),/^2 B/);
+  } finally {releaseCatalog();}
+  await page.locator('#template:enabled').waitFor();
+  assert.equal(await field.inputValue(),'65');
+  assert.equal(await id('template').inputValue(),'');
+  let prompt='';
+  page.once('dialog',async dialog=>{prompt=dialog.message();await dialog.dismiss();});
+  await id('template').selectOption('calc.aim');
+  assert.match(prompt,/dane wejściowe/);
+  assert.equal(await id('template').inputValue(),'');
+  assert.equal(await field.inputValue(),'65');
+  await page.reload();
+  await page.locator('#template:enabled').waitFor();
   await id('offline').click();
   await page.locator('#offline[data-ready=true]').waitFor();
   await page.context().setOffline(true);
@@ -55,7 +82,6 @@ try {
   await page.locator('#compile:enabled').waitFor();
   assert.match(await id('status').textContent(),/Przerwano/);
   assert.equal(await run(),'Cześć, Świecie!');
-  const field=id('input'), mode=id('mode');
   assert.equal(await mode.inputValue(),'text');
   const padded='  Łucjo 🌍 \n\t ';
   await field.fill(padded);
@@ -136,13 +162,15 @@ try {
   await field.fill(padded);
   assert.equal(await run(),padded);
   const load=source=>id('file').setInputFiles({name:'local.aim',mimeType:'text/plain',buffer:Buffer.from(source)});
-  await load('import "std:text"\nremove_spaces()');
-  await page.waitForFunction(()=>document.querySelector('#code').value.includes('remove_spaces()'));
+  await load('import "std:text"\nprint remove_spaces(input)');
+  await page.waitForFunction(()=>document.querySelector('#code').value.includes('remove_spaces(input)'));
   assert.doesNotMatch(await id('status').textContent(),/zależności|innych plików/);
   assert.equal(await mode.inputValue(),'text');
   await field.fill('A 1 2');
   assert.equal(await run(),'A12');
-  await load('import "std:text"\nimport "lib.aim"\nremove_spaces()');
+  await field.fill('\uFEFFA B\n');
+  assert.equal(await run('run'),'\uFEFFAB\n');
+  await load('import "std:text"\nimport "lib.aim"\nprint remove_spaces(input)');
   await page.waitForFunction(()=>document.querySelector('#code').value.includes('lib.aim'));
   assert.match(await id('status').textContent(),/innych plików/);
   await load('record Pair { x: u8 }\nframe p: Pair output 8 { print "OK" }');

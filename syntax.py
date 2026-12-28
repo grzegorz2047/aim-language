@@ -17,25 +17,46 @@ KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
 Type = str | tuple[int, int]  # "bool" lub zakres liczby całkowitej
 
 
-# Zwykłe procedury AIM. Źródło trafia też do paczki .pyz i kompilatora w przeglądarce.
-STD_TEXT = """
-fn remove_spaces() {
-    for b in input {
-        if b != " " { print b }
-    }
-}
+TEXT_FILTERS = ("remove_spaces", "digits_only", "normalize_spaces")
 
-fn digits_only() {
-    for b in input {
-        if b >= "0" && b <= "9" { print b }
-    }
-}
 
-fn normalize_spaces() {
+@dataclass(frozen=True)
+class Text:
+    """Literał lub opis jednego przejścia po input. Dopiero print zużywa strumień."""
+
+    data: bytes | None = None
+    transform: str = "identity"
+
+    def filtered(self, name):
+        if self.data is not None:
+            if name == "remove_spaces":
+                return Text(self.data.replace(b" ", b""))
+            if name == "digits_only":
+                return Text(bytes(b for b in self.data if 48 <= b <= 57))
+            if name == "normalize_spaces":
+                return Text(b" ".join(self.data.split()))
+            raise ValueError(name)
+
+        # Cyfry przechodzą przez wszystkie filtry. Po normalizacji jedyny
+        # odstęp to spacja. Odwrotna kolejność zachowuje np. podział po LF.
+        prev = self.transform
+        if "digits_only" in (prev, name):
+            return Text(transform="digits_only")
+        if prev == "remove_whitespace" or name == prev:
+            return self
+        if name == "remove_spaces" and prev in ("normalize_spaces", "normalize_without_spaces"):
+            return Text(transform="remove_whitespace")
+        if name == "normalize_spaces" and prev in ("remove_spaces", "normalize_without_spaces"):
+            return Text(transform="normalize_without_spaces")
+        return Text(transform=name)
+
+
+# Tylko zamknięty zbiór szablonów kompilatora, bez wstawiania danych z programu.
+_NORMALIZE = """
     let started = false
     let pending = false
     for b in input {
-        if b == " " || (b >= 9 && b <= 13) {
+        {space_case} (b >= 9 && b <= 13) {
             pending = started
         } else {
             if pending { print " " }
@@ -44,8 +65,22 @@ fn normalize_spaces() {
             started = true
         }
     }
-}
 """
+
+
+def text_loop(transform):
+    """Zbuduj prywatną pętlę w AIM z osobnym zakresem dla zmiennych roboczych."""
+    bodies = {
+        "identity": "for b in input { print b }",
+        "remove_spaces": 'for b in input { if b != " " { print b } }',
+        "digits_only": 'for b in input { if b >= "0" && b <= "9" { print b } }',
+        "remove_whitespace": 'for b in input { if b != " " && (b < 9 || b > 13) { print b } }',
+        "normalize_spaces": _NORMALIZE.replace("{space_case}", 'if b == " " ||'),
+        "normalize_without_spaces": _NORMALIZE.replace("{space_case}", 'if b == " " {} else if'),
+    }
+    source = "fn stream() {" + bodies[transform] + "}"
+    functions, *_ = _split_file(source, Path("std:text"))
+    return replace(functions["stream"], name="<std:text>", reads_input=True)
 
 
 @dataclass(frozen=True)
@@ -500,11 +535,10 @@ def split_program(source, *, base_dir=".", dependencies=None, warn=None, policie
                 fail(f"Nieznany moduł standardowy {spec!r}. Użyj import \"std:text\".")
             if spec in builtins:
                 return
-            filters, *_ = _split_file(STD_TEXT, Path(spec))
-            for name, fn in filters.items():
+            for name in TEXT_FILTERS:
                 if name in functions or name in models or name in ensembles:
                     fail(f"Kolizja nazwy {name!r} przy imporcie {spec!r}. Zmień nazwę definicji.")
-                functions[name] = replace(fn, reads_input=True)
+                functions[name] = Function(name, position, (("text", "text"),), "text", [])
             builtins.add(spec)
             return
         if Path(spec).suffix.lower() != ".aim":

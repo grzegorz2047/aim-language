@@ -2,10 +2,10 @@
   {
     "id": "liczby-ujemne",
     "group": "Narzędzia i REST",
-    "title": "Liczby ujemne",
+    "title": "Temperatura z częścią ułamkową",
     "lead": "Wpisz temperaturę w stopniach z dokładnością do jednej cyfry po przecinku. Program oddzieli znak od części całkowitej i ułamkowej.",
     "body": [
-      "Wpisujesz `-2,3`. Formularz zamienia temperaturę na liczbę całkowitą −23, bo jedna jednostka to tutaj dziesiąta część stopnia. Pole przyjmuje przecinek lub kropkę.",
+      "Wpisz `-2,3`. Formularz zamieni temperaturę na liczbę całkowitą `-23`, bo jedna jednostka to tutaj dziesiąta część stopnia. Pole przyjmuje przecinek lub kropkę. Typ `i16le` określa zakres liczby. Skalę ustala aplikacja.",
       "`abs` zwraca wartość bezwzględną. Część całkowitą obliczamy przez dzielenie, a końcową cyfrę przez resztę z dzielenia."
     ],
     "code": "record Pomiar { t: i16le }\nframe p: Pomiar output 16 {\n    let n = abs(p.t)\n    if p.t < 0 { print \"-\" }\n    print n / 10\n    print \",\"\n    print n % 10\n    print \" °C\"\n}",
@@ -31,13 +31,13 @@
     "id": "akcje-odczyt",
     "group": "Narzędzia i REST",
     "title": "Propozycja odczytu",
-    "lead": "Model może zdecydować, że brakuje mu miasta. Uruchom program i zobacz, kiedy proponuje połączenie.",
+    "lead": "Podaj numer miasta i sprawdź, kiedy program proponuje odczyt prognozy, a kiedy prosi o doprecyzowanie.",
     "body": [
-      "Jednobajtowy wynik `1` oznacza propozycję odczytu. `2` prosi o pierwszy parametr, w tym wypadku miasto. Sam program oblicza tylko kod.",
-      "`reads` przekazuje propozycję aplikacji. Polecenie `aim tool` może później pokazać URL i poprosić użytkownika o jednorazową zgodę."
+      "`reads` oznacza propozycję odczytu danych. `output 1` rezerwuje jeden bajt na kod decyzji. `1..=3` dopuszcza numery od 1 do 3. Wynik `1` oznacza propozycję, a wynik `2` to prośba o podanie poprawnego numeru miasta.",
+      "Dla zera program jawnie wykonuje `ask miasto`. Dla 4 próbuje `propose`, ale kontrola zakresu też zwraca `2`. Sam model oblicza wyłącznie kod decyzji. Połączenie z usługą wymaga osobnego kroku w aplikacji."
     ],
-    "code": "record Cel { miasto: u8 }\naction pogoda(miasto: 1..=3) reads\nframe cel: Cel output 1 {\n    if cel.miasto == 0 { ask miasto }\n    else { propose pogoda(cel.miasto) }\n}",
-    "task": "Zmień miasto na 0, a potem na 4. Porównaj oba wyniki z wartością 2.",
+    "code": "record Miejsce { miasto: u8 }\naction prognoza(miasto: 1..=3) reads\nframe m: Miejsce output 1 {\n    if m.miasto == 0 { ask miasto }\n    else { propose prognoza(m.miasto) }\n}",
+    "task": "Wpisz kolejno numery miast `2`, `0` i `4`. Sprawdź, dla którego z nich program zwróci `1`.",
     "quiz": {
       "question": "Kiedy ten model wysyła zapytanie do internetu?",
       "options": [
@@ -62,7 +62,7 @@
     "lead": "Sprawdź, jakie usługi są dostępne, zanim wykonasz pierwszy odczyt.",
     "body": [
       "`demos/catalog.json` łączy narzędzia opisane osobnymi plikami `settings.json`. Ustawienia wskazują program proponujący odczyt, adres HTTPS i program interpretujący dane.",
-      "`--check-config` sprawdza poprawność ustawień i kompiluje programy bez wysyłania zapytania. Po drugim poleceniu zobaczysz, dokąd zostałoby wysłane zapytanie."
+      "`--check-config` sprawdza ustawienia i kompiluje programy. Drugie polecenie pokazuje adres dla pytania wymienionego w ustawieniach. Obie próby działają bez połączenia z API."
     ],
     "code": "python aim.py tool --catalog demos/catalog.json --check-config\npython aim.py tool --catalog demos/catalog.json --ask \"Kurs euro\"",
     "task": "Zastąp pytanie tekstem `Temperatura w Warszawie`. Porównaj adresy.",
@@ -85,20 +85,20 @@
     "title": "Od JSON do modelu",
     "lead": "W odpowiedzi z API interesują nas wybrane wartości. Zobacz, jak pojedynczy kurs można przetworzyć w programie AIM.",
     "body": [
-      "W przykładowym pliku kurs 4,2305 po pomnożeniu przez 10000 trafia do rekordu jako liczba 42305. To jednocześnie wartość 100 EUR w groszach.",
+      "W pliku ćwiczeniowym 1 EUR odpowiada 4,2305 PLN. Po pomnożeniu kursu przez `10000` otrzymujesz `42305`. To cena 100 EUR w groszach, czyli 423,05 PLN. Plik zawiera stały przykład niezależny od aktualnego kursu.",
       "AIM odrzuca utratę precyzji. Pole `scale` określa mnożnik, a `min` i `max` sprawdzają wynik mnożenia. Źródłem rzeczywistych odczytów w tym przykładzie jest tabela A NBP."
     ],
     "code": "python aim.py tool --catalog demos/catalog.json --ask \"Kurs euro\" --fixture demos/kurs/przyklad.json --json",
     "task": "W kopii pliku zmień `mid` na 4.23051. Wskaż ją w `--fixture` i odczytaj komunikat.",
     "quiz": {
-      "question": "Co stanie się z dodatkową cyfrą, jeśli skala wynosi 10000?",
+      "question": "Co stanie się z kursem `4.23051` po zastosowaniu skali `10000`?",
       "options": [
         "AIM zgłosi utratę precyzji",
         "Zostanie obcięta",
         "Zostanie zaokrąglona"
       ],
       "correct": 0,
-      "why": "Dane przechodzą do modelu tylko po dokładnym przeliczeniu."
+      "why": "Wynik 42 305,1 ma część ułamkową i nie mieści się w polu całkowitym bez utraty precyzji. Dopisanie zera w `4.23050` jest dozwolone."
     },
     "ref": "docs/rest-16.md",
     "lang": "sh"
@@ -109,16 +109,16 @@
     "title": "Zapis i odtworzenie",
     "lead": "Wczoraj prognoza mogła być inna. Sprawdź obliczenie ponownie bez drugiego połączenia.",
     "body": [
-      "Pierwsze polecenie wymaga połączenia z Open-Meteo oraz wpisania `tak` po przeczytaniu adresu. Wybierz nową nazwę pliku. Zawiera on pełną odpowiedź serwisu.",
-      "Katalog `odczyty` przechowuje krótsze potwierdzenia. `--replay` oblicza wynik z wcześniej zapisanych danych. Data pomiaru i moment pobrania są prezentowane osobno."
+      "Pierwsze polecenie proponuje połączenie z Open-Meteo. Usługa zobaczy Twój adres IP i parametry, w tym współrzędne miasta. Wpisz `tak` tylko po sprawdzeniu adresu i wyrażeniu zgody na jeden odczyt. Wybierz nową nazwę pliku i prywatny katalog historii.",
+      "`--save` zapisuje pełną odpowiedź w pliku `spacer.json`. W katalogu `odczyty` powstaje krótsze potwierdzenie. `--replay` przelicza zapisany wynik offline przy tych samych ustawieniach, modelach i wariancie. Rozróżnij początek prognozy i moment pobrania."
     ],
     "code": "python aim.py tool --catalog demos/catalog.json --ask \"Spacer w Warszawie\" --live --save spacer.json --history odczyty\npython aim.py history odczyty\npython aim.py tool --catalog demos/catalog.json --ask \"Spacer w Warszawie\" --replay spacer.json",
-    "task": "Przy próbie odtworzenia wybierz Gdańsk. Sprawdź, czy program zaakceptuje wynik z Warszawy.",
+    "task": "Jeśli masz już plik `spacer.json`, zmień w ostatnim poleceniu pytanie na `Spacer w Gdańsku`. Sprawdź, czy AIM odrzuci zapis z Warszawy.",
     "quiz": {
       "question": "Co jest potrzebne, aby odtworzyć odpowiedź offline?",
       "options": [
         "Sam adres API",
-        "Plik z --save i zgodne narzędzie",
+        "Plik z --save oraz zgodne ustawienia, modele i wariant",
         "Tylko data pobrania"
       ],
       "correct": 1,
@@ -134,10 +134,10 @@
     "lead": "Uruchom lokalny serwer i zapytaj model o zmianę wskazania licznika energii.",
     "body": [
       "`--check-config` sprawdza przypisane modele. Druga komenda uruchamia krótki pokaz, przygotowuje tymczasowy token, wysyła rekord i zamyka serwer.",
-      "Serwer jest dostępny na tej samej maszynie pod adresem `127.0.0.1`. Oba formaty modelu sprawdzają ten sam rekord. Na podstawie dwóch wskazań otrzymasz różnicę w Wh."
+      "Serwer działa pod adresem `127.0.0.1`. Oba formaty modelu sprawdzają ten sam rekord. Na podstawie dwóch wskazań otrzymasz różnicę `567 Wh`."
     ],
     "code": "python aim.py serve --config demos/serwer16/aim-server.json --check-config\npython demos/serwer16/demo.py",
-    "task": "Znajdź w pliku serwera `bearer_env`. Sprawdź, jaką nazwę powinna mieć zmienna z tokenem.",
+    "task": "Odszukaj `bearer_env` w `demos/serwer16/aim-server.json`. Jak nazywa się zmienna środowiskowa z tokenem?",
     "quiz": {
       "question": "Co umieszczasz w polu `bearer_env`?",
       "options": [

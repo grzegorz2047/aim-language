@@ -4,7 +4,7 @@ Przełącznik `--optimize` (w skrócie `-O`) zmniejsza rozmiar programu na dysku
 
 ## Porównanie dwóch wersji
 
-Po [instalacji zależności](../README.md#pierwszy-program) otwórz PowerShell w katalogu repozytorium i skompiluj [sortowanie](../examples/sort.aim) na dwa sposoby.
+Po [instalacji zależności](cli.md) otwórz PowerShell w katalogu repozytorium i skompiluj [sortowanie](../examples/sort.aim) na dwa sposoby.
 
 ```powershell
 .\aim.cmd build .\examples\sort.aim

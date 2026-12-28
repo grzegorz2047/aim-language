@@ -1,3 +1,4 @@
 import "std:text"
 
-remove_spaces()
+let kod = remove_spaces(input)
+print kod

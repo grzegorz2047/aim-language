@@ -6,6 +6,9 @@ const utf = new TextEncoder();
 const decoder = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 let current, built, pending, selected=[], examples=[], dirty=false;
 let format='text', manual=false, originalBytes=null;
+mode.value=format;
+// Firefox can restore select values after scripts have initialized on reload.
+window.addEventListener('pageshow',()=>{mode.value=format;});
 
 // Only suggest a default for an empty, unconfigured editor. A stream of
 // numeric samples can look exactly like UTF-8, so catalog flags take priority.
@@ -52,11 +55,14 @@ function clearOutput() {
   $('output').hidden=$('picture').hidden=$('ports').hidden=true;
   $('output').textContent=$('timing').textContent=$('ports').querySelector('pre').textContent='';
 }
-function invalidate(message='Kod zmieniony. Skompiluj program ponownie.') {
-  dirty=true;
+function clearModel() {
   built=null;
   $('models').hidden=$('run').disabled=true;
   clearOutput();
+}
+function invalidate(message='Kod zmieniony. Skompiluj program ponownie.') {
+  dirty=true;
+  clearModel();
   status('idle',message);
 }
 function position() {
@@ -109,11 +115,12 @@ function open(entry) {
   describeInput();
   resetFiles();
   const external=/^\s*(?:import\s+"(?!std:)|(?:[\w ]+)\s+from\s+"|(?:train|validate)\s+")/m.test(entry.source);
-  invalidate(external?'Ten przykład odwołuje się do innych plików. Dołącz zależności lub uruchom gotowy model w katalogu.':
+  clearModel();
+  status('idle',external?'Ten przykład odwołuje się do innych plików. Dołącz zależności lub uruchom gotowy model w katalogu.':
     'Ctrl + Enter kompiluje program. Pierwsze uruchomienie pobierze środowisko WebAssembly.');
   dirty=false;
 }
-const canReplace=()=>!dirty || confirm('Zastąpić edytowany kod? Zapisz go wcześniej, jeśli chcesz go zachować.');
+const canReplace=()=>!dirty || confirm('Zastąpić kod i dane wejściowe? Utracisz niezapisane zmiany.');
 list.onchange=()=>{
   const entry=list.value ? examples.find(e=>e.id===list.value) :
     {id:'main.aim',source:'for b in input {\n    print b\n}',inputs:[]};
@@ -125,10 +132,12 @@ $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const file=e.target.files[0];
   e.target.value='';
-  if (!file || !canReplace()) return;
+  if (!file) return;
   if (file.size>65536) return status('error','Kod może mieć do 64 KiB.');
   try {
-    open({id:file.name,source:new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()),inputs:[]});
+    const source=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if (!canReplace()) return;
+    open({id:file.name,source,inputs:[]});
     history.replaceState(null,'',location.pathname);
   } catch { status('error','Wybierz plik .aim w UTF-8.'); }
 };
@@ -146,6 +155,7 @@ $('dependencies').onchange=e=>{
 };
 $('forget').onclick=()=>{resetFiles();invalidate();};
 input.oninput=()=>{
+  dirty=true;
   originalBytes=null;
   describeInput();
   clearOutput();
@@ -184,7 +194,8 @@ function dataFor(entry) {
   return {[entry.inputs[0].name]:readInput()};
 }
 function lock(flag) {
-  for (const id of ['template','load','deps','forget','code','input','mode','compile']) $(id).disabled=flag;
+  for (const id of ['load','deps','forget','code','input','mode','compile']) $(id).disabled=flag;
+  list.disabled=flag || !examples.length;
   $('run').disabled=flag || !built;
   $('stop').hidden=!flag;
 }
@@ -195,7 +206,7 @@ async function execute(rebuild) {
   clearOutput();
   try {
     if (rebuild) {
-      invalidate();
+      clearModel();
       lock(true);
       const source=code.value;
       if (utf.encode(source).length>65536) throw Error('Kod może mieć do 64 KiB.');
@@ -213,7 +224,7 @@ async function execute(rebuild) {
     }
     lock(true);
     status('working','Uruchamiam skompilowany model ONNX…');
-    const result=await run(built.entry,dataFor(built.entry),{signal,compiled:built.bytes});
+    const result=await run(built.entry,dataFor(built.entry),{signal,compiled:built.bytes,preserveText:true});
     const {outputs,image,text,ms}=result;
     if (image) {
       const canvas=$('picture');
@@ -237,6 +248,7 @@ $('compile').onclick=()=>execute(true);
 $('run').onclick=()=>execute(false);
 $('stop').onclick=()=>pending?.abort();
 refresh();
+describeInput();
 try {
   const entries=await catalog();
   const first=['hello.aim','greet.aim','calc.aim','sort.aim','raster/load_chart.aim','decisions/crate.aim'];
@@ -247,6 +259,6 @@ try {
   const rank=e=>first.includes(e.id)?first.indexOf(e.id):first.length;
   examples.sort((a,b)=>rank(a)-rank(b));
   list.replaceChildren(new Option('Własny program',''), ...examples.map(e=>new Option(e.title,e.id)));
-  list.disabled=false;
-  if (!dirty && !pending && !input.value && !manual && examples.length) open(chosen || examples[0]);
+  list.disabled=!!pending;
+  if (!current && !dirty && !pending && !built && !input.value && !manual && examples.length) open(chosen || examples[0]);
 } catch {status('error','Nie udało się pobrać przykładów. Możesz pisać własny kod.');}

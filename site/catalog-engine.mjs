@@ -54,7 +54,7 @@ function prepare(port, values) {
 const chart = ['101722','cfdaf5','313d54','65c3fb','ad97ff','fa6371','fed575','778595','50d9ac','fa6371']
   .map(hex => [...hex.match(/../g).map(c => parseInt(c,16)), 255]);
 
-function render(entry, outputs) {
+function render(entry, outputs, preserveText) {
   const ports = Object.fromEntries(outputs.map(o => [o.name, o]));
   const grid = entry.kind === 'raster' ? ports.output : ports.image;
   let image = null, text = '';
@@ -73,7 +73,8 @@ function render(entry, outputs) {
     const {values, shape} = ports.output;
     const stride = shape.at(-1);
     const lengths = ports.length?.values ?? [values.length];
-    const decoder = new TextDecoder('utf-8', {fatal:!!record});
+    const exact = preserveText && entry.kind === 'sequential';
+    const decoder = new TextDecoder('utf-8', {fatal:!!record, ignoreBOM:exact});
     text = lengths.map((n,i) => {
       const bytes = values.slice(i*stride, i*stride+n);
       if (record) {
@@ -83,7 +84,8 @@ function render(entry, outputs) {
         } catch { /* Binary record. Keep the actual bytes visible. */ }
         return bytes.join(' ');
       }
-      return decoder.decode(Uint8Array.from(bytes)).replace(/\n$/, '');
+      const s = decoder.decode(Uint8Array.from(bytes));
+      return exact ? s : s.replace(/\n$/, '');
     }).join('\n');
   }
   return {text, image};
@@ -91,7 +93,7 @@ function render(entry, outputs) {
 
 // Reuse the WASM runtime between calls. Terminate it for a cancelled or stalled run.
 let worker, busy = false;
-export async function run(entry, data, {signal, compiled} = {}) {
+export async function run(entry, data, {signal, compiled, preserveText = false} = {}) {
   signal?.throwIfAborted();
   const inputs = entry.inputs.map(p => prepare(p, data[p.name]));
   if (busy) throw Error('Poczekaj na zakończenie poprzedniego programu.');
@@ -121,7 +123,7 @@ export async function run(entry, data, {signal, compiled} = {}) {
     worker.onmessage = ({data}) => {
       if (data.error) return finish(Error('Błąd obliczeń ONNX. ' + data.error));
       try {
-        finish(null, {...data, ...render(entry, data.outputs)});
+        finish(null, {...data, ...render(entry, data.outputs, preserveText)});
       } catch (error) { finish(error); }
     };
     try { worker.postMessage({bytes, inputs}, [bytes]); }

@@ -9,7 +9,7 @@ from integers import BYTE, Integers, Value, bounds
 from memory import Array
 from models import load_classifier
 from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
-from syntax import ArrayType, Tokens, source_error, source_message, split_program
+from syntax import ArrayType, Text, Tokens, source_error, source_message, split_program, text_loop
 
 
 COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
@@ -150,7 +150,10 @@ class Parser(Tokens):
         self.ops = self.math.ops
         self.flags = {}
         self.numbers = {}
+        self.inferred_numbers = set()
         self.arrays = {}
+        self.texts = {}
+        self.unused_texts = {}
         self.read_only = set()
         self.byte = None
         self.used_input = False
@@ -158,7 +161,7 @@ class Parser(Tokens):
         self.result = None
 
     def new_name(self):
-        if self.token in self.flags or self.token in self.numbers or self.token in self.arrays:
+        if any(self.token in group for group in (self.flags, self.numbers, self.arrays, self.texts)):
             self.error(f"Zajęta nazwa {self.token!r}.")
         return self.identifier()
 
@@ -174,6 +177,57 @@ class Parser(Tokens):
     def check_size(self):
         if len(self.ops) + len(self.initial) >= MAX_WIDTH:
             self.error("Program przekracza rozmiar modelu.")
+
+    def starts_text(self):
+        if self.token == "input" or self.token.startswith('"'):
+            return True
+        if self.is_call():
+            fn = self.program.functions.get(self.token)
+            return fn is not None and fn.result == "text"
+        return self.token in self.texts
+
+    def text_expression(self, depth=0):
+        if self.nesting + depth > 64:
+            self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
+        if self.accept("input"):
+            return Text()
+        if self.token.startswith('"'):
+            value = Text(self.literal())
+            self.advance()
+            return value
+        if not self.is_call():
+            if self.token not in self.texts:
+                self.error('Oczekiwano tekstu, np. input, nazwy tekstu lub "A 1 2".')
+            value = self.texts[self.token]
+            self.unused_texts.pop(self.token, None)
+            self.advance()
+            return value
+        name, start = self.token, self.pos
+        fn = self.program.functions.get(name)
+        if fn is None or fn.result != "text":
+            self.error(f"Oczekiwano funkcji tekstowej. Sprawdź {name!r} i import modułu.")
+        self.advance()
+        self.expect("(")
+        if self.token == ")":
+            self.error(f"Brak tekstu w {name}(). Użyj {name}(input).", start)
+        arg = self.text_expression(depth + 1)
+        if not self.accept(")"):
+            self.error(f"Funkcja {name} wymaga jednego tekstu i nawiasu ')'.")
+        return arg.filtered(name)
+
+    def print_text(self, value, start):
+        if value.data is not None:
+            if len(value.data) + len(self.ops) > MAX_WIDTH:
+                self.error("Tekst przekracza rozmiar modelu.", start)
+            self.ops.extend(Op("emit", b) for b in value.data)
+            return
+        if self.nesting or (self.function and self.function.name != "main"):
+            self.error("Wypisz tekst z input bezpośrednio w programie głównym lub w main.", start)
+        if self.used_input:
+            self.error("Nie można ponownie odczytać tego samego wejścia. "
+                       "Użyj jednego print z input lub jednej pętli for.", start)
+        self.used_input = True
+        Parser(self.program, text_loop(value.transform), self).expand([])
 
     def is_call(self):
         # W „print x (id, p) = model(...)” nawias otwiera następną instrukcję.
@@ -195,7 +249,8 @@ class Parser(Tokens):
         low, high = target
         if value.low < low or value.high > high:
             self.error(f"{label} {value.low}…{value.high} nie mieści się w "
-                       f"{low}…{high}. Użyj szerszego typu lub wrap(...).", pos)
+                       f"{low}…{high}. Sprawdź typ i zakres. Użyj wrap(...) tylko wtedy, "
+                       "gdy chcesz zawinąć wynik.", pos)
 
     def array_argument(self, parameter, target):
         if self.token not in self.arrays or self.peek() not in (",", ")"):
@@ -226,6 +281,16 @@ class Parser(Tokens):
             self.error("Parę (klasa, pewność) zwraca wywołanie modelu lub zespołu.")
         if fn is None and model is None:
             self.error(f"Nieznana funkcja {name!r}.")
+        if fn is not None and fn.result == "text":
+            if kind == "statement" and self.peek(2) == ")":
+                # Zgodność z pierwszą wersją kursu na Pages.
+                self.warn(f"Przestarzały zapis {name}(). Użyj print {name}(input).", start)
+                self.advance()
+                self.expect("(")
+                self.expect(")")
+                self.print_text(Text().filtered(name), start)
+                return
+            self.error(f"Użyj wyniku tekstowego, np. let wynik = {name}(input) lub print {name}(input).")
         if name == "main":
             self.error("Procedura main jest uruchamiana automatycznie.")
         if name in self.chain:
@@ -242,13 +307,6 @@ class Parser(Tokens):
             self.error(f"Użyj wyniku funkcji {name!r} w wyrażeniu.")
         if kind != "statement" and result is None:
             self.error(f"Procedura {name!r} nie zwraca wartości.")
-        if fn is not None and fn.reads_input:
-            if self.nesting or (self.function and self.function.name != "main"):
-                self.error(f"Wywołaj {name}() bezpośrednio w programie głównym lub w main.")
-            if self.used_input:
-                self.error("Filtr std:text i pętla for korzystają z jednego wejścia. "
-                           "Użyj tylko jednego filtra albo jednej pętli.")
-            self.used_input = True
         if kind == "number" and result == "bool":
             self.error(f"Funkcja {name!r} zwraca bool. Oczekiwano liczby.")
         self.advance()
@@ -405,6 +463,9 @@ class Parser(Tokens):
     def atom(self, depth):
         if depth > 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
+        if self.starts_text() and not self.token.startswith('"'):
+            self.error(f"{self.token!r} oznacza tekst. Użyj print lub filtra std:text. "
+                       "To miejsce wymaga liczby.")
         if self.accept("("):
             value = self.expression(depth + 1)
             self.expect(")")
@@ -585,6 +646,12 @@ class Parser(Tokens):
             return
 
         if first and target is None:
+            if self.starts_text():
+                self.texts[name] = self.text_expression()
+                self.unused_texts[name] = start
+                if self.token in COMPARISONS or self.token in ("+", "-", "*", "/", "%"):
+                    self.error("Tekst obsługuje print i filtry std:text. Nie obsługuje tego operatora.")
+                return
             if self.token == "wrap" and self.peek() == "(":
                 self.error("wrap wymaga jawnego typu zmiennej docelowej.", start)
             value, wrap = self.logic(), False
@@ -596,10 +663,19 @@ class Parser(Tokens):
         if first:
             if target is None:
                 target = bounds(len(value.bits), value.low < 0)
+                self.inferred_numbers.add(name)
             self.numbers[name] = self.math.register(*target)
         variable = self.numbers[name]
         if not wrap:
+            if name in self.inferred_numbers and (value.low < variable.low or value.high > variable.high):
+                self.error(f"Zakres {value.low}…{value.high} nie mieści się w "
+                           f"{variable.low}…{variable.high}. Typ {name!r} wynika z wartości "
+                           "początkowej. Podaj jawny typ odpowiedni dla całego zakresu danych. "
+                           "Przy zwiększaniu licznika uwzględnij też przepełnienie.", start)
             self.check_range(value, (variable.low, variable.high), start)
+        elif name in self.inferred_numbers and (value.low < variable.low or value.high > variable.high):
+            self.warn(f"wrap zawija wynik do wywnioskowanego zakresu {variable.low}…{variable.high}. "
+                      f"Sprawdź, czy zmienna {name!r} ma wystarczająco szeroki typ.", start)
         self.math.store(variable, value, first=first and not self.function)
 
     def prediction_pair(self, first=False):
@@ -700,12 +776,11 @@ class Parser(Tokens):
             elif self.token == "(":
                 self.prediction_pair()
             elif self.accept("print"):
-                if self.token.startswith('"'):
-                    data = self.literal()
-                    if len(data) + len(self.ops) > MAX_WIDTH:
-                        self.error("Tekst przekracza rozmiar modelu.")
-                    self.ops.extend(Op("emit", b) for b in data)
-                    self.advance()
+                if self.starts_text():
+                    start = self.pos
+                    self.print_text(self.text_expression(), start)
+                    if self.token in COMPARISONS or self.token in ("+", "-", "*", "/", "%"):
+                        self.error("Aby wypisać dwa teksty, użyj dwóch instrukcji print.")
                 else:
                     value = self.expression()
                     if value is BYTE:
@@ -715,11 +790,16 @@ class Parser(Tokens):
             elif self.accept("for"):
                 if self.function and self.function.name != "main" and not self.function.reads_input:
                     self.error("Pętlę po wejściu umieść w programie głównym lub w main.")
+                if self.used_input and not depth:
+                    self.error("Dozwolona jest jedna pętla po wejściu. "
+                               "Wcześniejsza pętla lub print już zużywa input.")
                 if depth or self.used_input:
                     self.error("Dozwolona jest jedna pętla po wejściu na najwyższym poziomie.")
                 self.used_input = True
                 self.byte = self.new_name()
                 self.expect("in")
+                if self.token in self.texts:
+                    self.error("Pętla for wymaga input. Tekst możesz wypisać przez print.")
                 self.expect("input")
                 start = len(self.ops)
                 loop = Op("branch", test=Test("eof", invert=True))
@@ -760,6 +840,8 @@ class Parser(Tokens):
                 self.call("learn")
             elif self.is_call():
                 self.call("statement")
+            elif self.token in self.texts:
+                self.error(f"Tekst {self.token!r} jest niezmienny. Użyj let z nową nazwą.")
             elif self.token in self.flags:
                 flag = self.flags[self.token]
                 self.advance()
@@ -781,6 +863,9 @@ class Parser(Tokens):
             self.nesting -= 1
         elif self.token:
             self.error("Nadmiarowy nawias zamykający.")
+        else:
+            for name, pos in self.unused_texts.items():
+                self.warn(f"Nieużywany tekst {name!r}. Aby go wypisać, dodaj print {name}.", pos)
         return always_returns
 
 
@@ -794,7 +879,7 @@ def compile_program(program, *, check_only=False, layout=None):
         parser.block(0)
     # Sprawdź również nieużywane definicje, bez dodawania ich wag do modelu.
     for fn in program.functions.values():
-        if fn.name not in program.checked:
+        if fn.result != "text" and fn.name not in program.checked:
             dummy = [None if isinstance(t, ArrayType) else Test("true") if t == "bool"
                      else Value.literal(0) for _, t in fn.params]
             Parser(program, fn).expand(dummy)

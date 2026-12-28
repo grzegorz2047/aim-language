@@ -4,7 +4,7 @@ Co powinien zrobić program, gdy dostanie szary piksel, a zna tylko sześć kolo
 
 ## Uruchom gotowy przykład
 
-Po [instalacji zależności](../README.md#pierwszy-program) otwórz PowerShell w katalogu repozytorium. Program [hybrid.aim](../examples/hybrid.aim) odczytuje po trzy bajty w kolejności R, G, B. Przekaż mu kolejno czerwony, szary i niebieski piksel.
+Po [instalacji zależności](cli.md) otwórz PowerShell w katalogu repozytorium. Program [hybrid.aim](../examples/hybrid.aim) odczytuje po trzy bajty w kolejności R, G, B. Przekaż mu kolejno czerwony, szary i niebieski piksel.
 
 ```powershell
 .\aim.cmd build .\examples\hybrid.aim

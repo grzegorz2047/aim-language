@@ -40,7 +40,9 @@
    <div class="intro"><p id="lead"></p></div>
    <h2 id="example">Przykład</h2>
    <div class="example">
-     <div class="example-top"><strong id="filename"></strong><button id="copy">Kopiuj kod</button></div>
+     <div class="example-top tools"><strong id="filename"></strong>
+      <div><button id="edit" aria-controls="editor" hidden>Edytuj kod</button><button id="copy">Kopiuj kod</button></div>
+     </div>
      <pre id="preview" tabindex="0"><code id="syntax"></code></pre>
      <div id="editor" hidden>
       <label for="code">Edytuj kod AIM</label>
@@ -48,7 +50,7 @@
      </div>
      <div id="entry" hidden>
       <div class="example-top">
-       <strong id="inputTitle">Tekst wejściowy</strong>
+       <label for="bytes" id="inputTitle">Tekst wejściowy</label>
        <select id="mode" aria-label="Format danych wejściowych">
         <option value="fields">Pola</option><option value="text">Tekst</option><option value="bytes">Bajty</option>
        </select>
@@ -61,6 +63,13 @@
      <div id="weights" hidden><span>Pobierz model</span><button id="onnx">ONNX ↓</button><button id="safe">SafeTensors ↓</button></div>
      <p id="terminal" hidden>Polecenia uruchom w terminalu z katalogu projektu. <a href="#czytaj/docs/cli.md">Jak zainstalować AIM</a></p>
    </div>
+   <section id="filterTests" aria-label="Testy filtra" hidden>
+    <button id="checkCases" aria-controls="caseRows" class="primary"></button>
+    <strong id="caseSummary" role="status"></strong>
+    <p>Przeglądarka sprawdzi bieżący kod w ONNX na gotowych danych. Twoje wejście pozostanie bez zmian.</p>
+    <div id="caseRows"></div>
+    <a href="#czytaj/docs/test-programu.md">Jak pisać własne testy i sprawdzać ONNX oraz SafeTensors w terminalu →</a>
+   </section>
    <h2 id="explain">Jak to działa?</h2>
    <div id="body"></div>
    <div class="challenge"><strong>Spróbuj samodzielnie</strong><p id="task"></p></div>

@@ -13,7 +13,7 @@ print color(255, 0, 0)
 ```
 <!-- output: "2" -->
 
-Po [instalacji zależności](../README.md#pierwszy-program) uruchom w PowerShellu poniższe polecenia.
+Po [instalacji zależności](cli.md) uruchom w PowerShellu poniższe polecenia.
 
 ```powershell
 .\aim.cmd inspect .\examples\models\color.safetensors

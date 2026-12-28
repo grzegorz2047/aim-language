@@ -8,7 +8,9 @@
 2. Naciśnij **Kompiluj i uruchom** albo **Ctrl + Enter** na komputerze lub **⌘ + Enter** na Macu. Pierwsza kompilacja ładuje dodatkowe pliki. W polu **Wynik** zobaczysz `Dzień dobry!`.
 3. Kliknij **Zapisz kod**. To pobierze plik `hello.aim`. W sekcji **Otwarte wagi** wybierz osobno **ONNX** i **SafeTensors**, aby zachować obie wersje programu. Każdy przycisk pobiera jeden plik.
 
-Program z samym `print` zawsze zwraca ten sam napis. Zobacz, co się zmieni, gdy zacznie odczytywać dane.
+Cudzysłowy w `print "Dzień dobry!"` oznaczają stały napis. Jeśli chcesz wypisać tekst z pola **Dane wejściowe**, użyj `print input`. Zapis `print "input"` wypisze dosłownie słowo `input`.
+
+W [lekcji o wejściu](https://grzegorz2047.pl/aim-language/kurs.html#wejscie) możesz od razu zastąpić `Ola` własnym imieniem w polu **Tekst wejściowy**. Wpisz `Ewa` i wybierz **Wypróbuj kod**. Otrzymasz `[Ewa]`. Przyciskiem **Edytuj kod** możesz też zmienić sam program przed uruchomieniem.
 
 ## Ten sam model, różne odpowiedzi
 
@@ -18,15 +20,15 @@ Zmień kod na poniższy, pozostawiając `Anno` w polu danych.
 
 ```aim
 print "AIM → "
-for b in input {
-    print b
-}
+print input
 print "!"
 ```
 <!-- output: "AIM → Anno!" -->
 <!-- input: "Anno" -->
 
-Edycja kodu unieważnia poprzednie modele. Skompiluj ponownie. Wynik to `AIM → Anno!`. Pętla kopiuje po jednym bajcie, dzięki czemu zachowuje także wielobajtowe znaki UTF-8. Zmień tryb na **Bajty**. Pole pokaże `65 110 110 111`. Zastąp te liczby przez `197 129` i wybierz **Uruchom ponownie**. Zobaczysz `AIM → Ł!`. Po powrocie do **Tekst UTF-8** w polu danych pojawi się `Ł`.
+Edycja kodu unieważnia poprzednie modele. Skompiluj ponownie. Wynik to `AIM → Anno!`. Instrukcja `print input` kopiuje całe wejście w jednym przebiegu, zachowując także wielobajtowe znaki UTF-8.
+
+**Opcjonalnie** sprawdź kodowanie. Zmień tryb na **Bajty**. Pole pokaże `65 110 110 111`. Zastąp te liczby przez `197 129` i wybierz **Uruchom ponownie**. Zobaczysz `AIM → Ł!`. Po powrocie do **Tekst UTF-8** w polu danych pojawi się `Ł`.
 
 Jeśli pobierzesz oba modele po tej zmianie, po [instalacji AIM](cli.md) możesz sprawdzić je także z terminala. Dostosuj nazwy do plików zapisanych przez przeglądarkę.
 
@@ -45,7 +47,27 @@ Widoki przedstawiają te same dane. Tekst `65` to dwa znaki, czyli bajty `54 53`
 
 Przykłady tekstowe i własne pliki sekwencyjne zaczynają w widoku tekstu. Przykłady z liczbami, ramkami lub rekordami otwierają się w bajtach. Gdy w edytorze zastępujesz kod i w polu są już dane, ich format zostaje zachowany. Dla własnego programu czytającego liczby wybierz **Bajty** przed ich wpisaniem.
 
+## Zmień tekst przed wypisaniem
+
+W trybie **Tekst UTF-8** wpisz `PL-007 42`. Zastąp kod w edytorze poniższym programem i wybierz **Kompiluj i uruchom**.
+
+```aim
+import "std:text"
+
+let numer = digits_only(input)
+print "Numer "
+print numer
+```
+<!-- output: "Numer 00742" -->
+<!-- input: "PL-007 42" -->
+
+Wynik to `Numer 00742`. Funkcja `digits_only` zachowuje cyfry od `0` do `9`, w tym zera na początku. Jeśli usuniesz ostatnie `print numer`, zobaczysz tylko napis `Numer ` z końcową spacją. [Biblioteka tekstowa](std-text.md) jest częścią kompilatora. Do tego importu nie dołączasz żadnego pliku.
+
 ## Co wybrać do kolejnej próby
+
+Do porównania abonamentów najłatwiej użyć [Ofert](https://grzegorz2047.pl/aim-language/oferty.html). Podajesz kwoty w złotych, a nieznaną cenę routera możesz zostawić pustą. Wpisz kolejno 7,95 i 7,96 zł w [przykładzie z poprawką](katalog.md#oferty--kiedy-brakuje-ceny-routera).
+
+Poniższa tabela przyda się do sprawdzenia tych obliczeń w Playground oraz do poznania formatu danych modelu.
 
 | Przykład | Dane w trybie **Bajty** | Co sprawdzić |
 |---|---|---|
@@ -53,7 +75,9 @@ Przykłady tekstowe i własne pliki sekwencyjne zaczynają w widoku tekstu. Przy
 | [Wykres pracy drukarek](https://grzegorz2047.pl/aim-language/playground.html#raster/load_chart.aim) | `220 100 170 2` | Czerwona część pierwszego paska przekracza termin. Zmień 220 na 120. Ostatni bajt samodzielnie ustawia kolor dolnego paska oceny. |
 | [Porównanie abonamentów](https://grzegorz2047.pl/aim-language/playground.html#offers/porownaj.aim) | `220 30 244 26 24 36 19 27 3 1` | Wynik `2 1 189580` wskazuje nową ofertę i koszt w groszach. Zastąp 27 przez 28. Teraz `2 0 189600` wskazuje obecną ofertę. |
 
-W [Ofertach](https://grzegorz2047.pl/aim-language/oferty.html) możesz zamiast bajtów wpisać kwoty w złotych, pozostawić nieznaną cenę routera i sprawdzić oba warianty. W [Rysiku](https://grzegorz2047.pl/aim-language/rysik.html) wejście przygotujesz odręcznym szkicem i pobierzesz ikonę SVG. [Katalog](katalog.md) wyjaśnia te przykłady i pozwala uruchomić wszystkie 92 gotowe modele.
+W ostatnim wierszu pary bajtów kodują kwoty w groszach. Kolejne pola to obecna stawka 79 zł (`220 30`), nowa stawka 69 zł (`244 26`), czas umowy (`24` miesiące), aktywacja 49 zł (`36 19`), router 7,95 zł (`27 3`) i opłata miesięczna (`1`). W parze `27 3` niższy bajt jest pierwszy. Otrzymujesz 27 + 3 × 256 = 795 groszy. Zmiana 27 na 28 zwiększa opłatę za router o jeden grosz miesięcznie.
+
+W [Rysiku](https://grzegorz2047.pl/aim-language/rysik.html) wejście przygotujesz odręcznym szkicem i pobierzesz ikonę SVG. [Katalog](katalog.md) wyjaśnia te przykłady i pozwala uruchomić wszystkie 92 gotowe modele.
 
 ## Własny plik i zależności
 
@@ -92,8 +116,8 @@ Kompilator AIM pracuje w osobnym wątku przeglądarki przez Pyodide. Tworzy oba 
 
 ## Bez sieci i bez utraty pracy
 
-1. Przy działającym połączeniu na dole strony kliknij **Pobierz offline**. Zezwól na zapisywanie danych witryny. Cały pakiet AIM Studio ma około 36 MiB.
+1. Przy działającym połączeniu na dole strony kliknij **Pobierz offline**. Zezwól na zapisywanie danych witryny. Cały pakiet AIM Studio ma około 38 MiB.
 2. Poczekaj na **Gotowe offline**. Zapisz zakładkę do Playground. Zachowaj też edytowany kod, zależności i wagi na urządzeniu. Pakiet offline zawiera aplikację i przykłady. Nie zapisuje Twojego projektu.
 3. Odłącz sieć i ponownie otwórz zakładkę w tej samej przeglądarce oraz tym samym profilu. Zmień napis w Hello world i skompiluj. Po odzyskaniu połączenia użyj **Sprawdź aktualizację**. Po usunięciu danych witryny pobierz pakiet ponownie.
 
-Kod i dane są przetwarzane lokalnie. Pobrany model może zawierać literały programu i wagi wyuczone z dołączonych danych. Przed przekazaniem plików sprawdź ich zawartość. Linki do repozytorium i pełnej dokumentacji wymagają sieci.
+Kod i dane są przetwarzane lokalnie. Pobrany model może zawierać literały programu i wagi wyuczone z dołączonych danych. Przed przekazaniem plików sprawdź ich zawartość. Pobrany pakiet zawiera także kurs i podręcznik AIM. Odnośniki do repozytorium GitHub i zewnętrznych witryn wymagają połączenia.

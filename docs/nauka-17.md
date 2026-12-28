@@ -4,7 +4,7 @@
 
 **Funkcja eksperymentalna.** W próbie z dwiema zatwierdzonymi nazwami projekt rozpoznał wystawcę w 6 ze 116 jednoznacznych notatek (około 5%). Dla `ALFA` i `BETA` obsługiwane są tylko nazwy z dwóch wyrazów, opcjonalnie z końcówką `GmbH`. Najlepiej użyć zapisu „Wystawca: Alfa Druk”. W projekcie „Dokumenty” możesz nauczyć AIM, że „Alfa Druk” w roli wystawcy oznacza `ALFA`. W innym projekcie „nasz spacer” może oznaczać Kraków. Każda podpowiedź pozostawia decyzję człowiekowi. `aim learn` nie łączy się z siecią, nie przenosi dokumentów, nie wysyła zapytania do API i nie daje uprawnień do tych czynności. Nadal potrzebujemy pilotażu z ludźmi wykonującymi własne zadania.
 
-Użyj polecenia `aim` z instalacji AIM. W katalogu repozytorium możesz zamiast niego wpisać `python aim.py` albo w PowerShell `.\aim.cmd`. W przykładach używamy fikcyjnych danych i nowych katalogów. Przed zamianą ich na własne zapoznaj się z [zasadami przechowywania danych](#co-jest-zapisywane).
+Użyj polecenia `aim` z instalacji AIM. W katalogu repozytorium możesz też wywołać `python aim.py` w środowisku AIM. W PowerShell do własnych notatek użyj [bezpośrednio Pythona](cli.md) i ujmij tekst w apostrofy. W przykładach używamy fikcyjnych danych i nowych katalogów. Przed zamianą ich na własne zapoznaj się z [zasadami przechowywania danych](#co-jest-zapisywane).
 
 ## 16.3 · Pokaż poprawkę, zanim ją zapamiętasz
 
@@ -66,6 +66,8 @@ Ten krok jest opcjonalny. Utwórz plik UTF-8 `kontrole.jsonl`. Dla każdej nowej
 {"text":"Wystawca: Alfa Druk-Serwis","role":"issuer","expected":"ASK"}
 {"text":"Faktura dla Alfa Druk","role":"issuer","expected":"ASK"}
 ```
+
+Przejrzyj cały plik. Jeśli zgadzasz się na zapis wszystkich sprawdzianów w projekcie, wykonaj poniższe polecenia.
 
 ```sh
 aim learn check Dokumenty 1 kontrole.jsonl --confirm
@@ -130,7 +132,7 @@ aim run KopiaSpacer/decision.onnx --bytes 1 6 0 1 --rows-json
 aim run KopiaSpacer/decision.safetensors --bytes 1 6 0 1 --rows-json
 ```
 
-W projekcie zawierającym tylko skrót „nasz spacer” oba modele zwracają `[3]`, czyli Kraków. Numer zwrotu odczytaj z `vocab.json` danej wersji. Może się zmienić po dodaniu zwrotu. Kod AIM znajduje się w `decision.aim`. Python rozpoznaje tekst i ustala cechy. Wagi rozstrzygają, czy te cechy pozwalają wybrać wynik.
+W projekcie zawierającym tylko skrót „nasz spacer” oba polecenia wypiszą rekord JSON z polami `"status": 0` i `"bytes": [3]`. Wartość 3 oznacza Kraków. Numer zwrotu odczytaj z `vocab.json` danej wersji. Może się zmienić po dodaniu zwrotu. Kod AIM znajduje się w `decision.aim`. Python rozpoznaje tekst i ustala cechy. Wagi rozstrzygają, czy te cechy pozwalają wybrać wynik.
 
 | Bajt wejścia | Znaczenie |
 |---|---|
@@ -141,25 +143,43 @@ W projekcie zawierającym tylko skrót „nasz spacer” oba modele zwracają `[
 
 `verify` sprawdza wpis rejestru, skróty kopii, źródło i obie postacie wag na kombinacjach cech. Wykonanie surowych bajtów pomija analizę języka i kontrolę pochodzenia tekstu.
 
+### Sprawdź, co usuniesz
+
+`rollback` wycofuje ostatnią aktywną lekcję wraz z późniejszą oczekującą zgodą. `revoke` wycofuje wskazaną lekcję i wszystkie późniejsze pokolenia, również z innych zadań w tym samym profilu. Obie operacje usuwają też powiązane sprawdziany. **Bez opcji `--confirm` polecenia pokazują wyłącznie podgląd.**
+
+W projekcie `Dokumenty` po włączeniu N1 i N2 porównaj dwa podglądy.
+
 ```sh
-aim learn rollback Dokumenty --confirm
-aim learn revoke Dokumenty 1 --confirm
-aim learn revoke Wycieczki 1 --confirm
+aim learn revoke Dokumenty 1 --json
+aim learn rollback Dokumenty
+```
+
+Pierwszy obejmuje obie lekcje. Pole `affected` wymienia je po kolei, a `reconfirm` zawiera treść i kontrole późniejszych lekcji z innych zakresów. Drugi podgląd obejmuje tylko lekcję 2, „Beta Papier”. Sprawdź, czy lista odpowiada Twojej decyzji. Jeśli chcesz zachować „Alfa Druk” i wycofać tylko „Beta Papier”, wstaw **kod z drugiego podglądu** w miejsce `KOD_COFNIECIA`.
+
+```sh
+aim learn rollback Dokumenty --confirm KOD_COFNIECIA
+aim learn status Dokumenty
+```
+
+Pozostaje aktywna lekcja 1. Jeżeli chcesz usunąć również ją, wykonaj nowy podgląd, sprawdź cytat i dopiero wtedy użyj jego kodu.
+
+```sh
+aim learn revoke Dokumenty 1
+aim learn revoke Dokumenty 1 --confirm KOD_DOKUMENTY
+```
+
+W projekcie `Wycieczki` najpierw sprawdź listę kopii. Wycofanie zgody w projekcie pozostawia wyeksportowaną kopię `KopiaSpacer` na dysku. Jeśli chcesz wycofać zwrot, użyj kodu z podglądu dla `Wycieczki`.
+
+```sh
+aim learn revoke Wycieczki 1
+aim learn revoke Wycieczki 1 --confirm KOD_WYCIECZKI
 aim learn status Wycieczki
 aim learn ask Wycieczki "nasz spacer" --role city
 ```
 
-`rollback` usuwa ostatnią aktywną lekcję wraz z późniejszą oczekującą zgodą. `revoke` usuwa wskazaną lekcję i wszystkie późniejsze pokolenia, także z innego zadania w tym samym profilu. Numer usuniętej lekcji nie wraca do puli. Zamknięcie programu i ponowne otwarcie projektu nie odtwarza cofniętej zgody. Zachowane poza aplikacją kopie nadal działają. Lista `external_copies` pokazuje, które katalogi trzeba sprawdzić osobno.
+Teraz odpowiedź brzmi `ASK`. Pole `external_copies` pokazuje, które katalogi trzeba sprawdzić osobno. Samodzielne kopie nadal działają.
 
-**Przed usunięciem wielu lekcji sprawdź zależności.** Polecenia powyżej wycofują po jednej zgodzie. Bez `--confirm` zobaczysz tylko podgląd. Gdy usunięcie objęłoby więcej niż jedną lekcję, samo `--confirm` jest niewystarczające. Przykładowo w projekcie z dwiema lekcjami możesz od razu wycofać pierwszą razem z drugą.
-
-```sh
-aim learn revoke Dokumenty 1
-aim learn revoke Dokumenty 1 --json
-aim learn revoke Dokumenty 1 --confirm KOD_LISTY
-```
-
-W podglądzie JSON pole `affected` wymienia wszystkie usuwane lekcje. Pole `reconfirm` zawiera również treść i kontrole późniejszych lekcji z innych zakresów. Przejrzyj te dane przed zatwierdzeniem. Jeśli chcesz dalej korzystać z niezależnej wskazówki, po wycofaniu ponownie wprowadź ją przez `correct`, `grant`, ewentualnie `check`, a potem `compare` i `activate`. Zmiana listy lub rewizji projektu unieważnia stary kod.
+Kod wiąże potwierdzenie z projektem, jego rewizją, rodzajem operacji i listą lekcji. Po każdej zmianie ponów podgląd. Przy jednej lekcji CLI dopuszcza też samo `--confirm`, przy kilku wymaga kodu. Numer wycofanej lekcji nie wraca do puli. Aby ponownie wprowadzić potrzebną wskazówkę, użyj `correct`, `grant`, ewentualnie `check`, a potem `compare` i `activate`.
 
 ## Gdy zmienił się czytnik
 

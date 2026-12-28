@@ -79,6 +79,21 @@ class DocumentationTests(unittest.TestCase):
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
+    def test_unit_test_guide(self):
+        from tempfile import TemporaryDirectory
+        from program_tests import test_units
+
+        text = (ROOT / "docs/test-programu.md").read_text(encoding="utf-8")
+        module, = re.findall(r"```aim\n(.*?)\n```", text, re.S)
+        suites = re.findall(r"```aim-test\n(.*?)\n```", text, re.S)
+        self.assertEqual(len(suites), 2)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "przyklad.test.aim"
+            path.with_name("paczka.aim").write_text(module, encoding="utf-8")
+            for suite in suites:
+                path.write_text(suite, encoding="utf-8")
+                self.assertEqual(test_units(path), 2)
+
     def test_playground_project(self):
         from tempfile import TemporaryDirectory
         guide = (ROOT / "docs/playground.md").read_text(encoding="utf-8")

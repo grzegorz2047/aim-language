@@ -5,15 +5,15 @@
     "title": "Wyszukiwanie dźwięku",
     "lead": "Masz dwie godziny nagrania i szukasz kilku krótkich hałasów. Zacznij od decyzji dla jednego fragmentu o długości 20 milisekund.",
     "body": [
-      "W przykładzie poziom ma wartość `100 + dBFS`. Dla −40 dBFS otrzymujemy więc 60. To liczbowy opis głośności krótkiego fragmentu.",
-      "Pełna aplikacja odczytuje WAV partiami i zapamiętuje poziomy. Model AIM łączy komórki w zdarzenia. To pozwala zmieniać próg i długość przerw bez ponownego czytania całego pliku."
+      "Próg −40 dBFS zapisujemy w tym przykładzie jako `60`, dodając 100. Poziom `65` odpowiada −35 dBFS. Określenie „poniżej progu” może obejmować słyszalne dźwięki.",
+      "W pełnej aplikacji poziom 0 oznacza zerowy sygnał. Pozostałe poziomy program zaokrągla w dół i ogranicza do zakresu 1–100. Aplikacja czyta WAV partiami i zachowuje poziomy. Model AIM łączy fragmenty w zdarzenia. Możesz zmienić próg i długość przerw bez ponownego czytania całego pliku."
     ],
-    "code": "record Dzwiek { poziom: u8, prog: u8 }\nframe d: Dzwiek output 10 {\n    if d.poziom >= d.prog { print \"sygnał\" }\n    else { print \"cisza\" }\n}",
+    "code": "record Dzwiek { poziom: u8, prog: u8 }\nframe d: Dzwiek output 16 {\n    if d.poziom >= d.prog { print \"sygnał\" }\n    else { print \"poniżej progu\" }\n}",
     "task": "Zostaw próg 60 i zmień poziom z 65 na 59. Potem otwórz aplikację i porównaj wykryte zdarzenia dla różnych progów.",
     "quiz": {
       "question": "Jaki będzie wynik dla poziomu 60 i progu 60?",
       "options": [
-        "cisza",
+        "poniżej progu",
         "sygnał",
         "brak wyniku"
       ],
@@ -31,14 +31,14 @@
   {
     "id": "docinka",
     "group": "Przykłady w praktyce",
-    "title": "Ile listew kupić?",
+    "title": "Czy wystarczy jedna listwa?",
     "lead": "Sprawdź, czy dwa odcinki zmieszczą się na jednej listwie po uwzględnieniu szerokości cięcia.",
     "body": [
-      "Tutaj na wejściu podajemy długości w centymetrach. Do uzyskania dwóch krótszych elementów i reszty potrzeba dwóch cięć. Jedno cięcie zabiera w tym ćwiczeniu 1 cm.",
-      "Pełna Docinka uwzględnia też wariant kończący się dokładnie na końcu listwy. Wylicza rozkład wielu części z dokładnością do 0,1 mm."
+      "Podaj pełne centymetry. W tym ćwiczeniu jedno cięcie zabiera 1 cm. Jeżeli suma odcinków i jednego cięcia równa się długości listwy, obie części powstają po jednym cięciu.",
+      "W pozostałych przypadkach potrzebujesz miejsca na dwa cięcia. Pełna Docinka wylicza rozkład wielu części z dokładnością do 0,1 mm."
     ],
-    "code": "record Listwa { dlugosc: u8, a: u8, b: u8 }\nframe x: Listwa output 20 {\n    let potrzeba = x.a + x.b + 2\n    if potrzeba < x.dlugosc {\n        print \"Reszta \"\n        print x.dlugosc - potrzeba\n        print \" cm\"\n    } else { print \"Sprawdz koniec\" }\n}",
-    "task": "Zmień długość pierwszego elementu na 140 i sprawdź wynik. Otwórz Docinkę, by porównać kilka rozkrojów.",
+    "code": "record Listwa { dlugosc: u8, a: u8, b: u8 }\nframe x: Listwa output 24 {\n    let odcinki = x.a + x.b\n    if x.a == 0 || x.b == 0 || x.dlugosc == 0 {\n        print \"Błędna długość\"\n    } else if odcinki + 1 == x.dlugosc {\n        print \"Na styk, jedno cięcie\"\n    } else if odcinki + 2 <= x.dlugosc {\n        print \"Reszta \"\n        print x.dlugosc - (odcinki + 2)\n        print \" cm\"\n    } else {\n        print \"Za krótka listwa\"\n    }\n}",
+    "task": "Zostaw listwę 200 cm i odcinek B 65 cm. Wpisz kolejno `133`, `134` i `140` jako długość A. Sprawdź, kiedy wystarczy jedno cięcie i kiedy zabraknie materiału.",
     "quiz": {
       "question": "Ile zostanie z 200 cm po wycięciu 110 cm i 65 cm przy dwóch cięciach po 1 cm?",
       "options": [

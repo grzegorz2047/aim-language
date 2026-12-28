@@ -15,7 +15,7 @@ print add(250, 10)
 
 Słowo `fn` rozpoczyna definicję. W nawiasach podajesz nazwy i typy parametrów, a po `->` typ wyniku. Instrukcja `return` kończy bieżące wywołanie i przekazuje wynik do miejsca, w którym użyto funkcji. Tu `print` wypisze `260`.
 
-Po [instalacji zależności](../README.md#pierwszy-program) uruchom w katalogu projektu poniższe polecenia PowerShell.
+Po [instalacji zależności](cli.md) uruchom w katalogu projektu poniższe polecenia PowerShell.
 
 ```powershell
 .\aim.cmd build .\funkcje.aim
@@ -138,9 +138,26 @@ print stock
 ```
 <!-- output: "4 5" -->
 
+## Obliczenie i wypisanie wyniku
+
+Dobrą praktyką jest rozdzielenie obliczeń od wypisywania. Gdy funkcja oblicza wartość, zwróć ją przez `return` i pozwól wywołującemu wybrać sposób jej użycia. Tak działają też wbudowane [filtry tekstowe](std-text.md).
+
+```aim
+import "std:text"
+
+let kod = remove_spaces(input)
+print "["
+print kod
+print "]"
+```
+<!-- output: "[A12]" -->
+<!-- input: "A 1 2" -->
+
+`remove_spaces` określa, które znaki zachować. Dopiero trzy instrukcje `print` tworzą odpowiedź. Użyj wyniku związanego z `input` tylko raz w całym programie. Własne funkcje `fn` przyjmują liczby, flagi i tablice. Filtry `std:text` korzystają z odrębnej obsługi tekstu w kompilatorze.
+
 ## Procedury
 
-Jeśli zadaniem funkcji jest wypisanie danych, możesz pominąć `->` i typ wyniku. Taką funkcję nazywamy procedurą. Jej wywołanie stanowi osobną instrukcję. Tę samą procedurę można wywołać wielokrotnie.
+Jeśli jedynym zadaniem funkcji jest wypisanie danych, pomiń `->` i typ wyniku. Wybierz nazwę, która zapowiada tę czynność, np. `show`. Taką funkcję nazywamy procedurą. Jej wywołanie stanowi osobną instrukcję. Tę samą procedurę można wywołać wielokrotnie.
 
 ```aim
 fn show(x: u8) {
@@ -169,7 +186,7 @@ show_nonzero(42)
 
 ## Punkt wejścia i pętla po danych
 
-Możesz wykonywać instrukcje na najwyższym poziomie pliku, tak jak w poprzednich przykładach, albo zebrać je w `fn main()`. AIM uruchamia `main` automatycznie. Ta procedura nie przyjmuje parametrów i nie zwraca wartości. Gdy definiujesz `main`, poza funkcjami umieszczaj tylko komentarze.
+Możesz wykonywać instrukcje na najwyższym poziomie pliku, tak jak w poprzednich przykładach, albo zebrać je w `fn main()`. AIM uruchamia `main` automatycznie. Ta procedura nie przyjmuje parametrów i nie zwraca wartości. Gdy definiujesz `main`, wszystkie instrukcje wykonywalne umieść w funkcjach. Na poziomie pliku pozostają deklaracje, importy i komentarze.
 
 Pętlę `for b in input` umieść w `main` lub w programie głównym bez `main`. Zwykłe funkcje nie odczytują wejścia bezpośrednio. Wywołuj je w pętli i przekazuj bieżący bajt jako argument.
 
@@ -202,7 +219,26 @@ Po zapisaniu tego przykładu w `funkcje.aim` podaj tekst po nazwie modelu.
 .\aim.cmd run .\funkcje.onnx ABCAB
 ```
 
-Wynik to `A..A.`. Bajt 65 odpowiada literze `A`. **Każde wywołanie zaczyna z nowymi wartościami początkowymi zmiennych lokalnych.** Po pierwszym `A` procedura ponownie ustawia `found` na `false`, dzięki czemu dla `B` wypisuje kropkę.
+Wynik to `A..A.`. Bajt 65 odpowiada literze `A`. Warunek `b == "A"` jest dostępny dla bieżącego bajtu pętli. W procedurze porównujesz parametr liczbowy `u8`, dlatego napisz `code == 65`. **Każde wywołanie zaczyna z nowymi wartościami początkowymi zmiennych lokalnych.** Po pierwszym `A` procedura ponownie ustawia `found` na `false`, dzięki czemu dla `B` wypisuje kropkę.
+
+### Co wypisze `print` po przekazaniu argumentu
+
+```aim
+fn show_number(x: u8) {
+    print x
+}
+
+for b in input {
+    print b
+    print "="
+    show_number(b)
+    print "\n"
+}
+```
+<!-- output: "A=65\n1=49\n" -->
+<!-- input: "A1" -->
+
+W programie sekwencyjnym `print b` kopiuje bieżący bajt z pętli. W procedurze `x` jest już zwykłą liczbą typu `u8`, więc `print x` podaje jej wartość dziesiętną. W tej demonstracji użyj znaków ASCII. Przy literach takich jak `Ł` dopisywanie liczb między kolejnymi bajtami uszkodziłoby kodowanie UTF-8. Do wypisania całego tekstu służy `print input`.
 
 ## Co kompilator robi z wywołaniem
 

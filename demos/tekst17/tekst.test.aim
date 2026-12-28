@@ -1,0 +1,34 @@
+import "std:text"
+import "paczka.aim"
+
+test "kod produktu bez spacji" {
+    assert remove_spaces("A 1 2") == "A12"
+}
+
+test "zachowaj tabulator" {
+    assert remove_spaces("A\t B") == "A\tB"
+}
+
+test "pusty tekst" {
+    assert remove_spaces("") == ""
+}
+
+test "połącz wiersze adresu" {
+    assert normalize_spaces("  Łódź\n  Fabryczna ") == "Łódź Fabryczna"
+}
+
+test "zachowaj zera na początku" {
+    assert digits_only("PL-007 42") == "00742"
+}
+
+test "paczka mieści się dokładnie" {
+    assert pasuje(40, 40) == true
+}
+
+test "paczka jest o centymetr za długa" {
+    assert pasuje(41, 40) == false
+}
+
+test "suma przekracza zakres u8" {
+    assert razem(250, 10) == 260
+}

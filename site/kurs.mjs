@@ -79,12 +79,17 @@ function navigate(where,i){
 function state(text='',kind=''){$('state').textContent=text;$('state').dataset.kind=kind}
 function clean(){
   built=null;$('weights').hidden=$('answer').hidden=true;$('output').textContent='';state();
+  $('caseRows').replaceChildren();$('caseSummary').textContent='';
 }
 let inputMode='text';
 const editorFields=()=>Array.from($('values').querySelectorAll('input'));
 function inputData(){
   if(inputMode==='fields')return encode(current.id,editorFields().map(el=>el.value));
-  if(inputMode==='text')return Array.from(new TextEncoder().encode($('bytes').value));
+  if(inputMode==='text'){
+    const text=$('bytes').value;
+    if(/[\ud800-\udfff]/u.test(text))throw Error('Tekst zawiera niepełny znak Unicode.');
+    return Array.from(new TextEncoder().encode(text));
+  }
   const raw=$('bytes').value.trim();
   const values=raw?raw.split(/[\s,;]+/).map(x=>/^\d+$/.test(x)?Number(x):NaN):[];
   if(values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj liczby całkowite od 0 do 255.');
@@ -109,9 +114,12 @@ function showInput(mode,data){
   $('bytes').placeholder=mode==='text'?'Wpisz tekst, także ze spacjami':'Liczby od 0 do 255';
   $('bytes').setAttribute('aria-label',mode==='text'?'Tekst wejściowy':'Dane wejściowe w bajtach');
   $('inputTitle').textContent=mode==='text'?'Tekst wejściowy':mode==='fields'?'Dane wejściowe':'Bajty wejściowe';
+  if(mode==='fields')$('inputTitle').removeAttribute('for');
+  else $('inputTitle').htmlFor='bytes';
+  if(mode==='text')$('inputTitle').append(node('span','Wpisz własny tekst'));
   if(mode==='fields')fields.forEach(({label,min,max,step},i)=>{
     const row=node('label',label),field=node('input');
-    field.inputMode=step<1?'decimal':'numeric';field.value=values[i];
+    field.inputMode=min<0?'text':step<1?'decimal':'numeric';field.value=values[i];
     field.placeholder=min+' … '+max;field.autocomplete='off';
     row.append(field);$('values').append(row);
   });
@@ -129,23 +137,30 @@ function remember(){
 function reset(){
   const l=current;
   if(!l)return;
-  clean();$('preview').hidden=false;$('editor').hidden=true;
+  clean();$('preview').hidden=false;$('editor').hidden=true;$('edit').hidden=!!l.lang;
   $('code').value=l.code;$('code').rows=Math.min(22,Math.max(3,l.code.split('\n').length+1));
   $('entry').hidden=!!l.lang||!l.input.length;
   showInput(describe(l.id)?'fields':'text',l.input||[]);
-  $('reset').hidden=$('stop').hidden=true;
-  $('run').textContent='▶  Wypróbuj kod';$('run').disabled=false;
-  $('mode').disabled=$('bytes').disabled=$('code').disabled=false;$('copy').textContent='Kopiuj kod';
+  $('reset').hidden=true;
+  $('run').textContent='▶  Wypróbuj kod';$('copy').textContent='Kopiuj kod';
   paint(l.code);
 }
 function edit(){
   $('entry').hidden=false;
-  $('editor').hidden=false;$('preview').hidden=true;$('reset').hidden=false;
-  $('run').textContent='▶  Uruchom';$('code').focus({preventScroll:true});
+  $('editor').hidden=false;$('edit').hidden=$('preview').hidden=true;$('reset').hidden=false;
+  $('run').textContent='▶  Uruchom';
+}
+$('edit').onclick=()=>{edit();$('code').focus()};
+function setPending(ctl){
+  pending=ctl;
+  $('stop').hidden=!ctl;
+  $('checkCases').disabled=$('run').disabled=$('reset').disabled=$('mode').disabled=!!ctl;
 }
 function changed(){
+  const interrupted=!!pending;
+  if(interrupted){pending.abort();setPending(null)}
   clean();remember();$('reset').hidden=false;
-  state('Uruchom ponownie · Ctrl + Enter');
+  state(interrupted?'Przerwano po zmianie. Uruchom ponownie.':'Uruchom · Ctrl + Enter');
 }
 $('values').oninput=$('bytes').oninput=$('code').oninput=changed;
 $('reset').onclick=()=>{drafts.delete(current.id);reset()};
@@ -162,14 +177,43 @@ function download(key,ext){
 $('onnx').onclick=()=>download('bytes','onnx');
 $('safe').onclick=()=>download('safe','safetensors');
 $('stop').onclick=()=>pending?.abort();
-async function execute(){
-  if(!current||current.lang||pending)return;
+const quoted=s=>JSON.stringify(s).replaceAll('\uFEFF','\\uFEFF').replaceAll('\u00a0','\\u00A0');
+async function checkCases(cases,infer,signal){
+  const rows=document.createDocumentFragment(),encoder=new TextEncoder();
+  const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+  let passed=0;
+  for(const [index,[input,expected]] of cases.entries()){
+    state('Sprawdzam przypadek '+(index+1)+' z '+cases.length+' w ONNX…');
+    const {outputs}=await infer(Array.from(encoder.encode(input)));
+    signal.throwIfAborted();
+    const status=outputs.find(o=>o.name==='status')?.values.find(Boolean);
+    const actual=outputs.find(o=>o.name==='output').values, target=encoder.encode(expected);
+    const ok=!status&&actual.length===target.length&&actual.every((v,i)=>v===target[i]);
+    if(ok)passed++;
+    let result;
+    if(status)result='Status !'+status;
+    else{
+      try{result=quoted(decoder.decode(Uint8Array.from(actual)))}
+      catch{result='Niepoprawny tekst UTF-8. Bajty '+actual.join(' ')}
+    }
+    const row=node('div');row.dataset.pass=String(ok);
+    row.append(node('strong',(index+1)+(ok?' ✓ Zgodny':' ✗ Różnica')));
+    for(const [label,value] of [['Wejście',quoted(input)],['Oczekiwano',quoted(expected)],['Otrzymano',result]]){
+      const cell=node('div',label);cell.append(node('code',value));row.append(cell);
+    }
+    rows.append(row);
+  }
+  $('caseRows').replaceChildren(rows);
+  $('caseSummary').dataset.pass=String(passed===cases.length);
+  $('caseSummary').textContent=passed+'/'+cases.length+' zgodnych';
+}
+async function execute(testing=false){
+  if(!current||current.lang||pending||(testing&&!current.cases))return;
   edit();clean();
-  const ctl=pending=new AbortController(), {signal}=ctl;
-  $('stop').hidden=false;
-  for(const el of [$('run'),$('reset'),$('code'),$('bytes'),$('mode'),...editorFields()])el.disabled=true;
+  const ctl=new AbortController(), {signal}=ctl;
+  setPending(ctl);
   try{
-    const code=$('code').value, values=inputData();
+    const code=$('code').value, values=testing?[]:inputData();
     if(values.length>4096||values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj maksymalnie 4096 bajtów od 0 do 255.');
     if(new TextEncoder().encode(code).length>65536)throw Error('Limit kodu wynosi 64 KiB.');
     state(compiler?'Kompiluję…':'Pobieram lokalny kompilator WebAssembly…');
@@ -178,7 +222,15 @@ async function execute(){
     if(result.entry.inputs.length!==1)throw Error('Programy z wieloma wejściami uruchom w Playground.');
     state('Uruchamiam model ONNX…');
     result.entry.id=current.id+'.aim';result.entry.recordText=/\bprint\b/.test(code);
-    const {outputs,text,ms}=await run(result.entry,{[result.entry.inputs[0].name]:values},{signal,compiled:result.bytes});
+    const infer=data=>run(result.entry,{[result.entry.inputs[0].name]:data},{signal,compiled:result.bytes,preserveText:true});
+    const done=()=>state(['Wykonano lokalnie',...result.entry.warnings].join('\n'),'done');
+    if(testing){
+      if(result.entry.kind!=='sequential')throw Error('Testy filtra wymagają programu sekwencyjnego.');
+      await checkCases(current.cases,infer,signal);
+      signal.throwIfAborted();
+      done();return;
+    }
+    const {outputs,text,ms}=await infer(values);
     signal.throwIfAborted();
     const bad=outputs.find(o=>o.name==='status')?.values.find(Boolean);
     if(bad)throw Error('Model przerwał działanie, status '+bad+'.');
@@ -186,16 +238,14 @@ async function execute(){
     $('answer').hidden=$('weights').hidden=false;
     $('output').textContent=text||(result.entry.kind==='sequential'?'Pusty tekst':outputs[0].values.slice(0,512).join(' ')||'Brak wyniku');
     $('elapsed').textContent=ms.toLocaleString('pl-PL',{maximumFractionDigits:2})+' ms';
-    state('Wykonano lokalnie','done');
+    done();
   }catch(e){if(pending===ctl)state(signal.aborted?'Przerwano.':e.message,'error')}
   finally{
-    if(pending===ctl){
-      pending=null;$('stop').hidden=true;
-      for(const el of [$('run'),$('reset'),$('code'),$('bytes'),$('mode'),...editorFields()])el.disabled=false;
-    }
+    if(pending===ctl)setPending(null);
   }
 }
-$('run').onclick=execute;
+$('run').onclick=()=>execute();
+$('checkCases').onclick=()=>execute(true);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){drawer(false);pending?.abort()}
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();execute()}
@@ -227,6 +277,8 @@ function lesson(l){
   $('body').replaceChildren(...l.body.map(text=>{const p=node('p');rich(p,text);return p}));
   $('filename').textContent=l.lang?(l.lang==='pwsh'?'Terminal · PowerShell':'Terminal'):l.id+'.aim';
   $('actions').hidden=!!l.lang;$('terminal').hidden=!l.lang;
+  $('filterTests').hidden=!l.cases;
+  if(l.cases)$('checkCases').textContent='Sprawdź '+l.cases.length+' przypadków';
   $('ref').href='#czytaj/'+l.ref;
   rich($('task'),l.task);
   $('open').hidden=!l.app;
@@ -270,7 +322,7 @@ function manual(doc){
   input.oninput=show;show();
 }
 function render(){
-  pending?.abort();pending=null;$('stop').hidden=true;drawer(false);$('query').value='';
+  pending?.abort();setPending(null);drawer(false);$('query').value='';
   const [route,section]=location.hash.slice(1).split('!');
   current=route==='poradniki'||route.startsWith('czytaj/')?null:lessons.find(l=>l.id===route)||lessons[0];
   active=articles.find(a=>'czytaj/'+a.path===route);

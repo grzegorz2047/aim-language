@@ -48,6 +48,15 @@ for(const group of ['podstawy','narzedzia','uczenie','projekty']){
         !Number.isInteger(r.quiz.correct)||!r.quiz.options[r.quiz.correct]||!r.quiz.question||
         !files.has(r.ref) || (!r.lang&&(!Array.isArray(r.input)||typeof r.expected!=='string')))
       throw Error('Sprawdź lekcję '+r.id+' i odsyłacz '+r.ref);
+    if(r.id==='filtr'){
+      const path='demos/tekst17/filtr.test.csv';
+      r.cases=(await read(path)).trimEnd().split('\n').map((line,i)=>{
+        const pair=JSON.parse('['+line+']');
+        if(pair.length!==2||pair.some(s=>typeof s!=='string'||/[\ud800-\udfff]/u.test(s)))
+          throw Error(path+', wiersz '+(i+1)+' wymaga dwóch napisów JSON.');
+        return pair;
+      });
+    }
     lessons.push(r);
   }
 }

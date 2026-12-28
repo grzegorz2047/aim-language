@@ -131,3 +131,12 @@ class NumberTests(unittest.TestCase):
     def test_narrowing_error_points_at_the_expression(self):
         with self.assertRaisesRegex(CompileError, "^2:5 .*wrap"):
             compile_source("let x: u8 = 255\nx = x + 1\nprint x")
+
+    def test_inferred_counter_does_not_suggest_silent_wrap(self):
+        source = "let n = 0 for b in input { n = n + 1 } print n"
+        with self.assertRaisesRegex(CompileError, "0…1.*jawny typ") as error:
+            compile_source(source)
+        self.assertNotIn("wrap", str(error.exception))
+        warnings = []
+        compile_source(source.replace("n + 1", "wrap(n + 1)"), warnings_out=warnings)
+        self.assertIn("0…1", warnings[0])

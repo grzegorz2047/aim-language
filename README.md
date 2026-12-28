@@ -4,12 +4,21 @@ AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. [Otwórz
 
 ```aim
 import "std:text"
-remove_spaces()
+
+let kod = remove_spaces(input)
+print kod
 ```
 <!-- output: "A12" -->
 <!-- input: "A 1 2" -->
 
-[O bibliotece standardowej](docs/std-text.md) · [Uporządkuj odstępy](https://grzegorz2047.pl/aim-language/kurs.html#odstepy) · [Wybierz cyfry](https://grzegorz2047.pl/aim-language/kurs.html#cyfry)
+Wyrażenie `remove_spaces(input)` usuwa zwykłe spacje. Dopiero `print kod` wypisuje wynik. Po [instalacji](docs/cli.md) sprawdź funkcje i cały program w katalogu repozytorium.
+
+```sh
+aim test demos/tekst17/tekst.test.aim
+aim test demos/tekst17/filtr.aim demos/tekst17/filtr.test.csv
+```
+
+Obie komendy powinny wypisać `8/8 zgodne`. [Napisz własny test](docs/test-programu.md) · [O bibliotece standardowej](docs/std-text.md) · [Uporządkuj odstępy](https://grzegorz2047.pl/aim-language/kurs.html#odstepy) · [Wybierz cyfry](https://grzegorz2047.pl/aim-language/kurs.html#cyfry)
 
 **Wypróbuj nowe prototypy** · [Spacer i rozmowa z Tokio](https://grzegorz2047.pl/aim-language/spacer.html) · [Docinka • rozplanuj listwy](https://grzegorz2047.pl/aim-language/docinka.html) · [Nauka z cytatów i korekt](demos/uczenie17/README.md)
 
@@ -39,7 +48,7 @@ AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importowa
 
 **Dokumentacja 17.1** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Wypróbuj AIM 17.1
+## Porównywanie tabel i symulator magazynu
 
 Z katalogu repozytorium po [instalacji](docs/cli.md) wykonaj
 
@@ -59,6 +68,7 @@ Po [instalacji](docs/cli.md) zamień źródło w samodzielną stronę albo spraw
 aim pack examples/hello.aim --html -o powitanie.html
 aim pack examples/use13/podpowiedz.aim --html -o pole.html
 aim devices
+aim build examples/use13/odjazd.aim
 aim run examples/use13/odjazd.onnx --device cpu --bytes 154 5 168 5 196 5 1
 python demos/generations/demo.py
 ```
@@ -497,7 +507,7 @@ Oba wejścia testu parzystości mają tę samą długość i ten sam ostatni zna
 | `len(a)` | Zwraca długość tablicy. |
 | `while i < len(a) limit 4 { … }` | Sprawdza warunek przed każdym obrotem. Bez `limit` dopuszcza do 256 obrotów. |
 | `print b` | Kopiuje bieżący bajt. Działa również dla danych binarnych. |
-| `b == "1"`, `b != 49` | Porównuje bajt z jednobajtowym napisem lub liczbą 0–255. |
+| `b == "1"`, `b != 49` | Znak `1` ma kod 49, więc `b == "1"` i `b == 49` są równoważne. Warunek `b == 1` sprawdza inny bajt. |
 | `# komentarz` | Pomija resztę wiersza. Średniki po instrukcjach są opcjonalne. |
 
 Teksty mogą zawierać dowolne znaki UTF-8, lecz pętla odczytuje po jednym bajcie. Na przykład `ą` ma dwa bajty, więc `print "ą"` jest poprawne, a `b == "ą"` powoduje błąd kompilacji.

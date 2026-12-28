@@ -2,6 +2,12 @@
 
 [Katalog wszystkich przykładów](https://grzegorz2047.pl/aim-language/katalog.html) pozwala znaleźć program, zmienić dane i uruchomić model lokalnie. Sprawdź [jak korzystać z katalogu](katalog.md) oraz [jak pracować z czatem, nagraniami i zdjęciami](pracownia-web.md).
 
+## Zacznij od własnego tekstu
+
+1. W [lekcji o wejściu](https://grzegorz2047.pl/aim-language/kurs.html#wejscie) zastąp imię w polu **Tekst wejściowy** swoim imieniem. Kliknij **Wypróbuj kod**. Dla `Ewa` zobaczysz `[Ewa]`.
+2. W [lekcji o filtrowaniu](https://grzegorz2047.pl/aim-language/kurs.html#filtr) wpisz `Ł 0 7`. Wybierz **Edytuj kod**, jeśli chcesz zmienić przykład. Uruchom program. Bez zmian w kodzie otrzymasz `Ł07`. Po zmianie danych w trakcie pracy kurs przerwie poprzednie obliczenia. Wybierz **Uruchom** ponownie.
+3. W [Playground](playground.md) możesz otworzyć własny plik, dołączyć zależności i pobrać wagi. Szczegóły działania filtrów znajdziesz w [podręczniku](std-text.md).
+
 ## Pięć programów na stronie głównej
 
 Otwórz [interaktywne przykłady AIM](https://grzegorz2047.pl/aim-language/).
@@ -13,13 +19,12 @@ Największy plik, środowisko WebAssembly, zajmuje około 15 MB przed kompresją
 
 Od tej chwili można w otwartej karcie przełączać przykłady, zmieniać
 wartości i pobierać modele także po odłączeniu sieci. Przeładowanie strony
-lub otwarcie nowej karty może ponownie wymagać połączenia. Linki do repozytorium,
-dokumentacji i wydań prowadzą na GitHub. Dane wpisane w przykładach
+lub otwarcie nowej karty może ponownie wymagać połączenia. Repozytorium i pliki wydań znajdziesz na GitHubie. Kurs oraz podręcznik są częścią witryny. Dane wpisane w przykładach
 służą do obliczeń w przeglądarce. Strona nie wysyła ich do usługi modelowej.
 
 ## Zainstaluj przykłady do pracy offline
 
-W [Pracowni mozaiki](strona-mozaika.md) kliknij **Pobierz offline**. Po potwierdzeniu zamknij kartę i otwórz stronę ponownie. Pakiet zawiera również stronę główną, cały katalog i narzędzia pracowni. Zachowaj pliki projektów oddzielnie. Usunięcie danych witryny może wymagać ponownej instalacji.
+W [Pracowni mozaiki](strona-mozaika.md) kliknij **Pobierz offline**. Po potwierdzeniu zamknij kartę i otwórz stronę ponownie. Pakiet zawiera również stronę główną, cały katalog, kurs, podręcznik, Playground i narzędzia pracowni. Aby zaktualizować zapisaną wersję, po połączeniu z siecią wybierz **Sprawdź aktualizację** na dole strony [Playground](https://grzegorz2047.pl/aim-language/playground.html). Zapisz własny kod i po zakończeniu pobierania ponownie otwórz lekcję. Zachowaj pliki projektów oddzielnie. Usunięcie danych witryny może wymagać ponownej instalacji.
 
 ## Pięć prób
 
@@ -53,7 +58,7 @@ aim build hello.aim
 aim run hello.onnx
 ```
 
-Witryna uruchamia wcześniej skompilowane programy. JavaScript przygotowuje
+Pięć przykładów na stronie głównej uruchamia wcześniej skompilowane programy. Kurs i Playground mogą też skompilować zmieniony kod w przeglądarce. JavaScript przygotowuje
 wejścia i prezentuje odpowiedzi. W Północy przypisuje indeksom kolory,
 w Skrzyni opisuje przedmioty wskazane przez maskę planu. W Notatkach
 zamienia zdanie w 16 cech według [słownika](../examples/lab6/features.json).
@@ -62,7 +67,7 @@ Wyniki klasyfikacji i generowania warto sprawdzić przed ich użyciem.
 
 ## Lokalna wersja witryny
 
-Programista strony potrzebuje Node.js 24 i npm. Z katalogu głównego projektu
+Do budowy strony potrzebujesz Node.js 24, npm oraz [Pythona z zależnościami AIM](cli.md). Skrypt budowania użyje Pythona z `.venv` w katalogu repozytorium lub polecenia `python`. Możesz wskazać inny interpreter przez zmienną środowiskową `AIM_PYTHON`. Z katalogu głównego projektu
 uruchom poniższe polecenia. W PowerShell w razie blokady skryptów npm
 użyj `npm.cmd` i `npx.cmd`.
 

@@ -25,7 +25,7 @@
     </section>
     <div class="controls">
       <label for="template">Przykład</label>
-      <select id="template" disabled><option>Wczytuję…</option></select>
+      <select id="template" autocomplete="off" disabled><option>Wczytuję…</option></select>
       <button id="load" class="outline">Otwórz .aim</button>
       <input type="file" id="file" hidden accept=".aim">
       <button id="save" class="outline">Zapisz kod</button>
@@ -49,7 +49,7 @@
       <div class="stack">
         <section class="pane">
           <h2><label for="input">Dane wejściowe</label>
-            <select id="mode" aria-label="Format danych"><option value="text">Tekst UTF-8</option><option value="bytes">Bajty</option></select>
+            <select id="mode" aria-label="Format danych" autocomplete="off"><option value="text">Tekst UTF-8</option><option value="bytes">Bajty</option></select>
           </h2>
           <textarea id="input" rows="3" aria-describedby="hint" placeholder="Ten przykład nie wymaga danych" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
           <p id="hint"></p>

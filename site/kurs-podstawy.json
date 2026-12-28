@@ -5,13 +5,13 @@
     "title": "Wprowadzenie do AIM",
     "lead": "W AIM piszesz kod, a kompilator zamienia go w model z otwartymi wagami. Zacznij od programu, który wypisuje dwa słowa.",
     "body": [
-      "Uruchom przykład z pustym wejściem. Polecenie `print` wysyła do wyniku tekst zapisany między cudzysłowami. Zobaczysz `hello world` bez cudzysłowów.",
+      "Kliknij „Wypróbuj kod”. Instrukcja `print` wypisze `hello world` bez cudzysłowów. W tym przykładzie nie musisz podawać danych na wejściu.",
       "Kod źródłowy zapisujesz w pliku z rozszerzeniem `.aim`. Po kompilacji ten sam program możesz uruchomić jako graf ONNX lub jako wagi SafeTensors z wykonawcą AIM. W tym przykładzie całą odpowiedź określa kod, więc nie potrzebujesz danych do treningu."
     ],
     "code": "print \"hello world\"",
     "input": [],
     "expected": "hello world",
-    "task": "Zastąp tekst w cudzysłowie słowami `Witaj, świecie!` i skompiluj program ponownie.",
+    "task": "Wybierz „Edytuj kod” lub skorzystaj z edytora otwartego po uruchomieniu. Zastąp tekst w cudzysłowie słowami `Witaj, świecie!` i wybierz „Uruchom”.",
     "quiz": {
       "question": "Co trzeba podać na wejściu, aby uzyskać napis z tego przykładu?",
       "options": [
@@ -55,7 +55,7 @@
     "title": "Zmienne i typy",
     "lead": "Zapisz liczbę sztuk pod nazwą i popraw ją po ponownym liczeniu.",
     "body": [
-      "Słowo `let` wprowadza zmienną. Nazwa `sztuki` mówi, co przechowujemy. Typ `u8` oznacza liczbę całkowitą od 0 do 255. Zajmuje jeden bajt, czyli osiem bitów.",
+      "Słowo `let` wprowadza zmienną. Nazwa `sztuki` mówi, co liczymy. Typ `u8` pozwala zapisać każdą liczbę całkowitą od 0 do 255. Litera `u` oznacza liczbę bez znaku, a `8` to liczba bitów.",
       "Przy drugim przypisaniu używasz już samej nazwy. Wartość 15 zastępuje 12. Dopiero ostatnia instrukcja wypisuje aktualną liczbę."
     ],
     "code": "let sztuki: u8 = 12\nsztuki = 15\nprint sztuki",
@@ -105,10 +105,10 @@
     "title": "Pełne pudełka i reszta",
     "lead": "Sprawdź, ile pudełek wypełnisz po brzegi i ile sztuk pozostanie na stole.",
     "body": [
-      "Dla nieujemnych liczb `/` daje całkowity iloraz, a `%` resztę. Obie operacje w tym przykładzie używają pojemności 5.",
-      "Z 17 sztuk powstaną trzy pełne pudełka. Zostaną dwie sztuki, bo 3 × 5 + 2 = 17. Dzielnik musi być różny od zera."
+      "Operator `/` zwraca całkowity iloraz, a `%` resztę. W programie sekwencyjnym oba argumenty tych działań muszą mieścić się w zakresie od 0 do 255. Dla większych liczb zobacz lekcję o pakowaniu, która korzysta z rekordu.",
+      "Pojemność musi być większa od zera. Tutaj przyjmujemy na stałe 5 sztuk w pudełku. Z 17 sztuk powstaną trzy pełne pudełka. Zostaną dwie sztuki, bo 3 × 5 + 2 = 17."
     ],
-    "code": "let sztuki: u8 = 17\nprint \"Pudełka \"\nprint sztuki / 5\nprint \", luzem \"\nprint sztuki % 5",
+    "code": "let sztuki: u8 = 17\nlet pojemnosc: u8 = 5\nprint \"Pudełka \"\nprint sztuki / pojemnosc\nprint \", luzem \"\nprint sztuki % pojemnosc",
     "input": [],
     "expected": "Pudełka 3, luzem 2",
     "task": "Zmień liczbę sztuk na 20. Sprawdź, ile sztuk pozostaje luzem przy dokładnym podziale.",
@@ -172,7 +172,7 @@
       "correct": 0,
       "why": "Pierwsza gałąź rozpoznaje zero. Następne porównanie jest wykonywane dopiero wtedy, gdy pierwsze zawiedzie."
     },
-    "ref": "docs/kolumny.md"
+    "ref": "docs/specyfikacja.md"
   },
   {
     "id": "logika",
@@ -205,17 +205,17 @@
     "title": "Odczyt wejścia",
     "lead": "Podaj imię w danych wejściowych. Program otoczy je nawiasami.",
     "body": [
-      "W polu Tekst wejściowy wpisujesz imię, na przykład `Ola` albo `Łukasz`. Edytor sam koduje tekst jako UTF-8. Spacje na początku i na końcu zostają zachowane.",
-      "Pętla `for b in input` odwiedza każdy bajt po kolei. W programie sekwencyjnym `print b` kopiuje bieżący bajt wejścia. Nawiasy stoją poza pętlą, więc każdy pojawi się raz."
+      "W polu „Tekst wejściowy” zastąp `Ola` swoim imieniem i wybierz „Wypróbuj kod”. Możesz wpisywać polskie litery. Spacje na początku i na końcu pozostają w wyniku.",
+      "`input` oznacza tekst podany przy uruchomieniu. Pierwsze `print` wypisuje otwierający nawias, `print input` kopiuje treść pola, ostatnie `print` zamyka nawias. Zapis `print \"input\"` wypisałby słowo `input`."
     ],
-    "code": "print \"[\"\nfor b in input {\n    print b\n}\nprint \"]\"",
+    "code": "print \"[\"\nprint input\nprint \"]\"",
     "input": [
       79,
       108,
       97
     ],
     "expected": "[Ola]",
-    "task": "Zmień nawiasy kwadratowe na okrągłe. Wpisz `Ewa` i sprawdź, czy otrzymujesz `(Ewa)`.",
+    "task": "Wpisz `Ewa` i sprawdź wynik `[Ewa]`. W edytorze kodu zmień nawiasy na okrągłe i uruchom ponownie. Teraz otrzymasz `(Ewa)`.",
     "quiz": {
       "question": "Co wypisze ten program dla pustego wejścia?",
       "options": [
@@ -224,7 +224,7 @@
         "Nie wypisze nic"
       ],
       "correct": 0,
-      "why": "Pętla nie wykona się ani razu. Obie instrukcje poza nią nadal wypiszą nawiasy."
+      "why": "Przy pustym wejściu środkowa instrukcja nic nie dopisze. Pierwsza i ostatnia wciąż wypiszą nawiasy."
     },
     "ref": "docs/playground.md"
   },
@@ -234,10 +234,10 @@
     "title": "Filtrowanie tekstu",
     "lead": "Wpisz kod produktu ze spacjami. Z `A 1 2` powstanie `A12`.",
     "body": [
-      "W AIM 17.1 wiersz `import \"std:text\"` udostępnia gotowe operacje na tekście. `remove_spaces()` czyta całe wejście i wypisuje je bez zwykłych spacji. Polskie litery, cyfry i znaki końca wiersza zostają.",
-      "Wpisujesz tekst bezpośrednio. Format „Bajty” przyda się do zbadania kodowania UTF-8. Aby połączyć kilka wierszy i pozostawić odstępy między wyrazami, przejdź do następnej lekcji."
+      "`import \"std:text\"` udostępnia funkcje tekstowe. `input` wskazuje tekst wpisany w polu pod przykładem. Wyrażenie `remove_spaces(input)` usuwa z niego zwykłe spacje. Zachowuje polskie litery, tabulatory i końce wierszy.",
+      "`let kod` nadaje nazwę wynikowi. Dopiero `print kod` wypisuje przefiltrowany tekst. AIM przetwarza wejście w jednym przebiegu, więc możesz je wypisać tylko raz, także po nadaniu mu nazwy."
     ],
-    "code": "import \"std:text\"\n\nremove_spaces()",
+    "code": "import \"std:text\"\n\nlet kod = remove_spaces(input)\nprint kod",
     "input": [
       65,
       32,
@@ -246,9 +246,9 @@
       50
     ],
     "expected": "A12",
-    "task": "Wpisz `Ł 0 7`. Sprawdź, czy dostaniesz `Ł07`. Potem wypróbuj tekst bez spacji.",
+    "task": "Wpisz `Ł 0 7` i sprawdź wynik `Ł07`. Teraz zastąp `print kod` instrukcją `print \"Gotowe\"`. Zobaczysz tylko `Gotowe`. Przywróć `print kod`, aby znów wyświetlić oczyszczony kod.",
     "quiz": {
-      "question": "Jaki wynik da `remove_spaces()` dla tekstu `A  2`?",
+      "question": "Co wypisze `print kod` dla wejścia `A  2`?",
       "options": [
         "A 2",
         "A2",
@@ -265,10 +265,10 @@
     "title": "Porządkowanie odstępów",
     "lead": "Uporządkuj nazwę skopiowaną z kilku wierszy. Między wyrazami zostaw po jednej spacji.",
     "body": [
-      "`normalize_spaces()` usuwa odstępy na początku i końcu tekstu. Każdą grupę białych znaków ASCII między słowami zastępuje jedną spacją.",
+      "`normalize_spaces(input)` usuwa odstępy na początku i końcu tekstu. Każdą grupę białych znaków ASCII między słowami zastępuje jedną spacją. Tutaj od razu przekazujesz wynik do `print`.",
       "Zwykła spacja, tabulator i koniec wiersza są odstępami. Twarda spacja pozostanie w tekście. Litery takie jak `Ł` i `ó` pozostają bez zmian."
     ],
-    "code": "import \"std:text\"\n\nnormalize_spaces()",
+    "code": "import \"std:text\"\n\nprint normalize_spaces(input)",
     "input": [
       32,
       32,
@@ -306,7 +306,7 @@
       32
     ],
     "expected": "Łódź Fabryczna peron 2",
-    "task": "Wklej dwuwierszowy adres. Zamień wywołanie na `remove_spaces()` i porównaj oba wyniki.",
+    "task": "Wklej dwuwierszowy adres. Zamień `normalize_spaces(input)` na `remove_spaces(input)`, pozostawiając `print`. Która wersja zachowała podział wierszy?",
     "quiz": {
       "question": "Co otrzymasz dla `  Jan   Kowalski  `?",
       "options": [
@@ -325,10 +325,10 @@
     "title": "Wyodrębnianie cyfr",
     "lead": "Przepisz numer przesyłki, pomijając litery, odstępy i kreski. Zachowaj zera na początku.",
     "body": [
-      "`digits_only()` kopiuje cyfry od `0` do `9` w kolejności występowania. Wynik wciąż jest tekstem.",
+      "`digits_only(input)` wybiera cyfry od `0` do `9` w kolejności występowania. Do `print` trafia tekst, więc początkowe zera zostają.",
       "Używaj tego filtra, gdy pozostałe znaki są ozdobnikami. Z kwoty `12,50` otrzymasz `1250`, a z dwóch numerów powstanie jeden ciąg."
     ],
-    "code": "import \"std:text\"\n\ndigits_only()",
+    "code": "import \"std:text\"\n\nprint digits_only(input)",
     "input": [
       80,
       114,
@@ -352,7 +352,7 @@
       50
     ],
     "expected": "00742",
-    "task": "Wpisz `ID 000-14`, a następnie tekst bez cyfr.",
+    "task": "Wpisz `ID 000-14`, a następnie tekst bez cyfr. W pierwszej próbie zobaczysz `00014`. W drugiej edytor oznaczy pusty wynik komunikatem „Pusty tekst”.",
     "quiz": {
       "question": "Co zostanie z `Z-01/09`?",
       "options": [
@@ -371,10 +371,11 @@
     "title": "Licznik i wrap",
     "lead": "Policz zaznaczone pola na liście, w której X oznacza wybór, a kreska oznacza puste miejsce.",
     "body": [
-      "Zacznij od tekstu `X-XX`. Licznik `ile` powstaje przed pętlą. Każda litera `X` zwiększa go o jeden. Po pętli wypisujesz stan licznika jako liczbę.",
-      "Zapis `wrap` jawnie zawija wynik do zakresu zmiennej. Przy `u8` kolejny krok po 255 daje 0. Do dłuższych list dobierz szerszy licznik, np. `u16`."
+      "Pętla `for b in input` czyta po jednym bajcie tekstu. Słowo `Łódź` ma cztery litery, ale pętla wykona się siedem razy. Znak `X` zajmuje w UTF-8 jeden bajt, więc `b == \"X\"` wykryje każde zaznaczenie. Takie porównanie wymaga znaku jednobajtowego.",
+      "W pętli `print b` kopiuje bieżący bajt. Dla litery `A` zobaczysz `A`. Wyrażenie `print b + 0` wypisze jego wartość liczbową `65`. Zwykła zmienna liczbowa, jak `ile` w tym przykładzie, zawsze wypisuje się dziesiętnie.",
+      "W przykładzie `X-XX` licznik wzrośnie trzy razy. `let ile = 0` dałoby tylko jeden bit. Tu wybieramy `u16`, bo mieści wszystkie 4096 bajtów dopuszczalnych w lekcji. `wrap` zawija wynik po 65535. Poza kursem dobierz typ do maksymalnej liczby zaznaczeń."
     ],
-    "code": "let ile: u8 = 0\nfor b in input {\n    if b == \"X\" {\n        ile = wrap(ile + 1)\n    }\n}\nprint ile",
+    "code": "let ile: u16 = 0\nfor b in input {\n    if b == \"X\" {\n        ile = wrap(ile + 1)\n    }\n}\nprint ile",
     "input": [
       88,
       45,
@@ -382,7 +383,7 @@
       88
     ],
     "expected": "3",
-    "task": "Zmień typ licznika na `u16` i porównuj `b` z `\"-\"` zamiast z `\"X\"`. Dla tej samej listy licznik powinien pokazać 1.",
+    "task": "Porównuj `b` z `\"-\"` zamiast z `\"X\"`. Dla tej samej listy licznik powinien pokazać 1.",
     "quiz": {
       "question": "Jaki stan przyjmie licznik u8 po 256 zwiększeniach od zera z użyciem wrap?",
       "options": [
@@ -452,7 +453,7 @@
     "lead": "Przetwórz jedną parę pomiarów o znanej długości. W tym celu użyj ramki.",
     "body": [
       "W deklaracji `frame` zapis `[u8; 2]` opisuje dwa bajty. Odczytujesz je przez indeksy 0 i 1. Każda ramka jest liczona niezależnie od poprzednich.",
-      "Suma 200 i 83 wynosi 283. Instrukcja `print` wypisuje trzy cyfry. Zapis `output 3` rezerwuje na wynik najwyżej trzy bajty, co wystarcza nawet dla sumy 255 + 255."
+      "Suma 200 i 83 wynosi 283. Instrukcja `print` wypisuje trzy cyfry. Zapis `output 3` rezerwuje na wynik najwyżej trzy bajty, co wystarcza nawet dla sumy 255 + 255. Jeśli w terminalu podasz kilka par, cyfry kolejnych wyników połączą się. Aby rozdzielić wyniki, zwiększ limit do `output 4` i po sumie dodaj `print \"\\n\"`."
     ],
     "code": "frame para: [u8; 2] output 3 {\n    print para[0] + para[1]\n}",
     "input": [
@@ -460,7 +461,7 @@
       83
     ],
     "expected": "283",
-    "task": "Zmień dodawanie na odejmowanie i zwiększ limit do `output 4`, aby zmieścić także znak minus. Wypróbuj dane `83 200`.",
+    "task": "Zmień `+` na `-` i zwiększ limit do `output 4`, aby zmieścić znak minus. W polu „Pomiar 1” wpisz `83`, a w polu „Pomiar 2” wpisz `200`. Wynik powinien wynieść `-117`.",
     "quiz": {
       "question": "Które wyrażenie pobiera drugi bajt ramki?",
       "options": [
@@ -518,9 +519,9 @@
       63
     ],
     "expected": "17",
-    "task": "Ustaw 20 miejsc i 22 zajęte miejsca. Zastąp `\"?\"` napisem `\"Błąd\"` i zwiększ limit do `output 6`. Sprawdź komunikat.",
+    "task": "Ustaw 20 miejsc i 22 zajęte miejsca. Zastąp `\"?\"` napisem `\"Błąd\"` i zwiększ limit do `output 6`. Litery `ł` i `ą` zajmują w UTF-8 po dwa bajty.",
     "quiz": {
-      "question": "Jak program odpowie dla oryginalnego kodu i danych 20 22?",
+      "question": "Jak odpowie oryginalny program, gdy na 20 miejsc przypadają 22 zajęte?",
       "options": [
         "2",
         "−2",
@@ -537,7 +538,7 @@
     "title": "Temperatura poniżej zera",
     "lead": "Zapisz w rekordzie pomiar, który może mieć wartość ujemną.",
     "body": [
-      "Typ `i16le` zajmuje dwa bajty i obejmuje liczby od −32 768 do 32 767. Końcówka `le` oznacza, że najpierw podajesz mniej znaczący bajt.",
+      "Typ `i16le` zajmuje dwa bajty i obejmuje liczby od `-32768` do `32767`. Końcówka `le` oznacza, że w zapisie liczby pierwszy jest mniej znaczący bajt.",
       "Wpisz `-5`. Edytor sam koduje pomiar. Jeżeli interesuje Cię reprezentacja liczby, wybierz „Bajty”. Dla `-5` zobaczysz `251 255`. Wróć do trybu „Pola”, żeby wpisać kolejną temperaturę."
     ],
     "code": "record Pomiar { stopnie: i16le }\nframe p: Pomiar output 6 {\n    print p.stopnie\n}",
@@ -557,7 +558,7 @@
       "correct": 1,
       "why": "Litera i oznacza liczbę całkowitą ze znakiem. Typy u8 i u16le przechowują tylko liczby nieujemne."
     },
-    "ref": "docs/serwer-16.md"
+    "ref": "docs/format.md"
   },
   {
     "id": "pakowanie",
@@ -565,8 +566,8 @@
     "title": "Ile paczek zamówić?",
     "lead": "Połącz rekord, dzielenie i warunki, aby zamówić dość paczek na wszystkie sztuki towaru.",
     "body": [
-      "Wpisz liczbę sztuk i pojemność paczki. `u16le` pozwala podać do 65 535 sztuk, a `u8` do 255 sztuk w jednej paczce.",
-      "Najpierw program wyklucza pojemność zero. Następnie oblicza liczbę pełnych paczek. Dla 301 sztuk otrzymujesz 12 pełnych paczek i jedną sztukę luzem.",
+      "Wpisz liczbę sztuk i pojemność paczki. `u16le` pozwala podać do `65535` sztuk, a `u8` do `255` sztuk w jednej paczce.",
+      "W ramce można dzielić także większe liczby niż w programie sekwencyjnym. Kod najpierw sprawdza, czy pojemność wynosi zero. Przy pojemności 25 z 301 sztuk wychodzi 12 pełnych paczek i jedna sztuka luzem.",
       "Gdy reszta wynosi zero, wystarczą pełne paczki. Każda dodatnia reszta wymaga jeszcze jednej. Tym razem program wypisuje 13."
     ],
     "code": "record Towar { sztuki: u16le, paczka: u8 }\nframe t: Towar output 5 {\n    if t.paczka == 0 {\n        print \"?\"\n    } else {\n        let pelne = t.sztuki / t.paczka\n        if t.sztuki % t.paczka == 0 {\n            print pelne\n        } else {\n            print pelne + 1\n        }\n    }\n}",
@@ -576,7 +577,7 @@
       25
     ],
     "expected": "13",
-    "task": "Ustaw 300 sztuk i pojemność 25. Zmień pojemność na 0 i sprawdź reakcję programu.",
+    "task": "Ustaw 300 sztuk i pojemność 25. Sprawdź, czy otrzymujesz 12. Zmień pojemność na 0 i sprawdź, czy zamiast liczby pojawia się `?`.",
     "quiz": {
       "question": "Ile paczek po 25 sztuk potrzeba dla 300 sztuk?",
       "options": [

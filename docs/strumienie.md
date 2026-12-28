@@ -19,7 +19,9 @@ czerwony 98%
 niebieski 99%
 ```
 
-Wybierz `--stdin` zamiast `--bytes` przy czytaniu surowego pliku lub potoku. `--chunk-size N` czyta od 1 do 1 048 576 bajtów w jednej porcji. Rozmiar dobierz do budżetu pamięci. ONNX zbiera pomocnicze wyniki wszystkich kroków w obrębie jednej porcji. Przy długich pętlach zacznij od małego N.
+Do krótkiego tekstu użyj argumentu, np. `python aim.py verify examples/greet.aim abc` w aktywnym środowisku. Wynik to `Cześć, abc!`. Przy `--stdin` model otrzymuje także końce wierszy dodane przez powłokę. W Bash `echo abc` wysyła również znak LF, więc wykrzyknik trafi do następnego wiersza. Aby tego uniknąć, użyj `printf '%s' abc | python aim.py verify examples/greet.aim --stdin`. W PowerShell do tekstu bez końca wiersza najprościej użyć argumentu.
+
+Przy czytaniu surowego pliku lub potoku wybierz `--stdin`. `--chunk-size N` czyta od 1 do 1 048 576 bajtów w jednej porcji. Rozmiar dobierz do budżetu pamięci. ONNX zbiera pomocnicze wyniki wszystkich kroków w obrębie jednej porcji. Przy długich pętlach zacznij od małego N.
 
 - **Domyślnie** polecenie z porcjami gromadzi wynik do chwili sukcesu, po 1 MiB przenosi bufor do pliku tymczasowego. Błąd programu unieważnia cały wynik.
 - **Z opcją `--live`** wynik każdej udanej porcji od razu trafia do odbiorcy. Błąd odrzuca bieżącą porcję, a wcześniejszych bajtów nie można wycofać. Domyślna porcja to wtedy 64 bajty. Program gotowy wcześniej może zakończyć czytanie przed końcem pliku.

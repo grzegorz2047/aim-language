@@ -80,6 +80,51 @@ class ProgramCasesTests(unittest.TestCase):
         self.assertEqual(program_tests.test_program(str(self.source), str(self.cases)), 3)
         self.assertEqual(program_tests._case(br'1,"a,\"b\""', 1), (b"\1", b'a,"b"'))
 
+    def test_text_filter_examples_on_both_formats(self):
+        demo = FRAMES.parents[1] / "demos" / "tekst17"
+        self.assertEqual(program_tests.test_program(demo / "filtr.aim", demo / "filtr.test.csv"), 8)
+
+    def test_text_and_bytes_in_same_file_with_bom(self):
+        self.source.write_text("for b in input { print b }", encoding="utf-8")
+        self.cases.write_text(
+            r'  "  Ż, \"b\" \n"  ,  "  Ż, \"b\" \n"' + "\n"
+            '"65",[54,53]\n65,"A"\n,""\n"",""\n'
+            r'"\ud83d\udeb2","🚲"', encoding="utf-8-sig",
+        )
+        self.assertEqual(program_tests.test_program(self.source, self.cases), 6)
+        self.assertEqual(program_tests._case(br'"a,b",!6', 1), (b"a,b", 6))
+
+    def test_text_frame_uses_utf8_width_and_preserves_status(self):
+        self.cases.write_text(r'"Ł","1\n"' + "\n" + r'"\b\u0000",!3', encoding="utf-8")
+        self.assertEqual(program_tests.test_program(RATIO, self.cases), 2)
+        self.cases.write_text('"" ,""', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "wymaga 2 bajtów"):
+            program_tests.test_program(RATIO, self.cases)
+
+    def test_input_in_error_matches_author_format_with_escaped_newlines(self):
+        self.source.write_text("for b in input { print b }", encoding="utf-8")
+        runners = program_tests._prepare(self.source)
+        sentence = r'"Ż, \"B\"\n"'
+        for field, label in ((sentence, sentence), ("65 66", "[65, 66]")):
+            with self.subTest(field=field), patch.object(program_tests, "_prepare", return_value=runners):
+                self.cases.write_text(f'"A","A"\n{field},"zły"\n"B","C"', encoding="utf-8-sig")
+                with self.assertRaises(ValueError) as caught:
+                    program_tests.test_program(self.source, self.cases)
+                message = str(caught.exception)
+                self.assertIn(f'wiersz 2: Wejście {label}. Oczekiwano "zły"', message)
+                self.assertNotIn("\n", message)
+                self.assertIn("SafeTensors", message)
+                self.assertIn("ONNX", message)
+
+    def test_bad_text_input_rejected_at_first_invalid_physical_line(self):
+        runners = (None, lambda data: data, lambda data: data)
+        for row in (br'"a,"', br'"a"x,"a"', br'"a" "b","ab"', br'"\ud800",""',
+                    br'"\z",""', br'"a""b","a"', b'"a\tb",""', b'\xef\xbb\xbf"",""'):
+            with self.subTest(row=row), patch.object(program_tests, "_prepare", return_value=runners):
+                self.cases.write_bytes(b'"",""\r\n' + row + b'\r\n')
+                with self.assertRaisesRegex(ValueError, "wiersz 2"):
+                    program_tests.test_program(self.source, self.cases)
+
     def test_binary_bytes_and_reader_status(self):
         self.assertEqual(program_tests._case(b'1,[0,255,128]', 1), (b'\1', b'\0\xff\x80'))
         self.assertEqual(program_tests._case(b'1,[]', 1), (b'\1', b''))

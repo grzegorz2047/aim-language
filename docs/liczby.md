@@ -11,7 +11,7 @@ print y
 ```
 <!-- output: "30" -->
 
-Po [instalacji zależności](../README.md#pierwszy-program) otwórz PowerShell w katalogu projektu.
+Po [instalacji zależności](cli.md) otwórz PowerShell w katalogu projektu.
 
 ```powershell
 .\aim.cmd build .\wynik.aim
@@ -25,7 +25,7 @@ Oba modele wypiszą `30`. Po zmianie kodu ponownie uruchom `build`. Polecenie `r
 
 Litera `u` oznacza liczbę bez znaku, a `i` liczbę ze znakiem. Liczba po literze określa szerokość typu w bitach. Jawnie można zadeklarować typy od `u1` do `u64` oraz od `i2` do `i64`. Wartość bezwzględna literału dziesiętnego nie może przekraczać 18 446 744 073 709 551 615. W kodzie wpisuj cyfry bez spacji.
 
-Wyniki działań i zmienne z typem dobranym przez kompilator mogą być szersze. Na przykład suma dwóch zmiennych `u64` otrzymuje 65 bitów. Deklaracja `let x = 1` daje `u1`. Jeśli planujesz później przypisać `x = 100`, zapisz od razu `let x: u8 = 1`.
+Wyniki działań i zmienne z typem dobranym przez kompilator mogą być szersze. Na przykład suma dwóch zmiennych `u64` otrzymuje 65 bitów. **Licznik deklaruj z jawnym typem.** Zarówno `let n = 0`, jak i `let n = 1` dają `u1` o zakresie 0…1. Zapis `n = wrap(n + 1)` przy takim typie na przemian daje 1 i 0. Po trzech krokach zobaczysz 1. [Przykład z limitem](#przykład-z-licznikiem) pokazuje, jak wykryć przepełnienie.
 
 | Typ | Najmniejsza wartość | Największa wartość | Przykładowe zastosowanie |
 |---|---:|---:|---|
@@ -176,7 +176,7 @@ Zapisz ten przykład w pliku `bajty.aim`. Wejście przekaż jako argument po naz
 .\aim.cmd run .\bajty.onnx ABC
 ```
 
-Litera `A` ma wartość 65, więc w pierwszym wierszu zobaczysz `A=66`. Cyfra `1` przekazana jako tekst ma wartość bajtu 49. Znak taki jak `ą` w UTF-8 zajmuje dwa bajty, więc pętla wykona dla niego dwa obroty.
+Litera `A` ma wartość 65, więc w pierwszym wierszu zobaczysz `A=66`. Cyfra `1` przekazana jako tekst ma wartość bajtu 49. Do porównania z cyfrą wpisaną w polu tekstowym użyj `b == "1"`. Warunek `b == 1` pasuje do pojedynczego bajtu podanego przez `--bytes 1`. Znak `ą` w UTF-8 zajmuje dwa bajty. Dopisywanie liczb pomiędzy nimi uszkodziłoby tekst. Do próby powyżej wybierz znaki ASCII.
 
 ### Przekazywanie liczb z konsoli
 
@@ -198,21 +198,32 @@ Wynik dla tych dwóch par
 
 ## Przykład z licznikiem
 
-Ten program liczy wielkie litery `A` w tekście. Deklaracja przed pętlą pozwala zachować licznik między obrotami. Dla wejścia `BANANA` wynikiem jest `3`. Licznik ma osiem bitów, więc przy 256. wystąpieniu litery wróci do zera.
+Ten program liczy wielkie litery `A`. Dla `BANANA` wynikiem jest `3`. Typ `u16` mieści do 65 535 wystąpień. Po przekroczeniu tej granicy program zgłosi problem zamiast podać błędny wynik.
 
 ```aim
-let licznik: u8 = 0
+let licznik: u16 = 0
+let za_duzo = false
 for b in input {
     if b == "A" {
-        licznik = wrap(licznik + 1)
+        if licznik < 65535 {
+            licznik = wrap(licznik + 1)
+        } else {
+            za_duzo = true
+        }
     }
 }
-print licznik
+if za_duzo {
+    print "Ponad 65535"
+} else {
+    print licznik
+}
 ```
 <!-- output: "3" -->
 <!-- input: "BANANA" -->
 
-Możesz też uruchomić [gotowy licznik](../examples/count.aim) z katalogu projektu.
+Warunek `licznik < 65535` chroni przed utratą danych. Kompilator sprawdza cały zakres typu także wewnątrz `if`, więc bez `wrap` odrzuciłby przypisanie. W tej gałęzi suma zawsze mieści się w `u16`.
+
+Dla porównania [gotowy licznik](../examples/count.aim) celowo używa `u8` i wraca do zera przy 256. wystąpieniu. Dla krótkiego słowa `BANANA` także wypisze `3`.
 
 ```powershell
 .\aim.cmd run .\examples\count.onnx BANANA
@@ -222,8 +233,11 @@ Możesz też uruchomić [gotowy licznik](../examples/count.aim) z katalogu proje
 
 | Objaw | Co sprawdzić |
 |---|---|
-| Wynik nie mieści się w typie | Wybierz szerszy typ docelowy lub pozwól kompilatorowi dobrać go przez `let`. Używaj `wrap` tylko wtedy, gdy chcesz odrzucić starsze bity. |
+| Wynik nie mieści się w typie | Wybierz szerszy typ docelowy lub pozwól kompilatorowi dobrać go przez `let`. Przed użyciem `wrap` upewnij się, że obliczony wynik zmieści się w typie lub że zamierzasz odrzucić starsze bity. |
+| Po przekroczeniu `limit` znika wynik | Jeśli po ostatnim dozwolonym obrocie warunek [pętli `while`](pamiec.md#limit-pętli) pozostaje prawdziwy, wykonanie jednorazowe kończy się błędem i odrzuca także wcześniejszy wynik. |
 | Błąd przy deklaracji w pętli | Przenieś `let` na najwyższy poziom programu. W pętli przypisuj nową wartość do istniejącej zmiennej. |
-| Zamiast liczby pojawia się znak | Użyj `print b + 0`, aby wypisać wartość liczbową bieżącego bajtu. |
+| Licznik przełącza się między 0 i 1 | Zastąp `let n = 0` jawnym typem i sprawdź górną granicę przed zwiększeniem licznika. |
+| Zamiast liczby pojawia się znak | `print b` i `print (b)` kopiują bieżący bajt pętli. Jego wartość dziesiętną wypiszesz przez `print b + 0`. |
+| Zamiast znaku pojawia się liczba | Po zapisaniu bajtu w zmiennej lub tablicy albo przekazaniu go jako parametr `u8` wypisujesz liczbę. Aby skopiować bajt, użyj bezpośrednio `print b` w pętli. |
 | Program przekracza limit 32 768 neuronów | Ogranicz szerokość typów do potrzebnego zakresu, zmniejsz liczbę działań lub podziel program na mniejsze przykłady. |
 | Model nadal zwraca poprzedni wynik | Sprawdź, czy `build` zakończył się pomyślnie. Aby prześledzić wykonanie, wywołaj `.\aim.cmd run .\wynik.safetensors --trace`. |

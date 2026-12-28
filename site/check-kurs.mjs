@@ -30,8 +30,8 @@ async function progress(n){
   assert.equal(await $('#progress').evaluate(p=>p.value),n);
   assert.equal(await $('#toc a.completed').count(),n);
 }
-async function run(expected,shortcut=false){
-  if(shortcut)await $('#code').press('Control+Enter');
+async function run(expected,shortcut){
+  if(shortcut)await $(shortcut).press('Control+Enter');
   else await $('#run').click();
   await $('#state[data-kind=done],#state[data-kind=error]').waitFor({timeout:125000});
   assert.equal(await $('#state').getAttribute('data-kind'),'done',await $('#state').textContent());
@@ -39,6 +39,36 @@ async function run(expected,shortcut=false){
   assert.equal(await $('#output').textContent(),expected);
   assert.ok(await $('#weights').isVisible());
   assert.match(await $('#elapsed').textContent(),/\d ms$/);
+}
+async function checkFilter(passed){
+  await $('#checkCases').click();
+  await $('#state[data-kind=done],#state[data-kind=error]').waitFor({timeout:125000});
+  assert.equal(await $('#state').getAttribute('data-kind'),'done',await $('#state').textContent());
+  assert.equal(await $('#caseSummary').textContent(),passed+'/8 zgodnych');
+  assert.equal(await $('#caseRows [data-pass=true]').count(),passed);
+  assert.equal(await $('#caseRows [data-pass=false]').count(),8-passed);
+  assert.equal(await $('#bytes').inputValue(),'\uFEFFA B\n');
+  assert.ok(await $('#answer').isHidden()&&await $('#weights').isHidden());
+}
+async function interruptByEdit(selector,value){
+  // Dispatch both events in one turn, before even a warm worker can reply.
+  const editable=await page.evaluate(([selector,value])=>{
+    const field=document.querySelector(selector);
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}));
+    if(document.querySelector('#stop').hidden||document.activeElement!==field||
+       ![field,document.querySelector('#code')].every(el=>!el.disabled&&!el.readOnly))return false;
+    field.value=value;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    return true;
+  },[selector,value]);
+  assert.ok(editable,selector+' must stay editable and focused');
+  assert.ok(await $(selector).evaluate(el=>document.activeElement===el));
+  assert.equal(await $(selector).inputValue(),value);
+  assert.ok(await $('#run').isEnabled()&&await $('#stop').isHidden());
+  assert.ok(await $('#answer').isHidden()&&await $('#weights').isHidden());
+  assert.equal(await $('#output').textContent(),'');
+  assert.match(await $('#state').textContent(),/Przerwano po zmianie/);
 }
 async function download(id,ext){
   const [file]=await Promise.all([page.waitForEvent('download'),$('#'+id).click()]);
@@ -78,15 +108,55 @@ try{
       assert.equal(await $('#syntax').textContent(),l.code);
       assert.equal(await $('#options input').count(),l.quiz.options.length);
       assert.equal(await $('#run').isVisible(),!l.lang);
+      assert.equal(await $('#edit').isVisible(),!l.lang);
+      assert.equal(await $('#filterTests').isVisible(),l.id==='filtr');
       assert.equal(await $('#terminal').isVisible(),!!l.lang);
       assert.equal(await $('#answer').isVisible(),false);
       if(!l.lang){
         if(describe(l.id)){
           assert.equal(await $('#mode').inputValue(),'fields');
           assert.deepEqual(await $('#values input').evaluateAll(fields=>fields.map(f=>f.value)),decode(l.id,l.input));
+          assert.deepEqual(await $('#values input').evaluateAll(fields=>fields.map(f=>f.inputMode)),
+            describe(l.id).map(({min,step})=>min<0?'text':step<1?'decimal':'numeric'));
         }else{
           assert.equal(await $('#mode').inputValue(),'text');
           assert.equal(await $('#bytes').inputValue(),new TextDecoder().decode(Uint8Array.from(l.input)));
+        }
+        if(i===0){
+          await $('#edit').click();
+          await interruptByEdit('#code','print "Zmieniony kod"');
+          await $('#reset').click();
+        }
+        if(l.id==='wejscie'){
+          assert.ok(await $('#bytes').isEditable());
+          await $('#inputTitle').click();
+          assert.ok(await $('#bytes').evaluate(el=>document.activeElement===el));
+          await $('#bytes').fill('Ewa');
+          await run('[Ewa]');
+          await interruptByEdit('#bytes','Łukasz');
+          await run('[Łukasz]','#bytes');
+          assert.ok(await $('#bytes').evaluate(el=>document.activeElement===el));
+          await $('#bytes').evaluate(el=>{
+            el.value='\ud800';
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+          });
+          await $('#mode').selectOption('bytes');
+          assert.equal(await $('#mode').inputValue(),'text');
+          assert.equal(await $('#bytes').evaluate(el=>el.value.charCodeAt(0)),0xd800);
+          await $('#run').click();
+          await $('#state[data-kind=error]').waitFor();
+          assert.match(await $('#state').textContent(),/niepełny znak Unicode/);
+          assert.ok(await $('#answer').isHidden()&&await $('#weights').isHidden());
+          await $('#reset').click();
+          await $('#edit').click();
+          assert.ok(await $('#code').isEditable()&&await $('#preview').isHidden());
+          assert.ok(await $('#code').evaluate(el=>document.activeElement===el));
+          assert.ok(await $('#answer').isHidden()&&await $('#run').isEnabled());
+          await $('#code').fill('print "brak końca');
+          await $('#run').click();
+          await $('#state[data-kind=error]').waitFor();
+          assert.ok(await $('#bytes').isEditable()&&await $('#weights').isHidden());
+          await $('#reset').click();
         }
         await run(l.expected);
         executed++;
@@ -95,7 +165,7 @@ try{
         assert.equal(l.expected,'hello world');
         await $('#code').fill('print "Witaj, świecie!"');
         assert.ok(await $('#answer').isHidden()&&await $('#weights').isHidden());
-        await run('Witaj, świecie!',true);
+        await run('Witaj, świecie!','#code');
         const onnx=await download('onnx','onnx'), safe=await download('safe','safetensors');
         assert.equal(onnx[0],8); // ModelProto.ir_version
         const end=8+Number(safe.readBigUInt64LE(0));
@@ -131,9 +201,42 @@ try{
         await $('#mode').selectOption('bytes');
         await $('#mode').selectOption('text');
         assert.equal(await $('#bytes').inputValue(),' Ł ó d ź 1 2 🚲 \n A B ');
+        await $('#bytes').fill('\uFEFFA B\n');
+        await run('\uFEFFAB\n');
+        assert.equal(await $('#filterTests a').getAttribute('href'),'#czytaj/docs/test-programu.md');
+        assert.ok(references.has('docs/test-programu.md'));
+        const csv=readFileSync(new URL('../demos/tekst17/filtr.test.csv',import.meta.url),'utf8');
+        assert.deepEqual(l.cases,csv.trim().split('\n').map(line=>JSON.parse('['+line+']')));
+        await checkFilter(8);
+        assert.match(await $('#caseRows').textContent(),/\\uFEFFAB/);
+        assert.match(await $('#caseRows').textContent(),/A\\tB\\n/);
+        await page.setViewportSize({width:320,height:680});
+        await fit();
+        await page.setViewportSize({width:1366,height:850});
+        await $('#code').fill('print input');
+        assert.equal(await $('#caseRows').textContent(),'');
+        await checkFilter(1);
+        assert.deepEqual(await $('#caseRows>div:first-child code').allTextContents(),['"A 1 2"','"A12"','"A 1 2"']);
+        await run('\uFEFFA B\n','#code');
+        assert.equal(await $('#caseSummary').textContent(),'');
+        await page.evaluate(()=>{
+          document.querySelector('#checkCases').click();
+          document.querySelector('#stop').click();
+        });
+        await $('#state[data-kind=error]').waitFor();
+        assert.match(await $('#state').textContent(),/Przerwano/);
+        assert.equal(await $('#caseRows').textContent(),'');
+        assert.ok(await $('#run').isEnabled()&&await $('#checkCases').isEnabled());
+        await $('#code').fill('import "std:text"\nremove_spaces()');
+        await run('\uFEFFAB\n');
+        assert.match(await $('#state').textContent(),/print remove_spaces\(input\)/);
+        await $('#code').fill('import "std:text"\nlet kod = remove_spaces(input)');
+        await run('Pusty tekst');
+        assert.match(await $('#state').textContent(),/print kod/);
+        await $('#reset').click();
       }
       if(l.id==='liczby-ujemne'){
-        await $('#values input').fill('-0,4');
+        await interruptByEdit('#values input','-0,4');
         await run('-0,4 °C');
         await $('#mode').selectOption('bytes');
         assert.equal(await $('#bytes').inputValue(),'252 255');
@@ -178,6 +281,14 @@ try{
   await $('#manual a[href="#czytaj/demos/lab17/README.md"]').click();
   await $('#manual h1').first().waitFor();
   await page.setViewportSize({width:320,height:680});
+  await fit();
+  await $('#menu').click();
+  await $('#toc a[href="#wejscie"]').click();
+  await openLesson(lessons.find(l=>l.id==='wejscie'));
+  await $('#bytes').fill('Zoë');
+  await $('#edit').click();
+  await fit();
+  await run('[Zoë]');
   await fit();
   await $('#menu').click();
   assert.equal(await $('#menu').getAttribute('aria-expanded'),'true');

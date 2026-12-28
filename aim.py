@@ -343,9 +343,9 @@ def main():
         raise SystemExit(reader_cli(sys.argv[2:]))
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
-    tester = commands.add_parser("test", help="Sprawdź program względem przypadków testowych CSV")
-    tester.add_argument("source", type=Path, metavar="PROGRAM.aim")
-    tester.add_argument("cases", type=Path, metavar="TESTY.csv")
+    tester = commands.add_parser("test", help="Testy jednostkowe .test.aim lub przypadki programu z CSV")
+    tester.add_argument("source", type=Path, metavar="PLIK.aim", help="Plik z testami lub program do sprawdzenia z CSV")
+    tester.add_argument("cases", type=Path, metavar="TESTY.csv", nargs="?", help="Pomiń dla pliku z blokami test")
     verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
@@ -523,8 +523,8 @@ def main():
                     or getattr(args, "rows", None) is not None):
                 raise ValueError("--precision, --rows i --rows-json są przeznaczone do ramek.")
         if args.command == "test":
-            from program_tests import test_program
-            count = test_program(args.source, args.cases)
+            from program_tests import test_program, test_units
+            count = test_program(args.source, args.cases) if args.cases else test_units(args.source)
             print(f"{count}/{count} zgodne")
         elif args.command == "check":
             check(args.source)

@@ -1,6 +1,8 @@
 # Rozwój AIM Language
 
-## AIM 17.1 • Wpisz tekst lub liczbę
+## AIM 17.1 • Tekst, liczby i testy funkcji
+
+`let kod = remove_spaces(input)` nadaje nazwę wynikowi filtra, a `print kod` decyduje o wypisaniu. [Napisz testy funkcji](test-programu.md) w osobnym pliku `.test.aim` albo sprawdź cały program, wpisując tekst po obu stronach wiersza CSV. Oba tryby `aim test` sprawdzają ONNX i SafeTensors. Zobacz też `tests/test_unit_cases.py`, `tests/test_program_cases.py` i `tests/test_course_docs.py`.
 
 [Filtruj tekst](std-text.md) za pomocą wbudowanego modułu `std:text`. W [kursie](https://grzegorz2047.pl/aim-language/kurs.html#filtr) wpisujesz tekst, a w dziewięciu przykładach liczbowych otrzymujesz pola z nazwami i jednostkami. Bajty możesz obejrzeć po przełączeniu formatu. Testy obejmują `tests/test_std_text.py`, `node --test site/kurs-liczby.test.mjs`, `node site/check-kurs.mjs` i `node site/check-playground.mjs` po zbudowaniu witryny.
 

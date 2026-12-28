@@ -32,6 +32,8 @@ print rgb(230, 32, 55)
 ```
 <!-- output: "2" -->
 
+Wynik programu to `2`. Funkcja `rgb` zwraca numer klasy, a `print` wypisuje go dziesiętnie. Lista `classes` pozwala powiązać ten numer z nazwą „czerwony” w raporcie.
+
 Każda nazwa musi być unikalna w swoim zbiorze, mieć od 1 do 128 znaków drukowalnych i nie zawierać skrajnych spacji. Potrzebujesz dokładnie tylu nazw klas, ile wynosi `output`. Pole `classes` wymaga nagłówka CSV. Nazwy cech pochodzą z nagłówka, a ostatnia kolumna `label` zawiera numery klas. Wartość cechy to bajt 0…255. Przykładowy plik testowy może zawierać tylko część klas.
 
 ```csv

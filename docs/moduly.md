@@ -1,6 +1,6 @@
 # Projekt w kilku plikach AIM
 
-Od AIM 17.1 użyj `import "std:text"`, aby włączyć [wbudowane filtry tekstowe](std-text.md). Kompilator zawiera ich kod. Niżej opisujemy również import z lokalnego pliku.
+Od AIM 17.1 użyj `import "std:text"`, aby włączyć [wbudowane filtry tekstowe](std-text.md). Kompilator zawiera ich kod. Wyrażenie `remove_spaces(input)` zwraca tekst, a `print` wypisuje wynik. Możesz również importować własne funkcje do [osobnego pliku z testami](test-programu.md).
 
 Od AIM 1.5 możesz podzielić program na plik główny i moduły `.aim`. Moduł może definiować funkcje, modele, zespoły i trening. Wszystkie instrukcje uruchamiane na poziomie pliku oraz ewentualne `fn main()` umieść w pliku głównym. Kompilator włącza wywoływane funkcje i modele do wynikowej sieci.
 
@@ -45,6 +45,8 @@ let pixel: [u8; 3] = [230, 32, 55]
 if complete(pixel, 3) { decide(pixel) }
 ```
 <!-- output: "2\n" -->
+
+W tym przykładzie [complete](../examples/modules/frame.aim) porównuje `count` z `len(rgb)`. Obie liczby wynoszą 3. [decide](../examples/modules/decision.aim) wywołuje klasyfikator `color(rgb)`. Wypisuje numer klasy, gdy ocena wynosi co najmniej 80, lub znak `?` poniżej tego progu. Dla tej czerwieni zobaczysz `2` i koniec wiersza. Pełne definicje obu funkcji znajdziesz w podlinkowanych plikach.
 
 Ścieżki względne w `import`, `model … from`, `train … from` oraz `validate` liczą się od katalogu **pliku, w którym je zapisano**. Na przykład w `examples/modules/decision.aim` zapis `"../models/color.safetensors"` prowadzi do `examples/models/color.safetensors`, także gdy polecenie uruchomisz z innego katalogu.
 

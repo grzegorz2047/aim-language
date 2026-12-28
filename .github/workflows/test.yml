@@ -30,6 +30,8 @@ jobs:
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz test demos/tekst17/tekst.test.aim
+      - run: python -I dist/aim.pyz test demos/tekst17/filtr.aim demos/tekst17/filtr.test.csv
       - run: python -I dist/aim.pyz verify demos/tekst17/filtr.aim "A 1 2"
       - run: python -I dist/aim.pyz verify demos/tekst17/cyfry.aim "PL-007 42"
       - run: python -I dist/aim.pyz verify demos/tekst17/odstepy.aim "  Jan   Kowalski  "

@@ -40,6 +40,8 @@ print sensor(100)
 ```
 <!-- output: "01" -->
 
+Ten przykład wypisze `01`. Oba wywołania `sensor(100)` zwracają numery klas, najpierw 0 (spoczynek), potem 1 (ruch). Instrukcje `print` nie dopisują separatora. Sama korekta `learn` zmienia wagi bez wypisywania odpowiedzi.
+
 Kompilator odrzuci stałą etykietę spoza zakresu. Dla błędnej etykiety z wejścia program kończy się statusem 4. Wycofywane są zmiany z błędnej porcji. Aby cofnąć również wcześniejsze porcje, wróć do ostatniego poprawnego zapisu sprzed całej operacji.
 
 Testy można wykonać przez `python -m unittest tests.test_learn tests.test_learning_runtime tests.test_learning_onnx`.

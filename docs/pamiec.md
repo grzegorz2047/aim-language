@@ -15,7 +15,7 @@ print ceny[1]
 
 Zapis `[u8; 3]` oznacza trzy liczby typu `u8`. Indeksy zaczynają się od zera, więc `ceny[1]` wskazuje drugą cenę. Program zastępuje ją liczbą 25 i wypisuje nową wartość.
 
-Po [instalacji zależności](../README.md#pierwszy-program) uruchom w katalogu projektu poniższe polecenia PowerShell.
+Po [instalacji zależności](cli.md) uruchom w katalogu projektu poniższe polecenia PowerShell.
 
 ```powershell
 .\aim.cmd build .\pamiec.aim

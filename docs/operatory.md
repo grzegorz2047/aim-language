@@ -31,7 +31,7 @@ Otrzymasz dwa wiersze.
 
 ## Typy i zakresy
 
-Oba argumenty działania `*`, `/` lub `%` muszą mieścić się w zakresie 0…255 już podczas kompilacji. Dla zmiennej liczy się cały zakres typu. Przykładowo `let x: i8 = 5` dopuszcza liczby ujemne, więc `x * 3` zostanie odrzucone. Jeżeli dane są nieujemnymi bajtami, użyj `let x: u8 = 5`.
+W programie sekwencyjnym i w ramce `frame` z tablicą oba argumenty działania `*`, `/` lub `%` muszą mieścić się w zakresie 0…255 już podczas kompilacji. Dla zmiennej liczy się cały zakres typu. Przykładowo `let x: i8 = 5` dopuszcza liczby ujemne, więc `x * 3` zostanie odrzucone. Jeżeli dane są nieujemnymi bajtami, użyj `let x: u8 = 5`.
 
 | Wyrażenie dla dwóch zmiennych `u8` | Zakres wyniku przy poprawnym wykonaniu | Typ dobrany przez `let` |
 |---|---|---|
@@ -41,7 +41,9 @@ Oba argumenty działania `*`, `/` lub `%` muszą mieścić się w zakresie 0…2
 
 Dla zakresów `[a,b]` i `[c,d]` iloczyn ma zakres `[a*c,b*d]`. Gdy `d > 0`, iloraz ma zakres od `floor(a/d)` do `floor(b/max(1,c))`. Reszta mieści się w `[0,min(b,d-1)]`. Dlatego np. `piksel % 16` mieści się w `u4`. Podczas dalszych działań kompilator uwzględnia zakres poprzedniego wyniku. `a * b / 2` dla dwóch `u8` wymaga dzielenia liczby szerszej niż bajt, więc jest błędem kompilacji. Używaj [`wrap`](liczby.md#co-zrobić-z-przepełnieniem) tylko wtedy, gdy chcesz odrzucić najstarsze bity.
 
-Dzielenie lub modulo przez zero, także literał `0`, kończy **wykonanie** statusem modelu `3`. W trybie jednorazowym wynik jest wtedy pusty, nawet gdy wcześniejsze `print` wypisały dane. `aim run` kończy się kodem procesu 1. Osobny kod modelu sprawdzisz przez wyjście `status` w ONNX.
+**Uwaga na procenty.** Dla `a = 3` i `b = 7` wyrażenie `a / b * 100` da `0`, bo dzielenie całkowite odrzuca część ułamkową przed mnożeniem. Przy zmiennych `u8` kompilator sekwencyjny odrzuci też `a * 100 / b`, bo iloczyn może przekroczyć 255. W [ramce z rekordem](aim-6.0.md) obliczenie `x.a * 100 / x.b` dla tych samych pól jest dozwolone i daje `42`. Sprawdź najpierw, czy dzielnik jest dodatni.
+
+W programie sekwencyjnym dzielenie lub modulo przez zero, także literał `0`, kończy **wykonanie** statusem modelu `3`. W trybie jednorazowym wynik jest wtedy pusty, nawet gdy wcześniejsze `print` wypisały dane. `aim run` kończy się kodem procesu 1. Osobny kod modelu sprawdzisz przez wyjście `status` w ONNX. W ramkach sprawdzaj status osobno dla każdego wiersza.
 
 ## Kiedy prawa strona się wykona
 
@@ -68,7 +70,7 @@ for i in input {
 
 ## Kolejność obliczeń
 
-Kolejne wiersze mają malejący priorytet. Działania w jednym wierszu wykonują się od lewej do prawej. Nawiasy mogą grupować zarówno liczby, jak i warunki.
+Kolejne wiersze mają malejący priorytet. Działania w jednym wierszu wykonują się od lewej do prawej. Nawiasy mogą grupować zarówno liczby, jak i warunki. Nowy wiersz nie kończy wyrażenia. Przy `x = 5` zapis `print x` z `-1` w następnym wierszu wypisze `4`. Aby wypisać dwie osobne liczby, dodaj drugą instrukcję `print -1` i wybrany separator.
 
 | Operatory | Działanie |
 |---|---|

@@ -1,4 +1,6 @@
-# AIM Language 15.0 — specyfikacja języka
+# AIM Language 17.1 — specyfikacja języka
+
+[Wejście, tekst i wypisywanie](std-text.md) · [Testy funkcji oraz programu](test-programu.md) · [Narzędzia i nauka z korekt](aim-17.md)
 
 [Reguły i reprezentacja u24le](kolumny.md) · [Schemat, action, propose i ask](schemat.md) · [Profile decyzji](ewolucja.md)
 
@@ -25,13 +27,13 @@ proposal     = "proposer" "from" string
 
 Program AIM przyjmuje ciąg bajtów i zwraca ciąg bajtów albo błąd. Kompilator koduje instrukcje w wagach sieci neuronowej. Może dołączyć klasyfikatory wczytane z plików lub wytrenowane na danych CSV. Podczas wykonania zmienia się stan programu. Od wersji 2.6 może on zawierać także parametry ostatniej warstwy uczonych klasyfikatorów. Wagi sterowania pozostają stałe.
 
-Poniższe reguły określają zachowanie programu niezależnie od formatu wag. [Format modelu](format.md) opisuje wykonanie w SafeTensors i ONNX. Każdy przykład w tym dokumencie jest samodzielnym plikiem `.aim` w głównym katalogu projektu. Uruchom go przez `.\aim.cmd verify plik.aim` po [instalacji](cli.md).
+Poniższe reguły określają zachowanie programu niezależnie od formatu wag. [Format modelu](format.md) opisuje wykonanie w SafeTensors i ONNX. Każdy przykład w tym dokumencie jest samodzielnym plikiem `.aim` w głównym katalogu projektu. Uruchom go przez `.\aim.cmd verify plik.aim` po [instalacji](cli.md). Dla przykładu z filtrem podaj także tekst, np. `.\aim.cmd verify plik.aim "A 1 2"`.
 
 Od wersji 2.1 kompilator podaje też [ostrzeżenia o zapisie cyfr i dokładniejsze błędy parametrów](sprawdzanie.md). Pliki korzystające z nowych deklaracji modeli mają format 3.
 
 ## 1. Zapis źródła
 
-Plik ma kodowanie UTF-8 z opcjonalnym BOM. Wielkość liter ma znaczenie. Białe znaki rozdzielają tokeny. Poza napisem znak `#` rozpoczyna komentarz do końca wiersza. Nowy wiersz nie kończy wyrażenia. Po instrukcji, imporcie lub deklaracji można dopisać średnik.
+Plik ma kodowanie UTF-8 z opcjonalnym BOM. Wielkość liter ma znaczenie. Białe znaki rozdzielają tokeny. Poza napisem znak `#` rozpoczyna komentarz do końca wiersza. Nowy wiersz nie kończy wyrażenia. Przy `let x = 5` wiersz `print x` i następujący po nim wiersz `-1` wypiszą `4`. Aby wypisać dwie liczby, użyj dwóch instrukcji `print`. Po instrukcji, imporcie lub deklaracji można dopisać średnik.
 
 | Symbol | Znaczenie |
 |---|---|
@@ -57,19 +59,42 @@ blok        = "{" { instrukcja [ ";" ] } "}"
 instrukcja  = "let" ( id [ ":" typ ] "=" wartosc | tablica | para )
             | id [ "[" liczba "]" ] "=" wartosc
             | para | wywolanie | "return" [ wartosc ]
-            | "print" ( napis | liczba )
+            | "let" id "=" tekst
+            | "print" ( tekst | liczba )
             | "if" warunek blok [ "else" blok ]
             | "while" warunek [ "limit" nat ] blok
             | "for" id "in" "input" blok
             | "learn" wywolanie "=" liczba
             | "teach" id "from" wywolanie "threshold" nat
+tekst       = napis | "input" | id | filtr "(" tekst ")"
+filtr       = "remove_spaces" | "normalize_spaces" | "digits_only"
 para        = "(" id "," id ")" "=" wywolanie
 tablica     = id ":" typTablicy "=" "[" wartosc ( ";" nat | { "," wartosc } ) "]"
 ```
 
 **Punkt wejścia.** Wykonanie zaczyna się od pierwszej instrukcji na poziomie pliku głównego. Zamiast takich instrukcji można zdefiniować `fn main() { … }`. Wtedy AIM automatycznie wywołuje tę procedurę raz, a na poziomie pliku dopuszcza wyłącznie definicje. Jawne wywołanie `main` jest błędem.
 
-**Biblioteka standardowa od 17.1.** W programie sekwencyjnym `import "std:text"` udostępnia procedury `remove_spaces()`, `normalize_spaces()` i `digits_only()`. Każda zajmuje pojedynczą pętlę po wejściu i samodzielnie wypisuje wynik. [Przykłady tekstowe](std-text.md). Prefiks `std:` zarezerwowano dla wbudowanych modułów.
+**Tekst od 17.1.** W programie sekwencyjnym `import "std:text"` udostępnia trzy [filtry tekstowe](std-text.md). Każdy przyjmuje jeden tekst i zwraca tekst. `let` wiąże niezmienną nazwę z tekstem bez odczytu ani wypisania. Literały tekstowe można wykorzystać wielokrotnie. Gdy wyrażenie zależy od `input`, kompilator łączy filtry w pojedynczą pętlę w miejscu `print`. Drugi odczyt tego samego strumienia jest błędem. Tekst nie jest parametrem ani typem wyniku własnej funkcji `fn`. Prefiks `std:` zarezerwowano dla wbudowanych modułów.
+
+```aim
+import "std:text"
+
+let kod = remove_spaces(input)
+print kod
+```
+<!-- output: "A12" -->
+<!-- input: "A 1 2" -->
+
+**Zgodność.** Stary samodzielny zapis bez argumentu, np. `remove_spaces()`, jest przestarzały. Z ostrzeżeniem kompiluje się jak `print remove_spaces(input)`.
+
+**Testy funkcji.** [Osobny plik testów](test-programu.md) przekazuje się poleceniu `aim test` bez CSV. Składa się z importów, po których występuje co najmniej jeden nazwany test. Reguła `test` w gramatyce warunków poniżej dotyczy wyłącznie warunków programu.
+
+```ebnf
+zestaw      = { "import" napis [ ";" ] } przypadek { przypadek }
+przypadek   = "test" napis "{" "assert" id "(" [ literal { "," literal } ] ")"
+              "==" literal [ ";" ] "}" [ ";" ]
+literal     = napis | "true" | "false" | [ "-" ] nat
+```
 
 **Import.** `import "lib/pixels.aim"` włącza definicje z lokalnego [modułu](moduly.md) oraz jego zależności. Moduł ma rozszerzenie `.aim` i nie może zawierać `main` ani instrukcji na poziomie pliku. Ścieżki względne do modułów, modeli i danych CSV liczą się od katalogu pliku zawierającego daną ścieżkę. Są to niepuste napisy bez znaków sterujących. Używaj separatora `/` lub `\\`. Ten sam moduł po rozwiązaniu ścieżki jest włączany tylko raz. Cykl importów jest błędem.
 
@@ -85,6 +110,8 @@ fn main() {
 }
 ```
 <!-- output: "2\n" -->
+
+Dla tych danych `complete` sprawdza, czy tablica zawiera trzy składowe. `decide` wypisuje numer klasy `2` i koniec wiersza. [Przewodnik po modułach](moduly.md) wyjaśnia działanie obu funkcji i progu 80.
 
 ## 3. Wyrażenia i typy
 
@@ -131,7 +158,7 @@ if b != 0 && a % b > 0 {
 ```
 <!-- output: "85 3 2" -->
 
-**Przypisanie.** Przy `let` bez typu kompilator wybiera najmniejszą szerokość mieszczącą cały zakres, ze znakiem, jeśli dolna granica jest ujemna. Wynik może mieć więcej niż 64 bity. Przykładowo dla dwóch `u8` suma wymaga `u9`, różnica `i9`, a iloczyn `u16`. Kolejne działanie podlega tym samym regułom. Przykładowo `a * b / 2` dla zmiennych `u8` jest błędem kompilacji, ponieważ zakres iloczynu wykracza poza 0…255.
+**Przypisanie liczby.** Przy `let` bez typu kompilator wybiera najmniejszą szerokość mieszczącą cały zakres, ze znakiem, jeśli dolna granica jest ujemna. Wynik może mieć więcej niż 64 bity. Przykładowo dla dwóch `u8` suma wymaga `u9`, różnica `i9`, a iloczyn `u16`. Kolejne działanie podlega tym samym regułom. Przykładowo `a * b / 2` dla zmiennych `u8` jest błędem kompilacji, ponieważ zakres iloczynu wykracza poza 0…255.
 
 Cały zakres źródła musi mieścić się w typie celu, także dla argumentu liczbowego i wyniku funkcji. Jawne `wrap(e)` zachowuje najmłodsze N bitów wartości `e`. Dla `iN` interpretuje je w kodzie uzupełnień do dwóch. `wrap` może stanowić całą prawą stronę zapisu do liczby o znanym typie, w tym inicjalizator elementu tablicy, albo cały wynik liczbowego `return`.
 
@@ -180,11 +207,13 @@ print first_positive(values)
 ```
 <!-- output: "7" -->
 
-## 6. Bajty wejścia i wyjścia
+## 6. Wejście i wyjście
+
+`print input` kopiuje całe wejście. Ta instrukcja i `print` wyniku filtra zależnego od `input` podlegają temu samemu ograniczeniu co `for b in input`. Dozwolony jest tylko jeden odczyt w programie głównym.
 
 Pętla `for b in input` jest opcjonalna. Może wystąpić tylko raz, bezpośrednio na poziomie programu głównego lub w `main`. Przechodzi po bajtach w kolejności wejściowej. Dla pustego wejścia pomija ciało. Bieżący bajt `b` jest dostępny tylko wewnątrz pętli i ma zakres `u8`. Po lewej stronie porównania pozwala użyć po prawej napisu kodującego dokładnie jeden bajt, np. `b == "A"`. Dla `b == stała` i `b != stała` literał liczbowy musi mieścić się w zakresie 0…255.
 
-`print` dopisuje wynik bez separatora i bez końca wiersza. Napis daje bajty UTF-8, liczba daje cyfry dziesiętne ASCII z ewentualnym minusem, a sam bieżący bajt pętli daje jeden surowy bajt. `print b + 0` wypisuje wartość liczbową. Aby wypisać flagę, wybierz napis za pomocą `if`.
+`print` dopisuje wynik bez separatora i bez końca wiersza. Napis daje bajty UTF-8, liczba daje cyfry dziesiętne ASCII z ewentualnym minusem, a sam bieżący bajt pętli daje jeden surowy bajt. `print b + 0` wypisuje wartość liczbową. Zwykła zmienna lub parametr `u8` też jest liczbą, więc po przekazaniu bajtu `A` do `fn f(b: u8) { print b }` wynikiem będzie `65`. Aby wypisać flagę, wybierz napis za pomocą `if`.
 
 ```aim
 for b in input {

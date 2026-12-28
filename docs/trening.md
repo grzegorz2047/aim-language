@@ -4,7 +4,7 @@ W jednym pliku `.aim` możesz opisać sieć, wskazać przykłady uczące i napis
 
 ## Od pliku CSV do działającego programu
 
-Po [instalacji zależności](../README.md#pierwszy-program) otwórz PowerShell w katalogu repozytorium. Gotowy [train.aim](../examples/train.aim) uczy się rozpoznawać sześć kolorów, a potem odczytuje po trzy bajty w kolejności R, G, B.
+Po [instalacji zależności](cli.md) otwórz PowerShell w katalogu repozytorium. Gotowy [train.aim](../examples/train.aim) uczy się rozpoznawać sześć kolorów, a potem odczytuje po trzy bajty w kolejności R, G, B.
 
 ```powershell
 .\aim.cmd build .\examples\train.aim

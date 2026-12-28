@@ -5,8 +5,9 @@
     "title": "Pierwsza poprawka",
     "lead": "Kto wystawił rachunek? Załóż osobny projekt i popraw odpowiedź na jednym przykładzie.",
     "body": [
-      "Ćwiczenia wykonuj po kolei w PowerShell z dostępnym poleceniem aim. Zacznij w miejscu, w którym nie ma katalogu KursAIM. Użyj fikcyjnych danych.",
-      "ASK znaczy „dopytaj”. Powiedzmy, że znasz wystawcę i chcesz oznaczyć go symbolem ALFA. Opcja „tylko tym razem” ogranicza poprawkę do tej jednej sprawy."
+      "To eksperymentalna funkcja. Rozpoznaje wybrane zapisy nazw i często prosi o doprecyzowanie. Użyj fikcyjnych danych. W tym ćwiczeniu nazwa wystawcy ma dwa słowa.",
+      "Uruchamiaj polecenia pojedynczo w PowerShell z dostępnym poleceniem `aim`. Wybierz miejsce, w którym nie ma katalogów `KursAIM` ani `KursKopia`. Kolejne lekcje z tej grupy korzystają z utworzonego tutaj projektu.",
+      "`ASK` oznacza „dopytaj”. Jeśli znasz wystawcę, możesz oznaczyć go symbolem `ALFA`. Opcja `--feedback \"tylko tym razem\"` ogranicza poprawkę do tej jednej sprawy."
     ],
     "code": "aim learn init KursAIM\naim learn ask KursAIM \"Rachunek od Alfa Druk.\"\naim learn correct KursAIM \"Rachunek od Alfa Druk.\" \"Alfa Druk\" ALFA --feedback \"tylko tym razem\"\naim learn ask KursAIM \"Rachunek od Alfa Druk.\"",
     "lang": "pwsh",
@@ -30,11 +31,11 @@
     "lead": "Firma może wystawić dokument albo go otrzymać. Naucz się wskazywać jej rolę.",
     "body": [
       "Po nazwie projektu wpisz całą notatkę, potem dokładny cytat i oczekiwany wynik. Nabywca jest odbiorcą. Samo jego nazwisko lub nazwa firmy nie rozstrzyga, kto wystawił dokument.",
-      "Zobaczysz dwie liczby. Pierwsza wskazuje początek cytatu w bajtach UTF-8. Druga wskazuje miejsce tuż za nim. Litera „ś” zajmuje dwa bajty."
+      "Obok cytatu widać dwie liczby. Pierwsza wskazuje jego początek w bajtach UTF-8, liczony od zera. Druga wskazuje miejsce tuż za nim. Litera „ś” zajmuje dwa bajty."
     ],
     "code": "aim learn correct KursAIM \"Nabywca Alfa Druk.\" \"Alfa Druk\" ASK --role buyer --feedback \"inna rola\"\naim learn correct KursAIM \"Dziś wystawca: Alfa Druk.\" \"Alfa Druk\" ALFA --origin document",
     "lang": "pwsh",
-    "task": "Sprawdź, czy drugi cytat ma zakres [16, 25). Zostaw na ekranie kod drugiej poprawki.",
+    "task": "Sprawdź, czy przy drugim cytacie widzisz granice `16` i `25`. Zachowaj kod drugiej poprawki do kolejnej lekcji.",
     "quiz": {
       "question": "Kto w zdaniu „Nabywca Alfa Druk” wystawił dokument?",
       "options": [
@@ -123,10 +124,10 @@
     "id": "uczenie-eksport",
     "group": "Uczenie z korekt",
     "title": "Zapisz program i wagi",
-    "lead": "Utwórz samodzielną kopię programu w dwóch formatach wag.",
+    "lead": "Wyeksportuj kod, słownik i dwa pliki wag do osobnego katalogu.",
     "body": [
       "Polecenie status pokazuje aktywne lekcje i pole revision. Jeśli chcesz wydać kopię, wklej samą wartość tego pola bez cudzysłowów. Wybierz nowy katalog KursKopia.",
-      "Plik decision.aim zawiera program. Pliki decision.onnx i decision.safetensors zawierają wagi. W vocab.json znajdziesz nazwy i zwroty, dlatego ostrożnie udostępniaj kopię."
+      "`decision.aim` zawiera program. W `decision.onnx` i `decision.safetensors` znajdziesz wagi, a w `vocab.json` nazwy i zwroty. Trzymaj te pliki prywatnie. Cofnięcie lekcji w projekcie pozostawia wyeksportowaną kopię bez zmian."
     ],
     "code": "aim learn status KursAIM\naim learn export KursAIM KursKopia --confirm (Read-Host 'Wklej wartość revision')\naim learn verify KursAIM KursKopia",
     "lang": "pwsh",
@@ -147,12 +148,13 @@
     "id": "uczenie-cofanie",
     "group": "Uczenie z korekt",
     "title": "Cofnij zmianę",
-    "lead": "Przywróć poprzednią wersję. Potem usuń także pierwszą lekcję.",
+    "lead": "Sprawdź, co stracisz po cofnięciu zmiany. W projekcie ćwiczeniowym możesz usunąć skrót miasta, a potem lekcję o wystawcy.",
     "body": [
-      "Polecenie rollback usuwa ostatnią aktywną lekcję wraz z późniejszą oczekującą zgodą. Po powrocie do N1 program nadal zna wystawcę.",
-      "Polecenie revoke wycofuje wybraną lekcję oraz wszystkie późniejsze pokolenia. Samodzielna kopia w katalogu KursKopia nadal działa. Jeśli chcesz ją usunąć, zrób to osobno."
+      "Uruchamiaj polecenia po kolei wyłącznie w projekcie ćwiczeniowym. `rollback` i `revoke` bez `--confirm` pokazują listę wycofywanych lekcji. Przed każdym potwierdzeniem przeczytaj listę. Aby przerwać, użyj Ctrl+C.",
+      "`rollback` cofa ostatnią aktywną lekcję i usuwa też późniejszą oczekującą zgodę, jeśli taka istnieje. Po powrocie do N1 program nadal zna wystawcę.",
+      "`revoke` wycofuje wybraną lekcję i wszystkie późniejsze wersje. Samodzielna kopia w `KursKopia` nadal działa. Jeśli chcesz ją usunąć, zrób to osobno."
     ],
-    "code": "aim learn rollback KursAIM --confirm\naim learn ask KursAIM \"nasz spacer\" --role city\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn revoke KursAIM 1 --confirm\naim learn status KursAIM",
+    "code": "aim learn rollback KursAIM\naim learn rollback KursAIM --confirm (Read-Host 'Sprawdź listę i wklej kod cofnięcia')\naim learn ask KursAIM \"nasz spacer\" --role city\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn revoke KursAIM 1\naim learn revoke KursAIM 1 --confirm (Read-Host 'Sprawdź listę i wklej kod wycofania')\naim learn status KursAIM",
     "lang": "pwsh",
     "task": "Po rollback odszukaj ASK dla spaceru i ALFA dla wystawcy. Po revoke sprawdź, czy pole generation ma wartość 0.",
     "quiz": {

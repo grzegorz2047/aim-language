@@ -1,6 +1,6 @@
 # Jak AIM oblicza wynik w wagach
 
-Model [calc.onnx](../examples/calc.onnx) przyjmuje zwykły wektor bajtów. Dla pary `10 250` zwraca tekst `260 -240` i koniec wiersza. Poniższy skrypt używa bezpośrednio ONNX Runtime. Uruchom go w katalogu projektu po [instalacji zależności](../README.md#pierwszy-program).
+Model [calc.onnx](../examples/calc.onnx) przyjmuje zwykły wektor bajtów. Dla pary `10 250` zwraca tekst `260 -240` i koniec wiersza. Poniższy skrypt używa bezpośrednio ONNX Runtime. Uruchom go w katalogu projektu po [instalacji zależności](cli.md).
 
 ```python
 import numpy as np

@@ -171,6 +171,29 @@ class NetConvertTests(unittest.TestCase):
         x = self.x.reshape(shape)
         np.testing.assert_array_equal(run(compiled, x), x * 2 + 2)
 
+    def test_fragments_are_numbered_within_their_kind(self):
+        weights = [numpy_helper.from_array(np.ones((1, 1, 1, 1), np.float32), f"conv{i}.weight") for i in (1, 2)]
+        source = model([
+            helper.make_node("Relu", ["x"], ["r"]),
+            helper.make_node("Conv", ["r", "conv1.weight"], ["/conv1/Conv_output_0"]),
+            helper.make_node("GlobalMaxPool", ["/conv1/Conv_output_0"], ["p"]),
+            helper.make_node("Conv", ["p", "conv2.weight"], ["y"]),
+        ], weights, shape=(1, 1, 2, 2))
+        source.graph.output[0].type.tensor_type.shape.dim[2].dim_value = 1
+        source.graph.output[0].type.tensor_type.shape.dim[3].dim_value = 1
+        _, inferred, _ = self.read(source)
+        text, blobs, _, info = translate(inferred, "siec")
+        self.assertIn("let conv1_Conv_output_0 = conv1(r, conv1_weight)", text)
+        self.assertIn("let y = conv2(p, conv2_weight)", text)
+        self.assertEqual([(f["step"], f["file"]) for f in info["fragments"]], [
+            (2, "siec.conv1.onnx"), (3, "siec.globalmaxpool1.onnx"), (4, "siec.conv2.onnx")])
+        self.assertLessEqual({f["file"] for f in info["fragments"]}, blobs.keys())
+        # Nazwa z modelu ma pierwszeństwo, fragment dostaje wolną.
+        source.graph.node[0].output[0] = source.graph.node[1].input[0] = "conv1"
+        _, inferred, _ = self.read(source)
+        net = parse_net(translate(inferred, "siec")[0])
+        self.assertEqual(net.graphs[0].name, "conv1_2")
+
     def test_constant_used_only_by_fragment(self):
         shape = (1, 1, 2, 2)
         kernel = numpy_helper.from_array(np.full((1, 1, 1, 1), 2, dtype=np.float32))

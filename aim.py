@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import tempfile
@@ -417,10 +418,13 @@ def is_net_program(args):
         return False
     if path.suffix.lower() == ".aim":
         with path.open(encoding="utf-8-sig") as source:
+            # Samo słowo opset może być nazwą funkcji lub zmiennej w zwykłym programie.
+            words = []
             for line in source:
-                line = line.strip()
-                if line and not line.startswith(("#", "//")):
-                    return line.split()[0] == "opset"
+                words += re.sub(r"(?:#|//).*", "", line).split()
+                if len(words) > 1 or words and words[0] != "opset":
+                    break
+            return len(words) > 1 and words[0] == "opset" and words[1][0].isdigit()
     if args.command == "inspect":
         with path.open("rb") as stream:
             if path.suffix.lower() == ".onnx":

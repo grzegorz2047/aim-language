@@ -45,7 +45,7 @@ Polecenie zakończy się kodem 1. W `structure.first_mismatch` znajdziesz numer 
 |---|---|
 | `kolor.aim` | Kod źródłowy, deklaracje typów i skróty SHA-256 zależności |
 | `kolor.weights.safetensors` | Tablice liczb odczytywane przy budowaniu, o ile model ma wagi |
-| `*.conv2.onnx` i podobne | Wyłącznie wskazane instrukcje hybrydowe, jeśli są potrzebne |
+| `*.conv1.onnx` i podobne | Wyłącznie wskazane instrukcje hybrydowe, jeśli są potrzebne |
 | `kolor.report.json` | Raport z konwersji. Zachowaj go do porównań |
 | `kolor.onnx` | Samodzielny graf po `aim build`, także dla innych wykonawców ONNX |
 | `kolor.safetensors` | Samodzielny pakiet AIM z kodem i dokładnymi bajtami zależności |
@@ -72,7 +72,7 @@ Dla sieci cyfr z pięcioma operacjami wynik może wyglądać tak. To fragment pr
 ```aim-net
 net cyfry_splot(x: [f32; 1, 64]) -> [f32; 1, 10] {
     let o = reshape(x, ks)
-    let c = conv2(o, f, fb)
+    let c = conv1(o, f, fb)
     let r = relu(c)
     let p = flatten(r)
     let y = gemm(p, W, b, transB=1)
@@ -80,7 +80,7 @@ net cyfry_splot(x: [f32; 1, 64]) -> [f32; 1, 10] {
 }
 ```
 
-`graph conv2(...)` podaje typy argumentów i wyniku, plik oraz skrót SHA-256. Fragment zawiera pojedynczą operację `Conv`. Filtr `f` i przesunięcie `fb` pozostają w jednym pliku wag z resztą sieci. Przy kompilacji operacja trafia do grafu wynikowego. Nie ma progu pewności ani warunkowego wywołania oryginału.
+Numer w nazwie `conv1` liczy fragmenty tego samego rodzaju. Pozycję wśród wszystkich działań podaje `fragments[].step` w raporcie. `graph conv1(...)` podaje typy argumentów i wyniku, plik oraz skrót SHA-256. Fragment zawiera pojedynczą operację `Conv`. Filtr `f` i przesunięcie `fb` pozostają w jednym pliku wag z resztą sieci. Przy kompilacji operacja trafia do grafu wynikowego. Nie ma progu pewności ani warunkowego wywołania oryginału.
 
 W 23.0 przez `graph` można zachować `Conv`, `MaxPool`, `AveragePool`, `GlobalMaxPool`, `GlobalAveragePool` i `BatchNormalization` w trybie wnioskowania. Jeżeli cały graf wymaga zachowania, konwersja kończy się odmową. Dodanie samego `Identity` albo stałej nie wystarczy do przyjęcia takiego grafu.
 

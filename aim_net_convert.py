@@ -1,5 +1,6 @@
 """Odczyt wzorca ONNX i tłumaczenie operacji na jawne instrukcje net."""
 
+from collections import Counter
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import PureWindowsPath
@@ -185,7 +186,7 @@ def translate(model, stem, *, strict=False):
     for t in g.initializer:
         names[t.name] = add_weight(t, t.name)
 
-    steps, graphs, fragments = [], [], []
+    steps, graphs, fragments, kinds = [], [], [], Counter()
     for i, node in enumerate(g.node, 1):
         output = node.output[0]
         names[output] = _fresh(used, output, f"v{i}")
@@ -197,7 +198,9 @@ def translate(model, stem, *, strict=False):
         if kind in GRAPH_OPS:
             if strict:
                 raise ValueError(f"Krok {i}: {kind} wymaga fragmentu graph, a podano --strict.")
-            op = _fresh(used, f"{kind.lower()}{i}", f"part{i}")
+            # conv1 to pierwszy Conv w sieci. Pozycję wśród wszystkich działań podaje step w raporcie.
+            kinds[kind] += 1
+            op = _fresh(used, f"{kind.lower()}{kinds[kind]}", f"part{i}")
             graph, data = _fragment(model, node, types, op, stem)
             graphs.append(graph)
             blobs[graph.file] = data

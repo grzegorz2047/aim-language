@@ -195,6 +195,23 @@ class NetCommands(unittest.TestCase):
             self.assertEqual(output["output"], [[[[4, 0]]]])
             artifact.unlink()
 
+    def test_only_opset_with_a_number_starts_a_net_program(self):
+        function = "fn opset(a: u8) { print a }\n"
+        for text in ("opset (7)\n" + function, "opset\n(7)\n" + function,
+                     "opset # komentarz 17\n(7)\n" + function):
+            self.file.write_text(text, encoding="utf-8")
+            out = Output()
+            with self.subTest(text), patch.object(sys, "argv", ["aim", "check", str(self.file)]), \
+                    redirect_stdout(out):
+                aim.main()
+                self.assertIn("OK: ", out.getvalue())
+                self.assertNotIn("net", out.getvalue())
+        net = "net a(x: [f32; 1]) -> [f32; 1] {\n let y = relu(x)\n return y\n}\n"
+        for header in ("opset 17 ir 8\n", "\ufeff# wstęp\n\n// dalej\nopset // wersja\n\n17# x\nir 8\n"):
+            self.file.write_text(header + net, encoding="utf-8")
+            with self.subTest(header):
+                self.assertIn("OK: net a", self.cli("check", self.file))
+
     def test_no_overwrites_or_partial_files(self):
         conflict = self.file.with_suffix(".report.json")
         conflict.write_bytes(b"old")

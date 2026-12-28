@@ -1,0 +1,114 @@
+# Od pliku ONNX do programu AIM 23.0
+
+Masz działający klasyfikator i chcesz zmienić jedną warstwę. `aim convert` przepisuje kolejne operacje na kod `net`. Wagi zachowują typ, dokładność i współdzielenie. Jeśli operacja wymaga zachowania fragmentu ONNX, w programie zobaczysz deklarację `graph` i miejsce wywołania. Opcja `--strict` wymaga zapisania wszystkich operacji w kodzie.
+
+## Pierwsza konwersja
+
+Użyj polecenia `aim` z tej wersji projektu. W katalogu repozytorium wykonaj poniższe polecenia w PowerShell lub Bash. Możesz zamienić `aim` na `python aim.py`.
+
+```sh
+mkdir proba23
+aim convert examples/models/color.onnx -o proba23/kolor.aim --strict
+aim check proba23/kolor.aim
+aim run proba23/kolor.aim --tensor '[[255,0,0]]' --json
+aim build proba23/kolor.aim
+aim inspect proba23/kolor.onnx
+aim run proba23/kolor.safetensors --tensor '[[255,0,0]]' --json
+```
+
+Otwórz `proba23/kolor.aim`. Po deklaracjach wag zobaczysz trzy działania.
+
+```aim-net
+net kolor(input: [f32; 1, 3]) -> [f32; 1, 6] {
+    let hidden = gemm(input, layers_0_weight, layers_0_bias, transB=1)
+    let active = relu(hidden)
+    let output = gemm(active, layers_1_weight, layers_1_bias, transB=1)
+    return output
+}
+```
+
+Pierwszy `gemm` mnoży wejście przez transponowaną macierz i dodaje przesunięcie. `relu` zeruje wartości ujemne. Drugi `gemm` wylicza sześć ocen. Zachowanie pojedynczego `gemm` ma znaczenie przy zaokrągleniach. Rozbicie go na mnożenie i dodawanie mogłoby zmienić ostatnie bity wyniku.
+
+### Sprawdź własną poprawkę
+
+Zmień `relu(hidden)` na `identity(hidden)` i porównaj program z pierwotnym plikiem.
+
+```sh
+aim verify proba23/kolor.aim --against examples/models/color.onnx --json
+```
+
+Polecenie zakończy się kodem 1. W `structure.first_mismatch` znajdziesz numer warstwy 1 i przyczynę `operator`. Numeracja warstw i przykładów zaczyna się od zera. W `verification.first_mismatch` odczytasz pierwszą wykrytą różnicę wartości, jej pozycję i numer wejścia. Po przywróceniu `relu` to samo polecenie powinno zwrócić kod 0.
+
+## Co zabrać na drugi komputer
+
+| Plik | Rola |
+|---|---|
+| `kolor.aim` | Kod źródłowy, deklaracje typów i skróty SHA-256 zależności |
+| `kolor.weights.safetensors` | Tablice liczb odczytywane przy budowaniu, o ile model ma wagi |
+| `*.conv2.onnx` i podobne | Wyłącznie wskazane instrukcje hybrydowe, jeśli są potrzebne |
+| `kolor.report.json` | Raport z konwersji. Zachowaj go do porównań |
+| `kolor.onnx` | Samodzielny graf po `aim build`, także dla innych wykonawców ONNX |
+| `kolor.safetensors` | Samodzielny pakiet AIM z kodem i dokładnymi bajtami zależności |
+
+Do dalszej edycji weź źródło i pliki wymienione w jego nagłówku. Do wykonania po zbudowaniu wystarczy jeden z dwóch ostatnich plików. Obie ścieżki w AIM używają ONNX Runtime na CPU. Plik wag z członem `.weights` służy wyłącznie do budowania. Oryginał zachowaj jako wzorzec do `verify`.
+
+Bez `-o` powstaje `MODEL-net.aim` obok wzorca. Konwersja i budowanie sieci wymagają wolnych nazw plików wynikowych. Przy kolejnym eksperymencie wybierz nową nazwę źródła lub skopiuj źródło wraz z zależnościami do nowego katalogu. Zmiana bajtu wagi lub fragmentu bez aktualizacji skrótu powoduje odmowę. Sam skrót nie dowodzi zgodności z pierwotnym modelem.
+
+## Jak czytać i pisać net
+
+[Przykład energia.aim](../examples/net/energia.aim) nie wymaga pliku wag. Wywołanie `aim run examples/net/energia.aim --tensor '[[3,4,0]]' --json` daje `output` równe `[[25.0]]`.
+
+- Nagłówek `opset 17 ir 8` określa wersję operacji i formatu ONNX. Zachowaj wartości z oryginału.
+- Typ `[f32; 1, 64]` oznacza jeden wiersz 64 liczb. `[f32]` to skalar. Dostępne są `f16`, `f32`, `f64`, `bool` oraz `i8`, `i16`, `i32`, `i64` i ich odpowiedniki `u`. Wykonawca musi obsługiwać konkretne połączenie typu z operacją.
+- Każde `let` nadaje nową nazwę wynikowi jednego działania. Kolejne kroki mogą wielokrotnie używać tej nazwy. `return` wskazuje wynik. `#` i `//` zaczynają komentarz.
+- `f32(x)` jawnie zmienia typ bez skalowania. `@` mnoży macierze. `+`, `-`, `*` i `/` działają element po elemencie z regułami rozszerzania wymiarów ONNX. Dzielenie wymaga liczb zmiennoprzecinkowych.
+- Funkcje takie jak `gemm`, `relu`, `reshape`, `transpose`, `flatten`, `softmax` i `argmax` zachowują semantykę danego opsetu. Atrybuty podaje się po argumentach, np. `transpose(x, perm=[1, 0])`. Pełna lista znajduje się w [OPS i GRAPH_OPS](../aim_net_build.py).
+- W `--tensor` podaj zagnieżdżoną tablicę JSON o dokładnie wymaganym kształcie lub `@plik.json`. Dla liczb całkowitych wartość musi mieścić się w zakresie typu.
+
+## Co zostaje w hybrydzie
+
+Dla sieci cyfr z pięcioma operacjami wynik może wyglądać tak. To fragment programu po deklaracjach wag i `graph`.
+
+```aim-net
+net cyfry_splot(x: [f32; 1, 64]) -> [f32; 1, 10] {
+    let o = reshape(x, ks)
+    let c = conv2(o, f, fb)
+    let r = relu(c)
+    let p = flatten(r)
+    let y = gemm(p, W, b, transB=1)
+    return y
+}
+```
+
+`graph conv2(...)` podaje typy argumentów i wyniku, plik oraz skrót SHA-256. Fragment zawiera pojedynczą operację `Conv`. Filtr `f` i przesunięcie `fb` pozostają w jednym pliku wag z resztą sieci. Przy kompilacji operacja trafia do grafu wynikowego. Nie ma progu pewności ani warunkowego wywołania oryginału.
+
+W 23.0 przez `graph` można zachować `Conv`, `MaxPool`, `AveragePool`, `GlobalMaxPool`, `GlobalAveragePool` i `BatchNormalization` w trybie wnioskowania. Jeżeli cały graf wymaga zachowania, konwersja kończy się odmową. Dodanie samego `Identity` albo stałej nie wystarczy do przyjęcia takiego grafu.
+
+## Jak ocenić wynik
+
+Użyj własnych wejść, także blisko granicy decyzji. Plik NumPy `.npy` musi mieć typ wejścia modelu i dodatkowy wymiar N na początku. Dla kolorów można przygotować go w Pythonie.
+
+```python
+import numpy as np
+np.save("kolory.npy", np.array([[[255, 0, 0]], [[0, 0, 255]]], dtype=np.float32))
+```
+
+```sh
+aim verify proba23/kolor.aim --against examples/models/color.onnx --cases kolory.npy --json
+```
+
+Takie same opcje `--cases` i `--json` przyjmuje `convert`. Bez danych AIM generuje 16 powtarzalnych prób. Jeśli podasz `--cases`, sprawdzi wyłącznie Twój zestaw. Dla logarytmu wybierz np. różne dodatnie liczby, aby pozostać w dziedzinie funkcji. Opcja `--with-probes` dołącza 16 prób automatycznych po danych użytkownika. Uwzględnij co najmniej dwa przykłady, na których wzorzec daje różne wyniki.
+
+Raport oddziela trzy pytania.
+
+1. **Czy obliczenia są zapisane tak samo?** `structure` sprawdza wersje, typy i kształty wejścia i wyjścia, kolejność i argumenty operacji, atrybuty, połączenia, współdzielenie i bajty używanych wag. Nazwy mogą się zmienić. Równoważne przekształcenie algebraiczne może nie spełnić tego ścisłego warunku.
+2. **Czy wyniki są identyczne?** `verification.layers` porównuje każdą warstwę bez optymalizacji, `verification.final` cały model w osobnych sesjach z optymalizacjami. Jeśli po edycji warstw nie da się zestawić parami, `layers_compared` ma wartość `false`. Nadal można sprawdzić wynik końcowy. `exact` wymaga identycznych bajtów. Tolerancja `atol=1e-6`, `rtol=1e-5` i różnice pierwszego maksimum dla wyjść wektorowych są raportowane osobno. Stały wynik wzorca, NaN, nieskończoność albo wyjście poza dziedzinę na którejkolwiek próbie uniemożliwiają zaliczenie.
+3. **Ile grafu udało się przepisać?** `native_ops` i `total_ops` liczą operacje, `fragments` wymienia zależności. `native_weights_bytes` mierzy wagi używane wprost w kodzie, w tym współdzielone z fragmentem. Współdzieloną część podaje `shared_weights_bytes`. Porównaj `program_bytes` z `reference.bytes`, aby ocenić rozmiar kodu wraz z zależnościami, bez raportu i produktów kompilacji. Dla małych modeli nagłówki mogą zwiększyć rozmiar.
+
+Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznacza odmowę lub nieprawidłowe wywołanie `convert` albo `verify --against`. Przy odmowie konwersja nie zapisuje produktów. Porównanie próbek dotyczy wskazanego wykonawcy i zbadanych danych. Nie jest formalnym dowodem równoważności na każdym sprzęcie.
+
+## Zakres wersji 23.0
+
+Program `net` jest samodzielny. Obsługuje jedno wejście i jedno wyjście o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, do 2048 działań i 64 MiB grafu z wagami. Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
+
+Konwerter odrzuca m.in. nieznane operatory, pętle, własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary. Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.

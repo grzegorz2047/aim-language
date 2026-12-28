@@ -1,4 +1,6 @@
-# AIM Language 22.2 od instalacji do uruchomienia
+# AIM Language 23.0 od instalacji do uruchomienia
+
+**AIM 23.0** · [Konwersja ONNX do kodu net, zapis hybrydowy i porównanie warstw](onnx-net-23.md)
 
 **AIM 22.2** · [Które zestawy pominięto i jak je uruchomić](aim-222.md) · [Testy funkcji i całych programów](test-programu.md)
 

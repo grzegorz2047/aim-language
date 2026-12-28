@@ -34,6 +34,20 @@ def run(network, x):
 
 
 class NetBuildTests(unittest.TestCase):
+    def test_unused_weight_is_rejected(self):
+        blob = save({"w": np.zeros(2, dtype=np.float32)})
+        net = parse_net(f"""
+            opset 17 ir 8
+            weights "w.safetensors" sha256 "{digest(blob)}"
+            weight w: [f32; 2]
+            net demo(x: [f32; 2]) -> [f32; 2] {{
+                let y = relu(x)
+                return y
+            }}
+        """)
+        with self.assertRaisesRegex(ValueError, "Nieużywana waga"):
+            build_net(net, {"w.safetensors": blob})
+
     def test_constant_and_shared_weight(self):
         blob = save({"w": np.array([3, -1], dtype=np.float32)})
         net = parse_net(f"""

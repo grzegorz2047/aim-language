@@ -10,7 +10,7 @@ from onnx import helper, numpy_helper
 from safetensors.numpy import save
 
 from aim_net import Graph, Net, Step, format_net, is_identifier, parse_net
-from aim_net_build import GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
+from aim_net_build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
 
 
 LIMIT = MAX_BYTES
@@ -43,7 +43,10 @@ def _bind_external(tensor, base, files, budget):
             or ".." in name.split("/") or "\0" in name):
         raise ValueError("Nieprawidłowa ścieżka zewnętrznych wag.")
     if name not in files:
-        path = (base / name).resolve(strict=True)
+        try:
+            path = (base / name).resolve(strict=True)
+        except FileNotFoundError as exc:
+            raise ValueError(f"Brak pliku wag {name!r} obok modelu ONNX.") from exc
         if not path.is_relative_to(base):
             raise ValueError("Zewnętrzne wagi poza katalogiem modelu.")
         files[name] = read_limited(path, LIMIT - sum(map(len, files.values())))
@@ -65,6 +68,8 @@ def reference(path):
         raise ValueError("Wzorcem musi być model .onnx.")
     path = path.resolve(strict=True)
     raw = read_limited(path)
+    if not raw:
+        raise ValueError(f"Plik ONNX {path.name!r} jest pusty.")
     try:
         model = onnx.load_model_from_string(raw)
     except Exception as exc:
@@ -123,7 +128,7 @@ def translate(model, stem, *, strict=False):
     """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk."""
     g = model.graph
     types = {v.name: v for v in (*g.input, *g.value_info, *g.output)}
-    names, used, weights, arrays, blobs = {}, set(OPS), [], {}, {}
+    names, used, weights, arrays, blobs = {}, OPS.keys() | DTYPES.keys(), [], {}, {}
     net_name = _fresh(used, stem, "network")
     source = g.input[0]
     names[source.name] = _fresh(used, source.name, "x")
@@ -171,19 +176,23 @@ def translate(model, stem, *, strict=False):
                 constants[names[output]] = args[0]
             else:
                 attrs = {a.name: _attr(a) for a in node.attribute}
+                if op == "cast" and attrs.keys() == {"to"}:
+                    op, attrs = port(types[output]).dtype, {}
                 native_weights.update(used_weights)
         else:
             raise ValueError(f"Krok {i}: nieobsługiwana operacja {kind}.")
         steps.append(Step(names[output], op, args, attrs))
 
-    if not steps or graphs and not any(s.op in OPS and s.op not in ("identity", "constant")
-                                       for s in steps):
+    native = (OPS.keys() | DTYPES.keys()) - {"identity", "constant"}
+    if not steps or (graphs and not any(s.op in native for s in steps)):
         raise ValueError("Brak operacji do zapisania w kodzie net.")
     filename = checksum = None
     if arrays:
         filename = f"{stem}.weights.safetensors"
         blobs[filename] = save(arrays)
         checksum = digest(blobs[filename])
+    if sum(map(len, blobs.values())) > LIMIT:
+        raise ValueError("Łączny rozmiar wag i fragmentów przekracza 64 MiB.")
     net = Net(net_name, replace(port(source), name=names[source.name]),
               replace(port(g.output[0]), name=names[g.output[0].name]),
               model.opset_import[0].version, model.ir_version, filename, checksum,

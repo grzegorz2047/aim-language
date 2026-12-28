@@ -3,10 +3,13 @@ from __future__ import annotations
 
 from hashlib import sha256
 from itertools import chain
+from struct import pack
 
 import numpy as np
 import onnx
 import onnxruntime as ort
+
+from aim_net_build import standard_domain
 
 
 ATOL, RTOL = 1e-6, 1e-5
@@ -61,10 +64,96 @@ def _layout(info):
     return shape, dtype
 
 
+def _tensor_key(tensor):
+    # ONNX dopuszcza zarówno surowy bufor, jak i pola liczbowe protobuf.
+    # Sprowadzamy je do tych samych bajtów, bez zaokrąglania ani tolerancji.
+    if tensor.external_data or tensor.data_location != onnx.TensorProto.DEFAULT:
+        raise ValueError("Przed porównaniem struktury trzeba wczytać zewnętrzne wagi.")
+    return tensor.data_type, tuple(tensor.dims), onnx.numpy_helper.to_array(tensor).tobytes()
+
+
+def _attributes(node):
+    attrs = {}
+    for attr in node.attribute:
+        value = onnx.helper.get_attribute_value(attr)
+        if attr.type == onnx.AttributeProto.TENSOR:
+            value = _tensor_key(value)
+        elif attr.type == onnx.AttributeProto.FLOAT:
+            value = pack("<f", value)  # Również +0.0 i -0.0 mają różne znaczniki.
+        attrs[attr.name] = (attr.type, value)
+    return attrs
+
+
+def _connections(graph):
+    """Numeruj wagi przy pierwszym użyciu, a wyniki według pozycji w grafie."""
+    origins = {v.name: ("input", i) for i, v in enumerate(graph.input)}
+    by_name = {v.name: v for v in graph.initializer}
+    weights = []
+
+    def origin(name):
+        if name not in origins:
+            origins[name] = ("weight", len(weights))
+            weights.append(by_name[name])
+        return origins[name]
+
+    args = []
+    for i, node in enumerate(graph.node):
+        args.append(tuple(map(origin, node.input)))
+        for j, name in enumerate(node.output):
+            origins[name] = ("layer", i, j)
+    return args, tuple(origin(v.name) for v in graph.output), weights
+
+
+def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
+    """Sprawdź strukturę dwóch zwalidowanych grafów niezależnie od próbek.
+
+    Warstwa jest zgodna lokalnie, gdy ma tę samą instrukcję, atrybuty, źródła
+    argumentów i bajty używanych wag. Numery warstw zaczynają się od zera.
+    """
+    def version(model):
+        return model.ir_version, sorted((v.domain, v.version) for v in model.opset_import)
+
+    original, candidate = standard_domain(original), standard_domain(candidate)
+    a, b = original.graph, candidate.graph
+    first = None
+    if version(original) != version(candidate):
+        first = dict(stage="model", layer=None, reason="version")
+    elif list(map(_layout, a.input)) != list(map(_layout, b.input)):
+        first = dict(stage="model", layer=None, reason="input")
+
+    left, out_a, weights_a = _connections(a)
+    right, out_b, weights_b = _connections(b)
+    # Jedno porównanie na parę, także dla wag współdzielonych przez wiele warstw.
+    changed = {("weight", i) for i, (x, y) in enumerate(zip(weights_a, weights_b))
+               if _tensor_key(x) != _tensor_key(y)}
+    layers = []
+    for i in range(max(len(a.node), len(b.node))):
+        reason = None
+        if i >= len(a.node) or i >= len(b.node):
+            reason = "layer_count"
+        else:
+            x, y = a.node[i], b.node[i]
+            if (x.domain, x.op_type, x.overload) != (y.domain, y.op_type, y.overload):
+                reason = "operator"
+            elif _attributes(x) != _attributes(y):
+                reason = "attributes"
+            elif left[i] != right[i]:
+                reason = "connections"
+            elif not changed.isdisjoint(left[i]):
+                reason = "weights"
+        layers.append(reason is None)
+        if reason and first is None:
+            first = dict(stage="layer", layer=i, reason=reason)
+    if first is None and (out_a != out_b or not changed.isdisjoint(out_a)
+                          or list(map(_layout, a.output)) != list(map(_layout, b.output))):
+        first = dict(stage="final", layer=None, reason="output")
+    return dict(exact=first is None, first_mismatch=first, layers=layers)
+
+
 def _trace(model):
     # infer_shapes zwraca kopię. Wzorzec musi pozostać bez zmian dla zwykłej sesji.
     try:
-        traced = onnx.shape_inference.infer_shapes(model, strict_mode=True)
+        traced = onnx.shape_inference.infer_shapes(standard_domain(model), strict_mode=True)
     except Exception as exc:
         raise ValueError(f"Nie można ustalić kształtów warstw ONNX: {exc}") from exc
     graph = traced.graph
@@ -93,20 +182,23 @@ def _stats(name, candidate, layout):
                 exact=True, within_tolerance=True, mismatches=0, outside_tolerance=0)
 
 
+def _check_reference(value, name, index):
+    if value.dtype.kind == "f" and not np.isfinite(value).all():
+        raise ValueError(f"NaN lub nieskończoność we wzorcu {name!r} w próbie {index}.")
+
+
 def _record(stats, expected, actual, layout, index):
     if (expected.shape, expected.dtype) != layout or (actual.shape, actual.dtype) != layout:
         raise ValueError(f"Niezgodny kształt lub typ {stats['reference']!r} w próbie {index}.")
-    floating = expected.dtype.kind == "f"
-    if floating and (not np.isfinite(expected).all() or not np.isfinite(actual).all()):
-        raise ValueError(f"NaN lub nieskończoność w {stats['reference']!r} w próbie {index}.")
+    _check_reference(expected, stats["reference"], index)
     if expected.tobytes() == actual.tobytes():
         return True
     stats["exact"] = False
     stats["mismatches"] += 1
     # Wynik wzorcowy jest drugim argumentem isclose. Każda liczba ma własny próg.
     with np.errstate(over="ignore"):
-        close = floating and np.isclose(actual.astype(np.float64), expected.astype(np.float64),
-                                        rtol=RTOL, atol=ATOL).all()
+        close = expected.dtype.kind == "f" and np.isfinite(actual).all() and np.isclose(
+            actual.astype(np.float64), expected.astype(np.float64), rtol=RTOL, atol=ATOL).all()
     if not close:
         stats["within_tolerance"] = False
         stats["outside_tolerance"] += 1
@@ -120,26 +212,31 @@ def _difference(expected, actual, x, index, user_count, layer):
     offset = int(different.argmax())
     position = [int(i) for i in np.unravel_index(offset, expected.shape)]
     user = index < user_count
+    value = actual.flat[offset].item()
+    if actual.dtype.kind == "f" and not np.isfinite(value):
+        value = "NaN" if np.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
     return dict(index=index, source="user" if user else "generated",
                 source_index=index if user else index - user_count,
                 input_sha256=sha256(x.tobytes()).hexdigest(),
                 stage="layer" if layer is not None else "final", layer=layer,
                 position=position, reference=expected.flat[offset].item(),
-                candidate=actual.flat[offset].item())
+                candidate=value)
 
 
 def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
-            cases: np.ndarray | None = None) -> dict:
+            cases: np.ndarray | None = None, *, auto: bool = True) -> dict:
     """Porównaj zwalidowane grafy. Indeksy od zera, najpierw dane użytkownika.
 
     Warstwy liczymy bez optymalizacji, wynik końcowy w osobnych, zwykłych sesjach.
+    Gdy nie da się zestawić warstw parami, porównujemy wyłącznie wyniki końcowe.
+    Opcja auto=False ogranicza sprawdzenie do dostarczonych danych.
     Zgodność dotyczy tylko zbadanych przypadków. Stały wzorzec nie rozstrzyga próby.
     """
     a, b = original.graph, candidate.graph
     if any(len(g.input) != 1 or len(g.output) != 1 for g in (a, b)):
         raise ValueError("Porównanie wymaga jednego wejścia i jednego wyjścia.")
-    if not a.node or len(a.node) != len(b.node):
-        raise ValueError("Potrzebna jednakowa, niezerowa liczba warstw.")
+    if cases is None and not auto:
+        raise ValueError("Bez prób automatycznych trzeba podać dane do porównania.")
     xinfo, yinfo = _layout(a.input[0]), _layout(a.output[0])
     if xinfo != _layout(b.input[0]) or yinfo != _layout(b.output[0]):
         raise ValueError("Niezgodny kształt lub typ wejścia albo wyjścia.")
@@ -151,33 +248,39 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
     user_count = 0 if cases is None else len(cases)
     user = (cases[i:i + 1].reshape(shape) for i in range(user_count))
     left, left_names, layouts = _trace(original)
-    right, right_names, other_layouts = _trace(candidate)
-    if layouts != other_layouts:
-        raise ValueError("Niezgodny kształt lub typ warstwy po konwersji.")
+    layers = []
+    if len(a.node) == len(b.node):
+        right, right_names, other_layouts = _trace(candidate)
+        if layouts == other_layouts:
+            layers = [dict(_stats(ln, rn, data), layer=i, op=a.node[i].op_type)
+                      for i, (ln, rn, data) in enumerate(zip(left_names, right_names, layouts))]
     reference, program = make_session(original), make_session(candidate)
-    layers = [dict(_stats(ln, rn, data), layer=i, op=a.node[i].op_type)
-              for i, (ln, rn, data) in enumerate(zip(left_names, right_names, layouts))]
     final = _stats(a.output[0].name, b.output[0].name, yinfo)
     classes = sum(d > 1 for d in yinfo[0]) == 1
     class_mismatches = total = 0
     first = initial = None
     constant = True
-    for index, x in enumerate(chain(user, _probes(shape, dtype))):
+    generated = _probes(shape, dtype) if auto else ()
+    for index, x in enumerate(chain(user, generated)):
         if dtype.kind == "f" and not np.isfinite(x).all():
             raise ValueError(f"NaN lub nieskończoność na wejściu w próbie {index}.")
         f1, f2 = {a.input[0].name: x}, {b.input[0].name: x}
         before = _run(left, left_names, f1, index)
-        after = _run(right, right_names, f2, index)
-        for i, (u, v) in enumerate(zip(before, after, strict=True)):
-            if not _record(layers[i], u, v, layouts[i], index) and first is None:
-                first = _difference(u, v, x, index, user_count, i)
+        if layers:
+            after = _run(right, right_names, f2, index)
+            for i, (u, v) in enumerate(zip(before, after, strict=True)):
+                if not _record(layers[i], u, v, layouts[i], index) and first is None:
+                    first = _difference(u, v, x, index, user_count, i)
+        else:
+            for name, value in zip(left_names, before, strict=True):
+                _check_reference(value, name, index)
         u, = _run(reference, None, f1, index)
         v, = _run(program, None, f2, index)
         same = _record(final, u, v, yinfo, index)
         if not same:
             if first is None:
                 first = _difference(u, v, x, index, user_count, None)
-            if classes and u.argmax() != v.argmax():
+            if classes and (not np.isfinite(v).all() or u.argmax() != v.argmax()):
                 class_mismatches += 1
         if initial is None:
             initial = u.copy()
@@ -188,8 +291,8 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
     return dict(exact=first is None, within_tolerance=all(
                     s["within_tolerance"] for s in [*layers, final]),
                 atol=ATOL, rtol=RTOL, constant_reference=constant, first_mismatch=first,
-                layers=layers, final=final, cases=total, user_cases=user_count,
-                generated_cases=total - user_count, seed=SEED,
+                layers=layers, layers_compared=bool(layers), final=final, cases=total,
+                user_cases=user_count, generated_cases=total - user_count, seed=SEED if auto else None,
                 classes_checked=classes, class_mismatches=class_mismatches,
                 runtime=dict(ort=ort.__version__, provider="CPUExecutionProvider", threads=1,
                              layers="disabled", final="all"))

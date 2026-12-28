@@ -14,7 +14,7 @@ from safetensors.numpy import load, save
 from aim_net import format_net, parse_net
 from aim_net_build import DTYPES, GRAPH_OPS, build_net, port
 from aim_net_convert import LIMIT, digest, read_limited, reference, translate
-from aim_net_verify import compare, make_session
+from aim_net_verify import compare, make_session, structure
 
 
 def _json(obj):
@@ -54,7 +54,11 @@ def _source(path):
     files = {}
     remaining = LIMIT
     for name in dict.fromkeys(_dependencies(net)):
-        target = (base / name).resolve(strict=True)
+        try:
+            target = (base / name).resolve(strict=True)
+        except FileNotFoundError as exc:
+            kind = "wag" if name == net.weights_file else "fragmentu graph"
+            raise ValueError(f"Brak pliku {kind} {name!r} obok programu.") from exc
         if target.parent != base:
             raise ValueError(f"Plik {name!r} prowadzi poza katalog programu.")
         files[name] = read_limited(target, remaining)
@@ -143,13 +147,16 @@ def _verify(args):
         model = _model(args.source)
         report = {"program": str(args.source)}
     cases, checksum = _cases(args.cases)
-    proof = compare(original, model, cases)
-    report.update(reference=snapshot, verification=proof, cases_sha256=checksum,
-                  ok=proof["exact"] and not proof["constant_reference"])
+    graph_check = structure(original, model)
+    proof = compare(original, model, cases, auto=cases is None or args.with_probes)
+    report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
+                  ok=proof["exact"] and graph_check["exact"] and not proof["constant_reference"])
     if cases is None:
         report["warning"] = "Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych."
     if not proof["exact"]:
         report["error"] = "Wynik lub warstwa różni się bitowo od wzorca."
+    elif not graph_check["exact"]:
+        report["error"] = "Wyniki prób są zgodne, ale struktura grafu lub wagi się różnią."
     elif proof["constant_reference"]:
         report["error"] = "Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
     if report["ok"] and converting:
@@ -160,17 +167,18 @@ def _verify(args):
     else:
         if not report["ok"]:
             print(report["error"], file=sys.stderr)
-            if proof["first_mismatch"]:
-                print(_json(proof["first_mismatch"]), file=sys.stderr)
+            mismatch = proof["first_mismatch"] or graph_check["first_mismatch"]
+            if mismatch:
+                print(_json(mismatch), file=sys.stderr)
         else:
             if converting:
                 print(f"{dest}  ({report['native_ops']}/{report['total_ops']} operacji w net, "
                       f"fragmenty graph: {len(report['fragments'])})")
-            print(f"Zgodność bitowa wszystkich warstw i wyniku na {proof['cases']} próbach, "
+            print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
         if "warning" in report:
             print(report["warning"], file=sys.stderr)
-    return 0 if report["ok"] else (1 if not proof["exact"] else 2)
+    return 0 if report["ok"] else (1 if not (proof["exact"] and graph_check["exact"]) else 2)
 
 
 def _run(args):
@@ -257,7 +265,7 @@ def command(args):
         elif action == "check":
             net, _, model = _source(args.source)
             make_session(model)
-            print(f"OK: net {net.name}, {len(net.steps)} operacji, {len(net.graphs)} fragmentów graph.")
+            print(f"OK: net {net.name}, operacje: {len(net.steps)}, fragmenty graph: {len(net.graphs)}.")
         return 0
     except (OSError, ValueError, KeyError, OverflowError, RecursionError) as exc:
         if getattr(args, "json", False):

@@ -149,8 +149,21 @@ def _check_inferred(graph, tensors):
                     raise ValueError("Niezgodny wymiar przesunięcia Gemm.")
 
 
+def standard_domain(model):
+    """Checker i wnioskowanie kształtów wymagają pustej nazwy domeny ONNX."""
+    if not any(item.domain == "ai.onnx" for item in (*model.opset_import, *model.graph.node)):
+        return model
+    result = onnx.ModelProto()
+    result.CopyFrom(model)
+    for item in (*result.opset_import, *result.graph.node):
+        if item.domain == "ai.onnx":
+            item.domain = ""
+    return result
+
+
 def validate_model(model: onnx.ModelProto) -> onnx.ModelProto:
     """Zwróć sprawdzoną kopię z kształtami wynikającymi z działań i wejść."""
+    model = standard_domain(model)
     graph = model.graph
     if (model.ByteSize() > MAX_BYTES or not 1 <= len(graph.node) <= 2048
             or len(graph.initializer) > 4096):
@@ -233,7 +246,8 @@ def _fragment(net, decl, blobs):
     if (len(graph.node) != 1 or graph.node[0].op_type not in GRAPH_OPS or graph.initializer
             or len(graph.input) != len(decl.inputs)):
         raise ValueError(f"Fragment {decl.name!r} musi być jedną dozwoloną operacją bez wag.")
-    validate_model(model)
+    model = validate_model(model)
+    graph = model.graph
     node = graph.node[0]
     if (model.ir_version != net.ir_version or model.opset_import[0].version != net.opset
             or list(node.input) != [v.name for v in graph.input]
@@ -256,8 +270,14 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     if len(net.steps) > 2048 or len(net.graphs) > 2048:
         raise ValueError("Sieć AIM może zawierać do 2048 działań.")
     weights = _weights(net, blobs)
+    unused = weights.keys() - {name for step in net.steps for name in step.args}
+    if unused:
+        raise ValueError(f"Nieużywana waga {min(unused)!r}.")
     graphs = {g.name: g for g in net.graphs}
-    if OPS.keys() & graphs.keys():
+    unused_graphs = graphs.keys() - {step.op for step in net.steps}
+    if unused_graphs:
+        raise ValueError(f"Nieużywany fragment graph {min(unused_graphs)!r}.")
+    if (OPS.keys() | DTYPES.keys()) & graphs.keys():
         raise ValueError("Nazwa fragmentu graph przesłania działanie sieci AIM.")
     fragments = {g.name: _fragment(net, g, blobs) for g in net.graphs}
     nodes = []
@@ -272,6 +292,10 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
             if remaining < 0:
                 raise ValueError("Za duży łączny rozmiar stałych ONNX.")
             node = helper.make_node("Constant", [], [step.output], value=value)
+        elif step.op in DTYPES:
+            if step.attrs or len(step.args) != 1:
+                raise ValueError(f"Rzutowanie {step.op} wymaga jednego argumentu.")
+            node = helper.make_node("Cast", step.args, [step.output], to=DTYPES[step.op])
         elif step.op in fragments:
             op = fragments[step.op]
             if step.attrs or len(step.args) != len(op.input):

@@ -408,7 +408,7 @@ def buffer_output():
 def is_net_program(args):
     if args.command == "convert" or getattr(args, "tensor", None) is not None:
         return True
-    if args.command == "verify" and (args.against or args.cases):
+    if args.command == "verify" and (args.against or args.cases or args.with_probes):
         return True
     if args.command not in ("check", "build", "verify", "inspect"):
         return False
@@ -536,7 +536,9 @@ def main():
                           help="Porównaj każdą warstwę net z oryginalnym grafem")
     for action in (converter, verifier):
         action.add_argument("--cases", type=Path, metavar="PRÓBY.npy",
-                            help="Dodatkowe wejścia net o kształcie (N, *kształt_wejścia)")
+                            help="Własne wejścia net o kształcie (N, *kształt_wejścia)")
+        action.add_argument("--with-probes", action="store_true",
+                            help="Dodaj automatyczne próby również przy podaniu --cases")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler.add_argument("-O", "--optimize", action="store_true",

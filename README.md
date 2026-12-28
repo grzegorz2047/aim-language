@@ -1,6 +1,8 @@
-# AIM Language 22.2
+# AIM Language 23.0
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz też spakować program jako formularz działający w przeglądarce bez internetu.
+
+**Nowość w 23.0** · [Przetłumacz ONNX na edytowalny kod AIM i sprawdź każdą warstwę](docs/onnx-net-23.md). Polecenie `aim convert` generuje program `net`, zapisuje wagi i wskazuje ewentualne fragmenty `graph`. [Przykładowy program napisany ręcznie](examples/net/energia.aim) oblicza sumę kwadratów trzech próbek.
 
 ## Pierwszy program · ile kosztuje dostawa?
 

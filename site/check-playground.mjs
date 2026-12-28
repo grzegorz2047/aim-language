@@ -136,6 +136,15 @@ try {
   await field.fill(padded);
   assert.equal(await run(),padded);
   const load=source=>id('file').setInputFiles({name:'local.aim',mimeType:'text/plain',buffer:Buffer.from(source)});
+  await load('import "std:text"\nremove_spaces()');
+  await page.waitForFunction(()=>document.querySelector('#code').value.includes('remove_spaces()'));
+  assert.doesNotMatch(await id('status').textContent(),/zależności|innych plików/);
+  assert.equal(await mode.inputValue(),'text');
+  await field.fill('A 1 2');
+  assert.equal(await run(),'A12');
+  await load('import "std:text"\nimport "lib.aim"\nremove_spaces()');
+  await page.waitForFunction(()=>document.querySelector('#code').value.includes('lib.aim'));
+  assert.match(await id('status').textContent(),/innych plików/);
   await load('record Pair { x: u8 }\nframe p: Pair output 8 { print "OK" }');
   await page.waitForFunction(()=>document.querySelector('#mode').value==='bytes');
   await field.fill('255');

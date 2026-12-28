@@ -108,7 +108,7 @@ function open(entry) {
   mode.value=format;
   describeInput();
   resetFiles();
-  const external=/^\s*(?:import\s+"|(?:[\w ]+)\s+from\s+"|(?:train|validate)\s+")/m.test(entry.source);
+  const external=/^\s*(?:import\s+"(?!std:)|(?:[\w ]+)\s+from\s+"|(?:train|validate)\s+")/m.test(entry.source);
   invalidate(external?'Ten przykład odwołuje się do innych plików. Dołącz zależności lub uruchom gotowy model w katalogu.':
     'Ctrl + Enter kompiluje program. Pierwsze uruchomienie pobierze środowisko WebAssembly.');
   dirty=false;

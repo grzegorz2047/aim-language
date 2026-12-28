@@ -389,7 +389,7 @@ class ProjectTests(unittest.TestCase):
                 # Interpretujemy tylko argumenty podkomendy learn. Bez uruchamiania powłoki.
                 if "(Read-Host" in line:
                     token = result["revision" if " export " in line else "token"]
-                    line = re.sub(r"\(Read-Host '[^']+'\)", token, line)
+                    line = re.sub(r"\$\(Read-Host '[^']+'\)", token, line)
                 argv = shlex.split(line)
                 self.assertEqual(argv[:2], ["aim", "learn"])
                 args = parser.parse_args([*argv[1:], "--json"])

@@ -88,7 +88,8 @@ function render(entry, outputs, preserveText) {
       return exact ? s : s.replace(/\n$/, '');
     }).join('\n');
   }
-  return {text, image};
+  const empty = ports.length?.values.length > 0 && ports.length.values.every(n => n === 0);
+  return {text, image, empty};
 }
 
 // Reuse the WASM runtime between calls. Terminate it for a cancelled or stalled run.

@@ -28,6 +28,8 @@ Poniższe pliki testów znajdziesz w `tests/`. Na przykład `python -m unittest 
 | 16.3 | [Poprawić rolę lub granice nazwy](nauka-17.md) | `test_learn17_reader.py`, `test_learn17_roles.py` |
 | 16.4 | [Powiązać zwyczaj z zapytaniem](trasy-17.md) | `test_route17.py` |
 | 17.0 | [Porównać, aktywować i cofnąć osobne lekcje](nauka-17.md) | `test_learn17_project.py`, `test_trial17.py` |
+| 17.1 | [Przefiltrować tekst](std-text.md) | `test_std_text.py`, `test_unit_cases.py` |
+| 17.2 | [Zwrócić tekst z funkcji](funkcje.md) i [sprawdzić tabelę przypadków](test-programu.md) | `test_text_functions.py`, `test_parameterized.py`, `test_discovery.py` |
 
 ## Ograniczenia wydania
 

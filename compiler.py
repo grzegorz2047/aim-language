@@ -8,8 +8,10 @@ import numpy as np
 from integers import BYTE, Integers, Value, bounds
 from memory import Array
 from models import load_classifier
-from network import CompileError, LoopBack, LoopCounter, MAX_WIDTH, Op, Predict, Test, weights
-from syntax import ArrayType, Text, Tokens, source_error, source_message, split_program, text_loop
+from network import (CompileError, EmitByte, LiteralByte, LoopBack, LoopCounter, MAX_WIDTH,
+                     Op, Predict, Test, weights)
+from syntax import (ArrayType, TEXT_FILTERS, Text, Tokens, source_error, source_message,
+                    split_program, text_loop)
 
 
 COMPARISONS = {"==", "!=", "<", ">", "<=", ">="}
@@ -142,6 +144,13 @@ class Parser(Tokens):
         self.chain = caller.chain if caller else ()
         # Zliczaj również nawiasy i bloki oczekujące na wynik funkcji.
         self.nesting = caller.nesting + depth + 1 if caller else 0
+        self.base_nesting = self.nesting
+        self.root = caller.root if caller else self
+        self.allow_stream = not caller or (caller.allow_stream and caller.nesting == caller.base_nesting)
+        self.pure_text = bool((function and function.result == "text") or (caller and caller.pure_text))
+        self.text_returns = []
+        self.visit_byte = None
+        self.byte_value = BYTE
         if function:
             self.chain += (function.name,)
         # Wywołania współdzielą kod modelu, lecz mają własne zmienne i skoki powrotne.
@@ -179,17 +188,30 @@ class Parser(Tokens):
             self.error("Program przekracza rozmiar modelu.")
 
     def starts_text(self):
-        if self.token == "input" or self.token.startswith('"'):
+        offset = 0
+        while (self.peek(offset) if offset else self.token) == "(":
+            offset += 1
+            if offset > 64:
+                self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
+        name = self.peek(offset) if offset else self.token
+        if name == "input" or name.startswith('"'):
             return True
-        if self.is_call():
-            fn = self.program.functions.get(self.token)
-            return fn is not None and fn.result == "text"
-        return self.token in self.texts
+        if self.peek(offset + 1) == "(" and (offset or self.is_call()):
+            fn = self.program.functions.get(name)
+            return fn is not None and fn.result == "text" and not self.length_call()
+        return name in self.texts
 
     def text_expression(self, depth=0):
         if self.nesting + depth > 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
-        if self.accept("input"):
+        if self.accept("("):
+            value = self.text_expression(depth + 1)
+            self.expect(")")
+            return value
+        if self.token == "input":
+            if self.function and self.function.name != "main":
+                self.error("Użyj input bezpośrednio w programie głównym i przekaż go do funkcji jako parametr text.")
+            self.advance()
             return Text()
         if self.token.startswith('"'):
             value = Text(self.literal())
@@ -202,32 +224,118 @@ class Parser(Tokens):
             self.unused_texts.pop(self.token, None)
             self.advance()
             return value
-        name, start = self.token, self.pos
-        fn = self.program.functions.get(name)
+        fn = self.program.functions.get(self.token)
         if fn is None or fn.result != "text":
-            self.error(f"Oczekiwano funkcji tekstowej. Sprawdź {name!r} i import modułu.")
-        self.advance()
-        self.expect("(")
-        if self.token == ")":
-            self.error(f"Brak tekstu w {name}(). Użyj {name}(input).", start)
-        arg = self.text_expression(depth + 1)
-        if not self.accept(")"):
-            self.error(f"Funkcja {name} wymaga jednego tekstu i nawiasu ')'.")
-        return arg.filtered(name)
+            self.error(f"Oczekiwano funkcji tekstowej. Sprawdź {self.token!r} i import modułu.")
+        # W tym kontekście także zagnieżdżone argumenty nie mogą zmieniać
+        # wyjścia ani modelu. Poza wyrażeniem zachowujemy semantykę programu.
+        previous = self.pure_text
+        self.pure_text = True
+        try:
+            return self.call("text", depth)
+        finally:
+            self.pure_text = previous
 
-    def print_text(self, value, start):
-        if value.data is not None:
+    def reserve_stream(self, value, start):
+        if not value.uses_input:
+            return
+        if self.pure_text:
+            self.error("Funkcja zwracająca text nie może zużyć wejścia. Zwróć opis tekstu.", start)
+        if not self.allow_stream or self.nesting != self.base_nesting:
+            self.error("Odczytaj strumień bezpośrednio w programie głównym lub w main, "
+                       "poza pętlą i warunkiem.", start)
+        if self.root.used_input:
+            self.error("Nie można ponownie odczytać tego samego wejścia. "
+                       "Użyj jednego print, jednej pętli for lub jednej funkcji czytającej input.", start)
+        self.root.used_input = True
+
+    def emit_text(self, value, start, visit=None):
+        """Wypisz wybraną gałąź lub przekaż jej bajty bezpośrednio do ciała for."""
+        if value.choices:
+            jumps = []
+            for guard, part in value.choices:
+                if guard is not None:
+                    branch = Op("branch", test=guard)
+                    self.ops.append(branch)
+                self.emit_text(part, start, visit)
+                if guard is not None:
+                    jumps.append(Op("jump"))
+                    self.ops.append(jumps[-1])
+                    branch.arg = len(self.ops)
+            for jump in jumps:
+                jump.arg = len(self.ops)
+        elif value.data is not None:
             if len(value.data) + len(self.ops) > MAX_WIDTH:
                 self.error("Tekst przekracza rozmiar modelu.", start)
-            self.ops.extend(Op("emit", b) for b in value.data)
+            if visit is None:
+                self.ops.extend(Op("emit", b) for b in value.data)
+            else:
+                self.iterate_literal(value.data, start, visit)
+        else:
+            loop = Parser(self.program, text_loop(value.transform), self)
+            loop.visit_byte = visit
+            loop.expand([])
+        self.check_size()
+
+    def iterate_literal(self, data, pos, visit):
+        size = len(data)
+        if size > 256:
+            self.error(f"Pętla for po literale ma limit 256 bajtów UTF-8, otrzymano {size}. "
+                       "Dłuższy tekst podaj przez input.", pos)
+        # Także dla pustego tekstu i spacji wstawianej przez normalize_spaces
+        # sprawdzamy ciało dla pełnego zakresu u8, tak samo jak przy input.
+        byte = self.math.register(0, 255)
+        if size <= 1:
+            self.math.store(byte, Value.literal(data[0] if data else 0), first=True)
+            if not size:
+                skip = Op("jump")
+                self.ops.append(skip)
+            visit(byte)
+            if not size:
+                skip.arg = len(self.ops)
             return
-        if self.nesting or (self.function and self.function.name != "main"):
-            self.error("Wypisz tekst z input bezpośrednio w programie głównym lub w main.", start)
-        if self.used_input:
-            self.error("Nie można ponownie odczytać tego samego wejścia. "
-                       "Użyj jednego print z input lub jednej pętli for.", start)
-        self.used_input = True
-        Parser(self.program, text_loop(value.transform), self).expand([])
+        index = self.math.register(0, size)
+        self.math.store(index, Value.literal(0))
+        start = len(self.ops)
+        branch = Op("branch", test=self.math.compare(index, "<", Value.literal(size)))
+        self.ops.append(branch)
+        guard = len(self.ops)
+        self.ops.append(LiteralByte(data, index.bits, byte.bits))
+        visit(byte)
+        self.math.store(index, self.math.calculate(index, "+", Value.literal(1)))
+        # Indeks jest prywatny i rośnie dokładnie o jeden w każdym przebiegu.
+        self.ops.append(LoopBack(start, guard, size))
+        branch.arg = len(self.ops)
+
+    def print_text(self, value, start):
+        self.reserve_stream(value, start)
+        self.emit_text(value, start, self.visit_byte)
+
+    def iterate_text(self, depth):
+        """Rozwiń ciało nad bajtem wejścia, literału lub wyniku filtra."""
+        start = self.pos
+        value = self.text_expression()
+        self.reserve_stream(value, start)
+        self.expect("{")
+        body = [("{", start)]
+        level = 1
+        while level:
+            if not self.token:
+                self.error("Brak zamknięcia pętli for.")
+            level += int(self.token == "{") - int(self.token == "}")
+            body.append((self.token, self.pos))
+            self.advance()
+        after = self.tokens, self.pending, self.token, self.pos
+
+        def visit(byte):
+            self.byte_value = byte
+            Tokens.__init__(self, self.source, body, warn=self.program.warn)
+            self.block(depth + 1)
+            self.check_size()
+
+        self.emit_text(value, start, visit)
+        self.tokens, self.pending, self.token, self.pos = after
+        self.byte_value = BYTE
 
     def is_call(self):
         # W „print x (id, p) = model(...)” nawias otwiera następną instrukcję.
@@ -249,8 +357,8 @@ class Parser(Tokens):
         low, high = target
         if value.low < low or value.high > high:
             self.error(f"{label} {value.low}…{value.high} nie mieści się w "
-                       f"{low}…{high}. Sprawdź typ i zakres. Użyj wrap(...) tylko wtedy, "
-                       "gdy chcesz zawinąć wynik.", pos)
+                       f"{low}…{high}. Sprawdź typ i granice. Przy zwiększaniu licznika "
+                       "sprawdź górną granicę przed użyciem wrap(...).", pos)
 
     def array_argument(self, parameter, target):
         if self.token not in self.arrays or self.peek() not in (",", ")"):
@@ -280,17 +388,25 @@ class Parser(Tokens):
         if kind == "pair" and model is None:
             self.error("Parę (klasa, pewność) zwraca wywołanie modelu lub zespołu.")
         if fn is None and model is None:
+            if name in TEXT_FILTERS:
+                self.error(f'Nieznana funkcja {name!r}. Dodaj import "std:text".')
             self.error(f"Nieznana funkcja {name!r}.")
-        if fn is not None and fn.result == "text":
-            if kind == "statement" and self.peek(2) == ")":
+        if self.pure_text and kind == "learn":
+            self.error("Funkcja zwracająca text nie może wykonywać learn.")
+        if fn is not None and fn.result == "text" and kind != "text":
+            if fn.text_filter and kind == "statement" and self.peek(2) == ")":
                 # Zgodność z pierwszą wersją kursu na Pages.
+                if self.pure_text:
+                    self.error(f"Zwróć {name}(s) bez wypisywania wyniku.")
+                if self.function and self.function.name != "main":
+                    self.error(f"Wywołaj {name}() bezpośrednio w programie głównym lub w main.")
                 self.warn(f"Przestarzały zapis {name}(). Użyj print {name}(input).", start)
                 self.advance()
                 self.expect("(")
                 self.expect(")")
                 self.print_text(Text().filtered(name), start)
                 return
-            self.error(f"Użyj wyniku tekstowego, np. let wynik = {name}(input) lub print {name}(input).")
+            self.error(f"Użyj wyniku tekstowego funkcji {name!r} w let lub print.")
         if name == "main":
             self.error("Procedura main jest uruchamiana automatycznie.")
         if name in self.chain:
@@ -316,6 +432,8 @@ class Parser(Tokens):
         values = []
         for i, (parameter, target) in enumerate(params):
             if (i and not self.accept(",")) or self.token in ("", ")", ","):
+                if fn and fn.text_filter:
+                    self.error(f"Brak tekstu w {name}(). Użyj {name}(input).", start)
                 self.error(f"Brak argumentu {parameter!r} w wywołaniu {name!r}.", start)
             pos = self.pos
             if isinstance(target, ArrayType):
@@ -325,14 +443,20 @@ class Parser(Tokens):
                 else:
                     values.append(array)
                 continue
-            if target == "bool":
+            if target == "text":
+                value = self.text_expression(depth + 1)
+            elif target == "bool":
                 value = self.test(depth + 1)
             else:
                 value = self.expression(depth + 1)
                 self.check_range(value, target, pos, f"Argument {parameter!r} o zakresie")
             values.append(value)
         if not self.accept(")"):
+            if fn and fn.text_filter:
+                self.error(f"Funkcja {name} wymaga jednego tekstu i nawiasu ')'.")
             self.error(f"Funkcja {name!r} oczekuje {len(params)} argumentów i nawiasu ')'.")
+        if fn and fn.text_filter:
+            return values[0].filtered(name)
         if model is not None:
             target = ()
             if kind == "learn":
@@ -369,19 +493,37 @@ class Parser(Tokens):
                     self.math, target.element, target.size
                 )
                 self.read_only.add(name)
+            elif target == "text":
+                self.texts[name] = value
             elif target == "bool":
                 self.declare_flag(name, value)
             else:
                 self.numbers[name] = self.math.register(*target)
                 self.math.store(self.numbers[name], value)
             self.check_size()
-        if fn.result == "bool":
+        if fn.result == "text":
+            # Wybrany return zapamiętujemy przy wywołaniu, nawet gdy print
+            # nastąpi po zmianie warunku lub dopiero po kolejnym filtrze.
+            count = sum(token == "return" for token, _ in fn.body)
+            self.selectors = self.math.allocate(max(0, count - 1))
+            for slot in self.selectors:
+                self.ops.append(Op("set", slot, Test("true", invert=True)))
+            self.check_size()
+        elif fn.result == "bool":
             self.result = Test("flag", self.math.allocate(1)[0])
         elif fn.result is not None:
             self.result = self.math.register(*fn.result)
         always_returns = self.block(0)
         if fn.result is not None and not always_returns:
             self.error(f"Funkcja {fn.name!r} wymaga return na każdej ścieżce.", fn.position)
+        if fn.result == "text":
+            last = self.text_returns[-1][1]
+            self.text_returns[-1] = None, last
+            leaves = sum(value.leaves for _, value in self.text_returns)
+            if leaves > 256:
+                self.error("Wyrażenie przekracza 256 wariantów tekstu.", fn.position)
+            self.result = (last if len(self.text_returns) == 1
+                           else Text(choices=tuple(self.text_returns), leaves=leaves))
         # Nawet puste procedury wliczamy do limitu rozwinięcia programu.
         if len(self.ops) == start:
             self.ops.append(Op("jump", start + 1))
@@ -394,7 +536,16 @@ class Parser(Tokens):
         if not self.function:
             self.error("Instrukcja return wymaga funkcji.")
         self.expect("return")
-        if self.result is None:
+        if self.function.result == "text":
+            value = self.text_expression()
+            index = len(self.text_returns)
+            guard = None
+            if index < len(self.selectors):
+                slot = self.selectors[index]
+                self.ops.append(Op("set", slot, Test("true")))
+                guard = Test("flag", slot)
+            self.text_returns.append((guard, value))
+        elif self.result is None:
             if self.token not in (";", "}", ""):
                 self.error("Procedura nie może zwrócić wartości.")
         elif self.function.result == "bool":
@@ -491,7 +642,7 @@ class Parser(Tokens):
             self.advance()
             return value
         if self.byte and self.accept(self.byte):
-            return BYTE
+            return self.byte_value
         negative = self.accept("-")
         if self.token.isdecimal():
             raw, start = self.token, self.pos
@@ -506,6 +657,9 @@ class Parser(Tokens):
             return Value.literal(-value if negative else value)
         if negative:
             return self.math.calculate(Value.literal(0), "-", self.atom(depth + 1))
+        if (self.token.isidentifier() and self.token not in ("true", "false")
+                and self.token not in self.flags):
+            self.error(f"Nieznana zmienna {self.token!r}. Sprawdź pisownię i deklarację let.")
         self.error("Oczekiwano liczby całkowitej, zmiennej liczbowej lub nawiasu.")
 
     def product(self, depth, left=None):
@@ -538,7 +692,7 @@ class Parser(Tokens):
         operator = self.token
         self.advance()
         start = self.pos
-        if left is BYTE and self.token.startswith('"'):
+        if left is self.byte_value and self.token.startswith('"'):
             data = self.literal()
             if len(data) != 1:
                 self.error("Porównanie wymaga dokładnie jednego bajtu UTF-8.")
@@ -546,11 +700,12 @@ class Parser(Tokens):
             self.advance()
         else:
             right = self.expression(depth)
-        if (left is BYTE and operator in ("==", "!=")
+        if (left is self.byte_value and operator in ("==", "!=")
                 and all(b.kind == "true" for b in right.bits)):
             if not 0 <= right.low <= 255:
                 self.error("Wartość bajtu musi należeć do zakresu 0–255.", start)
-            return Test("byte", right.low, invert != (operator == "!="))
+            if left is BYTE:
+                return Test("byte", right.low, invert != (operator == "!="))
         test = self.math.compare(left, operator, right)
         return Test(test.kind, test.value, test.invert != invert)
 
@@ -638,15 +793,15 @@ class Parser(Tokens):
             if self.accept("["):
                 self.declare_array(name)
                 return
-            target = self.declared_type()
+            target = self.function_type()
         self.expect("=")
         start = self.pos
         if first and target == "bool":
             self.declare_flag(name, self.test())
             return
 
-        if first and target is None:
-            if self.starts_text():
+        if first and target in (None, "text"):
+            if target == "text" or self.starts_text():
                 self.texts[name] = self.text_expression()
                 self.unused_texts[name] = start
                 if self.token in COMPARISONS or self.token in ("+", "-", "*", "/", "%"):
@@ -710,7 +865,9 @@ class Parser(Tokens):
         self.ops.append(LoopCounter(counter, DEFAULT_ITERATIONS, True))
         # Skok musi powtórzyć też wywołania funkcji i odczyty w warunku.
         start = len(self.ops)
+        allowed, self.allow_stream = self.allow_stream, False
         branch = Op("branch", test=self.test())
+        self.allow_stream = allowed
         limit = DEFAULT_ITERATIONS
         if self.accept("limit"):
             limit = self.bounded_literal("Limit while", 0, 65535)
@@ -726,6 +883,8 @@ class Parser(Tokens):
         """Rozwiń transfer na predykcję, sprawdzenie progu i warunkową korektę."""
         pos = self.pos
         self.expect("teach")
+        if self.pure_text:
+            self.error("Funkcja zwracająca text nie może wykonywać teach.", pos)
         student = self.model_name()
         if self.immutable:
             self.error("Nie wolno wykonywać teach wewnątrz funkcji immutable.", pos)
@@ -776,6 +935,9 @@ class Parser(Tokens):
             elif self.token == "(":
                 self.prediction_pair()
             elif self.accept("print"):
+                if self.pure_text:
+                    self.error("Funkcja zwracająca text nie może używać print, także pośrednio. "
+                               "Wypisz wartość poza funkcją.")
                 if self.starts_text():
                     start = self.pos
                     self.print_text(self.text_expression(), start)
@@ -783,30 +945,40 @@ class Parser(Tokens):
                         self.error("Aby wypisać dwa teksty, użyj dwóch instrukcji print.")
                 else:
                     value = self.expression()
-                    if value is BYTE:
-                        self.ops.append(Op("copy"))
+                    if value is self.byte_value:
+                        if self.visit_byte:
+                            self.visit_byte(value)
+                        elif value is BYTE:
+                            self.ops.append(Op("copy"))
+                        else:
+                            self.ops.append(EmitByte(value.bits))
                     else:
                         self.math.decimal(value)
             elif self.accept("for"):
-                if self.function and self.function.name != "main" and not self.function.reads_input:
-                    self.error("Pętlę po wejściu umieść w programie głównym lub w main.")
-                if self.used_input and not depth:
-                    self.error("Dozwolona jest jedna pętla po wejściu. "
-                               "Wcześniejsza pętla lub print już zużywa input.")
-                if depth or self.used_input:
+                if depth:
                     self.error("Dozwolona jest jedna pętla po wejściu na najwyższym poziomie.")
-                self.used_input = True
                 self.byte = self.new_name()
                 self.expect("in")
-                if self.token in self.texts:
-                    self.error("Pętla for wymaga input. Tekst możesz wypisać przez print.")
-                self.expect("input")
-                start = len(self.ops)
-                loop = Op("branch", test=Test("eof", invert=True))
-                self.ops.append(loop)
-                self.block(depth + 1)
-                self.ops.append(Op("advance", start))
-                loop.arg = len(self.ops)
+                if self.token == "input":
+                    if self.function and self.function.name != "main" and not self.function.reads_input:
+                        self.error("Pętlę po wejściu umieść w programie głównym lub w main. "
+                                   "W funkcji użyj parametru text.")
+                    if not (self.function and self.function.reads_input):
+                        if self.root.used_input:
+                            self.error("Dozwolona jest jedna pętla po wejściu. "
+                                       "Wcześniejsza pętla lub print już zużywa input.")
+                        self.reserve_stream(Text(), self.pos)
+                    self.advance()
+                    start = len(self.ops)
+                    loop = Op("branch", test=Test("eof", invert=True))
+                    self.ops.append(loop)
+                    self.block(depth + 1)
+                    self.ops.append(Op("advance", start))
+                    loop.arg = len(self.ops)
+                else:
+                    if self.pure_text:
+                        self.error("Funkcja zwracająca text nie może wykonywać pętli po tekście.")
+                    self.iterate_text(depth)
                 self.byte = None
             elif self.token in self.arrays and self.peek() == "[":
                 if self.token in self.read_only:
@@ -865,7 +1037,10 @@ class Parser(Tokens):
             self.error("Nadmiarowy nawias zamykający.")
         else:
             for name, pos in self.unused_texts.items():
-                self.warn(f"Nieużywany tekst {name!r}. Aby go wypisać, dodaj print {name}.", pos)
+                hint = ("Usuń zbędną deklarację lub użyj tekstu w obliczeniu."
+                        if self.function and self.function.name != "main"
+                        else f"Aby go wypisać, dodaj print {name}.")
+                self.warn(f"Nieużywany tekst {name!r}. {hint}", pos)
         return always_returns
 
 
@@ -879,8 +1054,9 @@ def compile_program(program, *, check_only=False, layout=None):
         parser.block(0)
     # Sprawdź również nieużywane definicje, bez dodawania ich wag do modelu.
     for fn in program.functions.values():
-        if fn.result != "text" and fn.name not in program.checked:
-            dummy = [None if isinstance(t, ArrayType) else Test("true") if t == "bool"
+        if not fn.text_filter and fn.name not in program.checked:
+            dummy = [None if isinstance(t, ArrayType) else Text(b"") if t == "text"
+                     else Test("true") if t == "bool"
                      else Value.literal(0) for _, t in fn.params]
             Parser(program, fn).expand(dummy)
     parser.ops.append(Op("halt"))

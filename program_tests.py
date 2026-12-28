@@ -1,6 +1,9 @@
-"""Przypadki wejście → wynik lub status dla obu reprezentacji programu AIM."""
+"""Testy funkcji i przypadki wejście → wynik dla obu reprezentacji programu AIM."""
+from dataclasses import dataclass
+from functools import lru_cache
 import json
 from pathlib import Path
+from unicodedata import normalize
 
 import numpy as np
 
@@ -140,22 +143,22 @@ def _compare(safe, onnx, data, expected, label, *, scalar=False):
     for name, run in (("SafeTensors", safe), ("ONNX", onnx)):
         try:
             actual = run(data)
+            if scalar and isinstance(actual, bytes):
+                # Wynik liczbowy i logiczny nie zawiera NUL. Funkcja mogła
+                # wcześniej wypisać dowolne bajty, w tym własne zera.
+                _, marker, actual = actual.rpartition(b"\0")
+                if not marker:
+                    raise ValueError("Brak wartości funkcji.")
+            if actual != expected:
+                mismatches.append(f"{name} otrzymano {describe(actual)}")
         except Exception as error:
-            raise ValueError(f"Błąd wykonania {name}: {error}") from error
-        if scalar and isinstance(actual, bytes):
-            # Wynik liczbowy i logiczny nie zawiera NUL. Funkcja mogła
-            # wcześniej wypisać dowolne bajty, w tym własne zera.
-            _, marker, actual = actual.rpartition(b"\0")
-            if not marker:
-                raise ValueError(f"{name} nie zwrócił wartości funkcji.")
-        if actual != expected:
-            mismatches.append(f"{name} otrzymano {describe(actual)}")
+            # Awaria jednego wykonawcy nie może ukryć wyniku drugiego.
+            mismatches.append(f"Błąd wykonania {name}: {error}")
     if mismatches:
         raise ValueError(f"{label}. Oczekiwano {describe(expected)}, " + ", ".join(mismatches) + ".")
 
 
-def test_program(source_path, csv_path):
-    """Skompiluj raz w pamięci, sprawdź każdy wiersz i zwróć liczbę zgodnych przypadków."""
+def _csv_results(source_path, csv_path):
     width, safe, onnx = _prepare(Path(source_path))
     count = 0
     with Path(csv_path).open("rb") as cases:
@@ -167,111 +170,337 @@ def test_program(source_path, csv_path):
                 label = _describe(data) if is_text else list(data)
                 _compare(safe, onnx, data, expected, f"Wejście {label}")
             except ValueError as error:
-                raise ValueError(f"{csv_path}, wiersz {count}: {error}") from error
+                yield f"{csv_path}, wiersz {count}: {error}"
+            else:
+                yield None
     if not count:
         raise ValueError(f"{csv_path}, wiersz 1: brak przypadków testowych.")
+
+
+def test_program(source_path, csv_path):
+    """Interfejs 17.1 zatrzymuje się przy pierwszym błędzie w pliku CSV."""
+    for count, error in enumerate(_csv_results(source_path, csv_path), 1):
+        if error:
+            raise ValueError(error)
     return count
 
 
-def _literal(cursor, kind):
-    """Przyjmuj wyłącznie literały typu zadeklarowanego przez badaną funkcję."""
-    if kind == "text":
-        if not cursor.token.startswith('"'):
-            cursor.error('Podaj tekst w cudzysłowach, np. "A 1 2".')
+def run_program(source_path, csv_path):
+    """Zwróć liczbę zgodnych przypadków, liczbę wszystkich i listę błędów CSV."""
+    total = passed = 0
+    errors = []
+    try:
+        for error in _csv_results(source_path, csv_path):
+            total += 1
+            if error:
+                errors.append(error)
+            else:
+                passed += 1
+    except (ValueError, OSError) as exc:
+        errors.append(f"{source_path}: {exc}")
+    return passed, total, errors
+
+
+@dataclass(frozen=True)
+class _Status:
+    code: int
+
+
+def _literal(cursor):
+    """Literał bez konwersji bool na int ani tekstu na nazwę kolumny."""
+    if cursor.accept("!"):
+        raw = ("-" if cursor.accept("-") else "") + cursor.token
+        if raw not in ("-1", "1", "2", "3", "4", "5"):
+            cursor.error("Użyj statusu programu sekwencyjnego !1…!5 albo !-1.")
+        value = _Status(int(raw))
+    elif cursor.token.startswith('"'):
         try:
-            value = json.loads(cursor.token).encode("utf-8")
+            value = json.loads(cursor.token)
+            value.encode("utf-8")
         except ValueError:
             cursor.error("Niepoprawny tekst w teście.")
-    elif kind == "bool":
-        if cursor.token not in ("true", "false"):
-            cursor.error("Podaj true lub false.")
-        value = cursor.token.encode("ascii")
-    elif isinstance(kind, tuple):
+    elif cursor.token in ("true", "false"):
+        value = cursor.token == "true"
+    else:
         sign = -1 if cursor.accept("-") else 1
         raw = cursor.token
         if not raw.isascii() or not raw.isdecimal() or len(raw) > 20:
-            cursor.error("Podaj liczbę całkowitą.")
-        number = sign * int(raw)
-        if not kind[0] <= number <= kind[1]:
-            cursor.error(f"Liczba {number} poza zakresem {kind[0]}…{kind[1]}.")
-        value = str(number).encode("ascii")
-    else:
-        cursor.error("W teście jednostkowym użyj parametrów liczbowych lub logicznych.")
+            cursor.error("Podaj liczbę całkowitą, tekst w cudzysłowach lub true albo false.")
+        value = sign * int(raw)
     cursor.advance()
     return value
 
 
-def _test_units(path):
-    """Sprawdź nazwane testy funkcji. Testy są oddzielone od źródła modelu."""
-    from compiler import Program
-    from syntax import TOKEN, Tokens
+@dataclass(frozen=True)
+class _Column:
+    name: str
 
-    if path.suffix.lower() != ".aim":
-        raise ValueError("Podaj plik z testami z rozszerzeniem .aim.")
-    source = path.read_text(encoding="utf-8-sig")
-    cursor = Tokens(source, ((m.group(), m.start()) for m in TOKEN.finditer(source)
-                             if not m.group().isspace() and not m.group().startswith("#")))
-    while cursor.accept("import"):
-        cursor.path()
-        cursor.accept(";")
-    imports = source[:cursor.pos]
-    library = Program(imports, path.parent)
-    if library.training:
-        cursor.error("W testach jednostkowych użyj modułu bez treningu.")
-    names = set()
-    streams = {}
-    while cursor.token:
+
+@dataclass(frozen=True)
+class _Call:
+    name: str
+    args: tuple
+
+
+def _argument(cursor, unused, *, allow_call=True, depth=0):
+    if cursor.token in ("true", "false") or not cursor.token.isidentifier():
+        return _literal(cursor)
+    name = cursor.identifier()
+    if not cursor.accept("("):
+        unused.discard(name)
+        return _Column(name)
+    if not allow_call:
+        cursor.error("Po prawej stronie == podaj literał lub kolumnę z oczekiwanym wynikiem.")
+    if depth >= 64:
+        cursor.error("Przekroczono 64 poziomy zagnieżdżenia wywołań.")
+    args = []
+    if cursor.token != ")":
+        while True:
+            args.append(_argument(cursor, unused, depth=depth + 1))
+            if not cursor.accept(","):
+                break
+    cursor.expect(")")
+    return _Call(name, tuple(args))
+
+
+def _table(cursor):
+    """Każdy wiersz dostarcza osobny komplet argumentów dla całego bloku."""
+    columns = []
+    cursor.expect("(")
+    while True:
+        name = cursor.identifier()
+        if name in columns:
+            cursor.error(f"Powtórzona kolumna {name!r}.")
+        columns.append(name)
+        if not cursor.accept(","):
+            break
+        if len(columns) == 1 and cursor.token == ")":
+            break
+    cursor.expect(")")
+    cursor.expect("in")
+    cursor.expect("[")
+    rows = []
+    while cursor.token != "]":
         pos = cursor.pos
-        if not cursor.accept("test"):
-            cursor.error('Oczekiwano test "nazwa" { assert ... }. Dla programu podaj też TESTY.csv.')
-        title = _literal(cursor, "text").decode("utf-8")
-        if not title.strip() or title in names:
-            cursor.error("Podaj niepustą i unikalną nazwę testu.", pos)
-        names.add(title)
-        try:
-            cursor.expect("{")
-            cursor.expect("assert")
-            name = cursor.identifier()
-            fn = library.functions.get(name)
-            if fn is None or fn.result is None:
-                cursor.error(f"Zaimportuj funkcję {name!r} zwracającą wartość.")
+        if len(columns) == 1 and cursor.token != "(":
+            values = [_literal(cursor)]
+        else:
             cursor.expect("(")
-            args = []
-            for i, (_, kind) in enumerate(fn.params):
-                if i:
-                    cursor.expect(",")
-                args.append(_literal(cursor, kind))
+            values = [_literal(cursor)]
+            while cursor.accept(","):
+                if len(columns) == len(values) == 1 and cursor.token == ")":
+                    break
+                values.append(_literal(cursor))
             cursor.expect(")")
-            cursor.expect("==")
-            expected = _literal(cursor, fn.result)
-            cursor.accept(";")
-            cursor.expect("}")
-            cursor.accept(";")
+        if len(values) != len(columns):
+            cursor.error(f"Wiersz {len(rows)+1} zawiera {len(values)} wartości. "
+                         f"Liczba kolumn wynosi {len(columns)}.", pos)
+        rows.append((pos, dict(zip(columns, values, strict=True))))
+        if not cursor.accept(","):
+            break
+    if not rows:
+        cursor.error("Tabela wymaga co najmniej jednego wiersza.")
+    cursor.expect("]")
+    return set(columns), rows
 
-            # Filtr dostaje prawdziwy strumień. Stałe argumenty skalarne
-            # wstawiamy po sprawdzeniu typu i kanonizacji ich zapisu.
-            if fn.result == "text":
-                data, = args
-                call = f"{name}({_describe(data)})"
-                if name not in streams:
-                    streams[name] = _sequential(Program(imports + f"\nprint {name}(input)", path.parent))
-                _, safe, onnx = streams[name]
+
+def _block(cursor):
+    unused, rows = _table(cursor) if cursor.token == "(" else (set(), [(None, {})])
+    cursor.expect("{")
+    checks = []
+    while cursor.token != "}":
+        pos = cursor.pos
+        cursor.expect("assert")
+        call = _argument(cursor, unused)
+        if not isinstance(call, _Call):
+            cursor.error("Po assert wywołaj funkcję.", pos)
+        cursor.expect("==")
+        expected = _argument(cursor, unused, allow_call=False)
+        cursor.accept(";")
+        checks.append((pos, call, expected))
+    if not checks:
+        cursor.error("Test wymaga co najmniej jednej asercji.")
+    if unused:
+        cursor.error("Nieużywane kolumny: " + ", ".join(sorted(unused)) + ".")
+    cursor.expect("}")
+    cursor.accept(";")
+    return rows, checks
+
+
+def _value(arg, row, kind, *, expected=False):
+    if isinstance(arg, _Column):
+        if arg.name not in row:
+            raise ValueError(f"Nieznana kolumna {arg.name!r}.")
+        arg = row[arg.name]
+    if isinstance(arg, _Status):
+        if not expected:
+            raise ValueError("Status błędu może być wyłącznie oczekiwanym wynikiem.")
+        return arg
+    if kind == "text":
+        if not isinstance(arg, str):
+            raise ValueError("Oczekiwano tekstu w cudzysłowach.")
+    elif kind == "bool":
+        if type(arg) is not bool:
+            raise ValueError("Oczekiwano true lub false.")
+    elif isinstance(kind, tuple):
+        if type(arg) is not int:
+            raise ValueError("Oczekiwano liczby całkowitej.")
+        if not kind[0] <= arg <= kind[1]:
+            raise ValueError(f"Liczba {arg} poza zakresem {kind[0]}…{kind[1]}.")
+    else:
+        raise ValueError("Argumenty tablicowe wymagają testu całego programu.")
+    return arg
+
+
+def _bind(functions, call, row, expected):
+    """Każdy tekst, także w zagnieżdżeniu, raz staje się wejściem modelu."""
+    parts, texts = [], []
+
+    def render(expr):
+        fn = functions.get(expr.name)
+        if fn is None or fn.result is None:
+            raise ValueError(f"Zaimportuj funkcję {expr.name!r} zwracającą wartość.")
+        if len(fn.params) != len(expr.args):
+            raise ValueError(f"Funkcja {expr.name!r} wymaga {len(fn.params)} argumentów, "
+                             f"podano {len(expr.args)}.")
+        parts.append(expr.name + "(")
+        for i, ((_, kind), arg) in enumerate(zip(fn.params, expr.args, strict=True)):
+            if i:
+                parts.append(", ")
+            if isinstance(arg, _Call):
+                # Typ i pełny zakres wyniku wewnętrznego wywołania sprawdzi kompilator.
+                render(arg)
             else:
-                data = b""
-                call = name + "(" + ", ".join(a.decode("ascii") for a in args) + ")"
-                expr = f'let result = {call}\nprint "\\u0000"\n'
-                expr += ('if result { print "true" } else { print "false" }'
-                         if fn.result == "bool" else "print result")
-                _, safe, onnx = _sequential(Program(imports + "\n" + expr, path.parent))
-            _compare(safe, onnx, data, expected, call, scalar=fn.result != "text")
-        except ValueError as error:
-            cursor.error(f"Test {title!r}. {error}", pos)
-    if not names:
-        cursor.error('Brak testów. Dodaj blok test "nazwa" { assert ... }.')
-    return len(names)
+                value = _value(arg, row, kind)
+                if kind == "text":
+                    texts.append((len(parts), value.encode("utf-8")))
+                parts.append(json.dumps(value, ensure_ascii=False))
+        parts.append(")")
+        return fn.result
+
+    kind = render(call)
+    label = "".join(parts)
+    value = _value(expected, row, kind, expected=True)
+    if kind == "text":
+        # Kompilator gwarantuje brak print w funkcjach zwracających tekst.
+        prefix, suffix = "print ", ""
+    else:
+        prefix, suffix = "let result = ", '\nprint "\\u0000"\n'
+        suffix += ('if result { print "true" } else { print "false" }'
+                   if kind == "bool" else "print result")
+    if isinstance(value, _Status):
+        result = value.code
+    elif kind == "text":
+        result = value.encode("utf-8")
+    else:
+        result = json.dumps(value).encode("ascii")
+    if not texts:
+        yield prefix + label + suffix, b"", result, label, kind != "text", ""
+    for i, (offset, data) in enumerate(texts, 1):
+        # Podmieniamy wyłącznie jeden token. Dwa identyczne napisy to nadal
+        # różne argumenty, a cudzysłów w treści nie może zakończyć literału.
+        original = parts[offset]
+        parts[offset] = "input"
+        script = prefix + "".join(parts) + suffix
+        parts[offset] = original
+        detail = f"argument tekstowy {i}/{len(texts)} jako input. " if len(texts) > 1 else ""
+        yield script, data, result, label, kind != "text", detail
+
+
+def _check_assertion(variants, compile_case):
+    failures = []
+    for script, data, result, label, scalar, detail in variants:
+        try:
+            _, safe, onnx = compile_case(script)
+            _compare(safe, onnx, data, result, label, scalar=scalar)
+        except (ValueError, OSError) as exc:
+            failures.append(detail + str(exc))
+    if failures:
+        raise ValueError(" | ".join(failures))
+
+
+def run_units(source_path, match=None, *, warnings=None):
+    """Zwróć liczbę zgodnych asercji, liczbę wszystkich oraz diagnostykę z pozycjami."""
+    from compiler import Program
+    from syntax import TOKEN, Tokens, source_message
+
+    path = Path(source_path)
+    if path.suffix.lower() != ".aim":
+        return 0, 0, [f"{path}: Podaj plik z testami z rozszerzeniem .aim."]
+    passed = total = 0
+    errors = []
+    try:
+        source = path.read_text(encoding="utf-8-sig")
+        cursor = Tokens(source, ((m.group(), m.start()) for m in TOKEN.finditer(source)
+                                 if not m.group().isspace() and not m.group().startswith("#")))
+        while cursor.accept("import"):
+            cursor.path()
+            cursor.accept(";")
+        imports = source[:cursor.pos]
+        library = Program(imports, path.parent)
+        if library.training:
+            cursor.error("W testach jednostkowych użyj modułu bez treningu.")
+
+        # Utrzymuj tylko kilka sesji ONNX, także w dużych tabelach liczb.
+        @lru_cache(maxsize=8)
+        def compile_case(script):
+            program = Program(imports + "\n" + script, path.parent)
+            runners = _sequential(program)
+            if warnings is not None:
+                for warning in program.warnings:
+                    if warning not in warnings:
+                        warnings.append(warning)
+            return runners
+
+        names = set()
+        query = normalize("NFC", match or "").casefold()
+        if not cursor.token:
+            cursor.error('Brak testów. Dodaj blok test "nazwa" { assert ... }.')
+        while cursor.token:
+            title = None
+            try:
+                if not cursor.accept("test"):
+                    cursor.error('Oczekiwano test "nazwa" { assert ... }. Dla programu podaj też TESTY.csv.')
+                pos = cursor.pos
+                title = _literal(cursor)
+                if not isinstance(title, str) or not title.strip():
+                    cursor.error("Podaj niepustą nazwę testu w cudzysłowach.", pos)
+                key = normalize("NFC", title)
+                if key in names:
+                    cursor.error("Powtórzona nazwa testu.", pos)
+                names.add(key)
+                rows, checks = _block(cursor)
+            except ValueError as exc:
+                detail = f"  Test {title!r}." if isinstance(title, str) else ""
+                errors.append(f"{path}:{exc}{detail}")
+                # Po błędzie składni nie wykonuj fragmentu testu. Odzyskaj
+                # następny blok przez nagłówek test "…", nigdy przez sam nawias.
+                while cursor.token and not (cursor.token == "test" and cursor.peek().startswith('"')):
+                    cursor.advance()
+                continue
+            if query not in key.casefold():
+                continue
+            for index, (row_pos, row) in enumerate(rows, 1):
+                for pos, call, expected in checks:
+                    total += 1
+                    try:
+                        _check_assertion(_bind(library.functions, call, row, expected), compile_case)
+                    except (ValueError, OSError) as exc:
+                        detail = f"Test {title!r}"
+                        if row_pos is not None:
+                            line = source.count("\n", 0, row_pos) + 1
+                            detail += f", wiersz {index} danych (linia {line})"
+                        errors.append(f"{path}:" + source_message(source, pos, f"{detail}. {exc}"))
+                    else:
+                        passed += 1
+    except (ValueError, OSError) as exc:
+        errors.append(f"{path}:{exc}")
+    return passed, total, errors
+
 
 def test_units(source_path):
-    try:
-        return _test_units(Path(source_path))
-    except ValueError as error:
-        raise ValueError(f"{source_path}:{error}") from error
+    """Zgodny z 17.1 interfejs zwracający liczbę zgodnych asercji albo ValueError."""
+    passed, total, errors = run_units(source_path)
+    if errors:
+        raise ValueError("\n".join([*errors, f"{passed}/{total} zgodne"]))
+    return passed

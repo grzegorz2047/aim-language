@@ -138,11 +138,17 @@ try {
   await id('mode').selectOption('bytes');
   await id('input').fill('3');
   assert.equal(await run(),'OK');
+  await id('code').fill('frame para: [u8; 1] output 4 { if para[0] == 1 { print "OK" } }');
+  assert.equal(await run(),'Brak wyniku');
   await id('input').fill('-1');
   await run('run','error');
   await id('dependencies').setInputFiles({name:'main.aim',mimeType:'text/plain',buffer:Buffer.from('')});
   assert.match(await id('status').textContent(),/zajęta/);
   await id('input').fill('');
+  await id('code').fill('print remove_spaces(input)');
+  await run('compile','error');
+  assert.match(await id('status').textContent(),/1:7.*std:text/);
+  assert.doesNotMatch(await id('status').textContent(),/Traceback|\.py"|CompileError:/);
   await id('code').fill('print "brak');
   await run('compile','error');
   assert.ok(await id('models').isHidden());

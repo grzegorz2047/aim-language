@@ -236,7 +236,7 @@ Dla porównania [gotowy licznik](../examples/count.aim) celowo używa `u8` i wra
 | Wynik nie mieści się w typie | Wybierz szerszy typ docelowy lub pozwól kompilatorowi dobrać go przez `let`. Przed użyciem `wrap` upewnij się, że obliczony wynik zmieści się w typie lub że zamierzasz odrzucić starsze bity. |
 | Po przekroczeniu `limit` znika wynik | Jeśli po ostatnim dozwolonym obrocie warunek [pętli `while`](pamiec.md#limit-pętli) pozostaje prawdziwy, wykonanie jednorazowe kończy się błędem i odrzuca także wcześniejszy wynik. |
 | Błąd przy deklaracji w pętli | Przenieś `let` na najwyższy poziom programu. W pętli przypisuj nową wartość do istniejącej zmiennej. |
-| Licznik przełącza się między 0 i 1 | Zastąp `let n = 0` jawnym typem i sprawdź górną granicę przed zwiększeniem licznika. |
+| Licznik przełącza się między 0 i 1 | Przy `let n = 0` AIM wnioskuje `u1`. Wyrażenie `wrap(n + 1)` zachowuje wtedy tylko najmłodszy bit. Wybierz np. `let n: u16 = 0` i sprawdź górną granicę przed zwiększeniem licznika. |
 | Zamiast liczby pojawia się znak | `print b` i `print (b)` kopiują bieżący bajt pętli. Jego wartość dziesiętną wypiszesz przez `print b + 0`. |
 | Zamiast znaku pojawia się liczba | Po zapisaniu bajtu w zmiennej lub tablicy albo przekazaniu go jako parametr `u8` wypisujesz liczbę. Aby skopiować bajt, użyj bezpośrednio `print b` w pętli. |
 | Program przekracza limit 32 768 neuronów | Ogranicz szerokość typów do potrzebnego zakresu, zmniejsz liczbę działań lub podziel program na mniejsze przykłady. |

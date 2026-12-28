@@ -234,7 +234,7 @@ async function execute(rebuild) {
       canvas.hidden=false;
     }
     $('output').hidden=!!image && !text;
-    $('output').textContent=text || outputs[0].values.slice(0,512).join(' ') || 'Brak danych wyjściowych.';
+    $('output').textContent=result.empty?'Brak wyniku':text || outputs[0].values.slice(0,512).join(' ') || 'Brak danych wyjściowych.';
     $('timing').textContent=ms.toLocaleString('pl',{maximumFractionDigits:2})+' ms';
     $('ports').hidden=false;
     $('ports').querySelector('pre').textContent=outputs.map(o=>o.name+' ['+o.shape.join(' × ')+']\n'+o.values.join(' ')).join('\n\n');

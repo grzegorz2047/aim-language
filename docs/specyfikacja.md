@@ -1,4 +1,4 @@
-# AIM Language 17.1 — specyfikacja języka
+# AIM Language 17.2 — specyfikacja języka
 
 [Wejście, tekst i wypisywanie](std-text.md) · [Testy funkcji oraz programu](test-programu.md) · [Narzędzia i nauka z korekt](aim-17.md)
 
@@ -52,29 +52,29 @@ W gramatyce EBNF cudzysłowy oznaczają dosłowne tokeny, nawiasy kwadratowe cz�
 plik        = { ( definicja | instrukcja ) [ ";" ] }
 modul       = { definicja [ ";" ] }
 definicja   = "import" napis | funkcja | model | zespol | trening
-funkcja     = [ "immutable" ] "fn" id "(" [ parametr { "," parametr } ] ")" [ "->" typ ] blok
-parametr    = id ":" ( typ | typTablicy )
+funkcja     = [ "immutable" ] "fn" id "(" [ parametr { "," parametr } ] ")" [ "->" typWyniku ] blok
+typWyniku   = typ | "text"
+parametr    = id ":" ( typWyniku | typTablicy )
 typTablicy  = "[" typ ";" nat "]"
 blok        = "{" { instrukcja [ ";" ] } "}"
 instrukcja  = "let" ( id [ ":" typ ] "=" wartosc | tablica | para )
             | id [ "[" liczba "]" ] "=" wartosc
-            | para | wywolanie | "return" [ wartosc ]
-            | "let" id "=" tekst
+            | para | wywolanie | "return" [ wartosc | tekst ]
+            | "let" id [ ":" "text" ] "=" tekst
             | "print" ( tekst | liczba )
             | "if" warunek blok [ "else" blok ]
             | "while" warunek [ "limit" nat ] blok
-            | "for" id "in" "input" blok
+            | "for" id "in" tekst blok
             | "learn" wywolanie "=" liczba
             | "teach" id "from" wywolanie "threshold" nat
-tekst       = napis | "input" | id | filtr "(" tekst ")"
-filtr       = "remove_spaces" | "normalize_spaces" | "digits_only"
+tekst       = napis | "input" | id | wywolanie | "(" tekst ")"
 para        = "(" id "," id ")" "=" wywolanie
 tablica     = id ":" typTablicy "=" "[" wartosc ( ";" nat | { "," wartosc } ) "]"
 ```
 
 **Punkt wejścia.** Wykonanie zaczyna się od pierwszej instrukcji na poziomie pliku głównego. Zamiast takich instrukcji można zdefiniować `fn main() { … }`. Wtedy AIM automatycznie wywołuje tę procedurę raz, a na poziomie pliku dopuszcza wyłącznie definicje. Jawne wywołanie `main` jest błędem.
 
-**Tekst od 17.1.** W programie sekwencyjnym `import "std:text"` udostępnia trzy [filtry tekstowe](std-text.md). Każdy przyjmuje jeden tekst i zwraca tekst. `let` wiąże niezmienną nazwę z tekstem bez odczytu ani wypisania. Literały tekstowe można wykorzystać wielokrotnie. Gdy wyrażenie zależy od `input`, kompilator łączy filtry w pojedynczą pętlę w miejscu `print`. Drugi odczyt tego samego strumienia jest błędem. Tekst nie jest parametrem ani typem wyniku własnej funkcji `fn`. Prefiks `std:` zarezerwowano dla wbudowanych modułów.
+**Tekst.** W programie sekwencyjnym `import "std:text"` udostępnia trzy [filtry tekstowe](std-text.md). Każdy przyjmuje jeden tekst i zwraca tekst. `let` wiąże niezmienną nazwę z tekstem bez odczytu ani wypisania. Literały tekstowe można wykorzystać wielokrotnie. Gdy wyrażenie zależy od `input`, kompilator łączy filtry w pojedynczą pętlę w miejscu odczytu. Drugi odczyt tego samego strumienia jest błędem. Od 17.2 `text` można podać jako typ parametru, wyniku funkcji i nazwy w `let`. Tablica tekstów jest niedozwolona. Prefiks `std:` zarezerwowano dla wbudowanych modułów.
 
 ```aim
 import "std:text"
@@ -91,10 +91,18 @@ print kod
 
 ```ebnf
 zestaw      = { "import" napis [ ";" ] } przypadek { przypadek }
-przypadek   = "test" napis "{" "assert" id "(" [ literal { "," literal } ] ")"
-              "==" literal [ ";" ] "}" [ ";" ]
-literal     = napis | "true" | "false" | [ "-" ] nat
+przypadek   = "test" napis [ tabela ] "{" asercja { asercja } "}" [ ";" ]
+tabela      = "(" id ( [ "," ] | "," id { "," id } ) ")" "in"
+              "[" wiersz { "," wiersz } [ "," ] "]"
+wiersz      = literal | "(" literal ( [ "," ] | "," literal { "," literal } ) ")"
+asercja     = "assert" proba "==" ( literal | id ) [ ";" ]
+proba       = id "(" [ dane { "," dane } ] ")"
+dane        = literal | id | proba
+literal     = napis | "true" | "false" | [ "-" ] nat | status
+status      = "!" ( "-1" | "1" | "2" | "3" | "4" | "5" )
 ```
+
+Wiersz musi mieć dokładnie tyle wartości, ile jest kolumn. Sam literał bez nawiasów jest dozwolony dla pojedynczej kolumny. Każda kolumna musi wystąpić w asercji. Status jest dozwolony tylko jako oczekiwany wynik, również poprzez kolumnę. Przy kilku argumentach tekstowych każda pozycja kolejno trafia na wejście modelu, a pozostałe są literałami. Wszystkie przebiegi jednej asercji w danym wierszu składają się na jedno sprawdzenie.
 
 **Import.** `import "lib/pixels.aim"` włącza definicje z lokalnego [modułu](moduly.md) oraz jego zależności. Moduł ma rozszerzenie `.aim` i nie może zawierać `main` ani instrukcji na poziomie pliku. Ścieżki względne do modułów, modeli i danych CSV liczą się od katalogu pliku zawierającego daną ścieżkę. Są to niepuste napisy bez znaków sterujących. Używaj separatora `/` lub `\\`. Ten sam moduł po rozwiązaniu ścieżki jest włączany tylko raz. Cykl importów jest błędem.
 
@@ -127,7 +135,7 @@ test        = [ "!" ] ( "true" | "false" | id [ "[" liczba "]" ] | wywolanie
             | "(" warunek ")" | liczba porownanie ( liczba | napis ) )
 porownanie  = "==" | "!=" | "<" | "<=" | ">" | ">="
 wywolanie   = id "(" [ argument { "," argument } ] ")"
-argument    = liczba | warunek | id
+argument    = liczba | warunek | id | tekst
 ```
 
 **Liczby.** Typ `uN` obejmuje od 0 do 2ᴺ − 1. Typ `iN` obejmuje od −2ᴺ⁻¹ do 2ᴺ⁻¹ − 1. Nawiasy grupują liczby lub warunki. Kolejność wiązania od najsilniejszego to minus jednoargumentowy, `* / %`, `+ -`, jedno porównanie, negacja `!`, `&&`, `||`. Działania dwuargumentowe o równym priorytecie są wykonywane od lewej do prawej. Zapis `!x < y` znaczy `!(x < y)`.
@@ -179,8 +187,9 @@ if n == 0 || 100 / n > 10 { print "ok" }
 
 ## 4. Funkcje i sterowanie
 
-- Argumenty są obliczane od lewej do prawej. Liczby i flagi są przekazywane przez wartość, tablice przez dostęp do odczytu. Liczba argumentów i ich typy muszą odpowiadać parametrom. Funkcje nie widzą zmiennych programu głównego. Każde wywołanie ponownie inicjalizuje zmienne lokalne. Rekurencja bezpośrednia i pośrednia jest zabroniona, również między modułami.
-- Funkcja z `-> typ` musi zwrócić wartość skalarną na każdej ścieżce i jej wynik musi zostać użyty. `return` natychmiast kończy wywołanie. Samo wystąpienie `return` w pętli nie wystarcza do zapewnienia wyniku. Procedurę bez `->` wywołuje się jako instrukcję. Kończy ją koniec ciała albo `return` bez wartości, po którym należy zamknąć blok lub użyć średnika.
+- Argumenty są obliczane od lewej do prawej. Liczby i flagi są przekazywane przez wartość, tablice przez dostęp do odczytu. Teksty zachowują powiązanie ze źródłem i opisem filtrów. Liczba argumentów i ich typy muszą odpowiadać parametrom. Funkcje nie widzą zmiennych programu głównego. Każde wywołanie ponownie inicjalizuje zmienne lokalne. Rekurencja bezpośrednia i pośrednia jest zabroniona, również między modułami.
+- Wybór gałęzi `return` dla wyniku `text` następuje w chwili wywołania. Funkcja z takim wynikiem oraz wyrażenia obliczające jej argumenty nie mogą wypisywać, wykonywać `learn` ani `teach` czy zużywać wejścia. Ciało funkcji zwracającej tekst nie może też iterować po tekście. Wyrażenie wyniku może zawierać do 256 wariantów po rozwinięciu zagnieżdżonych wywołań.
+- Funkcja z `-> typWyniku` musi zwrócić wartość zgodną z deklaracją na każdej ścieżce i jej wynik musi zostać użyty. `return` natychmiast kończy wywołanie. Samo wystąpienie `return` w pętli nie wystarcza do zapewnienia wyniku. Procedurę bez `->` wywołuje się jako instrukcję. Kończy ją koniec ciała albo `return` bez wartości, po którym należy zamknąć blok lub użyć średnika.
 - `if` wykonuje blok dla prawdziwego warunku lub opcjonalny blok `else` dla fałszywego.
 - `while` sprawdza warunek przed każdym wykonaniem ciała. Domyślny limit wynosi 256, jawny `limit K` dopuszcza 0…65535. Po K obrotach kolejny prawdziwy warunek powoduje błąd. Fałszywy kończy pętlę normalnie. Pętle `while` można zagnieżdżać.
 
@@ -210,6 +219,8 @@ print first_positive(values)
 ## 6. Wejście i wyjście
 
 `print input` kopiuje całe wejście. Ta instrukcja i `print` wyniku filtra zależnego od `input` podlegają temu samemu ograniczeniu co `for b in input`. Dozwolony jest tylko jeden odczyt w programie głównym.
+
+Własna funkcja otrzymuje tekst przez parametr, np. `s: text`. `for b in s` lub `print s` może odczytać przekazany strumień, jeśli wywołanie znajduje się poza pętlą i blokiem warunkowym. Kompilator liczy takie odczyty również przy przekazywaniu tekstu przez kolejne funkcje. `for` po literale lub wyniku jego filtrowania ma limit 256 bajtów UTF-8. Obowiązuje ten sam zakres `u8` niezależnie od treści napisu.
 
 Pętla `for b in input` jest opcjonalna. Może wystąpić tylko raz, bezpośrednio na poziomie programu głównego lub w `main`. Przechodzi po bajtach w kolejności wejściowej. Dla pustego wejścia pomija ciało. Bieżący bajt `b` jest dostępny tylko wewnątrz pętli i ma zakres `u8`. Po lewej stronie porównania pozwala użyć po prawej napisu kodującego dokładnie jeden bajt, np. `b == "A"`. Dla `b == stała` i `b != stała` literał liczbowy musi mieścić się w zakresie 0…255.
 

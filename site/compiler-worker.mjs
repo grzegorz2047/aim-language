@@ -41,7 +41,12 @@ self.onmessage = async ({data:{source,files,offer}}) => {
     const bytes = py.FS.readFile('/out.onnx'), safe = py.FS.readFile('/out.safetensors');
     self.postMessage({entry, bytes, safe}, [bytes.buffer,safe.buffer]);
   } catch (e) {
-    const reason = String(e.message || e).split('\n').filter(s=>s.trim() && !s.startsWith('  File '));
-    self.postMessage({error:reason.slice(-5).join('\n').slice(-1200)});
+    const message = String(e.message || e).trim();
+    // Pyodide attaches a traceback to a compiler error. Preserve the actual
+    // diagnostic, including the module and source location.
+    const reason = message.includes('Traceback (most recent call last):')
+      ? message.split('\n').at(-1).replace(/^(?:\w+\.)*\w*Error:\s*/, '')
+      : message;
+    self.postMessage({error:reason.slice(0,1200)});
   }
 };

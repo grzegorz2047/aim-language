@@ -47,24 +47,33 @@ class UnitCasesTests(unittest.TestCase):
             test "negacja" { assert inaczej(false) == true }
         '''), 6)
 
-    def test_reject_wrong_types_ranges_and_nonliteral_calls(self):
+    def test_reject_wrong_types_ranges_and_unsupported_expressions(self):
         for expr in (
             'echo("-1") == -1', 'echo(1) == "1"', 'echo(-129) == 0', 'echo(0) == 128',
             'inaczej(1) == false', 'inaczej(true) == 0', 'digits_only(3) == "3"',
             'digits_only("3") == 3', r'remove_spaces("\ud800") == ""',
-            'echo() == 0', 'echo(1, 2) == 1', 'echo(1 + 2) == 3', 'echo(echo(1)) == 1',
+            'echo() == 0', 'echo(1, 2) == 1', 'echo(1 + 2) == 3', 'echo(inaczej(true)) == 1',
             'procedura() == 0', 'brak() == 0',
         ):
             with self.subTest(expr=expr), self.assertRaisesRegex(ValueError, "granica"):
                 self.suite(f'test "granica" {{ assert {expr} }}')
 
-    def test_require_unique_names_and_one_assertion(self):
+    def test_require_unique_names_and_at_least_one_assertion(self):
         valid = 'test "x" { assert echo(1) == 1 }'
         for cases in ("", 'print "x"', valid + valid, valid.replace('"x"', '"  "'),
                       'test "x" {}', valid[:-1], valid.replace("==", "="),
-                      valid.replace("}", "assert echo(2) == 2 }")):
+                      valid.replace("}", "assert echo(2) == }")):
             with self.subTest(cases=cases), self.assertRaises(ValueError):
                 self.suite(cases)
+
+    def test_composed_calls_and_multiple_assertions(self):
+        self.assertEqual(self.suite('''
+            test "złożenia" {
+                assert echo(echo(1)) == 1
+                assert inaczej(inaczej(true)) == true;
+                assert digits_only(remove_spaces("PL 00-7")) == "007"
+            }
+        '''), 3)
 
     def test_failure_reports_source_test_and_both_formats(self):
         for call, expected, actual in (

@@ -39,7 +39,10 @@ function format(raw, scale) {
 
 function parse(field, value) {
   const {label, scale} = field;
-  const text = typeof value === 'string' ? value.trim().replace(/^−/, '-') : '';
+  let text = typeof value === 'string' ? value.trim().replace(/^−/, '-') : '';
+  // Akceptuj polskie grupy tysięcy, ale nie sklejaj dowolnych sąsiednich liczb.
+  if (/^[+-]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d)?$/.test(text))
+    text = text.replace(/[ \u00a0\u202f]/g, '');
   if (!text) throw new Error(label + ' — wpisz liczbę.');
   if (scale === 1 && !/^[+-]?\d+$/.test(text))
     throw new Error(label + ' — wpisz liczbę całkowitą.');

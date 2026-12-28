@@ -7,14 +7,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from integers import bounds
-from network import CompileError
+from network import CompileError, Test
 
 
 TOKEN = re.compile(
     r'\s+|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|==|!=|<=|>=|->|&&|\|\||[^\W\d]\w*|\d+|.'
 )
 KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
-Type = str | tuple[int, int]  # "bool" lub zakres liczby całkowitej
+Type = str | tuple[int, int]  # "bool", "text" lub zakres liczby całkowitej
 
 
 TEXT_FILTERS = ("remove_spaces", "digits_only", "normalize_spaces")
@@ -22,12 +22,24 @@ TEXT_FILTERS = ("remove_spaces", "digits_only", "normalize_spaces")
 
 @dataclass(frozen=True)
 class Text:
-    """Literał lub opis jednego przejścia po input. Dopiero print zużywa strumień."""
+    """Literał, opis przejścia po input lub wyniki warunkowych return."""
 
     data: bytes | None = None
     transform: str = "identity"
+    choices: tuple[tuple[Test | None, "Text"], ...] = ()
+    leaves: int = 1
+
+    @property
+    def uses_input(self):
+        if self.choices:
+            return any(value.uses_input for _, value in self.choices)
+        return self.data is None
 
     def filtered(self, name):
+        if self.choices:
+            return replace(self, choices=tuple(
+                (test, value.filtered(name)) for test, value in self.choices
+            ))
         if self.data is not None:
             if name == "remove_spaces":
                 return Text(self.data.replace(b" ", b""))
@@ -134,6 +146,7 @@ class Function:
     body: list[tuple[str, Position]]
     immutable: bool = False
     reads_input: bool = False
+    text_filter: bool = False
 
 
 class Tokens:
@@ -201,6 +214,9 @@ class Tokens:
             self.error("Typ liczbowy musi należeć do zakresu u1…u64 lub i2…i64.")
         self.advance()
         return bounds(width, signed)
+
+    def function_type(self):
+        return "text" if self.accept("text") else self.declared_type()
 
     def array_type(self):
         element = self.declared_type()
@@ -375,12 +391,12 @@ class Tokens:
                 parameter = self.identifier()
                 if not self.accept(":"):
                     self.error(f"Parametr {parameter!r} wymaga dwukropka i typu, np. {parameter}: u8.")
-                params[parameter] = self.array_type() if self.accept("[") else self.declared_type()
+                params[parameter] = self.array_type() if self.accept("[") else self.function_type()
                 if not self.accept(","):
                     break
         if not self.accept(")"):
             self.error("Oczekiwano ',' między parametrami lub ')' na końcu listy.")
-        result = self.declared_type() if self.accept("->") else None
+        result = self.function_type() if self.accept("->") else None
         if name == "main" and (params or result is not None):
             self.error("Punkt wejścia musi mieć postać fn main() bez typu wyniku.", position)
         if name == "len" and len(params) == 1 and isinstance(next(iter(params.values())), ArrayType):
@@ -538,7 +554,8 @@ def split_program(source, *, base_dir=".", dependencies=None, warn=None, policie
             for name in TEXT_FILTERS:
                 if name in functions or name in models or name in ensembles:
                     fail(f"Kolizja nazwy {name!r} przy imporcie {spec!r}. Zmień nazwę definicji.")
-                functions[name] = Function(name, position, (("text", "text"),), "text", [])
+                functions[name] = Function(name, position, (("text", "text"),), "text", [],
+                                           text_filter=True)
             builtins.add(spec)
             return
         if Path(spec).suffix.lower() != ".aim":

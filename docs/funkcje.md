@@ -155,6 +155,26 @@ print "]"
 
 `remove_spaces` określa, które znaki zachować. Dopiero trzy instrukcje `print` tworzą odpowiedź. Użyj wyniku związanego z `input` tylko raz w całym programie. Własne funkcje `fn` przyjmują liczby, flagi i tablice. Filtry `std:text` korzystają z odrębnej obsługi tekstu w kompilatorze.
 
+## Funkcja z wynikiem tekstowym
+
+Od AIM 17.2 możesz przekazać kilka parametrów `text` i wybrać wynik na podstawie flagi. Sam typ działa bez importu. Moduł `std:text` przyda się, gdy zechcesz zastosować [filtry](std-text.md).
+
+```aim
+fn wybierz(a: text, b: text, pierwszy: bool) -> text {
+    if pierwszy { return a }
+    return b
+}
+
+let pokaz_numer = true
+let wynik = wybierz(input, "ukryty", pokaz_numer)
+pokaz_numer = false
+print wynik
+```
+<!-- output: "ZAM-004" -->
+<!-- input: "ZAM-004" -->
+
+Funkcja zapamiętuje wybór przy wywołaniu. Późniejsza zmiana flagi go nie cofnie. Zmień początkowe `true` na `false`, a otrzymasz `ukryty`. Każda ścieżka musi zwracać tekst. W funkcji z wynikiem `text` i podczas wyliczania jej argumentów pomiń `print`, `learn` i `teach`. Do odczytu zwróconego tekstu użyj `print` albo pętli poza taką funkcją.
+
 ## Procedury
 
 Jeśli jedynym zadaniem funkcji jest wypisanie danych, pomiń `->` i typ wyniku. Wybierz nazwę, która zapowiada tę czynność, np. `show`. Taką funkcję nazywamy procedurą. Jej wywołanie stanowi osobną instrukcję. Tę samą procedurę można wywołać wielokrotnie.
@@ -188,7 +208,7 @@ show_nonzero(42)
 
 Możesz wykonywać instrukcje na najwyższym poziomie pliku, tak jak w poprzednich przykładach, albo zebrać je w `fn main()`. AIM uruchamia `main` automatycznie. Ta procedura nie przyjmuje parametrów i nie zwraca wartości. Gdy definiujesz `main`, wszystkie instrukcje wykonywalne umieść w funkcjach. Na poziomie pliku pozostają deklaracje, importy i komentarze.
 
-Pętlę `for b in input` umieść w `main` lub w programie głównym bez `main`. Zwykłe funkcje nie odczytują wejścia bezpośrednio. Wywołuj je w pętli i przekazuj bieżący bajt jako argument.
+Pętlę `for b in input` umieść w `main` lub w programie głównym bez `main`. Zwykłe funkcje nie odczytują wejścia bezpośrednio. Możesz przekazać cały tekst jako parametr `s: text` i użyć `for b in s` w procedurze lub funkcji zwracającej liczbę albo flagę. Możesz również wywoływać funkcję w pętli i przekazywać jej bieżący bajt.
 
 ```aim
 fn mark(code: u8) {

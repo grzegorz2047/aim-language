@@ -99,12 +99,12 @@ class StandardTextTests(unittest.TestCase):
             ('let t = input if t == "ok" {}', "oznacza tekst"),
             ('let t = input print t + "!"', "dwóch instrukcji"),
             ('let t: u8 = input', "oznacza tekst"),
-            ('let t = input for b in t {}', "wymaga input"),
+            ('let t = input for b in t {} print input', "ponownie"),
             ('fn f(x: u8) {} let t = input f(t)', "oznacza tekst"),
             ('let t = input while false {print t}', "bezpośrednio"),
             ('let t = input for x in input {print t}', "bezpośrednio"),
             ('import "std:text" print ' + "digits_only(" * 65 + "input" + ")" * 65, "64"),
-            ('fn stream() {print unknown} print input', "Oczekiwano liczby"),
+            ('fn stream() {print unknown} print input', "Nieznana zmienna"),
             ('fn ordinary() { for x in input {} }', "Pętlę po wejściu"),
         ):
             with self.subTest(source=source), self.assertRaisesRegex(CompileError, error):

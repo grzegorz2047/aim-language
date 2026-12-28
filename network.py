@@ -24,6 +24,18 @@ class Op:
 
 
 @dataclass(frozen=True)
+class LiteralByte:
+    data: bytes
+    index: tuple[Test, ...]
+    dest: tuple[Test, ...]
+
+
+@dataclass(frozen=True)
+class EmitByte:
+    bits: tuple[Test, ...]
+
+
+@dataclass(frozen=True)
 class AddBit:
     inputs: tuple[Test, Test, Test]
     target: int
@@ -410,6 +422,24 @@ def weights(ops, initial, models=None, *, check_only=False, layout=None, contrac
     for pc, op in enumerate(ops):
         if isinstance(op, Predict):
             predict(pc, op)
+        elif isinstance(op, LiteralByte):
+            # Stałe są w połączeniach. Jeden aktywny neuron wybiera bajt,
+            # więc długość napisu nie mnoży rozmiaru ciała pętli.
+            connect(pc, pc + 1)
+            for bit in op.dest:
+                connect(gate(pc, bit), n + bit.value, -1)
+            for j, byte in enumerate(op.data):
+                terms = [(bit_address(bit), 1 if j & (1 << i) else -1)
+                         for i, bit in enumerate(op.index)]
+                match = relu([pc], terms, 1 - j.bit_count())
+                for i, bit in enumerate(op.dest):
+                    if byte & (1 << i):
+                        connect(match, n + bit.value)
+        elif isinstance(op, EmitByte):
+            connect(pc, pc + 1)
+            connect(pc, H + 8)
+            for i, bit in enumerate(op.bits):
+                connect(gate(pc, bit), H + i)
         elif isinstance(op, Access):
             access(pc, op)
         elif isinstance(op, LoopCounter):

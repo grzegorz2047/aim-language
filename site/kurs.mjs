@@ -29,10 +29,9 @@ function copyText(text){
 function rich(target,text){
   target.replaceChildren(...text.split('`').map((s,i)=>i%2?node('code',s):document.createTextNode(s)));
 }
-function paint(source){
-  const target=$('syntax');
+function paint(source,target=$('syntax')){
   target.replaceChildren();
-  const pattern=/"(?:\\.|[^"\\])*"|#[^\n]*|\b(?:import|if|else|let|print|emit|record|frame|output|read|input|action|reads|propose|ask|true|false|for|in|return|fn|u8|i16le|u16le|u24le|while|loop|train|model|abs)\b|\b\d+\b/g;
+  const pattern=/"(?:\\.|[^"\\])*"|#[^\n]*|\b(?:import|if|else|let|print|emit|record|frame|output|read|input|action|reads|propose|ask|true|false|for|in|return|fn|test|assert|text|u8|u16|i16le|u16le|u24le|while|loop|train|model|abs)\b|\b\d+\b/g;
   let start=0;
   for(const m of source.matchAll(pattern)){
     const word=m[0], span=node('span',word);
@@ -54,7 +53,7 @@ function sidebar(){
   const menu=$('toc');menu.replaceChildren();
   const groups=new Map();
   for(const l of lessons){
-    if(q&&!normalize([l.title,l.lead,l.group,l.code,...l.body].join(' ')).includes(q))continue;
+    if(q&&!normalize([l.title,l.lead,l.group,l.code,l.suite?.code,...l.body].join(' ')).includes(q))continue;
     if(!groups.has(l.group))groups.set(l.group,[]);
     const a=link(l.title,'#'+l.id);mark(a,l===current);groups.get(l.group).push(a);
   }
@@ -156,17 +155,25 @@ function setPending(ctl){
   $('stop').hidden=!ctl;
   $('checkCases').disabled=$('run').disabled=$('reset').disabled=$('mode').disabled=!!ctl;
 }
-function changed(){
+function changed(event){
   const interrupted=!!pending;
   if(interrupted){pending.abort();setPending(null)}
+  if(event.target===$('code'))$('copy').textContent='Kopiuj kod';
   clean();remember();$('reset').hidden=false;
   state(interrupted?'Przerwano po zmianie. Uruchom ponownie.':'Uruchom · Ctrl + Enter');
 }
 $('values').oninput=$('bytes').oninput=$('code').oninput=changed;
 $('reset').onclick=()=>{drafts.delete(current.id);reset()};
 $('copy').onclick=async()=>{
-  try{await copyText($('code').value);$('copy').textContent='Skopiowano ✓'}
-  catch{$('copy').textContent='Zaznacz i skopiuj';const range=new Range(); range.selectNodeContents($('syntax'));getSelection().removeAllRanges();getSelection().addRange(range)}
+  const code=$('code').value,lesson=current;
+  const unchanged=()=>lesson===current&&code===$('code').value;
+  try{await copyText(code);if(unchanged())$('copy').textContent='Skopiowano ✓'}
+  catch{
+    if(!unchanged())return;
+    $('copy').textContent='Zaznacz i skopiuj';
+    if(!$('editor').hidden){$('code').select();return}
+    const range=new Range();range.selectNodeContents($('syntax'));getSelection().removeAllRanges();getSelection().addRange(range);
+  }
 };
 function download(key,ext){
   if(!built)return;
@@ -178,6 +185,17 @@ $('onnx').onclick=()=>download('bytes','onnx');
 $('safe').onclick=()=>download('safe','safetensors');
 $('stop').onclick=()=>pending?.abort();
 const quoted=s=>JSON.stringify(s).replaceAll('\uFEFF','\\uFEFF').replaceAll('\u00a0','\\u00A0');
+function statusMessage(code){
+  const reason={
+    '-1':'Brak sygnału zakończenia w limicie kroków.',
+    1:'Nieprawidłowy indeks tablicy.',
+    2:'Przekroczono limit iteracji pętli while.',
+    3:'Dzielenie przez zero w działaniu / lub %.',
+    4:'Etykieta uczenia poza zakresem klas modelu.',
+    5:'Model adaptacyjny przekroczył zakres float32.'
+  };
+  return 'Status !'+code+' · '+(reason[code]||'Program przerwał działanie.');
+}
 async function checkCases(cases,infer,signal){
   const rows=document.createDocumentFragment(),encoder=new TextEncoder();
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
@@ -191,7 +209,7 @@ async function checkCases(cases,infer,signal){
     const ok=!status&&actual.length===target.length&&actual.every((v,i)=>v===target[i]);
     if(ok)passed++;
     let result;
-    if(status)result='Status !'+status;
+    if(status)result=statusMessage(status);
     else{
       try{result=quoted(decoder.decode(Uint8Array.from(actual)))}
       catch{result='Niepoprawny tekst UTF-8. Bajty '+actual.join(' ')}
@@ -206,9 +224,11 @@ async function checkCases(cases,infer,signal){
   $('caseRows').replaceChildren(rows);
   $('caseSummary').dataset.pass=String(passed===cases.length);
   $('caseSummary').textContent=passed+'/'+cases.length+' zgodnych';
+  return passed;
 }
 async function execute(testing=false){
   if(!current||current.lang||pending||(testing&&!current.cases))return;
+  const button=$(testing?'checkCases':'run'), restoreFocus=document.activeElement===button;
   edit();clean();
   const ctl=new AbortController(), {signal}=ctl;
   setPending(ctl);
@@ -226,22 +246,30 @@ async function execute(testing=false){
     const done=()=>state(['Wykonano lokalnie',...result.entry.warnings].join('\n'),'done');
     if(testing){
       if(result.entry.kind!=='sequential')throw Error('Testy filtra wymagają programu sekwencyjnego.');
-      await checkCases(current.cases,infer,signal);
+      const count=current.cases.length;
+      const passed=await checkCases(current.cases,infer,signal);
       signal.throwIfAborted();
+      if(passed<count){
+        state(['Nie powiodło się '+(count-passed)+' z '+count+' prób. Sprawdź wyniki poniżej.',...result.entry.warnings].join('\n'),'error');
+        return;
+      }
       done();return;
     }
-    const {outputs,text,ms}=await infer(values);
+    const {outputs,text,ms,empty}=await infer(values);
     signal.throwIfAborted();
     const bad=outputs.find(o=>o.name==='status')?.values.find(Boolean);
-    if(bad)throw Error('Model przerwał działanie, status '+bad+'.');
+    if(bad)throw Error(result.entry.kind==='sequential'?statusMessage(bad):'Model przerwał działanie, status '+bad+'.');
     built=result;
     $('answer').hidden=$('weights').hidden=false;
-    $('output').textContent=text||(result.entry.kind==='sequential'?'Pusty tekst':outputs[0].values.slice(0,512).join(' ')||'Brak wyniku');
+    $('output').textContent=empty?'Brak wyniku':text||(result.entry.kind==='sequential'?'Pusty tekst':outputs[0].values.slice(0,512).join(' ')||'Brak wyniku');
     $('elapsed').textContent=ms.toLocaleString('pl-PL',{maximumFractionDigits:2})+' ms';
     done();
   }catch(e){if(pending===ctl)state(signal.aborted?'Przerwano.':e.message,'error')}
   finally{
-    if(pending===ctl)setPending(null);
+    if(pending===ctl){
+      setPending(null);
+      if(restoreFocus&&document.activeElement===document.body)button.focus({preventScroll:true});
+    }
   }
 }
 $('run').onclick=()=>execute();
@@ -275,6 +303,11 @@ function lesson(l){
   $('part').textContent=l.group;$('number').textContent='Lekcja '+(i+1)+' z '+lessons.length;
   $('title').textContent=l.title;rich($('lead'),l.lead);
   $('body').replaceChildren(...l.body.map(text=>{const p=node('p');rich(p,text);return p}));
+  if(l.suite){
+    const pre=node('pre'),code=node('code');
+    paint(l.suite.code,code);pre.append(code);pre.tabIndex=0;
+    $('body').append(link(l.suite.path,repo+l.suite.path),pre);
+  }
   $('filename').textContent=l.lang?(l.lang==='pwsh'?'Terminal · PowerShell':'Terminal'):l.id+'.aim';
   $('actions').hidden=!!l.lang;$('terminal').hidden=!l.lang;
   $('filterTests').hidden=!l.cases;
@@ -289,7 +322,7 @@ function lesson(l){
     showInput(d.mode,d.mode==='fields'?l.input:[]);
     $('bytes').value=d.raw;
     editorFields().forEach((el,i)=>el.value=d.fields[i]);
-    state('Zachowano zmiany w tej karcie.');
+    state('Zmiany pozostaną do odświeżenia lub zamknięcia karty.');
   }
   quiz(l);navigate('upper',i);navigate('lower',i);
 }

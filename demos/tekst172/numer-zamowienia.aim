@@ -1,0 +1,7 @@
+import "std:text"
+
+fn scal_numer(kopia: text) -> text {
+    return remove_spaces(normalize_spaces(kopia))
+}
+
+print scal_numer(input)

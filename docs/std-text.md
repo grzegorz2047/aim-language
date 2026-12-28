@@ -49,6 +49,46 @@ print "]"
 
 Zamień kolejność filtrów. Dla tego samego wejścia `remove_spaces(normalize_spaces(input))` zwróci `A1B2`. Pierwszy krok zamienił koniec wiersza w spację, a drugi usunął wszystkie spacje.
 
+## Jak przekazać i zwrócić tekst
+
+Gdy numer zamówienia skopiowany z PDF łamie się w połowie, połącz części bez usuwania liter, zer i ukośników. [Uruchom przykład w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
+
+```aim
+import "std:text"
+
+fn scal_numer(kopia: text) -> text {
+    return remove_spaces(normalize_spaces(kopia))
+}
+
+let numer: text = scal_numer(input)
+print numer
+```
+<!-- output: "ZAM-0073/Ł" -->
+<!-- input: "ZAM-00\n 73/Ł" -->
+
+Parametr `kopia` otrzymuje tekst. Funkcja wybiera wynik przez `return`. Dopiero `print` wysyła go na wyjście. Gdy usuniesz tę instrukcję, model niczego nie wypisze. Zapis `let numer = scal_numer(input)` daje ten sam typ. Twarda spacja pozostanie w numerze, bo oba filtry ją zachowują.
+
+W [module](../demos/tekst172/numery.aim) zostaw import i definicję funkcji. W [osobnym pliku](../demos/tekst172/numery.test.aim) sprawdzisz wynik bez instrukcji `print`. Z katalogu repozytorium wykonaj `aim test demos/tekst172`. Otrzymasz `12/12 zgodne`. [Przejdź do instrukcji pisania testów](test-programu.md).
+
+## Jak zbadać zawartość tekstu
+
+Funkcja z parametrem `text` może zwrócić także liczbę lub flagę. Poniżej szuka litery X w numerze i kończy pracę po jej znalezieniu.
+
+```aim
+fn zawiera_x(numer: text) -> bool {
+    for b in numer {
+        if b == "X" { return true }
+    }
+    return false
+}
+
+if zawiera_x(input) { print "tak" } else { print "nie" }
+```
+<!-- output: "tak" -->
+<!-- input: "Ł-7X" -->
+
+`for b in numer` przechodzi po bajtach UTF-8. Na przykład `Ł` zajmuje dwa bajty. Taka pętla przydaje się przy sprawdzaniu separatora ASCII, ale liczba obrotów nie odpowiada liczbie liter. W pętli po literale limit wynosi 256 bajtów po zastosowaniu filtrów. Dłuższy tekst podaj przez `input`.
+
 ## Kiedy można powtórzyć wynik
 
 Napis w cudzysłowach jest znany podczas kompilacji. Możesz używać go wielokrotnie, także obok danych podanych przy uruchomieniu.
@@ -64,9 +104,9 @@ print znak
 <!-- output: "*00742*" -->
 <!-- input: "PL-007 42" -->
 
-`input` jest jednym strumieniem. Możesz złożyć kilka filtrów i nadać wynikom nazwy. W całym programie wybierz jedno miejsce, które zużyje wejście. Może to być `print input`, `print` tekstu zależnego od wejścia albo pętla `for b in input`. Umieść je bezpośrednio na poziomie pliku lub w `fn main()`. Drugie odczytanie wejścia powoduje błąd kompilacji, również przez inną nazwę.
+`input` jest jednym strumieniem. Możesz złożyć kilka filtrów i nadać wynikom nazwy. W całym programie wybierz jedno miejsce, które zużyje wejście. Może to być `print input`, `print` tekstu zależnego od wejścia albo pętla `for b in input`. Odczyt może też nastąpić wewnątrz funkcji, do której jawnie przekażesz tekst. Umieść odczyt lub wywołanie tej funkcji bezpośrednio na poziomie pliku lub w `fn main()`. Drugie odczytanie wejścia powoduje błąd kompilacji, również przez inną nazwę.
 
-Nazwa nadana tekstowi przez `let` jest niezmienna. W AIM 17.1 można taki tekst przekazać kolejnemu filtrowi albo wypisać. Własne funkcje `fn` nie przyjmują jeszcze typu tekstowego. Operatory dodawania i porównania tekstów nie są dostępne w kodzie programu.
+Nazwa nadana tekstowi przez `let` jest niezmienna. Możesz przekazać go do dowolnej liczby filtrów i własnych funkcji. Przekazywanie tekstu nie kopiuje strumienia. Funkcja z wynikiem `-> text` nie może go czytać w pętli ani wykonywać `print`, `learn` czy `teach`, również pośrednio. Operatory dodawania i porównania tekstów nie są dostępne w kodzie programu.
 
 We wczesnym przykładzie na stronie wywołanie `remove_spaces()` samo czytało i wypisywało tekst. Ta pisownia pozostaje dostępna z ostrzeżeniem. Zastąp ją przez `print remove_spaces(input)` albo rozdziel obliczenie i wypisanie jak w pierwszym przykładzie. Tak samo zmień dwa pozostałe filtry.
 

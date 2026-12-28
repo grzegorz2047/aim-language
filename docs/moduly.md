@@ -4,6 +4,8 @@ Od AIM 17.1 użyj `import "std:text"`, aby włączyć [wbudowane filtry tekstowe
 
 Od AIM 1.5 możesz podzielić program na plik główny i moduły `.aim`. Moduł może definiować funkcje, modele, zespoły i trening. Wszystkie instrukcje uruchamiane na poziomie pliku oraz ewentualne `fn main()` umieść w pliku głównym. Kompilator włącza wywoływane funkcje i modele do wynikowej sieci.
 
+Od AIM 17.2 moduł może eksportować także funkcję `fn scal_numer(kopia: text) -> text`. Zobacz [definicję](../demos/tekst172/numery.aim) oraz [plik z testami](../demos/tekst172/numery.test.aim). Ścieżka `import "numery.aim"` w teście jest względna wobec jego katalogu. Z katalogu repozytorium uruchom `aim test demos/tekst172`.
+
 ## Uruchom czytnik kolorów
 
 W katalogu [examples/modules](../examples/modules) znajdują się trzy pliki źródłowe.

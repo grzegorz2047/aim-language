@@ -86,13 +86,13 @@ class DocumentationTests(unittest.TestCase):
         text = (ROOT / "docs/test-programu.md").read_text(encoding="utf-8")
         module, = re.findall(r"```aim\n(.*?)\n```", text, re.S)
         suites = re.findall(r"```aim-test\n(.*?)\n```", text, re.S)
-        self.assertEqual(len(suites), 2)
+        self.assertEqual(len(suites), 3)
         with TemporaryDirectory() as folder:
             path = Path(folder) / "przyklad.test.aim"
             path.with_name("paczka.aim").write_text(module, encoding="utf-8")
-            for suite in suites:
+            for suite, expected in zip(suites, (2, 3, 6), strict=True):
                 path.write_text(suite, encoding="utf-8")
-                self.assertEqual(test_units(path), 2)
+                self.assertEqual(test_units(path), expected)
 
     def test_playground_project(self):
         from tempfile import TemporaryDirectory

@@ -1,5 +1,11 @@
 # Rozwój AIM Language
 
+## AIM 17.2 • Własne funkcje tekstowe i zestawy testów
+
+[Uporządkuj numer zamówienia z PDF](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia) i [napisz testy](test-programu.md). Funkcja może przyjąć tekst, przefiltrować go i zwrócić przez `return`. Polecenie `aim test` znajduje pliki `*.test.aim` w podkatalogach. Każdy test może mieć tabelę argumentów i kilka asercji. Opcje `-k` i `--json` pozwalają wybrać testy i zapisać szczegóły wszystkich błędów.
+
+Weryfikacja obejmuje `tests/test_text_functions.py`, `tests/test_parameterized.py`, `tests/test_discovery.py` i [gotowy zestaw dla numerów zamówień](../demos/tekst172/numery.test.aim). Kurs uruchamia sześć prób programu w ONNX. Lokalnie CLI porównuje także SafeTensors.
+
 ## AIM 17.1 • Tekst, liczby i testy funkcji
 
 `let kod = remove_spaces(input)` nadaje nazwę wynikowi filtra, a `print kod` decyduje o wypisaniu. [Napisz testy funkcji](test-programu.md) w osobnym pliku `.test.aim` albo sprawdź cały program, wpisując tekst po obu stronach wiersza CSV. Oba tryby `aim test` sprawdzają ONNX i SafeTensors. Zobacz też `tests/test_unit_cases.py`, `tests/test_program_cases.py` i `tests/test_course_docs.py`.

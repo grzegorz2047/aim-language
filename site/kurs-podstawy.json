@@ -6,6 +6,7 @@
     "lead": "W AIM piszesz kod, a kompilator zamienia go w model z otwartymi wagami. Zacznij od programu, który wypisuje dwa słowa.",
     "body": [
       "Kliknij „Wypróbuj kod”. Instrukcja `print` wypisze `hello world` bez cudzysłowów. W tym przykładzie nie musisz podawać danych na wejściu.",
+      "Po obu stronach tekstu użyj prostego cudzysłowu `\"`. Jeśli kopiujesz kod z edytora tekstu, sprawdź, czy nie zamienił tych znaków na drukarskie `„` i `”`. AIM nie rozpoznaje ich jako granic tekstu.",
       "Kod źródłowy zapisujesz w pliku z rozszerzeniem `.aim`. Po kompilacji ten sam program możesz uruchomić jako graf ONNX lub jako wagi SafeTensors z wykonawcą AIM. W tym przykładzie całą odpowiedź określa kod, więc nie potrzebujesz danych do treningu."
     ],
     "code": "print \"hello world\"",
@@ -80,7 +81,7 @@
     "title": "Kolejność działań",
     "lead": "Policz zawartość trzech kartonów po sześć sztuk i dodaj dwie sztuki luzem.",
     "body": [
-      "Gwiazdka `*` oznacza mnożenie, a `+` dodawanie. Liczby zapisujesz bez cudzysłowów. W `let luzem = 2` kompilator sam dobiera typ na podstawie podanej wartości.",
+      "Gwiazdka `*` oznacza mnożenie, a `+` dodawanie. Liczby zapisujesz bez cudzysłowów. W `let luzem = 2` kompilator dobiera najmniejszy typ, który pomieści 2. Tu wystarczą dwa bity, czyli zakres od 0 do 3. Jeśli później chcesz przypisać tej zmiennej np. 10, zadeklaruj od razu `let luzem: u8 = 2`.",
       "Najpierw AIM mnoży 3 przez 6. Do 18 sztuk dodaje jeszcze 2. Instrukcja `print` może od razu wypisać wynik całego wyrażenia."
     ],
     "code": "let kartony: u8 = 3\nlet luzem = 2\nprint kartony * 6 + luzem",
@@ -372,6 +373,7 @@
     "lead": "Policz zaznaczone pola na liście, w której X oznacza wybór, a kreska oznacza puste miejsce.",
     "body": [
       "Pętla `for b in input` czyta po jednym bajcie tekstu. Słowo `Łódź` ma cztery litery, ale pętla wykona się siedem razy. Znak `X` zajmuje w UTF-8 jeden bajt, więc `b == \"X\"` wykryje każde zaznaczenie. Takie porównanie wymaga znaku jednobajtowego.",
+      "Również cyfrę zapisz w cudzysłowie. Warunek `b == \"1\"` wykrywa wpisaną jedynkę, której bajt ma wartość 49. Warunek `b == 1` szuka bajtu o wartości 1.",
       "W pętli `print b` kopiuje bieżący bajt. Dla litery `A` zobaczysz `A`. Wyrażenie `print b + 0` wypisze jego wartość liczbową `65`. Zwykła zmienna liczbowa, jak `ile` w tym przykładzie, zawsze wypisuje się dziesiętnie.",
       "W przykładzie `X-XX` licznik wzrośnie trzy razy. `let ile = 0` dałoby tylko jeden bit. Tu wybieramy `u16`, bo mieści wszystkie 4096 bajtów dopuszczalnych w lekcji. `wrap` zawija wynik po 65535. Poza kursem dobierz typ do maksymalnej liczby zaznaczeń."
     ],
@@ -403,7 +405,8 @@
     "lead": "Wypisz odliczanie bez podawania danych na wejściu.",
     "body": [
       "Pętla `while` sprawdza warunek przed każdym obrotem. Dopóki `n > 0`, program wypisuje liczbę oraz spację i zmniejsza licznik o jeden.",
-      "Zapis `limit 3` pozwala wykonać ciało najwyżej trzy razy. Jeżeli po trzecim obrocie warunek nadal jest prawdziwy, wykonanie kończy się błędem. Tutaj licznik dochodzi do zera i pojawia się `Start!`."
+      "Zapis `limit 3` pozwala wykonać ciało najwyżej trzy razy. Tutaj licznik dochodzi do zera i pojawia się `Start!`. Bez jawnego limitu pętla może wykonać do 256 obrotów.",
+      "Zmień samo `n` na 4 i zostaw `limit 3`. Po trzech obrotach warunek nadal jest prawdziwy. Model zgłosi błąd (status 2), a wynik będzie pusty. W tym trybie tracisz też liczby wypisane przed błędem."
     ],
     "code": "let n: u8 = 3\nwhile n > 0 limit 3 {\n    print n\n    print \" \"\n    n = wrap(n - 1)\n}\nprint \"Start!\"",
     "input": [],
@@ -445,6 +448,71 @@
       "why": "Porównanie 2 < 9 jest prawdziwe. Pierwszy return kończy wywołanie i zwraca 2."
     },
     "ref": "docs/funkcje.md"
+  },
+  {
+    "id": "numer-zamowienia",
+    "group": "Strumienie",
+    "title": "Tekst w funkcji",
+    "lead": "Numer zamówienia skopiowany z PDF zajmuje dwa wiersze. Połącz je przed wyszukaniem zamówienia w sklepie. Użyj jednego numeru, w którym odstępy wynikają z układu strony.",
+    "body": [
+      "`kopia: text` pozwala przekazać funkcji tekst. Zapis `-> text` oznacza, że funkcja odda tekst. Instrukcja `return` zwraca oczyszczony numer, a `print` wypisuje go w programie głównym.",
+      "Zacznij od wewnętrznego wywołania. `normalize_spaces(kopia)` zamieni grupy odstępów ASCII między znakami, w tym tabulatory i końce wierszy, w pojedyncze spacje. Dopiero wtedy `remove_spaces` usunie spacje. Nazwa `scal_numer` pozwala użyć tej samej reguły w formularzu i w testach.",
+      "Litery, zera oraz znaki `-` i `/` zostają. Twarda spacja `U+00A0` również zostaje. Jeśli wyszukiwarka jej nie przyjmuje, usuń ją ręcznie. Sprawdź wynik przed wklejeniem."
+    ],
+    "code": "import \"std:text\"\n\nfn scal_numer(kopia: text) -> text {\n    return remove_spaces(normalize_spaces(kopia))\n}\n\nprint scal_numer(input)",
+    "input": [
+      90,
+      65,
+      77,
+      45,
+      48,
+      48,
+      10,
+      32,
+      55,
+      51,
+      47,
+      197,
+      129
+    ],
+    "expected": "ZAM-0073/Ł",
+    "task": "Wybierz „Sprawdź 6 przypadków”. Zamień wyrażenie po `return` na `normalize_spaces(remove_spaces(kopia))` i ponów test. Dlaczego w pierwszym wyniku pojawiła się spacja? Wybierz „Przywróć” i zamień ostatni wiersz na `print scal_numer(\"A 0\\t7\")`. Teraz otrzymasz `A07` niezależnie od pola wejścia.",
+    "quiz": {
+      "question": "Co zwróci `scal_numer(\" Z-00\\n 4/Ł \")` w pierwotnej wersji?",
+      "options": [
+        "Z-00 4/Ł",
+        "Z-004/Ł",
+        "004"
+      ],
+      "correct": 1,
+      "why": "Najpierw koniec wiersza wraz ze spacją staje się jedną spacją. Potem funkcja usuwa ją, zachowując pozostałe znaki."
+    },
+    "ref": "docs/std-text.md"
+  },
+  {
+    "id": "testy-funkcji",
+    "group": "Strumienie",
+    "title": "Testy parametryzowane",
+    "lead": "Sprawdź na kilku numerach, czy funkcja usuwa zbędne odstępy i zachowuje poprawny zapis. Uruchom polecenia w katalogu repozytorium po instalacji AIM 17.2.",
+    "body": [
+      "Plik `numery.aim` zawiera funkcję `scal_numer` z poprzedniej lekcji. Plik `numery.test.aim` ją importuje. Dzięki temu test wywołuje funkcję bez wypisywania wyniku przez program główny.",
+      "W pierwszym bloku `test` każda para przypisuje wartości nazwom `kopia` i `wynik`. Pierwszy `assert` porównuje wynik funkcji z oczekiwanym tekstem. Drugi sprawdza, czy poprawny numer pozostaje bez zmian. Pięć par daje 10 sprawdzeń. Drugi blok dodaje dwa.",
+      "Pierwsze polecenie wyszukuje pliki `*.test.aim` w katalogu i sprawdza wszystkie 12 asercji. Drugie wybiera bloki z fragmentem `numery` w nazwie, więc uruchamia 10 sprawdzeń. Trzecie porównuje pełne wyjście programu z sześcioma wynikami z CSV. Każde polecenie sprawdza ONNX i SafeTensors."
+    ],
+    "code": "aim test demos/tekst172\naim test demos/tekst172 -k numery\naim test demos/tekst172/numer-zamowienia.aim demos/tekst172/numer-zamowienia.test.csv",
+    "task": "Skopiuj zawartość katalogu `demos/tekst172` do nowego katalogu `proba`. W kopii pliku `numery.test.aim` zmień pierwszy oczekiwany numer na `BŁĄD`. Uruchom `aim test proba` i znajdź nazwę testu, numer wiersza oraz porównywane wartości. Potem wypróbuj `aim test proba --json`. Sprawdź, czy pola `passed` i `failed` pokazują 11 sukcesów i 1 błąd.",
+    "quiz": {
+      "question": "Ile asercji sprawdzi pierwszy blok po dopisaniu szóstej pary danych?",
+      "options": [
+        "6",
+        "12",
+        "14"
+      ],
+      "correct": 1,
+      "why": "Dla każdej z sześciu par działają dwie asercje. Drugiego bloku nie wliczamy do tego wyniku."
+    },
+    "ref": "docs/test-programu.md",
+    "lang": "sh"
   },
   {
     "id": "ramka",

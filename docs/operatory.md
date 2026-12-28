@@ -68,6 +68,10 @@ for i in input {
 <!-- output: "??" -->
 <!-- input: "\u0000\u0001\u0002" -->
 
+Zapisz ten przykład w pliku `indeksy.aim` i uruchom `aim verify indeksy.aim --bytes 0 1 2`. Wynik to `??`. Pod indeksem 0 jest `true`, więc pętla nic nie wypisuje. Pod indeksem 1 jest `false`, stąd pierwszy znak zapytania. Indeks 2 leży poza tablicą. Lewa strona `||` jest już prawdziwa, więc AIM wypisuje drugi znak zapytania bez odczytu `seen[2]`.
+
+Tekst `012` to bajty 48, 49 i 50. Wszystkie trzy indeksy wykraczają poza tablicę, więc dla takiego wejścia dostaniesz `???`.
+
 ## Kolejność obliczeń
 
 Kolejne wiersze mają malejący priorytet. Działania w jednym wierszu wykonują się od lewej do prawej. Nawiasy mogą grupować zarówno liczby, jak i warunki. Nowy wiersz nie kończy wyrażenia. Przy `x = 5` zapis `print x` z `-1` w następnym wierszu wypisze `4`. Aby wypisać dwie osobne liczby, dodaj drugą instrukcję `print -1` i wybrany separator.

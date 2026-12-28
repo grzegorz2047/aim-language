@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+import stat
 import sys
 import tempfile
 
@@ -68,6 +69,83 @@ def check(path):
     h, neurons = compile_program(program, check_only=True)
     emit_warnings(program)
     print(f"OK: {path} (stan {h}, neurony ReLU {neurons})")
+
+
+def discover_tests(root):
+    """Zbierz pliki w stałej kolejności. Błąd odczytu nie może ukryć testów."""
+    skip = {"__pycache__", "build", "dist", "node_modules", "venv"}
+    pending = [root]
+    paths, errors = [], []
+    while pending:
+        path = pending.pop()
+        try:
+            info = path.lstat()
+            # Junction w Windows może wyglądać jak zwykły katalog.
+            if stat.S_ISLNK(info.st_mode) or (
+                hasattr(info, "st_file_attributes") and info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            ):
+                if path == root:
+                    errors.append(f"{path}: wskaż plik lub katalog bezpośrednio, bez dowiązania.")
+                continue
+            if stat.S_ISDIR(info.st_mode):
+                if path != root and (path.name.casefold() in skip or path.name.endswith(".egg-info")):
+                    continue
+                pending.extend(p for p in path.iterdir() if not p.name.startswith("."))
+            elif path == root or path.name.endswith(".test.aim"):
+                if stat.S_ISREG(info.st_mode):
+                    paths.append(path)
+                else:
+                    errors.append(f"{path}: oczekiwano zwykłego pliku.")
+        except OSError as error:
+            errors.append(str(error))
+    return sorted(paths, key=Path.as_posix), sorted(errors)
+
+
+def run_tests(args):
+    """Podsumuj asercje lub wiersze CSV, osobno zachowując błędy całych plików."""
+    import json
+    from program_tests import run_program, run_units
+
+    paths, errors = ([args.source], []) if args.cases else discover_tests(args.source)
+    files, warnings = [], []
+    for path in paths:
+        notes = []
+        try:
+            if args.cases:
+                passed, total, issues = run_program(path, args.cases)
+            else:
+                passed, total, issues = run_units(path, match=args.match, warnings=notes)
+        except Exception as error:
+            # Biblioteki natywne zgłaszają także własne typy wyjątków.
+            # Raport obejmuje pozostałe pliki nawet po awarii jednego z nich.
+            passed, total, issues = 0, 0, [f"{path}: {type(error).__name__}: {error}"]
+        errors.extend(issues)
+        warnings.extend(notes)
+        files.append(dict(path=path.as_posix(), passed=passed, total=total,
+                          failed=total - passed, errors=issues, warnings=notes))
+
+    passed = sum(f["passed"] for f in files)
+    total = sum(f["total"] for f in files)
+    if not total and not errors:
+        if args.match:
+            errors.append(f"Nie znaleziono testów pasujących do {args.match!r}.")
+        else:
+            errors.append(f"{args.source}: nie znaleziono testów *.test.aim.")
+    ok = not errors and passed == total
+    if args.json:
+        print(json.dumps(dict(ok=ok, passed=passed, total=total, failed=total - passed,
+                              files=files, errors=errors, warnings=warnings)))
+    else:
+        for warning in warnings:
+            print(warning, file=sys.stderr)
+        if ok:
+            print(f"{passed}/{total} zgodne")
+        else:
+            for error in errors:
+                print(f"aim: {error}", file=sys.stderr)
+            summary = f"zgodne sprawdzenia {passed}/{total}" if total else "brak wykonanych sprawdzeń"
+            print(f"Niepowodzenie · {summary} · liczba zgłoszeń {len(errors)}", file=sys.stderr)
+    return 0 if ok else 1
 
 
 def verify(path, data, *, layout=None):
@@ -286,7 +364,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 17.1.0")
+    parser.add_argument("--version", action="version", version="AIM Language 17.2.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
     import aim_generations
@@ -344,8 +422,12 @@ def main():
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
     tester = commands.add_parser("test", help="Testy jednostkowe .test.aim lub przypadki programu z CSV")
-    tester.add_argument("source", type=Path, metavar="PLIK.aim", help="Plik z testami lub program do sprawdzenia z CSV")
+    tester.add_argument("source", type=Path, metavar="PLIK_LUB_KATALOG", nargs="?", default=Path("."),
+                        help="Plik, katalog lub program do sprawdzenia z CSV. Domyślnie szuka *.test.aim w bieżącym katalogu i podkatalogach.")
     tester.add_argument("cases", type=Path, metavar="TESTY.csv", nargs="?", help="Pomiń dla pliku z blokami test")
+    tester.add_argument("-k", dest="match", metavar="FRAGMENT",
+                        help="Wybierz testy po fragmencie nazwy bez rozróżniania wielkości liter")
+    tester.add_argument("--json", action="store_true", help="Wypisz podsumowanie i wszystkie błędy jako JSON")
     verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
@@ -523,9 +605,9 @@ def main():
                     or getattr(args, "rows", None) is not None):
                 raise ValueError("--precision, --rows i --rows-json są przeznaczone do ramek.")
         if args.command == "test":
-            from program_tests import test_program, test_units
-            count = test_program(args.source, args.cases) if args.cases else test_units(args.source)
-            print(f"{count}/{count} zgodne")
+            if args.match is not None and (args.cases or not args.match.strip()):
+                tester.error("-k wymaga niepustego fragmentu nazwy testu i nie dotyczy CSV.")
+            raise SystemExit(run_tests(args))
         elif args.command == "check":
             check(args.source)
         elif args.command == "verify":

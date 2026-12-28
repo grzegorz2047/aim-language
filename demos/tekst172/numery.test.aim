@@ -1,0 +1,17 @@
+import "numery.aim"
+
+test "numery zamówień" (kopia, wynik) in [
+    ("ZAM-00\n 73/Ł", "ZAM-0073/Ł"),
+    ("\t R / 001 - A ", "R/001-A"),
+    ("Ł-7\r\n / 002", "Ł-7/002"),
+    (" \t\n ", ""),
+    ("", "")
+] {
+    assert scal_numer(kopia) == wynik
+    assert scal_numer(wynik) == wynik
+}
+
+test "zachowaj znaki spoza ASCII" {
+    assert scal_numer("A\u00a0 1") == "A\u00a01"
+    assert scal_numer("Ź-0 試") == "Ź-0試"
+}

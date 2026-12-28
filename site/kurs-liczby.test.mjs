@@ -73,6 +73,16 @@ test('Ułamki w stopniach, polski minus i oba separatory', () => {
   assert.throws(() => encode(id, ['3276.8']), /3276,7/);
 });
 
+test('Grupowanie tysięcy w danych skopiowanych z polskiej dokumentacji', () => {
+  for (const gap of [' ', '\u00a0', '\u202f']) {
+    assert.deepEqual(encode('pakowanie', ['65'+gap+'535','1']), [255,255,1]);
+    assert.deepEqual(encode('liczby-ze-znakiem', ['−32'+gap+'768']), [0,128]);
+    assert.deepEqual(encode('liczby-ujemne', ['−3'+gap+'276,8']), [0,128]);
+  }
+  for (const bad of ['65 53','6 5 535','65  535','65\t535','1 2','0,1 000'])
+    assert.throws(() => encode('pakowanie', [bad, '1']), /całkowitą/);
+});
+
 test('Wszystkie wartości i16le i u16le zachowują oba bajty', () => {
   for (let n = 0; n < 65536; n++) {
     const lo = n % 256, hi = Math.floor(n / 256);

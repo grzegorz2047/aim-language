@@ -55,9 +55,10 @@
     "lead": "Wiesz już, jaki fragment trafi do projektu. Teraz zdecyduj, czy go zachować.",
     "body": [
       "Jeśli chcesz zapisać fikcyjną lekcję, wklej na żądanie kod z drugiego polecenia poprzedniej lekcji. Użyj go tylko po sprawdzeniu całej notatki. Projekt przechowa jej treść.",
-      "Polecenie grant przygotowuje kolejną wersję. Opcja --shadow pokazuje obie odpowiedzi. N0 to aktualna wersja, N1 to kandydat."
+      "PowerShell zapyta o kod za pomocą `Read-Host`. Zachowaj znak `=` po `--confirm`, żeby przekazać opcję i odpowiedź jako jeden argument. Sam Enter pozostawi projekt bez zmian.",
+      "Polecenie `grant` przygotowuje kolejną wersję. Opcja `--shadow` pokazuje obie odpowiedzi. `N0` to aktualna wersja, `N1` to kandydat."
     ],
-    "code": "aim learn grant KursAIM \"Dziś wystawca: Alfa Druk.\" \"Alfa Druk\" ALFA --origin document --confirm (Read-Host 'Wklej kod drugiej poprawki')\naim learn ask KursAIM \"Rachunek od Alfa Druk.\" --shadow",
+    "code": "aim learn grant KursAIM \"Dziś wystawca: Alfa Druk.\" \"Alfa Druk\" ALFA --origin document \"--confirm=$(Read-Host 'Wklej kod drugiej poprawki')\"\naim learn ask KursAIM \"Rachunek od Alfa Druk.\" --shadow",
     "lang": "pwsh",
     "task": "Znajdź w wydruku ASK przy N0 i ALFA przy N1. Zanotuj numer lekcji 1.",
     "quiz": {
@@ -81,7 +82,7 @@
       "Polecenie compare sprawdza między innymi podobną nazwę i inną rolę firmy. Przyjrzyj się każdej zmianie oraz liczbie dodatkowych pytań.",
       "Jeśli akceptujesz wynik, wklej kod z porównania. W razie wątpliwości przerwij przez Ctrl+C. Włączona propozycja dotyczy dokładnej nazwy i wskazanej roli."
     ],
-    "code": "aim learn compare KursAIM 1\naim learn activate KursAIM 1 --confirm (Read-Host 'Sprawdź raport i wklej kod porównania')\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn ask KursAIM \"Faktura od Alfa Druk-Serwis.\"",
+    "code": "aim learn compare KursAIM 1\naim learn activate KursAIM 1 \"--confirm=$(Read-Host 'Sprawdź raport i wklej kod porównania')\"\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn ask KursAIM \"Faktura od Alfa Druk-Serwis.\"",
     "lang": "pwsh",
     "task": "Sprawdź różnicę między krótką a dłuższą nazwą. Zwróć uwagę na cytat „Alfa Druk-Serwis”.",
     "quiz": {
@@ -105,7 +106,7 @@
       "Przy przypisywaniu miasta podaj cały zwrot dwa razy. Pierwsza zgoda dotyczy zapisu, druga aktywacji po sprawdzeniu raportu. Wklejaj tylko sprawdzone kody.",
       "To eksperymentalna podpowiedź lokalna. Żadna z tych zgód nie zezwala na pobieranie pogody."
     ],
-    "code": "aim learn correct KursAIM \"nasz spacer\" \"nasz spacer\" Kraków --role city\naim learn grant KursAIM \"nasz spacer\" \"nasz spacer\" Kraków --role city --confirm (Read-Host 'Wklej kod poprawki miasta')\naim learn compare KursAIM 2\naim learn activate KursAIM 2 --confirm (Read-Host 'Sprawdź raport i wklej kod porównania')\naim learn ask KursAIM \"nasz spacer\" --role city --shadow\naim learn ask KursAIM \"nasz spacer dziś w Warszawie\" --role city",
+    "code": "aim learn correct KursAIM \"nasz spacer\" \"nasz spacer\" Kraków --role city\naim learn grant KursAIM \"nasz spacer\" \"nasz spacer\" Kraków --role city \"--confirm=$(Read-Host 'Wklej kod poprawki miasta')\"\naim learn compare KursAIM 2\naim learn activate KursAIM 2 \"--confirm=$(Read-Host 'Sprawdź raport i wklej kod porównania')\"\naim learn ask KursAIM \"nasz spacer\" --role city --shadow\naim learn ask KursAIM \"nasz spacer dziś w Warszawie\" --role city",
     "lang": "pwsh",
     "task": "Znajdź Kraków przy N2. Dłuższy zwrot z Warszawą wykracza poza ten skrót, więc sam słownik zwróci ASK.",
     "quiz": {
@@ -129,7 +130,7 @@
       "Polecenie status pokazuje aktywne lekcje i pole revision. Jeśli chcesz wydać kopię, wklej samą wartość tego pola bez cudzysłowów. Wybierz nowy katalog KursKopia.",
       "`decision.aim` zawiera program. W `decision.onnx` i `decision.safetensors` znajdziesz wagi, a w `vocab.json` nazwy i zwroty. Trzymaj te pliki prywatnie. Cofnięcie lekcji w projekcie pozostawia wyeksportowaną kopię bez zmian."
     ],
-    "code": "aim learn status KursAIM\naim learn export KursAIM KursKopia --confirm (Read-Host 'Wklej wartość revision')\naim learn verify KursAIM KursKopia",
+    "code": "aim learn status KursAIM\naim learn export KursAIM KursKopia \"--confirm=$(Read-Host 'Wklej wartość revision')\"\naim learn verify KursAIM KursKopia",
     "lang": "pwsh",
     "task": "Sprawdź, czy wynik verify zawiera valid ustawione na true. Otwórz plik KursKopia/decision.aim w edytorze tekstu.",
     "quiz": {
@@ -151,10 +152,11 @@
     "lead": "Sprawdź, co stracisz po cofnięciu zmiany. W projekcie ćwiczeniowym możesz usunąć skrót miasta, a potem lekcję o wystawcy.",
     "body": [
       "Uruchamiaj polecenia po kolei wyłącznie w projekcie ćwiczeniowym. `rollback` i `revoke` bez `--confirm` pokazują listę wycofywanych lekcji. Przed każdym potwierdzeniem przeczytaj listę. Aby przerwać, użyj Ctrl+C.",
+      "Zachowaj znak `=` po `--confirm`. Wtedy po samym Enter AIM odrzuci pusty kod i zachowa lekcje. Uwaga! Samo `--confirm` bez znaku `=` i kodu wystarczy do usunięcia jednej lekcji.",
       "`rollback` cofa ostatnią aktywną lekcję i usuwa też późniejszą oczekującą zgodę, jeśli taka istnieje. Po powrocie do N1 program nadal zna wystawcę.",
       "`revoke` wycofuje wybraną lekcję i wszystkie późniejsze wersje. Samodzielna kopia w `KursKopia` nadal działa. Jeśli chcesz ją usunąć, zrób to osobno."
     ],
-    "code": "aim learn rollback KursAIM\naim learn rollback KursAIM --confirm (Read-Host 'Sprawdź listę i wklej kod cofnięcia')\naim learn ask KursAIM \"nasz spacer\" --role city\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn revoke KursAIM 1\naim learn revoke KursAIM 1 --confirm (Read-Host 'Sprawdź listę i wklej kod wycofania')\naim learn status KursAIM",
+    "code": "aim learn rollback KursAIM\naim learn rollback KursAIM \"--confirm=$(Read-Host 'Sprawdź listę i wklej kod cofnięcia')\"\naim learn ask KursAIM \"nasz spacer\" --role city\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn revoke KursAIM 1\naim learn revoke KursAIM 1 \"--confirm=$(Read-Host 'Sprawdź listę i wklej kod wycofania')\"\naim learn status KursAIM",
     "lang": "pwsh",
     "task": "Po rollback odszukaj ASK dla spaceru i ALFA dla wystawcy. Po revoke sprawdź, czy pole generation ma wartość 0.",
     "quiz": {

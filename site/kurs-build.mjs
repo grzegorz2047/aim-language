@@ -40,6 +40,10 @@ for (const path of files) {
   reference.push({path,title,html});
 }
 const lessons=[];
+const caseFiles=new Map([
+  ['filtr','demos/tekst17/filtr.test.csv'],
+  ['numer-zamowienia','demos/tekst172/numer-zamowienia.test.csv']
+]);
 for(const group of ['podstawy','narzedzia','uczenie','projekty']){
   const rows=JSON.parse(await read('site/kurs-'+group+'.json'));
   for(const r of rows){
@@ -48,8 +52,12 @@ for(const group of ['podstawy','narzedzia','uczenie','projekty']){
         !Number.isInteger(r.quiz.correct)||!r.quiz.options[r.quiz.correct]||!r.quiz.question||
         !files.has(r.ref) || (!r.lang&&(!Array.isArray(r.input)||typeof r.expected!=='string')))
       throw Error('Sprawdź lekcję '+r.id+' i odsyłacz '+r.ref);
-    if(r.id==='filtr'){
-      const path='demos/tekst17/filtr.test.csv';
+    if(r.id==='testy-funkcji'){
+      const path='demos/tekst172/numery.test.aim';
+      r.suite={path,code:(await read(path)).trimEnd()};
+    }
+    if(caseFiles.has(r.id)){
+      const path=caseFiles.get(r.id);
       r.cases=(await read(path)).trimEnd().split('\n').map((line,i)=>{
         const pair=JSON.parse('['+line+']');
         if(pair.length!==2||pair.some(s=>typeof s!=='string'||/[\ud800-\udfff]/u.test(s)))

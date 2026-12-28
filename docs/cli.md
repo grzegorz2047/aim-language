@@ -1,6 +1,6 @@
-# AIM Language 17.1 od instalacji do uruchomienia
+# AIM Language 17.2 od instalacji do uruchomienia
 
-**AIM 17.1** · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
+**AIM 17.2** · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
 
 Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
 
@@ -71,6 +71,9 @@ W poniższej tabeli `aim` oznacza zainstalowane polecenie albo wywołanie przez 
 
 | Polecenie | Wynik |
 |---|---|
+| `aim test` | Znajduje pliki `*.test.aim` w bieżącym katalogu i jego podkatalogach. Pokazuje wszystkie nieudane asercje. |
+| `aim test demos/tekst172 -k numery --json` | Wybiera testy po fragmencie nazwy i wypisuje raport JSON. |
+| `aim test PROGRAM.aim TESTY.csv` | Porównuje wyniki całego programu z tabelą. Pliki CSV uruchamiaj jawnie. |
 | `aim check program.aim` | [Sprawdza](sprawdzanie.md) kod, rozmiar sieci, importy i zbiory danych. Pomija uczenie i wykonanie. |
 | `aim verify demos/tekst17/filtr.aim "A 1 2"` | Uruchamia program na podanym wejściu w obu formatach, z optymalizacją i bez. Zwraca jeden wspólny wynik. |
 | `aim build program.aim` | Zapisuje obok źródła `program.onnx` i `program.safetensors`. Dla bloków `train` w programie sekwencyjnym zapisuje też klasyfikatory. W programie ramkowym zapisz je poleceniem `train`. W obu przypadkach wypisuje trafność treningu i walidacji. |
@@ -110,9 +113,9 @@ Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i ko
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-17.1.pyz
-.\.venv\Scripts\python.exe .\dist\aim-17.1.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-17.1.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-17.2.pyz
+.\.venv\Scripts\python.exe .\dist\aim-17.2.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-17.2.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

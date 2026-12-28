@@ -47,7 +47,7 @@ W [programie zlecenia](../examples/decisions/order.aim) obliczenie godzin przeni
 
 - `for i in 0..6` rozwija sześć kopii ciała z indeksami od 0 do 5. W `sum(i in 0..8, items[i] * bit(mask, i))` dodawane są wartości wybranych pozycji. `bit(n, i)` odczytuje bit i od najmłodszego, indeks 0…30. Własnej funkcji lub modelowi nadaj inną nazwę, bo wyrażenie `bit(…)` zgłosi wtedy błąd.
 - Przedział ma od 1 do 256 kroków. Rekurencja jest zabroniona. Rozwinięcie ma budżet 65 536 tokenów, 16 poziomów wywołań i 4096 operacji. Po przekroczeniu budżetu podziel zadanie.
-- `*`, `/` i `%` w rekordach obsługują nieujemne liczby spoza zakresu bajtu. Dzielenie zaokrągla w dół. Kompilator sprawdza, czy przedziały wyników mieszczą się między −2147483647 a 2147483647. Wykonane dzielenie przez zero zwraca status 3 i zeruje odpowiedź tego wiersza. Pominięta gałąź nie powoduje błędu.
+- `*`, `/` i `%` w rekordach obsługują nieujemne liczby spoza zakresu bajtu. Dzielenie zaokrągla w dół. Kompilator sprawdza, czy przedziały wyników mieszczą się między −2147483647 a 2147483647. Wykonane dzielenie przez zero zwraca status 3 i zeruje odpowiedź tego wiersza. Pominięta gałąź nie powoduje błędu. W zwykłym trybie tekstowym `aim verify` wstrzymuje wynik całej partii po błędzie jednego wiersza. Dodaj `--rows-json`, żeby odczytać status każdego wiersza i odpowiedzi z poprawnych wierszy.
 
 ## 5.3–5.5 • Propozycje i niezmienne reguły
 

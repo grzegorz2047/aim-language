@@ -31,6 +31,10 @@ jobs:
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
       - run: python -I dist/aim.pyz test demos/tekst17/tekst.test.aim
+      - run: python -I dist/aim.pyz test
+      - run: python -I dist/aim.pyz test demos/tekst172 -k numery --json
+      - run: python -I dist/aim.pyz test demos/tekst172/numer-zamowienia.aim demos/tekst172/numer-zamowienia.test.csv
+      - run: python -I dist/aim.pyz verify demos/tekst172/numer-zamowienia.aim "ZAM-00 73/Ł"
       - run: python -I dist/aim.pyz test demos/tekst17/filtr.aim demos/tekst17/filtr.test.csv
       - run: python -I dist/aim.pyz verify demos/tekst17/filtr.aim "A 1 2"
       - run: python -I dist/aim.pyz verify demos/tekst17/cyfry.aim "PL-007 42"

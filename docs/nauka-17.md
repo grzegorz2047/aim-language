@@ -18,7 +18,7 @@ Pierwszy tekst to cała oryginalna notatka. Drugi to dokładny cytat, który ma 
 **Polecenie `correct` poprawia tylko bieżącą sprawę.** Możesz zakończyć pracę tutaj. Aby zapisać tę lekcję, odczytaj kod i w następnym poleceniu zastąp nim `KOD_POPRAWKI`. Powtórz ten sam tekst, cytat, wynik i opcje.
 
 ```sh
-aim learn grant Dokumenty "Dziś wystawca: Alfa Druk." "Alfa Druk" ALFA --origin document --confirm KOD_POPRAWKI
+aim learn grant Dokumenty "Dziś wystawca: Alfa Druk." "Alfa Druk" ALFA --origin document --confirm=KOD_POPRAWKI
 aim learn ask Dokumenty "Rachunek od Alfa Druk." --shadow
 ```
 
@@ -81,7 +81,7 @@ Nie można włączyć zmiany, która w raporcie narusza inną regułę, nie odtw
 Po sprawdzeniu raportu wstaw jego najnowszy kod w miejsce `KOD_RAPORTU`.
 
 ```sh
-aim learn activate Dokumenty 1 --confirm KOD_RAPORTU
+aim learn activate Dokumenty 1 --confirm=KOD_RAPORTU
 aim learn ask Dokumenty "Sprzedawca Alfa Druk, nabywca Beta Papier."
 aim learn ask Dokumenty "Czy wystawca to Alfa Druk?"
 aim learn ask Dokumenty "Rachunek od Alfa Druk-Serwis."
@@ -93,10 +93,10 @@ Pierwsza odpowiedź powinna brzmieć `ALFA`, kolejne dwie `ASK`. Włączenie dot
 
 ```sh
 aim learn correct Dokumenty "Wystawca Beta Papier" "Beta Papier" BETA
-aim learn grant Dokumenty "Wystawca Beta Papier" "Beta Papier" BETA --confirm KOD_DRUGIEJ_POPRAWKI
+aim learn grant Dokumenty "Wystawca Beta Papier" "Beta Papier" BETA --confirm=KOD_DRUGIEJ_POPRAWKI
 aim learn ask Dokumenty "Wystawca: Beta Papier, nabywca: Alfa Druk." --shadow
 aim learn compare Dokumenty 2
-aim learn activate Dokumenty 2 --confirm KOD_DRUGIEGO_RAPORTU
+aim learn activate Dokumenty 2 --confirm=KOD_DRUGIEGO_RAPORTU
 ```
 
 W osobnym podglądzie zobaczysz `N0`, `N1` i `N2`. W tym przykładzie pierwsze dwie wersje pytają, a `N2` podpowiada `BETA`. Zapis „Rachunek od Beta Papier dla Alfa Druk” bez oznaczonych pól nadal daje `ASK`. Modele wcześniejszych wersji pozostają do porównania. Projekt dopuszcza jedną oczekującą lekcję naraz.
@@ -108,9 +108,9 @@ Jeżeli potwierdzisz przez `grant` dwie różne odpowiedzi dla tej samej roli i 
 ```sh
 aim learn init Wycieczki
 aim learn correct Wycieczki "nasz spacer" "nasz spacer" Kraków --role city
-aim learn grant Wycieczki "nasz spacer" "nasz spacer" Kraków --role city --confirm KOD_POPRAWKI
+aim learn grant Wycieczki "nasz spacer" "nasz spacer" Kraków --role city --confirm=KOD_POPRAWKI
 aim learn compare Wycieczki 1
-aim learn activate Wycieczki 1 --confirm KOD_RAPORTU
+aim learn activate Wycieczki 1 --confirm=KOD_RAPORTU
 aim learn ask Wycieczki "nasz spacer" --role city --shadow
 aim learn ask Wycieczki "nasz spacer dziś w Warszawie" --role city
 aim learn ask Wycieczki "nasz spacer" --role city --source tool
@@ -126,7 +126,7 @@ Wybierz nowy katalog poza projektem. Potwierdź wydanie samodzielnej kopii, wpis
 
 ```sh
 aim learn status Wycieczki
-aim learn export Wycieczki KopiaSpacer --confirm REWIZJA
+aim learn export Wycieczki KopiaSpacer --confirm=REWIZJA
 aim learn verify Wycieczki KopiaSpacer
 aim run KopiaSpacer/decision.onnx --bytes 1 6 0 1 --rows-json
 aim run KopiaSpacer/decision.safetensors --bytes 1 6 0 1 --rows-json
@@ -147,6 +147,8 @@ W projekcie zawierającym tylko skrót „nasz spacer” oba polecenia wypiszą 
 
 `rollback` wycofuje ostatnią aktywną lekcję wraz z późniejszą oczekującą zgodą. `revoke` wycofuje wskazaną lekcję i wszystkie późniejsze pokolenia, również z innych zadań w tym samym profilu. Obie operacje usuwają też powiązane sprawdziany. **Bez opcji `--confirm` polecenia pokazują wyłącznie podgląd.**
 
+**Zawsze zachowaj znak `=` w `--confirm=KOD`.** Samo `--confirm` wystarczy do usunięcia jednej lekcji. Windows PowerShell 5.1 potrafi pominąć pusty argument podany osobno, np. po naciśnięciu Enter w `Read-Host`. W zapisie `"--confirm=$(Read-Host 'Wklej kod')"` opcja i odpowiedź stanowią jeden argument. AIM odrzuci wtedy pusty kod i zachowa lekcje.
+
 W projekcie `Dokumenty` po włączeniu N1 i N2 porównaj dwa podglądy.
 
 ```sh
@@ -157,7 +159,7 @@ aim learn rollback Dokumenty
 Pierwszy obejmuje obie lekcje. Pole `affected` wymienia je po kolei, a `reconfirm` zawiera treść i kontrole późniejszych lekcji z innych zakresów. Drugi podgląd obejmuje tylko lekcję 2, „Beta Papier”. Sprawdź, czy lista odpowiada Twojej decyzji. Jeśli chcesz zachować „Alfa Druk” i wycofać tylko „Beta Papier”, wstaw **kod z drugiego podglądu** w miejsce `KOD_COFNIECIA`.
 
 ```sh
-aim learn rollback Dokumenty --confirm KOD_COFNIECIA
+aim learn rollback Dokumenty --confirm=KOD_COFNIECIA
 aim learn status Dokumenty
 ```
 
@@ -165,21 +167,21 @@ Pozostaje aktywna lekcja 1. Jeżeli chcesz usunąć również ją, wykonaj nowy 
 
 ```sh
 aim learn revoke Dokumenty 1
-aim learn revoke Dokumenty 1 --confirm KOD_DOKUMENTY
+aim learn revoke Dokumenty 1 --confirm=KOD_DOKUMENTY
 ```
 
 W projekcie `Wycieczki` najpierw sprawdź listę kopii. Wycofanie zgody w projekcie pozostawia wyeksportowaną kopię `KopiaSpacer` na dysku. Jeśli chcesz wycofać zwrot, użyj kodu z podglądu dla `Wycieczki`.
 
 ```sh
 aim learn revoke Wycieczki 1
-aim learn revoke Wycieczki 1 --confirm KOD_WYCIECZKI
+aim learn revoke Wycieczki 1 --confirm=KOD_WYCIECZKI
 aim learn status Wycieczki
 aim learn ask Wycieczki "nasz spacer" --role city
 ```
 
 Teraz odpowiedź brzmi `ASK`. Pole `external_copies` pokazuje, które katalogi trzeba sprawdzić osobno. Samodzielne kopie nadal działają.
 
-Kod wiąże potwierdzenie z projektem, jego rewizją, rodzajem operacji i listą lekcji. Po każdej zmianie ponów podgląd. Przy jednej lekcji CLI dopuszcza też samo `--confirm`, przy kilku wymaga kodu. Numer wycofanej lekcji nie wraca do puli. Aby ponownie wprowadzić potrzebną wskazówkę, użyj `correct`, `grant`, ewentualnie `check`, a potem `compare` i `activate`.
+Kod wiąże potwierdzenie z projektem, jego rewizją, rodzajem operacji i listą lekcji. Po każdej zmianie ponów podgląd. Przy kilku lekcjach kod jest obowiązkowy. Numer wycofanej lekcji nie wraca do puli. Aby ponownie wprowadzić potrzebną wskazówkę, użyj `correct`, `grant`, ewentualnie `check`, a potem `compare` i `activate`.
 
 ## Gdy zmienił się czytnik
 
@@ -188,7 +190,7 @@ Jeżeli `status` pokazuje `migration_required` równe `true`, podpowiedzi czekaj
 ```sh
 aim learn status Dokumenty
 aim learn migrate Dokumenty
-aim learn migrate Dokumenty --confirm KOD_MIGRACJI
+aim learn migrate Dokumenty --confirm=KOD_MIGRACJI
 ```
 
 Powtarzaj ostatnie dwa kroki, aż `remaining` spadnie do zera. Każdy kod dotyczy jednej lekcji. Częściowa migracja nie uruchamia żadnej z nich. Lekcja wcześniej oczekująca na aktywację nadal będzie wymagała `compare` i `activate`. Jeśli nowy czytnik nie potwierdzi dawnej roli lub cytatu, podgląd wskaże numer lekcji. Nadal działają `status`, podgląd wycofania i `revoke`. Po zmianie listy sprawdź pozostałe lekcje od początku. Pusty projekt automatycznie przyjmuje bieżące reguły.

@@ -1,4 +1,4 @@
-# AIM Language 17.1
+# AIM Language 17.2
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. [Otwórz filtr tekstowy](https://grzegorz2047.pl/aim-language/kurs.html#filtr), wpisz `A 1 2` i wybierz **Wypróbuj kod**. Otrzymasz `A12`.
 
@@ -19,6 +19,26 @@ aim test demos/tekst17/filtr.aim demos/tekst17/filtr.test.csv
 ```
 
 Obie komendy powinny wypisać `8/8 zgodne`. [Napisz własny test](docs/test-programu.md) · [O bibliotece standardowej](docs/std-text.md) · [Uporządkuj odstępy](https://grzegorz2047.pl/aim-language/kurs.html#odstepy) · [Wybierz cyfry](https://grzegorz2047.pl/aim-language/kurs.html#cyfry)
+
+## Własne funkcje tekstowe i testy
+
+[Połącz numer zamówienia rozbity na dwa wiersze](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia). Funkcja zwraca wartość. Wywołujący decyduje, gdzie jej użyć.
+
+```aim
+import "std:text"
+
+fn scal_numer(kopia: text) -> text {
+    return remove_spaces(normalize_spaces(kopia))
+}
+
+print scal_numer(input)
+```
+<!-- output: "ZAM-0073/Ł" -->
+<!-- input: "ZAM-00\n 73/Ł" -->
+
+[Zobacz testy tej funkcji](demos/tekst172/numery.test.aim). Każdy wiersz tabeli sprawdza wynik i to, czy ponowne czyszczenie zostawia go bez zmian. W katalogu repozytorium uruchom `aim test demos/tekst172` (12 asercji) lub `aim test` (wszystkie pliki `*.test.aim`). Polecenie `aim test demos/tekst172 -k numery --json` wybiera test po nazwie i tworzy raport dla CI.
+
+[Jak pisać własne funkcje](docs/funkcje.md) · [Lekcja o asercjach](https://grzegorz2047.pl/aim-language/kurs.html#testy-funkcji)
 
 **Wypróbuj nowe prototypy** · [Spacer i rozmowa z Tokio](https://grzegorz2047.pl/aim-language/spacer.html) · [Docinka • rozplanuj listwy](https://grzegorz2047.pl/aim-language/docinka.html) · [Nauka z cytatów i korekt](demos/uczenie17/README.md)
 
@@ -46,7 +66,7 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 17.1** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 17.2** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
 ## Porównywanie tabel i symulator magazynu
 
@@ -373,7 +393,7 @@ Każda komórka poniższej tablicy przechowuje jedną liczbę. Program zaczyna o
 
 ```aim
 let values: [u8; 3] = [7, 4, 2]
-let i = len(values)
+let i: u8 = len(values)
 while i > 0 limit 3 {
     i = wrap(i - 1)
     print values[i]

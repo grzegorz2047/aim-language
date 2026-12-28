@@ -14,6 +14,8 @@ on:
       - "demos/okruch/**"
       - "demos/docinka/**"
       - "demos/oferty18/**"
+      - "demos/odbior19/**"
+      - "demos/zrodla19/**"
       - "demos/spacer/**"
       - "docs/**"
       - "demos/lab17/**"
@@ -93,6 +95,7 @@ jobs:
           npm run test:playground
           npm run test:rysik
           npm run test:13
+          node ../demos/odbior19/check.cjs ../dist/site/odbior19.html
           node ../demos/polka/check.mjs ../dist/site/polka.html
           node ../demos/polka/check.mjs ../dist/site/polka.html --firefox
           node ../demos/okruch/check.mjs ../dist/site/okruch.html

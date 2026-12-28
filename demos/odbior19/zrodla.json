@@ -1,0 +1,96 @@
+[
+  {
+    "id": "G01",
+    "source": "Gmina",
+    "street": "lipowa",
+    "waste": "papier",
+    "date": "2027-01-04",
+    "replaces": [],
+    "text": "Lipowa, papier — odbiór 04 stycznia 2027."
+  },
+  {
+    "id": "G02",
+    "source": "Gmina",
+    "street": "lipowa",
+    "waste": "szkło",
+    "date": "2027-01-13",
+    "replaces": [],
+    "text": "Lipowa, szkło — odbiór 13 stycznia 2027."
+  },
+  {
+    "id": "G03",
+    "source": "Gmina",
+    "street": "lipowa",
+    "waste": "bio",
+    "date": "2027-01-14",
+    "replaces": [],
+    "text": "Lipowa, bio — odbiór 14 stycznia 2027."
+  },
+  {
+    "id": "G04",
+    "source": "Gmina",
+    "street": "sosnowa",
+    "waste": "papier",
+    "date": "2027-01-19",
+    "replaces": [],
+    "text": "Sosnowa, papier — odbiór 19 stycznia 2027."
+  },
+  {
+    "id": "G05",
+    "source": "Gmina",
+    "street": "sosnowa",
+    "waste": "szkło",
+    "date": "2027-01-20",
+    "replaces": [],
+    "text": "Sosnowa, szkło — odbiór 20 stycznia 2027."
+  },
+  {
+    "id": "G06",
+    "source": "Gmina",
+    "street": "sosnowa",
+    "waste": "bio",
+    "date": "2027-01-21",
+    "replaces": [],
+    "text": "Sosnowa, bio — odbiór 21 stycznia 2027."
+  },
+  {
+    "id": "W01",
+    "source": "Wywóz",
+    "street": "lipowa",
+    "waste": "papier",
+    "date": "2027-01-11",
+    "replaces": [
+      "G01"
+    ],
+    "text": "Lipowa, papier — odbiór 11 stycznia 2027."
+  },
+  {
+    "id": "W02",
+    "source": "Wywóz",
+    "street": "lipowa",
+    "waste": "bio",
+    "date": "2027-01-15",
+    "replaces": [],
+    "text": "Lipowa, bio — odbiór 15 stycznia 2027."
+  },
+  {
+    "id": "W03",
+    "source": "Wywóz",
+    "street": "sosnowa",
+    "waste": "szkło",
+    "date": null,
+    "replaces": [
+      "G05"
+    ],
+    "text": "Sosnowa, szkło — odbiór odwołany, nowego terminu brak."
+  },
+  {
+    "id": "S01",
+    "source": "Spółdzielnia",
+    "street": "sosnowa",
+    "waste": "papier",
+    "date": "2027-01-19",
+    "replaces": [],
+    "text": "Sosnowa, papier — odbiór 19 stycznia 2027."
+  }
+]

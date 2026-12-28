@@ -1,0 +1,48 @@
+[
+  {
+    "query": {
+      "scope": "lipowa",
+      "intent": "odbior",
+      "subject": "papier",
+      "day": "2027-01-01"
+    },
+    "expect": {
+      "decision": "HIT",
+      "value": "2027-01-11"
+    }
+  },
+  {
+    "query": {
+      "scope": "lipowa",
+      "intent": "odbior",
+      "subject": "bio",
+      "day": "2027-01-01"
+    },
+    "expect": {
+      "decision": "CONFLICT"
+    }
+  },
+  {
+    "query": {
+      "scope": "sosnowa",
+      "intent": "odbior",
+      "subject": "szklo",
+      "day": "2027-01-01"
+    },
+    "expect": {
+      "decision": "ASK"
+    }
+  },
+  {
+    "query": {
+      "scope": "sosnowa",
+      "intent": "odbior",
+      "subject": "papier",
+      "day": "2027-01-01"
+    },
+    "expect": {
+      "decision": "HIT",
+      "value": "2027-01-19"
+    }
+  }
+]

@@ -1,5 +1,31 @@
 [
   {
+    "id": "wiele-zrodel",
+    "group": "Wiedza i uczenie",
+    "title": "Który termin obowiązuje?",
+    "lead": "Plan gminy podaje 4 stycznia. Firma ogłasza zmianę. Zobacz, z czego wynika nowy termin.",
+    "body": [
+      "Otwórz kalendarz i przełącz „Plan gminy” na „Po zmianach”. Porównaj źródła poniżej daty. W szczegółach pod formularzem sprawdzisz, czy zmienił się model.",
+      "W terminalu w katalogu repozytorium możesz też uruchomić poniższe polecenia. Wybierz inny rodzaj odpadów, np. bio, i porównaj decyzje."
+    ],
+    "app": "odbior19.html",
+    "cta": "Sprawdź termin →",
+    "code": "aim sources ask demos/zrodla19/kalendarz.json --scope lipowa --intent odbior --subject papier --day 2027-01-01\naim sources test demos/zrodla19/kalendarz.json demos/odbior19/pytania.json",
+    "lang": "pwsh",
+    "task": "Wybierz sprzeczne źródła. Sprawdź, czy obie daty i oba cytaty są widoczne.",
+    "quiz": {
+      "question": "Co zrobić z różnymi terminami o równym pierwszeństwie?",
+      "options": [
+        "Wybrać późniejszy termin",
+        "Pokazać oba wpisy i zgłosić konflikt",
+        "Wybrać pierwszy wpis"
+      ],
+      "correct": 1,
+      "why": "W tej sytuacji kolejność odczytu plików nie rozstrzyga, który termin obowiązuje."
+    },
+    "ref": "docs/aim-19.md"
+  },
+  {
     "id": "nagrania",
     "group": "Przykłady w praktyce",
     "title": "Wyszukiwanie dźwięku",

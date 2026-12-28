@@ -1,6 +1,6 @@
-# AIM Language 18.0 od instalacji do uruchomienia
+# AIM Language 19.0 od instalacji do uruchomienia
 
-**AIM 18.0** · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
+**AIM 19.0** · [Wiele źródeł](aim-19.md) · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
 
 Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
 
@@ -136,9 +136,9 @@ Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i ko
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-18.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-18.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-18.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-19.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-19.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-19.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

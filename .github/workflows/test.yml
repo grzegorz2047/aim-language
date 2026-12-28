@@ -33,6 +33,8 @@ jobs:
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz sources test demos/zrodla19/kalendarz.json demos/odbior19/pytania.json
+      - run: python -I dist/aim.pyz test demos/odbior19/termin.aim demos/odbior19/termin.test.csv
       - run: python -I dist/aim.pyz library init dist/ksiazka
       - run: python -I dist/aim.pyz library ask dist/ksiazka "Ile kosztowała katarynka?"
       - run: python -I dist/aim.pyz test demos/tekst17/tekst.test.aim

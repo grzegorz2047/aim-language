@@ -1,4 +1,4 @@
-# AIM Language 18.0
+# AIM Language 19.0
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. [Otwórz filtr tekstowy](https://grzegorz2047.pl/aim-language/kurs.html#filtr), wpisz `A 1 2` i wybierz **Wypróbuj kod**. Otrzymasz `A12`.
 
@@ -40,6 +40,8 @@ print scal_numer(input)
 
 [Jak pisać własne funkcje](docs/funkcje.md) · [Lekcja o asercjach](https://grzegorz2047.pl/aim-language/kurs.html#testy-funkcji)
 
+**AIM 19.0** · [Sprawdź termin odbioru w przeglądarce](https://grzegorz2047.pl/aim-language/odbior19.html) · [Decyzje z wielu źródeł i testy](docs/aim-19.md) · [Funkcje i importy](docs/jezyk-18-1.md)
+
 **Nowości AIM 18.0** · [Porównaj ceny paczek](https://grzegorz2047.pl/aim-language/cena-za-kilogram.html) · [Próg temperatury w kursie](https://grzegorz2047.pl/aim-language/kurs.html#prog-temperatury) · [Od JSON do działającego modelu](docs/aim-18.md) · [Zakresy i jednostki](docs/miary-18.md)
 
 **AIM Lab** · [Zaimportuj Qwena i naucz model na podstawie cytatu](docs/nauka-18.md) · [Próby odczytu nagłówków dokumentów](demos/naglowki18/README.md)
@@ -70,7 +72,7 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 18.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 19.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
 ## Porównywanie tabel i symulator magazynu
 

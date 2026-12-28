@@ -1,0 +1,47 @@
+# Styczeń 2027. 0 oznacza brak terminu, 32 oznacza odwołanie.
+# Bity pola zastapione odpowiadają wydawcom. Gmina 1, firma 2, osiedle 4.
+record Odczyt {
+    termin: u8 in 0..=1,
+    ulica: u8 in 0..=2,
+    frakcja: u8 in 0..=3,
+    komplet: u8 in 0..=1,
+    gmina: u8 in 0..=32,
+    firma: u8 in 0..=32,
+    osiedle: u8 in 0..=32,
+    zastapione: u8 in 0..=7
+}
+
+immutable fn sprzeczne(a:u8, b:u8) -> bool {
+    return a != 0 && b != 0 && a != b
+}
+
+immutable fn obecny(dzien:u8) -> u8 {
+    return 1 - 1 / (dzien + 1)
+}
+
+# Wynik to decyzja, dzień, powód i maska źródeł użytych w decyzji.
+frame p: Odczyt output 4 {
+    let a = p.gmina * (1 - p.zastapione % 2)
+    let b = p.firma * (1 - (p.zastapione / 2) % 2)
+    let c = p.osiedle * (1 - (p.zastapione / 4) % 2)
+    let maska = obecny(a) + 2 * obecny(b) + 4 * obecny(c)
+    if p.termin == 0 { emit 0 emit 0 emit 1 emit 0 }
+    else if p.frakcja == 0 { emit 0 emit 0 emit 2 emit 0 }
+    else if p.ulica == 0 { emit 2 emit 0 emit 6 emit 0 }
+    else if p.komplet == 0 { emit 0 emit 0 emit 3 emit 0 }
+    else if maska == 0 { emit 0 emit 0 emit 5 emit 0 }
+    else {
+        if sprzeczne(a,b) || sprzeczne(a,c) || sprzeczne(b,c) {
+            emit 3 emit 0 emit 7
+        } else if a == 32 || b == 32 || c == 32 {
+            emit 0 emit 0 emit 4
+        } else {
+            emit 1
+            if a != 0 { emit a } else if b != 0 { emit b } else { emit c }
+            if p.zastapione != 0 { emit 8 }
+            else if obecny(a) + obecny(b) + obecny(c) > 1 { emit 9 }
+            else { emit 10 }
+        }
+        emit maska
+    }
+}

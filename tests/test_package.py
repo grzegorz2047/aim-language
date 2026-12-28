@@ -69,6 +69,9 @@ class PackageTests(unittest.TestCase):
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
+            "aim_sources_cli.py",
+            "aim_sources19.py",
+            "aim_sources19_model.py",
             "aim_learn17.py",
             "aim_reader17.py",
             "aim_guard17.py",

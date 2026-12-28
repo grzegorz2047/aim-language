@@ -390,8 +390,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 18.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 19.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("sources", help="Wersjonowane źródła, decyzje i cytaty")
+    if sys.argv[1:2] == ["sources"]:
+        from aim_sources_cli import main as sources_main
+        raise SystemExit(sources_main(sys.argv[2:]))
     commands.add_parser("library", help="AIM Lab • Nauka na podstawie cytatów z książki")
     commands.add_parser("mentor", help="AIM Lab • Wybór źródła przez lokalny model z importu")
     if sys.argv[1:2] in (["library"], ["mentor"]):

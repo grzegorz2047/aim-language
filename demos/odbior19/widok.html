@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dzień odbioru · AIM Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#172e37;--muted:#51656a;--green:#006852;--line:#d5dedc}
+body{margin:0;color:var(--ink);background:#f5f6ef;font:16px/1.53 "Segoe UI",system-ui,sans-serif}
+main{width:min(1090px,93%);margin:0 auto 34px}
+header,.brand,.kicker,.bar,.answer,.segment,.presets,.digest{display:flex;align-items:center}
+header{height:74px;border-bottom:1px solid #c9d4ce;justify-content:space-between}
+.brand{font-size:21px;font-weight:750;gap:11px;letter-spacing:-.7px}
+header small{font-weight:600;color:var(--muted)}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,4.7vw,53px);letter-spacing:-.046em;line-height:1.04;margin:26px 0 11px}
+.lead{font-size:18px;max-width:760px;color:var(--muted)}
+.presets{gap:7px;flex-wrap:wrap;margin:23px 0 17px}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+button{border:1px solid #bdcdc6;background:white;padding:8px 14px;border-radius:22px;font-weight:600;font-size:14px}
+button:hover{border-color:var(--green);background:#eef9f4}
+button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+:focus-visible{outline:3px solid #ec8b26;outline-offset:3px}
+.grid{display:grid;grid-template-columns:1fr 1.06fr;gap:18px}
+.panel{padding:clamp(17px,2.4vw,27px);background:white;border:1px solid var(--line);border-radius:20px;min-width:0}
+.kicker{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750;gap:9px;color:var(--green)}
+h2{font-size:21px;letter-spacing:-.5px;line-height:1.24}
+#question{font-size:clamp(22px,2.35vw,27px);margin-top:8px;min-height:2.6em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:17px 0}
+label,.heading{font-weight:650;font-size:14px}select,input{min-width:0;width:100%;margin-top:5px;border-radius:9px;padding:10px 8px;background:#fff;border:1px solid #b1c3bd;font-size:16px;font-weight:500;min-height:46px}
+input{cursor:text}#question{overflow-wrap:anywhere}.jump{display:none}hr{border:0;border-bottom:1px solid var(--line);margin:17px 0}
+.segment{background:#edf1ed;border-radius:11px;padding:4px;gap:3px;margin:7px 0}
+.segment button{flex:1;background:transparent;border:0;border-radius:8px;padding:9px 5px;color:#405b59}
+.segment button[aria-pressed=true]{color:#005d48;background:#fff;box-shadow:0 1px 5px #16332424}
+.hint{font-size:14px;color:var(--muted)}
+.dark{background:#15323a;border:0;color:#fff;display:flex;flex-direction:column}
+.dark .kicker{color:#acf3ce}
+.bar{justify-content:space-between;gap:9px}
+.bar span{font-size:12px;font-weight:600;letter-spacing:.5px;text-align:right}
+.answer{gap:15px;margin:16px 0 7px;line-height:1.08}
+#result{color:#c3f6ad;font-size:clamp(28px,3.8vw,42px);letter-spacing:-.04em}
+#reason{color:#e2edeb;min-height:3em;font-size:16px}
+#choose{margin-top:12px}#choose button{color:#154238;margin-right:8px}
+#list{margin:16px 0 12px;display:grid;gap:9px}
+.quote{padding:12px 15px;border-radius:11px;background:#ffffff0d;border:1px solid #ffffff36;font-size:15px}
+.quote div{display:flex;justify-content:space-between;gap:5px;font-weight:650;font-size:13px;margin:0 0 5px;color:#b9f4d8}
+.quote.old{color:#c8d3d3;border-style:dashed;background:none}.old div{color:#cfdbda}
+.dark hr{border-color:#ffffff30}
+#sourceinfo{margin-top:auto;font-size:14px;color:#cadad8}
+details{border-bottom:1px solid #c9d4ce;padding:16px 0;max-width:100%}
+summary{cursor:pointer;font-weight:650}details p{font-size:15px;margin:8px 0;color:#375656;max-width:930px}
+.digest{gap:15px;margin-top:12px;flex-wrap:wrap}code{font:14px Consolas,monospace}
+footer{padding-top:15px;font-size:14px;color:#566b6a}
+@media(max-width:760px){.jump{display:block;position:sticky;top:6px;z-index:2;background:#16323a;color:white;padding:11px 15px;border-radius:14px;text-decoration:none;box-shadow:0 2px 6px #0001;margin:0 0 12px;font-size:15px}#answer{scroll-margin-top:68px}header{height:58px}.grid{grid-template-columns:1fr}.lead{font-size:16px}.presets{margin-top:17px}button{padding:8px 11px}.brand{font-size:18px}
+#question,#reason{min-height:0}h1{margin-top:19px}.answer{margin-top:10px}.panel{padding:18px}}
+@media(max-width:390px){.pair{grid-template-columns:1fr}.segment button{font-size:13px}.brand{gap:6px}header small{font-size:11px}}
+</style>
+<main>
+<header><div class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#006852"/><path d="M5 25 14 8H20L11 25Zm9 0 7-13 8 13h-6l-2-4-2 4z" fill="#ceffc5"/></svg>AIM Lab</div><small>AIM 19 · Styczeń 2027</small></header>
+<h1>Kiedy odbiorą odpady?</h1>
+<p class="lead">Porównaj, jak model rozumie słowo „makulaturę” przed lekcją i po niej. Zmień harmonogram i sprawdź, czy do zmiany daty potrzeba kolejnej lekcji.</p>
+<nav class="presets" aria-label="Wybierz próbę">
+<button>Korekta daty</button><button>Sprzeczne źródła</button><button>Odwołanie</button><button>Brak ulicy</button><button>Inny cel pytania</button><button>Zgodne źródła</button>
+</nav>
+<a class="jump" href="#answer" id="jump"></a>
+<div class="grid">
+<section class="panel">
+<div class="kicker">Pytanie mieszkańca</div><h2 id="question">Wczytywanie…</h2>
+<div class="pair">
+<label>Co odbiorą?<input id="waste" list="words" maxlength="36" placeholder="Wpisz nazwę" autocomplete="off"></label>
+<datalist id="words"><option value="makulaturę"><option value="papier"><option value="szkło"><option value="bio"><option value="plastik"></datalist>
+<label>Ulica<select id="street"><option value="1">Lipowa</option><option value="2">Sosnowa</option><option value="0">Bez ulicy</option></select></label>
+</div>
+<hr>
+<div class="heading">1 · Co rozpoznaje uczeń?</div>
+<div class="segment" id="lesson" role="group" aria-label="Wersja ucznia"><button>Przed lekcją</button><button>Po lekcji</button></div>
+<p class="hint" id="lessonHelp"></p>
+<hr>
+<div class="heading">2 · Które dokumenty znamy?</div>
+<div class="segment" id="revision" role="group" aria-label="Wersja dokumentów"><button>Plan gminy</button><button>Po zmianach</button><button>Brak pliku</button></div>
+<p class="hint" id="revHelp"></p>
+</section>
+<section id="answer" tabindex="-1" class="panel dark" aria-live="polite" aria-atomic="true">
+<div class="bar"><div class="kicker">Decyzja AIM</div><span id="status"></span></div>
+<div class="answer"><h2 id="result">Ładowanie modeli…</h2></div>
+<p id="reason"></p>
+<div id="choose" hidden><button>Lipowa</button><button>Sosnowa</button></div>
+<div id="list"></div>
+<p id="sourceinfo"></p>
+</section>
+</div>
+<details><summary>Jak odróżnić zmianę wag od zmiany danych?</summary>
+<p>Porównaj skróty plików SafeTensors. Zmiana lekcji wybiera inny klasyfikator. Zmiana dokumentów podaje nowe dane do tych samych modeli. Program decyzyjny pozostaje identyczny. Przełączając wersję, możesz wrócić do poprzedniego wyniku.</p>
+<div class="digest"><span>Uczeń <code id="student"></code></span><span>Reguły <code id="policy"></code></span></div>
+<p>W przeglądarce pracują dwa moduły WebAssembly skompilowane z AIM. Pierwszy rozpoznaje wpisaną formę słowa po usunięciu skrajnych spacji i zamianie liter na małe, drugi rozstrzyga datę, poprawkę, brak informacji lub sprzeczność. Interfejs układa pytanie z wybranych pól i dostarcza oznaczone fragmenty. Rozpoznawanie dowolnej wypowiedzi wymaga osobnego badania. W tej próbie informacja o tym, który wpis zastąpiono, pochodzi z ręcznie opisanych danych.</p>
+</details>
+<footer>Fikcyjne ulice i komunikaty. Wybór przykładu wczytuje stan po lekcji i po aktualizacji. Dwa warianty ucznia przygotowano wcześniej. Zmiany dotyczą tylko widoku tej strony. Wszystko działa lokalnie i offline.</footer>
+</main>
+<script type="application/json" id="data">__MODELS__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+function load(m){
+ const bytes=Uint8Array.from(atob(m.data),c=>c.charCodeAt(0));
+ const {run,memory}=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+ return input=>{
+  if(input.length!==m.input)throw Error('Niepoprawna ramka');
+  const bytes=new Uint8Array(memory.buffer); bytes.set(input);
+  const r=run();if(r>>>16)throw Error('Status '+(r>>>16));
+  return [...bytes.slice(m.at,m.at+(r&65535))];
+ };
+}
+const model=data.models.map(load),decide=load(data.policy);
+let learned=1,rev=1,goal=1;
+const cases=[['makulaturę',1,1],['bio',1,1],['szkło',2,1],['papier',0,1],['papier',2,0],['papier',2,1]];
+const presets=[...document.querySelectorAll('.presets button')];
+function set(id,i){[...$(id).children].forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))}
+function text(id,v){$(id).textContent=v}
+function draw(){
+ const name=$('waste').value.trim().normalize('NFC').toLowerCase(), street=Number($('street').value);
+ const student=data.models[learned],word=['frakcja',name],input=new Uint8Array(student.input);
+ input[0]=word.length;
+ student.vocab.forEach(([pos,value],i)=>{if(word[pos]===value)input[1+i]=1});
+ const [category]=model[learned](input);
+ const waste=['','papier','szkło','bio'][category],road=['','lipowa','sosnowa'][street];
+ const records=data.rows.filter(r=>r.street===road && r.waste===waste && (rev===1 || r.source==='Gmina'));
+ const d=source=>{const r=records.find(row=>row.source===source);return r?(r.date?Number(r.date.slice(-2)):32):0};
+ const bits={'Gmina':1,'Wywóz':2,'Spółdzielnia':4};
+ const byId=new Map(records.map(r=>[r.id,r]));
+ const valid=(r,path=[])=>r && !path.includes(r.id) && r.replaces.every(id=>valid(byId.get(id),[...path,r.id]));
+ const ok=records.every(r=>bits[r.source] && valid(r)) && byId.size===records.length && new Set(records.map(r=>r.source)).size===records.length;
+ const replaced=ok?records.flatMap(r=>r.replaces):[];
+ const mask=replaced.reduce((m,id)=>m|bits[byId.get(id).source],0);
+ const [code,value,reason,used]=ok?decide([goal,street,category,+(rev!==2),d('Gmina'),d('Wywóz'),d('Spółdzielnia'),mask]):[4,0,11,0];
+ set('lesson',learned);set('revision',rev);
+ presets.forEach((b,i)=>b.setAttribute('aria-pressed',String(cases[i].every((v,k)=>v===[name,street,goal][k]))));
+ text('question',(goal?'Kiedy odbiorą '+(name||'…'):'Ile papieru odbiorą')+['',' z Lipowej',' z Sosnowej'][street]+'?');
+ text('lessonHelp',learned?'Uczeń zna też formę „makulaturę” i przypisuje ją do papieru.':'Uczeń zna tylko „papier”, „szkło” i „bio”.');
+ text('revHelp',['Stan początkowy. Dostępny jest plan gminy.','Plan gminy, komunikaty firmy i spółdzielni.','Wykryto nowy komunikat, ale nie udało się go odczytać.'][rev]);
+ text('student',student.sha256.slice(0,12));text('policy',data.policy.sha256.slice(0,12));
+ const explanations=[null,
+  ['Pytasz o ilość','Kalendarz podaje daty. Nie zawiera informacji o ilości odpadów.'],
+  ['Nie znam tej nazwy','Uczeń nie rozpoznał frakcji. Zmień rodzaj odpadów lub sprawdź wersję po lekcji.'],
+  ['Brak dokumentu','Trzeba sprawdzić nowy komunikat, zanim powtórzymy termin z planu.'],
+  ['Odbiór odwołany','Odwołano odbiór. Nowej daty jeszcze nie podano. Powiązanie wpisów oznaczono ręcznie.'],
+  ['Brak terminu','Nie mamy daty dla tego wyboru.'],
+  ['Która ulica?','Wybierz ulicę, aby rozstrzygnąć, który termin Cię dotyczy.'],
+  ['Sprzeczne komunikaty','Obowiązujące wpisy nie są zgodne. Sprawdź wskazane źródła.'],
+  [value+' stycznia 2027','Nowy termin zastępuje wcześniejszy wpis. Powiązanie oznaczono ręcznie.'],
+  [value+' stycznia 2027','Źródła zgodnie podają ten sam dzień.'],
+  [value+' stycznia 2027','Datę podaje jeden komunikat.'],
+  ['Błąd danych','Nie udało się potwierdzić powiązań między dokumentami.']
+ ];
+ const [title,why]=explanations[reason];
+ text('jump','Wynik ↓  '+title);text('result',title);text('reason',why);text('status',['Brak odpowiedzi','Odpowiedź','Doprecyzuj','Sprzeczność','Błąd'][code]);
+ $('result').style.color=code===1?'#c3f6ad':'#ffdc9e';
+ $('choose').hidden=code!==2;
+ $('list').replaceChildren();
+ const shown=goal&&ok?records.filter(r=>(used&bits[r.source])||replaced.includes(r.id)||reason===3).sort((a,b)=>+replaced.includes(a.id)- +replaced.includes(b.id)):[];
+ for(const row of shown){
+  const block=document.createElement('div'), label=document.createElement('div');
+  const old=replaced.includes(row.id);block.className='quote'+(old?' old':'');
+  label.textContent=row.source+' · '+row.id+(old?' · poprzedni termin':row.replaces.length?' · oznaczono jako korektę '+row.replaces.join(', '):rev===2?' · wymaga sprawdzenia':'');
+  block.append(label,document.createTextNode('„'+row.text+'”'));$('list').append(block);
+ }
+ text('sourceinfo',code===3?'W razie wątpliwości zapytaj organizatora odbioru.':code===1?'Możesz porównać wynik z tekstem źródła.':'Model nie podaje daty bez wystarczających danych.');
+}
+function pick(i){const [w,s,g]=cases[i];$('waste').value=w;$('street').value=String(s);goal=g;rev=1;learned=1;draw()}
+presets.forEach((b,i)=>b.onclick=()=>pick(i));
+for(const [id,fn] of [['lesson',i=>learned=i],['revision',i=>rev=i],['choose',i=>$('street').value=String(i+1)]]){
+ [...$(id).children].forEach((b,i)=>b.onclick=()=>{fn(i);draw()});
+}
+$('waste').oninput=()=>{goal=1;draw()};$('street').onchange=draw;pick(0);
+</script>
+</html>

@@ -1,0 +1,91 @@
+"""Interfejs wiersza poleceń do wersjonowanych źródeł AIM."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+
+def describe(result):
+    labels = {"HIT": "Odpowiedź", "ASK": "Brak odpowiedzi",
+              "CONFLICT": "Sprzeczne wpisy", "CLARIFY": "Doprecyzuj"}
+    decision = result["decision"]
+    lines = [f"{labels[decision]} ({decision})"]
+    if decision == "HIT":
+        unit = result.get("unit")
+        lines.append(str(result["value"]) + (f" {unit}" if unit not in ("text", "date", "bool", None) else ""))
+    elif decision == "CLARIFY":
+        lines.append(str(result.get("missing_field", "")) + " → " +
+                     " / ".join(map(str, result.get("options", []))))
+    if result.get("reason"):
+        lines.append("Powód · " + result["reason"])
+    for row in result.get("evidence", []):
+        excerpt = row["quote"]
+        if excerpt.startswith("{"):
+            excerpt = " ".join(line.strip() for line in excerpt.splitlines())
+        lines.append(f"  {row['source_id']} / {row['claim_id']} · {excerpt}")
+    for row in result.get("replaced", []):
+        lines.append(f"  Poprzedni wpis · {row['source_id']} / {row['claim_id']}")
+    return "\n".join(lines)
+
+
+def check_cases(path, cases):
+    from aim_sources19 import query
+    suite = json.loads(cases.read_text("utf8"))
+    if not isinstance(suite, list) or not suite:
+        raise ValueError("Oczekuję niepustej listy przypadków.")
+    results = []
+    for i, row in enumerate(suite, 1):
+        if not isinstance(row, dict) or set(row) != {"query", "expect"}:
+            raise ValueError(f"Próba {i} wymaga query i expect.")
+        fields, expected = row["query"], row["expect"]
+        if not isinstance(fields, dict) or not set(fields) <= {"scope","intent","subject","day","condition"} or not all(
+                isinstance(v, str) for v in fields.values()):
+            raise ValueError(f"Próba {i} zawiera nieznane pole lub wartość.")
+        if not isinstance(expected, dict) or "decision" not in expected:
+            raise ValueError(f"Próba {i} wymaga expect.decision.")
+        got = query(path, **{**dict.fromkeys(("scope", "intent", "subject", "day"), ""), **fields})
+        got["claims"] = sorted(e["claim_id"] for e in got.get("evidence", []))
+        errors = {k: {"expect": v, "actual": got.get(k)} for k,v in expected.items()
+                  if k not in got or type(v) is not type(got[k]) or got[k] != v}
+        results.append({"case": i, "passed": not errors, "diff": errors})
+    return {"passed": sum(r["passed"] for r in results), "total": len(results), "cases": results}
+
+
+def main(argv):
+    from aim_sources19 import query, review, confirm
+    parser = argparse.ArgumentParser(prog="aim sources", description=__doc__)
+    cmd = parser.add_subparsers(dest="action", required=True)
+    for action, help_text in (("ask", "Zapytaj o jeden fakt"), ("review", "Pokaż pola i dowody"),
+                              ("confirm", "Zatwierdź sprawdzoną wersję prozy"),
+                              ("test", "Porównaj decyzje z plikiem przypadków JSON")):
+        p = cmd.add_parser(action, help=help_text, allow_abbrev=False)
+        p.add_argument("manifest", type=Path)
+        p.add_argument("--json", action="store_true", help="Wynik do dalszego przetwarzania")
+        if action == "ask":
+            for key, desc in (("scope","zakres, np. lipowa"), ("intent","cel, np. odbior"),
+                              ("subject","przedmiot, np. papier"), ("day","dzień odniesienia RRRR-MM-DD"),
+                              ("condition","warunek, np. plomba")):
+                p.add_argument("--"+key, default="?" if key=="condition" else "", help=desc)
+        elif action == "confirm":
+            p.add_argument("--confirm", required=True, metavar="KOD")
+        elif action == "test":
+            p.add_argument("cases", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "ask":
+            result = query(args.manifest, scope=args.scope, intent=args.intent, subject=args.subject,
+                           day=args.day, condition=args.condition)
+        elif args.action == "test":
+            result = check_cases(args.manifest, args.cases)
+        elif args.action == "review":
+            result = review(args.manifest)
+        else:
+            result = confirm(args.manifest, args.confirm)
+        if args.action == "ask" and not args.json:
+            print(describe(result))
+        else:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        return int(args.action == "test" and result["passed"] != result["total"])
+    except (OSError, ValueError, RecursionError) as error:
+        print(f"AIM sources · {error}", file=sys.stderr)
+        return 2

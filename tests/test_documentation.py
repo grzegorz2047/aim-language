@@ -131,6 +131,24 @@ class DocumentationTests(unittest.TestCase):
                     self.assertEqual(length.tolist(), [1]*len(rows))
                     self.assertEqual(output.tolist(), [[n] for n in expected])
 
+    def test_assistant_guides(self):
+        from aim_facts21 import parse, validate
+        from aim_project21 import step, trace
+        guide = (ROOT / "docs/fakty-21.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"```aim-assistant\n(.*?)\n```", guide, re.S)
+        cases = [
+            ("dojazd", "Na którym przystanku wysiąść dla grupy B?", ["B7", "SB7"]),
+            ("zwroty", "Gdzie oddać grę po zamknięciu w filii Rynek?", ["R4", "I2"]),
+        ]
+        for block, (name, question, expected) in zip(blocks, cases, strict=True):
+            with self.subTest(program=name):
+                path = ROOT / "demos" / (name + "21") / (name + ".aim")
+                example = path.read_text("utf8")
+                self.assertIn(block.strip(), example)
+                self.assertEqual(parse(example[:example.index(block.strip())] + block), validate(path)["plan"])
+                result = step(path, {}, question, "2027-01-12", personal=False)
+                self.assertEqual(trace(result)["claims"], expected)
+
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
             if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md",

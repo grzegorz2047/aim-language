@@ -19,7 +19,7 @@ Dane są fikcyjne. `--day` wybiera dzień zajęć. AIM osobno sprawdza aktualno�
 
 ## 20.1 • Zapisz zależność w programie
 
-```aim
+```aim-assistant
 assistant Dojazd {
     scope grupa: [A, B]
     field numer_sali: [7, 12]
@@ -40,7 +40,7 @@ Dostępne typy proste to `text`, `date`, `PLN`, `days` i `bool`. Ich zapis w tab
 
 W [przykładzie biblioteki](../demos/zwroty21/zwroty.aim) pole `pora` wpływa na oba kroki. Trzeci argument `fact` jawnie podaje warunek przy każdym odczycie.
 
-```aim
+```aim-assistant
 assistant Zwroty {
     scope filia: [rynek, park]
     field rzecz: [ksiazka, gra]

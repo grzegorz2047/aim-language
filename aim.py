@@ -405,13 +405,39 @@ def buffer_output():
                                       line_buffering=True)
 
 
+def is_net_program(args):
+    if args.command == "convert" or getattr(args, "tensor", None) is not None:
+        return True
+    if args.command == "verify" and (args.against or args.cases):
+        return True
+    if args.command not in ("check", "build", "verify", "inspect"):
+        return False
+    path = args.model if args.command == "inspect" else args.source
+    if not path.is_file():
+        return False
+    if path.suffix.lower() == ".aim":
+        with path.open(encoding="utf-8-sig") as source:
+            for line in source:
+                line = line.strip()
+                if line and not line.startswith(("#", "//")):
+                    return line.split()[0] == "opset"
+    if args.command == "inspect":
+        with path.open("rb") as stream:
+            if path.suffix.lower() == ".onnx":
+                return b"AIM.net/23" in stream.read(32)
+            if path.suffix.lower() == ".safetensors":
+                size = int.from_bytes(stream.read(8), "little")
+                return size <= 2**20 and b'"aim.source":' in stream.read(size)
+    return False
+
+
 def main():
     buffer_output()
     # Również przy przekierowaniu do pliku lub potoku w Windows.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 22.2.0")
+    parser.add_argument("--version", action="version", version="AIM Language 23.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("bind", help="Wypełnij rekord potwierdzonymi danymi i oblicz wynik AIM")
     if sys.argv[1:2] == ["bind"]:
@@ -488,6 +514,12 @@ def main():
     if sys.argv[1:2] == ["reader"]:
         from recognition import reader_cli
         raise SystemExit(reader_cli(sys.argv[2:]))
+    converter = commands.add_parser("convert", help="Przetłumacz ONNX na sprawdzony kod net w AIM")
+    converter.add_argument("model", type=Path, metavar="MODEL.onnx")
+    converter.add_argument("-o", "--output", type=Path, metavar="PROGRAM.aim",
+                           help="Domyślnie MODEL-net.aim obok oryginału")
+    converter.add_argument("--strict", action="store_true", help="Wymagaj pełnego zapisu bez graph")
+    converter.add_argument("--json", action="store_true", help="Wypisz raport porównania w JSON")
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
     tester = commands.add_parser("test", help="Testy .test.aim, programu z CSV, rozmowy i wiązania z JSON")
@@ -500,6 +532,11 @@ def main():
     tester.add_argument("--json", action="store_true", help="Wypisz raport JSON. Dla katalogów zawiera też skipped i hints.")
     verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
+    verifier.add_argument("--against", type=Path, metavar="MODEL.onnx",
+                          help="Porównaj każdą warstwę net z oryginalnym grafem")
+    for action in (converter, verifier):
+        action.add_argument("--cases", type=Path, metavar="PRÓBY.npy",
+                            help="Dodatkowe wejścia net o kształcie (N, *kształt_wejścia)")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler.add_argument("-O", "--optimize", action="store_true",
@@ -581,6 +618,7 @@ def main():
         command.add_argument("--json", action="store_true", help="Plan lub wynik każdego rekordu w JSON, z bajtami lub decyzją i statusem")
         inputs = command.add_mutually_exclusive_group()
         if command is runner:
+            inputs.add_argument("--tensor", metavar="JSON", help="Wejście sieci net jako JSON lub @plik.json")
             inputs.add_argument("--values", metavar="JSON", help="Pola rekordu jako JSON lub @plik.json")
             runner.add_argument("--units", type=Path, metavar="PLIK", help="Jednostki dla --values")
         inputs.add_argument("--jobs", nargs="*", type=int, help="Od 0 do 24 czasów w minutach")
@@ -602,6 +640,9 @@ def main():
     args = parser.parse_args()
     token = None
     try:
+        if is_net_program(args):
+            from aim_net_cli import command
+            raise SystemExit(command(args))
         if args.command in ("check", "test", "pack", "build"):
             if args.source and args.source.suffix.lower() == ".json":
                 if args.command == "test":

@@ -1,0 +1,267 @@
+"""Polecenia dla programów net i ich samodzielnych artefaktów."""
+
+from dataclasses import asdict
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import sys
+
+import numpy as np
+from onnx import helper
+from safetensors.numpy import load, save
+
+from aim_net import format_net, parse_net
+from aim_net_build import DTYPES, GRAPH_OPS, build_net, port
+from aim_net_convert import LIMIT, digest, read_limited, reference, translate
+from aim_net_verify import compare, make_session
+
+
+def _json(obj):
+    return json.dumps(obj, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+
+
+def _write_new(files):
+    """Nie zastępuj nawet dowiązania. Przy awarii wycofaj wyłącznie swój zapis."""
+    for path in files:
+        if path.exists() or path.is_symlink():
+            raise ValueError(f"Plik już istnieje: {path}. Wybierz inną nazwę lub katalog.")
+    created = []
+    try:
+        for path, data in files.items():
+            with path.open("xb") as stream:
+                created.append((path, os.fstat(stream.fileno())))
+                stream.write(data)
+    except BaseException:
+        for path, opened in reversed(created):
+            try:
+                if os.path.samestat(opened, path.lstat()):
+                    path.unlink()
+            except FileNotFoundError:
+                pass
+        raise
+
+
+def _dependencies(net):
+    return ([net.weights_file] if net.weights_file else []) + [g.file for g in net.graphs]
+
+
+def _source(path):
+    if path.suffix.lower() != ".aim":
+        raise ValueError("Podaj źródło net z rozszerzeniem .aim.")
+    net = parse_net(read_limited(path).decode("utf-8-sig"))
+    base = path.resolve(strict=True).parent
+    files = {}
+    remaining = LIMIT
+    for name in dict.fromkeys(_dependencies(net)):
+        target = (base / name).resolve(strict=True)
+        if target.parent != base:
+            raise ValueError(f"Plik {name!r} prowadzi poza katalog programu.")
+        files[name] = read_limited(target, remaining)
+        remaining -= len(files[name])
+    return net, files, build_net(net, files)
+
+
+def _bundle(net, files):
+    # Zachowujemy dokładne bajty zależności, także nagłówek i kolejność wag.
+    payload = {"aim.source": format_net(net).encode(), **files}
+    return save({name: np.frombuffer(data, np.uint8) for name, data in payload.items()})
+
+
+def _compiled(data):
+    try:
+        tensors = load(data)
+    except Exception as exc:
+        raise ValueError("Nie można odczytać sieci SafeTensors.") from exc
+    if "aim.source" not in tensors or any(a.dtype != np.uint8 or a.ndim != 1 for a in tensors.values()):
+        raise ValueError("Oczekiwano programu net zbudowanego przez aim build.")
+    net = parse_net(tensors.pop("aim.source").tobytes().decode("utf-8"))
+    if set(tensors) != set(_dependencies(net)):
+        raise ValueError("Niepełny lub nadmiarowy zestaw plików w sieci SafeTensors.")
+    return build_net(net, {name: a.tobytes() for name, a in tensors.items()})
+
+
+def _model(path):
+    if path.suffix.lower() == ".aim":
+        return _source(path)[2]
+    if path.suffix.lower() == ".safetensors":
+        return _compiled(read_limited(path, 2 * LIMIT))
+    return reference(path)[0]
+
+
+def _build(path):
+    net, files, model = _source(path)
+    make_session(model)
+    bundle = _bundle(net, files)
+    data = model.SerializeToString()
+    if len(bundle) > 2 * LIMIT or _compiled(bundle).SerializeToString() != data:
+        raise ValueError("Nie udało się odtworzyć identycznego planu z SafeTensors.")
+    targets = {path.with_suffix(".onnx"): data, path.with_suffix(".safetensors"): bundle}
+    _write_new(targets)
+    for name, raw in targets.items():
+        print(f"{name}  ({len(raw)} B)")
+
+
+def _cases(path):
+    if not path:
+        return None, None
+    raw = read_limited(path)
+    try:
+        # mmap ani pickle nie są potrzebne. Odrzuć archiwa i sprawdź rozmiar przed alokacją.
+        stream = BytesIO(raw)
+        version = np.lib.format.read_magic(stream)
+        if version not in ((1, 0), (2, 0)):
+            raise ValueError
+        header = (np.lib.format.read_array_header_1_0 if version == (1, 0)
+                  else np.lib.format.read_array_header_2_0)
+        shape, fortran, dtype = header(stream)
+        if dtype.kind not in "fiub" or any(d <= 0 for d in shape):
+            raise ValueError
+        values = np.frombuffer(raw, dtype=dtype, offset=stream.tell())
+        cases = values.reshape(shape, order="F" if fortran else "C")
+    except (ValueError, TypeError, EOFError, OverflowError) as exc:
+        raise ValueError("Podaj poprawny numeryczny plik .npy z wymiarem N na początku.") from exc
+    return cases, digest(raw)
+
+
+def _verify(args):
+    converting = args.command == "convert"
+    ref = args.model if converting else args.against
+    original, inferred, snapshot = reference(ref)
+    files = {}
+    if converting:
+        dest = args.output or ref.with_name(ref.stem + "-net.aim")
+        if dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
+            raise ValueError("Podaj plik .aim w istniejącym katalogu wyjściowym.")
+        text, assets, model, report = translate(inferred, dest.stem, strict=args.strict)
+        files = {dest.parent / name: raw for name, raw in assets.items()}
+        files[dest] = text.encode("utf-8")
+        report["files"] = {p.name: {"sha256": digest(raw), "bytes": len(raw)}
+                           for p, raw in files.items()}
+        report["program_bytes"] = sum(map(len, files.values()))
+    else:
+        model = _model(args.source)
+        report = {"program": str(args.source)}
+    cases, checksum = _cases(args.cases)
+    proof = compare(original, model, cases)
+    report.update(reference=snapshot, verification=proof, cases_sha256=checksum,
+                  ok=proof["exact"] and not proof["constant_reference"])
+    if cases is None:
+        report["warning"] = "Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych."
+    if not proof["exact"]:
+        report["error"] = "Wynik lub warstwa różni się bitowo od wzorca."
+    elif proof["constant_reference"]:
+        report["error"] = "Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
+    if report["ok"] and converting:
+        files[dest.with_suffix(".report.json")] = _json(report).encode()
+        _write_new(files)
+    if args.json:
+        print(_json(report), end="")
+    else:
+        if not report["ok"]:
+            print(report["error"], file=sys.stderr)
+            if proof["first_mismatch"]:
+                print(_json(proof["first_mismatch"]), file=sys.stderr)
+        else:
+            if converting:
+                print(f"{dest}  ({report['native_ops']}/{report['total_ops']} operacji w net, "
+                      f"fragmenty graph: {len(report['fragments'])})")
+            print(f"Zgodność bitowa wszystkich warstw i wyniku na {proof['cases']} próbach, "
+                  f"w tym {proof['user_cases']} własnych.")
+        if "warning" in report:
+            print(report["warning"], file=sys.stderr)
+    return 0 if report["ok"] else (1 if not proof["exact"] else 2)
+
+
+def _run(args):
+    model = _model(args.model)
+    data = args.tensor
+    if data.startswith("@"):
+        data = read_limited(Path(data[1:])).decode("utf-8-sig")
+    value = json.loads(data)
+    expected = port(model.graph.input[0])
+    dtype = np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[expected.dtype]))
+    try:
+        # Konwersja do dtype modelu nie może obcinać części ułamkowej ani zawijać bajtów.
+        raw = np.asarray(value, dtype=object)
+        if raw.shape != expected.shape:
+            raise ValueError
+        if dtype.kind in "iu":
+            bounds = np.iinfo(dtype)
+            valid = all(type(x) is int and bounds.min <= x <= bounds.max for x in raw.flat)
+        elif dtype.kind == "b":
+            valid = all(type(x) is bool for x in raw.flat)
+        else:
+            valid = all(type(x) in (float, int) for x in raw.flat)
+        if not valid:
+            raise ValueError
+        with np.errstate(over="ignore"):
+            x = raw.astype(dtype)
+        if not np.isfinite(x).all():
+            raise ValueError
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError(f"Oczekiwano tensora {expected.dtype} o kształcie {expected.shape}.") from exc
+    session = make_session(model)
+    try:
+        y, = session.run(None, {expected.name: x})
+    except Exception as exc:
+        raise ValueError(f"Błąd wykonania sieci: {exc}") from exc
+    if not np.isfinite(y).all():
+        raise ValueError("Wynik sieci zawiera NaN lub nieskończoność.")
+    if args.json:
+        print(_json({"ok": True, "output": y.tolist(), **asdict(port(model.graph.output[0]))}), end="")
+    else:
+        print(json.dumps(y.tolist(), allow_nan=False))
+
+
+def _inspect(args):
+    model = _model(args.model)
+    ops = [n.op_type for n in model.graph.node]
+    info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0])),
+            "output": asdict(port(model.graph.output[0])), "operations": ops,
+            "graph_operations": [op for op in ops if op in GRAPH_OPS],
+            "opset": model.opset_import[0].version, "ir_version": model.ir_version}
+    if args.json:
+        print(_json(info), end="")
+    else:
+        print(f"Sieć AIM {info['name']}  (opset {info['opset']}, IR {model.ir_version})")
+        for key in ("input", "output"):
+            t = info[key]
+            print(f"{key} {t['name']}  {t['dtype']} {t['shape']}")
+        print(" → ".join(ops))
+
+
+def command(args):
+    action = args.command
+    try:
+        if action in ("build", "check", "verify"):
+            if any(getattr(args, key, None) for key in
+                   ("target", "precision", "layout", "optimize", "stream", "rows_json",
+                    "stdin", "text")) or any(getattr(args, key, None) is not None
+                                              for key in ("jobs", "bytes", "deadline", "rows", "shared")):
+                raise ValueError("Podana opcja nie dotyczy programu net.")
+        if action == "verify" and not args.against:
+            raise ValueError("Weryfikacja net wymaga --against MODEL.onnx.")
+        if action in ("convert", "verify"):
+            return _verify(args)
+        if action == "run":
+            if args.device != "cpu" or args.live or args.trace or args.rows_json or any(
+                    getattr(args, key) is not None for key in
+                    ("units", "shared", "deadline", "resume", "save_state", "chunk_size")):
+                raise ValueError("--tensor wymaga CPU i pojedynczego wejścia bez opcji strumienia.")
+            _run(args)
+        elif action == "inspect":
+            _inspect(args)
+        elif action == "build":
+            _build(args.source)
+        elif action == "check":
+            net, _, model = _source(args.source)
+            make_session(model)
+            print(f"OK: net {net.name}, {len(net.steps)} operacji, {len(net.graphs)} fragmentów graph.")
+        return 0
+    except (OSError, ValueError, KeyError, OverflowError, RecursionError) as exc:
+        if getattr(args, "json", False):
+            print(_json({"ok": False, "error": str(exc)}), end="")
+        else:
+            print(f"aim: {exc}", file=sys.stderr)
+        return 2 if action in ("convert", "verify") else 1

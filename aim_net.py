@@ -1,0 +1,293 @@
+"""Składnia sieci AIM. Każde let nazywa wynik jednego działania na tensorach."""
+
+import json
+import math
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Port:
+    name: str
+    dtype: str
+    shape: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Graph:
+    name: str
+    inputs: tuple[Port, ...]
+    output: Port
+    file: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class Step:
+    output: str
+    op: str
+    args: tuple[str, ...]
+    attrs: dict
+
+
+@dataclass(frozen=True)
+class Net:
+    name: str
+    input: Port
+    output: Port
+    opset: int
+    ir_version: int
+    weights_file: str | None
+    weights_sha256: str | None
+    weights: tuple[Port, ...]
+    graphs: tuple[Graph, ...]
+    steps: tuple[Step, ...]
+
+
+_TYPES = {"f32", "f64", "f16", "i64", "i32", "i16", "i8", "u8", "u16", "u32", "u64", "bool"}
+_RESERVED = {"opset", "ir", "weights", "weight", "sha256", "graph", "from", "net", "let", "return"}
+_BINARY = {"@": "matmul", "+": "add", "-": "sub", "*": "mul", "/": "div"}
+_SYMBOL = {value: key for key, value in _BINARY.items()}
+_NAME = r"[A-Za-z_][A-Za-z0-9_]*"
+_NUMBER = r"[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"
+_TOKEN = re.compile(
+    r'\s+|//[^\n]*|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|->|' + _NAME + "|" + _NUMBER + "|."
+)
+
+
+def is_identifier(name: str) -> bool:
+    return name not in _RESERVED and re.fullmatch(_NAME, name) is not None
+
+
+class _Parser:
+    def __init__(self, source):
+        self.source = source
+        self.tokens = (
+            (m[0], m.start()) for m in _TOKEN.finditer(source)
+            if not m[0].isspace() and not m[0].startswith(("//", "#"))
+        )
+        self.advance()
+
+    def advance(self):
+        self.token, self.pos = next(self.tokens, ("", len(self.source)))
+
+    def error(self, message):
+        line = self.source.count("\n", 0, self.pos) + 1
+        column = self.pos - self.source.rfind("\n", 0, self.pos)
+        raise ValueError(f"{line}:{column}  {message}")
+
+    def accept(self, expected):
+        if self.token != expected:
+            return False
+        self.advance()
+        return True
+
+    def expect(self, expected):
+        if not self.accept(expected):
+            self.error(f"Oczekiwano {expected!r}, napotkano {self.token!r}.")
+
+    def name(self, *, defined=None, fresh=None):
+        name = self.token
+        if not is_identifier(name):
+            self.error(f"Oczekiwano nazwy, napotkano {name!r}.")
+        if defined is not None and name not in defined:
+            self.error(f"Nieznana wartość {name!r}.")
+        if fresh is not None and name in fresh:
+            self.error(f"Powtórzona nazwa {name!r}.")
+        self.advance()
+        return name
+
+    def string(self):
+        if not self.token.startswith('"'):
+            self.error("Oczekiwano tekstu w cudzysłowie.")
+        try:
+            value = json.loads(self.token)
+            value.encode("utf-8")
+        except ValueError:
+            self.error("Błędny literał tekstowy.")
+        self.advance()
+        return value
+
+    def asset(self, extension):
+        file = self.string()
+        # W obu systemach ścieżka wskazuje pojedynczy plik obok źródła.
+        if (not file.endswith(extension) or file.startswith((".", " ")) or ".." in file
+                or re.search(r'[<>:"/\\|?*\x00-\x1f]', file)
+                or re.match(r"(?i)(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *\.", file)):
+            self.error(f"Podaj samą nazwę pliku {extension} obok programu AIM.")
+        self.expect("sha256")
+        digest = self.string()
+        if not re.fullmatch("[0-9a-f]{64}", digest):
+            self.error("Skrót SHA-256 wymaga 64 znaków z zakresu 0–9 i a–f.")
+        return file, digest
+
+    def number(self, integer=False, positive=False):
+        sign = -1 if self.accept("-") else 1
+        if not re.fullmatch(_NUMBER, self.token):
+            self.error("Oczekiwano liczby.")
+        if self.token.isdigit():
+            if len(self.token) > 19:
+                self.error("Liczba poza zakresem i64.")
+            value = sign * int(self.token)
+            if not -(2**63) <= value < 2**63:
+                self.error("Liczba poza zakresem i64.")
+        else:
+            value = sign * float(self.token)
+            if integer or not math.isfinite(value):
+                self.error("Oczekiwano liczby całkowitej." if integer else "Liczba musi być skończona.")
+        if positive and value <= 0:
+            self.error("Oczekiwano liczby dodatniej.")
+        self.advance()
+        return value
+
+    def tensor_type(self):
+        self.expect("[")
+        dtype = self.token
+        if dtype not in _TYPES:
+            self.error(f"Nieznany typ tensora {dtype!r}.")
+        self.advance()
+        dims = []
+        if self.accept(";"):
+            while True:
+                dims.append(self.number(integer=True, positive=True))
+                if not self.accept(","):
+                    break
+        self.expect("]")
+        return dtype, tuple(dims)
+
+    def port(self, used):
+        name = self.name(fresh=used)
+        used.add(name)
+        self.expect(":")
+        return Port(name, *self.tensor_type())
+
+    def graph(self, used):
+        name = self.name(fresh=used)
+        used.add(name)
+        self.expect("(")
+        params = set()
+        inputs = [self.port(params)]
+        while self.accept(","):
+            inputs.append(self.port(params))
+        self.expect(")")
+        self.expect("->")
+        output = Port("result", *self.tensor_type())
+        self.expect("from")
+        return Graph(name, tuple(inputs), output, *self.asset(".onnx"))
+
+    def attribute(self):
+        if self.token.startswith('"'):
+            return self.string()
+        if self.accept("["):
+            values = [self.number(integer=True)]
+            while self.accept(","):
+                values.append(self.number(integer=True))
+            self.expect("]")
+            return values
+        return self.number()
+
+    def step(self, values):
+        output = self.name(fresh=values)
+        self.expect("=")
+        first = self.name()
+        if not self.accept("("):
+            if first not in values:
+                self.error(f"Nieznana wartość {first!r}.")
+            if self.token not in _BINARY:
+                self.error("Oczekiwano wywołania albo operatora @, +, -, * lub /.")
+            op = _BINARY[self.token]
+            self.advance()
+            return Step(output, op, (first, self.name(defined=values)), {})
+        args, attrs = [], {}
+        while True:
+            name = self.name()
+            if self.accept("="):
+                if name in attrs:
+                    self.error(f"Powtórzony atrybut {name!r}.")
+                attrs[name] = self.attribute()
+            elif attrs:
+                self.error("Podaj wszystkie argumenty przed atrybutami.")
+            elif name not in values:
+                self.error(f"Nieznana wartość {name!r}.")
+            else:
+                args.append(name)
+            if not self.accept(","):
+                break
+        self.expect(")")
+        return Step(output, first, tuple(args), attrs)
+
+    def parse(self):
+        self.expect("opset")
+        opset = self.number(integer=True, positive=True)
+        self.expect("ir")
+        ir = self.number(integer=True, positive=True)
+        file = digest = None
+        values, functions = set(), set()
+        weights, graphs, steps = [], [], []
+        if self.accept("weights"):
+            file, digest = self.asset(".safetensors")
+            self.expect("weight")
+            weights.append(self.port(values))
+            while self.accept("weight"):
+                weights.append(self.port(values))
+        while self.accept("graph"):
+            graphs.append(self.graph(functions))
+        self.expect("net")
+        name = self.name(fresh=functions)
+        self.expect("(")
+        data = self.port(values)
+        self.expect(")")
+        self.expect("->")
+        output_type = self.tensor_type()
+        self.expect("{")
+        while self.accept("let"):
+            step = self.step(values)
+            steps.append(step)
+            values.add(step.output)
+        self.expect("return")
+        output = Port(self.name(defined=values), *output_type)
+        self.expect("}")
+        if self.token:
+            self.error("Nadmiarowy tekst po definicji net.")
+        return Net(name, data, output, opset, ir, file, digest,
+                   tuple(weights), tuple(graphs), tuple(steps))
+
+
+def parse_net(text: str) -> Net:
+    """Wczytaj jeden program net. Sprawdzanie operatorów i kształtów należy do kompilatora."""
+    return _Parser(text.removeprefix("\ufeff")).parse()
+
+
+def _type(port):
+    dims = "; " + ", ".join(map(str, port.shape)) if port.shape else ""
+    return f"[{port.dtype}{dims}]"
+
+
+def _port(port):
+    return f"{port.name}: {_type(port)}"
+
+
+def _expression(step):
+    if step.op in _SYMBOL and len(step.args) == 2 and not step.attrs:
+        return f"{step.args[0]} {_SYMBOL[step.op]} {step.args[1]}"
+    attrs = [
+        f"{key}={json.dumps(value, allow_nan=False)}" for key, value in sorted(step.attrs.items())
+    ]
+    return f"{step.op}({', '.join([*step.args, *attrs])})"
+
+
+def format_net(net: Net) -> str:
+    """Zapisz w standardowej postaci. Nazwy i kolejność obliczeń pozostają bez zmian."""
+    lines = [f"opset {net.opset} ir {net.ir_version}"]
+    if net.weights_file is not None:
+        filename = json.dumps(net.weights_file, ensure_ascii=False)
+        lines += ["", f'weights {filename} sha256 "{net.weights_sha256}"']
+        lines.extend(f"weight {_port(port)}" for port in net.weights)
+    for graph in net.graphs:
+        inputs = ", ".join(_port(port) for port in graph.inputs)
+        lines += ["", f"graph {graph.name}({inputs}) -> {_type(graph.output)} "
+                      f'from {json.dumps(graph.file, ensure_ascii=False)} sha256 "{graph.sha256}"']
+    lines += ["", f"net {net.name}({_port(net.input)}) -> {_type(net.output)} {{"]
+    lines.extend(f"    let {step.output} = {_expression(step)}" for step in net.steps)
+    lines += [f"    return {net.output.name}", "}"]
+    return "\n".join(lines) + "\n"

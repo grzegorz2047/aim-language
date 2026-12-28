@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "22.2.0"
+version = "23.0.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -22,6 +22,7 @@ aim_library = ["uczen.aim"]
 packages = ["aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
+  "aim_net", "aim_net_build", "aim_net_convert", "aim_net_verify", "aim_net_cli",
   "aim_facts21",
   "aim_dialog21",
   "aim_dialog21_js",

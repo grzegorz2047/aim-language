@@ -1,0 +1,202 @@
+"""Odczyt wzorca ONNX i tłumaczenie operacji na jawne instrukcje net."""
+
+from dataclasses import replace
+from hashlib import sha256
+from pathlib import PureWindowsPath
+import re
+
+import onnx
+from onnx import helper, numpy_helper
+from safetensors.numpy import save
+
+from aim_net import Graph, Net, Step, format_net, is_identifier, parse_net
+from aim_net_build import GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
+
+
+LIMIT = MAX_BYTES
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def read_limited(path, limit=LIMIT):
+    if not path.is_file() or path.stat().st_size > limit:
+        raise ValueError(f"Oczekiwano zwykłego pliku o rozmiarze do {limit} B: {path}")
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError(f"Zbyt duży plik: {path}")
+    return raw
+
+
+def _bind_external(tensor, base, files, budget):
+    # Czytamy tylko jawne, gęste inicjalizatory. Nie przekazujemy ORT żadnych ścieżek.
+    fields = {kv.key: kv.value for kv in tensor.external_data}
+    if (len(fields) != len(tensor.external_data) or tensor.HasField("raw_data")
+            or any(tensor.HasField(k) if k == "segment" else getattr(tensor, k)
+                   for k in ("segment", "int32_data", "int64_data", "uint64_data",
+                             "string_data", "float_data", "double_data"))):
+        raise ValueError("Niejednoznaczny opis zewnętrznych wag.")
+    name = fields.get("location", "")
+    if (not name or "\\" in name or ":" in name or PureWindowsPath(name).anchor
+            or ".." in name.split("/") or "\0" in name):
+        raise ValueError("Nieprawidłowa ścieżka zewnętrznych wag.")
+    if name not in files:
+        path = (base / name).resolve(strict=True)
+        if not path.is_relative_to(base):
+            raise ValueError("Zewnętrzne wagi poza katalogiem modelu.")
+        files[name] = read_limited(path, LIMIT - sum(map(len, files.values())))
+    data = files[name]
+    if any(not re.fullmatch("[0-9]{1,18}", fields[k]) for k in ("offset", "length") if k in fields):
+        raise ValueError("Niepoprawny zakres zewnętrznych wag.")
+    offset = int(fields.get("offset", "0"))
+    end = offset + int(fields["length"]) if "length" in fields else len(data)
+    if not offset < end <= len(data) or end - offset > budget:
+        raise ValueError("Niepełne lub za duże zewnętrzne wagi.")
+    tensor.raw_data = data[offset:end]
+    tensor.ClearField("external_data")
+    tensor.ClearField("data_location")
+    return end - offset
+
+
+def reference(path):
+    if path.suffix.lower() != ".onnx":
+        raise ValueError("Wzorcem musi być model .onnx.")
+    path = path.resolve(strict=True)
+    raw = read_limited(path)
+    try:
+        model = onnx.load_model_from_string(raw)
+    except Exception as exc:
+        raise ValueError("Nie można odczytać modelu ONNX.") from exc
+    model.DiscardUnknownFields()
+    if len(model.graph.input) != 1 or len(model.graph.output) != 1:
+        raise ValueError("net wymaga jednego wejścia i jednego wyjścia.")
+    files = {}
+    budget = LIMIT - len(raw)
+    for tensor in model.graph.initializer:
+        if tensor.data_location == onnx.TensorProto.EXTERNAL:
+            budget -= _bind_external(tensor, path.parent, files, budget)
+    inferred = validate_model(model)
+    info = {"sha256": digest(raw), "bytes": len(raw) + sum(map(len, files.values())),
+            "external": {k: digest(v) for k, v in files.items()}}
+    return model, inferred, info
+
+
+def _fresh(used, name, fallback):
+    name = re.sub("[^A-Za-z0-9_]+", "_", name).strip("_")[:80]
+    if not is_identifier(name):
+        name = fallback
+    candidate, i = name, 1
+    while candidate in used:
+        i += 1
+        candidate = f"{name}_{i}"
+    used.add(candidate)
+    return candidate
+
+
+def _attr(attr):
+    value = helper.get_attribute_value(attr)
+    if isinstance(value, bytes):
+        return value.decode("utf-8")
+    if type(value) in (float, int) or isinstance(value, list) and all(type(v) is int for v in value):
+        return value
+    raise ValueError(f"Nieobsługiwany atrybut ONNX: {attr.name}.")
+
+
+def _fragment(model, node, types, name, stem):
+    inputs = [helper.make_tensor_value_info(f"arg{i}", types[k].type.tensor_type.elem_type,
+                                           port(types[k]).shape) for i, k in enumerate(node.input)]
+    output = helper.make_tensor_value_info("result", types[node.output[0]].type.tensor_type.elem_type,
+                                           port(types[node.output[0]]).shape)
+    op = onnx.NodeProto()
+    op.CopyFrom(node)
+    op.input[:] = [v.name for v in inputs]
+    op.output[:] = ["result"]
+    graph = helper.make_graph([op], name, inputs, [output])
+    data = helper.make_model(graph, opset_imports=model.opset_import,
+                             ir_version=model.ir_version).SerializeToString()
+    return Graph(name, tuple(map(port, inputs)), port(output), f"{stem}.{name}.onnx", digest(data)), data
+
+
+def translate(model, stem, *, strict=False):
+    """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk."""
+    g = model.graph
+    types = {v.name: v for v in (*g.input, *g.value_info, *g.output)}
+    names, used, weights, arrays, blobs = {}, set(OPS), [], {}, {}
+    net_name = _fresh(used, stem, "network")
+    source = g.input[0]
+    names[source.name] = _fresh(used, source.name, "x")
+
+    def add_weight(tensor, key):
+        value = helper.make_tensor_value_info(key, tensor.data_type, list(tensor.dims))
+        types[key] = value
+        name = _fresh(used, key, f"w{len(weights) + 1}")
+        weights.append(replace(port(value), name=name))
+        arrays[name] = numpy_helper.to_array(tensor)
+        return name
+
+    for t in g.initializer:
+        names[t.name] = add_weight(t, t.name)
+
+    steps, graphs, fragments = [], [], []
+    native_weights, fragment_weights, constants = set(), set(), {}
+    for i, node in enumerate(g.node, 1):
+        output = node.output[0]
+        names[output] = _fresh(used, output, f"v{i}")
+        if any(not key for key in node.input):
+            raise ValueError(f"Krok {i}: brak opcjonalnego argumentu wewnątrz listy.")
+        args = tuple(names[key] for key in node.input)
+        used_weights = {constants.get(arg, arg) for arg in args}
+        kind = node.op_type
+        attrs = {}
+        if kind in GRAPH_OPS:
+            if strict:
+                raise ValueError(f"Krok {i}: {kind} wymaga fragmentu graph, a podano --strict.")
+            op = _fresh(used, f"{kind.lower()}{i}", f"part{i}")
+            graph, data = _fragment(model, node, types, op, stem)
+            graphs.append(graph)
+            blobs[graph.file] = data
+            fragment_weights.update(used_weights)
+            fragments.append({"step": i, "operator": kind, "file": graph.file,
+                              "sha256": graph.sha256, "bytes": len(data),
+                              "reason": f"Brak natywnej instrukcji {kind} w net."})
+        elif OPS.get(kind.lower()) == kind:
+            op = kind.lower()
+            if kind == "Constant":
+                key = f"constant_{i}"
+                while key in types:
+                    key += "_"
+                args = (add_weight(node.attribute[0].t, key),)
+                constants[names[output]] = args[0]
+            else:
+                attrs = {a.name: _attr(a) for a in node.attribute}
+                native_weights.update(used_weights)
+        else:
+            raise ValueError(f"Krok {i}: nieobsługiwana operacja {kind}.")
+        steps.append(Step(names[output], op, args, attrs))
+
+    if not steps or graphs and not any(s.op in OPS and s.op not in ("identity", "constant")
+                                       for s in steps):
+        raise ValueError("Brak operacji do zapisania w kodzie net.")
+    filename = checksum = None
+    if arrays:
+        filename = f"{stem}.weights.safetensors"
+        blobs[filename] = save(arrays)
+        checksum = digest(blobs[filename])
+    net = Net(net_name, replace(port(source), name=names[source.name]),
+              replace(port(g.output[0]), name=names[g.output[0].name]),
+              model.opset_import[0].version, model.ir_version, filename, checksum,
+              tuple(weights), tuple(graphs), tuple(steps))
+    text = format_net(net)
+    # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
+    rebuilt = build_net(parse_net(text), blobs)
+    info = {"mode": "hybrid" if graphs else "net", "native_ops": len(steps) - len(graphs),
+            "total_ops": len(steps), "fragments": fragments,
+            "weights_bytes": sum(a.nbytes for a in arrays.values()),
+            "native_weights_bytes": sum(a.nbytes for k, a in arrays.items() if k in native_weights),
+            "shared_weights_bytes": sum(a.nbytes for k, a in arrays.items()
+                                        if k in native_weights & fragment_weights),
+            "input": source.name, "output": g.output[0].name,
+            "names": names, "opset": net.opset, "ir_version": net.ir_version}
+    return text, blobs, rebuilt, info

@@ -26,7 +26,7 @@ Otwórz `pranie.html` w przeglądarce, wybierz gotowy przykład albo zmień licz
 | `--html` | Format wyniku. Na razie jedyny, więc można pominąć. |
 | `-o PLIK.html` | Nazwa pliku. Domyślnie nazwa programu z rozszerzeniem `.html`, obok programu. Istniejący plik nie zostanie nadpisany. |
 | `--title` | Nagłówek strony |
-| `--examples TESTY.csv` | Tylko ramka. Do 100 wejść z pierwszej kolumny [pliku testów](test-programu.md). **Te dane trafią do strony**, więc nie dodawaj prywatnych. |
+| `--examples TESTY.csv` | Tylko ramka. Do 100 wejść z pierwszej kolumny [pliku testów](test-programu.md). AIM porównuje odpowiedzi modelu z drugą kolumną i przy różnicy nie zapisuje strony. **Te dane trafią do strony**, więc nie dodawaj prywatnych. |
 | `--json` | Rozmiar oraz liczba stanów i neuronów dla sekwencji. Dla ramki także skrót wag, liczba prób i liczba różnych wyników |
 
 ## Formularz z jednostkami i zakresem
@@ -57,6 +57,12 @@ aim pack masa.aim -o masa-przyklady.html --examples masa.test.csv
 
 Pierwsze polecenie sprawdza oczekiwane odpowiedzi. Drugie dodaje wejścia do strony. Strona uruchamia program i wyświetla pola w jednostkach głównych, więc przy drugim przykładzie zobaczysz w polu `0,75` kg. Bez `--examples` pola z zadeklarowanym zakresem czekają na wpisanie wartości. Gotowe wagi `.safetensors` zawierają zakresy i przeliczniki, więc możesz też spakować je bez pliku źródłowego.
 
+### Pakuj aktualny program
+
+`aim pack program.aim` za każdym razem buduje model od nowa. `aim pack program.safetensors` pakuje ostatnio zbudowany model i nie zagląda do pliku `.aim`. Po zmianie programu powtórz więc `aim build`.
+
+Z `--examples` AIM wykryje różnicę, którą obejmują testy. Poda wiersz, odpowiedź oczekiwaną i odpowiedź modelu, a strony nie zapisze. Zmiany, której testy nie obejmują, albo pakowania bez `--examples` ta kontrola nie wychwyci. W odróżnieniu od `aim test` polecenie `aim pack` pomija puste wiersze w pliku testów.
+
 ## Co można spakować
 
 Oprócz opisanych wyżej sekwencji obsługiwany jest program `frame` albo `record` z jedną ramką, ze źródła `.aim` lub z gotowego `.safetensors`. Źródło i komentarze nie trafiają do strony. Nazwy pól, wagi i stałe można z niej odczytać.
@@ -66,7 +72,7 @@ Nieobsługiwane są między innymi `score`, `raster`, `batch`, `pipeline`, wznaw
 ## Jak działa kontrola ramek WebAssembly
 
 - **Podczas pakowania** AIM sprawdza, czy sumy iloczynów są dokładne przy każdej kolejności dodawania. Jeżeli nie da się tego zagwarantować, odmawia. Wagi całkowite zwykle przechodzą, wytrenowane wagi ułamkowe często nie.
-- **Przy każdym otwarciu** strona sprawdza sumę całego modułu i porównuje 256 stałych prób oraz podane przykłady z wynikami wykonawcy SafeTensors. Przy różnicy program się nie uruchomi.
+- **Przy każdym otwarciu** strona sprawdza sumę całego modułu i porównuje 256 stałych prób oraz podane przykłady z wynikami spakowanego modelu. Przy różnicy program się nie uruchomi. Ta kontrola nie wie, czy model odpowiada bieżącej wersji pliku `.aim`.
 - Liczba **różnych wyników** w podsumowaniu mówi, jak wiele pokazują próby. Gdy jest mała, dodaj `--examples`.
 
 Suma pomaga wykryć przypadkowe uszkodzenie. Kto zmieni plik, może zmienić także sumę.

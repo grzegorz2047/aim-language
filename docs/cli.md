@@ -10,7 +10,7 @@
 
 **AIM 20.0** · [Czat i nauka](aim-20.md) · [Wiele źródeł](aim-19.md) · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
 
-Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
+[Pobierz projekt jako ZIP](https://github.com/grzegorz2047/aim-language/archive/refs/heads/main.zip) i rozpakuj go albo użyj `git clone`. Otwórz terminal w katalogu, w którym leżą [aim.py](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
 
 W wersji 18.0 zacznij od [modelu z jednostkami i testami JSON](aim-18.md). W AIM Lab polecenie `aim mentor` wybiera fragment z Twoich danych i przekazuje numer do programu. Polecenie `aim library` tworzy i porównuje modele wyuczone na cytatach. Zobacz [import Qwena](nauka-18.md).
 
@@ -40,9 +40,33 @@ python aim.py verify examples/hello.aim
 
 ## Instalacja polecenia aim
 
-W PowerShell aktywuj środowisko przez `.\.venv\Scripts\Activate.ps1`. Jeśli skrypty są wyłączone, możesz pozostać przy `.\.venv\Scripts\python.exe aim.py` w katalogu repozytorium i tak zastępować polecenie `aim` w przykładach.
+Zainstaluj polecenie `aim`, jeśli zaczynasz od [pierwszego programu w README](../README.md#pierwszy-program--ile-kosztuje-dostawa) albo chcesz pracować we własnym katalogu. Wystarczy ta część, bez dwóch poprzednich. Potrzebujesz Pythona 3.10 lub nowszego i internetu do pobrania bibliotek.
 
-Ten krok jest opcjonalny. Po aktywacji osobnego środowiska w katalogu źródeł wykonaj `python -m pip install .`. Z dowolnego katalogu możesz potem uruchamiać `aim --version` i `aim build plik.aim`. Przykłady pozostają w katalogu projektu. Po zmianie źródeł ponów instalację. Używaj środowiska przeznaczonego tylko dla AIM. Moduły AIM mają ogólne nazwy, np. `runtime` i `models`, więc inny pakiet w tym samym środowisku może je zastąpić. Warianty powyżej korzystają bezpośrednio z plików projektu.
+1. [Pobierz projekt jako ZIP](https://github.com/grzegorz2047/aim-language/archive/refs/heads/main.zip) i rozpakuj go.
+2. Otwórz terminal w rozpakowanym katalogu, tym z plikiem `aim.py`.
+3. Wykonaj polecenia dla swojego systemu.
+
+W Windows użyj PowerShell.
+
+```powershell
+python -m venv .venv
+$env:Path = "$PWD\.venv\Scripts;" + $env:Path
+python -m pip install .
+aim --version
+```
+
+W Linuksie lub macOS:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+aim --version
+```
+
+Ostatnie polecenie wypisuje numer wersji. Od tej chwili `aim` działa w tym oknie z dowolnego katalogu. W nowym oknie wróć do katalogu projektu i powtórz tylko drugi wiersz. W Windows zastępuje on skrypt `Activate.ps1`, który system może blokować.
+
+Przykłady pozostają w katalogu projektu. Po zmianie źródeł ponów `python -m pip install .`. Używaj środowiska przeznaczonego tylko dla AIM. Moduły AIM mają ogólne nazwy, np. `runtime` i `models`, więc inny pakiet w tym samym środowisku może je zastąpić. Polecenia `aim.cmd` i `python aim.py` z poprzednich części korzystają bezpośrednio z plików projektu i nie wymagają tej instalacji.
 
 **Znaki specjalne w Windows** · Skrypt `aim.cmd` wykonuje powłoka `cmd.exe`, która może zinterpretować znaki `&`, `|`, `<`, `>`, `^` i `%NAZWA%`, zanim AIM otrzyma argumenty. Tekst `AT&T` może zostać ucięty, `kg>plik.txt` może nadpisać plik, a część po `&` może uruchomić polecenie. Gdy tekst zawiera takie znaki albo pochodzi od kogoś innego, użyj bezpośrednio `.\.venv\Scripts\python.exe aim.py run program.onnx 'AT&T'` albo polecenia `aim` zainstalowanego przez pip. W PowerShell ujmij tekst w apostrofy. W skryptach Pythona przekazuj argumenty jako listę do `subprocess.run`. Dane binarne i dłuższe teksty podawaj przez `--stdin` z pliku otwartego w trybie binarnym. W Windows PowerShell 5.1 potok z `Get-Content` może zamienić polskie litery na `?` i dopisać koniec wiersza. Poniższy przykład w Pythonie przekazuje plik `tekst.txt` bez zmiany bajtów. Wcześniej zbuduj model przez `python aim.py build demos/tekst17/filtr.aim` w aktywnym środowisku.
 

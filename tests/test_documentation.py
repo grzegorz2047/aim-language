@@ -91,9 +91,9 @@ class DocumentationTests(unittest.TestCase):
             path = Path(folder)
             (path / "dostawa.aim").write_text(source, "utf8")
             (path / "dostawa.test.csv").write_text(csv, "utf8")
-            for command in ("test dostawa.aim dostawa.test.csv", "build dostawa.aim",
-                            "pack dostawa.safetensors --examples dostawa.test.csv -o dostawa.html"):
-                self.assertIn(f"aim {command}\n", guide)
+            for command in ("test dostawa.aim dostawa.test.csv",
+                            "pack dostawa.aim --examples dostawa.test.csv -o dostawa.html", "build dostawa.aim"):
+                self.assertRegex(guide, rf"aim {re.escape(command)}[\n`]")
                 out = subprocess.check_output([sys.executable, ROOT / "aim.py", *command.split()],
                                               cwd=path, encoding="utf8", timeout=60)
                 if command.startswith("test "):

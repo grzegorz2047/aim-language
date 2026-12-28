@@ -100,6 +100,42 @@ class Pack(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "wiersz 2"):
                 aim_pack.examples(path, 2)
 
+    def test_answers_that_disagree_with_the_model_stop_the_page(self):
+        with folder() as d:
+            for name in ("use11/pranie", "decisions/order"):
+                source, rows = EX / f"{name}.aim", EX / f"{name}.test.csv"
+                weights, html, wrong = d / "w.safetensors", d / "a.html", d / "zle.test.csv"
+                weights.write_bytes(aim_pack.load(source)[0])
+                good = rows.read_text("utf-8").splitlines()
+                for bad in ('"inna odpowiedź"', "!2", "[0,1]"):
+                    last = good[-1][:good[-1].index(",")]
+                    wrong.write_text("\n".join(good + ["", f"{last},{bad}"]) + "\n", "utf-8")
+                    for program, built in ((source, False), (weights, True)):
+                        with self.subTest(name, bad=bad, built=built):
+                            with self.assertRaisesRegex(ValueError, f"wiersz {len(good) + 2}: ") as error:
+                                create(program, html, cases=wrong)
+                            self.assertIn(f"1 z {len(good) + 1}", str(error.exception))
+                            self.assertEqual("aim build" in str(error.exception), built)
+                            self.assertFalse(html.exists())
+
+    def test_old_weights_do_not_pass_new_tests(self):
+        rule = 'record P {{\n    m: u16le in 1..=5000\n}}\nframe p: P output 8 {{\n    if p.m <= {} {{\n' \
+               '        print "{} zł"\n    }} else {{\n        print "{} zł"\n    }}\n}}\n'
+        with folder() as d:
+            source, weights, rows = d / "a.aim", d / "a.safetensors", d / "a.test.csv"
+            source.write_text(rule.format(500, 9, 15), "utf-8")
+            weights.write_bytes(aim_pack.load(source)[0])
+            source.write_text(rule.format(1000, 12, 20), "utf-8")
+            rows.write_text('{"m":1000},"12 zł"\n{"m":1001},"20 zł"\n', "utf-8")
+            with self.assertRaisesRegex(ValueError, 'oczekuje "12 zł", model podaje "15 zł".*2 z 2.*aim build'):
+                create(weights, d / "stary.html", cases=rows)
+            self.assertFalse((d / "stary.html").exists())
+            create(source, d / "nowy.html", cases=rows)
+            weights.write_bytes(aim_pack.load(source)[0])
+            create(weights, d / "nowy2.html", cases=rows)
+            self.assertEqual((d / "nowy.html").read_text("utf-8").replace("<title>nowy", "<title>nowy2"),
+                             (d / "nowy2.html").read_text("utf-8").replace("<title>nowy", "<title>nowy2"))
+
     def test_failed_write_leaves_no_partial_file(self):
         from unittest.mock import patch
         real = Path.open

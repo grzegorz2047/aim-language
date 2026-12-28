@@ -9,7 +9,7 @@ import numpy as np
 
 from aim_wasm import compile_plan
 from frame_io import FrameProgram, metadata
-from program_tests import _parse_case
+from program_tests import _describe, _frame_runner, _parse_case, _text_difference
 
 CHECKS = 256
 MAX_EXAMPLES = 100
@@ -81,21 +81,32 @@ def fields(raw, width):
     return result
 
 
-def examples(path, width, layout=None):
-    """Wejścia z pliku testów. Oczekiwane wartości liczy program, a nie plik."""
-    rows = []
+def examples(path, width, layout=None, *, run=None, built=False):
+    """Wejścia z pliku testów. Przez run porównaj też odpowiedzi modelu z oczekiwanymi.
+
+    Puste wiersze są pomijane. built oznacza gotowe wagi, które mogą być starsze od programu.
+    """
+    rows, wrong = [], []
     for number, line in enumerate(Path(path).read_bytes().splitlines(), 1):
         if not line.strip():
             continue
         try:
-            data = _parse_case(line, number, layout)[0]
+            data, expected, label = _parse_case(line, number, layout)
             if len(data) != width:
                 raise ValueError(f"Program wymaga {width} bajtów, podano {len(data)}.")
         except ValueError as error:
             raise ValueError(f"{path}, wiersz {number}: {error}") from error
         rows.append(list(data))
+        if run and len(rows) <= MAX_EXAMPLES and (actual := run(data)) != expected:
+            wrong.append(f"{path}, wiersz {number}: Wejście {label}. Test oczekuje {_describe(expected)}, "
+                         f"model podaje {_describe(actual)}{_text_difference(expected, actual)}.")
     if not 1 <= len(rows) <= MAX_EXAMPLES:
         raise ValueError(f"Podaj od 1 do {MAX_EXAMPLES} przykładów.")
+    if wrong:
+        advice = ("Po zmianie programu powtórz aim build. Jeśli model jest aktualny, popraw test."
+                  if built else "Popraw program albo test.")
+        raise ValueError(f"{wrong[0]} Niezgodne odpowiedzi: {len(wrong)} z {len(rows)}. "
+                         f"Nie zapisano pliku HTML. {advice}")
     return np.array(rows, np.uint8)
 
 
@@ -130,16 +141,18 @@ def page(source, *, title=None, cases=None):
             raise ValueError("--examples wymaga ramki o stałym układzie pól.")
         return seq_page(Path(source), title)
     raw, program = load(source)
+    built = Path(source).suffix.lower() != ".aim"
     if getattr(program, "kind", None) == "decide":
         from aim_pack_decide import decision_page
-        return decision_page(raw, program, title or Path(source).stem, cases)
+        return decision_page(raw, program, title or Path(source).stem, cases, built=built)
     module, spec = compile_plan(program.plan, program.networks)
     meta = metadata(raw, ".safetensors")
     layout = None
     if cases is not None and meta.get("aim.kind") == "record":
         from aim_values import record_layout
         layout = record_layout(meta)
-    shown = np.zeros((0, program.width), np.uint8) if cases is None else examples(cases, program.width, layout)
+    shown = (np.zeros((0, program.width), np.uint8) if cases is None else
+             examples(cases, program.width, layout, run=_frame_runner(program), built=built))
     rows = np.concatenate([shown, samples(program.width)])
     parts = np.array_split(rows, -(-len(rows) // program.limit))
     output, length, status = map(np.concatenate, zip(*(program.run(p) for p in parts)))
@@ -195,7 +208,7 @@ def register(commands):
     parser.add_argument("-o", "--output", type=Path, metavar="PLIK.html", help="Domyślnie PROGRAM.html")
     parser.add_argument("--title", help="Nagłówek strony, domyślnie nazwa programu")
     parser.add_argument("--examples", type=Path, metavar="TESTY.csv",
-                        help="Umieść w pliku wejścia z testów jako gotowe przykłady")
+                        help="Sprawdź odpowiedzi i umieść w pliku wejścia z testów jako gotowe przykłady")
     parser.add_argument("--json", action="store_true", help="Wypisz raport JSON")
 
 
@@ -446,7 +459,7 @@ $('form').onsubmit=e=>{e.preventDefault();update();};
     engine=(await WebAssembly.instantiate(code)).instance.exports;memory=new Uint8Array(engine.memory.buffer);
     const bad=verify();
     if(bad)throw Error('Wyniki różnią się od oryginału w '+bad+' z '+data.want.length+' prób.');
-    $('check').textContent='Kontrola przy starcie: '+data.want.length+' prób zgodnych z oryginalnym programem. Obliczenia wykonuje to urządzenie, strona niczego nie wysyła.';
+    $('check').textContent='Kontrola przy starcie: '+data.want.length+' prób zgodnych ze spakowanym modelem. Obliczenia wykonuje to urządzenie, strona niczego nie wysyła.';
     if(data.examples.length){
       $('examples').hidden=false;
       $('example').append(new Option('Własne dane',''));

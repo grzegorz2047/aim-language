@@ -4,9 +4,18 @@ AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz 
 
 ## Pierwszy program · ile kosztuje dostawa?
 
-Przyjmijmy, że dostawa paczki do 500 g włącznie kosztuje 9 zł, a cięższej 15 zł. Najpierw utwórz środowisko w [Windows](docs/cli.md#windows-i-powershell) albo w [Linuksie lub macOS](docs/cli.md#linux-i-macos) i [zainstaluj polecenie `aim`](docs/cli.md#instalacja-polecenia-aim). W tym samym terminalu przejdź do pustego katalogu i zapisz tam dwa pliki w UTF-8.
+Przyjmijmy, że dostawa paczki do 500 g włącznie kosztuje 9 zł, a cięższej 15 zł. Kalkulator, który za chwilę zrobisz, poda cenę dla wpisanej masy.
 
-**1. Zapisz regułę w `dostawa.aim`.** Pole `masa_g` przyjmuje liczbę całkowitą od 1 do 5000. Blok `frame` wylicza odpowiedź dla jednej paczki.
+**Zanim zaczniesz,** [pobierz AIM i zainstaluj polecenie `aim`](docs/cli.md#instalacja-polecenia-aim). Polecenie `aim --version` powinno wypisać numer wersji. W tym samym oknie terminala utwórz pusty katalog i przejdź do niego.
+
+```sh
+mkdir dostawa
+cd dostawa
+```
+
+Zapisz w nim dwa pliki w UTF-8. W Notatniku wybierz przy zapisie typ **Wszystkie pliki**, bo inaczej powstanie `dostawa.aim.txt`.
+
+**1. Zapisz regułę w `dostawa.aim`.** Pole `masa_g` przyjmuje liczbę całkowitą od 1 do 5000. Blok `frame` wylicza odpowiedź dla jednej paczki, a `output 8` pozwala na odpowiedź do 8 bajtów.
 
 ```aim-record
 record Paczka {
@@ -33,16 +42,21 @@ frame p: Paczka output 8 {
 aim test dostawa.aim dostawa.test.csv
 ```
 
-Oczekiwany wynik to `3/3 zgodne`. AIM sprawdza każdą odpowiedź w obu formatach modelu. Samo `aim test` szuka testów jednostkowych `*.test.aim`. W tym katalogu ich nie ma, więc polecenie bez argumentów zakończy się kodem 1 i [pokaże CSV jako pominięty](docs/aim-222.md).
+Oczekiwany wynik to `3/3 zgodne`. Podaj obie nazwy plików. Samo `aim test` szuka [testów innego rodzaju](docs/aim-222.md) i zakończy się tu błędem.
 
 **3. Utwórz formularz offline.**
 
 ```sh
-aim build dostawa.aim
-aim pack dostawa.safetensors --examples dostawa.test.csv -o dostawa.html
+aim pack dostawa.aim --examples dostawa.test.csv -o dostawa.html
 ```
 
-Pierwsze polecenie tworzy `dostawa.onnx` i `dostawa.safetensors`. Drugie zapisuje formularz z przykładowymi wejściami. Otwórz `dostawa.html` w przeglądarce. Zobaczysz pierwszy przykład z masą `499` g. Wpisz `500`, a potem `501` i obserwuj zmianę ceny z `9 zł` na `15 zł`. Do przekazania kalkulatora innej osobie wystarczy sam plik HTML.
+AIM jeszcze raz porówna odpowiedzi z testami i zapisze formularz z przykładowymi wejściami. Gdy któraś się nie zgadza, plik nie powstanie. Otwórz `dostawa.html` w przeglądarce. Zobaczysz pierwszy przykład z masą `499` g. Wpisz `500`, a potem `501` i obserwuj zmianę ceny z `9 zł` na `15 zł`. Do przekazania kalkulatora innej osobie wystarczy sam plik HTML.
+
+**4. Zmień cennik.** Popraw granicę i ceny w `dostawa.aim`. W `dostawa.test.csv` zmień masy i oczekiwane odpowiedzi. Gdy granica przesuwa się na przykład na 2000 g, sprawdź 1999, 2000 i 2001 g. **Testy ze starymi masami mogą przejść, choć nowa granica jest błędna.** Odpowiedzi wpisz z cennika, a nie z wyniku programu.
+
+Potem powtórz `aim test` i `aim pack`. W `-o` podaj nową nazwę, np. `dostawa-2.html`, bo AIM nie nadpisuje istniejącego pliku. Otwórz nowy formularz i sprawdź w nim te same trzy masy.
+
+**Pliki modelu.** Kalkulator ich nie potrzebuje. Do użycia modelu w innym programie `aim build dostawa.aim` zapisuje `dostawa.onnx` i `dostawa.safetensors`. Te pliki nie zmieniają się same, więc po każdej zmianie w `dostawa.aim` powtórz `aim build`.
 
 [Jak działa formularz](docs/pakowanie-html.md) · [Dodaj jednostki i wybór między g a kg](docs/miary-18.md#przyjmij-gramy-lub-kilogramy) · [Sprawdź, które testy wykonano](docs/aim-222.md)
 

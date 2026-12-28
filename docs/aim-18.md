@@ -36,7 +36,7 @@ Oczekuj odpowiedzi `A` oraz pięciu zgodnych prób. Otwórz `kalkulator.html` w 
 
 ## Zgodność
 
-- Stary rekord zachowuje dotychczasową interpretację liczby całkowitej. AIM nie zgaduje jednostki z nazwy. W modelu z deklaracjami miar nie dokładaj `--units`. Przy polach ze skalą do formularza HTML użyj `aim pack`. Eksport schematu, GBNF i `schema --csv` nie obsługują jeszcze takich pól. `aim diff` wymaga zgodności jednostek, zakresów i nauczyciela. W integracjach REST zachowaj dotychczasowy prosty rekord i skalę z ustawień.
+- Stary rekord zachowuje dotychczasową interpretację liczby całkowitej. AIM nie zgaduje jednostki z nazwy. W modelu z deklaracjami miar nie dokładaj `--units`. Przy polach ze skalą w 18.0 do formularza HTML użyj `aim pack`. Eksport schematu, GBNF i `schema --csv` dla takich pól wprowadzono w [kolejnym etapie](jezyk-18-1.md). `aim diff` wymaga zgodności jednostek, zakresów i nauczyciela. W integracjach REST zachowaj dotychczasowy prosty rekord i skalę z ustawień.
 - Nowe ograniczenia są dostępne w zwykłym `record` z `frame`, dla pojedynczych liczb. Wartość ze skalą porównasz z literałem dziesiętnym lub polem o tej samej jednostce i skali. [Opis modelu](format.md) rozróżnia status wiersza, wynik i długość.
 - `raw` przenosi na autora obowiązek sprawdzenia jednostek. Porównywarka kontroluje zgodność skal podczas budowy. Z samych bajtów model nie rozpozna, że ktoś podał 52 zamiast 520 gramów.
 - Do modeli z zakresami używaj czytnika 18.0. W próbie z CLI 17.2 oba pliki porównywarki zostały odrzucone. Samodzielny ONNX wykonuje kontrolę zakresów również bez CLI.

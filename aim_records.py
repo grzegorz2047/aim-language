@@ -10,7 +10,7 @@ from aim_measures import parse_decimal, validate_measure
 from contracts import KEY, encode
 from frame_compiler import Parser, _load_layers
 from frame_ir import BOOL, Plan, byte, prepare_frames
-from syntax import ArrayType, TOKEN, Tokens
+from syntax import ArrayType, ModulePosition, TOKEN, Tokens
 
 FIELD_BYTES = {"u8": 1, "u16le": 2, "i16le": 2, "u24le": 3}
 
@@ -45,6 +45,70 @@ def tokens(source):
             yield m.group(), m.start()
 
 
+def local_path(cursor, base, spec, pos, root, suffix):
+    """Keep record imports inside the project, even through nested aliases."""
+    if (not spec.endswith(suffix) or PureWindowsPath(spec).anchor or "\\" in spec
+            or ":" in spec or ".." in Path(spec).parts):
+        cursor.error(f"Import wymaga pliku {suffix} w projekcie. Użyj separatora /.", pos)
+    path = (base / spec).resolve()
+    if not path.is_relative_to(root):
+        cursor.error(f"Import wymaga pliku {suffix} w projekcie.", pos)
+    return path
+
+
+class ModuleLoader:
+    """Parse declarations once. Each module has its own function and alias tables."""
+
+    def __init__(self, base_dir, dependencies):
+        self.root = Path(base_dir).resolve()
+        self.dependencies = dependencies
+        self.loaded = {}
+        self.remaining = 1 << 20
+
+    def load(self, cursor, base, spec, pos, chain=()):
+        path = local_path(cursor, base, spec, pos, self.root, ".aim")
+        if path in chain:
+            cursor.error("Cykl importów. " + " → ".join(p.name for p in (*chain, path)), pos)
+        if path in self.loaded:
+            return self.loaded[path]
+        if len(chain) >= 16 or len(chain) + len(self.loaded) >= 64:
+            cursor.error("Limit importów to 16 poziomów i 64 moduły.", pos)
+        if not path.is_file():
+            cursor.error(f"Nie znaleziono modułu {spec!r}.", pos)
+        try:
+            with path.open("rb") as stream:
+                data = stream.read(self.remaining + 1)
+            source = data.decode("utf-8-sig")
+        except (OSError, UnicodeError) as error:
+            cursor.error(f"Nie można odczytać modułu {spec!r}. {error}", pos)
+        self.remaining -= len(data)
+        if self.remaining < 0:
+            cursor.error("Moduły rekordu przekraczają łącznie 1 MiB.", pos)
+        p = Tokens(source, ((t, ModulePosition(path, source, i)) for t, i in tokens(source)))
+        aliases, functions = {}, {}
+        while p.accept("import"):
+            start = p.pos
+            name = p.path()
+            p.expect("as")
+            alias = p.model_name()
+            if alias in aliases:
+                p.error(f"Powtórzony alias {alias}.", start)
+            aliases[alias] = self.load(p, path.parent, name, start, (*chain, path))
+            p.accept(";")
+        while p.token:
+            if not p.accept("immutable"):
+                p.error("Moduł rekordu może zawierać tylko importy .aim i definicje immutable fn.")
+            f = p.function()
+            if not f.result or f.name in functions or f.name in aliases:
+                p.error("Wymagana unikalna funkcja z typem wyniku.", f.position)
+            functions[f.name] = f
+        if not functions:
+            cursor.error(f"Brak funkcji immutable fn w module {spec!r}.", pos)
+        self.dependencies.add(path)
+        self.loaded[path] = functions, aliases
+        return self.loaded[path]
+
+
 class Record(Parser):
     """Expand immutable function calls and constant iterators without evaluating Python."""
 
@@ -61,6 +125,8 @@ class Record(Parser):
         # Importy są deklaracjami. Ani parser, ani silnik nie uruchamiają nauczyciela.
         self.teacher = None
         imports = []
+        self.modules = {}
+        loader = ModuleLoader(base_dir, self.dependencies)
         while self.accept("import"):
             pos = self.pos
             path = self.path()
@@ -68,12 +134,14 @@ class Record(Parser):
                 if path != "model:qwen3.5-2b" or self.teacher:
                     self.error('Podaj jeden lokalny model nauczyciela, import "model:qwen3.5-2b".', pos)
                 self.teacher = "qwen/qwen3.5-2b"
+            elif path.endswith(".aim"):
+                self.expect("as")
+                alias = self.model_name()
+                if alias in self.modules:
+                    self.error(f"Powtórzony alias {alias}.", pos)
+                self.modules[alias] = loader.load(self, loader.root, path, pos)
             else:
-                root = Path(base_dir).resolve()
-                if (not path.endswith(".safetensors") or PureWindowsPath(path).anchor
-                        or "\\" in path or ":" in path or ".." in Path(path).parts
-                        or not (root / path).resolve().is_relative_to(root)):
-                    self.error("Import klasyfikatora wymaga pliku .safetensors w projekcie.", pos)
+                local_path(self, loader.root, path, pos, loader.root, ".safetensors")
                 self.expect("as")
                 imports.append((self.model_name(), path, pos))
                 if len(imports) > 16:
@@ -88,8 +156,11 @@ class Record(Parser):
             if name in self.fields:
                 self.error(f"Powtórzone pole {name}.")
             self.expect(":")
+            self.element_range = None
             shape, element, size = self.field_type()
             self.fields[name] = Field(self.width, size, element, shape)
+            if self.element_range is not None:
+                self.measures[name] = self.element_range
             # W istniejących deklaracjach bez przecinków scale może być nazwą
             # następnego pola. Tylko scale z następującą liczbą jest adnotacją.
             if self.token == "in" or (self.token == "scale" and self.peek() != ":"):
@@ -114,18 +185,22 @@ class Record(Parser):
                 self.error("W rekordzie ze skalą raw(p.pole) oznacza odczyt liczby surowej. "
                            "Wybierz inną nazwę deklaracji.")
             if not imports and self.accept("adapter"):
+                if self.token in self.modules:
+                    self.error("Alias modułu jest już zajęty.")
                 from aim_probe import adapter
                 adapter(self, base_dir)
             elif not imports and self.accept("immutable"):
                 fn = self.function()
-                if not fn.result or fn.name in self.adapters or fn.name in self.functions or fn.name in self.sizes:
+                if (not fn.result or fn.name in self.adapters or fn.name in self.functions
+                        or fn.name in self.sizes or fn.name in self.modules):
                     self.error("Wymagana unikalna funkcja z typem wyniku.", fn.position)
                 self.functions[fn.name] = fn
             elif imports or self.token == "model":
                 name, path, pos = imports.pop(0) if imports else self.model()
                 if self.scaled and name == "raw":
                     self.error("Nazwa raw jest zajęta przez odczyt pola ze skalą.", pos)
-                if not isinstance(path, str) or name in self.adapters or name in self.sizes or name in self.functions or len(entries) >= 16:
+                if (not isinstance(path, str) or name in self.adapters or name in self.modules
+                        or name in self.sizes or name in self.functions or len(entries) >= 16):
                     self.error("Podaj osobny model z pliku i unikalną nazwę (do 16 modeli).", pos)
                 path = (Path(base_dir) / path).resolve()
                 self.dependencies.add(path)
@@ -150,7 +225,8 @@ class Record(Parser):
         if not self.decision:
             self.expect("frame")
         self.row = self.identifier()
-        if self.row in self.adapters or self.row in self.sizes or self.row in self.functions:
+        if (self.row in self.adapters or self.row in self.sizes or self.row in self.functions
+                or self.row in self.modules):
             self.error("Nazwa rekordu jest już zajęta.")
         self.expect(":")
         self.expect(typename)
@@ -167,8 +243,10 @@ class Record(Parser):
             # Kod i kontrola zakresu korzystają z tego samego dekodera LE.
             for name, spec in self.measures.items():
                 f = self.fields[name]
-                ref = self.scalar(f.offset, f.size, f.element)
-                self.bound_fields[name] = self.node("bound", ref, spec["low"], spec["high"])
+                size = FIELD_BYTES[f.element]
+                for offset in range(f.offset, f.offset + f.size, size):
+                    ref = self.scalar(offset, size, f.element)
+                    self.bound_fields[offset] = self.node("bound", ref, spec["low"], spec["high"])
             if self.action and self.plan.output != 1:
                 self.error("Dla action zadeklaruj output 1.")
 
@@ -335,6 +413,9 @@ class Record(Parser):
             self.error("Oczekiwano u8, u16le, i16le lub u24le.")
         element = self.token
         self.advance()
+        if depth and self.token == "in":
+            scalar = Field(self.width, FIELD_BYTES[element], element, ())
+            self.element_range = self.measure("element", scalar)
         return (), element, FIELD_BYTES[element]
 
     def index(self, limit):
@@ -353,9 +434,6 @@ class Record(Parser):
         name = self.identifier()
         if name not in self.fields or name in self.hidden:
             self.error(f"Pole {name} nie jest dostępne w tym wyrażeniu.")
-        if name in self.bound_fields:
-            ref = self.bound_fields[name]
-            return Measured(name, ref, pos) if "scale" in self.measures[name] else ref
         f = self.fields[name]
         offset, size, shape = f.offset, f.size, f.shape
         while shape and self.accept("["):
@@ -376,6 +454,9 @@ class Record(Parser):
             if f.element != "u8":
                 self.error(f"Podaj indeks każdego wymiaru pola {f.element}.")
             return self.node("vector", offset, offset + size)
+        if offset in self.bound_fields:
+            ref = self.bound_fields[offset]
+            return Measured(name, ref, pos) if "scale" in self.measures[name] else ref
         return self.scalar(offset, size, f.element)
 
     def scalar(self, offset, size, element):
@@ -449,9 +530,28 @@ class Record(Parser):
             return t == BOOL
         return t.kind == "int" and wanted[0] <= t.low <= t.high <= wanted[1]
 
-    def invoke(self, active, depth):
-        f = self.functions[self.token]
-        if f.name in self.stack or len(self.stack) >= 16:
+    @contextmanager
+    def function_scope(self, f, params, module):
+        # Arguments are evaluated in the caller. A helper can only access
+        # functions and imports declared in its own file.
+        saved = self.functions, self.modules, self.row, self.sizes, self.adapters
+        if module is not None:
+            self.functions, self.modules = module
+            self.row, self.sizes, self.adapters = None, {}, {}
+        self.stack.append(f)
+        try:
+            with self.scope(f.body, params, {}):
+                yield
+        finally:
+            self.stack.pop()
+            self.functions, self.modules, self.row, self.sizes, self.adapters = saved
+
+    def invoke(self, active, depth, module=None):
+        functions, modules = module if module is not None else (self.functions, self.modules)
+        if self.token not in functions:
+            self.error(f"Brak funkcji {self.token!r} w module.")
+        f = functions[self.token]
+        if any(f is parent for parent in self.stack) or len(self.stack) >= 16:
             self.error("Rekurencja lub przekroczono 16 poziomów wywołań.")
         self.advance()
         self.expect("(")
@@ -459,7 +559,8 @@ class Record(Parser):
         for name, kind in f.params:
             if params:
                 self.expect(",")
-            if name == self.row or name in self.functions or name in self.sizes or name in self.adapters:
+            if (name in functions or name in modules or
+                    module is None and (name == self.row or name in self.sizes or name in self.adapters)):
                 self.error(f"Parametr {name} przesłania deklarację.")
             value = self.expression(active, depth+1)
             if value in self.learned:
@@ -468,8 +569,7 @@ class Record(Parser):
                 self.error(f"Niepoprawny typ argumentu {name} funkcji {f.name}.")
             params[name] = value
         self.expect(")")
-        self.stack.append(f.name)
-        with self.scope(f.body, params, {}):
+        with self.function_scope(f, params, module):
             while self.accept("let"):
                 self.declare(active)
                 self.accept(";")
@@ -478,11 +578,11 @@ class Record(Parser):
             self.accept(";")
             if not self.matches(ref, f.result):
                 self.error(f"Wynik funkcji {f.name} poza typem.")
-        self.stack.pop()
         return ref
 
     def local(self):
-        if self.token in self.adapters or self.token in self.functions or self.token in self.iterators:
+        if (self.token in self.adapters or self.token in self.functions or self.token in self.iterators
+                or self.token in self.modules):
             self.error("Zajęta nazwa.")
         return super().local()
 
@@ -548,8 +648,31 @@ class Record(Parser):
         return self.plain(left), self.plain(right)
 
     def atom(self, active, depth):
+        if self.token in self.modules:
+            module = self.modules[self.token]
+            self.advance()
+            self.expect(".")
+            return self.invoke(active, depth, module)
+        if self.accept("if"):
+            condition = self.expression(active, depth+1)
+            self.boolean(condition)
+            self.expect("{")
+            yes = self.expression(self.both(active, condition), depth+1)
+            self.expect("}")
+            self.expect("else")
+            self.expect("{")
+            no = self.expression(self.both(active, self.negate(condition)), depth+1)
+            self.expect("}")
+            kind = self.plan.type(yes).kind
+            if kind not in ("int", "bool") or self.plan.type(no).kind != kind:
+                self.error("Obie gałęzie if muszą zwracać liczby całkowite albo obie bool.")
+            # Keep both branches visible to the type and provenance checks,
+            # including for a constant condition.
+            return self.node("select", condition, yes, no)
         if (self.token.isdecimal() and self.peek() == "." or
                 self.token == "-" and self.peek().isdecimal() and self.peek(2) == "."):
+            if self.stack:
+                self.error("Literał dziesiętny wymaga porównania z polem ze skalą w ramce.")
             pos = self.pos
             return DecimalLiteral(self.number_text(True), pos)
         if (self.token == "raw" and self.peek() == "(" and
@@ -559,7 +682,7 @@ class Record(Parser):
             if self.stack:
                 field = self.peek(2) if self.token == self.row and self.peek() == "." else "pole"
                 self.error(f"Funkcja immutable nie ma dostępu do rekordu. Przekaż raw({self.row}.{field}) "
-                           f"jako argument funkcji {self.stack[-1]} przy wywołaniu w frame.")
+                           f"jako argument funkcji {self.stack[-1].name} przy wywołaniu w frame.")
             if self.token != self.row:
                 self.error(f"Podaj bezpośrednio pole ze skalą, np. raw({self.row}.pole).")
             value = self.field()
@@ -623,6 +746,22 @@ class Record(Parser):
         if self.token in ("len", "min", "max") and self.peek(2) == self.row and self.peek(3) == ")":
             self.error("Wybierz konkretne pole.")
         return super().atom(active, depth)
+
+    def reduction(self, active, depth):
+        if self.token not in ("min", "max"):
+            return super().reduction(active, depth)
+        op = self.token
+        self.advance()
+        self.expect("(")
+        a = self.expression(active, depth+1)
+        if self.accept(")"):
+            if self.plan.type(a).kind != "vector":
+                self.error(f"{op} wymaga wektora lub dwóch liczb całkowitych.")
+            return self.node(op, a)
+        self.expect(",")
+        b = self.expression(active, depth+1)
+        self.expect(")")
+        return self.node("select", self.node("<" if op == "min" else ">", a, b), a, b)
 
     def extra_statement(self, active, depth):
         if self.action:

@@ -1,0 +1,8 @@
+# Kwoty w groszach. Zero oznacza brak oferty dla podanej masy.
+immutable fn najtansza(gramy:u16, limit_a:u16, limit_b:u16, cena_a:u16, cena_b:u16) -> u16 {
+    let obie = gramy <= min(limit_a, limit_b)
+    let jedna = if gramy <= limit_a { cena_a } else { cena_b }
+    return if gramy > max(limit_a, limit_b) { 0 } else {
+        if obie { min(cena_a, cena_b) } else { jedna }
+    }
+}

@@ -157,7 +157,8 @@ Podczas integracji z urządzeniem można sprawdzić także jego surową ramkę. 
 | Przelicznik i zakres | Każdy współczynnik to potęga 10 od 1 do 1000000. Obie granice po przeliczeniu muszą się mieścić w typie pola. |
 | `let x=p.masa`, wywołanie funkcji liczbowej lub arytmetyka | Porównaj pole bezpośrednio lub jawnie odczytaj liczbę przez `raw(p.masa)`. Tak samo postępuj przy `print` i `emit`. |
 | Dwa pola ze skalą mają inne jednostki główne | Zapisz oba pola w tej samej jednostce i skali. Przelicz odpowiednio granice. AIM nie wyprowadza samodzielnie zależności między symbolami. |
-| Tablica, `action`, `decide` lub pola z `?` | Zakresy i skale z tego rozdziału można deklarować tylko na polach skalarnych zwykłego `record` użytego z `frame`. |
+| Tablica | Od etapu 18.1 dozwolony jest [zakres elementu](jezyk-18-1.md), np. `[u8 in 1..=5; 2]`. Skala pozostaje dostępna tylko dla pola skalarnego. |
+| `action`, `decide` lub pola z `?` | Zakresy i skale z tego rozdziału wymagają zwykłego `record` z `frame`. |
 
 ### Starsze modele
 

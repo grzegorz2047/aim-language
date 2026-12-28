@@ -107,6 +107,9 @@ class Artifact:
                 self.spec["measures"] = json.loads(self.meta["aim.measures"])
         if self.kind == "record":
             program = FrameProgram(raw, suffix)
+            if "measures" in self.spec:
+                self.spec["minimum_reader"] = "18.1" if any(
+                    self.spec["fields"][n]["shape"] for n in self.spec["measures"]) else "18.0"
             if "aim.teacher" in self.meta:
                 self.spec["teacher"] = self.meta["aim.teacher"]
             if "aim.action" in self.meta:

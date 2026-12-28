@@ -1,0 +1,14 @@
+import "taryfy.aim" as taryfy
+
+record Paczka {
+    masa: u16le scale 1000 unit "kg" also "g" 1 in 0.001..=50.000,
+    limity_g: [u16le in 1..=50000; 2],
+    ceny_gr: [u16le in 1..=50000; 2]
+}
+
+frame p: Paczka output 20 {
+    let cena = taryfy.najtansza(raw(p.masa), p.limity_g[0], p.limity_g[1],
+                                p.ceny_gr[0], p.ceny_gr[1])
+    if cena == 0 { print "Brak oferty" }
+    else { print cena print " gr" }
+}

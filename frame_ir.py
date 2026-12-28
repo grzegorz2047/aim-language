@@ -138,6 +138,12 @@ class Plan:
             require(len(args) == 3 and self.type(args[0]) == BOOL)
             a, b = map(self.type, args[1:])
             require(a.kind == b.kind and a.kind in ("int", "bool"))
+            # Scalar min/max lower to an existing comparison and selection.
+            # For instance min(u16, 255) is safe to emit as a byte.
+            op_test, *operands = self.ops[args[0]]
+            if tuple(operands) == args[1:] and op_test in ("<", ">"):
+                choose = min if op_test == "<" else max
+                return number(choose(a.low, b.low), choose(a.high, b.high))
             return BOOL if a == BOOL else number(min(a.low, b.low), max(a.high, b.high))
         if op == "bound":
             require(self.version == 3 and len(args) == 3)

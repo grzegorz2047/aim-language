@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from math import prod
 from pathlib import Path
 import tempfile
 
@@ -60,6 +61,9 @@ def ort_session(raw):
 
 
 def frame_spec(meta):
+    if meta.get("aim.kind") == "record" and meta.get("aim.format") not in ("6", "15", "18"):
+        raise ValueError(f"Nieobsługiwany format rekordu AIM {meta.get('aim.format')!r}. "
+                         "Sprawdź wersję czytnika i zaktualizuj AIM.")
     record = meta.get("aim.kind") == "record" and meta.get("aim.format") in ("6", "15", "18")
     if "aim.teacher" in meta and (not record or meta["aim.format"] == "15"
                                   or meta["aim.teacher"] != "qwen/qwen3.5-2b"):
@@ -130,7 +134,8 @@ class FrameProgram:
                     layout = json.loads(meta["aim.layout"])
                     measures = json.loads(meta["aim.measures"])
                     names = sorted(measures, key=lambda name: layout[name]["offset"])
-                    declared = [(measures[n]["low"], measures[n]["high"]) for n in names]
+                    declared = [(measures[n]["low"], measures[n]["high"]) for n in names
+                                for _ in range(prod(layout[n]["shape"]))]
                     actual = [(row[2], row[3]) for row in self.plan.ops if row[0] == "bound"]
                     if not declared or declared != actual:
                         raise ValueError("Zakresy w opisie nie zgadzają się z wagami.")

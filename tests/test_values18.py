@@ -113,13 +113,15 @@ class MeasuredValues(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "dokładnie"):
                         encode("1.51")
 
-    def test_range_only_remains_integer_and_html_csv_grammar_decline_scaled_fields(self):
+    def test_range_only_remains_integer_and_scaled_fields_use_their_own_units(self):
         with self.assertRaisesRegex(ValueError, "--units"):
             Schema(PROGRAM, units={})
         schema = Schema(PROGRAM)
-        for method in (schema.form, schema.grammar, schema.json_schema, lambda: schema.read_csv("")):
-            with self.assertRaisesRegex(ValueError, "--values"):
-                method()
+        self.assertIn("kg", schema.form())
+        self.assertIn("d0 ::=", schema.grammar())
+        self.assertEqual(len(schema.json_schema()["properties"]["masa"]["oneOf"]), 2)
+        self.assertEqual(schema.read_csv("masa,masa_unit,sztuki\n0.750,kg,7\n750,g,7\n"),
+                         [PATTERN, PATTERN])
         bounded = Schema("record X { n:i16le in -2..=2 } frame r:X output 16 {print r.n}")
         self.assertEqual(bounded.json_schema()["properties"]["n"],
                          {"type": "integer", "minimum": -2, "maximum": 2})

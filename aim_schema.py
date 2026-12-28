@@ -1,6 +1,7 @@
 """Jeden układ bajtów dla formularza, JSON, gramatyki i CSV."""
 import html
 import json
+from functools import lru_cache
 from pathlib import Path
 import re
 
@@ -71,19 +72,61 @@ def _literal(token):
     return json.dumps(token, ensure_ascii=False)
 
 
+def _blocks(low, high):
+    """Split an unsigned interval into fixed decimal prefixes and free suffixes."""
+    while low <= high:
+        width = 1
+        while low and low % (width*10) == 0 and low + width*10 - 1 <= high:
+            width *= 10
+        yield str(low//width), len(str(width))-1
+        low += width
+
+
 def _integer_rule(low, high):
     """Rozkład przedziału na prefiksy dziesiętne, bez zer wiodących."""
     if low < 0:
         minus = '"-" (' + _integer_rule(max(1, -high), -low) + ')'
         return minus if high < 0 else minus + " | " + _integer_rule(0, high)
+    return " | ".join(_literal(prefix) + " [0-9]" * free for prefix, free in _blocks(low, high))
+
+
+def _decimal_blocks(low, high, places, digits, *, canonical=False):
+    """Raw bounds -> exact spellings with 'digits' decimal places. # denotes one digit."""
+    quantum = 10 ** (places - digits)
+    for sign, start, end in (("", max(0, low), high), ("-", max(int(canonical), -high), -low)):
+        for prefix, free in _blocks((start + quantum - 1) // quantum, end // quantum):
+            token = (prefix + "#" * free).zfill(digits + 1)
+            if digits:
+                token = token[:-digits] + "." + token[-digits:]
+            yield sign + token
+
+
+@lru_cache(maxsize=128)
+def _decimal_pattern(low, high, scale):
+    """Match all lossless strings accepted by parse_decimal, including trailing zeros."""
+    places = len(str(scale)) - 1
     alternatives = []
-    while low <= high:
-        width = 1
-        while low and low % (width*10) == 0 and low + width*10 - 1 <= high:
-            width *= 10
-        alternatives.append(_literal(str(low//width)) + " [0-9]" * (len(str(width))-1))
-        low += width
-    return " | ".join(alternatives)
+    for digits in range(places + 1):
+        branches = [token.replace(".", r"\.").replace("#", "[0-9]")
+                    for token in _decimal_blocks(low, high, places, digits)]
+        if branches:
+            branch = "(?:" + "|".join(branches) + ")"
+            if digits == places:
+                branch += "0*" if digits else r"(?:\.0+)?"
+            alternatives.append(branch)
+    # Unlike $, this also excludes a final newline in different regexp engines.
+    return "^(?:" + "|".join(alternatives) + r")(?![\s\S])"
+
+
+def _decimal_rule(low, high, scale):
+    """GBNF generates canonical JSON strings with exactly the unit's precision."""
+    places = len(str(scale)) - 1
+    choices = []
+    for token in _decimal_blocks(low, high, places, places, canonical=True):
+        choices.append(" ".join("[0-9]" if part == "#" else _literal(part)
+                                for part in re.findall(r"#|[^#]+", token)))
+    quote = _literal('"')
+    return quote + " (" + " | ".join(choices) + ") " + quote
 
 
 def _unit_map(name, spec, minimum, maximum):
@@ -126,10 +169,10 @@ class RecordLayout:
             bounds = (-32768, 32768) if f.element == "i16le" else (0, 1 << (size*8))
             low, stop = self.domains.get(name, bounds)
             if name in self.measures:
-                if f.shape:
-                    raise ValueError(f"Zakres i skalę można podać tylko dla pola skalarnego ({name}).")
                 m = self.measures[name]
                 validate_measure(name, m, low, stop-1)
+                if f.shape and "scale" in m:
+                    raise ValueError(f"Skalę można podać tylko dla pola skalarnego ({name}).")
                 low, stop = m["low"], m["high"] + 1
             if name in units:
                 if f.shape:
@@ -223,20 +266,30 @@ class Schema(RecordLayout):
         super().__init__(parser.fields, parser.width, domains, units=units,
                          measures=getattr(parser, "measures", None))
 
-    def _require_integer_schema(self):
-        if any("scale" in m for m in self.measures.values()):
-            raise ValueError("Pola ze skalą wymagają --values. Eksport schematu, formularz, "
-                             "gramatyka i import --csv nie obsługują jeszcze takich pól.")
-
     def json_schema(self):
-        self._require_integer_schema()
+        return self._schema({})
+
+    def _schema(self, decimals):
         props = {}
+        remaining = 4 << 20
         for f in self.layout:
             low, high = f["low"], f["high"]
             desc = dict(type="integer", minimum=low, maximum=high)
             for n in reversed(f["shape"]):
                 desc = dict(type="array", minItems=n, maxItems=n, items=desc)
-            if f["units"]:
+            measure = self.measures.get(f["name"], {})
+            if "scale" in measure:
+                choices = []
+                for unit, factor in measure["units"].items():
+                    pattern = _decimal_pattern(low, high, factor)
+                    remaining -= len(pattern)
+                    if remaining < 0:
+                        raise ValueError("Wzorce wartości przekraczają 4 MiB. Użyj --values.")
+                    decimals[pattern] = low, high, factor
+                    value = dict(type="string", maxLength=64, pattern=pattern)
+                    choices.append(_object(dict(value=value, unit=dict(const=unit))))
+                desc = dict(oneOf=choices)
+            elif f["units"]:
                 choices = []
                 for unit, factor in f["units"].items():
                     lo, hi = (low+factor-1)//factor, high//factor
@@ -249,6 +302,7 @@ class Schema(RecordLayout):
     def grammar(self):
         """GBNF dla kanonicznej kolejności kluczy w kompletnej postaci JSON."""
         numeric = {}
+        decimals, decimal_rules = {}, {}
 
         def emit(s):
             if "const" in s:
@@ -258,6 +312,9 @@ class Schema(RecordLayout):
             if s["type"] == "integer":
                 bounds = s["minimum"], s["maximum"]
                 return numeric.setdefault(bounds, "n"+str(len(numeric)))
+            if s["type"] == "string":
+                bounds = decimals[s["pattern"]]
+                return decimal_rules.setdefault(bounds, "d"+str(len(decimal_rules)))
             if s["type"] == "array":
                 child = emit(s["items"])
                 return '"[" ws ' + ' ws "," ws '.join([child]*s["minItems"]) + ' ws "]"'
@@ -265,15 +322,16 @@ class Schema(RecordLayout):
                      for name, spec in s["properties"].items()]
             return '"{" ws ' + ' ws "," ws '.join(parts) + ' ws "}"'
 
-        root = emit(self.json_schema())
+        root = emit(self._schema(decimals))
         lines = ["root ::= ws " + root + " ws", r"ws ::= [ \t\n\r]*"]
         lines.extend(f"{name} ::= {_integer_rule(*bounds)}" for bounds, name in numeric.items())
+        lines.extend(f"{name} ::= {_decimal_rule(*bounds)}" for bounds, name in decimal_rules.items())
         return "\n".join(lines)+"\n"
 
     def read_csv(self, text, *, delimiter=","):
-        self._require_integer_schema()
         names, records = aim_csv14.table(text, delimiter)
         unit_columns = {name+"_unit" for name in self.units}
+        unit_columns.update(name+"_unit" for name, spec in self.measures.items() if "scale" in spec)
         if unit_columns.intersection(self.fields):
             raise ValueError("Nazwa kolumny jednostki koliduje z polem rekordu.")
         expected = set(self.fields) | unit_columns
@@ -291,6 +349,8 @@ class Schema(RecordLayout):
                         raise Question(name, f"Jaką wartość ma pole {name}?")
                     if field.shape:
                         values[name] = decode(cell)
+                    elif "scale" in self.measures.get(name, {}):
+                        values[name] = dict(value=cell, unit=record[name+"_unit"])
                     elif re.fullmatch("-?[0-9]{1,8}" if field.element == "i16le" else "[0-9]{1,8}", cell):
                         amount = int(cell)
                         values[name] = dict(value=amount, unit=record[name+"_unit"]) if name in self.units else amount
@@ -304,18 +364,25 @@ class Schema(RecordLayout):
         return output
 
     def form(self):
-        self._require_integer_schema()
         fields = []
-        for index, f in enumerate(self.layout):
+        layout = []
+        for index, original in enumerate(self.layout):
+            f = original.copy()
+            if "scale" in self.measures.get(f["name"], {}):
+                f.update(scaled=True, units=self.measures[f["name"]]["units"])
+            layout.append(f)
             suffix = " (tablica JSON)" if f["shape"] else ""
+            if f.get("scaled"):
+                suffix = " (liczba z kropką)"
             fields.append(f'<label for="q{index}">{html.escape(f["name"])}{suffix}</label>'
                           f'<input id="q{index}" required autocomplete="off"'
-                          + (' inputmode="numeric"' if not f["shape"] and f['low'] >= 0 else '') + '>')
+                          + (' inputmode="numeric"' if not f["shape"] and f['low'] >= 0
+                             and not f.get("scaled") else '') + '>')
             if f["units"]:
                 options = "".join(f'<option>{html.escape(name)}</option>' for name in f["units"])
                 fields.append(f'<label for="u{index}">Jednostka {html.escape(f["name"])}</label>'
                               f'<select id="u{index}" required><option value="">Wybierz…</option>{options}</select>')
-        data = json.dumps(self.layout, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+        data = json.dumps(layout, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
         return FORM.replace("@FIELDS@", "".join(fields)).replace("@DATA@", _literal(data))
 
 
@@ -331,7 +398,7 @@ button{color:white;background:#076355;margin:1.5rem 0 .8rem;font-weight:bold}
 pre,output{white-space:pre-wrap;overflow-wrap:anywhere;display:block;margin:0 0 .8rem}
 :focus-visible{outline:3px solid #b46504;outline-offset:3px}
 </style><main><b>AIM / REKORD</b><h1>Przygotuj dane</h1>
-<p>Wprowadź liczby całkowite. Formularz działa lokalnie i nie wykonuje działań.</p>
+<p>Formularz działa lokalnie. Podaj liczby całkowite, a dla pól ze skalą możesz użyć kropki dziesiętnej.</p>
 <form id="record" novalidate>@FIELDS@<button>Przelicz na bajty</button></form>
 <output id="result" aria-live="polite"></output><pre id="payload"></pre></main>
 <script>
@@ -348,6 +415,15 @@ function encodeRecord(values){
     if(Object.keys(f.units).length){
       if(!x||!Object.hasOwn(f.units,x.unit))throw Error("Wybierz jednostkę pola "+f.name+".");
       factor=f.units[x.unit]; x=x.value;
+    }
+    if(f.scaled){
+      if(typeof x!=="string"||x.length>64||!/^(-?)(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(x))
+        throw Error("Podaj liczbę z kropką dla pola "+f.name+".");
+      const [whole,fraction=""]=x.replace(/^-/,"").split(".");
+      const places=String(factor).length-1;
+      if(/[1-9]/.test(fraction.slice(places)))throw Error("Zbyt dokładna wartość pola "+f.name+".");
+      x=Number(whole+fraction.slice(0,places).padEnd(places,"0"))*(x.startsWith("-")?-1:1);
+      factor=1;
     }
     if(!Number.isSafeInteger(x)||x<Math.ceil(f.low/factor)||x>Math.floor(f.high/factor))
       throw Error("Sprawdź zakres pola "+f.name+" po przeliczeniu ("+f.low+"–"+f.high+").");
@@ -366,8 +442,8 @@ form.onsubmit=event=>{
     const values=Object.create(null);
     fields.forEach((f,i)=>{
       const s=find("q"+i).value;
-      if(!f.shape.length&&!(f.low<0?/^-?[0-9]{1,8}$/:/^[0-9]{1,8}$/).test(s))throw Error("Podaj liczbę dla pola "+f.name+".");
-      const x=f.shape.length?JSON.parse(s):Number(s);
+      if(!f.scaled&&!f.shape.length&&!(f.low<0?/^-?[0-9]{1,8}$/:/^[0-9]{1,8}$/).test(s))throw Error("Podaj liczbę dla pola "+f.name+".");
+      const x=f.shape.length?JSON.parse(s):f.scaled?s:Number(s);
       values[f.name]=Object.keys(f.units).length?{value:x,unit:find("u"+i).value}:x;
     });
     result.textContent=encodeRecord(values).join(" ");

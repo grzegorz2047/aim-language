@@ -117,7 +117,7 @@ Najpierw zobaczysz bajty wejściowe `[238,2,7,0]`. Oba modele wypiszą `750 g x 
 - Dla pola ze skalą zapisuj wartość jako **tekst** z kropką dziesiętną, do 64 znaków. Tekst `"750"` również jest poprawny. Unikaj wykładników, dodatkowych zer przed liczbą, przecinka i spacji. Pole bez skali, takie jak `sztuki`, wymaga liczby całkowitej JSON bez cudzysłowów.
 - Przeliczenie musi być dokładne. Masa `"0.7501"` kg wymagałaby części grama, więc AIM ją odrzuci. Granice podane w `in` są domknięte. Jeśli jednostki brakuje lub nie ma jej w deklaracji, AIM zgłosi `ASK`.
 - Model z zakresem `in` lub skalą przechowuje reguły w wagach. Pomiń `--units` nawet wtedy, gdy podajesz pusty plik konfiguracyjny. Tej opcji użyjesz ze starszymi rekordami bez takich deklaracji.
-- Użyj `schema --values`, `run --values` albo [testów z rekordami](test-programu.md#rekordy-z-nazwami-pól-w-pliku-testowym). Dla pól ze skalą eksport JSON Schema, GBNF, formularz HTML i `schema --csv` zgłaszają błąd. Rekordy z samymi zakresami całkowitymi obsługują także te opcje.
+- Użyj `schema --values`, `run --values` albo [testów z rekordami](test-programu.md#rekordy-z-nazwami-pól-w-pliku-testowym). Od etapu 18.1 eksport JSON Schema, GBNF, formularz HTML i `schema --csv` obsługują również pola ze skalą. W CSV dołącz osobną kolumnę z jednostką, np. `masa_unit`. Zobacz [działający przykład z dwiema ofertami wysyłki](jezyk-18-1.md#uzyskaj-format-danych-dla-innych-narzędzi).
 
 Więcej przykładów znajdziesz w [przewodniku po miarach](miary-18.md).
 

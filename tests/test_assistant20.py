@@ -152,7 +152,8 @@ class AssistantTests(unittest.TestCase):
         path.write_bytes((self.root/"zmiany.json").read_bytes().replace(b"Sala 7", b"Sala 21"))
         with patch("aim_http16.fetch", side_effect=AssertionError):
             preview = refresh(p, "zmiany", file=path)
-            self.assertEqual(len(preview["changes"]), 1)
+            self.assertEqual([(c["scope"], c["day"], c["condition"]) for c in preview["changes"]],
+                             [("B", "2027-01-11", "?"), ("B", "2027-01-11", "none")])
             self.assertEqual(p.ask(QUESTION, "B")["value"], "Sala 7")
             refresh(p, "zmiany", file=path, confirm=preview["confirm"])
         self.assertEqual(self.project().ask(QUESTION, "B")["value"], "Sala 21")

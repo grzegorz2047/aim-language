@@ -9,7 +9,9 @@ aim assistant ask MojKurs "Gdzie jest pracownia?" --scope B --json
 aim assistant refresh MojKurs zmiany --file MojKurs/nowa-sala.json
 ```
 
-Grupa B ma zajęcia w sali 7. W podglądzie znajdź `changes`. Dla B propozycja zmienia 7 na 21, a grupa A pozostaje w sali 12. Sprawdź listę cytatów `claims`. Podgląd obejmuje znane cele i grupy, dzień ustawiony w projekcie oraz dni i warunki zatwierdzonych lekcji. Nie obejmuje wszystkich możliwych przyszłych dat. Nowy plik pozostaje nieaktywny do chwili potwierdzenia.
+Grupa B ma zajęcia w sali 7. W podglądzie znajdź `changes`. Dla B propozycja zmienia 7 na 21, a grupa A pozostaje w sali 12. Sprawdź listę cytatów `claims`. W `changes` znajdziesz zmiany odpowiedzi, decyzji lub wariantów do wyboru. `proof_changes` pokazuje osobno wymianę samego dowodu. `added`, `removed` i `changed` opisują wpisy w wybranych źródłach, także te przesłonięte przez inne dokumenty.
+
+AIM porównuje każdy znany cel i grupę dla dnia projektu, początków okresów i dni po ich zakończeniu w obu wersjach. Sprawdza warunki nazwane, brak informacji (`?`) i brak zniżki lub innego warunku (`none`), a także przypadki z lekcji. To próbki z przedziałów obowiązywania przy dzisiejszym stanie dokumentów. Liczbę prób podaje `compared`. Przekroczenie limitu 8192 wstrzymuje operację. Przeczytaj `warnings`, zwłaszcza gdy źródło wygaśnie przed dniem projektu. Jeśli nadpiszesz pierwotny plik poza AIM, porównanie jego dawnych wpisów stanie się niemożliwe. Zachowuj poprzednią wersję i wskazuj nowy plik przez `--file`. Nowy plik pozostaje nieaktywny do chwili potwierdzenia.
 
 Powtórz z otrzymanym kodem zamiast `KOD`.
 

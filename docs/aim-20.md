@@ -81,7 +81,7 @@ aim assistant mentor MojKurs "Gdzie jest pracownia?" --scope B --device cpu
 aim assistant export MojKurs ModelGrupyB --scope B
 ```
 
-Nowy lub pusty katalog eksportu zawiera `intencje.safetensors`, `intencje.onnx` i `manifest.json`. Przechowuj je razem. Model służy do wyboru celu. Przy przenoszeniu całego asystenta skopiuj katalog projektu razem z dokumentami i prywatnym archiwum. Archiwum zawiera tekst zgód i kolejkę. Eksport wag zawiera cechy i skróty przykładów, więc również nie traktuj go jako anonimowego. Usunięcie pliku `.aim-write-lock` po awarii ma sens dopiero po upewnieniu się, że nie trwa zapis.
+Nowy lub pusty katalog eksportu zawiera `intencje.safetensors`, `intencje.onnx` i `manifest.json`. Przechowuj je razem. Model służy do wyboru celu. Przy przenoszeniu całego asystenta skopiuj katalog projektu razem z dokumentami i prywatnym archiwum. Archiwum zawiera tekst zgód i kolejkę. Eksport wag zawiera cechy i skróty przykładów, więc również nie traktuj go jako anonimowego. System zwalnia blokadę po zakończeniu procesu. Puste pliki blokad w katalogu projektu mogą pozostać. Nie usuwaj ich ręcznie. Po awarii ponów podgląd i zapis. Przy zapisie AIM sprząta własne przerwane pliki tymczasowe, które mogły zawierać kopię pamięci.
 
 ### Własny projekt
 

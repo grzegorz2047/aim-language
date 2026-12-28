@@ -6,9 +6,11 @@ import io
 import json
 import os
 import re
+import secrets
+import zlib
 from contextlib import contextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, BadZipFile
 
 from aim_semantic20 import SemanticStudent, normalize
@@ -48,35 +50,48 @@ def decode(raw):
     return json.loads(raw.decode("utf8"), object_pairs_hook=pairs)
 
 
-def atomic(path, data):
-    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
-        tmp = Path(file.name)
-        try:
-            file.write(data)
-            file.flush()
-            os.fsync(file.fileno())
-        except BaseException:
-            file.close()
-            tmp.unlink(missing_ok=True)
-            raise
-    try:
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
 @contextmanager
-def locked(root):
-    path = root / ".aim-write-lock"
-    try:
-        lock = path.open("xb")
-    except FileExistsError:
-        raise ValueError("Projekt jest w trakcie zapisu. Ponów po zakończeniu operacji.") from None
-    try:
+def _file_lock(path):
+    # Keep one stable inode for all writers. The OS releases a process's
+    # advisory lock on close and on abrupt exit. No stale PID to recover.
+    check(not path.is_symlink(), "Niepoprawna blokada zapisu.")
+    with path.open("a+b") as lock:
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ValueError("Projekt jest w trakcie zapisu. Ponów po zakończeniu operacji.") from exc
         yield
-    finally:
-        lock.close()
-        path.unlink()
+
+
+def atomic(path, data):
+    # Direct Python calls can write without the CLI's outer transaction lock.
+    with _file_lock(path.parent / ".aim-swap.lock"):
+        # Only names generated here qualify for cleanup. Never unlink unrelated
+        # files with a similar prefix, directories or symbolic links.
+        for stale in path.parent.glob(".aim-tmp-*.part"):
+            if (re.fullmatch(r"\.aim-tmp-[a-f0-9]{32}\.part", stale.name)
+                    and not stale.is_symlink() and stale.is_file()):
+                stale.unlink()
+        tmp = path.parent / (".aim-tmp-" + secrets.token_hex(16) + ".part")
+        fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o600)
+        try:
+            with os.fdopen(fd, "wb") as file:
+                file.write(data)
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def locked(root):
+    return _file_lock(root / ".aim-transaction.lock")
 
 
 def _id(name):
@@ -229,7 +244,7 @@ class Project:
                     check(info.file_size <= 2**20 and len(f.namelist()) == len(set(f.namelist())),
                           "Uszkodzona pamięć projektu.")
                     self.state = decode(f.read(info))
-            except (BadZipFile, KeyError) as error:
+            except (BadZipFile, KeyError, RuntimeError, zlib.error, EOFError) as error:
                 raise ValueError("Nie można odczytać pamięci projektu.") from error
             check(self.state["version"] == 20 and len(self.state["batches"]) <= 256,
                   "Niewłaściwa wersja pamięci.")
@@ -255,7 +270,7 @@ class Project:
                     check(info.file_size <= 2 * 2**20, "Za duży plik wag.")
                     (Path(temp) / name).write_bytes(f.read(info))
                 stored = SemanticStudent.load(temp)
-        except (BadZipFile, KeyError) as error:
+        except (BadZipFile, KeyError, RuntimeError, zlib.error, EOFError) as error:
             raise ValueError("Brak poprawnych wag dla zakresu.") from error
         check(stored.fingerprint == candidate.fingerprint,
               "Zmieniono wzorce, zabezpieczenia lub wagi. Sprawdź projekt i odbuduj ucznia.")
@@ -434,5 +449,17 @@ class Project:
                 sorted(self.state["inbox"], key=lambda r: -r["count"]) if row["scope"] == scope]
 
     def history(self):
+        for scope in self.scopes:
+            self.student(scope)
+        for batch in self.state["batches"]:
+            check(isinstance(batch, dict) and set(batch) == {
+                "scope", "intent", "texts", "day", "condition", "proof", "revision"
+            } and batch["scope"] in self.scopes and batch["intent"] in self.routes
+                and type(batch["revision"]) is int and isinstance(batch["texts"], list)
+                and 1 <= len(batch["texts"]) <= 5 and all(
+                    isinstance(value, str) and value.isprintable()
+                    for value in (batch["day"], batch["condition"], batch["proof"], *batch["texts"])),
+                "Uszkodzona historia lekcji.")
+        check(type(self.state["revision"]) is int, "Uszkodzony numer wersji historii.")
         return {"revision": self.state["revision"], "batches": self.state["batches"],
                 "pending": len(self.state["inbox"]), "group_paused": self.state["rejected"] >= 2}

@@ -25,17 +25,53 @@ def _snapshot(project, manifest, current, files):
     return review(manifest)
 
 
-def _answers(project, path, days):
-    result = {}
-    checks = {(scope, route, day, "?") for scope in project.scopes
-              for route in project.routes for day in days}
-    checks.update((b["scope"], b["intent"], b["day"], b["condition"]) for b in project.state["batches"])
-    for scope, route, day, condition in sorted(checks):
-        row = project.fact(route, scope, day, condition, manifest=path)
-        result[scope,route,day,condition] = dict(
-            decision=row["decision"], value=row["value"], reason=row["reason"],
-            proofs=[(r["claim_id"], r["source_sha256"]) for r in row["evidence"]])
-    return result
+def _cases(project, current, claims):
+    """Check all piecewise constant intervals of each route without crossing unrelated scopes."""
+    checks = {(b["scope"], b["intent"], b["day"], b["condition"]) for b in project.state["batches"]}
+    for scope in project.scopes:
+        for route, spec in project.routes.items():
+            days = {project.config["day"]}
+            conditions = {"?", "none", *current.get("conditions", {}).get(spec["intent"], [])}
+            for c in claims:
+                if (scope, spec["intent"], spec["subject"]) != (c["scope"], c["intent"], c["subject"]):
+                    continue
+                days.add(c["start"] or date.min.isoformat())
+                if c["end"] and c["end"] != date.max.isoformat():
+                    days.add((date.fromisoformat(c["end"]) + timedelta(days=1)).isoformat())
+                if c["condition"] != "*":
+                    conditions.add(c["condition"])
+            check(len(checks) + len(days)*len(conditions) <= 8192,
+                  "Ponad 8192 porównania. Podziel projekt na mniejsze zakresy.")
+            checks.update((scope, route, day, cond) for day in days for cond in conditions)
+    return sorted(checks)
+
+
+def _records(report, selected):
+    return {c["id"]: {k: v for k, v in c.items() if k != "evidence"}
+            for c in report["claims"] if c["source_id"] in selected}
+
+
+def _impact(info, project, current, before, after, selected, path):
+    previous, proposed = _records(before, selected), _records(after, selected)
+    info["removed"] = [previous[k] for k in sorted(previous.keys() - proposed.keys())]
+    info["added"] = [proposed[k] for k in sorted(proposed.keys() - previous.keys())]
+    info["changed"] = [dict(before=previous[k], after=proposed[k])
+                       for k in sorted(previous.keys() & proposed.keys()) if previous[k] != proposed[k]]
+    info["changes"], info["proof_changes"] = [], []
+    cases = _cases(project, current, before["claims"] + after["claims"])
+    info["compared"] = len(cases)
+    for scope, route, day, condition in cases:
+        def outcome(manifest):
+            row = project.fact(route, scope, day, condition, manifest=manifest)
+            return dict(decision=row["decision"], value=row["value"], reason=row["reason"],
+                        options=row.get("options", [])), [
+                            (r["claim_id"], r["source_sha256"]) for r in row["evidence"]]
+        old, p1 = outcome(project.manifest)
+        new, p2 = outcome(path)
+        if old != new or p1 != p2:
+            key = "changes" if old != new else "proof_changes"
+            info[key].append(dict(scope=scope, intent=route, day=day, condition=condition,
+                                  before=dict(old, proofs=p1), after=dict(new, proofs=p2)))
 
 
 def refresh(project: Project, source, *, file=None, online=False, days=7, confirm=None, also=()):
@@ -46,7 +82,7 @@ def refresh(project: Project, source, *, file=None, online=False, days=7, confir
         project.student(scope)
     old = read(project.manifest)
     current = decode(old)
-    review(project.manifest)
+    previous = review(project.manifest)
     rows = [r for r in current["sources"] if r["id"] == source]
     check(len(rows) == 1 and rows[0]["path"].endswith(".json"),
           "Wybierz jedno znane źródło strukturalne JSON.")
@@ -85,8 +121,14 @@ def refresh(project: Project, source, *, file=None, online=False, days=7, confir
         selected.add(name)
         replacements[new_file] = data
     other = dict(replacements)
-    reference = {project.config["day"]} | {b["day"] for b in project.state["batches"]}
-    check(len(reference) <= 64, "Za dużo dni odniesienia do porównania.")
+    info["warnings"] = []
+    if info["expires"] < project.config["day"]:
+        info["warnings"].append(f"Ważność dokumentu wygasa przed dniem projektu {project.config['day']}. "
+                                "Sprawdź okres ważności i --days.")
+    for item in previous["sources"]:
+        if item["state"] != "READ":
+            info["warnings"].append(f"Brak zweryfikowanej poprzedniej wersji {item['source_id']}. "
+                                    "Nie można odtworzyć jej starych wpisów.")
     with TemporaryDirectory() as temp:
         path = Path(temp) / MANIFEST
         try:
@@ -96,13 +138,10 @@ def refresh(project: Project, source, *, file=None, online=False, days=7, confir
                 raise
             related = [s["id"] for s in current["sources"] if selected.intersection(s.get("can_replace", []))]
             raise ValueError(f"{exc} Sprawdź korekty źródeł {related}. Użyj --also ID=plik.json.") from exc
-        check(all(s["state"] == "READ" for s in result["sources"]),
-              "Najpierw wyjaśnij nieodczytane lub niepotwierdzone dokumenty.")
-        before = _answers(project, project.manifest, sorted(reference))
-        after = _answers(project, path, sorted(reference))
-        info["changes"] = [dict(scope=key[0], intent=key[1], day=key[2], condition=key[3],
-                                before=before[key], after=after[key])
-                           for key in before if before[key] != after[key]]
+        missing = [s["source_id"] for s in result["sources"] if s["state"] != "READ"]
+        check(not missing, f"Sprawdź nieodczytane lub niepotwierdzone dokumenty {missing}. "
+                           "Dołącz zmienione źródła JSON przez --also ID=plik.json.")
+        _impact(info, project, current, previous, result, selected, path)
         info["claims"] = [c["evidence"]["quote"] for c in result["claims"]
                           if c["source_id"] in selected]
     token = digest(encode([project.revision, digest(old), info, current,
@@ -112,9 +151,9 @@ def refresh(project: Project, source, *, file=None, online=False, days=7, confir
     check(confirm == token, "Odpowiedź lub źródła się zmieniły. Powtórz podgląd.")
     for name, data in replacements.items():
         target = project.root / name
-        if not target.exists():
-            with target.open("xb") as f:
-                f.write(data)
+        check(not target.is_symlink(), "Plik docelowy nie może być dowiązaniem.")
+        if not target.exists() or read(target) != data:
+            atomic(target, data)
         check(read(target) == data, "Plik docelowy ma inną zawartość.")
     check(read(project.manifest) == old and Project(project.root).revision == project.revision and all(
         read(project.root / n) == data for n,data in other.items()), "Projekt zmienił się w czasie odświeżania.")

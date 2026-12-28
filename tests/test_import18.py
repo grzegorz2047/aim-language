@@ -47,6 +47,14 @@ class Imports(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "samodzielnego"):
                         program(folder, "a.aim")
 
+    def test_rest_preserves_import_as_a_field_name(self):
+        from aim_tool16 import program
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work).resolve()
+            source = '# import "przyklad"\nrecord R { import:u8 } frame p:R output 1 { emit p.import }'
+            (folder/"a.aim").write_text(source, "utf8")
+            self.assertEqual(bytes(program(folder, "a.aim").encode({"import": 7})), bytes([7]))
+
     def test_legacy_function_named_as_after_import(self):
         from aim_extensions import source_kind
         from compiler import compile_source

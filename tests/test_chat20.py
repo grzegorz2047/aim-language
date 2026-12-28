@@ -69,6 +69,25 @@ class ChatTests(unittest.TestCase):
         self.assertLess(len(out.splitlines()), 24)
         self.assertFalse(Project(self.root).history()["batches"])
 
+    def test_invalid_confirmation_and_long_question_do_not_end_the_session(self):
+        out = self.say([self.q, "Sala", "t", "zły kod", "a" * 513, "Kiedy są zajęcia?"])
+        self.assertIn("Nieaktualne potwierdzenie", out)
+        self.assertIn("512", out)
+        self.assertIn("Odpowiedź (HIT)\nZakres B · na 2027-01-11\n2027-01-11", out)
+        self.assertFalse(Project(self.root).history()["batches"])
+
+    def test_project_removed_at_prompt_stops_without_reading_again(self):
+        def remove():
+            (self.root / "assistant.json").unlink()
+            return self.q
+        out = self.say([remove, lambda: self.fail("project unavailable")], expected=2)
+        self.assertIn("assistant.json", out)
+
+    def test_broken_encoding_fails_once(self):
+        def bad():
+            return b"\xff".decode("utf8")
+        self.say([bad, lambda: self.fail("invalid byte stream")], expected=2)
+
     def test_pipe_uses_utf8_even_with_legacy_default(self):
         command = [sys.executable, str(Path(__file__).resolve().parents[1] / "aim.py"),
                    "assistant", "chat", str(self.root), "--scope", "B"]

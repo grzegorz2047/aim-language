@@ -68,11 +68,22 @@ def _choose(options, question, labels=None):
         print("Wybierz nazwę lub numer z #, np. #1. Enter pomija.")
 
 
+class _ProjectError(ValueError):
+    """Stop a conversation that no longer has a readable project."""
+
+
+def _open_chat(path):
+    try:
+        return Project(path)
+    except ValueError as exc:
+        raise _ProjectError(str(exc)) from exc
+
+
 def _condition(project, answer, route, scope, day):
     if answer.get("missing_field") == "condition":
         condition = _choose(answer["options"], "Jaki warunek ma zastosowanie? none oznacza brak wyjątku.")
         if condition:
-            current = Project(project.root)
+            current = _open_chat(project.root)
             check(current.revision == project.revision, "Projekt się zmienił. Powtórz pytanie.")
             return current.fact(route, scope, day, condition), condition
     return answer, "?"
@@ -82,7 +93,7 @@ def _offer_lesson(project, text, route, scope, day, condition, answer):
     if _input("Wpisać to pytanie do podglądu lekcji? [t/N] ").lower() != "t":
         return
     params = dict(scope=scope, texts=[text], intent=route, day=day, condition=condition)
-    current = Project(project.root)
+    current = _open_chat(project.root)
     check(current.revision == project.revision, "Projekt się zmienił. Powtórz pytanie.")
     preview = current.update("learn", **params)
     check(preview["answer"] == answer, "Źródło się zmieniło. Powtórz pytanie.")
@@ -94,14 +105,14 @@ def _offer_lesson(project, text, route, scope, day, condition, answer):
     code = _input("Aby zapamiętać, przepisz kod confirm. Enter anuluje. > ")
     if code:
         with locked(project.root):
-            Project(project.root).update("learn", **params, confirm=code)
+            _open_chat(project.root).update("learn", **params, confirm=code)
         print("Zapisano lekcję.")
 
 
 def chat(path, scope, day, shadow):
     if sys.stdin is not None and not sys.stdin.isatty() and hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8-sig", errors="strict")
-    initial = Project(path)
+    initial = _open_chat(path)
     check(not scope or scope in initial.scopes, "Nieznany zakres rozmowy.")
     print("Zakończ przez /koniec. Zmień zakres przez /zakres. Rozmowa nie jest zapisywana.")
     while True:
@@ -112,7 +123,7 @@ def chat(path, scope, day, shadow):
                 continue
             if not text:
                 continue
-            project = Project(path)
+            project = _open_chat(path)
             if not scope:
                 first = project.ask(text)
                 if first["decision"] == "ASK":
@@ -121,7 +132,7 @@ def chat(path, scope, day, shadow):
                 scope = _choose(project.scopes, "Który zakres lub grupa?")
                 if not scope:
                     continue
-                project = Project(path)
+                project = _open_chat(path)
             answer = project.ask(text, scope, day=day, shadow=shadow)
             if answer["reason"] == "UNKNOWN_QUESTION":
                 labels = {key: route["label"] for key, route in project.routes.items()}
@@ -131,7 +142,7 @@ def chat(path, scope, day, shadow):
                 if route is None:
                     print("Brak rozpoznanego celu.")
                     continue
-                current = Project(path)
+                current = _open_chat(path)
                 if current.revision != project.revision:
                     print("Projekt się zmienił. Powtórz pytanie.")
                     continue
@@ -144,6 +155,10 @@ def chat(path, scope, day, shadow):
                 print(describe(answer))
         except (EOFError, KeyboardInterrupt):
             return 0
+        except (_ProjectError, UnicodeDecodeError):
+            raise
+        except ValueError as exc:
+            print(f"AIM · {exc}")
 
 
 def parser():

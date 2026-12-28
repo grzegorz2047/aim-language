@@ -11,7 +11,7 @@ aim assistant init MojKurs
 aim assistant chat MojKurs
 ```
 
-W menu możesz wpisać nazwę, etykietę lub numer z `#`. Nazwa ma pierwszeństwo. Jeśli grupy nazywają się `2` oraz `3`, wpisz `2` dla grupy 2 lub `#2` dla drugiej pozycji. Pusty wiersz pomija wybór. W potoku używaj UTF-8.
+W menu możesz wpisać nazwę, etykietę lub numer z `#`. Nazwa ma pierwszeństwo. Jeśli grupy nazywają się `2` oraz `3`, wpisz `2` dla grupy 2 lub `#2` dla drugiej pozycji. Pusty wiersz pomija wybór. Po błędnym kodzie zgody lub zbyt długim pytaniu możesz kontynuować rozmowę. W potoku używaj UTF-8. Gdy nie można odczytać projektu lub zdekodować wejścia, rozmowa kończy się kodem 2.
 
 1. Wpisz **Gdzie mamy warsztaty?**. Wybierz grupę **B** i cel **Sala**. Przy nowym sformułowaniu program proponuje wybór, zanim pokaże fakt. Odpowiedź zależy od aktualnej wersji źródeł.
 2. Aby zapisać dokładne pytanie, wybierz `t` i sprawdź podgląd. Porównaj cel, zakres, datę, odpowiedź i źródło. Przepisz kod z pola `confirm`. Sam wybór sali nie daje zgody na naukę.

@@ -10,6 +10,9 @@ def describe(result):
               "CONFLICT": "Sprzeczne wpisy", "CLARIFY": "Doprecyzuj"}
     decision = result["decision"]
     lines = [f"{labels[decision]} ({decision})"]
+    q = result.get("query", {})
+    if q.get("scope") and q.get("day"):
+        lines.append(f"Zakres {q['scope']} · na {q['day']}")
     if decision == "HIT":
         unit = result.get("unit")
         lines.append(str(result["value"]) + (f" {unit}" if unit not in ("text", "date", "bool", None) else ""))
@@ -17,7 +20,18 @@ def describe(result):
         lines.append(str(result.get("missing_field", "")) + " → " +
                      " / ".join(map(str, result.get("options", []))))
     if result.get("reason"):
-        lines.append("Powód · " + result["reason"])
+        meaning = {
+            "SEPARATE_CONTEXT": "Sformułuj pojedyncze pytanie. Podaj grupę i datę osobno.",
+            "CONTROL": "To pytanie jest poza zakresem projektu.",
+            "UNKNOWN_QUESTION": "Wybierz cel w rozmowie lub sprawdź nową lekcję.",
+            "UNKNOWN_CONDITION": "Podany warunek nie występuje w słowniku.",
+            "UNCONFIRMED_CLAIM": "Trzeba zatwierdzić odczyt dokumentu.",
+            "UNREAD_SOURCE": "Brak kompletnego odczytu źródła.",
+            "STALE_SOURCE": "Trzeba odświeżyć źródło.",
+            "CHANGED_SOURCE": "Treść dokumentu się zmieniła.",
+            "MATCH": "Potwierdzono w źródłach.",
+        }.get(result["reason"])
+        lines.append("Powód · " + (meaning or result["reason"]))
     for row in result.get("evidence", []):
         excerpt = row["quote"]
         if excerpt.startswith("{"):

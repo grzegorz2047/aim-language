@@ -1,0 +1,98 @@
+[
+  {
+    "text": "Ile worków papieru mogę wystawić?",
+    "intent": "ilosc"
+  },
+  {
+    "text": "Ile worków papieru mogę wystawić w kwietniu?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Kiedy ustawić kubeł przed odbiorem papieru?",
+    "intent": "termin_wystawienia"
+  },
+  {
+    "text": "Kiedy ustawić kubeł i kiedy przyjedzie śmieciarka?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Ile kilogramów szkła mogą odebrać?",
+    "intent": "ilosc"
+  },
+  {
+    "text": "Ile kosztuje odebranie szkła?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Termin odbioru kartonów z Lipowej?",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "Termin odbioru kartonów z Wiosennej?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Na kiedy wyciąga się worki z papierem?",
+    "intent": "termin_wystawienia"
+  },
+  {
+    "text": "Na kiedy wyciąga się worki z papierem na Lipowej i na Sosnowej?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Jaka jest dopuszczalna masa jednego worka?",
+    "intent": "ilosc"
+  },
+  {
+    "text": "Jaka jest dopuszczalna masa jednej przesyłki?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Dzień odbioru papieru?",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "Dzień odbioru paczki?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Czy jutro odbiorą szkło?",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "Czy jutro odbiorą telewizor?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Lipowa. Kiedy zabiorą mi z posesji bio?",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "Lipowa. Kiedy zabiorą mi z posesji bio, o ile nie spadnie śnieg?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Ile wcześniej trzeba wynieść kartony?",
+    "intent": "termin_wystawienia"
+  },
+  {
+    "text": "Ile wcześniej trzeba wynieść kartony, gdy jest ślisko?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Termin wywozu tektury z Sosnowej?",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "Termin wywozu tektury z Sosnowej w maju?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Ile szkła zmieści się w limicie?",
+    "intent": "ilosc"
+  },
+  {
+    "text": "Ile szkła zmieści się w limicie w stolicy kraju?",
+    "intent": "ASK"
+  }
+]

@@ -2,6 +2,9 @@
 *.aim text eol=lf
 demos/zrodla19/** text eol=lf
 demos/odbior19/** text eol=lf
+demos/semantyka20/** text eol=lf
+demos/role20/** text eol=lf
+demos/kurs20/** text eol=lf
 *.py text eol=lf
 demos/lekcje/*.jsonl text eol=lf
 demos/proba17/*.jsonl text eol=lf

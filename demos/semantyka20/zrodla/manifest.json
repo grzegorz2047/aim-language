@@ -1,0 +1,45 @@
+{
+  "version": 19,
+  "units": {
+    "sala": "text",
+    "przystanek": "text"
+  },
+  "sources": [
+    {
+      "id": "plan",
+      "path": "plan.csv",
+      "scopes": [
+        "kurs"
+      ],
+      "rank": 1,
+      "checked": "2027-01-03",
+      "expires": "2027-01-15",
+      "sha256": "8651e65f101c5c83a92505494151d3e565b407a3daebb7ae0039876e88974247"
+    },
+    {
+      "id": "zmiana",
+      "path": "zmiana.csv",
+      "scopes": [
+        "kurs"
+      ],
+      "rank": 1,
+      "checked": "2027-01-03",
+      "expires": "2027-01-15",
+      "sha256": "52d637e58d0823bd572372ed0e22178d6dc3999a3b5348ba64b7730bcb1cb1ee",
+      "can_replace": [
+        "plan"
+      ]
+    },
+    {
+      "id": "przystanki",
+      "path": "przystanki.csv",
+      "scopes": [
+        "dojazd"
+      ],
+      "rank": 1,
+      "checked": "2027-01-03",
+      "expires": "2027-01-15",
+      "sha256": "5d14beb6402dfe3a0de86d25f5af946895e1d3c6a06483bf9562b643b5c69954"
+    }
+  ]
+}

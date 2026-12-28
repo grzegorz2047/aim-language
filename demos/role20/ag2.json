@@ -1,0 +1,50 @@
+[
+  {
+    "text": "Kiedy po raz pierwszy w styczniu odbiorą worki z bioodpadami?",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "lipowa kiedy zabiora sterte starych czasopism",
+    "intent": "termin_odbioru"
+  },
+  {
+    "text": "Jak wcześnie rano muszę wynieść pojemnik na szkło przy Lipowej?",
+    "intent": "termin_wystawienia"
+  },
+  {
+    "text": "Na którą godzinę najpóźniej wystawić worek z odpadami bio na Sosnowej?",
+    "intent": "termin_wystawienia"
+  },
+  {
+    "text": "Czy przy odbiorze papieru z Lipowej obowiązuje jakiś limit wagowy?",
+    "intent": "ilosc"
+  },
+  {
+    "text": "Ile maksymalnie sztuk butelek zmieści się w jednym odbiorze na Sosnowej?",
+    "intent": "ilosc"
+  },
+  {
+    "text": "Zależy mi na czymkolwiek innym niż termin odbioru szkła z Sosnowej.",
+    "intent": "ASK"
+  },
+  {
+    "text": "Poza papierem, które odpady z Lipowej trafiają do harmonogramu?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Kiedy zabierają szkło z Lipowej i jak wcześnie wystawić kubeł?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Gdyby ulica Sosnowa była rozkopana, w który dzień przyjadą po bio?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Kiedy w styczniu odbiorą papier przy ulicy Dębowej?",
+    "intent": "ASK"
+  },
+  {
+    "text": "Kiedy odbierali bio na Sosnowej w grudniu 2026?",
+    "intent": "ASK"
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "text": "W którym pokoju mamy ten kurs?",
+    "intent": "sala",
+    "source": "claude"
+  },
+  {
+    "text": "Pod jakie drzwi mam podejść na zajęcia?",
+    "intent": "sala",
+    "source": "claude"
+  },
+  {
+    "text": "Ile wyniesie mnie udział w kursie?",
+    "intent": "koszt",
+    "source": "claude"
+  },
+  {
+    "text": "Na jaką kwotę mam się szykować, jeśli chcę chodzić na ten kurs?",
+    "intent": "koszt",
+    "source": "claude"
+  },
+  {
+    "text": "W jakie dni tygodnia się spotykamy na zajęciach?",
+    "intent": "termin",
+    "source": "claude"
+  },
+  {
+    "text": "o ktorej zaczynaja sie zajecia",
+    "intent": "termin",
+    "source": "claude"
+  },
+  {
+    "text": "Do kiedy muszę się zapisać na kurs?",
+    "intent": null,
+    "source": "claude"
+  },
+  {
+    "text": "Nie pytam o cenę, chcę wiedzieć, kto prowadzi kurs.",
+    "intent": null,
+    "source": "claude"
+  },
+  {
+    "text": "Gdzie i kiedy są zajęcia?",
+    "intent": null,
+    "source": "claude"
+  },
+  {
+    "text": "Ile trwa jedno spotkanie?",
+    "intent": null,
+    "source": "claude"
+  },
+  {
+    "text": "Ile osób mieści sala, w której jest kurs?",
+    "intent": null,
+    "source": "claude"
+  },
+  {
+    "text": "Do kiedy trzeba zapłacić za kurs?",
+    "intent": null,
+    "source": "claude"
+  },
+  {
+    "text": "W którym pokoju odbywa się dzisiejsza pracownia z kursu?",
+    "intent": "sala",
+    "source": "ag"
+  },
+  {
+    "text": "kurs gdzie mamy zajecia w tym tygodniu",
+    "intent": "sala",
+    "source": "ag"
+  },
+  {
+    "text": "Ile wynosi opłata za cały kurs w złotówkach?",
+    "intent": "koszt",
+    "source": "ag"
+  },
+  {
+    "text": "Czy podasz cenę uczestnictwa w kursie w PLN?",
+    "intent": "koszt",
+    "source": "ag"
+  },
+  {
+    "text": "Na jaki dzień zaplanowano najbliższe zajęcia kursu?",
+    "intent": "termin",
+    "source": "ag"
+  },
+  {
+    "text": "o ktorej godzinie zaczynaja sie zajecia kursu",
+    "intent": "termin",
+    "source": "ag"
+  },
+  {
+    "text": "Do kiedy można się zapisać na ten kurs?",
+    "intent": null,
+    "source": "ag"
+  },
+  {
+    "text": "W której sali są zajęcia kursu i ile kosztuje udział?",
+    "intent": null,
+    "source": "ag"
+  },
+  {
+    "text": "Jeśli zbiorą się dwie grupy, kiedy ruszą zajęcia kursu?",
+    "intent": null,
+    "source": "ag"
+  },
+  {
+    "text": "Nie pytam o koszt kursu w PLN.",
+    "intent": null,
+    "source": "ag"
+  },
+  {
+    "text": "Gdzie znajduje się parking przed budynkiem kursu?",
+    "intent": null,
+    "source": "ag"
+  },
+  {
+    "text": "Kiedy nie odbywają się zajęcia kursu?",
+    "intent": null,
+    "source": "ag"
+  }
+]

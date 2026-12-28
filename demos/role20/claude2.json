@@ -1,0 +1,14 @@
+[
+ {"text": "W który dzień śmieciarka zabierze szkło z Sosnowej?", "intent": "termin_odbioru"},
+ {"text": "kiedy pozbeda sie ode mnie bio z lipowej", "intent": "termin_odbioru"},
+ {"text": "Na którą godzinę worki z papierem mają już stać przed domem na Lipowej?", "intent": "termin_wystawienia"},
+ {"text": "Czy szkło z Sosnowej mogę postawić przy drodze już poprzedniego wieczoru?", "intent": "termin_wystawienia"},
+ {"text": "Jak dużo worków bio zabiorą naraz z jednego domu na Sosnowej?", "intent": "ilosc"},
+ {"text": "Czy jest górna granica liczby pojemników na papier na Lipowej?", "intent": "ilosc"},
+ {"text": "Kiedy zabiorą szkło z Klonowej?", "intent": "ASK"},
+ {"text": "Ile kosztuje odbiór papieru z Lipowej?", "intent": "ASK"},
+ {"text": "Kiedy przyjadą po bio i ile worków mogę oddać na Sosnowej?", "intent": "ASK"},
+ {"text": "Nie interesuje mnie dzień odbioru szkła, tylko kto je odbiera.", "intent": "ASK"},
+ {"text": "Jeśli spadnie śnieg, to kiedy zabiorą papier z Lipowej?", "intent": "ASK"},
+ {"text": "Którego dnia w marcu odbierają bio na Sosnowej?", "intent": "ASK"}
+]

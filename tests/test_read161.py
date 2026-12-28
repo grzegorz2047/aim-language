@@ -63,6 +63,22 @@ class Reads(unittest.TestCase):
         reserve("https://api.example.net/",1,159.99)
         reserve(url,1,160)
 
+    def test_damaged_receipt_is_reported_without_hiding_valid_data(self):
+        import io
+        directory = self.root / "historia"
+        directory.mkdir()
+        good = dict(format="aim.receipt/1", id="a"*24, attempted_at="2026-01-01")
+        (directory/("read-"+good["id"]+".json")).write_text(json.dumps(good), "utf8")
+        bad = directory/("read-"+"b"*24+".json")
+        for payload in (b"{", b"[]", b"\xff", b"0"*16385):
+            bad.write_bytes(payload)
+            with patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                self.assertEqual(history(directory), [good])
+                self.assertIn(bad.name, stderr.getvalue())
+            with self.assertRaisesRegex(ValueError, bad.name):
+                history(directory, delete="b"*24, confirm=True)
+            self.assertEqual(bad.read_bytes(), payload)
+
     def test_opt_in_history_only_keeps_keys_and_result(self):
         target = self.root/"odczyt.json"
         directory = self.root/"log"

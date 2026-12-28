@@ -2,7 +2,7 @@
 
 [Plan i warunki oceny](plan-17.0.md) · [Eksperyment z nazwami](../demos/uczenie17/README.md) · [Kolejny pomiar](../demos/proba17/)
 
-**Funkcja eksperymentalna.** W próbie z dwiema zatwierdzonymi nazwami projekt rozpoznał wystawcę w 6 ze 116 jednoznacznych notatek (około 5%). Najlepiej użyć krótkiego zapisu „Wystawca: nazwa firmy”. W projekcie „Dokumenty” możesz nauczyć AIM, że „Alfa Druk” w roli wystawcy oznacza `ALFA`. W innym projekcie „nasz spacer” może oznaczać Kraków. Każda podpowiedź pozostawia decyzję człowiekowi. `aim learn` nie łączy się z siecią, nie przenosi dokumentów, nie wysyła zapytania do API i nie daje uprawnień do tych czynności. Nadal potrzebujemy pilotażu z ludźmi wykonującymi własne zadania.
+**Funkcja eksperymentalna.** W próbie z dwiema zatwierdzonymi nazwami projekt rozpoznał wystawcę w 6 ze 116 jednoznacznych notatek (około 5%). Dla `ALFA` i `BETA` obsługiwane są tylko nazwy z dwóch wyrazów, opcjonalnie z końcówką `GmbH`. Najlepiej użyć zapisu „Wystawca: Alfa Druk”. W projekcie „Dokumenty” możesz nauczyć AIM, że „Alfa Druk” w roli wystawcy oznacza `ALFA`. W innym projekcie „nasz spacer” może oznaczać Kraków. Każda podpowiedź pozostawia decyzję człowiekowi. `aim learn` nie łączy się z siecią, nie przenosi dokumentów, nie wysyła zapytania do API i nie daje uprawnień do tych czynności. Nadal potrzebujemy pilotażu z ludźmi wykonującymi własne zadania.
 
 Użyj polecenia `aim` z instalacji AIM. W katalogu repozytorium możesz zamiast niego wpisać `python aim.py` albo w PowerShell `.\aim.cmd`. W przykładach używamy fikcyjnych danych i nowych katalogów. Przed zamianą ich na własne zapoznaj się z [zasadami przechowywania danych](#co-jest-zapisywane).
 
@@ -72,7 +72,7 @@ aim learn check Dokumenty 1 kontrole.jsonl --confirm
 aim learn compare Dokumenty 1
 ```
 
-`check` zachowuje treść kontroli przy lekcji. Dodanie ich wymaga własnej zgody i unieważnia poprzedni kod porównania. Na jedną lekcję przypada do ośmiu kontroli. Każda wymaga zadania `issuer` lub `city`, wyniku pasującego do zadania i 1–512 znaków tekstu. Zmiana samego numeru dokumentu nie tworzy nowej kontroli. Sprawdziany nie stają się lekcjami i są ponawiane przy kolejnych wersjach.
+Puste wiersze w JSONL są pomijane. Gdy wiersz nie zawiera prawidłowego JSON, komunikat wskazuje jego numer. `check` zachowuje treść kontroli przy lekcji. Dodanie ich wymaga własnej zgody i unieważnia poprzedni kod porównania. Na jedną lekcję przypada do ośmiu kontroli. Każda wymaga zadania `issuer` lub `city`, wyniku pasującego do zadania i 1–512 znaków tekstu. Zmiana samego numeru dokumentu nie tworzy nowej kontroli. Sprawdziany nie stają się lekcjami i są ponawiane przy kolejnych wersjach.
 
 Nie można włączyć zmiany, która w raporcie narusza inną regułę, nie odtwarza poprawki lub daje zły wynik kontroli. Jeśli raport sygnalizuje blokadę, przejrzyj przykłady. Nie usuwaj niewygodnych przypadków, aby uzyskać korzystny wynik.
 
@@ -178,6 +178,7 @@ Powtarzaj ostatnie dwa kroki, aż `remaining` spadnie do zera. Każdy kod dotycz
 - Przechowuj katalog projektu jak prywatne dokumenty. Plik `learn.json` zawiera pełne zatwierdzone notatki, cytaty, role, sprawdziany i lokalizacje eksportów. Nie jest szyfrowany. Polecenia powłoki i raporty JSON również mogą zawierać te dane.
 - Projekt jest powiązany z katalogiem. Usunięcie lekcji pozostawia techniczny znacznik bez treści notatki. Jeżeli po utworzeniu znacznika zapis przerwała blokada pliku lub brak miejsca, zamknij program trzymający plik albo zwolnij miejsce, a potem wykonaj `aim learn status Dokumenty`. Program dokończy odwołanie od pierwszej oznaczonej lekcji. Przed zakończeniem zapisu nie użyje wycofanych podpowiedzi. Tak samo postąpi, gdy przywrócisz sam stary `learn.json`. Mechanizm nie chroni przed osobą kontrolującą cały katalog ani przywróceniem kompletnej starej kopii dysku.
 - Kod potwierdzenia wiąże decyzję z treścią i projektem. Nie zastępuje ochrony konta i uprawnień systemu plików. Próba wydania eksportu trafia do rejestru przed zapisem plików, zatem po błędzie dysku może istnieć wpis bez kompletnej kopii.
+- Dla `ALFA` i `BETA` podaj dwa wyrazy po 2–30 liter, opcjonalnie z `GmbH`. Pełne nazwy „Zakład Poligraficzny Nowak”, „Nowak i Synowie” czy „Alfa Druk sp. z o.o.” są poza tym zakresem. Pozostaw decyzję człowiekowi. Skrócenie nazwy mogłoby wskazać inną firmę.
 - Limity projektu to 12 odrębnych par rola–zwrot, 24 bieżące lekcje, 64 zarejestrowane eksporty i 256 KiB pliku. Notatka może zawierać 1024 znaki, a cytat 96.
 
 ## Jak odtworzyć testy

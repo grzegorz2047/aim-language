@@ -89,6 +89,27 @@ class ProjectTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.p.correct(text, quote, value)
 
+    def test_supported_positive_name_and_jsonl_diagnostics(self):
+        for name in ("Zakład Poligraficzny Nowak", "Nowak i Synowie", "Alfa Druk sp. z o.o.", "Alfa Druk Polska"):
+            with self.assertRaisesRegex(ValueError, "dwóch wyrazów"):
+                self.p.correct("Wystawca: "+name, name, "ALFA")
+        self.add("Wystawca: Alfa Druk GmbH.", "Alfa Druk GmbH", "ALFA")
+        self.assertEqual(self.p.predict("Wystawca: Alfa Druk GmbH.")["value"], "ALFA")
+        self.assertEqual(self.p.predict("Wystawca: Alfa Druk.")["value"], "ASK")
+        i = self.grant("Wystawca: Beta Papier.", "Beta Papier", "BETA")
+        tests = self.root / "kontrole.jsonl"
+        parser = argparse.ArgumentParser()
+        register(parser.add_subparsers())
+        args = parser.parse_args(["learn", "check", str(self.p.folder), str(i), str(tests), "--confirm", "--json"])
+        sample = json.dumps(dict(text="Faktura od Beta Papier.", role="issuer", expected="BETA"))
+        tests.write_text(sample+"\n  \n{", "utf8")
+        with self.assertRaisesRegex(ValueError, "wierszu 3"):
+            command(args)
+        tests.write_text("\n"+sample+"\n  \n", "utf8")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(command(args), 0)
+        self.assertTrue(self.p.compare(i)["eligible"])
+
     def test_mislabelled_role_rejected(self):
         for text, role, value in (("Nabywca Alfa Druk", "issuer", "ALFA"),
                                   ("Nabywca Alfa Druk", "buyer", "ALFA"),

@@ -67,6 +67,11 @@ def _row(text, quote, value, role, feedback, source, origin):
         _must(value in LABELS[:3] and (role != "buyer" or value == "ASK"),
               "Wskaż wystawcę ALFA, BETA lub ASK. Odbiorca zawsze oznacza ASK.")
         words = [fold(m.group()) for m in WORD.finditer(quote)]
+        if value != "ASK":
+            _must((len(words) == 2 or len(words) == 3 and words[2] == "gmbh")
+                  and all(re.fullmatch(r"[a-z]{2,30}", w) for w in words),
+                  "Dla ALFA lub BETA podaj pełną nazwę z dwóch wyrazów po 2–30 liter, opcjonalnie z GmbH. "
+                  "Dla innych nazw pozostaw pytanie ASK.")
         _must(2 <= len(words) <= 4 and all(re.fullmatch(r"[a-z]{2,30}", w) for w in words),
               "Cytat ma zawierać pełną nazwę firmy złożoną z 2–4 wyrazów.")
         fields, evidence = parse(text, {tuple(words[:2]): 1})
@@ -724,7 +729,15 @@ def command(args):
         _yes(args.confirm)
         content = _read(args.cases)
         _must(content, "Brak sprawdzianów.")
-        cases = [json.loads(line) for line in content.decode("utf-8-sig").splitlines()]
+        cases = []
+        for number, line in enumerate(content.decode("utf-8-sig").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                cases.append(json.loads(line))
+            except (ValueError, RecursionError) as exc:
+                raise ValueError(f"Niepoprawny JSON w wierszu {number} pliku sprawdzianów.") from exc
+        _must(cases, "Brak sprawdzianów.")
         result = project.check(args.lesson_id, cases, confirm=True)
     elif action == "activate":
         result = project.activate(args.lesson_id, confirm=args.confirm)

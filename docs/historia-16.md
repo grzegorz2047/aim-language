@@ -63,6 +63,8 @@ Dla `iso` i `date` ważność `max_age_s` wynosi od 1 s do 31 dni. Domyślna tol
 
 `--fixture` pomija porównanie z aktualnym zegarem. Nadal sprawdza składnię dat, zgodność przesunięcia, wymagane pola, ciągłość osi oraz jednostki. Przy błędzie zegara sprawdź czas urządzenia, strefę usługi i znacznik w odpowiedzi.
 
+Jeżeli jeden wpis jest uszkodzony, `aim history` wypisze ostrzeżenie z nazwą pliku osobno na wyjściu błędów. Lista JSON nadal zawiera poprawne wpisy. Polecenie `--delete` odmawia skasowania pliku, którego nie rozpoznaje jako potwierdzenia. Sprawdź go ręcznie.
+
 ## Limit odczytów
 
 `requests_per_minute` przyjmuje w wersji 2 liczbę całkowitą 1–60. Domyślna wartość to 30. Po zgodzie próba zużywa miejsce także przy błędzie pobrania. Dla danego hosta sumują się odczyty różnych narzędzi i procesów używających tego samego katalogu stanu. Obowiązuje próg właśnie uruchamianego narzędzia. Po przekroczeniu limitu odczekaj minutę.

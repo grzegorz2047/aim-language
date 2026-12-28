@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import sys
 import time
 from urllib.parse import urlsplit, parse_qsl
 
@@ -80,12 +81,17 @@ def history(folder, *, delete=None, confirm=False):
             continue
         with path.open("rb") as stream:
             raw = stream.read(16385)
-        if len(raw)>16384:
-            raise ValueError("Zbyt duży plik historii.")
-        record = json.loads(raw.decode("utf8"))
+        try:
+            record = json.loads(raw.decode("utf8")) if len(raw) <= 16384 else None
+        except (ValueError, RecursionError):
+            record = None
         if (not isinstance(record,dict) or record.get("format") != "aim.receipt/1"
                 or record.get("id") != path.stem[5:] or not isinstance(record.get("attempted_at"),str)):
-            raise ValueError("Nieprawidłowy wpis historii.")
+            message = f"Nieprawidłowy wpis historii {path.name}. Sprawdź plik ręcznie."
+            if delete is not None:
+                raise ValueError(message)
+            print(message, file=sys.stderr)
+            continue
         if delete is not None:
             path.unlink()
             return dict(deleted=delete)

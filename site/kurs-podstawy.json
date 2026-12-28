@@ -205,7 +205,7 @@
     "title": "Odczyt wejścia",
     "lead": "Podaj imię w danych wejściowych. Program otoczy je nawiasami.",
     "body": [
-      "Wejście `input` to ciąg bajtów. W zapisie tekstowym UTF-8 bajty 79, 108 i 97 oznaczają kolejno litery O, l i a.",
+      "W polu Tekst wejściowy wpisujesz imię, na przykład `Ola` albo `Łukasz`. Edytor sam koduje tekst jako UTF-8. Spacje na początku i na końcu zostają zachowane.",
       "Pętla `for b in input` odwiedza każdy bajt po kolei. W programie sekwencyjnym `print b` kopiuje bieżący bajt wejścia. Nawiasy stoją poza pętlą, więc każdy pojawi się raz."
     ],
     "code": "print \"[\"\nfor b in input {\n    print b\n}\nprint \"]\"",
@@ -215,7 +215,7 @@
       97
     ],
     "expected": "[Ola]",
-    "task": "Zmień nawiasy kwadratowe na okrągłe. Wprowadź bajty `69 119 97` i sprawdź, czy otrzymujesz `(Ewa)`.",
+    "task": "Zmień nawiasy kwadratowe na okrągłe. Wpisz `Ewa` i sprawdź, czy otrzymujesz `(Ewa)`.",
     "quiz": {
       "question": "Co wypisze ten program dla pustego wejścia?",
       "options": [
@@ -232,12 +232,12 @@
     "id": "filtr",
     "group": "Strumienie",
     "title": "Filtrowanie tekstu",
-    "lead": "Usuń spacje z kodu produktu, zachowując kolejność wszystkich pozostałych znaków.",
+    "lead": "Wpisz kod produktu ze spacjami. Z `A 1 2` powstanie `A12`.",
     "body": [
-      "Bajty `65 32 49 32 50` zapisują tekst `A 1 2`. Spacja ma kod 32. Porównanie `b != \" \"` sprawdza, czy bieżący bajt jest różny od spacji.",
-      "Tylko bajty, które przejdą ten test, trafiają do wyniku. Program nie musi z góry znać długości kodu produktu."
+      "W AIM 17.1 wiersz `import \"std:text\"` udostępnia gotowe operacje na tekście. `remove_spaces()` czyta całe wejście i wypisuje je bez zwykłych spacji. Polskie litery, cyfry i znaki końca wiersza zostają.",
+      "Wpisujesz tekst bezpośrednio. Format „Bajty” przyda się do zbadania kodowania UTF-8. Aby połączyć kilka wierszy i pozostawić odstępy między wyrazami, przejdź do następnej lekcji."
     ],
-    "code": "for b in input {\n    if b != \" \" {\n        print b\n    }\n}",
+    "code": "import \"std:text\"\n\nremove_spaces()",
     "input": [
       65,
       32,
@@ -246,18 +246,124 @@
       50
     ],
     "expected": "A12",
-    "task": "Zastąp spację w warunku literą `A` i wpisz `65 49 65 50`. Sprawdź, czy obie litery zniknęły.",
+    "task": "Wpisz `Ł 0 7`. Sprawdź, czy dostaniesz `Ł07`. Potem wypróbuj tekst bez spacji.",
     "quiz": {
-      "question": "Co zostanie z bajtów 65 32 32 50 po usunięciu spacji?",
+      "question": "Jaki wynik da `remove_spaces()` dla tekstu `A  2`?",
       "options": [
         "A 2",
         "A2",
-        "65 50"
+        "A"
       ],
       "correct": 1,
-      "why": "Obie spacje zostaną pominięte. Bajt 65 oznacza literę A, a 50 cyfrę 2."
+      "why": "Funkcja pomija obie spacje. Zachowuje literę i cyfrę."
     },
-    "ref": "docs/specyfikacja.md"
+    "ref": "docs/std-text.md"
+  },
+  {
+    "id": "odstepy",
+    "group": "Strumienie",
+    "title": "Porządkowanie odstępów",
+    "lead": "Uporządkuj nazwę skopiowaną z kilku wierszy. Między wyrazami zostaw po jednej spacji.",
+    "body": [
+      "`normalize_spaces()` usuwa odstępy na początku i końcu tekstu. Każdą grupę białych znaków ASCII między słowami zastępuje jedną spacją.",
+      "Zwykła spacja, tabulator i koniec wiersza są odstępami. Twarda spacja pozostanie w tekście. Litery takie jak `Ł` i `ó` pozostają bez zmian."
+    ],
+    "code": "import \"std:text\"\n\nnormalize_spaces()",
+    "input": [
+      32,
+      32,
+      197,
+      129,
+      195,
+      179,
+      100,
+      197,
+      186,
+      32,
+      32,
+      32,
+      70,
+      97,
+      98,
+      114,
+      121,
+      99,
+      122,
+      110,
+      97,
+      10,
+      32,
+      32,
+      112,
+      101,
+      114,
+      111,
+      110,
+      32,
+      32,
+      50,
+      32,
+      32
+    ],
+    "expected": "Łódź Fabryczna peron 2",
+    "task": "Wklej dwuwierszowy adres. Zamień wywołanie na `remove_spaces()` i porównaj oba wyniki.",
+    "quiz": {
+      "question": "Co otrzymasz dla `  Jan   Kowalski  `?",
+      "options": [
+        "JanKowalski",
+        "Jan Kowalski",
+        "Jan  Kowalski"
+      ],
+      "correct": 1,
+      "why": "Na brzegach odstępy znikają, między słowami zostaje jeden."
+    },
+    "ref": "docs/std-text.md"
+  },
+  {
+    "id": "cyfry",
+    "group": "Strumienie",
+    "title": "Wyodrębnianie cyfr",
+    "lead": "Przepisz numer przesyłki, pomijając litery, odstępy i kreski. Zachowaj zera na początku.",
+    "body": [
+      "`digits_only()` kopiuje cyfry od `0` do `9` w kolejności występowania. Wynik wciąż jest tekstem.",
+      "Używaj tego filtra, gdy pozostałe znaki są ozdobnikami. Z kwoty `12,50` otrzymasz `1250`, a z dwóch numerów powstanie jeden ciąg."
+    ],
+    "code": "import \"std:text\"\n\ndigits_only()",
+    "input": [
+      80,
+      114,
+      122,
+      101,
+      115,
+      121,
+      197,
+      130,
+      107,
+      97,
+      32,
+      80,
+      76,
+      45,
+      48,
+      48,
+      55,
+      32,
+      52,
+      50
+    ],
+    "expected": "00742",
+    "task": "Wpisz `ID 000-14`, a następnie tekst bez cyfr.",
+    "quiz": {
+      "question": "Co zostanie z `Z-01/09`?",
+      "options": [
+        "1/9",
+        "109",
+        "0109"
+      ],
+      "correct": 2,
+      "why": "Początkowe zera wchodzą w skład identyfikatora."
+    },
+    "ref": "docs/std-text.md"
   },
   {
     "id": "licznik",
@@ -265,7 +371,7 @@
     "title": "Licznik i wrap",
     "lead": "Policz zaznaczone pola na liście, w której X oznacza wybór, a kreska oznacza puste miejsce.",
     "body": [
-      "Licznik `ile` powstaje przed pętlą. Każdy bajt równy 88, czyli literze X, zwiększa go o jeden. Bajt 45 oznacza kreskę. Po pętli wypisujesz stan licznika jako liczbę.",
+      "Zacznij od tekstu `X-XX`. Licznik `ile` powstaje przed pętlą. Każda litera `X` zwiększa go o jeden. Po pętli wypisujesz stan licznika jako liczbę.",
       "Zapis `wrap` jawnie zawija wynik do zakresu zmiennej. Przy `u8` kolejny krok po 255 daje 0. Do dłuższych list dobierz szerszy licznik, np. `u16`."
     ],
     "code": "let ile: u8 = 0\nfor b in input {\n    if b == \"X\" {\n        ile = wrap(ile + 1)\n    }\n}\nprint ile",
@@ -384,7 +490,7 @@
       14
     ],
     "expected": "11",
-    "task": "Zmień szerokość ramki na 3 i podaj `8 8 8`. Sprawdź rozstęp identycznych pomiarów.",
+    "task": "Wpisz 8 w każdym z czterech pól. Sprawdź rozstęp identycznych pomiarów.",
     "quiz": {
       "question": "Które dwa pomiary wyznaczają rozstęp?",
       "options": [
@@ -412,7 +518,7 @@
       63
     ],
     "expected": "17",
-    "task": "Zastąp `\"?\"` napisem `\"Błąd\"` i zwiększ limit do `output 6`. Litery ł i ą zajmują w UTF-8 po dwa bajty. Podaj `20 22` i sprawdź komunikat.",
+    "task": "Ustaw 20 miejsc i 22 zajęte miejsca. Zastąp `\"?\"` napisem `\"Błąd\"` i zwiększ limit do `output 6`. Sprawdź komunikat.",
     "quiz": {
       "question": "Jak program odpowie dla oryginalnego kodu i danych 20 22?",
       "options": [
@@ -432,7 +538,7 @@
     "lead": "Zapisz w rekordzie pomiar, który może mieć wartość ujemną.",
     "body": [
       "Typ `i16le` zajmuje dwa bajty i obejmuje liczby od −32 768 do 32 767. Końcówka `le` oznacza, że najpierw podajesz mniej znaczący bajt.",
-      "Dla `251 255` policz 251 + 255 × 256 = 65 531. W zapisie ze znakiem od wartości co najmniej 32 768 odejmujesz 65 536. Otrzymujesz −5. Na napis `-32768` potrzeba sześciu bajtów."
+      "Wpisz `-5`. Edytor sam koduje pomiar. Jeżeli interesuje Cię reprezentacja liczby, wybierz „Bajty”. Dla `-5` zobaczysz `251 255`. Wróć do trybu „Pola”, żeby wpisać kolejną temperaturę."
     ],
     "code": "record Pomiar { stopnie: i16le }\nframe p: Pomiar output 6 {\n    print p.stopnie\n}",
     "input": [
@@ -440,16 +546,16 @@
       255
     ],
     "expected": "-5",
-    "task": "Zmień typ pola na `u16le`, zostaw te same dwa bajty i sprawdź wynik bez znaku.",
+    "task": "Wpisz temperaturę `-14`, następnie `0` i `17`. Jak zmienia się wynik?",
     "quiz": {
-      "question": "Które dwa bajty zapisują dodatnią temperaturę 5 w tym rekordzie?",
+      "question": "Jaki typ przechowa temperaturę −5°C?",
       "options": [
-        "0 5",
-        "5 0",
-        "5 255"
+        "u8",
+        "i16le",
+        "u16le"
       ],
       "correct": 1,
-      "why": "Pierwszy bajt ma wagę 1, a drugi 256. Zapis 5 0 daje więc 5 + 0 × 256."
+      "why": "Litera i oznacza liczbę całkowitą ze znakiem. Typy u8 i u16le przechowują tylko liczby nieujemne."
     },
     "ref": "docs/serwer-16.md"
   },
@@ -459,7 +565,7 @@
     "title": "Ile paczek zamówić?",
     "lead": "Połącz rekord, dzielenie i warunki, aby zamówić dość paczek na wszystkie sztuki towaru.",
     "body": [
-      "Pole `u16le` mieści od 0 do 65 535 sztuk. Pierwsze dwa bajty dają 45 + 1 × 256 = 301. Trzeci bajt mówi, że do jednej paczki mieści się 25 sztuk.",
+      "Wpisz liczbę sztuk i pojemność paczki. `u16le` pozwala podać do 65 535 sztuk, a `u8` do 255 sztuk w jednej paczce.",
       "Najpierw program wyklucza pojemność zero. Następnie oblicza liczbę pełnych paczek. Dla 301 sztuk otrzymujesz 12 pełnych paczek i jedną sztukę luzem.",
       "Gdy reszta wynosi zero, wystarczą pełne paczki. Każda dodatnia reszta wymaga jeszcze jednej. Tym razem program wypisuje 13."
     ],
@@ -470,16 +576,16 @@
       25
     ],
     "expected": "13",
-    "task": "Zamień znak zapytania na napis `\"Błąd\"` i zwiększ limit do `output 6`. Przetestuj `44 1 25` dla dokładnego podziału, a potem `44 1 0` dla błędnej pojemności.",
+    "task": "Ustaw 300 sztuk i pojemność 25. Zmień pojemność na 0 i sprawdź reakcję programu.",
     "quiz": {
-      "question": "Ile paczek potrzeba dla bajtów 44 1 25?",
+      "question": "Ile paczek po 25 sztuk potrzeba dla 300 sztuk?",
       "options": [
         "12",
         "13",
         "44"
       ],
       "correct": 0,
-      "why": "44 + 256 daje 300 sztuk. Dzielenie przez 25 nie zostawia reszty, więc nie dodajemy kolejnej paczki."
+      "why": "Dzielenie 300 przez 25 nie zostawia reszty. Wystarczy 12 pełnych paczek."
     },
     "ref": "docs/aim-6.0.md"
   }

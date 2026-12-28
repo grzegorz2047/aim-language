@@ -3,7 +3,46 @@ import {catalog,run} from './catalog-engine.mjs';
 const $ = id=>document.getElementById(id);
 const code=$('code'), input=$('input'), mode=$('mode'), list=$('template');
 const utf = new TextEncoder();
+const decoder = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 let current, built, pending, selected=[], examples=[], dirty=false;
+let format='text', manual=false, originalBytes=null;
+
+// Only suggest a default for an empty, unconfigured editor. A stream of
+// numeric samples can look exactly like UTF-8, so catalog flags take priority.
+function defaultFormat(source) {
+  const syntax=source.replace(/"(?:\\.|[^"\\])*"|#[^\n]*/g,' ');
+  return /\b(?:record|frame|raster|batch|pipeline|plan|generate|recognize|decide)\s+\w/.test(syntax)?'bytes':'text';
+}
+function readInput() {
+  if (format==='text') {
+    if (/[\ud800-\udfff]/u.test(input.value)) throw Error('Tekst zawiera niepełny znak Unicode.');
+    return Array.from(utf.encode(input.value));
+  }
+  const raw=input.value.trim();
+  return raw?raw.split(/[\s,;]+/).map((token,i)=>{
+    if (!/^\d+$/.test(token) || Number(token)>255) {
+      throw Error('Pozycja '+(i+1)+' wymaga całego bajtu od 0 do 255.');
+    }
+    return Number(token);
+  }):[];
+}
+function asText(values) {
+  let text;
+  try { text=decoder.decode(Uint8Array.from(values)); }
+  catch { throw Error('Ta sekwencja nie jest poprawnym tekstem UTF-8. Pozostawiono bajty.'); }
+  // A textarea would normalize CR and CRLF to LF and silently change the input.
+  if (text.includes('\r')) throw Error('Pole tekstowe zmieniłoby znak CR (13). Pozostawiono bajty.');
+  return text;
+}
+function describeInput() {
+  input.placeholder=format==='text'?'Wpisz tekst, np. Ola':'Wpisz bajty, np. 79 108 97';
+  const hint=current?.source===code.value && current.inputs[0]?.hint;
+  const help=format==='text'?'Spacje i nowe wiersze są częścią tekstu.':'Liczby 0–255 oddziel spacjami lub przecinkami.';
+  let size;
+  try { size=readInput().length+' B'; }
+  catch (error) { size=error.message; }
+  $('hint').textContent=[size,hint || help].join(' · ');
+}
 
 function status(state,text) {
   $('status').dataset.state=state;
@@ -29,7 +68,12 @@ function refresh() {
   $('lines').scrollTop=code.scrollTop;
   position();
 }
-code.oninput=()=>{refresh();invalidate();};
+code.oninput=()=>{
+  refresh();
+  if (!input.value && !manual) format=mode.value=defaultFormat(code.value);
+  describeInput();
+  invalidate();
+};
 code.onscroll=()=>{$('lines').scrollTop=code.scrollTop;};
 code.onkeyup=code.onclick=position;
 document.addEventListener('keydown',e=>{
@@ -53,11 +97,16 @@ function open(entry) {
   refresh();
   list.value=examples.includes(entry)?entry.id:'';
   const p=entry.inputs[0];
-  const text=p?.utf8 || !p || !p.values.length;
-  mode.value=text?'text':'bytes';
-  input.value=p?(text ? new TextDecoder().decode(Uint8Array.from(p.values)) : p.values.join(' ')):'';
-  $('hint').textContent=p?.hint || '';
-  input.placeholder=p?.values.length?'Wpisz własne dane':'Opcjonalne dane wejściowe';
+  manual=false;
+  originalBytes=null;
+  format=p?(p.utf8 || (entry.kind==='sequential' && !p.values.length)?'text':'bytes'):defaultFormat(entry.source);
+  input.value=p?.values.join(' ') || '';
+  if (p && format==='text') {
+    try { input.value=asText(p.values); }
+    catch { format='bytes'; }
+  }
+  mode.value=format;
+  describeInput();
   resetFiles();
   const external=/^\s*(?:import\s+"|(?:[\w ]+)\s+from\s+"|(?:train|validate)\s+")/m.test(entry.source);
   invalidate(external?'Ten przykład odwołuje się do innych plików. Dołącz zależności lub uruchom gotowy model w katalogu.':
@@ -66,10 +115,11 @@ function open(entry) {
 }
 const canReplace=()=>!dirty || confirm('Zastąpić edytowany kod? Zapisz go wcześniej, jeśli chcesz go zachować.');
 list.onchange=()=>{
-  const entry=examples.find(e=>e.id===list.value);
+  const entry=list.value ? examples.find(e=>e.id===list.value) :
+    {id:'main.aim',source:'for b in input {\n    print b\n}',inputs:[]};
   if (!entry || !canReplace()) { list.value=examples.includes(current)?current.id:''; return; }
   open(entry);
-  history.replaceState(null,'','#'+entry.id);
+  history.replaceState(null,'',list.value?'#'+entry.id:location.pathname+location.search);
 };
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
@@ -95,9 +145,27 @@ $('dependencies').onchange=e=>{
   invalidate('Dołączono pliki. Skompiluj projekt.');
 };
 $('forget').onclick=()=>{resetFiles();invalidate();};
-input.oninput=mode.onchange=()=>{
+input.oninput=()=>{
+  originalBytes=null;
+  describeInput();
   clearOutput();
   status('idle',built?'Dane zmienione. Uruchom ponownie.':'Skompiluj program.');
+};
+mode.onchange=()=>{
+  if (mode.value===format) return;
+  try {
+    const values=readInput();
+    const next=mode.value==='text'?asText(values):originalBytes ?? values.join(' ');
+    originalBytes=format==='bytes'?input.value:null;
+    input.value=next;
+    format=mode.value;
+    manual=true;
+    describeInput();
+    status('idle','Zmieniono widok danych. Bajty wejściowe pozostały takie same.');
+  } catch (error) {
+    mode.value=format;
+    status('error',error.message);
+  }
 };
 
 function save(data,ext) {
@@ -113,10 +181,7 @@ $('safe').onclick=()=>save(built.safe,'safetensors');
 
 function dataFor(entry) {
   if (entry.inputs.length!==1) throw Error('Ten model wymaga kilku wejść. Użyj pobranych wag lub katalogu.');
-  const raw=input.value.trim();
-  const values=mode.value==='text'?Array.from(utf.encode(input.value)):
-    raw?raw.split(/[\s,;]+/).map(x=>/^\d+$/.test(x)?Number(x):NaN):[];
-  return {[entry.inputs[0].name]:values};
+  return {[entry.inputs[0].name]:readInput()};
 }
 function lock(flag) {
   for (const id of ['template','load','deps','forget','code','input','mode','compile']) $(id).disabled=flag;
@@ -183,5 +248,5 @@ try {
   examples.sort((a,b)=>rank(a)-rank(b));
   list.replaceChildren(new Option('Własny program',''), ...examples.map(e=>new Option(e.title,e.id)));
   list.disabled=false;
-  if (!dirty && !pending && examples.length) open(chosen || examples[0]);
+  if (!dirty && !pending && !input.value && !manual && examples.length) open(chosen || examples[0]);
 } catch {status('error','Nie udało się pobrać przykładów. Możesz pisać własny kod.');}

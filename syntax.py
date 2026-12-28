@@ -17,6 +17,37 @@ KEYWORDS = {"let", "true", "false", "if", "else", "for", "in", "input", "print"}
 Type = str | tuple[int, int]  # "bool" lub zakres liczby całkowitej
 
 
+# Zwykłe procedury AIM. Źródło trafia też do paczki .pyz i kompilatora w przeglądarce.
+STD_TEXT = """
+fn remove_spaces() {
+    for b in input {
+        if b != " " { print b }
+    }
+}
+
+fn digits_only() {
+    for b in input {
+        if b >= "0" && b <= "9" { print b }
+    }
+}
+
+fn normalize_spaces() {
+    let started = false
+    let pending = false
+    for b in input {
+        if b == " " || (b >= 9 && b <= 13) {
+            pending = started
+        } else {
+            if pending { print " " }
+            pending = false
+            print b
+            started = true
+        }
+    }
+}
+"""
+
+
 @dataclass(frozen=True)
 class ArrayType:
     element: Type
@@ -67,6 +98,7 @@ class Function:
     result: Type | None
     body: list[tuple[str, Position]]
     immutable: bool = False
+    reads_input: bool = False
 
 
 class Tokens:
@@ -456,12 +488,25 @@ def split_program(source, *, base_dir=".", dependencies=None, warn=None, policie
     functions, script, models, ensembles, training, imports = _split_file(
         source, warn=warn, policies=policies)
     loaded = set()
+    builtins = set()
     visiting = []
 
     def load(base, spec, position):
         def fail(message):
             raise source_error(source, position, message)
 
+        if spec.startswith("std:"):
+            if spec != "std:text":
+                fail(f"Nieznany moduł standardowy {spec!r}. Użyj import \"std:text\".")
+            if spec in builtins:
+                return
+            filters, *_ = _split_file(STD_TEXT, Path(spec))
+            for name, fn in filters.items():
+                if name in functions or name in models or name in ensembles:
+                    fail(f"Kolizja nazwy {name!r} przy imporcie {spec!r}. Zmień nazwę definicji.")
+                functions[name] = replace(fn, reads_input=True)
+            builtins.add(spec)
+            return
         if Path(spec).suffix.lower() != ".aim":
             fail(f"Import {spec!r} wymaga pliku z rozszerzeniem .aim.")
         try:

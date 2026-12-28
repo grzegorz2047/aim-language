@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 17.1 • Wpisz tekst lub liczbę
+
+[Filtruj tekst](std-text.md) za pomocą wbudowanego modułu `std:text`. W [kursie](https://grzegorz2047.pl/aim-language/kurs.html#filtr) wpisujesz tekst, a w dziewięciu przykładach liczbowych otrzymujesz pola z nazwami i jednostkami. Bajty możesz obejrzeć po przełączeniu formatu. Testy obejmują `tests/test_std_text.py`, `node --test site/kurs-liczby.test.mjs`, `node site/check-kurs.mjs` i `node site/check-playground.mjs` po zbudowaniu witryny.
+
 ## AIM 16.0 i 17.0 • Narzędzia, korekty i kurs
 
 [Przewodnik z testami każdego etapu](aim-17.md) prowadzi od pierwszego zapytania do API przez zapis odpowiedzi, lokalny serwer i dwie zatwierdzone lekcje. [Kurs](https://grzegorz2047.pl/aim-language/kurs.html) pozwala uruchomić kod i pobrać wagi na stronie. [AIM Lab](../demos/lab17/README.md) wyszukuje fragmenty z dźwiękiem w długich plikach WAV. Nauka z korekt wymaga włączenia w projekcie. [Pomiar](../demos/proba17/README.md) wykazał zbyt wiele dodatkowych pytań, czekamy również na pilotaż z użytkownikami.

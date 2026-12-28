@@ -55,6 +55,37 @@ try {
   await page.locator('#compile:enabled').waitFor();
   assert.match(await id('status').textContent(),/Przerwano/);
   assert.equal(await run(),'Cześć, Świecie!');
+  const field=id('input'), mode=id('mode');
+  assert.equal(await mode.inputValue(),'text');
+  const padded='  Łucjo 🌍 \n\t ';
+  await field.fill(padded);
+  const encoded=Array.from(Buffer.from(padded)).join(' ');
+  assert.match(await id('hint').textContent(),new RegExp('^'+Buffer.byteLength(padded)+' B'));
+  await mode.selectOption('bytes');
+  assert.equal(await field.inputValue(),encoded);
+  assert.equal(await run('run'),'Cześć, '+padded+'!');
+  await mode.selectOption('text');
+  assert.equal(await field.inputValue(),padded);
+  assert.equal(await run('run'),'Cześć, '+padded+'!');
+  await mode.selectOption('bytes');
+  for (const raw of ['255','197','13 10','13','-1','256','65.0','65 x']) {
+    await field.fill(raw);
+    await mode.selectOption('text');
+    assert.equal(await mode.inputValue(),'bytes',raw);
+    assert.equal(await field.inputValue(),raw);
+    assert.equal(await id('status').getAttribute('data-state'),'error');
+  }
+  const withBOM='239, 187, 191, 32, 197, 129, 32';
+  await field.fill(withBOM);
+  await mode.selectOption('text');
+  assert.equal(await field.inputValue(),'\ufeff Ł ');
+  await mode.selectOption('bytes');
+  assert.equal(await field.inputValue(),withBOM);
+  await mode.selectOption('text');
+  await field.fill('65');
+  await mode.selectOption('bytes');
+  assert.equal(await field.inputValue(),'54 53');
+  await mode.selectOption('text');
   await id('input').fill('Łucjo 🌍');
   assert.equal(await run('run'),'Cześć, Łucjo 🌍!');
   const source='print "AIM → "\nfor b in input { print b }\nprint "!"';
@@ -93,10 +124,35 @@ try {
   await id('dependencies').setInputFiles({name:'lib.aim',mimeType:'text/plain',buffer:Buffer.from('fn twice(x: u8) -> u16 { return x * 2 }')});
   assert.equal(await run(),'14');
   page.on('dialog',d=>d.accept());
+  await id('template').selectOption('calc.aim');
+  assert.equal(await mode.inputValue(),'bytes');
+  assert.equal(await field.inputValue(),'7 3');
+  await id('code').fill('for b in input { print b }');
+  assert.equal(await mode.inputValue(),'bytes');
+  assert.equal(await field.inputValue(),'7 3');
+  await id('template').selectOption('');
+  assert.equal(await mode.inputValue(),'text');
+  assert.equal(await field.inputValue(),'');
+  await field.fill(padded);
+  assert.equal(await run(),padded);
+  const load=source=>id('file').setInputFiles({name:'local.aim',mimeType:'text/plain',buffer:Buffer.from(source)});
+  await load('record Pair { x: u8 }\nframe p: Pair output 8 { print "OK" }');
+  await page.waitForFunction(()=>document.querySelector('#mode').value==='bytes');
+  await field.fill('255');
+  await mode.selectOption('text');
+  assert.equal(await run(),'OK');
+  await load('# record Pair\nprint "record Item"\nfor b in input { print b }');
+  await page.waitForFunction(()=>document.querySelector('#mode').value==='text');
+  await field.fill('  Ola ');
+  assert.equal(await run(),'record Item  Ola ');
   const ids=await page.locator('#template option').evaluateAll(nodes=>nodes.map(el=>el.value).filter(Boolean));
   assert.ok(ids.includes('hello.aim') && ids.includes('offers/porownaj.aim') && ids.length>=30);
   for (const name of ids) {
     await id('template').selectOption(name);
+    if (['hello.aim','greet.aim','spaces.aim','count.aim','parity.aim'].includes(name))
+      assert.equal(await mode.inputValue(),'text',name);
+    if (['sort.aim','frames/ratio.aim','offers/porownaj.aim','raster/load_chart.aim'].includes(name))
+      assert.equal(await mode.inputValue(),'bytes',name);
     try {await run();} catch(e) {throw Error(name+' · '+e.message);}
   }
   await id('template').selectOption('raster/load_chart.aim');

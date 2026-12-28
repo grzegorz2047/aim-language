@@ -242,6 +242,13 @@ class Parser(Tokens):
             self.error(f"Użyj wyniku funkcji {name!r} w wyrażeniu.")
         if kind != "statement" and result is None:
             self.error(f"Procedura {name!r} nie zwraca wartości.")
+        if fn is not None and fn.reads_input:
+            if self.nesting or (self.function and self.function.name != "main"):
+                self.error(f"Wywołaj {name}() bezpośrednio w programie głównym lub w main.")
+            if self.used_input:
+                self.error("Filtr std:text i pętla for korzystają z jednego wejścia. "
+                           "Użyj tylko jednego filtra albo jednej pętli.")
+            self.used_input = True
         if kind == "number" and result == "bool":
             self.error(f"Funkcja {name!r} zwraca bool. Oczekiwano liczby.")
         self.advance()
@@ -706,7 +713,7 @@ class Parser(Tokens):
                     else:
                         self.math.decimal(value)
             elif self.accept("for"):
-                if self.function and self.function.name != "main":
+                if self.function and self.function.name != "main" and not self.function.reads_input:
                     self.error("Pętlę po wejściu umieść w programie głównym lub w main.")
                 if depth or self.used_input:
                     self.error("Dozwolona jest jedna pętla po wejściu na najwyższym poziomie.")

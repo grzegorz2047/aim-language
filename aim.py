@@ -286,7 +286,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 17.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 17.1.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
     import aim_generations

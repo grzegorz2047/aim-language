@@ -1,5 +1,7 @@
 # Projekt w kilku plikach AIM
 
+Od AIM 17.1 użyj `import "std:text"`, aby włączyć [wbudowane filtry tekstowe](std-text.md). Kompilator zawiera ich kod. Niżej opisujemy również import z lokalnego pliku.
+
 Od AIM 1.5 możesz podzielić program na plik główny i moduły `.aim`. Moduł może definiować funkcje, modele, zespoły i trening. Wszystkie instrukcje uruchamiane na poziomie pliku oraz ewentualne `fn main()` umieść w pliku głównym. Kompilator włącza wywoływane funkcje i modele do wynikowej sieci.
 
 ## Uruchom czytnik kolorów

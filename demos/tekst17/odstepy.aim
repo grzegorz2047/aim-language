@@ -1,0 +1,3 @@
+import "std:text"
+
+normalize_spaces()

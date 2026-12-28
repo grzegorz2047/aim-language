@@ -3,13 +3,13 @@
     "id": "liczby-ujemne",
     "group": "Narzędzia i REST",
     "title": "Liczby ujemne",
-    "lead": "Odczytaj temperaturę −2,3°C z dwóch bajtów. W rekordzie `i16le` można zapisać liczbę od −32768 do 32767.",
+    "lead": "Wpisz temperaturę w stopniach z dokładnością do jednej cyfry po przecinku. Program oddzieli znak od części całkowitej i ułamkowej.",
     "body": [
-      "Wartość `233 255` to −23 w zapisie ze znakiem z młodszym bajtem na początku. Każda jednostka oznacza tu jedną dziesiątą stopnia.",
+      "Wpisujesz `-2,3`. Formularz zamienia temperaturę na liczbę całkowitą −23, bo jedna jednostka to tutaj dziesiąta część stopnia. Pole przyjmuje przecinek lub kropkę.",
       "`abs` zwraca wartość bezwzględną. Część całkowitą obliczamy przez dzielenie, a końcową cyfrę przez resztę z dzielenia."
     ],
     "code": "record Pomiar { t: i16le }\nframe p: Pomiar output 16 {\n    let n = abs(p.t)\n    if p.t < 0 { print \"-\" }\n    print n / 10\n    print \",\"\n    print n % 10\n    print \" °C\"\n}",
-    "task": "Wpisz `25 0` zamiast `233 255` i sprawdź, co się stało ze znakiem.",
+    "task": "Wpisz `2,5` zamiast `-2,3`. Sprawdź znak. Potem wypróbuj `-0,4`.",
     "quiz": {
       "question": "Jaką temperaturę oznacza wartość całkowita 25 przy tej skali?",
       "options": [

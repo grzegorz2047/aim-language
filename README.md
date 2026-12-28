@@ -1,4 +1,15 @@
-# AIM Language 17.0
+# AIM Language 17.1
+
+AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. [Otwórz filtr tekstowy](https://grzegorz2047.pl/aim-language/kurs.html#filtr), wpisz `A 1 2` i wybierz **Wypróbuj kod**. Otrzymasz `A12`.
+
+```aim
+import "std:text"
+remove_spaces()
+```
+<!-- output: "A12" -->
+<!-- input: "A 1 2" -->
+
+[O bibliotece standardowej](docs/std-text.md) · [Uporządkuj odstępy](https://grzegorz2047.pl/aim-language/kurs.html#odstepy) · [Wybierz cyfry](https://grzegorz2047.pl/aim-language/kurs.html#cyfry)
 
 **Wypróbuj nowe prototypy** · [Spacer i rozmowa z Tokio](https://grzegorz2047.pl/aim-language/spacer.html) · [Docinka • rozplanuj listwy](https://grzegorz2047.pl/aim-language/docinka.html) · [Nauka z cytatów i korekt](demos/uczenie17/README.md)
 
@@ -26,9 +37,9 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 17.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 17.1** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Wypróbuj AIM 17.0
+## Wypróbuj AIM 17.1
 
 Z katalogu repozytorium po [instalacji](docs/cli.md) wykonaj
 

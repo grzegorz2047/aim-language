@@ -102,6 +102,7 @@ jobs:
           node ../demos/spacer/check.mjs ../dist/site/spacer.html --firefox
           node ../demos/lab17/check.mjs ../dist/site/nagrania.html
           node ../demos/lab17/check.mjs ../dist/site/nagrania.html --firefox
+          node --test kurs-liczby.test.mjs
           node check-kurs.mjs
           node check-kurs.mjs --firefox
           node ../tools/pages_15.mjs

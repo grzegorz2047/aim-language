@@ -45,8 +45,16 @@
      <div id="editor" hidden>
       <label for="code">Edytuj kod AIM</label>
       <textarea id="code" spellcheck="false" autocorrect="off" autocomplete="off" maxlength="65536"></textarea>
-      <label for="bytes">Dane wejściowe w bajtach</label>
-      <input id="bytes" placeholder="Zostaw puste dla programu bez wejścia" spellcheck="false">
+     </div>
+     <div id="entry" hidden>
+      <div class="example-top">
+       <strong id="inputTitle">Tekst wejściowy</strong>
+       <select id="mode" aria-label="Format danych wejściowych">
+        <option value="fields">Pola</option><option value="text">Tekst</option><option value="bytes">Bajty</option>
+       </select>
+      </div>
+      <textarea id="bytes" rows="2" spellcheck="false" maxlength="65536" autocapitalize="off"></textarea>
+      <div id="values"></div>
      </div>
      <div id="actions"><button id="run" class="primary">▶  Wypróbuj kod</button><button id="stop" hidden>Przerwij</button><button id="reset" hidden>Przywróć</button><span id="state" role="status"></span></div>
      <div id="answer" hidden><div class="example-top"><strong id="resultTitle">Wynik</strong><small id="elapsed"></small></div><pre id="output"></pre></div>

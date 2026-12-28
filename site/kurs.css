@@ -76,6 +76,13 @@ pre{background:white;border-left:4px solid #00825f;padding:16px}
 #actions,#weights{justify-content:flex-start;flex-wrap:wrap;margin-top:14px}
 #actions:empty{display:none}
 #editor label{margin-top:8px}
+#entry .example-top{padding:9px 0;gap:8px;flex-wrap:wrap}
+#inputTitle{font:700 14px Manrope,Arial,sans-serif}
+#mode,#values input{background:white;border:1px solid #b8c5ca;border-radius:6px;padding:7px 10px;color:inherit;font:inherit;min-width:0}
+#values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+#values label{font-size:13px;font-weight:650;min-width:0}
+#values input{display:block;width:100%;margin-top:6px;font-size:16px}
+#bytes{display:block;font-size:16px;resize:vertical;min-height:44px;white-space:pre-wrap}
 #code{resize:vertical;min-height:96px;max-height:58vh;display:block}
 #state[data-kind=error],#feedback[data-kind=error]{color:#a32b18}
 #answer pre{background:#132837;color:#d0fce8;border:0;border-radius:6px;max-height:360px;white-space:pre-wrap;overflow-wrap:anywhere}

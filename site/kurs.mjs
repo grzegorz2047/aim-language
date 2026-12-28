@@ -1,3 +1,4 @@
+import {describe,encode,decode} from './kurs-liczby.mjs';
 import {compile,compiler} from './kompilacja.mjs';
 import {run} from './catalog-engine.mjs';
 
@@ -31,7 +32,7 @@ function rich(target,text){
 function paint(source){
   const target=$('syntax');
   target.replaceChildren();
-  const pattern=/"(?:\\.|[^"\\])*"|#[^\n]*|\b(?:if|else|let|print|emit|record|frame|output|read|input|action|reads|propose|ask|true|false|for|in|return|fn|u8|i16le|u16le|u24le|while|loop|train|model|abs)\b|\b\d+\b/g;
+  const pattern=/"(?:\\.|[^"\\])*"|#[^\n]*|\b(?:import|if|else|let|print|emit|record|frame|output|read|input|action|reads|propose|ask|true|false|for|in|return|fn|u8|i16le|u16le|u24le|while|loop|train|model|abs)\b|\b\d+\b/g;
   let start=0;
   for(const m of source.matchAll(pattern)){
     const word=m[0], span=node('span',word);
@@ -79,26 +80,74 @@ function state(text='',kind=''){$('state').textContent=text;$('state').dataset.k
 function clean(){
   built=null;$('weights').hidden=$('answer').hidden=true;$('output').textContent='';state();
 }
+let inputMode='text';
+const editorFields=()=>Array.from($('values').querySelectorAll('input'));
+function inputData(){
+  if(inputMode==='fields')return encode(current.id,editorFields().map(el=>el.value));
+  if(inputMode==='text')return Array.from(new TextEncoder().encode($('bytes').value));
+  const raw=$('bytes').value.trim();
+  const values=raw?raw.split(/[\s,;]+/).map(x=>/^\d+$/.test(x)?Number(x):NaN):[];
+  if(values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj liczby całkowite od 0 do 255.');
+  return values;
+}
+function showInput(mode,data){
+  const fields=describe(current.id);
+  let values;
+  if(mode==='fields')values=decode(current.id,data);
+  if(mode==='text'){
+    try{values=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(data))}
+    catch{throw Error('Te dane nie tworzą poprawnego tekstu UTF-8. Zachowano poprzedni zapis.')}
+    if(values.includes('\r'))throw Error('Pole tekstowe zmieniłoby znaki powrotu karetki. Zachowano poprzedni zapis.');
+  }
+  inputMode=mode;
+  $('mode').querySelector('option[value=fields]').hidden=!fields;
+  $('mode').querySelector('option[value=fields]').disabled=!fields;
+  $('mode').value=mode;
+  $('values').replaceChildren();$('values').hidden=mode!=='fields';
+  $('bytes').hidden=mode==='fields';
+  $('bytes').value=mode==='text'?values:mode==='bytes'?data.join(' '):'';
+  $('bytes').placeholder=mode==='text'?'Wpisz tekst, także ze spacjami':'Liczby od 0 do 255';
+  $('bytes').setAttribute('aria-label',mode==='text'?'Tekst wejściowy':'Dane wejściowe w bajtach');
+  $('inputTitle').textContent=mode==='text'?'Tekst wejściowy':mode==='fields'?'Dane wejściowe':'Bajty wejściowe';
+  if(mode==='fields')fields.forEach(({label,min,max,step},i)=>{
+    const row=node('label',label),field=node('input');
+    field.inputMode=step<1?'decimal':'numeric';field.value=values[i];
+    field.placeholder=min+' … '+max;field.autocomplete='off';
+    row.append(field);$('values').append(row);
+  });
+}
+$('mode').onchange=()=>{
+  try{
+    showInput($('mode').value,inputData());
+    remember();state();
+  }catch(e){$('mode').value=inputMode;state(e.message,'error')}
+};
+function remember(){
+  drafts.set(current.id,{code:$('code').value,mode:inputMode,raw:$('bytes').value,
+    fields:editorFields().map(el=>el.value)});
+}
 function reset(){
   const l=current;
   if(!l)return;
   clean();$('preview').hidden=false;$('editor').hidden=true;
   $('code').value=l.code;$('code').rows=Math.min(22,Math.max(3,l.code.split('\n').length+1));
-  $('bytes').value=(l.input||[]).join(' ');
+  $('entry').hidden=!!l.lang||!l.input.length;
+  showInput(describe(l.id)?'fields':'text',l.input||[]);
   $('reset').hidden=$('stop').hidden=true;
   $('run').textContent='▶  Wypróbuj kod';$('run').disabled=false;
-  $('bytes').disabled=$('code').disabled=false;$('copy').textContent='Kopiuj kod';
+  $('mode').disabled=$('bytes').disabled=$('code').disabled=false;$('copy').textContent='Kopiuj kod';
   paint(l.code);
 }
 function edit(){
+  $('entry').hidden=false;
   $('editor').hidden=false;$('preview').hidden=true;$('reset').hidden=false;
   $('run').textContent='▶  Uruchom';$('code').focus({preventScroll:true});
 }
 function changed(){
-  clean();drafts.set(current.id,[$('code').value,$('bytes').value]);
+  clean();remember();$('reset').hidden=false;
   state('Uruchom ponownie · Ctrl + Enter');
 }
-$('bytes').oninput=$('code').oninput=changed;
+$('values').oninput=$('bytes').oninput=$('code').oninput=changed;
 $('reset').onclick=()=>{drafts.delete(current.id);reset()};
 $('copy').onclick=async()=>{
   try{await copyText($('code').value);$('copy').textContent='Skopiowano ✓'}
@@ -118,10 +167,9 @@ async function execute(){
   edit();clean();
   const ctl=pending=new AbortController(), {signal}=ctl;
   $('stop').hidden=false;
-  for(const id of ['run','reset','code','bytes'])$(id).disabled=true;
+  for(const el of [$('run'),$('reset'),$('code'),$('bytes'),$('mode'),...editorFields()])el.disabled=true;
   try{
-    const code=$('code').value, raw=$('bytes').value.trim();
-    const values=raw?raw.split(/[\s,;]+/).map(x=>/^\d+$/.test(x)?Number(x):NaN):[];
+    const code=$('code').value, values=inputData();
     if(values.length>4096||values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj maksymalnie 4096 bajtów od 0 do 255.');
     if(new TextEncoder().encode(code).length>65536)throw Error('Limit kodu wynosi 64 KiB.');
     state(compiler?'Kompiluję…':'Pobieram lokalny kompilator WebAssembly…');
@@ -136,14 +184,14 @@ async function execute(){
     if(bad)throw Error('Model przerwał działanie, status '+bad+'.');
     built=result;
     $('answer').hidden=$('weights').hidden=false;
-    $('output').textContent=text||outputs[0].values.slice(0,512).join(' ')||'Brak wyniku';
+    $('output').textContent=text||(result.entry.kind==='sequential'?'Pusty tekst':outputs[0].values.slice(0,512).join(' ')||'Brak wyniku');
     $('elapsed').textContent=ms.toLocaleString('pl-PL',{maximumFractionDigits:2})+' ms';
     state('Wykonano lokalnie','done');
   }catch(e){if(pending===ctl)state(signal.aborted?'Przerwano.':e.message,'error')}
   finally{
     if(pending===ctl){
       pending=null;$('stop').hidden=true;
-      for(const id of ['run','reset','code','bytes'])$(id).disabled=false;
+      for(const el of [$('run'),$('reset'),$('code'),$('bytes'),$('mode'),...editorFields()])el.disabled=false;
     }
   }
 }
@@ -184,7 +232,13 @@ function lesson(l){
   $('open').hidden=!l.app;
   if(l.app){$('open').href='./'+l.app;$('open').textContent=l.cta||'Otwórz aplikację →'}
   reset();
-  if(drafts.has(l.id)){edit();[$('code').value,$('bytes').value]=drafts.get(l.id);state('Zachowano zmiany w tej karcie.')}
+  if(drafts.has(l.id)){
+    const d=drafts.get(l.id);edit();$('code').value=d.code;
+    showInput(d.mode,d.mode==='fields'?l.input:[]);
+    $('bytes').value=d.raw;
+    editorFields().forEach((el,i)=>el.value=d.fields[i]);
+    state('Zachowano zmiany w tej karcie.');
+  }
   quiz(l);navigate('upper',i);navigate('lower',i);
 }
 function manual(doc){

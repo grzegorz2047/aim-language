@@ -69,6 +69,8 @@ tablica     = id ":" typTablicy "=" "[" wartosc ( ";" nat | { "," wartosc } ) "]
 
 **Punkt wejścia.** Wykonanie zaczyna się od pierwszej instrukcji na poziomie pliku głównego. Zamiast takich instrukcji można zdefiniować `fn main() { … }`. Wtedy AIM automatycznie wywołuje tę procedurę raz, a na poziomie pliku dopuszcza wyłącznie definicje. Jawne wywołanie `main` jest błędem.
 
+**Biblioteka standardowa od 17.1.** W programie sekwencyjnym `import "std:text"` udostępnia procedury `remove_spaces()`, `normalize_spaces()` i `digits_only()`. Każda zajmuje pojedynczą pętlę po wejściu i samodzielnie wypisuje wynik. [Przykłady tekstowe](std-text.md). Prefiks `std:` zarezerwowano dla wbudowanych modułów.
+
 **Import.** `import "lib/pixels.aim"` włącza definicje z lokalnego [modułu](moduly.md) oraz jego zależności. Moduł ma rozszerzenie `.aim` i nie może zawierać `main` ani instrukcji na poziomie pliku. Ścieżki względne do modułów, modeli i danych CSV liczą się od katalogu pliku zawierającego daną ścieżkę. Są to niepuste napisy bez znaków sterujących. Używaj separatora `/` lub `\\`. Ten sam moduł po rozwiązaniu ścieżki jest włączany tylko raz. Cykl importów jest błędem.
 
 **Nazwy.** Funkcje, modele i zespoły mają wspólną przestrzeń nazw obejmującą wszystkie włączone pliki. Ich definicje mogą występować w dowolnej kolejności, wyłącznie na poziomie pliku. Zmienna wymaga inicjalizacji przy deklaracji i jest widoczna od deklaracji w swoim programie głównym lub funkcji. `let` jest dozwolone bezpośrednio na poziomie pliku głównego lub w ciele funkcji, poza blokami warunków i pętli. W tym samym zakresie nazwy parametrów i zmiennych muszą być unikalne.

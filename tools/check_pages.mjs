@@ -21,6 +21,7 @@ function expectedFiles() {
     ['kurs.html', 'site/kurs.html'],
     ['kurs.css', 'site/kurs.css'],
     ['kurs.mjs', 'site/kurs.mjs'],
+    ['kurs-liczby.mjs', 'site/kurs-liczby.mjs'],
     ['kompilacja.mjs', 'site/kompilacja.mjs'],
     ['kurs.json', 'dist/pages-catalog/kurs.json'],
     ['poradniki.json', 'dist/pages-catalog/poradniki.json'],

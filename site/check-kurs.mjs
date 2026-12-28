@@ -1,3 +1,4 @@
+import {describe,decode} from './kurs-liczby.mjs';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium, firefox} from 'playwright';
@@ -80,7 +81,13 @@ try{
       assert.equal(await $('#terminal').isVisible(),!!l.lang);
       assert.equal(await $('#answer').isVisible(),false);
       if(!l.lang){
-        assert.equal(await $('#bytes').inputValue(),l.input.join(' '));
+        if(describe(l.id)){
+          assert.equal(await $('#mode').inputValue(),'fields');
+          assert.deepEqual(await $('#values input').evaluateAll(fields=>fields.map(f=>f.value)),decode(l.id,l.input));
+        }else{
+          assert.equal(await $('#mode').inputValue(),'text');
+          assert.equal(await $('#bytes').inputValue(),new TextDecoder().decode(Uint8Array.from(l.input)));
+        }
         await run(l.expected);
         executed++;
       }
@@ -94,6 +101,7 @@ try{
         const end=8+Number(safe.readBigUInt64LE(0));
         assert.ok(end<safe.length);
         assert.ok(Object.keys(JSON.parse(safe.subarray(8,end))).length);
+        await $('#mode').selectOption('bytes');
         await $('#bytes').fill('256');
         await $('#run').click();
         await $('#state[data-kind=error]').waitFor();
@@ -108,6 +116,36 @@ try{
         await $('#check').click();
         assert.equal(await $('#feedback').getAttribute('data-kind'),'error');
         await progress(0);
+      }
+      if(l.id==='filtr'){
+        assert.equal(await $('#bytes').inputValue(),'A 1 2');
+        await $('#mode').selectOption('bytes');
+        assert.equal(await $('#bytes').inputValue(),'65 32 49 32 50');
+        await $('#bytes').fill('255');
+        await $('#mode').selectOption('text');
+        assert.equal(await $('#mode').inputValue(),'bytes');
+        assert.equal(await $('#bytes').inputValue(),'255');
+        await $('#reset').click();
+        await $('#bytes').fill(' Ł ó d ź 1 2 🚲 \n A B ');
+        await run('Łódź12🚲\nAB');
+        await $('#mode').selectOption('bytes');
+        await $('#mode').selectOption('text');
+        assert.equal(await $('#bytes').inputValue(),' Ł ó d ź 1 2 🚲 \n A B ');
+      }
+      if(l.id==='liczby-ujemne'){
+        await $('#values input').fill('-0,4');
+        await run('-0,4 °C');
+        await $('#mode').selectOption('bytes');
+        assert.equal(await $('#bytes').inputValue(),'252 255');
+        await $('#mode').selectOption('fields');
+        await $('#values input').fill('1,23');
+        await $('#run').click();
+        await $('#state[data-kind=error]').waitFor();
+        await $('#reset').click();
+      }
+      if(l.id==='cyfry'){
+        await $('#bytes').fill('bez cyfr');
+        await run('Pusty tekst');
       }
       await $('#options input').nth(l.quiz.correct).check();
       await $('#check').click();

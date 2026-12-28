@@ -51,7 +51,7 @@
           <h2><label for="input">Dane wejściowe</label>
             <select id="mode" aria-label="Format danych"><option value="text">Tekst UTF-8</option><option value="bytes">Bajty</option></select>
           </h2>
-          <textarea id="input" rows="3" placeholder="Ten przykład nie wymaga danych" spellcheck="false"></textarea>
+          <textarea id="input" rows="3" aria-describedby="hint" placeholder="Ten przykład nie wymaga danych" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
           <p id="hint"></p>
           <button id="run" class="outline" disabled>Uruchom ponownie</button>
         </section>
@@ -71,6 +71,7 @@
     </div>
     <details class="pane bottom-help"><summary>Jak pisać własne programy?</summary>
       <p>Zmień tekst między cudzysłowami albo wybierz „Powitanie” i użyj danych wejściowych. Możesz dołączyć pliki z tego samego katalogu, np. CSV do treningu. Użyj zwykłych nazw plików. Podfoldery i projekty wieloetapowe mogą wymagać <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">wersji desktopowej</a>.</p>
+      <p>Wybierz „Własny program”, aby zacząć od kopiowania tekstu. Wpisz „Ola” i przełącz dane na „Bajty”. Zobaczysz 79 108 97. Zmiana widoku zachowuje dane. Jeśli bajty nie tworzą tekstu UTF-8, nadal możesz ich użyć w programie.</p>
       <p>Każda zmiana kodu unieważnia wagi. Zapisz kod i potrzebne wyniki przed odświeżeniem strony. Limit obliczeń to 30 sekund na wykonanie, 90 sekund na kompilację.</p>
     </details>
     <section class="pane bottom">

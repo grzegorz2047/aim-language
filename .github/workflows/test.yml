@@ -27,10 +27,12 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: python -m unittest discover -s demos/uczenie17
       - run: python -m unittest discover -s demos/lab17
-      - run: python demos/proba17/spacer.py --confirm-demo
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz verify demos/tekst17/filtr.aim "A 1 2"
+      - run: python -I dist/aim.pyz verify demos/tekst17/cyfry.aim "PL-007 42"
+      - run: python -I dist/aim.pyz verify demos/tekst17/odstepy.aim "  Jan   Kowalski  "
       - run: python -I dist/aim.pyz tool --settings demos/spacer/settings.json --values "@demos/spacer/warszawa.json" --fixture demos/spacer/przyklad.json --json
       - run: python -I dist/aim.pyz tool --catalog demos/catalog.json --check-config
       - run: python -I dist/aim.pyz serve --config demos/serwer16/aim-server.json --check-config --json

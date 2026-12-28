@@ -26,7 +26,7 @@ print "!"
 <!-- output: "AIM → Anno!" -->
 <!-- input: "Anno" -->
 
-Edycja kodu unieważnia poprzednie modele. Skompiluj ponownie. Wynik to `AIM → Anno!`. Pętla kopiuje po jednym bajcie, dzięki czemu zachowuje także wielobajtowe znaki UTF-8. Aby zobaczyć to na liczbach, zmień tryb na **Bajty**, zastąp treść pola przez `197 129` i wybierz **Uruchom ponownie**. To zapis litery Ł, więc zobaczysz `AIM → Ł!`. Przełącznik w Playground zmienia sposób odczytu pola, pozostawiając jego zawartość do edycji.
+Edycja kodu unieważnia poprzednie modele. Skompiluj ponownie. Wynik to `AIM → Anno!`. Pętla kopiuje po jednym bajcie, dzięki czemu zachowuje także wielobajtowe znaki UTF-8. Zmień tryb na **Bajty**. Pole pokaże `65 110 110 111`. Zastąp te liczby przez `197 129` i wybierz **Uruchom ponownie**. Zobaczysz `AIM → Ł!`. Po powrocie do **Tekst UTF-8** w polu danych pojawi się `Ł`.
 
 Jeśli pobierzesz oba modele po tej zmianie, po [instalacji AIM](cli.md) możesz sprawdzić je także z terminala. Dostosuj nazwy do plików zapisanych przez przeglądarkę.
 
@@ -36,6 +36,14 @@ aim run greet.safetensors Test
 ```
 
 Oba powinny odpowiedzieć `AIM → Test!`. Sam graf ONNX można wykonać także przez ONNX Runtime. Plik SafeTensors zawiera wagi i opis obliczeń odczytywany przez AIM.
+
+## Jak wpisywać dane
+
+Wybierz **Własny program** z listy przykładów. Otrzymasz pętlę kopiującą wejście. Wpisz `Ola` i uruchom. W trybie **Tekst UTF-8** piszesz zwyczajnie. Spacje na początku i końcu, tabulatory oraz nowe wiersze trafiają do programu. Licznik pod polem pokazuje rozmiar w bajtach. Dla `Ola` to 3 B, dla `Ł` to 2 B.
+
+Widoki przedstawiają te same dane. Tekst `65` to dwa znaki, czyli bajty `54 53`. Pojedynczy bajt `65` to litera `A`. Zmiana widoku zachowuje nawet początkowy znacznik UTF-8 BOM. Wpisz w trybie **Bajty** wartość `255` i spróbuj przełączyć widok. Ten bajt samodzielnie nie tworzy poprawnego UTF-8. Pole zachowa wartość i poprzedni tryb. Podobnie działa ochrona znaku CR (`13`), który pole tekstowe przeglądarki zamieniłoby na nowy wiersz LF (`10`). Dane z końcami wierszy CRLF podawaj jako bajty `13 10`.
+
+Przykłady tekstowe i własne pliki sekwencyjne zaczynają w widoku tekstu. Przykłady z liczbami, ramkami lub rekordami otwierają się w bajtach. Gdy w edytorze zastępujesz kod i w polu są już dane, ich format zostaje zachowany. Dla własnego programu czytającego liczby wybierz **Bajty** przed ich wpisaniem.
 
 ## Co wybrać do kolejnej próby
 

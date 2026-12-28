@@ -59,8 +59,13 @@ def read(root):
 def save(root, before, state):
     # Odpowiedź nauczyciela może trwać. Blokada obejmuje tylko porównanie i zapis.
     lock = root / ".lock"
-    with lock.open("xb"):
-        pass
+    try:
+        with lock.open("xb"):
+            pass
+    except FileExistsError:
+        raise ValueError("Notes jest zablokowany (.lock). Poczekaj na zakończenie zapisu. "
+                         "Jeśli po awarii żaden proces nie używa notesu, przenieś .lock poza "
+                         "katalog projektu i ponów próbę.") from None
     try:
         if before is not None and revision(read(root)) != before:
             raise ValueError("Notes zmienił się w trakcie pracy. Powtórz porównanie.")
@@ -266,4 +271,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     raise SystemExit(main())

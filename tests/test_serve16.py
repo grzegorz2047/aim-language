@@ -171,6 +171,43 @@ class Project(unittest.TestCase):
             spec["sha256"][fmt]=sha256(raw).hexdigest()
         self.assertEqual(Settings(self.save()).models["licznik"].run({"model":9})["bytes"],[9])
 
+    def test_empty_units_allow_declared_range_and_stricter_server_limits(self):
+        source = "record R { sztuki:u8 in 1..=12 } frame p:R output 1 { emit p.sztuki }"
+        (self.root/"licznik.aim").write_text(source, encoding="utf8")
+        spec = self.config["models"][0]
+        spec.update(units={}, ranges={"sztuki":[2,10]}, example={"sztuki":7})
+        for fmt,raw in zip(("safetensors","onnx"),compile_pair(source),strict=True):
+            (self.root/("licznik."+fmt)).write_bytes(raw)
+            spec["sha256"][fmt] = sha256(raw).hexdigest()
+        model = Settings(self.save()).models["licznik"]
+        self.assertEqual(model.description["properties"]["sztuki"],
+                         {"type":"integer","minimum":2,"maximum":10})
+        for n in (2, 10):
+            self.assertEqual(model.run({"sztuki":n})["bytes"], [n])
+        for n in (1, 11):
+            with self.assertRaises(ValueError):
+                model.run({"sztuki":n})
+        for pair in ([0, 10], [2, 13]):
+            spec["ranges"]["sztuki"] = pair
+            with self.assertRaisesRegex(ValueError, "Zakres pola sztuki"):
+                Settings(self.save())
+        spec.update(units={"sztuki":{"base":"szt"}}, ranges={"sztuki":[1,12]})
+        with self.assertRaisesRegex(ValueError, '"units": {}.*aim serve'):
+            Settings(self.save())
+
+    def test_scaled_field_explains_serve_limitation(self):
+        source = 'record R { t:i16le scale 10 unit "°C" in -60.0..=60.0 } frame p:R output 6 { print raw(p.t) }'
+        (self.root/"licznik.aim").write_text(source, encoding="utf8")
+        self.config["models"][0].update(units={}, ranges={"t":[-600,600]})
+        with self.assertRaisesRegex(ValueError, "aim serve.*scale"):
+            Settings(self.save())
+
+    def test_loop_in_frame_does_not_conflict_with_configured_units(self):
+        from aim_serve16 import _schema
+        source = "record R { masa:u8 } frame p:R output 2 { for i in 0..2 { emit p.masa } }"
+        layout = _schema(source, self.root, {"masa":{"base":"g"}}, {"masa":[1,20]})
+        self.assertEqual(layout.encode({"masa":{"value":15,"unit":"g"}}), bytes([15]))
+
     def test_changed_hash_refused_even_for_replaced_pair_with_new_hashes(self):
         original = (self.root/"licznik.aim").read_text("utf8")
         changed = compile_pair(original.replace("print stan.obecny - stan.poprzedni","print 123"))

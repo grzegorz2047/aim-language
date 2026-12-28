@@ -12,11 +12,11 @@ const modules = 'site/node_modules';
 const fontBase = modules + '/@fontsource-variable';
 
 function expectedFiles() {
-  const sources = new Map([
+  const entries = [
     ['index.html', 'site/index.html'],
     ['polka.html', 'dist/pages-catalog/polka.html'],
     ['okruch.html', 'dist/pages-catalog/okruch.html'],
-    ['oferty.html', 'dist/pages-catalog/oferty.html'],
+    ['cena-za-kilogram.html', 'dist/pages-catalog/cena-za-kilogram.html'],
     ['docinka.html', 'dist/pages-catalog/docinka.html'],
     ['nagrania.html', 'dist/pages-catalog/nagrania.html'],
     ['kurs.html', 'site/kurs.html'],
@@ -94,16 +94,22 @@ function expectedFiles() {
     ['examples/mosaic.aim', 'examples/lab5/mosaic.aim'],
     ['examples/mosaic.onnx', 'examples/lab5/mosaic.onnx'],
     ['examples/swatch.safetensors', 'examples/lab5/swatch.safetensors'],
-  ]);
+  ];
+  const sources = new Map();
+  function addSource(name, source) {
+    if (sources.has(name)) throw Error('Duplicate public page on the allowlist: ' + name);
+    sources.set(name, source);
+  }
+  for (const [name, source] of entries) addSource(name, source);
   const pyDir = modules + '/pyodide/';
   const packages = JSON.parse(read(pyDir+'pyodide-lock.json')).packages;
   for (const name of ['pyodide.mjs','pyodide.asm.mjs','pyodide.asm.wasm','pyodide-lock.json','python_stdlib.zip']) {
-    sources.set('vendor/'+name,pyDir+name);
+    addSource('vendor/'+name,pyDir+name);
   }
   for (const key of ['numpy','safetensors','protobuf']) {
     const {file_name,sha256}=packages[key];
     if (createHash('sha256').update(read(pyDir+file_name)).digest('hex')!==sha256) throw Error('Wheel mismatch '+key);
-    sources.set('vendor/'+file_name,pyDir+file_name);
+    addSource('vendor/'+file_name,pyDir+file_name);
   }
   const catalog = JSON.parse(read('dist/pages-catalog/catalog.json'));
   const programs = readdirSync(join(root, 'examples'), {recursive:true}).filter(x => x.endsWith('.aim'))
@@ -115,24 +121,24 @@ function expectedFiles() {
     const original = read('examples/' + id).toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
     if (model !== file || source !== original || size !== bytes.length ||
         hash !== createHash('sha256').update(bytes).digest('hex')) throw Error('Stale catalogue entry ' + id);
-    sources.set(file, 'dist/pages-catalog/' + file);
+    addSource(file, 'dist/pages-catalog/' + file);
   }
   const examples = ['hello', 'generation/notice', 'decisions/crate', 'raster/north_raster', 'lab6/notes'];
-  sources.set('examples/intent.safetensors', 'examples/lab6/intent.safetensors');
-  sources.set('examples/features.json', 'examples/lab6/features.json');
+  addSource('examples/intent.safetensors', 'examples/lab6/intent.safetensors');
+  addSource('examples/features.json', 'examples/lab6/features.json');
   for (const key of examples) {
     for (const ext of ['aim', 'onnx']) {
       const file = key.split('/').pop() + '.' + ext;
-      sources.set('examples/' + file, 'examples/' + key + '.' + ext);
+      addSource('examples/' + file, 'examples/' + key + '.' + ext);
     }
   }
   for (const vendor of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
-    sources.set('vendor/' + vendor, modules + '/onnxruntime-web/dist/' + vendor);
+    addSource('vendor/' + vendor, modules + '/onnxruntime-web/dist/' + vendor);
   }
   for (const font of ['manrope', 'jetbrains-mono']) {
     for (const range of ['latin', 'latin-ext']) {
       const file = font + '-' + range + '-wght-normal.woff2';
-      sources.set('fonts/' + file, fontBase + '/' + font + '/files/' + file);
+      addSource('fonts/' + file, fontBase + '/' + font + '/files/' + file);
     }
   }
   const licenses = [

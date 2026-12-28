@@ -37,6 +37,26 @@ class Imports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "aim."+key):
                 compare(compile_pair(PROGRAM), compile_pair(other))
 
+    def test_rest_rejects_all_imports_before_opening_a_dependency(self):
+        from aim_tool16 import program
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work).resolve()
+            for header in ['import "lekcje.safetensors" as cytat', 'import "model:qwen3.5-2b"']:
+                (folder/"a.aim").write_text(header+'\nrecord R { x:u8 } frame p:R output 1 { emit 0 }', "utf8")
+                with patch("aim_records._load_layers", side_effect=AssertionError("odczyt zależności")):
+                    with self.assertRaisesRegex(ValueError, "samodzielnego"):
+                        program(folder, "a.aim")
+
+    def test_legacy_function_named_as_after_import(self):
+        from aim_extensions import source_kind
+        from compiler import compile_source
+        from runtime import infer
+        with tempfile.TemporaryDirectory() as work:
+            Path(work, "lib.aim").write_text('fn as() { print "OK" }', "utf8")
+            source = 'import "lib.aim"\nas()'
+            self.assertIsNone(source_kind(source))
+            self.assertEqual(infer(compile_source(source, base_dir=Path(work)), b""), b"OK")
+
     def test_classifier_dependency_and_alias(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)

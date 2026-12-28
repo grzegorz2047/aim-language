@@ -138,6 +138,13 @@ class MeasureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "text"):
             Record(program(TEMP, "print id(raw(p.t))", decl.replace("i16", "text")), ".").parse()
 
+    def test_raw_in_immutable_explains_where_to_pass_the_value(self):
+        wrong = "immutable fn stopnie(x:i16)->i16 { return raw(p.t) }"
+        with self.assertRaisesRegex(ValueError, r"Przekaż raw\(p\.t\) jako argument funkcji stopnie"):
+            Record(program(TEMP, "print stopnie(0)", wrong), ".").parse()
+        fixed = wrong.replace("return raw(p.t)", "return x")
+        self.run_pair(program(TEMP, "print stopnie(raw(p.t))", fixed), [(b"\xb6\xff", "-74")])
+
     def test_reject_incompatible_units_or_scales(self):
         for other in (TEMP.replace("°C", "°F"), TEMP.replace("10 unit", "100 unit"),
                       TEMP.replace("°C", "°c")):

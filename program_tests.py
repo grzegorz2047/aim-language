@@ -128,7 +128,7 @@ def _prepare(path, *, warnings=None):
     if frame_source(path):
         from frame_compiler import compile_frames
 
-        safe, graph = compile_frames(source, path.parent)
+        safe, graph = compile_frames(source, path.parent, warnings=warnings)
         first = FrameProgram(safe, ".safetensors")
         second = FrameProgram(graph, ".onnx")
         return first.width, _frame_runner(first), _frame_runner(second)
@@ -486,7 +486,7 @@ def run_units(source_path, match=None, *, warnings=None):
         # Utrzymuj tylko kilka sesji ONNX, także w dużych tabelach liczb.
         @lru_cache(maxsize=8)
         def compile_case(script):
-            program = Program(imports + "\n" + script, path.parent)
+            program = Program(imports + "\n" + script, path.parent, assertion=True)
             runners = _sequential(program)
             if warnings is not None:
                 for warning in program.warnings:

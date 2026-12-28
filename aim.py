@@ -461,7 +461,7 @@ def main():
     tester.add_argument("source", type=Path, metavar="PLIK_LUB_KATALOG", nargs="?", default=Path("."),
                         help="Plik, katalog lub program do sprawdzenia z CSV. Domyślnie szuka *.test.aim w bieżącym katalogu i podkatalogach.")
     tester.add_argument("extra_paths", type=Path, metavar="ŚCIEŻKA", nargs="*",
-                        help="Kolejne pliki lub katalogi, albo jeden plik CSV dla programu.")
+                        help="Kolejne pliki lub katalogi, albo jeden plik CSV (.csv lub .txt) dla programu.")
     tester.add_argument("-k", dest="match", metavar="FRAGMENT",
                         help="Wybierz testy po fragmencie nazwy bez rozróżniania wielkości liter")
     tester.add_argument("--json", action="store_true", help="Wypisz podsumowanie i wszystkie błędy jako JSON")
@@ -654,8 +654,10 @@ def main():
                 raise ValueError("--precision, --rows i --rows-json są przeznaczone do ramek.")
         if args.command == "test":
             args.cases = None
-            if len(args.extra_paths) == 1 and args.extra_paths[0].suffix.lower() == ".csv":
-                args.cases = args.extra_paths[0]
+            if len(args.extra_paths) == 1:
+                second = args.extra_paths[0]
+                if second.suffix.lower() in (".csv", ".txt") and not second.is_dir():
+                    args.cases = second
             if args.match is not None and (args.cases or not args.match.strip()):
                 tester.error("-k wymaga niepustego fragmentu nazwy testu i nie dotyczy CSV.")
             raise SystemExit(run_tests(args))

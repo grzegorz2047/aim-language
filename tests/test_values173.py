@@ -11,7 +11,7 @@ from aim_schema import Question, Schema, decode
 from aim_values import MAX_JSON_BYTES, read_json, record_layout
 from compiler import compile_source, CompileError, Program
 from frame_io import metadata
-from program_tests import _sequential
+from program_tests import _sequential, run_units
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,6 +175,15 @@ class NamedValues(unittest.TestCase):
         self.assertIn("Ostrzeżenie", report["warnings"][0])
         self.assertEqual(report["warnings"], report["files"][0]["warnings"])
 
+    def test_frame_warnings_with_csv_and_legacy_txt_cases(self):
+        (self.root / "ramka.aim").write_text("frame w:[u8;1] output 3 { print １ }", "utf8")
+        for filename in ("ramka.csv", "przypadki.txt"):
+            (self.root / filename).write_text('0,"1"\n', "utf8")
+            report = json.loads(self.cli("test", "ramka.aim", filename, "--json")[0])
+            self.assertEqual((report["passed"], report["total"]), (1, 1))
+            self.assertIn("ASCII", report["warnings"][0])
+            self.assertEqual(report["warnings"], report["files"][0]["warnings"])
+
     def test_text_diagnostics_and_indirect_index(self):
         lib = """
 fn dl(s:text)->u16 { let n:u16=0 for b in s {n=wrap(n+1)} return n }
@@ -184,6 +193,8 @@ fn opis(s:text,n:u16)->text { if n>3 {return "duży"} return s }
                             ('fn f(s:string){}', "text"),
                             ('let t=input if t=="X" {}', "Porównanie"),
                             ('let t=input if "X"==t {}', "Porównanie"),
+                            ('fn o(s:text)->text {return s} if o(input)=="a" {}', "Porównanie"),
+                            ('if opis(opis(input,1),2)=="a" {}', "Porównanie"),
                             ('if true { for b in "abc" {} }', "poza if")):
             with self.assertRaisesRegex(CompileError, detail):
                 compile_source(lib + src)
@@ -191,6 +202,16 @@ fn opis(s:text,n:u16)->text { if n>3 {return "duży"} return s }
         with self.assertRaisesRegex(CompileError, "nie może wykonywać pętli") as error:
             compile_source(lib + nested)
         self.assertNotIn("let", str(error.exception))
+        (self.root / "lib.aim").write_text(lib, "utf8")
+        tests = self.root / "opis.test.aim"
+        tests.write_text('import "lib.aim" test "opis" { assert opis("kot",dl("abc")) == "kot" }', "utf8")
+        passed, total, errors = run_units(tests)
+        self.assertEqual((passed, total), (0, 1))
+        self.assertIn("osobną asercją", errors[0])
+        self.assertNotIn("instrukcji let", errors[0])
+        tests.write_text('import "lib.aim" test "opis" { assert dl("abc") == 3 '
+                         'assert opis("kot",3) == "kot" }', "utf8")
+        self.assertEqual(run_units(tests), (2, 2, []))
         notes = []
         compile_source("let t=input for b in input { print b }", warnings_out=notes)
         self.assertNotIn("dodaj print t", notes[0])

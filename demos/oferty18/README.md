@@ -1,6 +1,6 @@
 # Które opakowanie ma niższą cenę za kilogram?
 
-[Uruchom aplikację](https://grzegorz2047.pl/aim-language/oferty.html). Wpisz cenę z półki i masę netto obu paczek. Przy zmianie jednostki w tej aplikacji liczba w polu pozostaje taka sama. Sprawdź podsumowanie w gramach. Możesz zapisać stronę jako sam plik HTML i korzystać z niej offline.
+[Uruchom aplikację](https://grzegorz2047.pl/aim-language/cena-za-kilogram.html). Wpisz cenę z półki i masę netto obu paczek. Przy zmianie jednostki w tej aplikacji liczba w polu pozostaje taka sama. Sprawdź podsumowanie w gramach. Możesz zapisać stronę jako sam plik HTML i korzystać z niej offline.
 
 | Próba | Oczekiwany wynik |
 |---|---|

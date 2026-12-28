@@ -3,8 +3,10 @@ from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from hashlib import sha256
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -164,6 +166,30 @@ class ProjectTests(unittest.TestCase):
         for number in ("0", "5"):
             self.cli("correct", QUESTION, "--id", number, fail=True)
         self.assertEqual(self.path.read_bytes(), original)
+
+    def test_existing_lock_explains_recovery_without_touching_the_notes(self):
+        before = self.path.read_bytes()
+        lock = self.root/".lock"
+        lock.write_bytes(b"busy")
+        error = self.cli("correct", QUESTION, "--id", "1", fail=True)["error"]
+        self.assertIn("Poczekaj", error)
+        self.assertIn("żaden proces", error)
+        self.assertIn("przenieś .lock", error)
+        self.assertNotIn("Errno", error)
+        self.assertEqual(lock.read_bytes(), b"busy")
+        self.assertEqual(self.path.read_bytes(), before)
+        lock.rename(self.root.parent/"stara-blokada")
+        self.assertEqual(self.cli("correct", QUESTION, "--id", "1")["status"], "PROPOSAL")
+
+    def test_direct_script_redirected_output_utf8_even_with_legacy_codepage(self):
+        question = "Co oznacza Ω?"
+        proc = subprocess.run([sys.executable, "-X", "utf8=0", str(Path(app.__file__).resolve()),
+                               "correct", str(self.root), question, "--id", "1"],
+                              env={**os.environ, "PYTHONIOENCODING": "cp1250:strict"},
+                              capture_output=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(question.encode("utf-8"), proc.stdout)
+        self.assertEqual(json.loads(proc.stdout)["question"], self.cli("compare")["question"])
 
     def test_concurrent_change_is_not_overwritten(self):
         first = app.read(self.root)
@@ -394,12 +420,39 @@ class SourceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     zrodla.http_teacher(MODEL, 1234, QUESTION)
 
+    def test_lms_uses_absolute_path_outside_current_directory_even_with_local_exe(self):
+        filename = "lms.exe" if os.name == "nt" else "lms"
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work).resolve()
+            project = folder/"projekt"
+            official = folder/"LM Studio"/"bin"
+            for directory in (project, official):
+                directory.mkdir(parents=True)
+                candidate = directory/filename
+                candidate.touch()
+                candidate.chmod(0o700)
+            original = Path.cwd()
+            try:
+                os.chdir(project)
+                with patch.dict(os.environ):
+                    os.environ.pop("NoDefaultCurrentDirectoryInExePath", None)
+                    os.environ["PATH"] = os.pathsep.join(
+                        ["", ".", str(project), str(project/".."/project.name), "../LM Studio/bin"])
+                    with self.assertRaisesRegex(ValueError, "PATH"):
+                        zrodla.lms_binary()
+                    os.environ["PATH"] += os.pathsep + str(official)
+                    result = Path(zrodla.lms_binary())
+                    self.assertTrue(result.is_absolute())
+                    self.assertTrue(result.samefile(official/filename))
+            finally:
+                os.chdir(original)
+
     def test_cli_must_list_local_variant_and_remove_only_csi(self):
         listing = json.dumps([dict(modelKey=MODEL, format="gguf", variants=[VARIANT])]).encode()
         loaded = json.dumps([dict(identifier=ALIAS, modelKey=MODEL, selectedVariant=VARIANT)]).encode()
         args = [SimpleNamespace(stdout=s) for s in (
             listing, loaded, b"\r\x1b[K\x1b[?25h1\n", b"4\n", b"0\n")]
-        with patch.object(zrodla.shutil, "which", return_value="lms.exe"), \
+        with patch.object(zrodla, "lms_binary", return_value="lms.exe"), \
              patch.object(zrodla.subprocess, "run", side_effect=args) as command:
             found = zrodla.choose(QUESTION, zrodla.excerpts(zrodla.SAMPLE), model=ALIAS, lms=True)
             self.assertEqual(found, 1)
@@ -409,11 +462,11 @@ class SourceTests(unittest.TestCase):
                 self.assertIn("--dont-fetch-catalog", request.args[0])
                 self.assertEqual(request.kwargs["timeout"], 90)
                 self.assertNotIn("LM_API_TOKEN", request.kwargs["env"])
-        with patch.object(zrodla.shutil, "which", return_value="lms.exe"), \
+        with patch.object(zrodla, "lms_binary", return_value="lms.exe"), \
              patch.object(zrodla, "local_cli", side_effect=["[]", "[]"]):
             with self.assertRaises(ValueError):
                 zrodla.local_model(VARIANT)
-        with patch.object(zrodla.shutil, "which", return_value="lms.exe"), \
+        with patch.object(zrodla, "lms_binary", return_value="lms.exe"), \
              patch.object(zrodla.subprocess, "run", side_effect=subprocess.TimeoutExpired("lms", 12)):
             with self.assertRaises(ValueError):
                 zrodla.local_model(ALIAS)

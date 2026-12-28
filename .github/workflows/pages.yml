@@ -99,8 +99,8 @@ jobs:
           node ../demos/okruch/check.mjs ../dist/site/okruch.html --firefox
           node ../demos/docinka/check.mjs ../dist/site/docinka.html
           node ../demos/docinka/check.mjs ../dist/site/docinka.html --firefox
-          python ../demos/oferty18/verify_wasm.py ../dist/site/oferty.html
-          node ../demos/oferty18/check.mjs ../dist/site/oferty.html
+          python ../demos/oferty18/verify_wasm.py ../dist/site/cena-za-kilogram.html
+          node ../demos/oferty18/check.mjs ../dist/site/cena-za-kilogram.html
           node ../demos/spacer/check.mjs ../dist/site/spacer.html
           node ../demos/spacer/check.mjs ../dist/site/spacer.html --firefox
           node ../demos/lab17/check.mjs ../dist/site/nagrania.html

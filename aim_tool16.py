@@ -154,8 +154,8 @@ def program(folder, name):
     source = raw_file(path, 65536).decode("utf-8-sig")
     # Settings are not a loader for additional local files or model dependencies.
     from aim_records import tokens
-    require(all(word not in ("model", "adapter") for word, _ in tokens(source)),
-            "Użyj samodzielnego programu bez importów model i adapter.")
+    require(all(word not in ("model", "adapter", "import") for word, _ in tokens(source)),
+            "Użyj samodzielnego programu bez importów i bez deklaracji model ani adapter.")
     return Schema(source, folder)
 
 

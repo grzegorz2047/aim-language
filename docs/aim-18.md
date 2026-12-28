@@ -1,6 +1,6 @@
 # AIM 18.0 • Dane z jednostkami i własny model nauczyciela
 
-[Porównaj dwie paczki w przeglądarce](https://grzegorz2047.pl/aim-language/oferty.html) albo [zmień próg temperatury w kursie](https://grzegorz2047.pl/aim-language/kurs.html#prog-temperatury). Obie strony wykonują model na urządzeniu.
+[Porównaj dwie paczki w przeglądarce](https://grzegorz2047.pl/aim-language/cena-za-kilogram.html) albo [zmień próg temperatury w kursie](https://grzegorz2047.pl/aim-language/kurs.html#prog-temperatury). Obie strony wykonują model na urządzeniu.
 
 ## Od zakupów do programu
 

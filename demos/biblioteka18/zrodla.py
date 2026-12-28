@@ -3,8 +3,8 @@ from hashlib import sha256
 import http.client
 import json
 import os
+from pathlib import Path
 import re
-import shutil
 import subprocess
 from time import monotonic
 
@@ -150,10 +150,28 @@ def local_cli(binary, args, limit, timeout):
 
 
 def lms_binary():
-    binary = shutil.which("lms")
-    if not binary or (os.name == "nt" and not binary.lower().endswith(".exe")):
-        raise ValueError("Brak lokalnego programu lms.")
-    return binary
+    """Tylko bezwzględne katalogi z PATH. Windows może sam dołączać bieżący katalog."""
+    current = Path.cwd()
+    filename = "lms.exe" if os.name == "nt" else "lms"
+    for entry in os.get_exec_path():
+        if os.name == "nt" and entry.startswith('"') and entry.endswith('"'):
+            entry = entry[1:-1]
+        directory = Path(entry)
+        if not directory.is_absolute() or (os.name == "nt" and directory.drive.startswith("\\\\")):
+            continue
+        try:
+            if current.samefile(directory):
+                continue
+            binary = (directory / filename).resolve(strict=True)
+            if (not binary.is_file() or current.samefile(binary.parent)
+                    or not os.access(binary, os.X_OK)):
+                continue
+            if os.name == "nt" and (binary.suffix.lower() != ".exe" or binary.drive.startswith("\\\\")):
+                continue
+            return str(binary)
+        except (OSError, RuntimeError, ValueError):
+            continue
+    raise ValueError("Brak lokalnego lms w PATH. Ustaw pełną ścieżkę do katalogu LM Studio poza bieżącym folderem.")
 
 
 def local_model(model):

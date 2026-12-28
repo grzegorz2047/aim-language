@@ -1,5 +1,7 @@
 # AIM 16.2 • Zapytaj lokalny model przez REST
 
+W AIM 18.0 serwer przyjmuje również pola z całkowitym zakresem `in`. Ustaw wtedy `"units": {}` w konfiguracji i podaj w `ranges` taki sam lub węższy przedział. Dla pól ze skalą skorzystaj z [aim run --values](miary-18.md). Programy ładowane z ustawień serwera i klienta REST muszą być samodzielne. Nie można dodawać do nich deklaracji `import`.
+
 Masz dwa odczyty licznika energii. Wysyłasz je jako JSON na **ten sam komputer**, a program AIM oblicza zużycie w Wh. Modele ONNX i SafeTensors dostają te same bajty. Odpowiedź wychodzi tylko wtedy, gdy zgadzają się całe bufory obu modeli, długości i statusy.
 
 ## Pierwszy wynik w jednym poleceniu

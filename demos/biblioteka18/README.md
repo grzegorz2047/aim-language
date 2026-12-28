@@ -52,6 +52,11 @@ Po cofnięciu jedynej lekcji znów zobaczysz `ASK`. Stary kod traci ważność p
 Kody pomagają uniknąć pomyłki przy zmianie wersji. Osoba z dostępem do folderu może zmienić jego zawartość.
 Korzystaj wyłącznie z własnego, zaufanego katalogu.
 
+Gdy program zgłasza blokadę `.lock`, poczekaj na zakończenie drugiego zapisu.
+Jeżeli aplikacja została wcześniej przerwana, upewnij się, że żaden proces nie używa
+projektu. Dopiero wtedy przenieś pozostały plik `.lock` poza katalog projektu i ponów
+operację. Biblioteka sama nie usuwa cudzej blokady.
+
 ## Lekcja z książki pobranej z Wolnych Lektur
 
 Tylko jawne `init --refresh katarynka` pobiera tekst z sieci. Program tworzy **nowy projekt**.
@@ -69,6 +74,10 @@ Potrzebujesz programu LM Studio z poleceniem `lms` i lokalnego modelu
 `qwen/qwen3.5-2b@q4_k_m` w formacie GGUF. Sprawdź `lms ls --llm --json` i `lms ps`.
 Jeśli chcesz pobrać brakujący model, osobne polecenie to
 `lms get qwen/qwen3.5-2b@q4_k_m --gguf`. Program sam nie pobiera wag.
+
+Dodaj do `PATH` pełną ścieżkę do zaufanego katalogu programu `lms`.
+Wybierz inny katalog roboczy. Biblioteka pomija wpisy względne oraz programy
+z bieżącego katalogu, także gdy jest on wymieniony w `PATH`.
 
 Wybierz **jedną** z poniższych metod uruchomienia lekcji. Zacznij od CPU.
 
@@ -178,5 +187,5 @@ Połączenia z internetem i procesy LM Studio zastępują odpowiedzi testowe.
 python -m unittest discover -s demos/biblioteka18 -v
 ```
 
-Polecenia programu zwracają JSON. Kod wyjścia 0 obejmuje `ASK`. Kod 1 oznacza błąd operacji,
+Polecenia programu zwracają JSON w UTF-8 również przy przekierowaniu do pliku. Kod wyjścia 0 obejmuje `ASK`. Kod 1 oznacza błąd operacji,
 a 2 oznacza niepoprawne argumenty.

@@ -40,7 +40,7 @@ print scal_numer(input)
 
 [Jak pisać własne funkcje](docs/funkcje.md) · [Lekcja o asercjach](https://grzegorz2047.pl/aim-language/kurs.html#testy-funkcji)
 
-**Nowości AIM 18.0** · [Porównaj ceny paczek](https://grzegorz2047.pl/aim-language/oferty.html) · [Próg temperatury w kursie](https://grzegorz2047.pl/aim-language/kurs.html#prog-temperatury) · [Od JSON do działającego modelu](docs/aim-18.md) · [Zakresy i jednostki](docs/miary-18.md)
+**Nowości AIM 18.0** · [Porównaj ceny paczek](https://grzegorz2047.pl/aim-language/cena-za-kilogram.html) · [Próg temperatury w kursie](https://grzegorz2047.pl/aim-language/kurs.html#prog-temperatury) · [Od JSON do działającego modelu](docs/aim-18.md) · [Zakresy i jednostki](docs/miary-18.md)
 
 **AIM Lab** · [Zaimportuj Qwena i naucz model na podstawie cytatu](docs/nauka-18.md) · [Próby odczytu nagłówków dokumentów](demos/naglowki18/README.md)
 

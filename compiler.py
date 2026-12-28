@@ -19,8 +19,9 @@ DEFAULT_ITERATIONS = 256
 
 
 class Program:
-    def __init__(self, source, base_dir="."):
+    def __init__(self, source, base_dir=".", *, assertion=False):
         self.source = source
+        self.assertion = assertion
         self.warnings = []
         self._seen_warnings = set()
         self.dependencies = set()
@@ -620,7 +621,17 @@ class Parser(Tokens):
         if depth > 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
         if self.starts_text():
-            if self.peek() in COMPARISONS:
+            # Po nazwie funkcji porównanie zaczyna się dopiero za jej argumentami.
+            offset = 1
+            if self.is_call():
+                level = 0
+                while self.peek(offset):
+                    token = self.peek(offset)
+                    level += (token == "(") - (token == ")")
+                    offset += 1
+                    if level <= 0:
+                        break
+            if self.peek(offset) in COMPARISONS:
                 self.error(f"{self.token!r} oznacza tekst. Porównanie całych tekstów jest dostępne "
                            "tylko w asercji testowej z wywołaniem funkcji.")
             if not self.token.startswith('"'):
@@ -989,6 +1000,10 @@ class Parser(Tokens):
                     if self.pure_text:
                         if self.text_argument:
                             name, pos, can_use_let = self.text_argument
+                            if self.program.assertion:
+                                self.error(f"Argument funkcji {name!r} wykonuje pętlę po tekście. "
+                                           "Sprawdź go osobną asercją i przekaż oczekiwaną wartość "
+                                           "do drugiej asercji.", pos)
                             if not can_use_let:
                                 self.error("Funkcja zwracająca text nie może wykonywać pętli po tekście "
                                            f"w argumencie {name!r}. Przekaż jej już obliczoną wartość.", pos)

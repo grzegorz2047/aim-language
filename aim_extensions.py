@@ -24,7 +24,7 @@ def source_kind(source):
         token = next(significant, "")
         if path == '"std:text"' and token == "record":
             raise ValueError('Moduł std:text wymaga programu sekwencyjnego. Usuń ten import przed record.')
-        if path.startswith('"model:') or token == "as":
+        if path.startswith('"model:') or (token == "as" and next(significant, "").isidentifier()):
             return "record"
     if first in SOURCES and next(significant, "").isidentifier():
         return first

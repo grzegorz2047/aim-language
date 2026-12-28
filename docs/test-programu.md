@@ -94,7 +94,7 @@ Uruchom `aim test kody.test.aim`. Trzy wiersze po dwie asercje dają `6/6 zgodne
 
 - Umieść importy na początku pliku. Nadaj testom unikalne, niepuste nazwy. AIM porównuje je w obrębie pliku po normalizacji Unicode do NFC, z uwzględnieniem wielkości liter. Każdy blok wymaga co najmniej jednej asercji.
 - W tabeli podaj co najmniej jeden wiersz i po jednej wartości na kolumnę. Nazwy kolumn muszą być różne. Użyj każdej z nich w co najmniej jednej asercji.
-- Po lewej stronie `==` wywołaj funkcję. Możesz zagnieżdżać wywołania. Obliczenia takie jak `x + 1` umieść w funkcji. Po prawej podaj oczekiwany literał, status lub kolumnę danych. Porównanie tekstu przez `==` w asercji należy do składni testów.
+- Po lewej stronie `==` wywołaj funkcję. Możesz zagnieżdżać wywołania. Gdy argument funkcji zwracającej tekst wymaga pętli po tekście, sprawdź wynik pętli osobną asercją i przekaż oczekiwaną wartość do kolejnej. Obliczenia takie jak `x + 1` umieść w funkcji. Po prawej podaj oczekiwany literał, status lub kolumnę danych. Porównanie tekstu przez `==` w asercji należy do składni testów.
 - Argumenty i wyniki mogą być tekstem, liczbami całkowitymi i wartościami logicznymi. Zachowaj typ i zakres zadeklarowany w funkcji. Tekst `"1"`, liczba `1` i `true` są różnymi wartościami. Status błędu może być jedynie wynikiem oczekiwanym.
 - Jeśli po lewej stronie asercji podajesz tekst, AIM wykonuje po jednym przebiegu dla każdego argumentu tekstowego, także pustego lub zagnieżdżonego w innym wywołaniu. W każdym przebiegu inny argument trafia do modelu przez `input`, a pozostałe są literałami. Przy trzech takich argumentach wszystkie trzy przebiegi muszą dać oczekiwany wynik w obu formatach. Raport liczy jedną asercję.
 - W każdym przebiegu możesz odczytać strumień tylko raz. Jeśli funkcja czyta ten sam parametr w dwóch pętlach, może działać dla stałego napisu i nie przejść testu jednostkowego. Test sprawdza też użycie z `input`. W takiej sytuacji połącz obie operacje w jednej pętli. Jeśli pętla `for` przechodzi po literale tekstowym, jego długość nie może przekroczyć 256 bajtów UTF-8. Limit dotyczy też argumentu, który w danym przebiegu jest literałem.
@@ -153,7 +153,7 @@ Pierwsze cztery wiersze [filtr.test.csv](../demos/tekst17/filtr.test.csv) wyglą
 "A \t B \n","A\tB\n"
 ```
 
-Zapisz plik w UTF-8 bez nagłówka i bez pustych wierszy. Każda para mieści się w jednym fizycznym wierszu. Użyj dwóch napisów JSON oddzielonych przecinkiem. Wewnątrz napisu przecinek pozostaje częścią tekstu. Cudzysłów zapisz jako `\"`, tabulator jako `\t`, a koniec wiersza jako `\n`. Pusty tekst to `""`. Zwykły eksport z arkusza może podwoić cudzysłowy, dlatego sprawdź zapis w edytorze tekstu.
+Zapisz plik w UTF-8 bez nagłówka i bez pustych wierszy. Po nazwie programu możesz podać plik `.csv` lub `.txt` o tej samej składni. Każda para mieści się w jednym fizycznym wierszu. Użyj dwóch napisów JSON oddzielonych przecinkiem. Wewnątrz napisu przecinek pozostaje częścią tekstu. Cudzysłów zapisz jako `\"`, tabulator jako `\t`, a koniec wiersza jako `\n`. Pusty tekst to `""`. Zwykły eksport z arkusza może podwoić cudzysłowy, dlatego sprawdź zapis w edytorze tekstu.
 
 ## Rekordy z nazwami pól w pliku testowym
 

@@ -556,7 +556,11 @@ class Record(Parser):
                 "raw" not in self.functions and "raw" not in self.sizes):
             self.advance()
             self.expect("(")
-            if self.stack or self.token != self.row:
+            if self.stack:
+                field = self.peek(2) if self.token == self.row and self.peek() == "." else "pole"
+                self.error(f"Funkcja immutable nie ma dostępu do rekordu. Przekaż raw({self.row}.{field}) "
+                           f"jako argument funkcji {self.stack[-1]} przy wywołaniu w frame.")
+            if self.token != self.row:
                 self.error(f"Podaj bezpośrednio pole ze skalą, np. raw({self.row}.pole).")
             value = self.field()
             self.expect(")")

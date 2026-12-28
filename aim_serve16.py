@@ -91,17 +91,25 @@ def _schema(source, folder, units, ranges):
     # Reject all dependency-bearing syntax before constructing Record, which may read files.
     _require(source_kind(source) == "record", "Serwer obsługuje tylko samodzielny record z frame.")
     depth = 0
+    in_record = True
     for token, _ in tokens(source):
         if token=="{":
             depth += 1
         elif token=="}":
             depth -= 1
+            if depth == 0:
+                in_record = False
+        elif in_record and depth == 1 and token == "in" and units:
+            raise ValueError('Przy zakresach w record ustaw "units": {} w konfiguracji aim serve.')
         elif depth==0 and token in {"model", "adapter", "import", "action", "decide"}:
             raise ValueError("Serwer obsługuje tylko samodzielny record z frame, bez importów, decide i action.")
         _require(depth >= 0, "Błąd nawiasów programu.")
     _require(depth == 0, "Błąd nawiasów programu.")
     _require(isinstance(units, dict), "units wymaga mapy jednostek.")
-    schema = Schema(source, folder, units=units)
+    # Konfiguracja wymaga klucza units, ale pusta mapa nie dodaje jednostek do rekordu.
+    schema = Schema(source, folder, units=units or None)
+    _require(not any("scale" in m for m in schema.measures.values()),
+             "aim serve obsługuje zakresy całkowite bez scale. Do pól ze skalą użyj aim run --values.")
     _require(not schema.action and len(schema.fields) <= 64, "Dozwolone do 64 pól zwykłego rekordu.")
     _keys(ranges, *schema.fields)
     for f in schema.layout:

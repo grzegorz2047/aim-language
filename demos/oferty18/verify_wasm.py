@@ -1,4 +1,4 @@
-"""Independent AIM Lab check. Usage: python demos/oferty18/verify_wasm.py dist/site/oferty.html"""
+"""Independent AIM Lab check. Usage: python demos/oferty18/verify_wasm.py dist/site/cena-za-kilogram.html"""
 from __future__ import annotations
 
 import base64
@@ -14,7 +14,7 @@ import struct
 import subprocess
 import sys
 
-DEFAULT = Path(__file__).resolve().parents[2] / "dist/site/oferty.html"
+DEFAULT = Path(__file__).resolve().parents[2] / "dist/site/cena-za-kilogram.html"
 
 
 class Page(HTMLParser):

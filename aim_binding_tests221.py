@@ -44,18 +44,13 @@ def _validate_case(case, fields, users):
                 raise ValueError(f"expect.{kind}.{key} wymaga posortowanych identyfikatorów bez powtórzeń.")
 
 
-def read_cases(path):
+def read_cases(path, fields):
     """Sprawdź strukturę pliku bez uruchamiania wiązania."""
     obj = sources._json(sources._read(Path(path)))
     sources._object(obj, ("tests",))
     cases = sources._list(obj["tests"], "tests")
     if not cases:
         raise ValueError("Brak przypadków w tests.")
-    return cases
-
-
-def _suite(path, fields, match):
-    cases = read_cases(path)
     users = {k for k, spec in fields.items() if "user" in spec}
     seen = set()
     # Filtr wybiera przypadki do wykonania dopiero po weryfikacji całego pliku.
@@ -67,6 +62,11 @@ def _suite(path, fields, match):
             seen.add(case["name"])
         except ValueError as exc:
             raise ValueError(f"Test {index} · {exc}") from exc
+    return cases
+
+
+def _suite(path, fields, match):
+    cases = read_cases(path, fields)
     if match is None:
         return cases
     if not isinstance(match, str) or not match.strip():

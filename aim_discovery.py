@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import shlex
 import sys
 
@@ -18,9 +19,9 @@ def _binding(path, cases):
 
     try:
         # Tylko zawartość obu plików. Nie otwieraj programu, manifestu ani źródeł.
-        read_config(path)
+        _, config, _ = read_config(path)
         if cases:
-            read_cases(cases)
+            read_cases(cases, config["fields"])
     except (OSError, ValueError, RecursionError) as exc:
         return f"Sprawdź pliki wiązania. {exc}", None
     if cases:
@@ -73,10 +74,12 @@ def additional_tests(paths):
 
 
 def _quote(arg):
-    if os.name == "nt" and shlex.quote(arg) != arg:
-        # PowerShell podwaja apostrof wewnątrz napisu w apostrofach.
-        return "'" + arg.replace("'", "''") + "'"
-    return shlex.quote(arg)
+    if os.name != "nt":
+        return shlex.quote(arg)
+    if re.fullmatch(r"[a-zA-Z0-9_./:=+-]+", arg):
+        return arg
+    # PowerShell rozpoznaje także apostrofy typograficzne. Znak @ może rozpocząć wyrażenie.
+    return "'" + re.sub(r"['\u2018-\u201b]", lambda m: m[0] * 2, arg) + "'"
 
 
 def print_suggestions(skipped, hints):

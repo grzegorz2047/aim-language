@@ -160,6 +160,34 @@ class DiscoveryTests(unittest.TestCase):
         explicit = self.report("ok.test.aim")
         self.assertEqual((explicit["skipped"], explicit["hints"]), ([], []))
 
+    def test_powershell_quotes_unusual_filenames(self):
+        from aim_discovery import _quote
+        with patch("aim_discovery.os.name", "nt"):
+            self.assertEqual(_quote("zestaw/test.aim"), "zestaw/test.aim")
+            self.assertEqual(_quote("@x.aim"), "'@x.aim'")
+            for mark in "'\u2018\u2019\u201a\u201b":
+                self.assertEqual(_quote(f"a{mark}b.aim"), f"'a{mark}{mark}b.aim'")
+
+    def test_invalid_binding_and_cases_never_suggest_a_broken_command(self):
+        self.put("ok.test.aim", VALID)
+        original = (CLI.parent / "demos/dojazd221/binding.json").read_text(encoding="utf-8")
+        for i, patch_ in enumerate(({"program": None}, {"fields": []}, {"manifest": 2},
+                                    {"fields": {"x": None}}, {"program": "../obcy.aim"})):
+            bad = json.dumps({**json.loads(original), **patch_})
+            for folder in (f"sam{i}", f"para{i}"):
+                self.put(folder + "/binding.json", bad)
+            self.put(f"para{i}/przypadki.json", '{"tests":[null]}')
+        self.put("dane/binding.json", original)
+        self.put("dane/przypadki.json", '{"tests":[null]}')
+        report = self.report()
+        self.assertEqual((report["passed"], report["total"], report["errors"]), (1, 1, []))
+        self.assertEqual((len(report["skipped"]), len(report["hints"])), (6, 5))
+        for item in report["skipped"] + report["hints"]:
+            self.assertEqual(item["kind"], "binding")
+            self.assertIsNone(item["args"])
+            self.assertTrue(item["reason"])
+        self.assertIn("Test 1", report["skipped"][0]["reason"])
+
     def test_bad_neighbors_and_links_do_not_interfere_with_units(self):
         self.put("ok.test.aim", VALID)
         for i, body in enumerate(("{", "null", "[]", "{}", '{"version":22,"version":22}')):

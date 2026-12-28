@@ -26,10 +26,13 @@ def _check(ok, message):
         raise ValueError(message)
 
 
-def _file(directory, name, suffix):
+def _filename(name, suffix):
     sources._string(name, "plik")
     _check(Path(name).name == name and name.endswith(suffix)
            and not any(c in name for c in "/\\:"), "Podaj nazwę pliku obok opisu wiązania.")
+
+
+def _file(directory, name):
     path = directory / name
     _check(not path.is_symlink() and path.resolve().parent == directory,
            "Plik projektu nie może być dowiązaniem.")
@@ -86,61 +89,43 @@ def read_config(path):
         _check(re.fullmatch(r"0|[1-9][0-9]{0,2}", code) and int(code) < 256,
                "Kod wyniku musi być bajtem.")
         sources._string(label, "opis wyniku")
-    return raw, cfg, zone
-
-
-def _load(path):
-    raw, cfg, zone = read_config(path)
-    program = _file(path.parent, cfg["program"], ".aim")
-    manifest = _file(path.parent, cfg["manifest"], ".json")
-    source = sources._read(program).decode("utf8")
-    _standalone(source)
-    schema = Schema(source, path.parent)
+    _filename(cfg["program"], ".aim")
+    _filename(cfg["manifest"], ".json")
     fields = cfg["fields"]
-    _check(isinstance(fields, dict) and fields.keys() == schema.fields.keys(),
-           "Wiązanie musi zawierać dokładnie pola rekordu AIM.")
-    earlier = set()
-    for row in schema.layout:
-        name = row["name"]
-        spec = fields[name]
-        _check(isinstance(spec, dict) and not row["shape"], f"Pole {name} musi być skalarem.")
-        user = "user" in spec
-        keys = ["type", "user" if user else "intent"]
-        if user:
+    _check(isinstance(fields, dict) and fields, "Wiązanie wymaga słownika pól rekordu AIM.")
+    for name, spec in fields.items():
+        sources._string(name, "nazwa pola")
+        _check(isinstance(spec, dict), f"Sprawdź opis pola {name}.")
+        keys = ["type", "user" if "user" in spec else "intent"]
+        if "user" in spec:
             _check(spec["user"] is True, f"Pole {name} wymaga user=true.")
         else:
             sources._string(spec.get("intent"), "intent")
             for key in ("via", "when"):
-                if key not in spec:
-                    continue
-                keys.append(key)
-                ref = sources._string(spec[key], key)
-                _check(ref in earlier and fields[ref]["type"] == "enum" and "user" not in fields[ref],
-                       f"Pole {name} wymaga wcześniejszego potwierdzonego słownika dla {key}.")
-                if key == "when":
-                    _check(not {"?", "*", "none"}.intersection(fields[ref]["values"]),
-                           f"Pole {ref} zawiera zastrzeżony warunek.")
+                if key in spec:
+                    keys.append(key)
+                    sources._string(spec[key], key)
         kind = spec.get("type")
-        measure = schema.measures.get(name, {})
+        _check(kind in ("enum", "integer", "minute"), f"Sprawdź typ pola {name}.")
         if kind == "enum":
             keys.append("values")
             values = spec.get("values")
-            _check("unit" not in measure and isinstance(values, dict) and 1 <= len(values) <= 256
-                   and all(sources._string(k, name) and type(v) is int and row["low"] <= v <= row["high"]
-                           for k, v in values.items()) and len(set(values.values())) == len(values),
-                   f"Sprawdź słownik i zakres pola {name}.")
-        else:
-            # Wyłącznie użytkownik może podać czas trwania w minutach.
-            units = ("min",) if kind == "minute" else ()
-            if kind == "integer":
-                units = ("days", "min") if user else ("days",)
-            _check(measure.get("unit") in units and measure.get("scale") == 1,
-                   f"Sprawdź typ, jednostkę i skalę pola {name}. "
-                   "Wymagane min lub days w skali 1. Czas trwania w minutach podaje użytkownik.")
+            _check(isinstance(values, dict) and 1 <= len(values) <= 256
+                   and all(sources._string(k, name) and type(v) is int for k, v in values.items())
+                   and len(set(values.values())) == len(values), f"Sprawdź słownik i zakres pola {name}.")
         if "label" in spec:
             sources._string(spec["label"], "label")
         sources._object(spec, keys, ("label",))
-        earlier.add(name)
+    for name, spec in fields.items():
+        for key in ("via", "when"):
+            if key not in spec:
+                continue
+            ref = fields.get(spec[key], {})
+            _check(ref.get("type") == "enum" and "user" not in ref,
+                   f"Pole {name} wymaga wcześniejszego potwierdzonego słownika dla {key}.")
+            if key == "when":
+                _check(not {"?", "*", "none"}.intersection(ref["values"]),
+                       f"Pole {spec[key]} zawiera zastrzeżony warunek.")
     if "interval" in cfg:
         pair = cfg["interval"]
         _check(isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
@@ -148,6 +133,42 @@ def _load(path):
                        and "user" not in fields[k] for k in pair)
                and all(fields[pair[0]].get(k) == fields[pair[1]].get(k) for k in ("via", "when")),
                "Przedział wymaga dwóch potwierdzonych godzin dla tego samego przedmiotu.")
+    return raw, cfg, zone
+
+
+def _load(path):
+    raw, cfg, zone = read_config(path)
+    program = _file(path.parent, cfg["program"])
+    manifest = _file(path.parent, cfg["manifest"])
+    source = sources._read(program).decode("utf8")
+    _standalone(source)
+    schema = Schema(source, path.parent)
+    fields = cfg["fields"]
+    _check(fields.keys() == schema.fields.keys(),
+           "Wiązanie musi zawierać dokładnie pola rekordu AIM.")
+    earlier = set()
+    for row in schema.layout:
+        name = row["name"]
+        spec = fields[name]
+        _check(not row["shape"], f"Pole {name} musi być skalarem.")
+        for key in ("via", "when"):
+            if key in spec:
+                _check(spec[key] in earlier,
+                       f"Pole {name} wymaga wcześniejszego potwierdzonego słownika dla {key}.")
+        kind = spec["type"]
+        measure = schema.measures.get(name, {})
+        if kind == "enum":
+            _check("unit" not in measure and all(row["low"] <= v <= row["high"] for v in spec["values"].values()),
+                   f"Sprawdź słownik i zakres pola {name}.")
+        else:
+            # Wyłącznie użytkownik może podać czas trwania w minutach.
+            units = ("min",) if kind == "minute" else ()
+            if kind == "integer":
+                units = ("days", "min") if "user" in spec else ("days",)
+            _check(measure.get("unit") in units and measure.get("scale") == 1,
+                   f"Sprawdź typ, jednostkę i skalę pola {name}. "
+                   "Wymagane min lub days w skali 1. Czas trwania w minutach podaje użytkownik.")
+        earlier.add(name)
     return cfg, zone, schema, manifest, program, raw
 
 

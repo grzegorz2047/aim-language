@@ -28,6 +28,10 @@ Drugi bajt wskazuje punkt. Lipowa 4 ma numer 2. Pole `decision` opisuje gotowoś
 
 ## 21.1 · Od godziny do minut
 
+`aim bind` obsługuje samodzielny program z `record` i `frame`. Deklaracje `model`, `adapter`, `import`, `action` i `decide` na poziomie programu kończą polecenie przed odczytem dodatkowych plików. Dzięki temu katalog, z którego uruchamiasz polecenie, nie wybiera wag.
+
+Po każdej zmianie tabeli CSV sprawdź jej treść i zaktualizuj `sha256` we właściwym wpisie manifestu zgodnie z [instrukcją źródeł](zrodla-19.md). W PowerShell obliczysz skrót poleceniem `(Get-FileHash -Algorithm SHA256 -LiteralPath .\paczka.csv).Hash.ToLowerInvariant()`. Dla wcześniejszej zmiany planu nadaj potwierdzonemu zawiadomieniu wyższą rangę albo wskaż zastępowany wpis przez uprawnione `replaces`. Gdy rangi i szczegółowość są równe, późniejszy początek obowiązywania może dać pierwszeństwo planowi. Zastąpione wpisy odczytasz w `evidence` w polu `replaced` po użyciu `--json`.
+
 Zacznij od [programu AIM](../demos/paczka22/odbior.aim) i [wiązania JSON](../demos/paczka22/binding.json). Deklaracja w rekordzie ustala typ, skalę, jednostkę i zakres.
 
 ~~~aim

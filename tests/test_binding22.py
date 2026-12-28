@@ -304,6 +304,21 @@ class BindingTests(unittest.TestCase):
             self.assertEqual(self.ask()["reason"], "UNREAD_SOURCE")
             run.assert_not_called()
 
+    def test_external_dependencies_rejected_before_loading_schema(self):
+        original = self.program.read_text("utf8")
+        for declaration in ('model net from "net.safetensors"', 'adapter net', 'import "other.aim"',
+                            'action a', 'decide d'):
+            # No newline between '}' and declaration. A line-based check would miss this.
+            self.program.write_text(original.replace("}", "} " + declaration, 1), encoding="utf8")
+            with self.subTest(declaration=declaration), patch.object(binding, "Schema") as schema, \
+                    redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(binding.main([str(self.path), "--set", "przyjazd=18:15"]), 2)
+                self.assertIn("samodzielnego programu", err.getvalue())
+                schema.assert_not_called()
+        binding._standalone('# model net from "model"\nrecord R { model: u8 } frame p: R output 1 { emit p.model }')
+        self.program.write_text("# model adapter import action decide\n" + original, encoding="utf8")
+        self.assertEqual(self.ask()["output"], [1, 1])
+
     def test_bad_configuration_and_cli(self):
         for bad in (dict(program="../odbior.aim"), dict(day="wczoraj"),
                     dict(fields={}), dict(interval=["punkt", "zamkniecie"])):

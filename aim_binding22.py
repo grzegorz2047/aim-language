@@ -14,7 +14,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import numpy as np
 
 import aim_sources19 as sources
-from aim_extensions import compile_pair, FORMATS
+from aim_extensions import compile_pair, FORMATS, source_kind
+from aim_records import tokens
 from aim_schema import Schema
 from frame_io import FrameProgram
 
@@ -47,6 +48,23 @@ def _regular_day(day, zone):
     return True
 
 
+def _standalone(source):
+    # Schema can load model weights while parsing. Validate before any dependency
+    # lookup so the result cannot depend on the caller's current directory.
+    message = "Wiązanie wymaga samodzielnego programu record z frame, bez zewnętrznych modeli."
+    _check(source_kind(source) == "record", message)
+    depth = 0
+    for token, _ in tokens(source):
+        if token == "{":
+            depth += 1
+        elif token == "}":
+            depth -= 1
+            _check(depth >= 0, "Błąd nawiasów programu.")
+        elif depth == 0:
+            _check(token not in {"model", "adapter", "import", "action", "decide"}, message)
+    _check(depth == 0, "Błąd nawiasów programu.")
+
+
 def _load(path):
     raw = sources._read(path)
     cfg = sources._json(raw)
@@ -69,7 +87,7 @@ def _load(path):
     program = _file(path.parent, cfg["program"], ".aim")
     manifest = _file(path.parent, cfg["manifest"], ".json")
     source = sources._read(program).decode("utf8")
-    _check(not re.search(r"(?m)^\s*import\b", source), "Wiązanie wymaga samodzielnego programu record.")
+    _standalone(source)
     schema = Schema(source, path.parent)
     fields = cfg["fields"]
     _check(isinstance(fields, dict) and fields.keys() == schema.fields.keys(),

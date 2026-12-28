@@ -60,7 +60,7 @@ def cases():
         config = project.config
         lessons = [dict(text=row["text"], goal=GOALS.index(row["intent"]) + 1 if row["intent"] else 4)
                    for row in config["lessons"]]
-        return dict(plans=plans, day=config["day"], lessons=lessons, guards=config["guards"],
+        return dict(contextWords=assistant.CONTEXT_WORDS, plans=plans, day=config["day"], lessons=lessons, guards=config["guards"],
                     labels=[project.routes[g]["label"] for g in GOALS], goals=GOALS, groups=project.scopes)
 
 

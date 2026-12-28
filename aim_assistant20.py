@@ -88,24 +88,40 @@ def _guard_key(text):
     return " ".join(re.findall(r"[^\W_]+", normalize(text)))
 
 
+# Applied to a single word after folding accents. The browser compiles the same pattern.
+# "mają" must not become the Polish month "maja" during normalization.
+CONTEXT_WORDS = (
+    "nie|bez|oprocz|zamiast|jesli|jezeli|gdyby|jutro|dzisiaj|dzis|wczoraj|"
+    "pojutrze|przedwczoraj|tydzien|tygod.*|miesiac.*|miesie.*|nastepn.*|przyszl.*|"
+    "poniedzi.*|wtore.*|wtork.*|srod[aeoy]|srodzie|czwart(?:ek|k.*)|piate.*|piatk.*|sobot.*|"
+    "niedziel.*|weekend.*|today|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    "grup.*|stycz.*|lut(?:y|ego|ym|ow.*)|marzec|marc.*|kwie.*|maj|maju|majow.*|czerw.*|lipc.*|lipiec|"
+    "sierp.*|wrze.*|pazdzier.*|listopad.*|grud.*|not|except|unless|tomorrow|"
+    "ostatni.*|kolejn.*|jutrzejsz.*|dzisiejsz.*|wczorajsz.*|wczesniej|pozniej|rano|wieczorem|feri.*|"
+    "dn(?:i|ia|iach)|(?:pierwsz|drug|trzeci|czwart|piat|szost|siodm|osm|dziewiat|dziesiat|"
+    "jedenast|dwunast|trzynast|czternast|pietnast|szesnast|siedemnast|osiemnast|dziewietnast|"
+    "dwudziest|trzydziest)ego|pon|wt|sr|czw|pt|sob|niedz"
+)
+
+
 def _variable_question(text, scopes=()):
-    # The route contains no variable date or group. Do not silently drop either
-    # when turning an utterance into a reusable alias.
+    import unicodedata
     words = _guard_key(text)
+    scope_text = re.sub(r"^A\s+(?=\w)", "", text.strip())
     for name in scopes:
         flags = 0 if len(name) == 1 else re.IGNORECASE
-        if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text, flags):
+        if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", scope_text, flags):
             return True
         if re.search(r"\b(?:dla|z|w)\s+" + re.escape(name.casefold()) + r"\b", words):
             return True
-    return bool(re.search(
-        r"\b(?:nie|bez|oprócz|zamiast|jeśli|jeżeli|gdyby|jutro|dzisiaj|wczoraj|"
-        r"pojutrze|przedwczoraj|dziś|tydzień|tygod\w*|miesiąc\w*|następn\w*|przyszł\w*|"
-        r"poniedzi\w*|wtore\w*|wtork\w*|środ[ęay]|środzie|czwar\w*|piąte\w*|piątk\w*|sobot\w*|"
-        r"niedziel\w*|weekend\w*|today|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
-        r"grup\w*|stycz\w*|lut(?:y|ego|ym)|marzec|marc\w*|kwie\w*|maj|maju|czerw\w*|lipc\w*|"
-        r"sierp\w*|wrze\w*|paździer\w*|listopad\w*|grud\w*|\d+|not|except|unless|tomorrow)\b",
-        words))
+    if not words or any(ch.isnumeric() for ch in text):
+        return True
+    for word in words.split():
+        folded = unicodedata.normalize("NFD", word.replace("ł", "l"))
+        raw = "".join(c for c in folded if not unicodedata.combining(c))
+        if word == "maja" or re.fullmatch(CONTEXT_WORDS, raw):
+            return True
+    return False
 
 
 def initial():

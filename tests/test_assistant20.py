@@ -251,7 +251,8 @@ class AssistantTests(unittest.TestCase):
 
     def test_explicit_context_must_not_turn_into_permanent_alias(self):
         for text in ("Nie chcę znać sali", "Sala w lutym?", "Gdzie zajęcia dla grupy A?", "Sala 12 stycznia?",
-                     "Sala w poniedziałek?", "Gdzie zajęcia pojutrze?", "Sala za tydzień?", "Sala dla A?"):
+                     "Sala w poniedziałek?", "Gdzie zajęcia pojutrze?", "Sala za tydzień?", "Sala dla A?", "Sala w srode?", "Gdzie zajęcia w piatek?",
+                     "Sala na jutrzejsze zajęcia pojutrze?", "Gdzie zajęcia za dwa dni?", "Sala w pon.?"):
             self.assertEqual(self.project().ask(text, "B")["decision"], "ASK")
             with self.subTest(text=text), self.assertRaises(ValueError):
                 self.project().update("learn", texts=[text], intent="sala", scope="B")
@@ -273,3 +274,10 @@ class AssistantTests(unittest.TestCase):
         refresh(p, "plan", **params, confirm=code)
         self.assertEqual(p.ask(ROOM, "A")["value"], "Sala 38")
         self.assertEqual(p.ask(ROOM, "B")["value"], "Sala 7")
+
+    def test_initial_conjunction_and_verb_are_not_dates_or_groups(self):
+        for text in ("A gdzie jest pracownia?", "Gdzie mają być zajęcia?"):
+            self.assertEqual(self.project().ask(text, "A")["decision"], "CLARIFY")
+        with self.assertRaisesRegex(ValueError, "identyczne"):
+            refresh(self.project(), "plan", file=self.root/"plan.json",
+                    also=[f"cennik={self.root/'plan.json'}"])

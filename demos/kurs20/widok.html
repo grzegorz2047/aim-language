@@ -158,13 +158,14 @@ const guardKey=s=>words(s).join(' ');
 const protectedKeys=new Set([...data.guards,...data.lessons.filter(r=>r.goal===4).map(r=>r.text)].map(guardKey));
 // Mirror the project's control questions and variable fields. Never reuse
 // a specific day, group or negation as if it were the same recurring intent.
-const variable=/^(?:nie|bez|oprócz|zamiast|jeśli|jeżeli|gdyby|jutro|dzisiaj|dziś|wczoraj|grup.*|stycz.*|lut(?:y|ego|ym)|marzec|marc.*|kwie.*|maj|maju|czerw.*|lipc.*|sierp.*|wrze.*|paździer.*|listopad.*|grud.*|not|except|unless|tomorrow)$/u;
-const relative=/^(?:pojutrze|przedwczoraj|poniedzi.*|wtork.*|wtore.*|środ.*|czwar.*|piąt.*|sobot.*|niedziel.*|tydzień|tygod.*|miesiąc.*|miesię.*|jutrzejsz.*|dzisiejsz.*|wczorajsz.*|wczesniej|wcześniej|później|rano|wieczorem|weekend.*|następn.*|przyszł.*|today|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/u;
+const variable=new RegExp('^(?:'+data.contextWords+')$','u');
 function restriction(text){
  const key=guardKey(text);
  if(!key||protectedKeys.has(key))return 'control';
- return /\p{N}/u.test(text)||/(?:^|[^\p{L}\p{N}])[AB](?![\p{L}\p{N}])/u.test(text)
-  ||/(?:^| )(?:dla|z|w) [ab](?: |$)/u.test(key)||words(text).some(w=>variable.test(w)||relative.test(w))?'variable':''
+ const scoped=text.trim().replace(/^A\s+(?=\p{L})/u,'');
+ return /\p{N}/u.test(text)||/(?:^|[^\p{L}\p{N}])[AB](?![\p{L}\p{N}])/u.test(scoped)
+  ||/(?:^| )(?:dla|z|w) [ab](?: |$)/u.test(key)
+  ||words(text).some(w=>w==='maja'||variable.test(w.normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l')))?'variable':''
 }
 const date=s=>new Date(s+'T12:00:00Z').toLocaleDateString('pl-PL',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
 const display=(v,u)=>u==='date'?date(v):u==='PLN'?v.replace('.',',')+' zł':v;

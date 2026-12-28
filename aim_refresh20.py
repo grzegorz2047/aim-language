@@ -79,6 +79,7 @@ def refresh(project: Project, source, *, file=None, online=False, days=7, confir
         check(isinstance(decode(data), list), "Dodatkowe źródło musi być tablicą JSON.")
         new_hash = digest(data)
         new_file = "aktualizacja-" + new_hash + ".json"
+        check(new_file not in replacements, "Podano dwie identyczne wersje dla różnych źródeł.")
         info["additional"].append(dict(source=name, previous=linked["sha256"], sha256=new_hash))
         linked.update(path=new_file, sha256=new_hash, checked=info["checked"], expires=info["expires"])
         selected.add(name)

@@ -75,7 +75,7 @@ async function check(browser, options = {}) {
         for (const q of ['Gdzie jest pracownia dla grupy A?', 'Gdzie jest pracownia jutro?',
                          'Gdzie pracownia w poniedziałek?', 'Gdzie pracownia pojutrze?',
                          'Gdzie zajęcia za tydzień?', 'Gdzie zajęcia dla A?', 'Gdzie spotyka się B?',
-                         'Gdzie zajęcia dla a?', 'Next Monday?', 'Gdzie następne spotkanie?',
+                         'Gdzie zajęcia dla a?', 'Next Monday?', 'Sala w srode?', 'W piatek?', 'Gdzie zajęcia za dwa dni?', 'Gdzie następne spotkanie?',
                          'Gdzie zajęcia 11.01?', 'Ile to kosztuje w maju?', 'Nie pytam o salę.']) {
             await ask(q);
             await value('Oddziel pytanie od warunków');

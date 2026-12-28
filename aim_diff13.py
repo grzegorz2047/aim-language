@@ -1,5 +1,5 @@
 """Porównanie skończonych dziedzin rekordów AIM, bez wykonywania działań aplikacji."""
-from itertools import islice, product
+from itertools import islice
 import json
 from math import prod
 from pathlib import Path
@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from aim_extensions import Artifact
+from aim_records import FIELD_BYTES
 
 
 MAX_ROWS = 65536
@@ -29,11 +30,11 @@ def _layout(m):
 
 def _scalars(fields):
     if not 1 <= sum(prod(f["shape"]) for f in fields.values()) <= 16:
-        raise ValueError("diff wymaga 1–16 skalarów u8 lub u16le po rozwinięciu tablic.")
+        raise ValueError("diff wymaga 1–16 skalarów u8, u16le lub u24le po rozwinięciu tablic.")
     result = {}
     for name, info in fields.items():
-        size = 1 if info["element"] == "u8" else 2
-        for i, subscript in enumerate(product(*(range(d) for d in info["shape"]))):
+        size = FIELD_BYTES[info["element"]]
+        for i, subscript in enumerate(np.ndindex(*info["shape"])):
             key = name + "".join(f"[{n}]" for n in subscript)
             result[key] = dict(offset=info["offset"] + i*size, size=size)
     return result
@@ -93,7 +94,14 @@ def _decision(result):
 
 
 def _inputs(ranges, skip, count):
-    return islice(product(*(range(*r) for r in ranges.values())), skip, skip + count)
+    # itertools.product kopiuje całe osie do krotek, nawet przy limicie dwóch wierszy.
+    axes = tuple(ranges.values())
+    for index in range(skip, skip + count):
+        row = []
+        for lo, hi in reversed(axes):
+            index, remainder = divmod(index, hi - lo)
+            row.append(lo + remainder)
+        yield tuple(reversed(row))
 
 
 def expand(report):
@@ -143,10 +151,9 @@ def compare(old, new, *, domain=None, limit=MAX_ROWS, deadline=None):
         data = np.empty((len(chunk), left[0].width), np.uint8)
         for column, name in enumerate(ranges):
             f = fields[name]
-            values = np.array([x[column] for x in chunk], np.uint16)
-            data[:, f["offset"]] = values % 256
-            if f["size"] == 2:
-                data[:, f["offset"]+1] = values // 256
+            values = np.array([x[column] for x in chunk], np.uint32)
+            for i in range(f["size"]):
+                data[:, f["offset"]+i] = (values >> (8*i)) % 256
         lports, rports = _run(left, data), _run(right, data)
         for i in range(len(chunk)):
             before = _value(left[0], lports, i, deadline)
@@ -171,8 +178,10 @@ def compare(old, new, *, domain=None, limit=MAX_ROWS, deadline=None):
 
 def register(subparsers):
     parser = subparsers.add_parser("diff", help="Porównaj wyniki dwóch programów na skończonej dziedzinie")
-    parser.add_argument("old", type=Path)
-    parser.add_argument("new", type=Path)
+    parser.add_argument("old", type=Path, nargs="?")
+    parser.add_argument("new", type=Path, nargs="?")
+    parser.add_argument("--project", type=Path, help="Porównaj wersje projektu evolve w trybie obserwacji")
+    parser.add_argument("--html", type=Path, help="Zapisz lokalny raport projektu")
     parser.add_argument("--limit", type=int, default=MAX_ROWS)
     parser.add_argument("--deadline", type=int)
     parser.add_argument("--domain", help='order lub JSON z zakresami, np. {"start":[0,13]}')
@@ -180,6 +189,17 @@ def register(subparsers):
 
 
 def command(args):
+    if getattr(args, "project", None) is not None:
+        import aim_evolve
+        if args.old or args.new or args.domain is not None:
+            raise ValueError("Projekt określa obie wersje i dziedzinę. Pomiń pliki i --domain.")
+        report = aim_evolve.project_diff(args.project, limit=args.limit, deadline=args.deadline)
+        if args.html:
+            aim_evolve.write_html(report, args.html)
+        print(json.dumps(report, ensure_ascii=False) if args.json else aim_evolve.summary(report))
+        return 0 if report["complete"] else 2
+    if not args.old or not args.new or getattr(args, "html", None):
+        raise ValueError("Podaj dwa programy albo --project KATALOG [--html RAPORT.html].")
     domain = args.domain
     if domain is not None and domain != "order":
         domain = json.loads(domain)

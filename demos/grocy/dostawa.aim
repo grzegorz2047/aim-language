@@ -1,0 +1,7 @@
+# Ilość po przeliczeniu na gramy. Model wystawia propozycję, bez zapisu.
+record Delivery { quantity: u24le }
+action receive(quantity: 1..=16777215) changes
+frame delivery: Delivery output 1 {
+    if delivery.quantity == 0 { ask quantity }
+    else { propose receive(delivery.quantity) }
+}

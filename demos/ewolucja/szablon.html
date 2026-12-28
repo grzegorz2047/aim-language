@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__' 'wasm-unsafe-eval'; style-src 'sha256-__STYLE_HASH__'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pokolenia AIM · Symulator magazynu</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1017;--panel:#111923;--mint:#76f1cc;--line:#293440;--fg:#f0f5f8;--soft:#aab8ca;--amber:#ffc680;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);margin:0 auto;width:min(1080px,92vw);padding-bottom:32px}
+header,.top,.actions,.items,.lead,.choice,.score{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.top,.lead,.score{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:16px 0}
+header strong{font-size:23px;letter-spacing:-.05em}
+header span,small,p,summary,label,.label{color:var(--soft)}
+header b,.good,#active{color:var(--mint)}
+header span,.label,small{font-size:14px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.05em;line-height:1.13;margin:28px 0 10px}
+h2{font-size:21px;letter-spacing:-.02em}
+h3{font-size:18px}
+.subtitle{max-width:780px;margin-bottom:22px}
+button,select{font:inherit;font-weight:600;cursor:pointer;min-height:44px;background:var(--panel);color:inherit;border:1px solid #405064;padding:9px 14px;border-radius:10px}
+button:hover:enabled,select:hover{border-color:var(--mint);color:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.box,article{background:var(--panel);border-radius:16px;border:1px solid var(--line);padding:20px}
+.items label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+select{background:var(--bg);color:var(--fg);min-width:72px}
+.actions{gap:8px}
+.actions button{font-size:14px}
+.lead{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
+.lead p{font-size:15px}
+#minutes,#actual{color:var(--fg)}
+.choice{gap:10px}
+.choice strong{font-size:21px}
+#invalid,#error,.bad{color:var(--amber)}
+#invalid{margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:16px}
+article[data-active=true]{border-color:var(--mint)}
+.tag{font-size:13px;font-weight:600;color:var(--mint)}
+.decision{display:flex;align-items:center;gap:13px;margin:12px 0}
+.decision strong{font-size:32px;line-height:1.1}
+.decision span{font-size:15px}
+.score{padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--soft);gap:4px}
+.score b{font:700 23px Consolas,monospace;color:var(--fg)}
+progress{display:block;width:100%;height:8px;border:0;border-radius:6px;overflow:hidden;background:#293440;margin:8px 0 14px;accent-color:var(--amber)}
+progress::-webkit-progress-bar{background:#293440}
+progress::-webkit-progress-value{background:var(--amber)}
+progress::-moz-progress-bar{background:var(--amber)}
+article p{font-size:14px}
+article p+p{margin-top:8px}
+.switch{margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:15px;align-items:center}
+.switch p{font-size:15px;margin-top:4px}
+#revoke,#restore{background:var(--mint);color:var(--bg);border-color:var(--mint);font-size:15px}
+#revoke:hover,#restore:hover{background:#a2ffe4}
+details{padding:16px 0;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:850px;font-size:15px;margin-top:12px}
+.browse{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#order{flex:auto;min-width:160px;max-width:100%}
+footer{margin-top:20px;color:var(--soft);font-size:14px}
+@media(max-width:780px){
+  .grid{gap:9px}
+  .box,article{padding:14px}
+  .decision{align-items:flex-start;flex-direction:column;gap:4px}
+  .switch{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  .grid{grid-template-columns:1fr}
+  .items{gap:10px;width:100%;justify-content:space-between}
+  .items label{flex:auto;display:block}
+  .items select{display:block;margin-top:4px;width:100%;min-width:44px}
+  .decision{flex-direction:row;align-items:center;gap:14px;margin:8px 0}
+  .actions{width:100%}
+  .actions button{flex:auto;padding:7px}
+  .score{padding-top:8px}
+  .lead,.choice{gap:7px}
+  h1{margin-top:20px}
+}
+</style>
+</head>
+<body>
+<header><strong><b>AIM</b> / Pokolenia</strong><span>Symulator magazynu · offline</span></header>
+<main>
+<h1>Czy zdążymy w 15 minut?</h1>
+<p class="subtitle">Wybierz liczbę paczek każdego typu. Trzy wersje programu AIM ocenią to samo zamówienie. Porównaj ich odpowiedzi z czasem pakowania w fikcyjnym magazynie.</p>
+<p id="error" role="alert">Do pokazu potrzebny jest oryginalny plik z obsługą JavaScript i WebAssembly.</p>
+<div id="panel" hidden>
+  <section class="box" aria-label="Wybór zamówienia">
+    <div class="top">
+      <div class="items">
+        <label>Typ A<select id="a"></select></label>
+        <label>Typ B<select id="b"></select></label>
+        <label>Typ C<select id="c"></select></label>
+      </div>
+      <div class="actions">
+        <button id="sample">Poprawka · 0, 4, 2</button>
+        <button id="exception">Wyjątek · 0, 4, 3</button>
+      </div>
+    </div>
+    <p id="invalid" role="alert" hidden>Wybierz przynajmniej jedną paczkę. Puste zamówienie nie podlega ocenie.</p>
+    <div class="lead" aria-live="polite">
+      <p>Wynik symulatora <b id="minutes"></b> · <b id="actual"></b></p>
+      <div class="choice"><span class="label">Aktywny model</span><strong id="active"></strong>→<strong id="answer"></strong></div>
+    </div>
+  </section>
+  <section class="grid" id="cards" aria-label="Porównanie pokoleń"></section>
+  <section class="switch box">
+    <div aria-live="polite"><h2 id="heading"></h2><p id="why"></p></div>
+    <button id="revoke">Cofnij do N0</button>
+    <button id="restore" hidden>Powtórz pokaz z N2</button>
+  </section>
+  <details id="more">
+    <summary>Znajdź zmianę lub błąd wśród 342 zamówień</summary>
+    <div class="browse">
+      <select id="group" aria-label="Rodzaj zamówień">
+        <option value="all">Wszystkie</option>
+        <option value="1">Zmiana w N1</option>
+        <option value="2">Zmiana w N2</option>
+        <option value="errors">Błąd N2</option>
+      </select>
+      <select id="order" aria-label="Wybierz zamówienie z grupy"></select>
+      <button id="show">Pokaż zamówienie</button>
+    </div>
+    <p id="range"></p>
+  </details>
+  <details>
+    <summary>Skąd biorą się te liczby?</summary>
+    <p>Wszystkie niepuste kombinacje od 0 do 6 paczek każdego typu dają 342 zamówienia. Warunek powodzenia to najwyżej 15 minut. Kolorowe paski pokazują odsetek błędnych odpowiedzi w całym zbiorze.</p>
+    <p>Po każdym przykładzie AIM tworzy kandydata i porównuje jego decyzje z dotychczasowymi. W symulatorze można sprawdzić każdy zmieniony przypadek. Do programu trafiają wyłącznie potwierdzone zmiany, tylko dla tego terminu. Przykład 0, 4, 3 pokazuje wyjątek, w którym poprzednia decyzja była słuszna.</p>
+    <p>To pełne porównanie w tym samym sztucznym magazynie. Liczby nie mierzą trafności dla nowych klientów. Czasy pochodzą z symulatora. Decyzje liczą trzy lokalne moduły WebAssembly ze skompilowanych programów AIM.</p>
+  </details>
+</div>
+</main>
+<footer>Pokaz działa tylko w tej karcie. Nie otwiera Twojego projektu, nie zapisuje decyzji ani nie udziela zgody w Twoim imieniu.</footer>
+<script>
+'use strict';
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const make=(tag,text='',cls='')=>{
+  const el=document.createElement(tag);
+  el.className=cls;
+  el.textContent=text;
+  return el;
+};
+const fields=['a','b','c'].map($);
+const total=data.times.length;
+const yes=b=>b?'Tak':'Nie';
+let active=2;
+function engine(model) {
+  const code=Uint8Array.from(atob(model.wasm),c=>c.charCodeAt(0));
+  const {memory,run}=new WebAssembly.Instance(new WebAssembly.Module(code)).exports;
+  const bytes=new Uint8Array(memory.buffer);
+  return order=>{
+    bytes.set([...order,data.deadline],0);
+    if(run()!==1||bytes[model.at]>1)throw Error('Nieobsługiwane zamówienie');
+    return !!bytes[model.at];
+  };
+}
+function initialize() {
+  const programs=data.models.map(engine);
+  const records=[];
+  for(let a=0;a<=6;a++)for(let b=0;b<=6;b++)for(let c=0;c<=6;c++) {
+    if(!a&&!b&&!c)continue;
+    const order=[a,b,c],minutes=data.times[records.length];
+    records.push({order,minutes,actual:minutes<=data.deadline,decisions:programs.map(fn=>fn(order))});
+  }
+  const count=fn=>records.filter(fn).length;
+  data.models.forEach((m,i)=>{
+    const errors=count(x=>x.decisions[i]!==x.actual);
+    const changed=i?count(x=>x.decisions[i]!==x.decisions[i-1]):0;
+    if(errors!==m.errors||changed!==m.changed||records.length!==total)throw Error('Niezgodny wynik');
+    const card=make('article'), title=make('div','','top'), tag=make('span','','tag');
+    card.id='model'+i;
+    title.append(make('h2',m.name),tag);
+    const decision=make('div','','decision'), d=make('strong'), detail=make('span');
+    d.id='d'+i;
+    decision.append(d,detail);
+    const score=make('div','','score'), numerator=make('b',errors);
+    numerator.id='e'+i;
+    score.append(make('span','Błędy na '+total+' zamówienia'),numerator);
+    const bar=make('progress');
+    bar.max=total;
+    bar.value=errors;
+    bar.setAttribute('aria-label','Błędne decyzje '+m.name);
+    card.append(title,decision,score,bar);
+    if(i===0) {
+      card.append(make('p','Punkt wyjścia. Program zakłada po dwie minuty na każdą paczkę.'));
+    } else {
+      const lesson=m.lesson;
+      card.append(make('p','Przykład nauki · '+lesson.slice(0,3).join(', ')+' → '+lesson[3]+' min.'));
+      card.append(make('p','Zmiany względem N'+(i-1)+' · '+changed+' z '+m.proposed+' proponowanych. Pozostałe decyzje zachowano.'));
+    }
+    $('cards').append(card);
+  });
+  function draw() {
+    const [a,b,c]=fields.map(el=>Number(el.value));
+    const r=records[49*a+7*b+c-1];
+    $('invalid').hidden=!!r;
+    $('active').textContent='N'+active;
+    $('answer').textContent=r?yes(r.decisions[active]):'—';
+    $('minutes').textContent=r?r.minutes+' min':'—';
+    $('actual').textContent=r?(r.actual?'na czas':'po terminie'):'brak pomiaru';
+    data.models.forEach((m,i)=>{
+      const card=$('model'+i);
+      card.dataset.active=String(i===active);
+      card.querySelector('.tag').textContent=i===active?'W użyciu':active===0?'Wycofany':'';
+      $('d'+i).textContent=r?yes(r.decisions[i]):'—';
+      const text=card.querySelector('.decision span');
+      text.className=r&&r.decisions[i]===r.actual?'good':'bad';
+      text.textContent=r?(r.decisions[i]===r.actual?'Trafnie':'Błąd'):'';
+    });
+    $('heading').textContent=active===0?'Wycofano N1 i zależne N2':'Od N0 do N2 · '+(data.models[0].errors-data.models[2].errors)+' błędów mniej';
+    $('why').textContent=active===0?'Znów decyduje N0. Pozostałe wersje widać tylko dla porównania.':
+      'Cofnięcie pierwszej zmiany wyłączy też drugą, bo N2 powstało na podstawie N1.';
+    $('revoke').hidden=active===0;
+    $('restore').hidden=active!==0;
+  }
+  function select(order) {
+    fields.forEach((el,i)=>el.value=String(order[i]));
+    draw();
+  }
+  function filter() {
+    const mode=$('group').value;
+    const subset=records.filter(r=>mode==='all'||(mode==='errors'?
+      r.decisions[2]!==r.actual:r.decisions[Number(mode)]!==r.decisions[Number(mode)-1]));
+    $('order').replaceChildren(...subset.map(r=>new Option(r.order.join(', ')+' · '+r.minutes+' min',r.order.join(','))));
+    $('range').textContent='Liczba zamówień w tej grupie · '+subset.length+'. Kolejność liczb to A, B, C.';
+  }
+  for(const field of fields) {
+    for(let i=0;i<7;i++)field.add(new Option(i,i));
+    field.onchange=draw;
+  }
+  $('sample').onclick=()=>select([0,4,2]);
+  $('exception').onclick=()=>select([0,4,3]);
+  $('revoke').onclick=()=>{active=0;draw();$('restore').focus();};
+  $('restore').onclick=()=>{active=2;draw();$('revoke').focus();};
+  $('group').onchange=filter;
+  $('show').onclick=()=>{
+    select($('order').value.split(',').map(Number));
+    fields[0].focus();
+    $('panel').scrollIntoView();
+  };
+  filter();
+  select([0,4,2]);
+  $('error').hidden=true;
+  $('panel').hidden=false;
+}
+try{initialize();}catch{ $('error').textContent='Nie można sprawdzić programów AIM. Otwórz ponownie oryginalny plik w przeglądarce z obsługą WebAssembly.'; }
+</script>
+</body>
+</html>

@@ -98,6 +98,8 @@ class Artifact:
             self.spec["fields"] = json.loads(self.meta["aim.layout"])
         if self.kind == "record":
             program = FrameProgram(raw, suffix)
+            if "aim.action" in self.meta:
+                self.spec["action"] = json.loads(self.meta["aim.action"])
             self.run = program.run
             self.width, self.limit = program.width, program.limit
             self.spec.update(program.spec)

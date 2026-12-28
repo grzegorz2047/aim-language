@@ -1,0 +1,731 @@
+{
+  "gguf_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+  "server_sha256": "88c39a6e2a83820ed39c94f6df15db3369e05e4bf7165fa7c533e1a3d04496de",
+  "prompts_sha256": "0929a54d29bb03398aabb693b51849497cfad40ff14fb42d378eeef8cd35dc63",
+  "bytes": 428730208,
+  "os": "Windows",
+  "cpu": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+  "limit_s": 350,
+  "threads": 1,
+  "max_tokens": 96,
+  "seed": 13,
+  "trials": [
+    {
+      "id": 28,
+      "ms": 7556.6,
+      "content": "{\"tasks\":[{\"name\":\"rower\",\"minutes\":40},{\"name\":\"joga\",\"minutes\":15}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 77,
+      "ms": 6742.3,
+      "content": "{\"tasks\":[{\"name\":\"Talerze\",\"minutes\":4},{\"name\":\"szklanki\",\"minutes\":5},{\"name\":\"sztućce\",\"minutes\":0}]}",
+      "tokens": 37,
+      "finish": "stop"
+    },
+    {
+      "id": 75,
+      "ms": 2560.5,
+      "content": "{\"tasks\":[{\"name\":\"Mycie okien\",\"minutes\":0}]}",
+      "tokens": 17,
+      "finish": "stop"
+    },
+    {
+      "id": 23,
+      "ms": 6854.0,
+      "content": "{\"tasks\":[{\"name\":\"Odkurzanie\",\"minutes\":8},{\"name\":\"Mycie\",\"minutes\":9}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 30,
+      "ms": 11555.2,
+      "content": "{\"tasks\":[{\"name\":\"Remont\",\"minutes\":27},{\"name\":\"Szpachla\",\"minutes\":14},{\"name\":\"Farba\",\"minutes\":14}]}",
+      "tokens": 37,
+      "finish": "stop"
+    },
+    {
+      "id": 98,
+      "ms": 5069.8,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":8},{\"name\":\"czapki\",\"minutes\":9}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 86,
+      "ms": 4756.3,
+      "content": "{\"tasks\":[{\"name\":\"Paczki\",\"minutes\":8},{\"name\":\"Listy\",\"minutes\":3}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 74,
+      "ms": 2707.5,
+      "content": "{\"tasks\":[{\"name\":\"Pielenie\",\"minutes\":10}]}",
+      "tokens": 16,
+      "finish": "stop"
+    },
+    {
+      "id": 70,
+      "ms": 4795.1,
+      "content": "{\"tasks\":[{\"name\":\"szycie\",\"minutes\":28}]}",
+      "tokens": 16,
+      "finish": "stop"
+    },
+    {
+      "id": 65,
+      "ms": 7040.2,
+      "content": "{\"tasks\":[{\"name\":\"piasek\",\"minutes\":4},{\"name\":\"kamienie\",\"minutes\":13}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 78,
+      "ms": 9106.5,
+      "content": "{\"tasks\":[{\"name\":\"Piłki bez czasu\",\"minutes\":0},{\"name\":\"bramki bez czasu\",\"minutes\":0}]}",
+      "tokens": 31,
+      "finish": "stop"
+    },
+    {
+      "id": 62,
+      "ms": 8571.3,
+      "content": "{\"tasks\":[{\"name\":\"zmywanie\",\"minutes\":8},{\"name\":\"suszenie\",\"minutes\":7}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 15,
+      "ms": 8270.7,
+      "content": "{\"tasks\":[{\"name\":\"naklejki\",\"minutes\":12},{\"name\":\"znaczki\",\"minutes\":6}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 5,
+      "ms": 6765.2,
+      "content": "{\"tasks\":[{\"name\":\"Pieczywo\",\"minutes\":4},{\"name\":\"masło\",\"minutes\":2},{\"name\":\"ser\",\"minutes\":3}]}",
+      "tokens": 32,
+      "finish": "stop"
+    },
+    {
+      "id": 64,
+      "ms": 4789.3,
+      "content": "{\"tasks\":[{\"name\":\"składanie map\",\"minutes\":9}]}",
+      "tokens": 16,
+      "finish": "stop"
+    },
+    {
+      "id": 43,
+      "ms": 8270.5,
+      "content": "{\"tasks\":[{\"name\":\"Butelki\",\"minutes\":4},{\"name\":\"słoiki\",\"minutes\":4},{\"name\":\"korki\",\"minutes\":4}]}",
+      "tokens": 35,
+      "finish": "stop"
+    },
+    {
+      "id": 27,
+      "ms": 7772.8,
+      "content": "{\"tasks\":[{\"name\":\"Hala\",\"minutes\":3},{\"name\":\"Kratki\",\"minutes\":23},{\"name\":\"stojaki\",\"minutes\":19}]}",
+      "tokens": 36,
+      "finish": "stop"
+    },
+    {
+      "id": 95,
+      "ms": 6437.6,
+      "content": "{\"tasks\":[{\"name\":\"Pudełka\",\"minutes\":8},{\"name\":\"Taśmy\",\"minutes\":4}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 61,
+      "ms": 5285.6,
+      "content": "{\"tasks\":[{\"name\":\"ważenie\",\"minutes\":3},{\"name\":\"6 min.\",\"minutes\":6}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 3,
+      "ms": 4323.1,
+      "content": "{\"tasks\":[{\"name\":\"Lawki\",\"minutes\":7},{\"name\":\"Obrusy\",\"minutes\":13}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 37,
+      "ms": 5076.6,
+      "content": "{\"tasks\":[{\"name\":\"Zupa\",\"minutes\":45},{\"name\":\"deser\",\"minutes\":30}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 93,
+      "ms": 4920.1,
+      "content": "{\"tasks\":[{\"name\":\"jabłka\",\"minutes\":4},{\"name\":\"gruszki\",\"minutes\":7}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 73,
+      "ms": 3574.2,
+      "content": "{\"tasks\":[{\"name\":\"Wiosła\",\"minutes\":5}]}",
+      "tokens": 15,
+      "finish": "stop"
+    },
+    {
+      "id": 49,
+      "ms": 7920.0,
+      "content": "{\"tasks\":[{\"name\":\"Paleta 1\",\"minutes\":11},{\"name\":\"Paleta 2\",\"minutes\":11}]}",
+      "tokens": 29,
+      "finish": "stop"
+    },
+    {
+      "id": 57,
+      "ms": 5136.7,
+      "content": "{\"tasks\":[{\"name\":\"lektura\",\"minutes\":17}]}",
+      "tokens": 16,
+      "finish": "stop"
+    },
+    {
+      "id": 48,
+      "ms": 8963.3,
+      "content": "{\"tasks\":[{\"name\":\"Rozgrzewka\",\"minutes\":9},{\"name\":\"Trening\",\"minutes\":24}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 96,
+      "ms": 10998.6,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":13},{\"name\":\"rybki\",\"minutes\":5}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 1,
+      "ms": 10699.8,
+      "content": "{\"tasks\":[{\"name\":\"Lampiony\",\"minutes\":6},{\"name\":\"Girlandy\",\"minutes\":11}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 66,
+      "ms": 14027.6,
+      "content": "{\"tasks\":[{\"name\":\"liczenie pudeł\",\"minutes\":8},{\"name\":\"opis\",\"minutes\":9}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 31,
+      "ms": 8160.4,
+      "content": "{\"tasks\":[{\"name\":\"Czytanie\",\"minutes\":10}]}",
+      "tokens": 17,
+      "finish": "stop"
+    },
+    {
+      "id": 69,
+      "ms": 13274.2,
+      "content": "{\"tasks\":[{\"name\":\"Lalki\",\"minutes\":7},{\"name\":\"dekoracje\",\"minutes\":17}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 6,
+      "ms": 10626.5,
+      "content": "{\"tasks\":[{\"name\":\"szyby\",\"minutes\":14},{\"name\":\"wytrzeć ramy\",\"minutes\":7}]}",
+      "tokens": 29,
+      "finish": "stop"
+    },
+    {
+      "id": 53,
+      "ms": 2268.4,
+      "content": "{\"tasks\":[{\"name\":\"skreślone\",\"minutes\":6},{\"name\":\"owoce\",\"minutes\":7}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 99,
+      "ms": 1776.4,
+      "content": "{\"tasks\":[{\"name\":\"wianki\",\"minutes\":6},{\"name\":\"wstążki\",\"minutes\":4}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 17,
+      "ms": 1877.3,
+      "content": "{\"tasks\":[{\"name\":\"mycie rąk\",\"minutes\":5},{\"name\":\"maseczki\",\"minutes\":7}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 54,
+      "ms": 2289.8,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":22},{\"name\":\"czyszczenie\",\"minutes\":10}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 19,
+      "ms": 2052.6,
+      "content": "{\"tasks\":[{\"name\":\"Motki\",\"minutes\":2},{\"name\":\"14 minut na druty\",\"minutes\":14}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 45,
+      "ms": 1156.1,
+      "content": "{\"tasks\":[{\"name\":\"Skan\",\"minutes\":10},{\"name\":\"Skan\",\"minutes\":12}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 63,
+      "ms": 1506.6,
+      "content": "{\"tasks\":[{\"name\":\"płot\",\"minutes\":35},{\"name\":\"furtka\",\"minutes\":5}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 40,
+      "ms": 1325.9,
+      "content": "{\"tasks\":[{\"name\":\"Suszenie\",\"minutes\":1},{\"name\":\"Przenoszenie\",\"minutes\":3}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 88,
+      "ms": 1991.6,
+      "content": "{\"tasks\":[{\"name\":\"Torby\",\"minutes\":3},{\"name\":\"naklejki\",\"minutes\":6}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 18,
+      "ms": 3426.6,
+      "content": "{\"tasks\":[{\"name\":\"baterie\",\"minutes\":9},{\"name\":\"pilota\",\"minutes\":6},{\"name\":\"etui\",\"minutes\":2}] }",
+      "tokens": 35,
+      "finish": "stop"
+    },
+    {
+      "id": 13,
+      "ms": 1123.5,
+      "content": "{\"tasks\":[{\"name\":\"muzyka\",\"minutes\":20}]}",
+      "tokens": 16,
+      "finish": "stop"
+    },
+    {
+      "id": 92,
+      "ms": 1633.1,
+      "content": "{\"tasks\":[{\"name\":\"Zajęcia potrwają\",\"minutes\":25},{\"name\":\"Dojazd\",\"minutes\":12}]}",
+      "tokens": 32,
+      "finish": "stop"
+    },
+    {
+      "id": 94,
+      "ms": 1670.9,
+      "content": "{\"tasks\":[{\"name\":\"karmnik\",\"minutes\":35},{\"name\":\"budkę\",\"minutes\":24}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 56,
+      "ms": 1199.2,
+      "content": "{\"tasks\":[{\"name\":\"kanapki\",\"minutes\":9},{\"name\":\"zamiast\",\"minutes\":30}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 12,
+      "ms": 1331.6,
+      "content": "{\"tasks\":[{\"name\":\"miętę\",\"minutes\":6},{\"name\":\"cytryny\",\"minutes\":8}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 24,
+      "ms": 2067.2,
+      "content": "{\"tasks\":[{\"name\":\"Sklep nr 2\",\"minutes\":21},{\"name\":\"kasa 1\",\"minutes\":11},{\"name\":\"witryna 1\",\"minutes\":5}]}",
+      "tokens": 42,
+      "finish": "stop"
+    },
+    {
+      "id": 50,
+      "ms": 1582.5,
+      "content": "{\"tasks\":[{\"name\":\"Gra planszowa\",\"minutes\":17},{\"name\":\"Gra planszowa\",\"minutes\":15}]}",
+      "tokens": 31,
+      "finish": "stop"
+    },
+    {
+      "id": 80,
+      "ms": 1330.0,
+      "content": "{\"tasks\":[{\"name\":\"Pianino\",\"minutes\":19},{\"name\":\"Gitara bez czasu\",\"minutes\":0}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 52,
+      "ms": 1186.1,
+      "content": "{\"tasks\":[{\"name\":\"Narty\",\"minutes\":9},{\"name\":\"Kask\",\"minutes\":5}]}",
+      "tokens": 23,
+      "finish": "stop"
+    },
+    {
+      "id": 59,
+      "ms": 1046.8,
+      "content": "{\"tasks\":[{\"name\":\"Stemple\",\"minutes\":12},{\"name\":\"znaki\",\"minutes\":4}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 8,
+      "ms": 1147.5,
+      "content": "{\"tasks\":[{\"name\":\"Rośliny\",\"minutes\":8},{\"name\":\"Doniczki\",\"minutes\":3}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 76,
+      "ms": 1405.1,
+      "content": "{\"tasks\":[{\"name\":\"Odprawa\",\"minutes\":8},{\"name\":\"dojazd bez podanego czasu\",\"minutes\":0}]}",
+      "tokens": 32,
+      "finish": "stop"
+    },
+    {
+      "id": 42,
+      "ms": 1571.3,
+      "content": "{\"tasks\":[{\"name\":\"Klejenie\",\"minutes\":6},{\"name\":\"Schnięcie\",\"minutes\":12},{\"name\":\"Klejenie\",\"minutes\":8}]}",
+      "tokens": 39,
+      "finish": "stop"
+    },
+    {
+      "id": 7,
+      "ms": 1139.3,
+      "content": "{\"tasks\":[{\"name\":\"Faktury\",\"minutes\":25},{\"name\":\"Koperty\",\"minutes\":5}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 87,
+      "ms": 1003.8,
+      "content": "{\"tasks\":[{\"name\":\"Półki\",\"minutes\":7},{\"name\":\"Metki\",\"minutes\":5}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 81,
+      "ms": 1321.0,
+      "content": "{\"tasks\":[{\"name\":\"Krzesła\",\"minutes\":11},{\"name\":\"Ławki\",\"minutes\":5}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 91,
+      "ms": 1391.0,
+      "content": "{\"tasks\":[{\"name\":\"Przewiduję\",\"minutes\":14},{\"name\":\"Spaer\",\"minutes\":21}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 26,
+      "ms": 1255.4,
+      "content": "{\"tasks\":[{\"name\":\"Pudełka\",\"minutes\":7},{\"name\":\"etykiety\",\"minutes\":9}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 25,
+      "ms": 1067.8,
+      "content": "{\"tasks\":[{\"name\":\"bidony\",\"minutes\":6},{\"name\":\"mapy\",\"minutes\":3}]}",
+      "tokens": 23,
+      "finish": "stop"
+    },
+    {
+      "id": 55,
+      "ms": 1100.5,
+      "content": "{\"tasks\":[{\"name\":\"Hamulce\",\"minutes\":17},{\"name\":\"Koła\",\"minutes\":8}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 100,
+      "ms": 1322.3,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":17},{\"name\":\"kwiaty\",\"minutes\":6}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 72,
+      "ms": 1026.1,
+      "content": "{\"tasks\":[{\"name\":\"Przewóz\",\"minutes\":19}]}",
+      "tokens": 17,
+      "finish": "stop"
+    },
+    {
+      "id": 11,
+      "ms": 1836.3,
+      "content": "{\"tasks\":[{\"name\":\"lampy\",\"minutes\":9},{\"name\":\"przewody\",\"minutes\":4}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 4,
+      "ms": 1429.9,
+      "content": "{\"tasks\":[{\"name\":\"Rysowanie\",\"minutes\":18},{\"name\":\"Kolorowanie\",\"minutes\":21}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 44,
+      "ms": 1294.6,
+      "content": "{\"tasks\":[{\"name\":\"Kawa\",\"minutes\":5},{\"name\":\"Kawa\",\"minutes\":5}]}",
+      "tokens": 23,
+      "finish": "stop"
+    },
+    {
+      "id": 83,
+      "ms": 1372.7,
+      "content": "{\"tasks\":[{\"name\":\"Latarki\",\"minutes\":7},{\"name\":\"namiot\",\"minutes\":18}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 9,
+      "ms": 792.2,
+      "content": "{\"tasks\":[{\"name\":\"Zamówienia\",\"minutes\":41}]}",
+      "tokens": 17,
+      "finish": "stop"
+    },
+    {
+      "id": 2,
+      "ms": 983.9,
+      "content": "{\"tasks\":[{\"name\":\"Kawa\",\"minutes\":3},{\"name\":\"herbata\",\"minutes\":4}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 22,
+      "ms": 1537.8,
+      "content": "{\"tasks\":[{\"name\":\"W sobotę\",\"minutes\":35},{\"name\":\"Obiad\",\"minutes\":28}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 36,
+      "ms": 1625.6,
+      "content": "{\"tasks\":[{\"name\":\"Kurs\",\"minutes\":2},{\"name\":\"Quiz\",\"minutes\":4}]}",
+      "tokens": 22,
+      "finish": "stop"
+    },
+    {
+      "id": 71,
+      "ms": 2208.9,
+      "content": "{\"tasks\":[{\"name\":\"Ołówki\",\"minutes\":3}]}",
+      "tokens": 15,
+      "finish": "stop"
+    },
+    {
+      "id": 21,
+      "ms": 7630.8,
+      "content": "{\"tasks\":[{\"name\":\"Ogród\",\"minutes\":20},{\"name\":\" żywopłot\",\"minutes\":16}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 20,
+      "ms": 6116.6,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":8},{\"name\":\"Korytarz\",\"minutes\":7}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 67,
+      "ms": 7757.7,
+      "content": "{\"tasks\":[{\"name\":\"Kąt A\",\"minutes\":5},{\"name\":\"Kąt B\",\"minutes\":7}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 47,
+      "ms": 7784.1,
+      "content": "{\"tasks\":[{\"name\":\"Woda\",\"minutes\":2},{\"name\":\"woda gazowana\",\"minutes\":3}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 82,
+      "ms": 5409.5,
+      "content": "{\"tasks\":[{\"name\":\"Kredki\",\"minutes\":2},{\"name\":\"Klocki\",\"minutes\":6}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 46,
+      "ms": 5609.8,
+      "content": "{\"tasks\":[{\"name\":\"Warstwa\",\"minutes\":7},{\"name\":\"suszarka\",\"minutes\":4},{\"name\":\"warstwa\",\"minutes\":7}]}",
+      "tokens": 36,
+      "finish": "stop"
+    },
+    {
+      "id": 41,
+      "ms": 2958.6,
+      "content": "{\"tasks\":[{\"name\":\"Patrol\",\"minutes\":5},{\"name\":\"Patrol\",\"minutes\":5}]}",
+      "tokens": 23,
+      "finish": "stop"
+    },
+    {
+      "id": 29,
+      "ms": 3242.7,
+      "content": "{\"tasks\":[{\"name\":\"Montaż\",\"minutes\":31},{\"name\":\"Przybędzienie\",\"minutes\":8}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 34,
+      "ms": 4032.9,
+      "content": "{\"tasks\":[{\"name\":\"Próba\",\"minutes\":15},{\"name\":\"Przerwa\",\"minutes\":5}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 16,
+      "ms": 7373.5,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":11}]}",
+      "tokens": 15,
+      "finish": "stop"
+    },
+    {
+      "id": 89,
+      "ms": 8165.3,
+      "content": "{\"tasks\":[{\"name\":\"Ręczniki\",\"minutes\":4},{\"name\":\"Płaszcze\",\"minutes\":9}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 51,
+      "ms": 5798.7,
+      "content": "{\"tasks\":[{\"name\":\"logo\",\"minutes\":8},{\"name\":\"Sala\",\"minutes\":12}]}",
+      "tokens": 23,
+      "finish": "stop"
+    },
+    {
+      "id": 60,
+      "ms": 6580.6,
+      "content": "{\"tasks\":[{\"name\":\"Druk\",\"minutes\":16},{\"name\":\"Skreśl\",\"minutes\":8},{\"name\":\"druk\",\"minutes\":0},{\"name\":\"opawa\",\"minutes\":8}]}",
+      "tokens": 43,
+      "finish": "stop"
+    },
+    {
+      "id": 39,
+      "ms": 5590.5,
+      "content": "{\"tasks\":[{\"name\":\"Pieczarki\",\"minutes\":8},{\"name\":\"Cebula pół godziny\",\"minutes\":30}]}",
+      "tokens": 32,
+      "finish": "stop"
+    },
+    {
+      "id": 58,
+      "ms": 7352.6,
+      "content": "{\"tasks\":[{\"name\":\"Książki\",\"minutes\":9},{\"name\":\"pomiń plakietki\",\"minutes\":3}]}",
+      "tokens": 30,
+      "finish": "stop"
+    },
+    {
+      "id": 85,
+      "ms": 6487.1,
+      "content": "{\"tasks\":[{\"name\":\"Bilety\",\"minutes\":14},{\"name\":\"plakietki\",\"minutes\":6}]}",
+      "tokens": 27,
+      "finish": "stop"
+    },
+    {
+      "id": 10,
+      "ms": 8228.7,
+      "content": "{\"tasks\":[{\"name\":\"Prasowanie\",\"minutes\":22},{\"name\":\" składanie\",\"minutes\":9}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 38,
+      "ms": 7547.4,
+      "content": "{\"tasks\":[{\"name\":\"Bieganie\",\"minutes\":0},{\"name\":\"rozciąganie\",\"minutes\":6}]}",
+      "tokens": 25,
+      "finish": "stop"
+    },
+    {
+      "id": 33,
+      "ms": 6550.3,
+      "content": "{\"tasks\":[{\"name\":\"Masaż\",\"minutes\":1},{\"name\":\"odpoczynek\",\"minutes\":12}]}",
+      "tokens": 28,
+      "finish": "stop"
+    },
+    {
+      "id": 35,
+      "ms": 4069.4,
+      "content": "{\"tasks\":[{\"name\":\"Występ\",\"minutes\":25}]}",
+      "tokens": 16,
+      "finish": "stop"
+    },
+    {
+      "id": 32,
+      "ms": 3859.1,
+      "content": "{\"tasks\":[{\"name\":\"Gra\",\"minutes\":30},{\"name\":\"Śpiew\",\"minutes\":15}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 68,
+      "ms": 5444.2,
+      "content": "{\"tasks\":[{\"name\":\"sen\",\"minutes\":20},{\"name\":\"liczby\",\"minutes\":6}]}",
+      "tokens": 24,
+      "finish": "stop"
+    },
+    {
+      "id": 84,
+      "ms": 6532.1,
+      "content": "{\"tasks\":[{\"name\":\"Głośniki\",\"minutes\":8},{\"name\":\"Kabel\",\"minutes\":3}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 97,
+      "ms": 6641.8,
+      "content": "{\"tasks\":[{\"name\":\"Słuchanie\",\"minutes\":15},{\"name\":\"Ciątanie\",\"minutes\":18}]}",
+      "tokens": 29,
+      "finish": "stop"
+    },
+    {
+      "id": 90,
+      "ms": 4763.2,
+      "content": "{\"tasks\":[{\"name\":\"Róže\",\"minutes\":3},{\"name\":\"Trawa\",\"minutes\":5},{\"name\":\"Mech\",\"minutes\":2}]}",
+      "tokens": 33,
+      "finish": "stop"
+    },
+    {
+      "id": 79,
+      "ms": 4573.4,
+      "content": "{\"tasks\":[{\"name\":\"Sala\",\"minutes\":11},{\"name\":\"rozstawienie\",\"minutes\":11}]}",
+      "tokens": 26,
+      "finish": "stop"
+    },
+    {
+      "id": 14,
+      "ms": 7319.0,
+      "content": "{\"tasks\":[{\"name\":\"Karty\",\"minutes\":3},{\"name\":\"wizytówki\",\"minutes\":8}]}",
+      "tokens": 25,
+      "finish": "stop"
+    }
+  ],
+  "startup_ms": 3234.9,
+  "peak_kib": 698456,
+  "elapsed_s": 466.6,
+  "runs": [
+    {
+      "startup_ms": 3189.1,
+      "elapsed_s": 350.21,
+      "completed": 82,
+      "peak_kib": 698456
+    },
+    {
+      "startup_ms": 3234.9,
+      "elapsed_s": 116.39,
+      "completed": 18,
+      "peak_kib": 679228
+    }
+  ]
+}

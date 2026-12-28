@@ -304,10 +304,11 @@ class Parser(Tokens):
         self.error(f"Instrukcja {self.token!r} jest niedozwolona w ramce. "
                    "Dla pętli, stanu i uczenia użyj programu sekwencyjnego.")
 
-    def block(self, active, depth=0):
+    def block(self, active, depth=0, *, single_if=False):
         if depth > 48:
             self.error("Zbyt głębokie zagnieżdżenie warunków ramki.")
-        self.expect("{")
+        if not single_if:
+            self.expect("{")
         outer = self.locals
         self.locals = outer.copy()
         slots = []
@@ -323,9 +324,8 @@ class Parser(Tokens):
                 left = self.block(self.both(active, cond), depth + 1)
                 right = []
                 if self.accept("else"):
-                    if self.token == "if":
-                        self.error("Zagnieżdżony warunek zapisz jako else { if … { … } }.")
-                    right = self.block(self.both(active, self.negate(cond)), depth + 1)
+                    right = self.block(self.both(active, self.negate(cond)), depth + 1,
+                                       single_if=self.token == "if")
                 for i in range(max(len(left), len(right))):
                     a, b = left[i] if i < len(left) else (self.const(0), self.false)
                     c, d = right[i] if i < len(right) else (self.const(0), self.false)
@@ -334,8 +334,11 @@ class Parser(Tokens):
                 slots.extend(self.extra_statement(active, depth))
             if len(slots) > self.plan.output:
                 self.error(f"Możliwa odpowiedź wymaga {len(slots)} bajtów. Zwiększ output.", start)
+            if single_if:
+                break
             self.accept(";")
-        self.expect("}")
+        if not single_if:
+            self.expect("}")
         self.locals = outer
         return slots
 

@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PqAQN6Ezdthva/zAPG94j81hTvy4KqvKmsFpOE4h7fE=' 'wasm-unsafe-eval'; style-src 'sha256-HPIZddWL/R8rnyK+g1M9JYZALz+5PS3Gr0Ef5KK/wj4='; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#fbf8ef">
+<title>Okruch · Co dziś ugotować? · AIM Lab</title>
+<style>:root {
+  --paper:#fbf8ef; --cream:#fffcf6; --ink:#163e3a; --muted:#52645e;
+  --line:#d9ded0; --green:#17564a; --sun:#ffe0a2; --orange:#b84223;
+  color:var(--ink); background:var(--paper); font:16px/1.45 system-ui,sans-serif;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body, p, fieldset, legend, h1, h2, h3 {margin:0;padding:0}
+body {padding:0 28px}
+header,main {max-width:1160px;margin:auto}
+header, .between, .intro, footer, .switcher, .actions, .controls {
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+header {padding:20px 0 15px;border-bottom:1px solid var(--line)}
+.brand,.tools,.tick,.people,.segments,.legend,.item,.line,.tag {display:flex;align-items:center;gap:8px}
+.brand strong {font:700 33px/1 Georgia,serif;letter-spacing:-1.6px}
+.brand span {font-size:13px;font-weight:650;color:var(--muted);padding:0 12px;border-left:1px solid #bec8bf;margin-left:6px}
+.tools {gap:24px}
+#state {color:var(--muted);font-size:13px}
+#state::before {content:"";display:inline-block;width:8px;height:8px;background:#48966a;border-radius:50%;margin-right:7px}
+.intro {margin:34px 0}
+h1,h2,h3 {font-family:Georgia,serif;line-height:1.13;text-wrap:balance}
+h1 {font-size:clamp(35px,4.7vw,60px);letter-spacing:-.045em}
+h1 span {color:var(--orange)}
+h2 {font-size:29px;letter-spacing:-.035em}
+h3 {font-size:22px;letter-spacing:-.02em}
+.intro p {margin-top:9px;color:var(--muted)}
+input,select,button {border:1px solid #b7c6bb;border-radius:10px;font:inherit;color:inherit;background:#fffefa}
+button,select {cursor:pointer;min-height:42px}
+button {font-size:14px;font-weight:650;padding:8px 14px;touch-action:manipulation}
+button:hover:enabled,select:hover {background:#f0f3e8}
+button:disabled {opacity:.45;cursor:default}
+:focus-visible {outline:3px solid #ca5c18;outline-offset:3px}
+.solid {background:var(--green);color:white;border-color:transparent;padding:10px 17px}
+.solid:hover:enabled {background:#0b3931}
+.link {border:0;background:transparent;padding:6px 0;color:var(--green);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8eaba0}
+.link:hover:enabled {color:var(--orange);background:transparent}
+#workspace {display:grid;grid-template-columns: minmax(330px, .95fr) minmax(0, 1.8fr);gap:clamp(24px,3.8vw,52px);align-items:start}
+.box,.card {border:1px solid var(--line);border-radius:20px;background:var(--cream)}
+.pantry,.balance,#empty {padding:21px 23px}
+.hint,#file-notice,.legend {color:var(--muted);font-size:14px}
+.legend {margin:10px 0 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.legend span {font-size:20px;color:var(--orange);margin-left:7px}
+.item {gap:6px;border-bottom:1px solid var(--line);padding:7px 0;min-height:55px}
+.item button {font:21px/1 system-ui;border:none;background:transparent;padding:5px;min-width:32px;min-height:38px;border-radius:10px}
+.item button:first-child {color:#58726c}
+.item button[aria-pressed=true]:first-child {color:var(--orange);background:#fff0d6}
+.item label {flex:1;font-size:14px;font-weight:600;line-height:1.27}
+.item input {width:61px;text-align:right;font-size:16px;padding:7px;height:38px;font-variant-numeric:tabular-nums}
+.item input[aria-invalid=true] {border-color:#ad2c14;background:#ffede5}
+.unit {color:var(--muted);font-size:13px;width:43px}
+.item button:last-child {color:#637b72}
+#add,#accept {margin-top:16px;width:100%}
+#bad,#startup {color:#962f18;font-weight:600}
+#bad:not(:empty),#file-notice:not(:empty) {margin:10px 0}
+.actions {flex-wrap:wrap;gap:0 10px;margin:6px 0}
+.actions .link {font-size:13px}
+#base {font-size:13px}
+#ideas {min-width:0;scroll-margin:20px}
+#ideas:focus {outline:0}
+fieldset {border:0;min-width:0}
+.controls {justify-content:start;gap:clamp(20px,4vw,62px);padding:6px 0 20px;border-bottom:1px solid var(--line)}
+.controls legend,.controls label {font-size:14px;color:var(--muted);font-weight:550}
+.segments,.people,.controls select {margin-top:8px;border:1px solid #b7c6bb;background:var(--cream);border-radius:11px;padding:3px;gap:0;color:var(--ink)}
+.controls button {border:none;background:none;min-height:38px;padding:6px 16px}
+.controls button[aria-pressed=true] {color:white;background:var(--green)}
+.people button {font-size:19px;width:38px;padding:0}
+.people output {min-width:34px;text-align:center;font-weight:650}
+.controls select {display:block;padding:8px 14px;font-size:16px;height:46px;min-width:140px}
+.heading {margin:24px 0 6px}
+.tick {font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+input[type=checkbox] {width:19px;height:19px;flex-shrink:0;accent-color:var(--green);margin:0;cursor:pointer}
+#empty,#cards {margin-top:17px}
+#pin-label {font-size:14px;color:var(--muted);margin-right:10px}
+#pin {font-size:14px;max-width:100%;margin-top:11px;padding:8px 11px;min-height:38px;background:var(--cream)}
+#totals {overflow-x:auto}
+#empty p {margin:8px 0 16px;color:var(--muted)}
+#cards {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card {display:flex;flex-direction:column;overflow:hidden;padding:0;font:inherit;text-align:left;width:100%}
+.card:only-child {grid-column:1/-1;display:grid;grid-template-columns:40% 1fr;align-items:stretch}
+.paint {width:100%;display:grid;place-items:center;align-content:center;min-height:136px}
+.paint svg {width:100%;height:auto;max-height:168px;display:block}
+.apple,.banana {background:#f6ddd5}
+.toast,.pan,.wrap {background:#f6dfaa}
+.pasta,.salad {background:#dce7cf}
+.caption {display:flex;flex:1;flex-direction:column;align-items:start;padding:17px 19px;width:100%}
+.caption .tag {font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.caption b {display:block;font:700 23px/1.16 Georgia,serif;letter-spacing:-.025em;margin:8px 0 6px;text-wrap:balance}
+.caption .hint {margin-bottom:15px;line-height:1.4}
+.caption .go {margin-top:auto;color:var(--green);font-size:14px;font-weight:700}
+.card:hover:enabled {border-color:#618474;background:#fff}
+.switcher {margin:14px auto;justify-content:center;gap:14px}
+.switcher button,[data-close]:not(.solid) {padding:0;font:22px/1 system-ui;min-width:42px}
+.switcher span {text-align:center;min-width:134px;font-size:14px}
+.balance {padding-top:15px;padding-bottom:15px}
+.balance .between {flex-wrap:wrap;gap:8px}
+.balance h3 {font-size:23px}
+.balance .solid {font-size:13px}
+#balance-note:not(:empty),#missing:not(:empty) {margin-top:9px}
+.line {justify-content:space-between;border-top:1px solid var(--line);padding:9px 0;font-size:15px}
+.line span:last-child {font-variant-numeric:tabular-nums;text-align:right}
+.line label {display:flex;gap:10px;align-items:center;cursor:pointer}
+.line:has(:checked) {text-decoration:line-through;color:var(--muted)}
+summary {cursor:pointer;font-size:14px;font-weight:600;padding:11px 0}
+table {border-collapse:collapse;font-size:14px;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+th,td {padding:8px 5px;border-top:1px solid var(--line);font-size:inherit}
+th:first-child,td:first-child {text-align:left;padding-left:0}
+#jump,#top {display:none}
+footer {margin:36px 0 28px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
+footer span:first-child {font-weight:650;white-space:nowrap}
+dialog {border:1px solid var(--line);border-radius:22px;padding:24px;color:inherit;background:var(--paper);width:min(540px,94vw);max-height:91dvh}
+dialog::backdrop {background:#123d3685}
+dialog p {margin:14px 0;color:var(--muted);font-size:15px}
+dialog h3 {margin:16px 0 12px}
+dialog button.solid {margin-top:18px}
+#search {width:100%;font-size:16px;padding:10px}
+#products {overflow:auto;margin-top:12px;max-height:40dvh}
+#products label,.step {display:flex;gap:12px;align-items:center;cursor:pointer;padding:12px 0;border-bottom:1px solid var(--line)}
+.step {align-items:start}
+.step input {margin-top:3px}
+.step:has(:checked) span {text-decoration:line-through;color:var(--muted)}
+@media(max-width:980px) {
+  body {padding:0 18px}
+  .pantry,.balance {padding:14px}
+  .controls {gap:14px}
+  .controls button {padding:5px 11px}
+  .controls select {min-width:115px;padding:6px 8px}
+  .heading {flex-wrap:wrap}
+  #workspace {grid-template-columns:328px minmax(0,1fr);gap:20px}
+  .caption {padding:12px}
+  .caption b {font-size:21px}
+  .paint {min-height:108px}
+  #cards {gap:10px}
+}
+@media(max-width:830px) {
+  header,main {max-width:650px}
+  .intro {margin:22px 0;flex-wrap:wrap}
+  #workspace {grid-template-columns:minmax(0,1fr)}
+  #jump,#top {display:block}
+  #top {margin:14px auto 0}
+  .item button {min-width:39px}
+  .item input {width:76px}
+  #state {display:none}
+  .controls {justify-content:space-between}
+}
+@media(max-width:520px) {
+  body {padding:0 12px}
+  header {padding:12px 0}
+  .brand strong {font-size:29px}
+  .brand span {display:none}
+  .item {gap:3px}
+  .item button {min-width:32px;min-height:40px}
+  .item input {width:58px;padding:5px}
+  .unit {font-size:12px;width:38px}
+  .intro p {font-size:15px}
+  #jump {width:100%}
+  .controls {gap:8px;flex-wrap:wrap}
+  .controls label {display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%}
+  .controls label select {min-width:118px;margin:0}
+  #pin-label {display:block;margin:10px 0 0}
+  #pin {margin:3px 0 0;width:100%;font-size:16px}
+  .controls button {padding:6px 10px}
+  .controls legend {font-size:14px}
+  h2 {font-size:26px}
+  #cards {grid-template-columns:minmax(0,1fr)}
+  .card,.card:only-child {display:grid;grid-template-columns:30% minmax(0,1fr)}
+  .paint {min-height:100%;overflow:hidden}
+  .paint svg {width:153%;max-width:none;transform:translateX(-1%)}
+  .caption b {font-size:20px}
+  .caption .hint {font-size:13px;margin-bottom:8px}
+  .caption .tag {font-size:11px}
+  footer {align-items:flex-start;flex-direction:column}
+  dialog {padding:16px}
+  table {font-size:12px}
+  th,td {padding:8px 3px}
+  .line {font-size:14px}
+}
+@media(max-width:365px) {
+  .pantry,.balance {padding:12px}
+  .item label {font-size:13px;overflow-wrap:anywhere}
+  .item button {min-width:27px}
+  .controls legend {font-size:13px}
+  .actions {gap:7px}
+  .actions .link {font-size:12px}
+  .legend {font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="47" height="46" viewBox="0 0 52 52">
+      <path d="M9 29C-3 16 8 6 19 6C32 -3 56 10 43 27L39 42Q37 47 29 45L9 40Z" fill="#efb059" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M13 25C8 16 13 12 21 12C31 7 44 14 36 24L33 38L11 34Z" fill="#fff5c9"/>
+      <path d="M17 23l1 -3m9 8l2 -3m-6 -9l2 1" stroke="#ad561c" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="47" cy="36" r="2.5" fill="#e97346"/><circle cx="44" cy="44" r="1.7" fill="#ad561c"/>
+    </svg>
+    <strong>Okruch</strong> <span>AIM Lab</span>
+  </div>
+  <div class="tools">
+    <span id="state" role="status">Rozruch AIM…</span>
+    <button id="about" class="link">Jak to działa?</button>
+  </div>
+</header>
+<main>
+  <noscript>Włącz JavaScript i WebAssembly w przeglądarce.</noscript>
+  <div class="intro">
+    <div><h1>Co dziś ugotować<span>?</span></h1>
+    <p>Wpisz, co masz. Okruch dopasuje przepisy i policzy, czego brakuje.</p></div>
+    <button id="jump" class="solid">Pokaż propozycję ↓</button>
+  </div>
+  <div id="startup" role="alert">Brak dostępu do programu AIM. Jeśli aplikacja nie rusza, otwórz oryginalny plik w aktualnej przeglądarce z obsługą WebAssembly.</div>
+  <div id="workspace" hidden>
+    <section class="pantry box" aria-labelledby="stock-heading">
+      <div class="between"><h2 id="stock-heading">Twoje zapasy</h2><button class="link" id="reset">Wyczyść</button></div>
+      <p class="hint" id="mode"></p>
+      <p class="legend"><span>★</span> Zaznacz, co chcesz zużyć najpierw.</p>
+      <div id="inventory"></div>
+      <div id="bad" role="alert"></div>
+      <button id="add" class="solid">＋ Dodaj produkty</button>
+      <div class="actions">
+        <button id="save" class="link">Zapisz zapasy</button>
+        <button id="load" class="link">Wczytaj</button>
+        <button id="demo" class="link">Przykład</button>
+        <input id="upload" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="file-notice" role="status"></p>
+      <p class="hint" id="base"></p>
+    </section>
+    <section id="ideas" aria-label="Propozycje i ustawienia" tabindex="-1">
+      <div class="controls">
+        <fieldset>
+          <legend>Na ile posiłków?</legend>
+          <div class="segments"><button id="one" aria-pressed="false">Jeden</button><button id="two" aria-pressed="true">Dwa</button></div>
+        </fieldset>
+        <fieldset>
+          <legend>Liczba osób</legend>
+          <div class="people">
+            <button id="less" aria-label="O jedną osobę mniej">−</button>
+            <output id="people">2</output>
+            <button id="more" aria-label="O jedną osobę więcej">+</button>
+          </div>
+        </fieldset>
+        <label>Czas na danie
+          <select id="time">
+            <option value="5">do 5 min</option><option value="10">do 10 min</option><option value="15">do 15 min</option><option value="20" selected>do 20 min</option><option value="255">dowolny</option>
+          </select>
+        </label>
+      </div>
+      <div class="between heading"><h2 id="title" aria-live="polite"></h2>
+        <label class="tick"><input id="owned" type="checkbox"> Bez zakupów</label>
+      </div>
+      <p id="explain" class="hint"></p>
+      <label id="pin-label" for="pin" hidden>Zawsze w planie</label>
+      <select id="pin" aria-label="Wybierz danie, które ma być w planie" hidden></select>
+      <div id="empty" class="box" hidden>
+        <h3 id="reason"></h3><p id="next-step"></p>
+        <button id="resolve" class="solid"></button>
+      </div>
+      <div id="plan" hidden>
+        <div id="cards"></div>
+        <div class="switcher">
+          <button id="prev" aria-label="Poprzednia propozycja">←</button>
+          <span id="position" aria-live="polite"></span>
+          <button id="next" aria-label="Kolejna propozycja">→</button>
+        </div>
+        <section class="balance box" aria-labelledby="balance-heading">
+          <div class="between"><h3 id="balance-heading">Lista zakupów</h3>
+            <button class="solid" id="download">Pobierz plan TXT ↓</button>
+          </div>
+          <div id="missing"></div>
+          <details id="details"><summary>Sprawdź zużycie i pozostałe ilości</summary>
+            <div id="totals"></div>
+          </details>
+          <p class="hint" id="balance-note"></p>
+        </section>
+      </div>
+      <button class="link" id="top">↑ Wróć do zapasów</button>
+    </section>
+  </div>
+  <footer>
+    <span>Okruch · AIM Lab</span>
+    <span>Zmiany zostają w tej karcie do jej zamknięcia lub odświeżenia. Możesz zapisać je do pliku.</span>
+  </footer>
+</main>
+<dialog id="picker" aria-labelledby="pick-title">
+  <div class="between"><h2 id="pick-title">Dodaj produkty</h2><button data-close aria-label="Zamknij wybór produktów">×</button></div>
+  <p>Wybierz pozycje i dopasuj ilości w zapasach. Po dodaniu możesz oznaczyć je gwiazdką.</p>
+  <input id="search" type="search" placeholder="Szukaj, np. pieczarki" aria-label="Szukaj produktów" autofocus>
+  <div id="products"></div>
+  <button id="accept" class="solid">Dodaj wybrane</button>
+</dialog>
+<dialog id="recipe" aria-labelledby="name">
+  <div class="between"><h2 id="name"></h2><button data-close aria-label="Zamknij przepis">×</button></div>
+  <p id="servings"></p><div id="ingredients"></div><p id="recipe-note"></p>
+  <h3>Przygotowanie</h3>
+  <div id="steps"></div>
+  <button class="solid" data-close>Wróć do planu</button>
+</dialog>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="between"><h2 id="help-title">Jak działa Okruch?</h2><button data-close aria-label="Zamknij pomoc">×</button></div>
+  <p>Zacznij od przykładu lub wybierz <b>Wyczyść</b> i dodaj własne zapasy. Podaj całe ilości. Gwiazdka oznacza, że szczególnie zależy Ci na zużyciu produktu.</p>
+  <p>Wybierz liczbę osób, jeden lub dwa różne posiłki oraz limit czasu na każde danie. Czasy są orientacyjne i przy większej liczbie porcji mogą się wydłużyć. Wodę, olej, sól i pieprz traktujemy jako dostępne. W polu <b>Zawsze w planie</b> możesz wskazać ulubiony przepis. Zostanie w planie podczas przeglądania innych propozycji.</p>
+  <p>Program AIM działa lokalnie przez WebAssembly. Sprawdza ilości na oba dania razem. Najpierw szuka planu z najmniejszą liczbą rodzajów produktów do dokupienia. W razie remisu wybiera więcej zużytych do końca produktów z gwiazdką, potem więcej wykorzystanych produktów z gwiazdką, więcej składników z domu i krótszy czas łączny.</p>
+  <p>Oryginalne przepisy są w pliku. Program nie ocenia świeżości, alergenów ani wartości odżywczych. Używaj odpowiednich dla siebie składników, sprawdź terminy i etykiety, umyj warzywa i owoce. Sztuki i kromki mogą mieć różną wielkość.</p>
+  <p><b>Zapisz zapasy</b> pobiera plik JSON z produktami i ustawieniami. <b>Pobierz plan TXT</b> daje listę braków i przepisy. Okruch nie wysyła danych i niczego sam nie zapisuje.</p>
+  <button class="solid" data-close>Rozumiem</button>
+</dialog>
+<script>'use strict';
+// Dekoracyjne winiety. Do SVG trafiają tylko kształty z lokalnego katalogu.
+function dishArt(kind, components) {
+  const picture=document.createElement('span');
+  picture.className='paint '+kind;
+  const circle=(x,y,r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
+  const place=(art,x,y,angle=0,scale=1)=>'<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+scale+')">'+art+'</g>';
+  const olive='#315745',sage='#659154',light='#fbf1ce',berry='#c14025';
+  const leaf='<path d="M-1 1Q-19 -16 -2 -32Q16 -18 -1 1" fill="'+sage+'"/><path d="M-1 4L-2 -23M-2 -8L5 -15M-2 -13L-7 -18" stroke="'+olive+'" fill="none" stroke-width="1.5"/>';
+  const tomato=circle(0,0,16,'#c74322')+circle(0,0,14,'#f57848')+
+    [0,120,240].map(a=>place('<path d="M0 -3Q-14 -12 0 -12Q14 -12 0 -3" fill="#aa391f"/>'+circle(1,-8,1.3,'#ffb96a'),0,0,a)).join('');
+  const banana=circle(0,0,13,'#edc167')+circle(0,0,11,'#ffeaac')+
+    [0,120,240].map(a=>place(circle(0,-3,1.6,'#a86b40'),0,0,a)).join('');
+  const toast='<path d="M-32 -17C-53 -55 54 -55 34 -15L34 36Q32 42 21 41L-30 38Q-34 37 -33 28Z" fill="#884021"/>'+
+    '<path d="M-30 -19C-52 -56 53 -56 31 -17L31 34L-31 34Z" fill="#cd7938"/><path d="M-25 -18C-43 -47 43 -49 26 -18L26 28L-25 28Z" fill="#f3c477"/>'+
+    '<path d="M-13 12L4 -11M0 22L17 -2M-20 1L0 -23" stroke="#de9956" stroke-width="4" stroke-linecap="round"/>';
+  const fork='<path d="M-7 -52V-36Q-7 -27 0 -27T7 -36V-52M0 -52V-26" fill="none" stroke="#36645a" stroke-width="3"/><path d="M-2 -28L-4 49Q0 57 4 49L2 -28Z" fill="#36645a"/>';
+  const spoon='<ellipse cx="0" cy="-35" rx="12" ry="19" fill="#9c6746"/><ellipse cx="-1" cy="-38" rx="9" ry="13" fill="#b57b51"/><path d="M-2 -18L-4 51Q0 58 4 51L2 -18Z" fill="#9c6746"/>';
+  const sweet=kind==='apple'||kind==='banana';
+  let body='';
+  if(kind==='toast') {
+    let slice=toast;
+    if(components.cheese) slice+='<path d="M-27 -20L21 -25L26 20L-18 25Z" fill="#ffdd71"/>';
+    if(components.tomato) slice+=place(tomato,-7,-11,0,1.1)+place(tomato,7,9,25);
+    if(components.banana) slice+=place(banana,-4,-16)+place(banana,7,0)+place(banana,-8,14);
+    if(components.beans||components.mushroom) {
+      for(let i=0;i<11;i++) slice+=place('<ellipse rx="7" ry="10" fill="'+(components.beans?light:'#b07651')+'"/>',i*29%42-19,i*37%44-20,i*20);
+    }
+    if(!components.banana) slice+=place(leaf,5,2,47,.65);
+    body=place(slice,-25,-2,-12,.93)+place(slice,25,1,13,.97);
+  } else if(sweet) {
+    body=circle(0,0,55,'#eed598')+circle(0,-1,50,'#fff6dc');
+    for(let i=0;i<45;i++) {
+      body+=place('<ellipse rx="4" ry="2.4" fill="'+['#b57443','#d99c57','#e6bc7e'][i%3]+'"/>',15+28*Math.cos(1.7*i),24*Math.sin(i*.68)+10,i*27);
+    }
+    for(let i=0;i<5;i++) {
+      const apple='<path d="M-32 0Q0 -30 32 0Q0 -11 -32 0" fill="#fde7ad"/><path d="M-32 0Q0 -28 32 0" fill="none" stroke="#bc4732" stroke-width="3"/>';
+      body+=place(kind==='banana'?banana:apple,kind==='banana'?-25+Math.cos(i)*8:-16+i*3,-25+i*12,kind==='banana'?i*30:-35+i*4,.98);
+    }
+    body+=place(leaf,21,-14,-30,.7)+place(leaf,21,-14,44,.8);
+  } else if(kind==='wrap') {
+    const roll='<rect x="-20" y="-44" width="40" height="88" rx="7" fill="#f5cb86"/><path d="M-20 -33L14 17L-20 36Z" fill="#ffedc5"/>'+
+      '<ellipse cy="-39" rx="20" ry="9" fill="#96603b"/>'+place(leaf,-6,-37,-20,.7)+place(leaf,2,-37,40,.6)+place(tomato,2,-39,0,.54)+
+      '<path d="M-16 8L0 -1M-15 18L6 6M-7 24L13 14" stroke="#cc945c" stroke-width="4"/>';
+    body=place(roll,-24,5,-18)+place(roll,20,7,9);
+  } else {
+    body=circle(0,0,55,kind==='pasta'?'#ffcd79':'#afbc70');
+    for(let i=0;i<33;i++) {
+      const path=kind==='pasta'?'<path d="M-15 4Q-12 -9 0 -3T14 -4" fill="none" stroke="#fff1bc" stroke-width="6" stroke-linecap="round"/>':
+        components.beans||components.peas?circle(0,0,8,'#dc9c53')+circle(-1,-1,6,'#ffe7b0'):place(leaf,0,7,10,.65);
+      body+=place(path,Math.cos(i*2.39)*Math.sqrt(i)*8,Math.sin(i*2.39)*Math.sqrt(i)*8,38*i);
+    }
+    if(components.tomato||components.pepper) body+=place(tomato,-14,15)+place(tomato,22,-18,89,.85)+place(tomato,-22,-20,42,.66);
+    body+=place(leaf,8,7,-24)+place(leaf,9,7,55,.88)+place(leaf,6,6,166,.7);
+  }
+  const decoration=place(leaf,-139,38,53,.65)+place(leaf,-139,38,-18,.61)+
+    [[-121,-39],[-132,-27],[111,35],[123,48],[132,31],[119,-45],[-112,62]].map(([x,y],i)=>circle(x,y,2+i%2,i%2?berry:'#b57b51')).join('');
+  picture.innerHTML='<svg aria-hidden="true" viewBox="0 0 320 156"><g transform="translate(160 77)">'+
+    '<path d="M-96 -110L-33 -110L-112 114L-175 114Z" fill="#fffdf5" opacity=".48"/>'+
+    '<path d="M-82 -110L-161 114M-75 -110L-154 114" stroke="#fff" opacity=".9" stroke-width="3"/>'+
+    decoration+place(sweet?spoon:fork,91,2,9)+circle(4,5,70,'#54342729')+circle(0,0,70,'#fffdf3')+
+    '<circle r="65" fill="none" stroke="#326053" stroke-width="3"/><circle r="58" fill="#f6edce" stroke="#ecdcb8" stroke-width="1.5"/>'+
+    body+'</g></svg>';
+  return picture;
+}
+
+'use strict';
+const binary={"input": 44, "at": 48, "output": 72, "data": "AGFzbQEAAAABBQFgAAF/AwIBAAUEAQEBAQcQAgZtZW1vcnkCAANydW4AAAqrTQGoTaEFAX8BfwF/AX8BfwF8AX0BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8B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"};
+const db={"products": {"bread": ["Chleb", "kromki", 4], "tomato": ["Pomidor", "szt.", 2], "cheese": ["Ser żółty", "g", 80], "apple": ["Jabłko", "szt.", 2], "yogurt": ["Jogurt naturalny", "g", 200], "oats": ["Płatki owsiane błyskawiczne", "g", 80], "banana": ["Banan", "szt.", 2], "milk": ["Mleko", "ml", 250], "pasta": ["Makaron suchy", "g", 200], "wrap": ["Tortilla pszenna", "szt.", 2], "beans": ["Biała fasola z puszki", "g", 200], "peas": ["Ciecierzyca z puszki", "g", 200], "carrot": ["Marchew", "szt.", 2], "pepper": ["Papryka", "szt.", 1], "cucumber": ["Ogórek gruntowy", "szt.", 2], "garlic": ["Czosnek", "ząbki", 2], "mushroom": ["Pieczarki", "g", 200], "spinach": ["Świeży szpinak", "g", 100]}, "demo": {"bread": 4, "tomato": 2, "cheese": 80, "apple": 2, "yogurt": 200, "oats": 80}, "soon": ["bread", "apple"], "base": "Przyjmujemy, że masz wodę, olej, sól i pieprz. Ilości fasoli i ciecierzycy podaj po odsączeniu.", "dishes": [["Grzanki z pomidorem", 12, "toast", {"bread": 2, "tomato": 1, "cheese": 40}, "Pokrój pomidora w cienkie plastry, a ser zetrzyj na tarce.", "Na lekko natłuszczonej patelni zrumień kromki z jednej strony i odwróć.", "Ułóż pomidora i ser na grzankach. Przykryj i podgrzewaj na małym ogniu, aż ser się roztopi. Dopraw pieprzem."], ["Jabłko z chrupką posypką", 8, "apple", {"apple": 1, "yogurt": 100, "oats": 40}, "Podpraż płatki na suchej patelni przez 2–3 minuty, mieszając. Przesyp na talerzyk.", "Wytnij gniazdo nasienne z jabłka. Zetrzyj połowę, resztę pokrój w cienkie plasterki.", "Wymieszaj tarte jabłko z jogurtem. Ułóż na nim plasterki i posyp chrupiącymi płatkami."], ["Pomidorowa sałatka z grzankami", 10, "salad", {"bread": 2, "tomato": 2, "garlic": 1}, "Pokrój chleb w kostkę i podsmaż na oleju na złoto.", "Pokrój pomidory w misce, zachowując sok. Dodaj roztarty czosnek, olej i sól.", "Wymieszaj z grzankami tuż przed podaniem. Daj im chwilę na wchłonięcie soku."], ["Chleb w okruchach z jabłkiem", 15, "apple", {"bread": 1, "apple": 1, "yogurt": 100}, "Pokrusz pieczywo, upraż na suchej patelni i odłóż.", "Wytnij środek jabłka. Pokrój miąższ w kostkę i duś na patelni z odrobiną wody do miękkości.", "Nałóż jabłka na jogurt i posyp prażonymi okruszkami."], ["Pasta fasolowa na grzankach", 10, "toast", {"beans": 100, "bread": 2, "garlic": 1}, "Rozgnieć widelcem odsączoną fasolę z olejem, szczyptą soli i odrobiną wody.", "Zrumień chleb na suchej patelni. Natrzyj ciepłe kromki przekrojonym ząbkiem czosnku.", "Rozsmaruj pastę i dodaj świeżo zmielony pieprz."], ["Tosty z pieczarkami", 18, "toast", {"mushroom": 100, "bread": 2, "cheese": 30}, "Pokrój pieczarki w plasterki i usmaż na oleju, aż płyn odparuje, a grzyby się zrumienią.", "Rozłóż na kromkach i posyp startym serem.", "Podgrzewaj na przykrytej patelni na małym ogniu do rozpuszczenia sera."], ["Bananowa owsianka", 10, "banana", {"banana": 1, "oats": 50, "milk": 200}, "Zagotuj mleko w rondelku. Wsyp płatki i gotuj na małym ogniu zgodnie z instrukcją na opakowaniu.", "Rozgnieć połowę obranego banana, a drugą pokrój w talarki.", "Po zdjęciu owsianki z ognia wmieszaj purée. Na wierzch nałóż talarki."], ["Owsianka z duszonym jabłkiem", 15, "apple", {"apple": 1, "oats": 50, "milk": 180}, "Pokrój jabłko bez gniazda nasiennego w kostkę. Podduś w rondelku z odrobiną wody do miękkości.", "Odłóż kilka kostek, wlej mleko do reszty i zagotuj.", "Wsyp płatki. Gotuj, mieszając, zgodnie z instrukcją na opakowaniu. Podaj z odłożonym jabłkiem."], ["Miseczka dwóch owoców", 5, "banana", {"banana": 1, "apple": 1, "yogurt": 120}, "Pokrój obrane banany w plasterki. Wytnij gniazda nasienne jabłek i pokrój owoce w kostkę.", "Rozgnieć część banana i wymieszaj z jogurtem.", "Ułóż owoce warstwami w miseczce i polej jogurtem."], ["Marchewka z jabłkiem", 8, "salad", {"carrot": 1, "apple": 1, "yogurt": 50}, "Obierz marchew, wytnij gniazdo nasienne jabłka.", "Zetrzyj je na tarce i połącz z jogurtem.", "Wymieszaj i dopraw szczyptą soli."], ["Sałatka z białą fasolą", 8, "salad", {"beans": 100, "tomato": 1, "cucumber": 1, "yogurt": 40}, "Odsącz i opłucz fasolę. Pokrój pomidora w kostkę, a ogórka w półplasterki.", "Wymieszaj jogurt z solą, pieprzem i odrobiną oleju.", "Połącz warzywa z fasolą i polej sosem."], ["Szybkie roladki z ciecierzycą", 10, "wrap", {"wrap": 1, "peas": 100, "cucumber": 1, "yogurt": 30}, "Rozgnieć opłukaną i odsączoną ciecierzycę z jogurtem, solą i pieprzem.", "Pokrój ogórka w słupki. Podgrzej tortillę zgodnie z opisem na opakowaniu.", "Rozsmaruj pastę na placku, dodaj ogórka i ciasno zwiń. Przekrój na pół."], ["Chrupiąca tortilla z serem", 15, "wrap", {"wrap": 1, "cheese": 50, "pepper": 1, "spinach": 30}, "Pokrój paprykę bez pestek w paski, zetrzyj ser. Podsmaż paprykę i szpinak na oleju.", "Na połowie tortilli ułóż ser, warzywa i ponownie ser. Złóż placek.", "Podgrzej na patelni z obu stron do stopienia sera i zrumienienia placka."], ["Fasolowa tortilla", 15, "wrap", {"wrap": 1, "beans": 100, "tomato": 1, "cheese": 30}, "Pokrój pomidora w kostkę. Podgrzej z odsączoną fasolą na patelni, aż nadmiar płynu odparuje.", "Dopraw, rozgnieć część fasoli i wyłóż na połowę tortilli. Dodaj starty ser i złóż.", "Podgrzej z obu stron do zrumienienia i roztopienia sera."], ["Makaron z sosem pomidorowym", 25, "pasta", {"pasta": 90, "tomato": 2, "garlic": 1, "cheese": 25}, "Ugotuj makaron zgodnie z instrukcją na opakowaniu. Zachowaj trochę wody z gotowania.", "Na oleju krótko podgrzej posiekany czosnek. Dodaj pokrojone pomidory, sól i pieprz. Duś do zgęstnienia.", "Dodaj odcedzony makaron i odrobinę zachowanej wody. Wymieszaj i posyp startym serem."], ["Makaron z pieczarkami", 25, "pasta", {"pasta": 90, "mushroom": 120, "spinach": 60, "yogurt": 50}, "Ugotuj makaron według wskazówek na opakowaniu, odcedź.", "Podsmaż na oleju plasterki pieczarek, aż odparują i się zrumienią. Dodaj szpinak i mieszaj, aż zmięknie.", "Połącz z makaronem. Zdejmij z ognia, po chwili dodaj jogurt i dopraw pieprzem."], ["Makaron z fasolą i szpinakiem", 20, "pasta", {"pasta": 80, "beans": 90, "spinach": 50, "garlic": 1}, "Ugotuj makaron według wskazówek na opakowaniu i odcedź, zachowując trochę wody.", "Krótko podgrzej posiekany czosnek na oleju. Dodaj odsączoną fasolę i szpinak. Podsmaż, aż liście zmiękną.", "Rozgnieć część fasoli, dolej odrobinę wody z gotowania i wymieszaj z makaronem."], ["Ciecierzyca w pomidorach", 20, "pan", {"peas": 130, "tomato": 2, "pepper": 1, "garlic": 1}, "Pokrój paprykę bez pestek w kostkę i podsmaż na oleju, aż zmięknie.", "Dodaj posiekany czosnek i pokrojone pomidory. Duś pod przykryciem, aż powstanie sos.", "Dodaj opłukaną i odsączoną ciecierzycę. Dopraw i podgrzej, mieszając."], ["Fasola z pieczarkami", 20, "pan", {"beans": 120, "mushroom": 100, "garlic": 1, "spinach": 50}, "Usmaż plasterki pieczarek na oleju do zrumienienia.", "Dodaj posiekany czosnek i szpinak. Podsmażaj, aż liście zmiękną.", "Dorzuć odsączoną fasolę i odrobinę wody. Dopraw i podgrzej."], ["Ciepła marchewka z ciecierzycą", 20, "pan", {"carrot": 2, "peas": 120, "yogurt": 50, "garlic": 1}, "Pokrój obraną marchew w cienkie plasterki i podduś na oleju z odrobiną wody do miękkości.", "Dodaj odcedzoną ciecierzycę, dopraw i podgrzej.", "Połącz jogurt z roztartym czosnkiem i polej warzywa tuż przed podaniem."], ["Chleb z bananową pastą", 5, "toast", {"bread": 2, "banana": 1, "yogurt": 30}, "Podpiecz pieczywo na suchej patelni.", "Rozgnieć banana widelcem, połącz z jogurtem.", "Wyłóż pastę na grzanki i podawaj od razu."], ["Ogórki w jogurcie ze szpinakiem", 5, "salad", {"cucumber": 2, "spinach": 40, "yogurt": 60}, "Pokrój ogórki w cienkie plasterki, porwij większe liście szpinaku.", "Wymieszaj jogurt z solą i pieprzem.", "Połącz z warzywami tuż przed podaniem."]]};
+const $=id=>document.getElementById(id);
+const make=(tag,text='',cls='')=>{
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  el.textContent=text;
+  return el;
+};
+const nameOf=id=>db.products[id][0];
+const unit=(id,n)=> {
+  const u=db.products[id][1];
+  if(!['kromki','ząbki'].includes(u)) return u;
+  const forms=id==='bread'?['kromka','kromki','kromek']:['ząbek','ząbki','ząbków'];
+  return forms[n===1?0:[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?1:2];
+};
+const qty=(id,n)=>n+' '+unit(id,n);
+const asText=(id,n)=>nameOf(id)+' · '+qty(id,n);
+const slots=Object.keys(db.products);
+const dishes=db.dishes.map(([name,time,art,items,...steps],id)=>({name,time,art,items,steps,id}));
+const fold=s=>s.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l');
+let engine, stock={}, soon=new Set(), people=2, meals=2, current=0, list=[], sample=true;
+let stepChecks=new Set(), checked=new Set();
+const times=[5,10,15,20,255];
+const MAX=9999;
+
+// Identyfikatory porządkują kolumny. Ilości, bilans i klucz rankingu zwraca AIM.
+function calculate(a,b) {
+  const ids=[...new Set([...Object.keys(a.items),...Object.keys(b?.items||{})])];
+  if(ids.length>8)throw Error('Zbyt wiele produktów w planie.');
+  const bytes=new Uint8Array(engine.memory.buffer);
+  const view=new DataView(bytes.buffer);
+  bytes.fill(0,0,binary.input);
+  ids.forEach((id,i)=>{
+    view.setUint16(2*i,Number(stock[id]||0),true);
+    bytes[16+i]=a.items[id]??0;
+    bytes[24+i]=b?.items[id]??0;
+    bytes[32+i]=Number(soon.has(id));
+  });
+  bytes.set([people-1,a.time,b?.time??0,Number($('time').value)],40);
+  if(engine.run()!==binary.output)throw Error('Błąd wykonania menu.aim.');
+  const pos=binary.at;
+  const [outside,missing,finished,priority,used]=bytes.subarray(pos,pos+5);
+  const rank=view.getUint16(pos+5,true)+65536*bytes[pos+7];
+  const items=ids.map((id,i)=>{
+    const p=pos+8+i*8;
+    return {id,a:view.getUint16(p,true),b:view.getUint16(p+2,true),
+      buy:view.getUint16(p+4,true),left:view.getUint16(p+6,true)};
+  });
+  return {dishes:b?[a,b]:[a],items,outside,missing,finished,priority,used,rank};
+}
+
+function options() {
+  const out=[];
+  for(const a of dishes) {
+    if(meals===1)out.push(calculate(a));
+    else for(const b of dishes.slice(a.id+1))out.push(calculate(a,b));
+  }
+  return out.filter(x=>x.used&&!x.outside).sort((a,b)=>a.rank-b.rank);
+}
+function question(title,message,action,fn) {
+  $('reason').textContent=title;
+  $('next-step').textContent=message;
+  $('resolve').textContent=action;
+  $('resolve').onclick=fn;
+  $('empty').hidden=false;
+}
+function refresh() {
+  current=0;
+  list=[];
+  stepChecks.clear();
+  checked.clear();
+  $('plan').hidden=true;
+  $('empty').hidden=true;
+  $('pin-label').hidden=$('pin').hidden=true;
+  $('title').textContent='Twój plan';
+  $('explain').textContent='';
+  $('one').setAttribute('aria-pressed',String(meals===1));
+  $('two').setAttribute('aria-pressed',String(meals===2));
+  $('people').textContent=people;
+  $('less').disabled=people<=1;
+  $('more').disabled=people>=8;
+  $('mode').textContent=sample?'Przykładowe ilości. Zmień je lub zacznij od zera.':'Wpisz ilości w podanych jednostkach.';
+  $('file-notice').textContent='';
+  $('reset').disabled=!Object.keys(stock).length;
+  $('add').disabled=Object.keys(stock).length===slots.length;
+  const invalid=Object.keys(stock).filter(id=>!/^\d{1,4}$/.test(String(stock[id])));
+  for(const id of Object.keys(stock))$('n-'+id).setAttribute('aria-invalid',String(invalid.includes(id)));
+  $('save').disabled=!!invalid.length;
+  $('bad').textContent='';
+  if(invalid.length) {
+    $('bad').textContent='Wpisz od 0 do 9999 całych jednostek. Popraw '+invalid.map(nameOf).join(', ')+'.';
+    question('Sprawdź ilości',$('bad').textContent,'Popraw ilość',()=>$('n-'+invalid[0]).focus());
+    return;
+  }
+  if(!Object.values(stock).some(x=>Number(x)>0)) {
+    question('Od czego zaczynamy?','Dodaj produkty lub ustaw ilość większą od zera. Wybieramy spośród '+dishes.length+' przepisów.',
+      $('add').disabled?'Wpisz ilość':'Dodaj produkty',()=>$('add').disabled?document.querySelector('.item input').focus():picker());
+    return;
+  }
+  const available=options();
+  if(!available.length) {
+    question('Przyda się więcej czasu','Żaden przepis w tym czasie nie wykorzystuje podanych zapasów.',
+      'Pokaż bez limitu czasu',()=>{$('time').value='255';refresh();});
+    return;
+  }
+  const allowed=available.filter(x=>!$('owned').checked||x.missing===0);
+  if(allowed.length) {
+    $('pin-label').hidden=$('pin').hidden=false;
+    const stored=$('pin').value;
+    $('pin').replaceChildren(new Option('Dowolne danie',''));
+    const valid=new Set(allowed.flatMap(x=>x.dishes.map(d=>d.id)));
+    for(const d of [...dishes].sort((a,b)=>a.name.localeCompare(b.name,'pl'))) {
+      if(valid.has(d.id))$('pin').add(new Option(d.name,d.id));
+    }
+    if(stored!==''&&valid.has(Number(stored)))$('pin').value=stored;
+  }
+  list=allowed.filter(x=>!$('pin').value||x.dishes.some(d=>String(d.id)===$('pin').value));
+  if(!list.length) {
+    question('Tym razem czegoś brakuje','Przy tych porcjach i czasie każdy plan wymaga zakupów. Spróbuj zmniejszyć liczbę osób lub zobacz listę zakupów.',
+      'Pokaż też z zakupami',()=>{$('owned').checked=false;refresh();});
+    return;
+  }
+  draw();
+}
+function card(d,index) {
+  const button=make('button','','card');
+  const caption=make('span','','caption');
+  const food=Object.keys(d.items).map(id=>nameOf(id).toLowerCase()).join(', ');
+  caption.append(make('span','POSIŁEK '+(index+1)+'   ·   ok. '+d.time+' min','tag'),
+    make('b',d.name),make('span',food,'hint'),make('span','Zobacz przepis →','go'));
+  button.append(dishArt(d.art,d.items),caption);
+  button.onclick=()=>openDish(d,index);
+  return button;
+}
+function draw() {
+  const choice=list[current];
+  const stars=choice.items.filter(t=>soon.has(t.id)&&Number(stock[t.id])>0);
+  $('plan').hidden=false;
+  $('title').textContent=choice.missing?'Plan z zakupami':'Wszystko masz w domu';
+  let why='Składniki z Twoich zapasów · '+choice.used+'. ';
+  if(stars.length)why+='Produkty z gwiazdką zużyte do końca · '+choice.finished+' z '+[...soon].filter(id=>Number(stock[id])>0).length+'.';
+  else if(soon.size)why+='W tym planie nie ma produktów z gwiazdką.';
+  $('explain').textContent=why;
+  $('cards').replaceChildren(...choice.dishes.map(card));
+  $('position').textContent='Plan '+(current+1)+' z '+list.length;
+  $('prev').disabled=$('next').disabled=list.length===1;
+  $('balance-heading').textContent=choice.missing?'Lista zakupów':'Bez dodatkowych zakupów';
+  $('missing').replaceChildren();
+  for(const t of choice.items.filter(t=>t.buy)) {
+    const line=make('div','','line'), label=make('label'), box=make('input');
+    box.type='checkbox';
+    box.checked=checked.has(t.id);
+    box.onchange=()=>box.checked?checked.add(t.id):checked.delete(t.id);
+    label.append(box,make('span',nameOf(t.id)));
+    line.append(label,make('span',qty(t.id,t.buy)));
+    $('missing').append(line);
+  }
+  $('balance-note').textContent=choice.missing?'Podajemy dokładny brak, bez zaokrąglania do opakowań. Zaznaczenie nie zmienia zapasów.':'Pobierz przepisy lub wybierz strzałką inny plan.';
+  const table=make('table'), head=make('tr');
+  for(const name of ['Produkt','Masz','Zużyjesz','Dokup','Zostanie'])head.append(make('th',name));
+  table.append(head);
+  for(const t of choice.items) {
+    const row=make('tr');
+    const first=make('td',nameOf(t.id));
+    first.append(make('small',' ('+db.products[t.id][1]+')'));
+    row.append(first,...[Number(stock[t.id]||0),t.a+t.b,t.buy,t.left].map(n=>make('td',String(n))));
+    table.append(row);
+  }
+  $('totals').replaceChildren(table);
+}
+function move(by) {
+  if(!list.length)return;
+  current=(current+by+list.length)%list.length;
+  checked.clear();
+  draw();
+}
+function openDish(d,index) {
+  const choice=list[current];
+  $('name').textContent=d.name;
+  $('servings').textContent='Liczba porcji '+people+' · około '+d.time+' min';
+  $('ingredients').replaceChildren();
+  for(const t of choice.items) {
+    const n=index?t.b:t.a;
+    if(!n)continue;
+    const line=make('div','','line');
+    line.append(make('span',(soon.has(t.id)&&Number(stock[t.id])>0?'★ ':'')+nameOf(t.id)),make('span',qty(t.id,n)));
+    $('ingredients').append(line);
+  }
+  $('recipe-note').textContent=db.base+(choice.missing?' Sprawdź wspólną listę zakupów.':'');
+  $('steps').replaceChildren();
+  d.steps.forEach((text,i)=>{
+    const label=make('label','','step'), check=make('input'), key=d.id+'-'+i;
+    check.type='checkbox';
+    check.checked=stepChecks.has(key);
+    check.onchange=()=>check.checked?stepChecks.add(key):stepChecks.delete(key);
+    label.append(check,make('span',(i+1)+'. '+text));
+    $('steps').append(label);
+  });
+  $('recipe').showModal();
+  $('recipe').scrollTop=0;
+}
+function star(id,button) {
+  button.setAttribute('aria-pressed',String(soon.has(id)));
+  button.setAttribute('aria-label','Zużyj najpierw produkt '+nameOf(id));
+  button.textContent=soon.has(id)?'★':'☆';
+}
+function inventory() {
+  const rows=[];
+  for(const id of Object.keys(stock)) {
+    const row=make('div','','item');
+    const first=make('button'),remove=make('button','×');
+    star(id,first);
+    first.onclick=()=>{
+      if(soon.has(id))soon.delete(id);else soon.add(id);
+      sample=false;
+      star(id,first);
+      refresh();
+    };
+    remove.setAttribute('aria-label','Usuń produkt '+nameOf(id));
+    remove.onclick=()=>{
+      delete stock[id];
+      soon.delete(id);
+      sample=false;
+      inventory();
+      $('add').focus();
+    };
+    const label=make('label',nameOf(id)), input=make('input');
+    input.id='n-'+id;
+    input.inputMode='numeric';
+    input.autocomplete='off';
+    label.htmlFor=input.id;
+    input.value=stock[id];
+    input.setAttribute('aria-label',nameOf(id)+' · '+db.products[id][1]);
+    input.oninput=()=>{
+      sample=false;
+      stock[id]=input.value.trim();
+      refresh();
+    };
+    row.append(first,label,input,make('span',db.products[id][1],'unit'),remove);
+    rows.push(row);
+  }
+  $('inventory').replaceChildren(...rows);
+  refresh();
+}
+function picker() {
+  const candidates=slots.filter(id=>!Object.hasOwn(stock,id));
+  $('search').value='';
+  const selected=new Set();
+  $('accept').disabled=true;
+  $('accept').textContent='Dodaj wybrane';
+  const display=()=>{
+    const query=fold($('search').value.trim());
+    $('products').replaceChildren();
+    for(const id of candidates.filter(id=>fold(nameOf(id)).includes(query))) {
+      const label=make('label'),check=make('input');
+      check.type='checkbox';
+      check.id='pick-'+id;
+      check.checked=selected.has(id);
+      check.onchange=()=>{
+        if(check.checked)selected.add(id);else selected.delete(id);
+        $('accept').disabled=!selected.size;
+        $('accept').textContent='Dodaj wybrane ('+selected.size+')';
+      };
+      label.append(check,make('span',asText(id,db.products[id][2])));
+      $('products').append(label);
+    }
+    if(!$('products').children.length)$('products').append(make('p','Brak takiego produktu poza Twoimi zapasami.'));
+  };
+  $('search').oninput=display;
+  $('accept').onclick=()=>{
+    for(const id of selected)stock[id]=db.products[id][2];
+    sample=false;
+    $('picker').close();
+    inventory();
+    $('n-'+[...selected][0]).focus();
+  };
+  display();
+  $('picker').showModal();
+}
+function download(name,text,kind) {
+  const a=make('a');
+  a.download=name;
+  a.href=URL.createObjectURL(new Blob([text],{type:kind+';charset=utf-8'}));
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+function planText(choice) {
+  const text=['Okruch · plan dla '+people+' os.','', 'LISTA ZAKUPÓW'];
+  if(!choice.missing)text.push('Bez dodatkowych zakupów.');
+  for(const item of choice.items.filter(t=>t.buy))text.push('[ ] '+asText(item.id,item.buy));
+  text.push('',db.base);
+  choice.dishes.forEach((d,i)=>{
+    text.push('',d.name+' · ok. '+d.time+' min');
+    for(const t of choice.items) {
+      const n=i?t.b:t.a;
+      if(n)text.push('- '+asText(t.id,n));
+    }
+    d.steps.forEach((s,j)=>text.push((j+1)+'. '+s));
+  });
+  text.push('','WSPÓLNY BILANS · produkt, zużycie, pozostała ilość');
+  for(const t of choice.items)text.push(asText(t.id,t.a+t.b)+' · zostanie '+qty(t.id,t.left));
+  return text.join('\r\n')+'\r\n';
+}
+function readData(data) {
+  if(data?.format!=='okruch/1'||!Array.isArray(data.items)||data.items.length>slots.length||
+    !Number.isInteger(data.people)||data.people<1||data.people>8||![1,2].includes(data.meals)||
+    !times.includes(data.minutes)||typeof data.owned!=='boolean')throw Error('Niepoprawny plik zapasów Okruch.');
+  const items={},stars=new Set();
+  for(const row of data.items) {
+    if(!Array.isArray(row)||row.length!==3)throw Error('Niepoprawna pozycja zapasów.');
+    const [id,n,priority]=row;
+    if(!slots.includes(id)||Object.hasOwn(items,id)||!Number.isInteger(n)||n<0||n>MAX||typeof priority!=='boolean')
+      throw Error('Niepoprawny produkt, ilość lub powtórzenie pozycji.');
+    items[id]=n;
+    if(priority)stars.add(id);
+  }
+  return {items,stars};
+}
+function replaceOK() {
+  return sample||!Object.keys(stock).length||confirm('Zastąpić bieżące zapasy? Niezapisane zmiany zostaną usunięte.');
+}
+function example() {
+  stock={...db.demo};
+  soon=new Set(db.soon);
+  people=2;
+  meals=2;
+  $('time').value='20';
+  $('owned').checked=false;
+  $('pin').value='';
+  sample=true;
+  inventory();
+}
+for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>button.closest('dialog').close();
+$('about').onclick=()=>$('help').showModal();
+$('jump').onclick=()=>{$('ideas').focus();$('ideas').scrollIntoView();};
+$('top').onclick=()=>$('add').focus();
+$('add').onclick=picker;
+$('reset').onclick=()=>{
+  if(!replaceOK())return;
+  stock={};
+  $('pin').value='';
+  soon.clear();
+  sample=false;
+  inventory();
+};
+$('demo').onclick=()=>{if(replaceOK())example();};
+$('one').onclick=()=>{meals=1;refresh();};
+$('two').onclick=()=>{meals=2;refresh();};
+$('less').onclick=()=>{people=Math.max(1,people-1);refresh();};
+$('more').onclick=()=>{people=Math.min(8,people+1);refresh();};
+$('owned').onchange=$('time').onchange=$('pin').onchange=refresh;
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+$('download').onclick=()=>download('okruch-plan.txt','\uFEFF'+planText(list[current]),'text/plain');
+$('save').onclick=()=>{
+  const data={format:'okruch/1',people,meals,minutes:Number($('time').value),owned:$('owned').checked,
+    items:Object.keys(stock).map(id=>[id,Number(stock[id]),soon.has(id)])};
+  readData(data);
+  download('okruch-zapasy.json',JSON.stringify(data,null,2),'application/json');
+};
+$('load').onclick=()=>$('upload').click();
+$('upload').onchange=async()=>{
+  const file=$('upload').files[0];
+  if(!file)return;
+  $('upload').value='';
+  $('load').disabled=true;
+  try {
+    if(file.size>16384)throw Error();
+    const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+    const {items,stars}=readData(data);
+    if(!replaceOK())return;
+    stock=items;
+    soon=stars;
+    people=data.people;
+    meals=data.meals;
+    $('time').value=String(data.minutes);
+    $('owned').checked=data.owned;
+    $('pin').value='';
+    sample=false;
+    inventory();
+    $('file-notice').textContent='Wczytano zapasy i ustawienia.';
+  } catch {
+    $('file-notice').textContent='Nie można wczytać pliku. Wybierz JSON zapisany w Okruchu, do 16 KiB.';
+  } finally {$('load').disabled=false;}
+};
+try {
+  const mod=new WebAssembly.Module(Uint8Array.from(atob(binary.data),c=>c.charCodeAt(0)));
+  engine=new WebAssembly.Instance(mod).exports;
+  $('base').textContent=db.base;
+  example();
+  $('startup').hidden=true;
+  $('workspace').hidden=false;
+  $('state').textContent='Działa lokalnie';
+} catch {
+  $('state').textContent='AIM niedostępny';
+}
+</script>
+</body>
+</html>

@@ -672,12 +672,13 @@ class Parser(Tokens):
         self.ops.append(Predict(student, (student,), inputs, dest, False,
                                 tuple(label.bit(i) for i in range(8))))
 
-    def block(self, depth):
+    def block(self, depth, *, single_if=False):
         if depth:
             self.nesting += 1
             if self.nesting > 64:
                 self.error("Przekroczono 64 poziomy zagnieżdżenia.")
-            self.expect("{")
+            if not single_if:
+                self.expect("{")
         always_returns = False
         while self.token and self.token != "}":
             if self.accept("<fn>"):
@@ -734,12 +735,10 @@ class Parser(Tokens):
                 self.ops.append(branch)
                 then_returns = self.block(depth + 1)
                 if self.accept("else"):
-                    if self.token == "if":
-                        self.error("Zagnieżdżony warunek zapisz jako else { if … { … } }.")
                     jump = Op("jump")
                     self.ops.append(jump)
                     branch.arg = len(self.ops)
-                    else_returns = self.block(depth + 1)
+                    else_returns = self.block(depth + 1, single_if=self.token == "if")
                     always_returns |= then_returns and else_returns
                     jump.arg = len(self.ops)
                 else:
@@ -765,10 +764,13 @@ class Parser(Tokens):
                 self.assign(name)
             else:
                 self.error(f"Nieznana instrukcja lub zmienna {self.token!r}.")
+            if single_if:
+                break
             self.accept(";")
             self.check_size()
         if depth:
-            self.expect("}")
+            if not single_if:
+                self.expect("}")
             self.nesting -= 1
         elif self.token:
             self.error("Nadmiarowy nawias zamykający.")

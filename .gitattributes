@@ -1,6 +1,11 @@
 * text=auto
 *.aim text eol=lf
 *.py text eol=lf
+demos/lekcje/*.jsonl text eol=lf
+demos/czytnik14/*.tsv text eol=lf
+demos/okruch/*.wasm binary
+demos/okruch/*.html text eol=lf
+demos/ewolucja/*.html text eol=lf
 *.cmd text eol=crlf
 *.onnx binary
 *.safetensors binary

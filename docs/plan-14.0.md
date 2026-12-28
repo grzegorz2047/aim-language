@@ -1,5 +1,7 @@
 # AIM 14.0 • Z tabeli do aplikacji offline
 
+> Zapis przyjętego planu. [Zakres wykonania, polecenia i ograniczenia wersji](aim-15.md) · [Kreator CSV](tabela.md).
+
 **Propozycja po [13.0](aim-13.md), przygotowana wspólnie przez Codex, Antigravity i Claude’a.** [Dalszy plan 15.0](plan-15.0.md) · [Otwórz Półkę](https://grzegorz2047.pl/aim-language/polka.html) · [Kod i instrukcja](../demos/polka/README.md)
 
 Chcemy, by kierownik sklepu mógł zamienić wzorcowy CSV w małą aplikację. Pracownik otworzy plik na komputerze lub telefonie, porówna stan z systemu z wynikiem spisu, zobaczy powód każdej różnicy i przygotuje listę do ponownego liczenia. Plik powinien działać bez konta, serwera i modelu językowego. Użytkownik może opcjonalnie włączyć odczyt notatki przez lokalny model.

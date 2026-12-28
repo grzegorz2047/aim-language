@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from aim_records import Record, tokens
+from aim_records import FIELD_BYTES, Record, tokens
 from decisions import compile_decision
 
 
@@ -39,7 +39,7 @@ class ResolveRecord(Record):
         shape, element, size = super().field_type(depth)
         if self.accept("?"):
             if depth or shape:
-                self.error("Znak ? dotyczy tylko pojedynczego u8 lub u16le.")
+                self.error("Znak ? dotyczy tylko pojedynczego u8, u16le lub u24le.")
             self.expect("in")
             end = 1 << (size * 8)
             low = self.bounded_literal("Początek dziedziny", 0, end-1)
@@ -71,10 +71,7 @@ def domain_guard(p, config, domains):
     ready = p.true
     for name, (low, stop) in domains.items():
         field = p.fields[name]
-        ref = p.node("field", field.offset)
-        if field.size == 2:
-            high = p.node("field", field.offset+1)
-            ref = p.node("+", ref, p.node("*", high, p.const(256)))
+        ref = p.little_endian(field.offset, field.size)
         if low:
             ready = p.both(ready, p.node(">=", ref, p.const(low)))
         if stop < 1 << (field.size * 8):
@@ -122,7 +119,7 @@ def _expand(fields, domains, width, values):
                 raise ValueError(f"Brak wymaganego pola {name}.")
             missing[name] = range(*domains[name])
         else:
-            size = 1 if f.element == "u8" else 2
+            size = FIELD_BYTES[f.element]
             _encode(buf, name, value, f.offset, f.shape, size,
                     domains.get(name, (0, 1 << (8 * size))))
     n = prod(map(len, missing.values()))
@@ -132,9 +129,8 @@ def _expand(fields, domains, width, values):
         stride //= len(domain)
         v = domain.start + (index // stride) % len(domain)
         f = fields[name]
-        rows[:, f.offset] = v % 256
-        if f.size == 2:
-            rows[:, f.offset+1] = v // 256
+        for i in range(f.size):
+            rows[:, f.offset+i] = (v >> (8*i)) % 256
     return missing, rows
 
 

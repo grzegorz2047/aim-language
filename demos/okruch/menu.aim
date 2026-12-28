@@ -1,0 +1,58 @@
+# Okruch. Jedna ramka sprawdza jeden przepis lub parę różnych przepisów.
+# Każdy produkt zajmuje tę samą kolumnę w obu daniach i zapasach.
+record Menu {
+    stock: [u16le; 8],
+    first: [u8; 8], second: [u8; 8], soon: [u8; 8],
+    extra: u8, minutesA: u8, minutesB: u8, limit: u8
+}
+
+immutable fn less(a: u24, b: u24) -> u8 {
+    return (16777215 + b - a) / 16777216
+}
+immutable fn used(a: u16, b: u16) -> u8 {
+    return less(0, a) * less(0, b)
+}
+
+frame m: Menu output 72 {
+    # 0..7 dodatkowych porcji. Zawsze tyle samo na oba dania.
+    let people = 1 + m.extra % 8
+    let buy = sum(i in 0..8, less(m.stock[i], (m.first[i] + m.second[i]) * people))
+    let fromHome = sum(i in 0..8, used(m.stock[i], m.first[i] + m.second[i]))
+    let priority = sum(i in 0..8, used(m.stock[i], m.first[i] + m.second[i]) * less(0, m.soon[i]))
+    let finished = sum(i in 0..8, used(m.stock[i], m.soon[i]) * (1 - less((m.first[i] + m.second[i]) * people, m.stock[i])))
+
+    # Kolejne kryteria rozstrzygają wyłącznie remisy.
+    let rank = (((buy * 9 + 8 - finished) * 9 + 8 - priority) * 9 + 8 - fromHome) * 511 + m.minutesA + m.minutesB
+    if m.minutesA > m.limit || m.minutesB > m.limit { emit 1 } else { emit 0 }
+    emit buy
+    emit finished
+    emit priority
+    emit fromHome
+    emit rank % 256
+    emit (rank / 256) % 256
+    emit (rank / 65536) % 256
+
+    for i in 0..8 {
+        let a = m.first[i] * people
+        let b = m.second[i] * people
+        let have = m.stock[i]
+        emit a % 256
+        emit a / 256
+        emit b % 256
+        emit b / 256
+        if have < a + b {
+            # Dodatkowe 2^16 utrzymuje nieujemne argumenty dzielenia.
+            let missing = 65536 + a + b - have
+            emit missing % 256
+            emit (missing / 256) % 256
+            emit 0
+            emit 0
+        } else {
+            let left = 65536 + have - (a + b)
+            emit 0
+            emit 0
+            emit left % 256
+            emit (left / 256) % 256
+        }
+    }
+}

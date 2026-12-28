@@ -1,0 +1,100 @@
+prosta	Lampiony 6 min. Girlandy 11 min.	Lampiony:6,Girlandy:11
+prosta	Kawa 3 min, herbata 4 min.	Kawa:3,Herbata:4
+prosta	Ławki 7 min; obrusy 13 min	Ławki:7,Obrusy:13
+prosta	Rysowanie 18 min. Kolorowanie 21 min.	Rysowanie:18,Kolorowanie:21
+prosta	Pieczywo 4 min, masło 2 min, ser 3 min.	Pieczywo:4,Masło:2,Ser:3
+prosta	Umyć szyby 14 min, wytrzeć ramy 7 min.	Umyć szyby:14,Wytrzeć ramy:7
+prosta	Faktury 25 minut. Koperty 5 minut.	Faktury:25,Koperty:5
+prosta	Rośliny 8 min, Doniczki 3 min.	Rośliny:8,Doniczki:3
+prosta	Zamówienia 41 min.	Zamówienia:41
+prosta	Prasowanie 22 min; składanie 9 min.	Prasowanie:22,Składanie:9
+czas	9 min na lampy, 4 min na przewody.	Lampy:9,Przewody:4
+czas	6 minut na miętę. 8 minut na cytryny.	Miętę:6,Cytryny:8
+czas	10 min na próby; muzyka 20 min.	Próby:10,Muzyka:20
+czas	Karty 3 min. 8 min na wizytówki.	Karty:3,Wizytówki:8
+czas	12 minut na naklejki, 6 minut na znaczki.	Naklejki:12,Znaczki:6
+czas	11 min na dywan.	Dywan:11
+czas	5 min na mycie rąk; 7 min na maseczki.	Mycie rąk:5,Maseczki:7
+czas	9 min na baterie, 6 min na pilota, 2 min na etui.	Baterie:9,Pilota:6,Etui:2
+czas	Motki 2 min, 14 minut na druty.	Motki:2,Druty:14
+czas	8 min na pokój gościnny. Korytarz 7 min.	Pokój gościnny:8,Korytarz:7
+naglowek	Ogród: trawnik 20 min, żywopłot 16 min.	Trawnik:20,Żywopłot:16
+naglowek	W sobotę: zakupy 35 min, obiad 28 min.	Zakupy:35,Obiad:28
+naglowek	Grafik dziś. Odkurzanie 8 min. Mycie 9 min.	Odkurzanie:8,Mycie:9
+naglowek	Sklep nr 2: kasa 11 min; witryna 5 min.	Kasa:11,Witryna:5
+naglowek	Przed wycieczką: bidony 6 min, mapy 3 min.	Bidony:6,Mapy:3
+naglowek	Lista Ani. Pudełka 7 min, etykiety 9 min.	Pudełka:7,Etykiety:9
+naglowek	Hala 3. Kratki 23 min; stojaki 19 min.	Kratki:23,Stojaki:19
+naglowek	Po pracy: rower 40 minut, joga 15 minut.	Rower:40,Joga:15
+naglowek	Na jutro: montaż 31 min, próba dźwięku 8 min.	Montaż:31,Próba dźwięku:8
+naglowek	Remont. Szpachla 27 min. Farba 14 min.	Szpachla:27,Farba:14
+godziny	Czytanie pół godziny. Spacer 10 min.	Czytanie:30,Spacer:10
+godziny	Gra pół godziny, śpiew kwadrans.	Gra:30,Śpiew:15
+godziny	Masaż 1 godzina, odpoczynek 12 min.	Masaż:60,Odpoczynek:12
+godziny	Próba 1 h 15 min; przerwa 5 min.	Próba:75,Przerwa:5
+godziny	Strojenie kwadrans. Występ 25 min.	Strojenie:15,Występ:25
+godziny	Kurs 2 godziny. Quiz 4 min.	Kurs:120,Quiz:4
+godziny	Zupa 45 min, deser pół godziny.	Zupa:45,Deser:30
+godziny	Bieganie 0,5 godziny, rozciąganie 6 min.	Bieganie:30,Rozciąganie:6
+godziny	Pieczarki 8 min. Cebula pół godziny.	Pieczarki:8,Cebula:30
+godziny	Suszenie 1,5 godziny. Przenoszenie 3 min.	Suszenie:90,Przenoszenie:3
+powtorzenie	Patrol 5 min, patrol 5 min.	Patrol:5,Patrol:5
+powtorzenie	Klejenie 6 min. Schnięcie 12 min. Klejenie 8 min.	Klejenie:6,Schnięcie:12,Klejenie:8
+powtorzenie	Butelki 4 min, słoiki 4 min, korki 4 min.	Butelki:4,Słoiki:4,Korki:4
+powtorzenie	Kawa rano 5 min, kawa wieczorem 5 min.	Kawa rano:5,Kawa wieczorem:5
+powtorzenie	Skan 10 min; skan 12 min.	Skan:10,Skan:12
+powtorzenie	Warstwa 7 min; suszarka 4 min; warstwa 7 min.	Warstwa:7,Suszarka:4,Warstwa:7
+powtorzenie	Woda 2 min, woda gazowana 3 min.	Woda:2,Woda gazowana:3
+powtorzenie	Rozgrzewka 9 min. Trening 24 min. Rozgrzewka 9 min.	Rozgrzewka:9,Trening:24,Rozgrzewka:9
+powtorzenie	Paleta 1 11 min. Paleta 2 11 min.	Paleta 1:11,Paleta 2:11
+powtorzenie	Gra planszowa 17 min. Gra planszowa 15 min.	Gra planszowa:17,Gra planszowa:15
+skreslenie	Pomiń baner 12 min. Tylko logo 8 min.	Logo:8
+skreslenie	~~Narty 9 min~~. Kask 5 min.	Kask:5
+skreslenie	Skreślone: lody 6 min. Owoce 7 min.	Owoce:7
+skreslenie	Nie mycie 22 min, tylko czyszczenie 10 min.	Czyszczenie:10
+skreslenie	Koła 8 min. Hamulce 17 min anulowane.	Koła:8
+skreslenie	Zamiast kolacji 30 min wpisz kanapki 9 min.	Kanapki:9
+skreslenie	Korekta: lektura 17 min, nie 27 min.	Lektura:17
+skreslenie	Książki 9 min; pomiń plakietki 3 min.	Książki:9
+skreslenie	~~Stemple 12 min~~; znaki 4 min.	Znaki:4
+skreslenie	Druk 16 min. Skreśl druk. Oprawa 8 min.	Oprawa:8
+cytat	Opis „ważenie 3 min” to przykład. Sortowanie 6 min.	Sortowanie:6
+cytat	Pomiń cytat „zmywanie 8 min”. Suszenie 7 min.	Suszenie:7
+cytat	Cytat: „płot 35 min”. Zadanie: furtka 5 min.	Furtka:5
+cytat	Wpisz „składanie map” na 9 min.	Składanie map:9
+cytat	Przykład: „piasek 4 min”. Teraz: kamienie 13 min.	Kamienie:13
+cytat	Wykonać: „liczenie pudeł” 8 min, „opis” 9 min.	Liczenie pudeł:8,Opis:9
+cytat	Zadanie „Kąt A” 5 min. Zadanie „Kąt B” 7 min.	Kąt A:5,Kąt B:7
+cytat	Nie wykonuj „sen 20 min”. Ćwiczenia 6 min.	Ćwiczenia:6
+cytat	„Lalki 7 min” to tytuł. Dekoracje 17 min.	Dekoracje:17
+cytat	Zadanie: „szycie” 28 min.	Szycie:28
+brak	Ołówki bez czasu. Gumki 3 min.	Ołówki:0,Gumki:3
+brak	Przewóz 19 min, rozładunek ?	Przewóz:19,Rozładunek:0
+brak	Wiosła 5 min. Ster bez czasu.	Wiosła:5,Ster:0
+brak	Podlewanie. Pielenie 10 min.	Podlewanie:0,Pielenie:10
+brak	Mycie okien – czas nieznany.	Mycie okien:0
+brak	Odprawa 8 min; dojazd bez podanego czasu.	Odprawa:8,Dojazd:0
+brak	Talerze 4 min; szklanki; sztućce 5 min.	Talerze:4,Szklanki:0,Sztućce:5
+brak	Piłki bez czasu, bramki bez czasu.	Piłki:0,Bramki:0
+brak	Plan sali ? min; rozstawienie 11 min.	Plan sali:0,Rozstawienie:11
+brak	Pianino 19 min. Gitara bez czasu.	Pianino:19,Gitara:0
+zapis	Krzesła: 11 min; ławki: 5 min.	Krzesła:11,Ławki:5
+zapis	Klocki 6min. Kredki 2min.	Klocki:6,Kredki:2
+zapis	Latarki – 7 min, namiot – 18 min.	Latarki:7,Namiot:18
+zapis	Głośniki 8 MIN. Kabel 3 MIN.	Głośniki:8,Kabel:3
+zapis	Bilety (14 min), plakietki (6 min).	Bilety:14,Plakietki:6
+zapis	Paczki 08 min. Listy 03 min.	Paczki:8,Listy:3
+zapis	Półki 7 min / metki 5 min.	Półki:7,Metki:5
+zapis	• Torby 3 min • naklejki 6 min	Torby:3,Naklejki:6
+zapis	Ręczniki=4 min; płaszcze=9 min.	Ręczniki:4,Płaszcze:9
+zapis	Róże 3 min. Trawa 5 min. Mech 2 min.	Róże:3,Trawa:5,Mech:2
+zdania	Na śniadanie przewiduję 14 min, na spacer 21 min.	Śniadanie:14,Spacer:21
+zdania	Zajęcia potrwają 25 minut, a dojazd 12 minut.	Zajęcia:25,Dojazd:12
+zdania	Na jabłka daję 4 min i na gruszki 7 min.	Jabłka:4,Gruszki:7
+zdania	Chcę zrobić karmnik w 35 min oraz budkę w 24 min.	Karmnik:35,Budkę:24
+zdania	Podziel pracę. Pudełka zajmą 8 min, taśmy 4 min.	Pudełka:8,Taśmy:4
+zdania	Poświęć 13 min na króliki i 5 min na rybki.	Króliki:13,Rybki:5
+zdania	Na słuchanie mam 15 minut. Czytanie zajmie 18 minut.	Słuchanie:15,Czytanie:18
+zdania	Najpierw szaliki na 8 min, później czapki na 9 min.	Szaliki:8,Czapki:9
+zdania	Przydziel 6 minut na wianki i 4 minuty na wstążki.	Wianki:6,Wstążki:4
+zdania	Zapisz mi dywany na 17 min i koce na 6 min.	Dywany:17,Koce:6

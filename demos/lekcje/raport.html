@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kiedy nie włączać poprawki? · AIM 15</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#1c302f;font:16px/1.6 system-ui,sans-serif}
+main{width:min(870px,92%);margin:38px auto 60px}a{color:#006550;text-underline-offset:3px}
+h1{font-size:clamp(30px,5vw,47px);letter-spacing:-.04em;line-height:1.13;margin:14px 0}
+h2{font-size:21px;margin:0}p{margin:8px 0 16px}.strip{display:flex;gap:4px;height:20px;margin-top:12px}
+.strip span{border-radius:4px;background:#dbe0de}.strip span:nth-child(1){background:#19765f}.strip span:nth-child(2){background:#b13f28}
+.results{padding:18px 0}.row{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+article{background:white;border:1px solid #d5dad6;padding:clamp(16px,4vw,36px);border-radius:18px;margin:19px 0}
+blockquote{margin:20px 0;padding:16px 0;font-size:clamp(21px,3vw,26px);font-weight:550;white-space:pre-wrap;overflow-wrap:anywhere}
+button,select{background:white;border:1px solid #99aeab;border-radius:10px;padding:10px 14px;min-height:44px;font:inherit;color:inherit;cursor:pointer;max-width:100%}
+button:disabled{opacity:.5}#next{background:#15584e;color:white}mark{background:#fbe39e}
+small{color:#526363;font-size:14px}b{color:#006550}.bad{color:#a03928}
+aside{padding:18px;border-left:4px solid #ad4629;background:#f8e6d9;border-radius:4px;line-height:1.6}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}dt{font-size:14px}dd{font-weight:bold;font-size:18px;margin:0}
+@media(max-width:500px){dl{grid-template-columns:1fr}dl div{display:flex;justify-content:space-between;align-items:center}}
+</style></head>
+<body><main>
+<div class="row"><b>AIM 15.0 · Laboratorium</b><small>20 korekt · 95 nowych notatek</small></div>
+<h1>Kiedy nie włączać poprawki?</h1>
+<p>Komu przypisać dokument? Obie firmy mają w nazwie „GmbH”. Program nauczył się z korekt, że warto szukać par słów „Alfa Druk” i „Beta Papier”. Sprawdź, kiedy sama nazwa wprowadziła go w błąd.</p>
+<div class="results">
+<div class="row"><strong>Wcześniej i ze zwykłym słownikiem</strong><span>95 pytań o doprecyzowanie</span></div>
+<div class="strip"><span style="display:none"></span><span style="display:none"></span><span style="flex:1"></span></div>
+<br>
+<div class="row"><strong>Po 20 korektach</strong><span><b>19 trafień</b> · <b class="bad">10 błędów</b> · 66 pytań</span></div>
+<div class="strip"><span style="flex:19"></span><span style="flex:10"></span><span style="flex:66"></span></div>
+</div>
+<aside><strong>Poprawka zablokowana.</strong> Liczba pytań spadła o 30,5%. Warunkiem włączenia był również brak nowych błędnych propozycji.</aside>
+<article>
+<div class="row"><h2>Przejrzyj decyzje</h2><select id="group" aria-label="Rodzaj odpowiedzi">
+<option value="wrong">Błędne propozycje</option><option value="good">Trafne propozycje</option>
+<option value="ask">Pytania</option><option value="all">Wszystkie notatki</option></select></div>
+<div aria-live="polite">
+<blockquote id="quote"></blockquote>
+<dl><div><dt>Wcześniej</dt><dd id="base"></dd></div><div><dt>Po korektach</dt><dd id="candidate"></dd></div><div><dt>Oczekiwano</dt><dd id="expected"></dd></div></dl>
+<p id="reason"></p>
+<small id="source"></small></div>
+<div class="row" style="margin-top:24px"><button id="prev">Wstecz</button><span id="counter"></span><button id="next">Dalej</button></div>
+</article>
+<p>Przykłady przygotowały dwa niezależne modele. Oceniliśmy wszystkie zmienione i niezmienione odpowiedzi. Jest to zapis eksperymentu na fikcyjnych danych. Wynik nie określa częstości błędów u użytkowników.</p>
+<details><summary>Jak wybrać bezpieczniejszą regułę?</summary><p>W formularzu użyj osobnego pola z pełną nazwą wystawcy. Jeśli masz jedynie notatkę, poproś o potwierdzenie. W zdaniu mogą pojawić się odbiorca, cytat lub odwołane zlecenie. Do ponownego testu potrzebne będą nowe notatki.</p></details>
+</main>
+<script>
+const data=@DATA@;
+const $=id=>document.getElementById(id);
+let index=0;
+function render(){
+  const rows=data.filter(r=>$('group').value==='all'||$('group').value===(r.N1==='ASK'?'ask':r.N1===r.expected?'good':'wrong'));
+  const r=rows[index],label={ALFA:'Alfa Druk',BETA:'Beta Papier',ASK:'Dopytaj'};
+  $('quote').replaceChildren();
+  if(r.span){
+    const text=new TextEncoder().encode(r.text),slice=(a,b)=>new TextDecoder().decode(text.slice(a,b));
+    const mark=document.createElement('mark');mark.textContent=slice(...r.span);
+    $('quote').append(slice(0,r.span[0]),mark,slice(r.span[1]));
+  }else $('quote').textContent=r.text;
+  $('base').textContent=label[r.N0];$('candidate').textContent=label[r.N1];$('expected').textContent=label[r.expected];
+  $('candidate').classList.toggle('bad',r.N1!=='ASK'&&r.N1!==r.expected);
+  $('reason').textContent=r.span?'Program znalazł wyróżnioną parę słów. '+(r.expected==='ASK'?'Sama wzmianka nie potwierdza, kto wystawił dokument.':'Tutaj pasuje do wystawcy.'):r.reason+'.';
+  $('source').textContent=(r.source==='claude'?'Claude':'Antigravity')+' · przykład '+r.number;
+  $('counter').textContent=(index+1)+' z '+rows.length;$('prev').disabled=!index;$('next').disabled=index===rows.length-1;
+}
+$('group').onchange=()=>{index=0;render();};$('prev').onclick=()=>{index--;render();};$('next').onclick=()=>{index++;render();};render();
+</script></body></html>

@@ -1,5 +1,13 @@
 # Rozwój AIM Language
 
+## AIM 15.0 • Sprawdź zmianę przed włączeniem
+
+[Wersje 14.1–15.0](ewolucja.md) rozdzielają poprawienie sprawy, zgodę na naukę i zmianę odpowiedzi. Porównanie sprawdza skutki dla każdego zamówienia. Możesz cofnąć N1 wraz z N2. [Próba z notatkami](../demos/lekcje/README.md) ujawniła 10 nowych błędów. Otwarty tekst pozostał w obserwacji.
+
+## AIM 14.0 • Od tabeli do aplikacji
+
+[Wersje 13.1–14.0](aim-15.md) wprowadzają `else if`, `u24le`, [kontrolę CSV](kolumny.md), [jednostki i formularze](schemat.md) oraz [kreator samodzielnego HTML](tabela.md). [Okruch](../demos/okruch/README.md) liczy dwa dania z jednego zapasu.
+
 ## AIM 13.0 • Pokolenia i uruchamianie lokalne
 
 [Etapy 11.0.2–13.0](aim-13.md) obejmują testy i ćwiczenia w przeglądarce. [Czat](czat12.md) odróżnia godzinę od czasu trwania. [Adapter](adaptery.md) wskazuje dwie klasy i wkład cechy. [Zgodność reguł](reguly12.md) pozwala wstrzymać decyzję i wybrać pytanie.

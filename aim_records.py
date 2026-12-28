@@ -11,6 +11,8 @@ from frame_compiler import Parser, _load_layers
 from frame_ir import BOOL, Plan, byte, prepare_frames
 from syntax import ArrayType, TOKEN, Tokens
 
+FIELD_BYTES = {"u8": 1, "u16le": 2, "u24le": 3}
+
 
 @dataclass(frozen=True)
 class Field:
@@ -57,6 +59,9 @@ class Record(Parser):
         if not self.width:
             self.error("Pusty rekord.")
         self.accept(";")
+        self.action = None
+        if self.accept("action"):
+            self.action = self.action_declaration()
         entries = []
         self.adapters = {}
         while self.token in ("model", "immutable", "fn", "adapter"):
@@ -96,12 +101,73 @@ class Record(Parser):
         self.expect(":")
         self.expect(typename)
         if self.decision:
+            if self.action:
+                self.error("Deklaracja action wymaga frame.")
             if self.width > 4095:
                 self.error("Potrzebny jeden bajt na propozycję.")
             self.reset(self.width + 1, 5)
         else:
             self.expect("output")
             self.reset(self.width, self.bounded_literal("Limit odpowiedzi", 1, 256))
+            if self.action and self.plan.output != 1:
+                self.error("Dla action zadeklaruj output 1.")
+
+    def action_declaration(self):
+        name = self.identifier()
+        self.expect("(")
+        params = {}
+        while True:
+            field = self.identifier()
+            spec = self.fields.get(field)
+            if field in params or not spec or spec.shape or len(params) >= 32:
+                self.error("Parametry action to 1–32 różne pola skalarne rekordu.")
+            self.expect(":")
+            maximum = (1 << (8 * spec.size)) - 1
+            low = self.bounded_literal("Dolna granica", 0, maximum)
+            self.expect(".")
+            self.expect(".")
+            self.expect("=")
+            high = self.bounded_literal("Górna granica", low, maximum)
+            params[field] = [low, high]
+            if not self.accept(","):
+                break
+        self.expect(")")
+        self.expect("changes")
+        self.accept(";")
+        return dict(name=name, params=params)
+
+    def display(self, active):
+        if self.action:
+            self.error("W ramce action użyj ask lub propose zamiast print.")
+        return super().display(active)
+
+    def action_statement(self):
+        params = self.action["params"]
+        if self.accept("ask"):
+            field = self.identifier()
+            if field not in params:
+                self.error("ask wymaga parametru action.")
+            return [(self.const(2 + list(params).index(field)), self.true)]
+        if not self.accept("propose"):
+            self.error("W ramce action użyj ask lub propose.")
+        self.expect(self.action["name"])
+        self.expect("(")
+        guards = []
+        for i, (name, (low, high)) in enumerate(params.items()):
+            if i:
+                self.expect(",")
+            self.expect(self.row)
+            self.expect(".")
+            self.expect(name)
+            f = self.fields[name]
+            value = self.little_endian(f.offset, f.size)
+            guards.append(self.both(self.node(">=", value, self.const(low)),
+                                    self.node("<=", value, self.const(high))))
+        self.expect(")")
+        code = self.const(1)
+        for i in reversed(range(len(guards))):
+            code = self.select(guards[i], code, self.const(i+2))
+        return [(code, self.true)]
 
     def reset(self, width, output):
         self.plan = Plan(width, output, self.sizes, "f64", version=2)
@@ -128,10 +194,11 @@ class Record(Parser):
             count = self.bounded_literal("Wymiar", 1, 4096)
             self.expect("]")
             return (count, *shape), element, size * count
-        if self.accept("u16le"):
-            return (), "u16le", 2
-        self.expect("u8")
-        return (), "u8", 1
+        if self.token not in FIELD_BYTES:
+            self.error("Oczekiwano u8, u16le lub u24le.")
+        element = self.token
+        self.advance()
+        return (), element, FIELD_BYTES[element]
 
     def index(self, limit):
         if self.token in self.iterators:
@@ -166,12 +233,16 @@ class Record(Parser):
             offset += i * size
         if shape:
             if f.element != "u8":
-                self.error("Podaj indeks każdego wymiaru pola u16le.")
+                self.error(f"Podaj indeks każdego wymiaru pola {f.element}.")
             return self.node("vector", offset, offset + size)
-        lo = self.node("field", offset)
-        if f.element == "u8":
-            return lo
-        return self.node("+", lo, self.node("*", self.node("field", offset+1), self.const(256)))
+        return self.little_endian(offset, size)
+
+    def little_endian(self, offset, size):
+        x = self.node("field", offset)
+        for i in range(1, size):
+            part = self.node("*", self.node("field", offset + i), self.const(1 << (8*i)))
+            x = self.node("+", x, part)
+        return x
 
     def group(self, start, end):
         body = []
@@ -341,6 +412,8 @@ class Record(Parser):
         return super().atom(active, depth)
 
     def extra_statement(self, active, depth):
+        if self.action:
+            return self.action_statement()
         if self.accept("emit"):
             x = self.expression(active)
             if not byte(self.plan.type(x)):
@@ -379,6 +452,10 @@ def compile_record(source, base_dir="."):
     plan.encode(parser.tensors)
     meta = {"aim.format": "6", "aim.kind": "record", "aim.frames": json.dumps(info, separators=(",", ":")),
             "aim.layout": json.dumps(parser.layout(), separators=(",", ":"))}
+    if parser.action:
+        # A legacy record reader would present the proposal tag as an ordinary output.
+        meta["aim.format"] = "15"
+        meta["aim.action"] = json.dumps(parser.action, separators=(",", ":"))
     return save(parser.tensors, metadata=meta), export(plan, parser.tensors, info, meta)
 
 

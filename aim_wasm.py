@@ -109,7 +109,7 @@ class Code:
         self.const(n); self.raw(0x49, 0x0D, 0, 0x0B)
 
 
-def compile_plan(plan, nets):
+def compile_plan(plan, nets, *, ranker=None):
     """Zwróć moduł i opis pamięci. Argumenty pochodzą z frame_ir.decode_plan."""
     for name, layers in nets.items():
         if not exact(layers, plan.precision):
@@ -162,8 +162,8 @@ def compile_plan(plan, nets):
         c.count(i, size, step)
         c.get(best if op.startswith("arg") else acc)
 
-    def call(name, args):
-        at, real = source, False
+    def call(name, args, start=0):
+        at, real = source + start, False
         if len(args) == 1 and plan.types[args[0]].kind == "vector":
             at = where[args[0]][0]
         elif args:
@@ -210,6 +210,16 @@ def compile_plan(plan, nets):
             c.count(i, rows, row)
             at, real = out, True
         c.get(best)
+        return at, rows
+
+    ranking = {}
+    if ranker:
+        # A top-k proposal needs all logits, including tied classes, in stable order.
+        if plan.precision != "f64":
+            raise ValueError("Pakowanie top wymaga precyzji f64.")
+        address, size = call(ranker["model"], [], ranker["offset"])
+        c.raw(0x1A)  # discard argmax
+        ranking = dict(scores=address, classes=size)
 
     for k, (op, *args) in enumerate(plan.ops):
         if op == "vector":
@@ -266,4 +276,4 @@ def compile_plan(plan, nets):
         section(10, vec([uleb(len(body)) + body])),
         section(11, vec([b"\0\x41" + sleb(at) + b"\x0b" + uleb(len(x)) + x for at, x in data])),
     ])
-    return module, {"input": plan.width, "at": target, "output": plan.output}
+    return module, {"input": plan.width, "at": target, "output": plan.output, **ranking}

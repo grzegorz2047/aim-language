@@ -1,4 +1,8 @@
-# AIM Language 13.0
+# AIM Language 15.0
+
+**[Okruch · zaplanuj dwa posiłki](https://grzegorz2047.pl/aim-language/okruch.html)** · [Porównaj tabelę](https://grzegorz2047.pl/aim-language/tabela.html) · [Przejdź od N0 do N2](https://grzegorz2047.pl/aim-language/pokolenia.html) · [Sprawdź 10 błędnych propozycji](https://grzegorz2047.pl/aim-language/lekcje15.html)
+
+**[Przewodnik 15.0](docs/aim-15.md)** · [Własny HTML z CSV](docs/tabela.md) · [Formularze i jednostki](docs/schemat.md) · [Korekty, ocena i cofnięcie](docs/ewolucja.md)
 
 **[Półka · sprawdź stan magazynu](https://grzegorz2047.pl/aim-language/polka.html)** · [Czy wystarczy 17 pomiarów?](https://grzegorz2047.pl/aim-language/nauka.html#obserwacja) · [Plan 14.0](docs/plan-14.0.md) · [Plan 15.0](docs/plan-15.0.md)
 
@@ -16,9 +20,21 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 13.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 15.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Wypróbuj AIM 13.0
+## Wypróbuj AIM 15.0
+
+Z katalogu repozytorium po [instalacji](docs/cli.md) wykonaj
+
+```sh
+aim pack --from-csv demos/tabela/spis.csv -o porownaj.html
+aim test porownaj.aim porownaj.test.csv
+python demos/ewolucja/run.py
+```
+
+Otwórz `porownaj.html`. Plik zawiera fikcyjny przykład i reguły. Wczytaj własne dane dopiero w przeglądarce. Ostatnie polecenie sprawdza poprawki w symulatorze magazynu, eksportuje oba formaty w tymczasowym katalogu i cofa dwie zależne wersje. Samodoskonalenie dotyczy jednej decyzji w ustalonym zakresie. Rozpoznawanie wystawcy ze swobodnej notatki pozostaje eksperymentem.
+
+## Wcześniejsze przykłady AIM 13.0
 
 Po [instalacji](docs/cli.md) zamień źródło w samodzielną stronę albo sprawdź, jakie decyzje zmieni poprawka.
 

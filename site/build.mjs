@@ -17,6 +17,13 @@ execFileSync(python, ['-X', 'utf8', 'tools/pages_catalog.py'], {cwd:root, stdio:
 const stage = join(root, 'dist/pages-catalog');
 execFileSync(python, ['-B','-X','utf8','demos/polka/build.py','--output',join(stage,'polka.html')], {cwd:root, stdio:'inherit'});
 copies.set('polka.html', join(stage, 'polka.html'));
+execFileSync(python, ['-B','-X','utf8','demos/okruch/build.py','--output',join(stage,'okruch.html')], {cwd:root, stdio:'inherit'});
+execFileSync(python, ['-B','-X','utf8','tools/pages_15.py'], {cwd:root, stdio:'inherit'});
+execFileSync(python, ['-B','-X','utf8','demos/ewolucja/wykres.py','--output',join(stage,'pokolenia.html')], {cwd:root, stdio:'inherit'});
+copies.set('pokolenia.html', join(stage, 'pokolenia.html'));
+for (const name of ["okruch","lekcje15","tabela","klucze","licznik","wybor","dostawa"]) {
+  copies.set(name+'.html', join(stage, name+'.html'));
+}
 execFileSync(python, ['-X','utf8','tools/pages_playground.py'], {cwd:root, stdio:'inherit'});
 copies.set('runtime-licenses.txt', join(stage, 'runtime-licenses.txt'));
 copies.set('vendor/aim-compiler.zip', join(stage, 'aim-compiler.zip'));

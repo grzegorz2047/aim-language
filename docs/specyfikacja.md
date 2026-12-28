@@ -1,4 +1,8 @@
-# AIM Language 7.0 — specyfikacja języka
+# AIM Language 15.0 — specyfikacja języka
+
+[Reguły i reprezentacja u24le](kolumny.md) · [Schemat, action, propose i ask](schemat.md) · [Profile decyzji](ewolucja.md)
+
+W sekwencji i ramce `else if warunek { ... }` odpowiada zagnieżdżeniu `else { if warunek { ... } }`. Skalar rekordu `u24le` zajmuje trzy bajty o kolejnych wagach 1, 256 i 65 536. Opcjonalna deklaracja `action nazwa(pole: minimum..=maksimum) changes` wiąże 1–32 parametry skalarne z polami rekordu. W ramce `output 1` użyj `propose nazwa(r.pole)` lub `ask pole`. Potwierdzeniem zarządza aplikacja poza modelem.
 
 [Operacje w rekordach AIM 11.2–12.0](adaptery.md) · [Deklaracja generation dla pakowania w AIM 13.0](pokolenia.md)
 

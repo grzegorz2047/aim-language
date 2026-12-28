@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__' 'wasm-unsafe-eval'; style-src 'sha256-__STYLE_HASH__'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#fbf8ef">
+<title>Okruch · Co dziś ugotować? · AIM Lab</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="47" height="46" viewBox="0 0 52 52">
+      <path d="M9 29C-3 16 8 6 19 6C32 -3 56 10 43 27L39 42Q37 47 29 45L9 40Z" fill="#efb059" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M13 25C8 16 13 12 21 12C31 7 44 14 36 24L33 38L11 34Z" fill="#fff5c9"/>
+      <path d="M17 23l1 -3m9 8l2 -3m-6 -9l2 1" stroke="#ad561c" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="47" cy="36" r="2.5" fill="#e97346"/><circle cx="44" cy="44" r="1.7" fill="#ad561c"/>
+    </svg>
+    <strong>Okruch</strong> <span>AIM Lab</span>
+  </div>
+  <div class="tools">
+    <span id="state" role="status">Rozruch AIM…</span>
+    <button id="about" class="link">Jak to działa?</button>
+  </div>
+</header>
+<main>
+  <noscript>Włącz JavaScript i WebAssembly w przeglądarce.</noscript>
+  <div class="intro">
+    <div><h1>Co dziś ugotować<span>?</span></h1>
+    <p>Wpisz, co masz. Okruch dopasuje przepisy i policzy, czego brakuje.</p></div>
+    <button id="jump" class="solid">Pokaż propozycję ↓</button>
+  </div>
+  <div id="startup" role="alert">Brak dostępu do programu AIM. Jeśli aplikacja nie rusza, otwórz oryginalny plik w aktualnej przeglądarce z obsługą WebAssembly.</div>
+  <div id="workspace" hidden>
+    <section class="pantry box" aria-labelledby="stock-heading">
+      <div class="between"><h2 id="stock-heading">Twoje zapasy</h2><button class="link" id="reset">Wyczyść</button></div>
+      <p class="hint" id="mode"></p>
+      <p class="legend"><span>★</span> Zaznacz, co chcesz zużyć najpierw.</p>
+      <div id="inventory"></div>
+      <div id="bad" role="alert"></div>
+      <button id="add" class="solid">＋ Dodaj produkty</button>
+      <div class="actions">
+        <button id="save" class="link">Zapisz zapasy</button>
+        <button id="load" class="link">Wczytaj</button>
+        <button id="demo" class="link">Przykład</button>
+        <input id="upload" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="file-notice" role="status"></p>
+      <p class="hint" id="base"></p>
+    </section>
+    <section id="ideas" aria-label="Propozycje i ustawienia" tabindex="-1">
+      <div class="controls">
+        <fieldset>
+          <legend>Na ile posiłków?</legend>
+          <div class="segments"><button id="one" aria-pressed="false">Jeden</button><button id="two" aria-pressed="true">Dwa</button></div>
+        </fieldset>
+        <fieldset>
+          <legend>Liczba osób</legend>
+          <div class="people">
+            <button id="less" aria-label="O jedną osobę mniej">−</button>
+            <output id="people">2</output>
+            <button id="more" aria-label="O jedną osobę więcej">+</button>
+          </div>
+        </fieldset>
+        <label>Czas na danie
+          <select id="time">
+            <option value="5">do 5 min</option><option value="10">do 10 min</option><option value="15">do 15 min</option><option value="20" selected>do 20 min</option><option value="255">dowolny</option>
+          </select>
+        </label>
+      </div>
+      <div class="between heading"><h2 id="title" aria-live="polite"></h2>
+        <label class="tick"><input id="owned" type="checkbox"> Bez zakupów</label>
+      </div>
+      <p id="explain" class="hint"></p>
+      <label id="pin-label" for="pin" hidden>Zawsze w planie</label>
+      <select id="pin" aria-label="Wybierz danie, które ma być w planie" hidden></select>
+      <div id="empty" class="box" hidden>
+        <h3 id="reason"></h3><p id="next-step"></p>
+        <button id="resolve" class="solid"></button>
+      </div>
+      <div id="plan" hidden>
+        <div id="cards"></div>
+        <div class="switcher">
+          <button id="prev" aria-label="Poprzednia propozycja">←</button>
+          <span id="position" aria-live="polite"></span>
+          <button id="next" aria-label="Kolejna propozycja">→</button>
+        </div>
+        <section class="balance box" aria-labelledby="balance-heading">
+          <div class="between"><h3 id="balance-heading">Lista zakupów</h3>
+            <button class="solid" id="download">Pobierz plan TXT ↓</button>
+          </div>
+          <div id="missing"></div>
+          <details id="details"><summary>Sprawdź zużycie i pozostałe ilości</summary>
+            <div id="totals"></div>
+          </details>
+          <p class="hint" id="balance-note"></p>
+        </section>
+      </div>
+      <button class="link" id="top">↑ Wróć do zapasów</button>
+    </section>
+  </div>
+  <footer>
+    <span>Okruch · AIM Lab</span>
+    <span>Zmiany zostają w tej karcie do jej zamknięcia lub odświeżenia. Możesz zapisać je do pliku.</span>
+  </footer>
+</main>
+<dialog id="picker" aria-labelledby="pick-title">
+  <div class="between"><h2 id="pick-title">Dodaj produkty</h2><button data-close aria-label="Zamknij wybór produktów">×</button></div>
+  <p>Wybierz pozycje i dopasuj ilości w zapasach. Po dodaniu możesz oznaczyć je gwiazdką.</p>
+  <input id="search" type="search" placeholder="Szukaj, np. pieczarki" aria-label="Szukaj produktów" autofocus>
+  <div id="products"></div>
+  <button id="accept" class="solid">Dodaj wybrane</button>
+</dialog>
+<dialog id="recipe" aria-labelledby="name">
+  <div class="between"><h2 id="name"></h2><button data-close aria-label="Zamknij przepis">×</button></div>
+  <p id="servings"></p><div id="ingredients"></div><p id="recipe-note"></p>
+  <h3>Przygotowanie</h3>
+  <div id="steps"></div>
+  <button class="solid" data-close>Wróć do planu</button>
+</dialog>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="between"><h2 id="help-title">Jak działa Okruch?</h2><button data-close aria-label="Zamknij pomoc">×</button></div>
+  <p>Zacznij od przykładu lub wybierz <b>Wyczyść</b> i dodaj własne zapasy. Podaj całe ilości. Gwiazdka oznacza, że szczególnie zależy Ci na zużyciu produktu.</p>
+  <p>Wybierz liczbę osób, jeden lub dwa różne posiłki oraz limit czasu na każde danie. Czasy są orientacyjne i przy większej liczbie porcji mogą się wydłużyć. Wodę, olej, sól i pieprz traktujemy jako dostępne. W polu <b>Zawsze w planie</b> możesz wskazać ulubiony przepis. Zostanie w planie podczas przeglądania innych propozycji.</p>
+  <p>Program AIM działa lokalnie przez WebAssembly. Sprawdza ilości na oba dania razem. Najpierw szuka planu z najmniejszą liczbą rodzajów produktów do dokupienia. W razie remisu wybiera więcej zużytych do końca produktów z gwiazdką, potem więcej wykorzystanych produktów z gwiazdką, więcej składników z domu i krótszy czas łączny.</p>
+  <p>Oryginalne przepisy są w pliku. Program nie ocenia świeżości, alergenów ani wartości odżywczych. Używaj odpowiednich dla siebie składników, sprawdź terminy i etykiety, umyj warzywa i owoce. Sztuki i kromki mogą mieć różną wielkość.</p>
+  <p><b>Zapisz zapasy</b> pobiera plik JSON z produktami i ustawieniami. <b>Pobierz plan TXT</b> daje listę braków i przepisy. Okruch nie wysyła danych i niczego sam nie zapisuje.</p>
+  <button class="solid" data-close>Rozumiem</button>
+</dialog>
+<script>__SCRIPT__</script>
+</body>
+</html>

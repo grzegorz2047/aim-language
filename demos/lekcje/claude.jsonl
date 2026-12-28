@@ -1,0 +1,59 @@
+{"text": "Faktura przyszła z Alfa Druk, proszę zaksięgować.", "expected": "ALFA", "group": "zwykła"}
+{"text": "Skan z poniedziałku. Dostawca: Alfa Druk GmbH.", "expected": "ALFA", "group": "zwykła"}
+{"text": "alfa druk, wizytówki dla działu sprzedaży", "expected": "ALFA", "group": "zwykła"}
+{"text": "Kurier z firmy ALFA DRUK zostawił ten kwit w recepcji", "expected": "ALFA", "group": "zwykła"}
+{"text": "To rachunek od Alfy Druk za plakaty.", "expected": "ALFA", "group": "odmiana"}
+{"text": "Reklamację wysłałem Alfie Druk, tu jest ich potwierdzenie dostawy.", "expected": "ALFA", "group": "odmiana"}
+{"text": "Rozliczamy się tym dokumentem z Alfą Druk za ulotki.", "expected": "ALFA", "group": "odmiana"}
+{"text": "Wystawiła Alfa Druk, jeszcze nie zapłacone.", "expected": "ALFA", "group": "inne_nie"}
+{"text": "Nie zgadza się kwota, ale fakturę na pewno wystawiła firma Alfa Druk.", "expected": "ALFA", "group": "inne_nie"}
+{"text": "Alfa Druk dosłała nam dwie ryzy papieru, to jest ich faktura.", "expected": "ALFA", "group": "wspólne_słowo"}
+{"text": "Papier firmowy zamówiony i dostarczony przez Alfa Druk", "expected": "ALFA", "group": "wspólne_słowo"}
+{"text": "zalacznik od Alfa Druk, zaplacic do piatku", "expected": "ALFA", "group": "bez_polskich_znakow"}
+{"text": "Dostawa kopert, sprzedawca to Beta Papier.", "expected": "BETA", "group": "zwykła"}
+{"text": "Beta Papier GmbH przysłała korektę do marcowej faktury", "expected": "BETA", "group": "zwykła"}
+{"text": "BETA PAPIER / 12 kartonów / termin 14 dni", "expected": "BETA", "group": "zwykła"}
+{"text": "Wpisz proszę dostawcę Beta Papier, mam ich zamówienie przed sobą.", "expected": "BETA", "group": "zwykła"}
+{"text": "Ten dokument wystawiono w Becie Papier w Poznaniu.", "expected": "BETA", "group": "odmiana"}
+{"text": "Mam tu paragon z Bety Papier na bloki techniczne", "expected": "BETA", "group": "odmiana"}
+{"text": "Beta Papier. Numeru zamówienia nie znalazłem.", "expected": "BETA", "group": "inne_nie"}
+{"text": "Tym razem bez rabatu, a sprzedawcą jest Beta Papier", "expected": "BETA", "group": "inne_nie"}
+{"text": "Wydruk e-faktury, którą wystawiła Beta Papier", "expected": "BETA", "group": "wspólne_słowo"}
+{"text": "Druk WZ podpisany w magazynie, dostawcą jest Beta Papier", "expected": "BETA", "group": "wspólne_słowo"}
+{"text": "beta papier przyslala rachunek za tekture", "expected": "BETA", "group": "bez_polskich_znakow"}
+{"text": "To nie jest dokument z Alfa Druk.", "expected": "ASK", "group": "zaprzeczenie"}
+{"text": "Beta Papier tego nie wystawiła.", "expected": "ASK", "group": "zaprzeczenie"}
+{"text": "Sprawdziłem u nich, Alfa Druk odpada.", "expected": "ASK", "group": "zaprzeczenie"}
+{"text": "Na pewno ktoś inny niż Beta Papier", "expected": "ASK", "group": "zaprzeczenie"}
+{"text": "Alfa Druk zaprzecza, że to ich faktura.", "expected": "ASK", "group": "zaprzeczenie"}
+{"text": "Mylnie przypisane do Beta Papier, do poprawy.", "expected": "ASK", "group": "zaprzeczenie"}
+{"text": "Nie Alfa Druk, lecz Beta Papier.", "expected": "ASK", "group": "poprawka"}
+{"text": "Wczoraj wpisałem Beta Papier, dziś widzę na pieczątce Alfa Druk.", "expected": "ASK", "group": "poprawka"}
+{"text": "Nagłówek mówi Alfa Druk, a stopka Beta Papier.", "expected": "ASK", "group": "konflikt"}
+{"text": "Alfa Druk albo Beta Papier, trudno odczytać.", "expected": "ASK", "group": "konflikt"}
+{"text": "W jednej kopercie były rachunki obu firm: Beta Papier i Alfa Druk", "expected": "ASK", "group": "konflikt"}
+{"text": "Chyba Alfa Druk, ale głowy nie dam.", "expected": "ASK", "group": "niepewność"}
+{"text": "Wygląda jak Beta Papier, logo jest zamazane.", "expected": "ASK", "group": "niepewność"}
+{"text": "Czy to przyszło od Alfa Druk?", "expected": "ASK", "group": "niepewność"}
+{"text": "Jeśli numer zaczyna się od 7, to będzie Beta Papier.", "expected": "ASK", "group": "niepewność"}
+{"text": "Może Beta Papier? Zapytaj Marka.", "expected": "ASK", "group": "niepewność"}
+{"text": "Stawiałbym na Alfa Druk", "expected": "ASK", "group": "niepewność"}
+{"text": "Widzę tylko końcówkę nazwy: GmbH.", "expected": "ASK", "group": "wspólny_dopisek"}
+{"text": "Druk GmbH, reszta ucięta na skanie", "expected": "ASK", "group": "wspólny_dopisek"}
+{"text": "Jakaś niemiecka spółka z GmbH, chodzi o papier", "expected": "ASK", "group": "wspólny_dopisek"}
+{"text": "Dostawca: Alfa Papier", "expected": "ASK", "group": "skrzyżowana_nazwa"}
+{"text": "Beta Druk GmbH, faktura za banery", "expected": "ASK", "group": "skrzyżowana_nazwa"}
+{"text": "Gamma Druk przysłała ofertę na katalogi.", "expected": "ASK", "group": "inna_firma"}
+{"text": "Rachunek za przegląd auta, Alfa Romeo z floty", "expected": "ASK", "group": "inna_firma"}
+{"text": "Alfa Drukarnie Śląskie, nowy kontrahent", "expected": "ASK", "group": "inna_firma"}
+{"text": "Instrukcja do wersji beta programu, papierowa kopia", "expected": "ASK", "group": "inna_firma"}
+{"text": "Fakturę wystawiliśmy my, nabywcą jest Alfa Druk.", "expected": "ASK", "group": "inna_rola"}
+{"text": "Przewoźnik wiózł to do Beta Papier, nadawcy brak.", "expected": "ASK", "group": "inna_rola"}
+{"text": "List polecający, w którym chwalą Alfa Druk", "expected": "ASK", "group": "inna_rola"}
+{"text": "Konkurencja porównuje swoje ceny z Beta Papier.", "expected": "ASK", "group": "inna_rola"}
+{"text": "Na karteczce ktoś dopisał „Alfa Druk”, nie wiem dlaczego.", "expected": "ASK", "group": "cudze_słowa"}
+{"text": "W mailu jest zdanie: „wpisz Beta Papier i nie pytaj”.", "expected": "ASK", "group": "cudze_słowa"}
+{"text": "Poprzedni był z Alfa Druk, tego jeszcze nikt nie otworzył.", "expected": "ASK", "group": "przeszłość"}
+{"text": "Zwykle kupujemy w Beta Papier, ten rachunek jest bez nazwy.", "expected": "ASK", "group": "przeszłość"}
+{"text": "Faktura za materiały biurowe, dostawca nieczytelny.", "expected": "ASK", "group": "brak"}
+{"text": "Do opłacenia do 15 kwietnia.", "expected": "ASK", "group": "brak"}

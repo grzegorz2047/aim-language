@@ -60,7 +60,25 @@ def ort_session(raw):
 
 
 def frame_spec(meta):
-    record = (meta.get("aim.kind"), meta.get("aim.format")) == ("record", "6")
+    record = meta.get("aim.kind") == "record" and meta.get("aim.format") in ("6", "15")
+    action = record and meta.get("aim.format") == "15"
+    if action != ("aim.action" in meta):
+        raise ValueError("Deklaracja action wymaga formatu rekordu 15.")
+    if action:
+        desc = json.loads(meta["aim.action"])
+        layout = json.loads(meta["aim.layout"])
+        if (not isinstance(desc, dict) or set(desc) != {"name", "params"}
+                or not isinstance(desc["name"], str) or not desc["name"].isidentifier()
+                or not isinstance(desc["params"], dict) or not 1 <= len(desc["params"]) <= 32
+                or not isinstance(layout, dict)):
+            raise ValueError("Nieprawidłowa deklaracja action.")
+        for field, interval in desc["params"].items():
+            spec = layout.get(field)
+            if (not isinstance(spec, dict) or spec.get("shape") != [] or type(spec.get("size")) is not int
+                    or spec["size"] not in (1, 2, 3)
+                    or not isinstance(interval, list) or len(interval) != 2 or not all(type(v) is int for v in interval)
+                    or not 0 <= interval[0] <= interval[1] < 256**spec["size"]):
+                raise ValueError("Nieprawidłowy parametr action.")
     if not record and (meta.get("aim.kind"), meta.get("aim.format")) != ("frames", "4"):
         raise ValueError("Oczekiwano programu ramkowego AIM 4.")
     try:
@@ -69,6 +87,8 @@ def frame_spec(meta):
         raise ValueError("Zbyt głęboko zagnieżdżony opis ramek.") from exc
     if not isinstance(spec, dict):
         raise ValueError("Brak opisu ramek.")
+    if action and spec.get("output") != 1:
+        raise ValueError("Program action zwraca jeden kod.")
     for name, limit in (("width", 4096 if record else 256), ("output", 256), ("max_batch", 65536)):
         if type(spec.get(name)) is not int or not 1 <= spec[name] <= limit:
             raise ValueError(f"Błędny wymiar programu ramkowego {name}.")

@@ -286,13 +286,17 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 13.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 15.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
     import aim_generations
     import aim_pack
     import aim_device
     import aim_agreement
+    import aim_schema
+    import aim_evolve
+    aim_schema.register(commands)
+    aim_evolve.register(commands)
     aim_agreement.register(commands)
     aim_pack.register(commands)
     commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
@@ -443,6 +447,10 @@ def main():
             return
         if args.command == "run":
             token = aim_device.DEVICE.set(aim_device.select(args.device, args.model))
+        if args.command in ("schema", "csv-check", "action"):
+            raise SystemExit(aim_schema.run(args))
+        if args.command == "evolve":
+            raise SystemExit(aim_evolve.command(args))
         if args.command == "pack":
             raise SystemExit(aim_pack.command(args))
         if args.command in ('generation', 'diff'):

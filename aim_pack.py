@@ -13,7 +13,7 @@ from program_tests import _case
 
 CHECKS = 256
 MAX_EXAMPLES = 100
-SIZES = {"u8": 1, "u16le": 2}
+SIZES = {"u8": 1, "u16le": 2, "u24le": 3}
 
 
 def load(source):
@@ -35,7 +35,11 @@ def load(source):
             raise ValueError("aim pack obsługuje programy frame oraz record z jedną ramką.")
     else:
         raise ValueError("Podaj program .aim albo .safetensors.")
-    if metadata(raw, ".safetensors").get("aim.kind") not in ("frames", "record"):
+    kind = metadata(raw, ".safetensors").get("aim.kind")
+    if kind == "decide":
+        from aim_extensions import Artifact
+        return raw, Artifact(raw, ".safetensors")
+    if kind not in ("frames", "record"):
         raise ValueError("aim pack obsługuje programy frame oraz record z jedną ramką.")
     return raw, FrameProgram(raw, ".safetensors")
 
@@ -112,6 +116,9 @@ def page(source, *, title=None, cases=None):
             raise ValueError("--examples wymaga ramki o stałym układzie pól.")
         return seq_page(Path(source), title)
     raw, program = load(source)
+    if getattr(program, "kind", None) == "decide":
+        from aim_pack_decide import decision_page
+        return decision_page(raw, program, title or Path(source).stem, cases)
     module, spec = compile_plan(program.plan, program.networks)
     shown = np.zeros((0, program.width), np.uint8) if cases is None else examples(cases, program.width)
     rows = np.concatenate([shown, samples(program.width)])
@@ -120,6 +127,9 @@ def page(source, *, title=None, cases=None):
     data = dict(spec, fields=fields(raw, program.width), examples=shown.tolist(), checks=CHECKS,
                 want=digest(output, length, status), sum=fnv(module),
                 wasm=base64.b64encode(module).decode())
+    action = metadata(raw, ".safetensors").get("aim.action")
+    if action:
+        data["action"] = json.loads(action)
     title = title or Path(source).stem
     # „<” w JSON nie może zamknąć elementu script, także w nazwie pola.
     body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -151,7 +161,15 @@ def create(source, output=None, *, title=None, cases=None):
 
 def register(commands):
     parser = commands.add_parser("pack", help="Zapisz program jako jeden plik HTML do przeglądarki")
-    parser.add_argument("source", type=Path, metavar="PROGRAM", help="Plik .aim albo .safetensors")
+    parser.add_argument("source", type=Path, nargs="?", metavar="PROGRAM", help="Plik .aim albo .safetensors")
+    parser.add_argument("--from-csv", type=Path, metavar="DANE.csv", help="Zbuduj pomocnika do porównania dwóch kolumn")
+    parser.add_argument("--key", help="Unikalny identyfikator wiersza")
+    parser.add_argument("--before", help="Kolumna referencyjna")
+    parser.add_argument("--after", help="Kolumna ze zmienioną wartością")
+    parser.add_argument("--delimiter", choices=(",", ";"), help="Separator CSV, domyślnie przecinek")
+    parser.add_argument("--wizard", action="store_true", help="Wybierz kolumny w terminalu")
+    parser.add_argument("--preview", action="store_true", help="Sprawdź zakres danych przed zapisem")
+    parser.add_argument("--tolerance", type=int, help="Próg drugiej wersji reguły w trybie obserwacji")
     parser.add_argument("--html", action="store_true", help="Format wyniku. Na razie jedyny, więc domyślny")
     parser.add_argument("-o", "--output", type=Path, metavar="PLIK.html", help="Domyślnie PROGRAM.html")
     parser.add_argument("--title", help="Nagłówek strony, domyślnie nazwa programu")
@@ -161,6 +179,11 @@ def register(commands):
 
 
 def command(args):
+    if args.from_csv:
+        from aim_table14 import command as table_command
+        return table_command(args)
+    if not args.source or any(x is not None for x in (args.key, args.before, args.after, args.tolerance, args.delimiter)) or args.wizard or args.preview:
+        raise ValueError("Podaj program albo użyj --from-csv DANE.csv z opcjami tabeli.")
     report = create(args.source, args.output, title=args.title, cases=args.examples)
     if args.json:
         print(json.dumps(report, ensure_ascii=False))
@@ -222,6 +245,7 @@ let engine=null,memory;
 function node(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function show(head,text,raw){$('head').textContent=head;$('text').textContent=text||'';$('raw').textContent=raw||'';}
 function execute(row){
+  if(data.policy)return decide(row);
   memory.set(row,0);
   const r=engine.run();
   return {output:memory.slice(data.at,data.at+data.output),length:r&65535,status:r>>>16};
@@ -260,10 +284,11 @@ const inputs=data.fields.map((f,i)=>{
   }else{field.inputMode='numeric';box.append(label,field);}
   $('form').append(box);
   function numbers(){
+    if(f.domain&&field.value.trim()==='')return Array(f.bytes).fill(0);
     const list=field.value.trim()?field.value.trim().split(/[\s,;]+/):[];
-    if(list.length!==f.count||!list.every(v=>/^\d{1,5}$/.test(v)&&Number(v)<=max))
+    if(list.length!==f.count||!list.every(v=>/^\d{1,8}$/.test(v)&&Number(v)<=max))
       throw Error(f.name+': podaj '+(f.count===1?'liczbę całkowitą':f.count+' liczb całkowitych')+' od 0 do '+max+'.');
-    return list.flatMap(v=>f.bytes===2?[Number(v)&255,Number(v)>>8]:[Number(v)]);
+    return list.flatMap(v=>Array.from({length:f.bytes},(_,j)=>(Number(v) >>> (8*j))&255));
   }
   function text(){
     const b=[...new TextEncoder().encode(field.value)];
@@ -276,7 +301,7 @@ const inputs=data.fields.map((f,i)=>{
   const write=b=>{
     if(mode)mode.value='n';
     describe();
-    field.value=Array.from({length:f.count},(_,k)=>f.bytes===2?b[2*k]+256*b[2*k+1]:b[k]).join(' ');
+    field.value=Array.from({length:f.count},(_,k)=>b.slice(k*f.bytes,(k+1)*f.bytes).reduceRight((v,x)=>256*v+x,0)).join(' ');
   };
   const invalid=on=>{if(on)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');};
   let last='n';describe();
@@ -312,8 +337,15 @@ function update(){
     catch(e){i.invalid(true);problem=problem||e.message;}
   }
   if(problem)return show('Popraw dane',problem);
+  if(data.policy)return displayDecision(row);
   const a=execute(row),bytes=a.output.slice(0,a.length),s=readable(bytes);
   if(a.status)return show('Program odrzucił te dane','','Status '+a.status+'.');
+  if(data.action){
+    const params=Object.keys(data.action.params);
+    if(a.length===1&&bytes[0]===1)return show('Propozycja',data.action.name+' ('+params.join(', ')+')','Podgląd. Nie wykonano działania.');
+    if(a.length===1&&params[bytes[0]-2])return show('Potrzebna informacja','Sprawdź pole '+params[bytes[0]-2]+'.');
+    return show('Brak propozycji','');
+  }
   if(!a.length)return show('Wynik jest pusty','Dla tych danych program niczego nie wypisał.');
   // Jeden bajt może być liczbą albo znakiem i strona nie wie, co miał na myśli autor.
   if(a.length===1)return show('Wynik',s===null||!s.trim()?String(bytes[0]):'Liczba '+bytes[0]+' lub znak „'+s+'”');
@@ -339,7 +371,9 @@ $('form').onsubmit=e=>{e.preventDefault();update();};
       $('example').value='0';
       $('example').onchange=()=>{const k=$('example').value;if(k!=='')fill(data.examples[k]);update();};
     }
-    fill(data.examples[0]||new Uint8Array(data.input));update();
+    fill(data.examples[0]||new Uint8Array(data.input));
+    if(data.policy)setupUnknowns();
+    update();
     document.documentElement.dataset.ready=data.want.length;
   }catch(e){engine=null;show('Nie można uruchomić programu','Sprawdź plik, zaktualizuj przeglądarkę albo użyj innej.','Szczegóły: '+e.message);}
 })();

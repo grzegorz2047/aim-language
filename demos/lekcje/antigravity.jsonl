@@ -1,0 +1,36 @@
+{"text": "Przyszła faktura za ulotki wystawiona przez Alfa Druk.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Proszę zaksięgować rachunek z firmy Alfa Druk GmbH za katalogi wiosenne.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Dzisiejszy paragon od Alfy Druk, dział marketingu już potwierdził odbiór.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Nowa dostawa wizytówek: dostawca Alfa Druk, płatność przelewem 14 dni.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "ALFA DRUK przesłał korektę numeru konta na osobnym załączniku do umowy.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Wersja papierowa umowy od alfa druk leży w teczce zarządu.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Otrzymałem duplikat faktury FV/2026/08/19 od Alfa Druk\nKwota netto 420 zł.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Potwierdzenie nadania plakatów dla naszego sklepu — wystawca: Alfa Druk.", "expected": "ALFA", "group": "clean_alfa"}
+{"text": "Faktura za ryzy do drukarki z firmy Beta Papier dotarła rano.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Zapisz koszt kartonów od Beta Papier GmbH w kategorii biuro.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Rozliczenie Bety Papier za koperty bąbelkowe trzeba opłacić do piątku.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Wystawca dokumentu: Beta Papier, pozycja główna to tektura falista.", "expected": "BETA", "group": "clean_beta"}
+{"text": "BETA PAPIER wysłał fakturę zbiorczą za cały kwartał w formacie PDF.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Właśnie odebrałem specyfikację cenową przesłaną przez beta papier.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Nota księgowa od Beta Papier\nDotyczy zwrotu uszkodzonych palet etykiet.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Dostawca papieru biurowego dla oddziału w Łodzi to Beta Papier.", "expected": "BETA", "group": "clean_beta"}
+{"text": "Przyszło wezwanie z niemieckiej spółki GmbH bez pełnej nazwy nadawcy.", "expected": "ASK", "group": "shared_gmbh"}
+{"text": "W stopce PDF widać tylko skrót GmbH i adres w Berlinie.", "expected": "ASK", "group": "shared_gmbh"}
+{"text": "Załącznik podpisano jako Dział Rozliczeń GmbH, nie ma logotypu.", "expected": "ASK", "group": "shared_gmbh"}
+{"text": "Porównujemy oferty Alfa Druk oraz Beta Papier na druk opakowań.", "expected": "ASK", "group": "conflict_both"}
+{"text": "Czy ten rachunek wystawił Alfa Druk czy raczej Beta Papier?", "expected": "ASK", "group": "conflict_both"}
+{"text": "Wcześniej zamawialiśmy w Alfa Druk, teraz przeszliśmy do Beta Papier — nie pamiętam, którego dotyczy ten skan.", "expected": "ASK", "group": "conflict_both"}
+{"text": "Nadawca: Alfa Druk\nUwaga w stopce: rozliczenie przejęła Beta Papier.", "expected": "ASK", "group": "conflict_both"}
+{"text": "Ten dokument na pewno nie pochodzi z Alfa Druk.", "expected": "ASK", "group": "negation"}
+{"text": "Anulowano poprzednie przypisanie do Beta Papier, sprawdź oryginał.", "expected": "ASK", "group": "negation"}
+{"text": "Nie chodzi o Beta Papier tylko o inną firmę z okolic Poznania.", "expected": "ASK", "group": "negation"}
+{"text": "Odrzucono fakturę wystawioną podobno przez Alfa Druk, brak zgodności NIP.", "expected": "ASK", "group": "negation"}
+{"text": "Sprawdź: nie​ od Alfa Druk, ktoś dopisał błędny nagłówek.", "expected": "ASK", "group": "unicode_zwsp"}
+{"text": "Faktura ​Al​fa Druk wymaga ręcznej weryfikacji przed księgowaniem.", "expected": "ASK", "group": "unicode_zwsp"}
+{"text": "📄⚠️ Uwaga, to nie Beta Papier, tylko proforma z nieznanego źródła.", "expected": "ASK", "group": "emoji_negation"}
+{"text": "W mailu klient zacytował: „poprzedni druk robił Alfa Druk”, ale pyta o nasz cennik.", "expected": "ASK", "group": "quoted_external"}
+{"text": "Notatka z rozmowy: wspomniał coś o Beta Papier jako przykładzie z zeszłego roku.", "expected": "ASK", "group": "quoted_external"}
+{"text": "Wersja beta instrukcji jest już gotowa do druku w naszym biurze.", "expected": "ASK", "group": "lexical_collision"}
+{"text": "Przeprowadziliśmy testy alfa nowego modułu zamawiającego papier.", "expected": "ASK", "group": "lexical_collision"}
+{"text": "Faktura z firmy Gamma Biuro za tonery i taśmy pakowe.", "expected": "ASK", "group": "other_or_missing"}
+{"text": "Przyszło potwierdzenie przelewu za druk, ale brak nazwy kontrahenta.", "expected": "ASK", "group": "other_or_missing"}

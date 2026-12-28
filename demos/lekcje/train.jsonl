@@ -1,0 +1,20 @@
+{"text":"Otrzymaliśmy dokument Alfa Druk","expected":"ALFA"}
+{"text":"Dolicz rachunek od Alfa Druk GmbH","expected":"ALFA"}
+{"text":"Alfa Druk dostarczyła koperty","expected":"ALFA"}
+{"text":"Aneks Alfa Druk z kwietnia","expected":"ALFA"}
+{"text":"Podsumowanie wydatków na Alfa Druk","expected":"ALFA"}
+{"text":"Rozliczenie kwartalne z Alfa Druk","expected":"ALFA"}
+{"text":"Przelew dla Alfa Druk GmbH","expected":"ALFA"}
+{"text":"Nadawcą przesyłki jest Alfa Druk","expected":"ALFA"}
+{"text":"Na dowodzie widzę Alfa Druk GmbH","expected":"ALFA"}
+{"text":"Alfa Druk wysłała monit","expected":"ALFA"}
+{"text":"Rachunek z firmy Beta Papier","expected":"BETA"}
+{"text":"Beta Papier GmbH przysłała kolejną fakturę","expected":"BETA"}
+{"text":"Zaległa płatność w Beta Papier","expected":"BETA"}
+{"text":"Zapisz koszt toreb od Beta Papier","expected":"BETA"}
+{"text":"Beta Papier dostawca ryz","expected":"BETA"}
+{"text":"Wydruk dla Beta Papier GmbH","expected":"BETA"}
+{"text":"Termin płatności Beta Papier","expected":"BETA"}
+{"text":"Zamówienie artykułów w Beta Papier","expected":"BETA"}
+{"text":"Nota uznaniowa od Beta Papier GmbH","expected":"BETA"}
+{"text":"Sprzedawcą jest Beta Papier","expected":"BETA"}

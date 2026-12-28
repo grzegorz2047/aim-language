@@ -1,4 +1,8 @@
-# AIM Language 13.0 od instalacji do uruchomienia
+# AIM Language 15.0 od instalacji do uruchomienia
+
+**AIM 15.0** · [Przewodnik i przykłady](aim-15.md) · [aim evolve oraz aim diff --project](ewolucja.md)
+
+**AIM 14.0** · [aim pack --from-csv](tabela.md) · [aim schema i aim action](schemat.md) · [aim csv-check](kolumny.md)
 
 **AIM 13.0** · [Przewodnik i przykłady](aim-13.md) · [aim pack](pakowanie-html.md) · [aim diff](porownanie-13.md) · [aim generation](pokolenia.md) · [aim devices i run --device](urzadzenia.md)
 
@@ -94,9 +98,9 @@ Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz na
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-13.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-13.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-13.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-15.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-15.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-15.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

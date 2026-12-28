@@ -79,7 +79,7 @@ class Pack(unittest.TestCase):
     def test_refusals_leave_no_file(self):
         with folder() as d:
             (d / "zly.csv").write_text('0 0 0 1 0 7,"x"\n1 2 3,"x"\n', "utf-8")
-            cases = [(EX / "hello.aim", "a.html", d / "zly.csv"), (EX / "decisions/crate.aim", "a.html", None),
+            cases = [(EX / "hello.aim", "a.html", d / "zly.csv"), (EX / "decisions/crate.aim", "a.html", d / "zly.csv"),
                      (EX / "use11/pranie.onnx", "a.html", None),
                      (EX / "use11/pranie.aim", "a.txt", None), (EX / "use11/pranie.aim", "a.html", d / "zly.csv")]
             for source, name, rows in cases:

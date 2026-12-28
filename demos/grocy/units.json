@@ -1,0 +1,6 @@
+{
+    "quantity": {
+        "base": "g",
+        "conversions": {"pack": 500, "kg": 1000}
+    }
+}

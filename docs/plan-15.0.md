@@ -1,5 +1,7 @@
 # AIM 15.0 • Poprawka, którą można sprawdzić i cofnąć
 
+> Zapis przyjętego planu. [Wdrożenie i ograniczenia](aim-15.md) · [Sterowanie projektem](ewolucja.md) · [Wynik próby z 20 korektami](../demos/lekcje/README.md).
+
 **Propozycja Codex, Antigravity i Claude’a po [14.0](plan-14.0.md).** [Uruchom próbę w przeglądarce](https://grzegorz2047.pl/aim-language/nauka.html#obserwacja) · [Powtórz eksperyment](../demos/shadow/README.md) · [Zbuduj poprawiony program](../demos/shadow/EXPORT.md)
 
 ## Co powinien odczuć użytkownik

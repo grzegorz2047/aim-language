@@ -437,11 +437,13 @@ class StableFixes(unittest.TestCase):
             frame_ir.Plan.encode = original
 
     def test_nested_else_and_checksum_from_the_guide(self):
-        with self.assertRaisesRegex(ValueError, "else { if"):
-            compile_frames('frame r: [u8; 1] output 1 { if r[0] > 1 { print "a" } else if r[0] > 0 '
-                           '{ print "b" } }')
-        with self.assertRaisesRegex(ValueError, "else { if"):
-            compile_source('let a = 1 if a > 1 { print "a" } else if a > 0 { print "b" }')
+        # Od 13.1 zapis skrócony zachowuje działanie poprzedniego zagnieżdżenia.
+        statement = 'if a > 1 { print "a" } else if a > 0 { print "b" }'
+        nested = statement.replace('else if', 'else { if') + ' }'
+        prefix = 'frame r: [u8; 1] output 1 { let a = r[0] '
+        self.assertEqual(compile_frames(prefix + statement + ' }'), compile_frames(prefix + nested + ' }'))
+        self.assertEqual(save_tensors(compile_source('let a = 1 ' + statement)),
+                         save_tensors(compile_source('let a = 1 ' + nested)))
         text = (ROOT / "docs/ramki.md").read_text("utf-8")
         source = text.split("<!-- suma kontrolna -->")[1].split("```text\n")[1].split("```")[0]
         r = np.random.default_rng(3)

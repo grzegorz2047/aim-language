@@ -1,0 +1,7 @@
+# Porównanie ilości po wybraniu edytowalnej kolumny. Równe, mniej lub więcej.
+record Change { current: u24le, proposed: u24le }
+frame r: Change output 1 {
+    if r.current == r.proposed { emit 0 }
+    else if r.current > r.proposed { emit 1 }
+    else { emit 2 }
+}

@@ -1,0 +1,7 @@
+record Oferta { cena: u16le, dostawa: u16le? in 0..101 }
+decide r: Oferta {
+    propose x from 0..2
+    check true
+    minimize (1 - bit(x, 0)) * r.cena + bit(x, 0) * (50 + r.dostawa)
+    else infeasible
+}

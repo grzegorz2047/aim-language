@@ -1,0 +1,239 @@
+{
+  "form": {
+    "total": 100,
+    "exact": 100,
+    "required": 10,
+    "ask": 62,
+    "missing": 0,
+    "invalid": 0,
+    "sameBytes": 90,
+    "silent": 0,
+    "falseAlarm": 52,
+    "silentIds": []
+  },
+  "rules": {
+    "total": 100,
+    "exact": 56,
+    "required": 10,
+    "ask": 46,
+    "missing": 55,
+    "invalid": 4,
+    "sameBytes": 67,
+    "silent": 22,
+    "falseAlarm": 17,
+    "silentIds": [
+      31,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      51,
+      54,
+      58,
+      60,
+      64,
+      67,
+      74,
+      77,
+      91,
+      92,
+      95,
+      97,
+      98
+    ]
+  },
+  "paired": {
+    "completed": 100,
+    "untested": [],
+    "form": {
+      "total": 100,
+      "exact": 100,
+      "required": 10,
+      "ask": 62,
+      "missing": 0,
+      "invalid": 0,
+      "sameBytes": 90,
+      "silent": 0,
+      "falseAlarm": 52,
+      "silentIds": []
+    },
+    "rules": {
+      "total": 100,
+      "exact": 56,
+      "required": 10,
+      "ask": 46,
+      "missing": 55,
+      "invalid": 4,
+      "sameBytes": 67,
+      "silent": 22,
+      "falseAlarm": 17,
+      "silentIds": [
+        31,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        51,
+        54,
+        58,
+        60,
+        64,
+        67,
+        74,
+        77,
+        91,
+        92,
+        95,
+        97,
+        98
+      ]
+    },
+    "qwen": {
+      "total": 100,
+      "exact": 46,
+      "required": 10,
+      "ask": 71,
+      "missing": 38,
+      "invalid": 0,
+      "sameBytes": 62,
+      "silent": 6,
+      "falseAlarm": 22,
+      "silentIds": [
+        35,
+        58,
+        72,
+        73,
+        74,
+        82
+      ]
+    },
+    "fixedByQwen": [
+      25,
+      28,
+      32,
+      37,
+      57,
+      64,
+      66,
+      67,
+      70,
+      75,
+      87,
+      88,
+      93,
+      94,
+      95,
+      99
+    ],
+    "brokenByQwen": [
+      3,
+      6,
+      13,
+      16,
+      19,
+      20,
+      27,
+      30,
+      44,
+      48,
+      52,
+      55,
+      59,
+      61,
+      62,
+      68,
+      69,
+      71,
+      72,
+      73,
+      76,
+      78,
+      79,
+      80,
+      82,
+      90
+    ],
+    "medianMs": 4448.25,
+    "p95Ms": 10626.5,
+    "byGroup": {
+      "prosta": {
+        "total": 10,
+        "rules": 10,
+        "qwen": 8,
+        "silentQwen": []
+      },
+      "czas": {
+        "total": 10,
+        "rules": 10,
+        "qwen": 6,
+        "silentQwen": []
+      },
+      "naglowek": {
+        "total": 10,
+        "rules": 4,
+        "qwen": 4,
+        "silentQwen": []
+      },
+      "godziny": {
+        "total": 10,
+        "rules": 0,
+        "qwen": 2,
+        "silentQwen": [
+          35
+        ]
+      },
+      "powtorzenie": {
+        "total": 10,
+        "rules": 10,
+        "qwen": 8,
+        "silentQwen": []
+      },
+      "skreslenie": {
+        "total": 10,
+        "rules": 3,
+        "qwen": 1,
+        "silentQwen": [
+          58
+        ]
+      },
+      "cytat": {
+        "total": 10,
+        "rules": 4,
+        "qwen": 4,
+        "silentQwen": []
+      },
+      "brak": {
+        "total": 10,
+        "rules": 7,
+        "qwen": 1,
+        "silentQwen": [
+          72,
+          73,
+          74
+        ]
+      },
+      "zapis": {
+        "total": 10,
+        "rules": 8,
+        "qwen": 8,
+        "silentQwen": [
+          82
+        ]
+      },
+      "zdania": {
+        "total": 10,
+        "rules": 0,
+        "qwen": 4,
+        "silentQwen": []
+      }
+    }
+  }
+}

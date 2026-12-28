@@ -118,6 +118,29 @@ class UpdateTests(unittest.TestCase):
         result = assistant.start(self.root)
         self.assertCountEqual(result["warnings"], ["cennik: CHANGED_SOURCE", "tekst: UNCONFIRMED_CLAIM"])
 
+    def test_start_warns_outside_the_document_review_period(self):
+        self.memory.unlink()
+        manifest = json.loads(self.manifest.read_bytes())
+        manifest["sources"][0].update(checked="2000-01-01", expires="2001-01-01")
+        manifest["sources"][1].update(checked="2099-01-01", expires="2099-12-31")
+        self.manifest.write_bytes(assistant.encode(manifest))
+        self.assertCountEqual(assistant.start(self.root)["warnings"],
+                              ["plan: STALE_SOURCE", "cennik: STALE_SOURCE"])
+
+    def test_preview_binding_migrates_on_approved_write_only(self):
+        self.commit("learn", scope="B", texts=["Gdzie warsztaty?"], intent="sala")
+        prev = assistant.Project(self.root)
+        prev.binding = assistant.digest(assistant.encode({
+            k: prev.config[k] for k in ("routes", "lessons", "scopes", "guards")}))
+        prev.save(prev.state)
+        original = self.memory.read_bytes()
+        current = assistant.Project(self.root)
+        self.assertNotEqual(current.binding, prev.binding)
+        self.assertEqual(current.ask("Gdzie warsztaty?", "B")["value"], "Sala 7")
+        self.assertEqual(original, self.memory.read_bytes())
+        self.commit("note", scope="B", texts=["Czy jest szatnia?"])
+        self.assertEqual(assistant.Project(self.root).state["binding"], current.binding)
+
     def test_full_history_blocks_the_preview(self):
         self.commit("learn", scope="B", texts=["Gdzie warsztaty?"], intent="sala")
         p = assistant.Project(self.root)

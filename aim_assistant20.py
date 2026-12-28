@@ -10,6 +10,7 @@ import secrets
 import time
 import zlib
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, BadZipFile
@@ -198,8 +199,14 @@ def start(path):
         check(not (path / MEMORY).exists(), "Projekt ma już pamięć.")
         project = Project(path, creating=True)
         reviewed = facts.review(project.manifest)
-        warnings = [f"{entry['source_id']}: {entry['state']}" for entry in reviewed["sources"]
-                    if entry["state"] != "READ"]
+        today = date.today().isoformat()
+        warnings = []
+        for entry in reviewed["sources"]:
+            state = entry["state"]
+            if state == "READ" and not entry["checked"] <= today <= entry["expires"]:
+                state = "STALE_SOURCE"
+            if state != "READ":
+                warnings.append(f"{entry['source_id']}: {state}")
         project.save(initial())
     return {"project": str(path), "scopes": project.scopes, "warnings": warnings}
 
@@ -263,7 +270,10 @@ class Project:
                 raise ValueError("Nie można odczytać pamięci projektu.") from error
             check(self.state["version"] == 20 and len(self.state["batches"]) <= 256,
                   "Niewłaściwa wersja pamięci.")
-            check(self.state.get("binding") == self.binding,
+            # Early 20.0 previews also bound display labels. Only accept an exact
+            # match for that older mapping. An approved save upgrades the binding.
+            legacy = digest(encode({k: cfg[k] for k in ("routes", "lessons", "scopes", "guards")}))
+            check(self.state.get("binding") in (self.binding, legacy),
                   "Zmieniła się mapa celów, pytań lub zakresów. Skopiuj ustawienia i źródła do "
                   "nowego katalogu bez memory.aimzip i uruchom aim assistant start. "
                   "Zapisane lekcje pozostaną w starym projekcie i nie przeniosą się automatycznie.")

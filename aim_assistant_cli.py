@@ -51,20 +51,26 @@ def _choose(options, question, labels=None):
     print(question)
     indices = {str(i): key for i, key in enumerate(options, 1)}
     for number, key in indices.items():
-        print(f"  #{number}  {labels.get(key, key)}")
+        label = labels.get(key, key)
+        display = f"{label} ({key})" if label != key else key
+        print(f"  #{number}  {display}")
     while True:
         selected = _input("> ")
         if not selected:
             return None
-        if selected in options:
-            return selected
         if selected.startswith("#") and selected[1:] in indices:
             return indices[selected[1:]]
-        matches = [k for k in options if labels.get(k, k).casefold() == selected.casefold()]
+        if not labels and selected in options:
+            return selected
+        matches = {k for k in options if selected.casefold() in
+                   (k.casefold(), labels.get(k, k).casefold())}
+        if selected in indices and (labels or not matches):
+            matches.add(indices[selected])
         if len(matches) == 1:
-            return matches[0]
-        if selected in indices and not matches:
-            return indices[selected]
+            return matches.pop()
+        if matches:
+            print("Ten wybór pasuje do kilku pozycji. Wpisz numer z #.")
+            continue
         print("Wybierz nazwę lub numer z #, np. #1. Enter pomija.")
 
 

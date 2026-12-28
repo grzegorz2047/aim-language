@@ -61,6 +61,16 @@ class ChatTests(unittest.TestCase):
             self.assertEqual(_choose(list("ABCD"), "Grupa"), "D")
         self.assertIn("#4  D", out.getvalue())
 
+    def test_route_name_cannot_silently_hide_a_label_or_number(self):
+        for labels, ambiguous in [({"a": "Sala", "sala": "Termin"}, "sala"),
+                                  ({"2": "Sala", "termin": "Termin"}, "2"),
+                                  ({"a": "Sala", "b": "Sala"}, "Sala")]:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), patch("builtins.input", side_effect=[ambiguous, "#2"]):
+                self.assertEqual(_choose(list(labels), "Cel", labels), list(labels)[1])
+            self.assertIn(f"Sala ({next(iter(labels))})", out.getvalue())
+            self.assertIn("kilku pozycji", out.getvalue())
+
     def test_label_retry_and_short_preview(self):
         out = self.say([self.q, "Literówka", "Sala", "t", ""])
         self.assertIn("Sala 7", out)

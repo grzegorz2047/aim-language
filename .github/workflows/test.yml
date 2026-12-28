@@ -6,6 +6,25 @@ on:
 permissions:
   contents: read
 jobs:
+  test-commands:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install .
+      - run: python tools/package_aim.py
+      - run: python tools/check_test_commands.py pyz
+      - run: python tools/check_test_commands.py pip
   test:
     strategy:
       fail-fast: false

@@ -106,7 +106,18 @@ Chcesz udostępnić ten program bez instalowania CLI u odbiorcy? [Zbuduj formula
 
 ### Kiedy użyć raw
 
-`raw(p.masa)` odczytuje całkowitą wartość pola po przeliczeniu. Zachowuje zakres od 1 do 10000. Przyda się do wypisania gramów lub obliczenia iloczynu. Gdy świadomie używasz `raw`, odpowiadasz za jednostki wyniku. Na przykład gdyby jedna jednostka surowa zaczęła oznaczać dziesięć gramów, należałoby też zmienić sposób wyświetlania. Sprawdź więc jednostkę wyjścia również w [testach całego programu](test-programu.md).
+`raw(p.masa)` zwraca liczbę całkowitą **bez jednostki i informacji o skali**. W przykładzie powyżej zachowuje zakres od 1 do 10000. Przy `scale 1000 unit "kg"` jedna jednostka surowa odpowiada gramowi, dlatego program dopisuje `" g"`. Przy zmianie skali sprawdź też opis wyniku w [testach całego programu](test-programu.md).
+
+**Przed dodawaniem lub odejmowaniem sprawdź skalę i jednostkę główną obu pól.** Dwie paczki po kilogramie mogą mieć różne wartości surowe.
+
+| Pole | Deklaracja | Wartość | Wynik `raw` |
+|---|---|---|---|
+| `p.a` | `scale 1000 unit "kg"` | 1,000 kg | `1000` |
+| `p.b` | `scale 100 unit "kg"` | 1,00 kg | `100` |
+
+Wyrażenie `raw(p.a) + raw(p.b)` da `1100`. Tego wyniku nie można odczytać jako masy obu paczek w gramach. Jeżeli oba pola mają mieścić gramy, zadeklaruj dla obu `scale 1000 unit "kg"`, sprawdź zakresy i przebuduj model. Dla tych samych dwóch paczek suma wyniesie wtedy `2000`, czyli 2 kg.
+
+Do sprawdzenia progu wystarczy `p.masa <= 2.0`. W takim porównaniu AIM uwzględnia skalę pola.
 
 ## Odejmij dwa wskazania licznika
 
@@ -155,7 +166,7 @@ Podczas integracji z urządzeniem można sprawdzić także jego surową ramkę. 
 | Wartość z przecinkiem w JSON | Pisz `"2.50"`. Pole `value` to tekst do 64 znaków z cyframi ASCII, opcjonalnym minusem i opcjonalną częścią po kropce. Pomijaj wykładnik i zbędne zera z lewej. |
 | Jednostka dodatkowa | Użyj kolejnego `also`, np. `also "g" 1`. Limit wynosi 31 różnych jednostek dodatkowych. Wielkość liter ma znaczenie. Symbol może zawierać do 32 znaków, w tym litery, cyfry, `_`, `%`, `°`, `.`, `/` i `-`. |
 | Przelicznik i zakres | Każdy współczynnik to potęga 10 od 1 do 1000000. Obie granice po przeliczeniu muszą się mieścić w typie pola. |
-| `let x=p.masa`, wywołanie funkcji liczbowej lub arytmetyka | Porównaj pole bezpośrednio lub jawnie odczytaj liczbę przez `raw(p.masa)`. Tak samo postępuj przy `print` i `emit`. |
+| `let x=p.masa`, wywołanie funkcji liczbowej lub arytmetyka | Porównaj pole bezpośrednio. Jeżeli potrzebujesz liczby całkowitej, [sprawdź jednostkę i skalę](#kiedy-użyć-raw) przed użyciem `raw(p.masa)`. Dotyczy to również `print` i `emit`. |
 | Dwa pola ze skalą mają inne jednostki główne | Zapisz oba pola w tej samej jednostce i skali. Przelicz odpowiednio granice. AIM nie wyprowadza samodzielnie zależności między symbolami. |
 | Tablica | Od etapu 18.1 dozwolony jest [zakres elementu](jezyk-18-1.md), np. `[u8 in 1..=5; 2]`. Skala pozostaje dostępna tylko dla pola skalarnego. |
 | `action`, `decide` lub pola z `?` | Zakresy i skale z tego rozdziału wymagają zwykłego `record` z `frame`. |

@@ -1,6 +1,7 @@
 """AIM Language — kompilacja programu do otwartych wag i uruchamianie modeli."""
 
 import argparse
+import os
 from pathlib import Path
 import stat
 import sys
@@ -72,6 +73,10 @@ def check(path):
 
 
 def discover_tests(root, *, display=str):
+    return _discover(root, display, None)
+
+
+def _discover(root, display, neighbors):
     """Zbierz pliki w stałej kolejności. Błąd odczytu nie może ukryć testów."""
     skip = {"__pycache__", "build", "dist", "node_modules", "venv"}
     pending = [root]
@@ -96,6 +101,16 @@ def discover_tests(root, *, display=str):
                     paths.append(path)
                 else:
                     errors.append(f"{display(path)}: oczekiwano zwykłego pliku.")
+            elif neighbors is not None and stat.S_ISREG(info.st_mode):
+                name = path.name.lower()
+                if name.endswith((".aim", ".test.csv")) or name in ("binding.json", "przypadki.json"):
+                    # Wyłącznie pliki z tego samego przejścia, z tymi samymi wykluczeniami.
+                    # Nie sprawdzamy dowiązań ani sąsiadów pliku wskazanego wprost.
+                    try:
+                        relative = Path(os.path.relpath(path))
+                    except ValueError:  # Inny dysk w Windows.
+                        relative = path
+                    neighbors.setdefault(relative, relative)
         except OSError as error:
             errors.append(f"{display(path)}: {error.strerror}" if error.strerror else str(error))
     return sorted(paths, key=Path.as_posix), sorted(errors)
@@ -105,14 +120,16 @@ def run_tests(args):
     """Podsumuj asercje lub wiersze CSV, osobno zachowując błędy całych plików."""
     import json
     from program_tests import run_program, run_units
+    from aim_discovery import additional_tests, print_suggestions
 
+    neighbors = {}
     display = Path.as_posix if args.json else str
     if args.cases:
         paths, errors = [args.source], []
     else:
         paths, errors, seen = [], [], set()
         for root in [args.source, *getattr(args, "extra_paths", ())]:
-            matches, problems = discover_tests(root, display=display)
+            matches, problems = _discover(root, display, neighbors)
             errors.extend(problems)
             if not matches and not problems:
                 errors.append(f"{display(root)}: nie znaleziono testów *.test.aim.")
@@ -158,19 +175,23 @@ def run_tests(args):
         else:
             errors.append(f"{display(args.source)}: nie znaleziono testów *.test.aim.")
     ok = not errors and passed == total
+    skipped, hints = additional_tests(neighbors)
     if args.json:
         print(json.dumps(dict(ok=ok, passed=passed, total=total, failed=total - passed,
-                              files=files, errors=errors, warnings=warnings)))
+                              files=files, errors=errors, warnings=warnings,
+                              skipped=skipped, hints=hints)))
     else:
         for warning in warnings:
             print(warning, file=sys.stderr)
+        suffix = f", pominięte zestawy: {len(skipped)}" if skipped else ""
         if ok:
-            print(f"{passed}/{total} zgodne")
+            print(f"{passed}/{total} zgodne{suffix}")
         else:
             for error in errors:
                 print(f"aim: {error}", file=sys.stderr)
             summary = f"zgodne sprawdzenia {passed}/{total}" if total else "brak wykonanych sprawdzeń"
-            print(f"Niepowodzenie · {summary} · liczba zgłoszeń {len(errors)}", file=sys.stderr)
+            print(f"Niepowodzenie · {summary} · liczba zgłoszeń {len(errors)}{suffix}", file=sys.stderr)
+        print_suggestions(skipped, hints)
     return 0 if ok else 1
 
 
@@ -390,7 +411,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 22.1.0")
+    parser.add_argument("--version", action="version", version="AIM Language 22.2.0")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("bind", help="Wypełnij rekord potwierdzonymi danymi i oblicz wynik AIM")
     if sys.argv[1:2] == ["bind"]:
@@ -471,12 +492,12 @@ def main():
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
     tester = commands.add_parser("test", help="Testy .test.aim, programu z CSV, rozmowy i wiązania z JSON")
     tester.add_argument("source", type=Path, metavar="PLIK_LUB_KATALOG", nargs="?", default=Path("."),
-                        help="Plik, katalog, program albo wiązanie .json. Domyślnie szuka *.test.aim w bieżącym katalogu i podkatalogach.")
+                        help="Plik, katalog, program albo wiązanie .json. W katalogach wykonuje *.test.aim i wskazuje pominięte zestawy CSV oraz wiązania.")
     tester.add_argument("extra_paths", type=Path, metavar="ŚCIEŻKA", nargs="*",
                         help="Kolejne pliki lub katalogi, CSV dla programu albo JSON z przypadkami rozmowy lub wiązania.")
     tester.add_argument("-k", dest="match", metavar="FRAGMENT",
                         help="Wybierz testy po fragmencie nazwy bez rozróżniania wielkości liter")
-    tester.add_argument("--json", action="store_true", help="Wypisz podsumowanie i wszystkie błędy jako JSON")
+    tester.add_argument("--json", action="store_true", help="Wypisz raport JSON. Dla katalogów zawiera też skipped i hints.")
     verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")

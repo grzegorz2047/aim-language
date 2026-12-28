@@ -94,6 +94,93 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("zly.test.aim", result.stderr)
         self.assertIn("Niepowodzenie", result.stderr)
 
+    def test_bad_csv_is_visible_without_running_it_even_with_filter(self):
+        self.put("sklep/suma.test.aim", VALID)
+        for path in ("taryfy.aim", "wysylka.aim", "wysylka.test.csv"):
+            source = (CLI.parent / "demos" / "jezyk181" / path).read_text(encoding="utf-8")
+            self.put("sklep/" + path, source.replace('"950 gr"', '"951 gr"') if path.endswith(".csv") else source)
+
+        report = self.report("sklep")
+        self.assertEqual((report["passed"], report["total"], report["warnings"]), (1, 1, []))
+        entry, = report["skipped"]
+        self.assertEqual(entry["kind"], "csv")
+        self.assertEqual(entry["path"], "sklep/wysylka.test.csv")
+        self.assertEqual(entry["args"], ["aim", "test", "sklep/wysylka.aim", entry["path"]])
+        self.assertEqual(self.report("sklep", "-k", "ŁÓDŹ")["skipped"], [entry])
+        self.assertEqual(self.report("sklep", "-k", "brak", code=1)["skipped"], [entry])
+        text = self.cli("sklep")
+        self.assertEqual(text.stdout, "1/1 zgodne, pominięte zestawy: 1\n")
+        self.assertIn(" ".join(entry["args"]), text.stderr)
+        failure = self.report(*entry["args"][2:], code=1)
+        self.assertEqual((failure["passed"], failure["total"], failure["skipped"]), (4, 5, []))
+
+    def test_overlapping_folders_empty_roots_and_explicit_files(self):
+        self.put("a/dobry.test.aim", VALID)
+        self.put("b/bez-programu.TEST.CSV", '"A","A"')
+        self.put("b/bez-programu.aim/kopia.txt", "")
+        for name in (".ukryty", "dist", "build", ".venv", "venv", "node_modules", "__pycache__", "x.egg-info"):
+            self.put(name + "/ukryty.test.csv", "")
+        entry, = self.report(".", str(self.root), "a")["skipped"]
+        self.assertIsNone(entry["args"])
+        self.assertIn("bez-programu.aim", entry["reason"])
+        self.assertEqual(self.report("b", code=1)["skipped"], [entry])
+        mixed = self.report("b", "a", code=1)
+        self.assertEqual((mixed["total"], mixed["skipped"]), (1, [entry]))
+        self.assertEqual(self.report("a/dobry.test.aim")["skipped"], [])
+
+    def test_args_are_argv_relative_to_invocation_not_scan_root(self):
+        self.put("-k & Łódź/a.test.aim", VALID)
+        self.put("-k & Łódź/x.aim", "print input")
+        self.put("-k & Łódź/x.test.csv", '"Łódź","Łódź"')
+        args = self.report()["skipped"][0]["args"]
+        self.assertEqual(args, ["aim", "test", "./-k & Łódź/x.aim", "./-k & Łódź/x.test.csv"])
+        self.assertEqual(self.report(*args[2:])["passed"], 1)
+        below = self.root / "praca"
+        below.mkdir()
+        result = subprocess.run([sys.executable, "-X", "utf8", CLI, "test", "..", "--json"],
+                                cwd=below, capture_output=True, encoding="utf-8", check=True, timeout=60)
+        nested = json.loads(result.stdout)["skipped"][0]["args"]
+        self.assertEqual(nested[2:], ["../-k & Łódź/x.aim", "../-k & Łódź/x.test.csv"])
+
+    def test_assistant_needs_conversations_and_binding_needs_cases(self):
+        self.put("ok.test.aim", VALID)
+        self.put("pomoc.aim", "\ufeff# wstęp\n\nassistant Doradca {}")
+        self.put("pomoc.test.csv", "")
+        self.put("rozmowy.json", "{}")
+        self.put("binding.json", (CLI.parent / "demos/paczka22/binding.json").read_text(encoding="utf-8"))
+        report = self.report()
+        csv, = report["skipped"]
+        self.assertIn("assistant", csv["reason"])
+        self.assertIsNone(csv["args"])
+        binding, assistant = report["hints"]
+        self.assertEqual(binding["args"], ["aim", "bind", "binding.json", "--check"])
+        self.assertEqual(assistant["kind"], "assistant")
+        self.assertIsNone(assistant["args"])
+        self.assertIn("ROZMOWY.json", self.cli().stderr)
+        explicit = self.report("ok.test.aim")
+        self.assertEqual((explicit["skipped"], explicit["hints"]), ([], []))
+
+    def test_bad_neighbors_and_links_do_not_interfere_with_units(self):
+        self.put("ok.test.aim", VALID)
+        for i, body in enumerate(("{", "null", "[]", "{}", '{"version":22,"version":22}')):
+            self.put(f"x{i}/binding.json", body)
+            self.put(f"x{i}/przypadki.json", "{}")
+        self.put("binding.json", (CLI.parent / "demos/dojazd221/binding.json").read_text(encoding="utf-8"))
+        self.put("przypadki.json", "{")
+        self.put("bad.aim", "").write_bytes(b"\xff")
+        self.put("bad.test.csv", "")
+        if sys.platform != "win32":
+            (self.root / "link.test.csv").symlink_to("bad.test.csv")
+            (self.root / "link.aim").symlink_to("bad.aim")
+            (self.root / "dane.aim").symlink_to("ok.test.aim")
+            self.put("dane.test.csv", "")
+        report = self.report()
+        self.assertEqual((report["passed"], report["hints"]), (1, []))
+        self.assertEqual(len(report["skipped"]), 7 if sys.platform == "win32" else 8)
+        for entry in report["skipped"]:
+            self.assertTrue(entry["reason"])
+            self.assertIsNone(entry["args"])
+
     def test_multiple_failures_and_syntax_error_do_not_hide_later_results(self):
         self.put("a.test.aim", BROKEN)
         self.put("b.test.aim", 'test "urwany" {')

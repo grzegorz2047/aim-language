@@ -66,7 +66,8 @@ def _standalone(source):
     _check(depth == 0, "Błąd nawiasów programu.")
 
 
-def _load(path):
+def read_config(path):
+    """Przeczytaj konfigurację bez otwierania plików, do których się odwołuje."""
     raw = sources._read(path)
     cfg = sources._json(raw)
     sources._object(cfg, ("version", "program", "manifest", "scope", "item", "day", "zone", "fields"),
@@ -85,6 +86,11 @@ def _load(path):
         _check(re.fullmatch(r"0|[1-9][0-9]{0,2}", code) and int(code) < 256,
                "Kod wyniku musi być bajtem.")
         sources._string(label, "opis wyniku")
+    return raw, cfg, zone
+
+
+def _load(path):
+    raw, cfg, zone = read_config(path)
     program = _file(path.parent, cfg["program"], ".aim")
     manifest = _file(path.parent, cfg["manifest"], ".json")
     source = sources._read(program).decode("utf8")

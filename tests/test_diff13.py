@@ -17,6 +17,23 @@ def frame(body, fields="h: u16le"):
 
 
 class Diff(unittest.TestCase):
+    def test_foreign_onnx_identifies_file_and_required_models(self):
+        import onnx
+
+        model = frame("emit 1")
+        graph = onnx.load_model_from_string(model[1])
+        del graph.metadata_props[:]
+        with TemporaryDirectory() as work:
+            path = Path(work) / "obcy.onnx"
+            for kind in (None, "record"):
+                if kind:
+                    graph.metadata_props.add(key="aim.kind", value=kind)
+                path.write_bytes(graph.SerializeToString())
+                for left, right in ((path, model), (model, path)):
+                    with self.subTest(kind=kind, first=left is path), self.assertRaisesRegex(
+                            ValueError, r"obcy\.onnx.*aim diff.*AIM.*record.*frame.*decide"):
+                        compare(left, right)
+
     def test_only_change_in_288_and_limit_in_cli(self):
         old = frame("emit 14")
         new = frame("if r.h == 287 { emit 16 } else { emit 14 }")

@@ -617,8 +617,12 @@ class Record(Parser):
     def plain(self, value):
         if isinstance(value, Measured):
             field = f"{self.row}.{value.name}"
-            self.error(f"Pole {field} ma skalę. Porównaj je z dokładną wartością, np. "
-                       f"{field} <= 2.0, albo jawnie użyj raw({field}).", value.position)
+            measure = self.measures[value.name]
+            self.error(f"Pole {field} ma skalę {measure['scale']} i jednostkę {measure['unit']}. "
+                       f"Możesz je porównać, np. {field} <= 2.0. "
+                       f"raw({field}) zwraca liczbę bez jednostki i informacji o skali. "
+                       "Przed dodawaniem lub odejmowaniem sprawdź, czy oba pola mają tę samą "
+                       "skalę i jednostkę.", value.position)
         if isinstance(value, DecimalLiteral):
             self.error("Literał dziesiętny wymaga porównania z polem ze skalą.", value.position)
         return value
@@ -682,7 +686,8 @@ class Record(Parser):
             if self.stack:
                 field = self.peek(2) if self.token == self.row and self.peek() == "." else "pole"
                 self.error(f"Funkcja immutable nie ma dostępu do rekordu. Przekaż raw({self.row}.{field}) "
-                           f"jako argument funkcji {self.stack[-1].name} przy wywołaniu w frame.")
+                           f"jako argument funkcji {self.stack[-1].name} przy wywołaniu w frame. "
+                           "Funkcja dostanie liczbę bez jednostki i informacji o skali.")
             if self.token != self.row:
                 self.error(f"Podaj bezpośrednio pole ze skalą, np. raw({self.row}.pole).")
             value = self.field()

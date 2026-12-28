@@ -138,6 +138,22 @@ class MeasureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "text"):
             Record(program(TEMP, "print id(raw(p.t))", decl.replace("i16", "text")), ".").parse()
 
+    def test_scaled_arithmetic_explains_raw_and_the_risk_of_different_scales(self):
+        fields = MASS + ', b: u16le scale 100 unit "kg" in 0.01..=10.00'
+        for expression, scale in (("p.m + p.b", 1000), ("p.b - p.m", 100)):
+            with self.subTest(expression=expression), self.assertRaises(ValueError) as error:
+                Record(program(fields, "print " + expression), ".").parse()
+            message = str(error.exception)
+            field = expression.split()[0]
+            self.assertIn(f"Pole {field} ma skalę {scale} i jednostkę kg", message)
+            self.assertIn(f"raw({field})", message)
+            self.assertIn("bez jednostki i informacji o skali", message)
+            self.assertIn("tę samą skalę i jednostkę", message)
+        # 1 kg + 1 kg. Jawne raw pozostawia odpowiedzialność za skale autorowi.
+        self.run_pair(program(fields, 'print raw(p.m) + raw(p.b)'), [(b"\xe8\x03\x64\0", "1100")])
+        self.run_pair(program(fields.replace("scale 100 ", "scale 1000 "),
+                              'print raw(p.m) + raw(p.b)'), [(b"\xe8\x03\xe8\x03", "2000")])
+
     def test_raw_in_immutable_explains_where_to_pass_the_value(self):
         wrong = "immutable fn stopnie(x:i16)->i16 { return raw(p.t) }"
         with self.assertRaisesRegex(ValueError, r"Przekaż raw\(p\.t\) jako argument funkcji stopnie"):

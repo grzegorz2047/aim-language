@@ -1,4 +1,6 @@
-# AIM Language 22.1 — specyfikacja języka
+# AIM Language 22.2 — specyfikacja języka
+
+[Zmiany 22.2](aim-222.md) obejmują raportowanie testów i komunikaty kompilatora. Składnia i formaty modeli pozostają takie jak w 22.1.
 
 [Zmiany 22.1](aim-221.md) · [Wybór i pominięcia](wybor-221.md) · [Aktualizacja źródeł](aktualizacja-221.md) · [Dzień i miesiąc](daty-221.md) · [Minuty, testy i kontrola źródeł](testy-wiazan-221.md) · [Formularz offline](pakowanie-221.md)
 

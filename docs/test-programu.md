@@ -4,7 +4,7 @@ Wybierz test jednostkowy, gdy chcesz sprawdzić wartość zwracaną przez funkcj
 
 ## Uruchom gotowe testy
 
-Po [instalacji AIM 18.0](cli.md) otwórz terminal w katalogu repozytorium. Jeśli pracujesz bez zainstalowanego polecenia `aim`, zastąp je przez `python aim.py` w aktywnym środowisku lub przez `.\.venv\Scripts\python.exe aim.py` w PowerShell.
+Po [instalacji AIM](cli.md) otwórz terminal w katalogu repozytorium. Jeśli pracujesz bez zainstalowanego polecenia `aim`, zastąp je przez `python aim.py` w aktywnym środowisku lub przez `.\.venv\Scripts\python.exe aim.py` w PowerShell.
 
 [Przykład z numerem zamówienia](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia) usuwa odstępy po skopiowaniu numeru z PDF. Wypróbuj kolejno trzy polecenia.
 
@@ -16,8 +16,8 @@ aim test demos/tekst172/numer-zamowienia.aim demos/tekst172/numer-zamowienia.tes
 
 | Wynik | Co sprawdzasz |
 |---|---|
-| `12/12 zgodne` | [Testy funkcji](../demos/tekst172/numery.test.aim) importują [moduł z funkcją scal_numer](../demos/tekst172/numery.aim). Pierwszy blok sprawdza pięć par danych po dwa razy. Drugi dodaje dwie asercje. |
-| `10/10 zgodne` | Do wzorca `numery` pasuje tylko nazwa pierwszego bloku. |
+| `12/12 zgodne, pominięte zestawy: 1` | [Testy funkcji](../demos/tekst172/numery.test.aim) importują [moduł z funkcją scal_numer](../demos/tekst172/numery.aim). Pierwszy blok sprawdza pięć par danych po dwa razy. Drugi dodaje dwie asercje. |
+| `10/10 zgodne, pominięte zestawy: 1` | Do wzorca `numery` pasuje tylko nazwa pierwszego bloku. |
 | `6/6 zgodne` | [Program](../demos/tekst172/numer-zamowienia.aim) wypisuje dokładnie oczekiwany tekst na wszystkich [sześciu wejściach z CSV](../demos/tekst172/numer-zamowienia.test.csv). |
 
 Aby zobaczyć raport po błędzie, skopiuj katalog `demos/tekst172` do nowego katalogu `proba`. W kopii `numery.test.aim` zmień pierwszy oczekiwany wynik z `"ZAM-0073/Ł"` na `"BŁĄD"`. Uruchom `aim test proba`. W raporcie znajdziesz nazwę testu, pozycję asercji, numer wiersza danych oraz oczekiwaną i otrzymaną wartość. Pozostałe asercje także się wykonają. Sprawdź przez `aim test proba --json`, czy `passed` wynosi 11, a `failed` wynosi 1.
@@ -110,6 +110,8 @@ aim test demos/tekst172 --json
 
 `aim test` zaczyna w bieżącym katalogu. Możesz podać inną ścieżkę. AIM przeszukuje podkatalogi i uruchamia pliki `*.test.aim` w kolejności ścieżek. Pomija nazwy zaczynające się kropką, dowiązania symboliczne, punkty połączenia Windows i katalogi `build`, `dist`, `venv`, `node_modules`, `__pycache__` oraz `*.egg-info`. **Pliki CSV uruchamiaj osobno** razem z programem, którego dotyczą.
 
+Dla pary `X.aim` i `X.test.csv` AIM pokaże polecenie sprawdzające cały program. Zobacz, [jak rozpoznać pominięte zestawy i wskazówki](aim-222.md). Gdy w katalogu jest tylko para z CSV, samo `aim test` zwraca kod 1, bo nie wykonało żadnych testów jednostkowych.
+
 Opcja `-k` wybiera bloki po fragmencie nazwy testu. Wielkość liter nie ma znaczenia. AIM uwzględnia równoważne zapisy znaków Unicode. Filtr dotyczy testów jednostkowych. Błąd składni w pliku może uniemożliwić wykonanie bloku, ale pozostałe pliki nadal zostaną sprawdzone.
 
 | Kod zakończenia | Znaczenie |
@@ -118,7 +120,9 @@ Opcja `-k` wybiera bloki po fragmencie nazwy testu. Wielkość liter nie ma znac
 | `1` | Wystąpił błąd albo nie znaleziono testów. Dotyczy też pustego katalogu i braku dopasowań `-k`. |
 | `2` | Niepoprawne argumenty polecenia, np. użycie `-k` razem z plikiem CSV. |
 
-Zwykły raport wypisuje wynik sukcesu na standardowe wyjście, a błędy i ostrzeżenia na strumień diagnostyczny. Ostrzeżenie kompilatora samo nie zmienia kodu zakończenia. W skryptach i CI użyj `--json`. Na standardowym wyjściu otrzymasz jeden obiekt z polami `ok`, `passed`, `failed`, `total`, `errors`, `warnings` i listą `files` z wynikami poszczególnych plików. W każdym elemencie listy pole `path` używa separatora `/` również w Windows.
+Zwykły raport wypisuje wynik sukcesu na standardowe wyjście, a błędy, ostrzeżenia i podpowiedzi na strumień diagnostyczny. Ostrzeżenie kompilatora samo nie zmienia kodu zakończenia. W skryptach i CI użyj `--json`. Na standardowym wyjściu otrzymasz jeden obiekt z polami `ok`, `passed`, `failed`, `total`, `errors`, `warnings` i listą `files` z wynikami poszczególnych plików. W każdym elemencie listy pole `path` używa separatora `/` również w Windows.
+
+Od 22.2 raport zawiera też `skipped` (pominięte zestawy) i `hints` (wskazówki). Obie listy pozostają widoczne przy `-k`. Pole `args` to argumenty do przekazania bezpośrednio procesowi lub `null`, jeśli trzeba uzupełnić dane. Przy podaniu wprost pliku testów lub programu z plikiem CSV obie listy są puste. [Testy wiązań](testy-wiazan-221.md) i [rozmów](aim-21.md) mają osobne raporty.
 
 **Sprawdzaj `ok` lub kod zakończenia.** Liczniki dotyczą asercji albo wierszy CSV. Przy błędzie składni całego pliku liczba nieudanych asercji `failed` może wynosić zero. Przyczynę znajdziesz wtedy w `errors`, a `ok` będzie miało wartość `false`.
 

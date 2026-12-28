@@ -17,9 +17,18 @@ MAX_OUTPUT = 2 ** 21  # budżet pojedynczych elementów wyjściowych w raporcie
 def _models(item):
     if isinstance(item, Artifact):
         return [item]
-    if isinstance(item, tuple) and len(item) == 2:
-        return [Artifact(raw, ext) for raw, ext in zip(item, (".safetensors", ".onnx"))]
-    return [Artifact.open(item)]
+    pair = isinstance(item, tuple) and len(item) == 2
+    try:
+        if pair:
+            return [Artifact(raw, ext) for raw, ext in zip(item, (".safetensors", ".onnx"))]
+        return [Artifact.open(item)]
+    except KeyError as error:
+        if error.args not in (("aim.kind",), ("aim.format",)):
+            raise
+        location = "" if pair else f" {item}"
+        raise ValueError(f"Plik{location} nie zawiera pełnego opisu programu AIM. "
+                         "Polecenie aim diff wymaga dwóch modeli AIM z deklaracją record "
+                         "i blokiem frame lub decide.") from error
 
 
 def _layout(m):

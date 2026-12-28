@@ -19,6 +19,7 @@ MODULES = (
     "aim_binding22.py",
     "aim_replace221.py",
     "aim_binding_tests221.py",
+    "aim_discovery.py",
     "aim_pack221.py",
     "aim_assistant_cli.py",
     "aim_assistant20.py",

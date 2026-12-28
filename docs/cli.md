@@ -1,4 +1,6 @@
-# AIM Language 22.1 od instalacji do uruchomienia
+# AIM Language 22.2 od instalacji do uruchomienia
+
+**AIM 22.2** · [Które zestawy pominięto i jak je uruchomić](aim-222.md) · [Testy funkcji i całych programów](test-programu.md)
 
 **AIM 22.1** · [`aim bind --check` i `aim test` dla wiązań](testy-wiazan-221.md) · [Jak czytać dowody](wybor-221.md) · [`aim sources replace`](aktualizacja-221.md) · [`aim pack binding.json`](pakowanie-221.md) · [Daty w rozmowie](daty-221.md)
 
@@ -99,8 +101,8 @@ W poniższej tabeli `aim` oznacza zainstalowane polecenie albo wywołanie przez 
 
 | Polecenie | Wynik |
 |---|---|
-| `aim test` | Znajduje pliki `*.test.aim` w bieżącym katalogu i jego podkatalogach. Pokazuje wszystkie nieudane asercje. |
-| `aim test demos/tekst172 -k numery --json` | Wybiera testy po fragmencie nazwy i wypisuje raport JSON. |
+| `aim test` | Znajduje pliki `*.test.aim` w bieżącym katalogu i jego podkatalogach. Pokazuje nieudane asercje i podpowiada, jak uruchomić pominięte zestawy. |
+| `aim test demos/tekst172 -k numery --json` | Wybiera testy po fragmencie nazwy i podaje także `skipped` i `hints` w JSON. |
 | `aim run MODEL.onnx --values "@dane.json"` | [Podaje dane według nazw pól](#jeden-rekord-z-nazwami-pól) z układu zapisanego w modelu. |
 | `aim test PROGRAM.aim TESTY.csv` | Porównuje wyniki całego programu z tabelą. Pliki CSV uruchamiaj jawnie. |
 | `aim check program.aim` | [Sprawdza](sprawdzanie.md) kod, rozmiar sieci, importy i zbiory danych. Pomija uczenie i wykonanie. |
@@ -142,9 +144,9 @@ Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i ko
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-20.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-20.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-20.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-22.2.pyz
+.\.venv\Scripts\python.exe .\dist\aim-22.2.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-22.2.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

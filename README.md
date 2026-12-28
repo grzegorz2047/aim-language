@@ -1,6 +1,54 @@
-# AIM Language 22.1
+# AIM Language 22.2
 
-AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. [Otwórz filtr tekstowy](https://grzegorz2047.pl/aim-language/kurs.html#filtr), wpisz `A 1 2` i wybierz **Wypróbuj kod**. Otrzymasz `A12`.
+AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz też spakować program jako formularz działający w przeglądarce bez internetu.
+
+## Pierwszy program · ile kosztuje dostawa?
+
+Przyjmijmy, że dostawa paczki do 500 g włącznie kosztuje 9 zł, a cięższej 15 zł. [Zainstaluj polecenie `aim`](docs/cli.md#instalacja-polecenia-aim), otwórz terminal w pustym katalogu i zapisz tam dwa pliki w UTF-8.
+
+**1. Zapisz regułę w `dostawa.aim`.** Pole `masa_g` przyjmuje liczbę całkowitą od 1 do 5000. Blok `frame` wylicza odpowiedź dla jednej paczki.
+
+```aim-record
+record Paczka {
+    masa_g: u16le in 1..=5000
+}
+frame p: Paczka output 8 {
+    if p.masa_g <= 500 {
+        print "9 zł"
+    } else {
+        print "15 zł"
+    }
+}
+```
+
+**2. Sprawdź granicę ceny.** W `dostawa.test.csv` zapisz trzy pary danych wejściowych i oczekiwanych odpowiedzi, bez nagłówka.
+
+```csv
+{"masa_g":499},"9 zł"
+{"masa_g":500},"9 zł"
+{"masa_g":501},"15 zł"
+```
+
+```sh
+aim test dostawa.aim dostawa.test.csv
+```
+
+Oczekiwany wynik to `3/3 zgodne`. AIM sprawdza każdą odpowiedź w obu formatach modelu. Samo `aim test` szuka testów jednostkowych `*.test.aim`. W tym katalogu ich nie ma, więc polecenie bez argumentów zakończy się kodem 1 i [pokaże CSV jako pominięty](docs/aim-222.md).
+
+**3. Utwórz formularz offline.**
+
+```sh
+aim build dostawa.aim
+aim pack dostawa.safetensors --examples dostawa.test.csv -o dostawa.html
+```
+
+Pierwsze polecenie tworzy `dostawa.onnx` i `dostawa.safetensors`. Drugie zapisuje formularz z przykładowymi wejściami. Otwórz `dostawa.html` w przeglądarce. Zmień masę z `500` na `501` i obserwuj zmianę ceny z `9 zł` na `15 zł`. Do przekazania kalkulatora innej osobie wystarczy sam plik HTML.
+
+[Jak działa formularz](docs/pakowanie-html.md) · [Dodaj jednostki i wybór między g a kg](docs/miary-18.md#przyjmij-gramy-lub-kilogramy) · [Sprawdź, które testy wykonano](docs/aim-222.md)
+
+## Przetwarzanie tekstu w przeglądarce
+
+[Otwórz filtr tekstowy](https://grzegorz2047.pl/aim-language/kurs.html#filtr), wpisz `A 1 2` i wybierz **Wypróbuj kod**. Otrzymasz `A12`. Po otwarciu edytora ten sam przycisk ma napis **Uruchom**.
 
 ```aim
 import "std:text"
@@ -51,6 +99,8 @@ print scal_numer(input)
 
 ## Przykłady i przewodniki
 
+**AIM 22.2** · [Które testy pominął program?](docs/aim-222.md) · [Testy funkcji i całego programu](docs/test-programu.md)
+
 **AIM 22.1** · [Czy zdążę odebrać przesyłkę?](https://grzegorz2047.pl/aim-language/dojazd221.html) · [Kurs z ćwiczeniem](https://grzegorz2047.pl/aim-language/kurs.html#dojazd221) · [Co się zmieniło](docs/aim-221.md) · [Zbuduj własny formularz offline](docs/pakowanie-221.md)
 
 **AIM 22.0** · [Czy zdążę po paczkę?](https://grzegorz2047.pl/aim-language/paczka22.html) · [Od źródła do decyzji](docs/aim-22.md) · [Poprawianie wiedzy](docs/odswiez-22.md) · [Pomiary uczenia](docs/badanie-22.md)
@@ -91,7 +141,7 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 22.1** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 22.2** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
 ## Porównywanie tabel i symulator magazynu
 

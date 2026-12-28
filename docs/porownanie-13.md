@@ -1,6 +1,6 @@
 # AIM 12.1 • Co zmieni się po zmianie wag?
 
-`aim diff` uruchamia dwa modele na tych samych wejściach. Możesz porównać SafeTensors z ONNX lub dwa pliki tego samego typu. Potrzebujesz tylko gotowych modeli. Porównanie nie przełącza wersji w projekcie.
+`aim diff` uruchamia dwa modele AIM na tych samych wejściach. Potrzebujesz gotowych programów z deklaracją `record` i blokiem `frame` lub `decide` o zgodnych układach wejść. Możesz porównać SafeTensors z ONNX lub dwa pliki tego samego typu. Zwykły plik ONNX bez metadanych programu AIM nie wystarczy. Porównanie nie przełącza wersji w projekcie.
 
 ## Dwa terminy pakowania
 
@@ -23,7 +23,7 @@ aim diff przed.onnx po.onnx --domain '{"start":[0,13]}' --limit 8
 
 Pierwsze wywołanie dotyczy rekordu z polem `start` i trzynastu wartości od 0 do 12. W drugim polecenie sprawdzi tylko osiem pozycji, pokaże `complete=false` i zakończy się kodem 2. Częściowy wynik nie pozwala włączyć wariantu w `generation`. Uwaga na powłoki usuwające cudzysłowy z JSON. W Pythonie użyj `compare("przed.onnx", "po.onnx", domain={"start": [0, 13]})`.
 
-- Obsługiwane są rekordy `frame` i `decide` z tym samym układem wejść. Do 16 liczb `u8` i `u16le` po rozwinięciu tablic, np. `cand[0]`. Pole niewymienione w zakresie przyjmuje całą dziedzinę swojego typu lub zakres zadeklarowany przy `?`.
+- Po rozwinięciu tablic wejście może zawierać od 1 do 16 liczb `u8`, `u16le`, `i16le` lub `u24le`, np. `cand[0]`. Pole niewymienione w zakresie przyjmuje całą dziedzinę swojego typu lub zakres zadeklarowany przy `?`.
 - Dla `frame` analizowane są bajty, status oraz brak wyniku. `--deadline` dotyczy pojedynczego bajtu czasu. Bez progu zmiana liczby sama w sobie nie jest zmianą decyzji.
 - Dla `decide` porównywane są werdykt, wybrany indeks, koszt, status i jawne zbiory remisów, gdy model je eksportuje. `UNKNOWN` i `INFEASIBLE` pozostają rozróżnialne. Przy `?` sprawdzane są konkretne uzupełnienia. Samo pytanie wybrane przez `resolve` przy brakujących danych pozostaje poza zakresem.
 - `complete` dotyczy wskazanej dziedziny. Sprawdź `ranges`, `axes`, `total`, `checked`, `first` i `last`. Limit to 65 536 wierszy i do 2 097 152 elementów według szerokości wyjścia lub liczby kandydatów. Zakresy są prawostronnie otwarte. Inne rodzaje programów wymagają oddzielnej procedury porównania.

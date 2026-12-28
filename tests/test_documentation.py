@@ -79,6 +79,42 @@ class DocumentationTests(unittest.TestCase):
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
+    def test_readme_delivery_from_rule_to_offline_form(self):
+        import subprocess
+        import sys
+        from tempfile import TemporaryDirectory
+
+        guide = (ROOT / "README.md").read_text("utf8")
+        source, = re.findall(r"```aim-record\n(.*?)\n```", guide, re.S)
+        csv, = re.findall(r"```csv\n(.*?)\n```", guide, re.S)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            (path / "dostawa.aim").write_text(source, "utf8")
+            (path / "dostawa.test.csv").write_text(csv, "utf8")
+            for command in ("test dostawa.aim dostawa.test.csv", "build dostawa.aim",
+                            "pack dostawa.safetensors --examples dostawa.test.csv -o dostawa.html"):
+                self.assertIn(f"aim {command}\n", guide)
+                out = subprocess.check_output([sys.executable, ROOT / "aim.py", *command.split()],
+                                              cwd=path, encoding="utf8", timeout=60)
+                if command.startswith("test "):
+                    self.assertEqual(out.strip(), "3/3 zgodne")
+            self.assertTrue((path / "dostawa.onnx").is_file())
+            form = (path / "dostawa.html").read_text("utf8")
+            self.assertIn('"examples":[[243,1],[244,1],[245,1]]', form)
+
+    def test_skipped_guide_matches_cli(self):
+        import subprocess
+        import sys
+
+        guide = (ROOT / "docs/aim-222.md").read_text("utf8")
+        skipped, = re.findall(r"```json\n(.*?)\n```", guide, re.S)
+        args = ["test", "demos/tekst172", "-k", "numery", "--json"]
+        report = json.loads(subprocess.check_output([sys.executable, ROOT / "aim.py", *args],
+                                                     cwd=ROOT, timeout=60))
+        self.assertEqual(report["total"], 10)
+        self.assertEqual(report["skipped"], [json.loads(skipped)])
+        self.assertIn(" ".join(report["skipped"][0]["args"]), guide)
+
     def test_unit_test_guide(self):
         from tempfile import TemporaryDirectory
         from program_tests import test_units

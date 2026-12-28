@@ -41,6 +41,8 @@ aim assistant ask demos/zwroty21/zwroty.aim "Gdzie oddać grę po zamknięciu?" 
 
 W czacie wpisz pytanie z początku strony, potem `Rynek`, `A książkę?` i `Książka`. Przetestuj `/usun pora`, `/pole pora w_godzinach`, `/nowy` oraz `/koniec`. [Zasady dopowiedzeń i dat](rozmowa-21.md) wyjaśniają, kiedy dane przechodzą do kolejnej tury. Bieżący dzień ustala zegar w strefie Europe/Warsaw.
 
+W czacie terminalowym możesz dodać nieznane słowo. Wpisz `/naucz książeczkę`, wybierz numer pola `rzecz` i wartość `ksiazka`. Enter anuluje, a `TAK` zapisuje lekcję. Potem ponów pełne pytanie. Rozpoczęcie nauki czyści kontekst. Strona HTML nie zapisuje lekcji.
+
 Wybór książki w rozmowie działa jednorazowo. Aby zapamiętać odmianę w kopii projektu, użyj poniższego polecenia, sprawdź proponowaną zmianę i powtórz je z `--confirm KOD`.
 
 ```sh
@@ -80,11 +82,15 @@ Zamień w swoim teście `I2` na `I3`. Raport wskaże drugą turę, pola jawne i 
 
 ```sh
 aim pack moja/zwroty.aim --preview
-aim pack moja/zwroty.aim --include reguly --include instrukcje -o biblioteka.html
+aim pack moja/zwroty.aim --include reguly --include instrukcje --confirm KOD -o biblioteka.html
 ```
+
+Zastąp KOD wartością `token` z podglądu, aby zatwierdzić dokładnie obejrzany zestaw i dzień publikacji. Bez opcjonalnego `--confirm` eksport obejmuje aktualną wersję jawnie wybranych źródeł. Źródła poza okresem ważności zatrzymają budowanie. Zajrzyj do listy `stale` w podglądzie.
+
+W [lexicon.json](../demos/zwroty21/lexicon.json) ustaw `description` i `examples`, a w `labels` dla każdego pola dodaj pytanie `question` i nazwy opcji `values`. Na przykład `"filia": {"question": "W której filii?", "values": {"rynek": "Rynek"}}`. Etykieta zmienia treść przycisku. Nowe rozpoznawane sformułowania dodawaj do `forms`. Polecenie `check` ostrzega o frazach, których asystent nie może wybrać.
 
 Przejrzyj treść tabel, cytaty i **cały publiczny słownik** przed udostępnieniem. Wybierz wszystkie źródła z podglądu, by nie pominąć np. wpisu sprzecznego z odpowiedzią. Gdy część danych jest prywatna, utwórz osobny projekt do publikacji. Strona zawiera plan, wpisy, ich dowody oraz program Wasm. Pomija prywatne lekcje, historię rozmów i ustawienia dostępu.
 
 Otwórz plik bez internetu. Możesz obsłużyć rozmowę klawiszami Tab i Enter. Po zmianie dokumentu zbuduj nową stronę pod nową nazwą. Stara kopia zachowuje dane z chwili budowania. Po wygaśnięciu źródła odpowiedzi zależne od niego zostają wstrzymane. Cytaty wcześniejszych odpowiedzi są dostępne do końca sesji.
 
-**Kontrola wydania** obejmuje `python -m unittest tests.test_project21 tests.test_dialog21 tests.test_facts21` oraz `node demos/zwroty21/check.cjs biblioteka.html` dla strony z oryginalnymi plikami demonstracyjnymi. Ten ostatni test wymaga Playwright z katalogu `site` oraz Chromium i Firefoksa. Nie mierzono jeszcze czasu samodzielnej pracy początkujących.
+**Kontrola wydania** obejmuje `python -m unittest tests.test_project21 tests.test_dialog21 tests.test_facts21` oraz `node demos/zwroty21/check.cjs zwroty21.html` dla strony z oryginalnymi plikami demonstracyjnymi. Ten ostatni test wymaga Playwright z katalogu `site` oraz Chromium i Firefoksa. Nie mierzono jeszcze czasu samodzielnej pracy początkujących.

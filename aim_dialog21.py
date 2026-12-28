@@ -29,6 +29,10 @@ def _day(text):
     return date.fromisoformat(text)
 
 
+class _YearRequired(ValueError):
+    """Leap day without an explicit year, except on leap day itself."""
+
+
 def _dates(tokens, today, active):
     """Return consumed token count and alternatives in user-visible order."""
     first = tokens[0]
@@ -42,6 +46,8 @@ def _dates(tokens, today, active):
             and tokens[1] in _VOCAB["months"]):
         month = _VOCAB["months"].index(tokens[1]) + 1
         year = len(tokens) >= 3 and re.fullmatch("[0-9]{4}", tokens[2])
+        if not year and (month, int(first)) == (2, 29) and (today.month, today.day) != (2, 29):
+            raise _YearRequired()
         parsed = date(int(tokens[2]) if year else today.year, month, int(first))
         if not year and parsed < today:
             following = parsed.replace(year=today.year + 1)
@@ -90,7 +96,7 @@ def _scan(words, phrases, inputs, today, active):
                 return None
         # A connective can precede one complete expression, never trail it.
         for prefix, required in prefixes:
-            if words[:len(prefix)] != prefix or len(words) <= len(prefix):
+            if words[:len(prefix)] != prefix or len(words) <= len(prefix) or "bez" in prefix:
                 continue
             rest = words[len(prefix):]
             date_allowed = prefix in ([], ["w", "dniu"], ["na"])
@@ -106,6 +112,11 @@ def _scan(words, phrases, inputs, today, active):
             matches = phrases[phrase]
             if required and any(key != required for key, _ in matches):
                 continue
+            # Only the complete expression actually consumed by the parser can
+            # authorize "bez". A matching substring elsewhere is insufficient.
+            if "bez" in phrase and (phrase[-1] == "bez" or any(
+                    key == "goal" or maybe for (key, _), maybe in matches.items())):
+                return None
             for (key, value), tentative in matches.items():
                 changes.setdefault(key, set()).add(value)
                 if tentative:
@@ -198,20 +209,14 @@ def turn(plan, lexicon, state, text, today):
         if pattern and any(words[i:i + len(pattern)] == pattern for i in range(len(words))):
             return stop("GUARD")
     phrases = _phrases(plan, lexicon, inputs)
-    # "bez zniżki" can be a declared value. A bare "bez", goal alias or
-    # unconfirmed candidate cannot bypass the negation check.
-    for i, word in enumerate(words):
-        if word == "bez":
-            matches = next((phrases[p] for end in range(len(words), i + 1, -1)
-                            if (p := tuple(words[i:end])) in phrases), {})
-            if not matches or any(key == "goal" or maybe for (key, _), maybe in matches.items()):
-                return stop("NEGATION")
     try:
         scan = _scan(words, phrases, inputs, current, active)
+    except _YearRequired:
+        return stop("YEAR_REQUIRED")
     except (ValueError, OverflowError):
         return stop("INVALID_DAY")
     if scan is None:
-        return stop("UNKNOWN")
+        return stop("NEGATION" if "bez" in words else "UNKNOWN")
     changes, suggestions, collisions, days = scan
     for key in lexicon.get("volatile", []):
         if key in changes and key in fields and changes[key] != {fields[key]}:

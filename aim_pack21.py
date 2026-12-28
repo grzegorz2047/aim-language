@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from aim_assistant20 import check, digest
+from aim_assistant20 import check, digest, encode
 from aim_dialog21_js import JS
 from aim_sources19_model import policy_pair
 from aim_project21 import contract, current_day, public
@@ -36,7 +36,7 @@ def snapshot(path):
                 outcomes=sources.OUTCOMES, built=current_day(), expires=min(s["expires"] for s in receipts))
 
 
-def pack(path, output=None, include=None, *, preview=False, title=None):
+def pack(path, output=None, include=None, *, preview=False, title=None, confirm=None):
     path = Path(path)
     data = snapshot(path)
     names = [s["id"] for s in data["sources"]]
@@ -44,8 +44,13 @@ def pack(path, output=None, include=None, *, preview=False, title=None):
                   claims=len(data["claims"]), built=data["built"], expires=data["expires"],
                   public="Plan, cały lexicon.json, wpisy, cytaty i model decyzji. Bez historii i prywatnych lekcji.",
                   include=" ".join("--include " + name for name in names))
+    stale = [s["id"] for s in data["sources"] if not s["checked"] <= data["built"] <= s["expires"]]
+    report.update(stale=stale, token=digest(encode([data, title]))[:24])
     if preview:
+        check(confirm is None, "Wybierz podgląd albo potwierdzenie.")
         return report
+    check(not stale, "Odśwież nieaktualne źródła przed eksportem: " + ", ".join(stale))
+    check(confirm is None or confirm == report["token"], "Zmieniono dane. Sprawdź ponownie --preview.")
     check(sorted(include or []) == names, "Wybierz jawnie wszystkie źródła. Sprawdź --preview i powtórz --include ID.")
     target = Path(output) if output else path.with_suffix(".html")
     check(target.suffix.lower() == ".html", "Wybierz plik .html.")
@@ -128,11 +133,10 @@ function dialogStep(state,text,today){
       condition:g.condition?fields[g.condition]:"?",day},today);
     out.steps.push(step);
     out.decision=step.decision; out.reason=step.reason;
-    if(step.decision==="CLARIFY"){
-      if(!g.condition)return Object.assign(out,{decision:"ASK",reason:"UNDECLARED_CONDITION"});
-      return Object.assign(out,{missing_field:g.condition,options:plan.fields[g.condition]});
-    }
+    if(step.decision==="CLARIFY")return Object.assign(out,{decision:"ASK",reason:"CONDITION_MISMATCH"});
     if(step.decision!=="HIT")return out;
+    const unit=Object.hasOwn(plan.fields,g.type)?"text":g.type;
+    if(step.unit!==unit)return Object.assign(out,{decision:"ASK",reason:"UNIT_MISMATCH"});
     value=step.value;
     if(Object.hasOwn(plan.fields,g.type) && !plan.fields[g.type].includes(value))
       return Object.assign(out,{decision:"ASK",reason:"UNKNOWN_KEY"});
@@ -192,12 +196,9 @@ function el(root,tag,text){const e=document.createElement(tag);e.textContent=tex
 function btn(root,label,command){
   const b=el($(root),"button",label); b.type="button"; b.onclick=()=>send(command); return b;
 }
-const isLibrary=plan.name==="Zwroty" && plan.goals.gdzie && plan.fields.filia;
 function friendly(k,v){
-  if(isLibrary){
-    const labels={rynek:"Rynek",park:"Park",ksiazka:"Książka",gra:"Gra",w_godzinach:"W godzinach pracy",po_zamknieciu:"Po zamknięciu"};
-    if(Object.hasOwn(labels,v))return labels[v];
-  }
+  const values=data.lex.labels?.[k]?.values;
+  if(values && Object.hasOwn(values,v))return values[v];
   return (k==="goal"?plan.goals[v]?.label:null) || v.replaceAll("_"," ");
 }
 function dateNow(){
@@ -205,17 +206,17 @@ function dateNow(){
   return ["year","month","day"].map(k=>parts.find(p=>p.type===k).value).join("-");
 }
 document.title=$("title").textContent=data.title;
-$("subtitle").textContent=isLibrary?"Sprawdź, gdzie oddać książkę lub grę. Obie filie i zasady zwrotu są fikcyjne.":"Zadaj pytanie, uzupełnij pola i sprawdź wpisy, z których wynika odpowiedź.";
+$("subtitle").textContent=data.lex.description||"Zadaj pytanie, uzupełnij pola i sprawdź wpisy, z których wynika odpowiedź.";
 $("stamp").textContent="Utworzono "+data.built+" · Najbliższy termin ważności "+data.expires+" · Europe/Warsaw";
 for(const s of data.sources)el($("docs"),"p",s.id+" · "+s.checked+" – "+s.expires+" · SHA-256 "+s.sha256);
 el($("docs"),"p","Plan i słownik · "+data.contract);
 for(const [g,s] of Object.entries(plan.goals))btn("goals",s.label,"/cel "+g);
-const examples=isLibrary?["Gdzie oddać grę po zamknięciu?","Jak zwrócić książkę w filii Park?"]:Object.values(plan.goals).map(s=>s.label);
+const examples=data.lex.examples||Object.values(plan.goals).map(s=>s.label);
 for(const t of examples)btn("examples",t,t);
 const reasons={STALE_SOURCE:"Dane straciły ważność. Sprawdź bieżące źródło lub pobierz nową stronę.",
   PERSON_CHANGE:"Zmieniasz osobę. Podaj dane od początku.",NEGATION:"Rozpoznano zaprzeczenie. Zadaj pytanie od początku.",
   MULTIPLE_GOALS:"Wybierz jeden cel.",AMBIGUOUS_FIELD:"Wybierz jedną wartość.",AMBIGUOUS_DAY:"Którą datę masz na myśli?",
-  CONFIRM_FORM:"Potwierdź, o który przedmiot chodzi.",NO_CLAIM:"Brak wpisu na ten dzień.",DIFFERENT_VALUES:"Źródła są sprzeczne.",
+  CONFIRM_FORM:"Potwierdź właściwą wartość.",YEAR_REQUIRED:"Podaj też rok, np. 29 lutego 2028.",GUARD:"To pytanie wymaga osobnego sprawdzenia. Rozpocznij od nowa.",NO_CLAIM:"Brak wpisu na ten dzień.",DIFFERENT_VALUES:"Źródła są sprzeczne.",
   INVALID_COMMAND:"Nieznane polecenie.",INVALID_DAY:"Sprawdź datę.",CANCELLED:"Ten wpis został odwołany."};
 let state={}, timer, last=Date.now();
 function reset(expired=false){
@@ -233,9 +234,9 @@ function send(text){
   const entry=el($("log"),"div","");entry.className="entry";
   el(entry,"small",text+" · "+state.day);
   const key=out.missing_field;
-  const question=isLibrary && ({filia:"W której filii?",rzecz:"Co chcesz oddać?",pora:"Kiedy chcesz oddać przedmiot?"})[key];
+  const question=data.lex.labels?.[key]?.question;
   const msg=out.decision==="HIT"?out.value:reasons[out.reason] ||
-    (out.decision==="CLARIFY"?question||"Wybierz "+(key==="goal"?"cel":key)+".":"Nie rozpoznaję całego pytania. Wybierz cel i podaj pola.");
+    (out.decision==="CLARIFY"?question||(key==="goal"?"Wybierz cel.":"Wybierz wartość pola „"+key+"”."):"Nie rozpoznaję całego pytania. Wybierz cel i podaj pola.");
   el(el(entry,"p",""),"b",msg);
   if(out.inherited.length)el(entry,"small","Z rozmowy · "+out.inherited.map(k=>friendly(k,state.fields[k])).join(", "));
   const proof=out.steps.flatMap((s,i)=>s.evidence.map(e=>({e,s,i})));

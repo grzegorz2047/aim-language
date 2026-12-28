@@ -43,5 +43,33 @@
   ],
   "unknown_goals": [
     "czy mogę przedłużyć"
-  ]
+  ],
+  "description": "Sprawdź, gdzie oddać książkę lub grę. Obie filie i zasady zwrotu są fikcyjne.",
+  "examples": [
+    "Gdzie oddać grę po zamknięciu?",
+    "Jak zwrócić grę w filii Park?"
+  ],
+  "labels": {
+    "filia": {
+      "question": "W której filii?",
+      "values": {
+        "rynek": "Rynek",
+        "park": "Park"
+      }
+    },
+    "rzecz": {
+      "question": "Co chcesz oddać?",
+      "values": {
+        "ksiazka": "Książka",
+        "gra": "Gra"
+      }
+    },
+    "pora": {
+      "question": "Kiedy chcesz oddać przedmiot?",
+      "values": {
+        "w_godzinach": "W godzinach pracy",
+        "po_zamknieciu": "Po zamknięciu"
+      }
+    }
+  }
 }

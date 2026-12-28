@@ -31,11 +31,13 @@ Załóżmy, że dziś jest 11 stycznia 2027 r. Wiadomość „A 15 stycznia?” 
 
 Gdy dzień bez roku już minął, wybierz rok. Dnia 28 grudnia 2026 r. pytanie „A 5 stycznia?” da wybór między `2026-01-05` i `2027-01-05`. Jeśli nie podałeś żadnej daty, po północy asystent użyje nowego dnia. Dzień wskazany świadomie zachowa do kolejnej zmiany. Program obsługuje pojedyncze daty. Wyrażenie „do 20 stycznia” oznacza termin graniczny, więc wstrzyma odczyt.
 
+Przy dacie „29 lutego” podaj też rok, np. „29 lutego 2028”. Bez roku asystent wstrzyma odczyt z powodem `YEAR_REQUIRED`, chyba że dzisiaj jest właśnie 29 lutego. Przy nieistniejącej dacie „29 lutego 2027” zobaczysz `INVALID_DAY`.
+
 ## Kiedy trzeba powtórzyć pytanie
 
 - „Gra lub książka?” wymaga wyboru jednego przedmiotu. „Jak oddać i gdzie zwrócić?” wymaga wyboru jednego celu.
 - „Nie pytam o termin” i „A dla brata?” zatrzymują odczyt i czyszczą rozmowę. Następne „A jutro?” nie przejmuje poprzedniej filii ani uprawnień.
-- Autor może jawnie zdefiniować w `forms` wartość „bez zniżki”. Asystent rozpozna ją w całości. Nieznane przeczenie, dodatkowe „nie” lub zmiana adresata nadal zatrzyma odczyt.
+- Autor może jawnie zdefiniować w `forms` wartość „bez zniżki” lub „zwrot bez karty”. Asystent rozpozna ją w całości. Sama końcówka „bez karty”, dodatkowe „nie” lub zmiana adresata nadal zatrzyma odczyt.
 - Asystent działa na określonych wyrażeniach. Jeżeli nie rozpoznaje całej wypowiedzi, np. „A w piątek?”, wyczyści kontekst. Podaj pełne pytanie z datą.
 - Błędne polecenie rozpoczynające się od `/` pozostawia poprzednie ustawienia i wstrzymuje odczyt. Popraw identyfikator lub datę.
 

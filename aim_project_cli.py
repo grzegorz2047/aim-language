@@ -29,7 +29,7 @@ def command(args, write_outputs):
         check(not any(getattr(args, key) is not None for key in
               ("from_csv", "key", "before", "after", "delimiter", "tolerance", "examples")) and not args.wizard,
               "Asystent nie obsługuje opcji porównania CSV.")
-        report = pack(path, args.output, args.include, preview=args.preview, title=args.title)
+        report = pack(path, args.output, args.include, preview=args.preview, title=args.title, confirm=args.confirm)
         print(json.dumps(report, ensure_ascii=False, indent=None if args.json else 2))
         return 0
     check(not any(getattr(args, key, None) for key in ("optimize", "stream", "layout", "target", "precision")),
@@ -41,7 +41,7 @@ def command(args, write_outputs):
     print(f"Asystent {plan['name']} • {signature}")
     for name, spec in plan["goals"].items():
         print(f"  {name} ({spec['type']}) ← {', '.join(spec['needs'])}")
-    for warning in info["warnings"]:
+    for warning in [*info["warnings"], *project.warnings(plan, lex)]:
         print("Uwaga •", warning)
     print("Wagi ONNX i SafeTensors wybierają decyzję oraz dowody z maksymalnie czterech wpisów.")
     print("Środowisko obsługuje rozmowę, daty, pliki, uprawnienia, cytaty i kolejność odczytów.")
@@ -106,6 +106,10 @@ def describe(row):
         print(row["value"])
     elif row["decision"] == "CLARIFY":
         print("Wybierz", row["missing_field"], "•", " / ".join(row["options"]))
+    elif row["reason"] == "YEAR_REQUIRED":
+        print("Podaj rok dla 29 lutego i powtórz pytanie.")
+    elif row["reason"] == "UNKNOWN":
+        print("Nie rozpoznaję całego pytania. W czacie wpisz /naucz SŁOWO, aby dodać odmianę.")
     else:
         print(row["decision"], row["reason"])
     if row.get("suggestion"):
@@ -113,6 +117,30 @@ def describe(row):
     for step in row["steps"]:
         for evidence in step["evidence"]:
             print(f"[{step['goal']} • {evidence['source_id']} • {evidence['claim_id']}] {evidence['quote']}")
+
+
+def teach_form(path, plan, word):
+    fields = list(dict.fromkeys(k for goal in plan["goals"].values() for k in goal["needs"]))
+
+    def choose(label, options):
+        print(label, " • ".join(f"{n}. {key}" for n, key in enumerate(options, 1)))
+        selected = input("Numer lub Enter, aby anulować > ").strip()
+        return next((key for n, key in enumerate(options, 1) if selected == str(n)), None)
+
+    field = choose("Pole", fields)
+    if not field:
+        return
+    value = choose("Wartość", plan["fields"][field])
+    if not value:
+        return
+    args = (path, "form", word, field, value)
+    preview = project.lesson(*args)
+    print(f"„{word}” → {field} = {value}. Prywatna lekcja dla tego projektu.")
+    if preview["ambiguous"]:
+        print("Ta forma ma kilka znaczeń. Będę prosić o wybór.")
+    if input("Aby zapisać, wpisz TAK > ").strip() == "TAK":
+        project.lesson(*args, confirm=preview["token"])
+        print("Zapisano. Powtórz pytanie.")
 
 
 def run(args):
@@ -138,7 +166,7 @@ def run(args):
         state["day"] = args.day
     if action == "ask":
         return project.step(path, state, args.text, shadow=args.shadow)
-    print(plan["name"], "• /cel NAZWA • /pole POLE WARTOŚĆ • /usun POLE • /dzien RRRR-MM-DD • /nowy • /koniec")
+    print(plan["name"], "• /cel NAZWA • /pole POLE WARTOŚĆ • /usun POLE • /dzien RRRR-MM-DD • /naucz SŁOWO • /nowy • /koniec")
     print("Cele", ", ".join(plan["goals"]))
     last = time.monotonic()
     while True:
@@ -152,6 +180,15 @@ def run(args):
             state = {}
             print("Po 15 minutach bezczynności zaczynamy nową rozmowę.")
         last = time.monotonic()
+        if text.strip().startswith("/naucz "):
+            state = {}
+            try:
+                teach_form(path, plan, text.strip().split(maxsplit=1)[1])
+            except (OSError, ValueError) as error:
+                print("Nie zapisano.", error)
+            except (KeyboardInterrupt, EOFError):
+                return
+            continue
         result = project.step(path, state, text, shadow=args.shadow)
         state = result["state"]
         describe(result)

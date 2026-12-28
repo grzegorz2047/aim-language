@@ -101,14 +101,7 @@ function dialogTurn(plan, lexicon, state, text, today) {
             for (const phrase of lexicon[type]?.[key]?.[value] || [])
                 add(phrase,key,value,type === "candidates");
     }
-    for (const [i,word] of tokens.entries()) {
-        if (word !== "bez") continue;
-        let matches;
-        for (let end = tokens.length; end > i+1 && !matches; end--)
-            matches = phrases.get(tokens.slice(i,end).join(" "));
-        if (!matches || [...matches.values()].some(m => m.key === "goal" || m.tentative))
-            return stop("NEGATION");
-    }
+    const unmatched = tokens.includes("bez") ? "NEGATION" : "UNKNOWN";
     function dates(rest) {
         const [first,second,third] = rest;
         if (own(vocab.relative,first)) {
@@ -124,6 +117,8 @@ function dialogTurn(plan, lexicon, state, text, today) {
         if (/^\d{1,2}$/.test(first) && vocab.months.includes(second)) {
             const year = /^\d{4}$/.test(third);
             const month = String(vocab.months.indexOf(second)+1).padStart(2,"0");
+            if (!year && month === "02" && first === "29" && today.slice(5) !== "02-29")
+                return [2,null];
             const parsed = (year ? third : today.slice(0,4)) + "-" + month + "-" + first.padStart(2,"0");
             if (!year && parsed < today) {
                 const next = String(Number(today.slice(0,4))+1).padStart(4,"0") + parsed.slice(4);
@@ -141,14 +136,15 @@ function dialogTurn(plan, lexicon, state, text, today) {
     scan: while (tokens.length) {
         if ((changes.size || days.size) && vocab.joins.includes(tokens[0])) {
             tokens = tokens.slice(1);
-            if (!tokens.length) return stop("UNKNOWN");
+            if (!tokens.length) return stop(unmatched);
         }
         for (const [prefix,required] of prefixes) {
-            if (tokens.length <= prefix.length || !matchesAt(tokens,prefix,0)) continue;
+            if (tokens.length <= prefix.length || !matchesAt(tokens,prefix,0) || prefix.includes("bez")) continue;
             const rest = tokens.slice(prefix.length);
             const dateAllowed = ["","w dniu","na"].includes(prefix.join(" "));
             const [used,alternatives] = dateAllowed ? dates(rest) : [0,[]];
             if (used) {
+                if (!alternatives) return stop("YEAR_REQUIRED");
                 if (!alternatives.every(valid)) return stop("INVALID_DAY");
                 for (const d of alternatives) days.add(d);
                 tokens = rest.slice(used);
@@ -158,6 +154,9 @@ function dialogTurn(plan, lexicon, state, text, today) {
             if (!n) continue;
             const form = rest.slice(0,n).join(" "), matches = phrases.get(form);
             if (required && [...matches.values()].some(m => m.key !== required)) continue;
+            if (rest.slice(0,n).includes("bez") && (rest[n-1] === "bez" ||
+                    [...matches.values()].some(m => m.key === "goal" || m.tentative)))
+                return stop("NEGATION");
             for (const {key,value,tentative} of matches.values()) {
                 if (!changes.has(key)) changes.set(key,new Set());
                 changes.get(key).add(value);
@@ -167,7 +166,7 @@ function dialogTurn(plan, lexicon, state, text, today) {
             tokens = rest.slice(n);
             continue scan;
         }
-        return stop("UNKNOWN");
+        return stop(unmatched);
     }
     for (const key of volatile) {
         const values = changes.get(key);

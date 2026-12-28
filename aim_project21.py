@@ -32,13 +32,22 @@ def public(path):
     data = decode(read(lex)) if lex.exists() or lex.is_symlink() else {}
     inputs = {k for g in plan["goals"].values() for k in g["needs"]}
     check(isinstance(data, dict) and data.keys() <=
-          {"forms", "goals", "guards", "volatile", "candidates", "unknown_goals"}, "Błąd lexicon.json.")
+          {"forms", "goals", "guards", "volatile", "candidates", "unknown_goals",
+           "labels", "examples", "description"}, "Błąd lexicon.json.")
 
     def phrases(items):
         check(isinstance(items, list) and all(isinstance(t, str) and t.strip()
               and t.isprintable() and len(t) <= 256 for t in items), "Oczekiwano listy zwrotów.")
 
-    for key in ("guards", "volatile", "unknown_goals"):
+    labels = data.get("labels", {})
+    check(isinstance(labels, dict) and labels.keys() <= inputs, "Nieznane pole w labels.")
+    for key, spec in labels.items():
+        check(isinstance(spec, dict) and spec.keys() <= {"question", "values"}
+              and isinstance(spec.get("values", {}), dict)
+              and spec.get("values", {}).keys() <= set(plan["fields"][key]), f"Błędne etykiety {key}.")
+        phrases([spec.get("question", key), *spec.get("values", {}).values()])
+    phrases([data.get("description", plan["name"])])
+    for key in ("guards", "volatile", "unknown_goals", "examples"):
         phrases(data.get(key, []))
     check(set(data.get("volatile", [])) <= inputs, "Nieznane pole volatile.")
     for key in ("forms", "candidates", "goals"):
@@ -58,6 +67,21 @@ def public(path):
 
 def contract(plan, lexicon):
     return digest(encode([plan, lexicon]))
+
+
+def warnings(plan, lex):
+    """Report unreachable author phrases without running facts or persisting state."""
+    for kind in ("goals", "forms", "candidates"):
+        for field, group in lex.get(kind, {}).items():
+            for value, items in ({field: group} if kind == "goals" else group).items():
+                for text in items:
+                    row = dialog.turn(plan, lex, {}, text, "2027-01-11")
+                    state = row["state"]
+                    actual = (state["goal"] if kind == "goals" else
+                              (row.get("candidate") or {}).get("value") if kind == "candidates" else
+                              state["fields"].get(field))
+                    if actual != value:
+                        yield f"{kind}.{field} • „{text}” nie wybiera {value} ({row['reason']})."
 
 
 def _memory(path, plan, lex):
@@ -82,11 +106,11 @@ def _apply(plan, base, lessons):
     from copy import deepcopy
     lex = deepcopy(base)
     inputs = {k for g in plan["goals"].values() for k in g["needs"]}
-    reserved = {w for name in ("person", "joins", "negative", "months", "relative")
+    reserved = {w for name in ("person", "negative", "months", "relative")
                 for w in dialog._VOCAB[name]}
-    reserved.update(w for p in dialog._VOCAB["prefixes"] for w in p.split())
-    reserved.update(s.lower() for s in (*plan["fields"], *plan["goals"]))
-    reserved.update(w for k in ("guards", "unknown_goals") for p in base.get(k, []) for w in dialog._words(p))
+    single = {w for p in dialog._VOCAB["prefixes"] for w in p.split()} | set(dialog._VOCAB["joins"])
+    single.update(s.lower() for s in (*plan["fields"], *plan["goals"]))
+    forbidden = [_normal(p) for k in ("guards", "unknown_goals") for p in base.get(k, [])]
     seen = set()
     for item in lessons:
         check(isinstance(item, dict) and set(item) == {"kind", "text", "field", "value"}
@@ -94,7 +118,9 @@ def _apply(plan, base, lessons):
         kind, text, key, value = (item[k] for k in ("kind", "text", "field", "value"))
         word = _normal(text)
         check(text.isprintable() and 0 < len(text) <= 128 and word and not text.startswith("/")
-              and not reserved.intersection(word.split()) and not any(c.isdigit() for c in text),
+              and word not in single and not reserved.intersection(word.split())
+              and not any(" " + phrase + " " in " " + word + " " for phrase in forbidden)
+              and not any(c.isdigit() for c in text),
               "Lekcja zawiera zastrzeżone słowo, pole, polecenie lub datę.")
         check((kind, key, word, value) not in seen, "Taka lekcja już istnieje.")
         seen.add((kind, key, word, value))
@@ -113,11 +139,14 @@ def _apply(plan, base, lessons):
             check(kind in ("goal", "guard") and not key and
                   ((kind == "goal" and value in plan["goals"]) or (kind == "guard" and not value)),
                   "Nieznany cel lub typ korekty.")
-            check(not any(" " + " ".join(p) + " " in " " + word + " " for p in phrases),
+            check(not any(" " + " ".join(p) + " " in " " + word + " "
+                          and (tuple(word.split()) == p or kind == "goal" and
+                               any(k != "goal" or v != value for k, v in pairs))
+                          for p, pairs in phrases.items()),
                   "Ta fraza zawiera już znany cel lub wartość. Oddziel cel od danych.")
             if kind == "guard":
                 lex.setdefault("guards", []).append(text)
-                reserved.update(word.split())
+                forbidden.append(word)
             else:
                 lex.setdefault("goals", {}).setdefault(value, []).append(text)
     return lex

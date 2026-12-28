@@ -187,6 +187,7 @@ def register(commands):
     parser.add_argument("--after", help="Kolumna ze zmienioną wartością")
     parser.add_argument("--delimiter", choices=(",", ";"), help="Separator CSV, domyślnie przecinek")
     parser.add_argument("--wizard", action="store_true", help="Wybierz kolumny w terminalu")
+    parser.add_argument("--confirm", metavar="KOD", help="Sprawdź, czy paczka asystenta odpowiada podglądowi")
     parser.add_argument("--include", action="append", metavar="ID", help="Źródło asystenta do publikacji, powtórz dla każdego ID")
     parser.add_argument("--preview", action="store_true", help="Sprawdź zakres danych przed zapisem")
     parser.add_argument("--tolerance", type=int, help="Próg drugiej wersji reguły w trybie obserwacji")
@@ -199,6 +200,8 @@ def register(commands):
 
 
 def command(args):
+    if getattr(args, "confirm", None) is not None:
+        raise ValueError("--confirm dotyczy tylko paczki asystenta.")
     if args.from_csv:
         from aim_table14 import command as table_command
         return table_command(args)

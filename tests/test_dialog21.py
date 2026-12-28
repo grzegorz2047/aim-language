@@ -125,6 +125,16 @@ class DialogTests(unittest.TestCase):
         deadline = conversation([FULL, "A do 20 stycznia?"])[-1]
         self.assertEqual((deadline["decision"], deadline["reason"]), ("ASK", "UNKNOWN"))
 
+    def test_leap_day_requires_a_year_except_today(self):
+        for today in ["2027-01-11", "2028-01-11", "2028-03-01"]:
+            result = conversation([FULL, "A 29 lutego?"], today=today)[-1]
+            self.assertEqual((result["decision"], result["reason"]), ("ASK", "YEAR_REQUIRED"))
+        same = conversation([FULL, "A 29 lutego?"], today="2028-02-29")[-1]
+        self.assertEqual(same["decision"], "READY")
+        self.assertEqual(same["state"]["day"], "2028-02-29")
+        self.assertEqual(conversation([FULL, "A 29 lutego 2027?"])[-1]["reason"], "INVALID_DAY")
+        self.assertEqual(conversation([FULL, "A 29 lutego 2028?"])[-1]["decision"], "READY")
+
     def test_midnight_updates_only_the_default_day(self):
         first = conversation([FULL])[0]["state"]
         second = turn(PLAN, LEX, first, "Park", "2027-01-12")
@@ -145,6 +155,21 @@ class DialogTests(unittest.TestCase):
                      "nie bez zniżki", "bez zniżki bez gry", "bez zniżki dla brata"]:
             with self.subTest(text=text):
                 self.assertEqual(conversation([FULL, text], lex=approved)[-1]["decision"], "ASK")
+
+    def test_bez_inside_approved_phrase_cannot_authorize_a_partial_match(self):
+        approved = deepcopy(LEX)
+        approved["forms"]["rzecz"]["ksiazka"].append("zwrot bez karty")
+        approved["goals"]["gdzie"].append("zwrot bez opłaty")
+        approved["candidates"]["rzecz"]["gra"] = ["zwrot bez pudełka"]
+        complete = conversation([FULL, "A zwrot bez karty?"], lex=approved)[-1]
+        self.assertEqual(complete["decision"], "READY")
+        self.assertEqual(complete["state"]["fields"]["rzecz"], "ksiazka")
+        for text in ["bez karty", "zwrot bez", "zwrot bez opłaty", "zwrot bez pudełka",
+                     "nie zwrot bez karty", "zwrot bez karty bez gry", "zwrot bez karty dla brata"]:
+            with self.subTest(text=text):
+                refused = conversation([FULL, text], lex=approved)[-1]
+                self.assertEqual(refused["decision"], "ASK")
+                self.assertEqual(refused["state"]["fields"], {})
 
     def test_negation_unknown_text_and_other_people_discard_context(self):
         for text, reason in [
@@ -228,6 +253,10 @@ class DialogTests(unittest.TestCase):
         approved = deepcopy(LEX)
         approved["forms"]["rzecz"]["gra"].extend(["bez zniżki", "bez brata"])
         cases.append([PLAN, approved, [FULL, "A bez zniżki?", "bez brata", "bez biletu"]])
+        approved["forms"]["rzecz"]["ksiazka"].append("zwrot bez karty")
+        cases.append([PLAN, approved, [FULL, "zwrot bez karty", "bez karty", "zwrot bez", "zwrot bez karty bez gry"]])
+        cases.append([PLAN, LEX, [FULL, "A 29 lutego?", "29 lutego 2027", "29 lutego 2028",
+                                  ("29 lutego", "2028-02-29"), ("29 lutego", "2028-03-01")]])
         cases.append([PLAN, LEX, ["\ufeff" + FULL, "A\x1cPark", "A\x85dla brata?", "\ufeff/nowy",
                                   "/pole\x85rzecz\x1fgra", "W filii 31 kwietnia gdzie oddać?"]])
         script = "'use strict';\n" + JS + "\nconst cases=" + json.dumps(cases) + ";\n" + """

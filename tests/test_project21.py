@@ -130,6 +130,39 @@ class ProjectTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             pack(self.path, target, ids)
 
+    def test_guided_teaching_requires_positive_consent(self):
+        for consent in ("", "TAK"):
+            with patch("builtins.input", side_effect=["/naucz książeczkę", "2", "1", consent, "/koniec"]):
+                self.cli("assistant", "chat", self.path)
+            self.assertEqual(len(lesson(self.path, "history")["lessons"]), int(bool(consent)))
+        result = step(self.path, {}, ASK.replace("grę", "książeczkę"), DAY)
+        self.assertEqual(trace(result)["claims"], ["R3", "I3"])
+        self.save("goal", "gdzie oddać w bibliotece", "", "gdzie")
+        self.save("guard", "zwrot z opóźnieniem")
+        self.assertEqual(step(self.path, {}, "zwrot z opóźnieniem", DAY)["reason"], "GUARD")
+
+    def test_pinned_publication_stale_sources_and_lexicon_warnings(self):
+        target = self.root / "page.html"
+        ids = ["instrukcje", "reguly"]
+        before = pack(self.path, preview=True)
+        file = self.root / "lexicon.json"
+        data = json.loads(file.read_bytes())
+        data["forms"]["rzecz"]["gra"].append("dla dziecka")
+        file.write_bytes(legacy.encode(data))
+        self.assertIn("PERSON_CHANGE", self.cli("check", self.path))
+        with self.assertRaisesRegex(ValueError, "preview"):
+            pack(self.path, target, ids, confirm=before["token"])
+        self.assertFalse(target.exists())
+        report = pack(self.path, preview=True)
+        pack(self.path, target, ids, confirm=report["token"])
+        manifest = self.root / "sources.json"
+        facts_data = json.loads(manifest.read_bytes())
+        facts_data["sources"][0]["expires"] = "2025-01-02"
+        manifest.write_bytes(legacy.encode(facts_data))
+        self.assertEqual(pack(self.path, preview=True)["stale"], ["reguly"])
+        with self.assertRaisesRegex(ValueError, "nieaktualne"):
+            pack(self.path, self.root / "old.html", ids)
+
     def test_legacy_migration_cli_and_private_questions(self):
         src, dest = self.root / "v20", self.root / "v21"
         legacy.initialize(src)

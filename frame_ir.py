@@ -59,9 +59,9 @@ class Plan:
     """Każdy węzeł ma jeden numer. Argumenty wskazują wyłącznie wstecz."""
 
     def __init__(self, width, output, sizes, precision, *, version=1):
-        require(type(version) is int and version in (1, 2))
+        require(type(version) is int and version in (1, 2, 3))
         self.version = version
-        for size, limit in ((width, 4096 if version == 2 else MAX_SIZE), (output, MAX_SIZE)):
+        for size, limit in ((width, 4096 if version >= 2 else MAX_SIZE), (output, MAX_SIZE)):
             require(type(size) is int and 1 <= size <= limit, f"Wymiar ramki musi wynosić 1…{limit}.")
         require(precision in ("f32", "f64"), "Wybierz precyzję f32 albo f64.")
         self.width = width
@@ -139,6 +139,13 @@ class Plan:
             a, b = map(self.type, args[1:])
             require(a.kind == b.kind and a.kind in ("int", "bool"))
             return BOOL if a == BOOL else number(min(a.low, b.low), max(a.high, b.high))
+        if op == "bound":
+            require(self.version == 3 and len(args) == 3)
+            ref, low, high = args
+            x = self.type(ref)
+            require(x.kind == "int" and type(low) is int and type(high) is int
+                    and x.low <= low <= high <= x.high, "Błędny zakres pola modelu.")
+            return number(low, high)
         if op == "digit":
             require(len(args) == 2 and type(args[1]) is int and 0 <= args[1] <= 9)
             x = self.type(args[0])
@@ -155,7 +162,7 @@ class Plan:
         if op == "-":
             return number(a.low - b.high, a.high - b.low)
         if op in ("*", "/", "%"):
-            if self.version == 2:
+            if self.version >= 2:
                 require(a.low >= 0 and b.low >= 0, f"Operator {op} wymaga nieujemnych liczb.")
             else:
                 require(byte(a) and byte(b), f"Operator {op} wymaga argumentów z zakresu 0…255.")
@@ -262,7 +269,7 @@ def decode_plan(tensors):
         raise ValueError("Niepoprawny JSON ramki.") from error
     require(isinstance(spec, dict) and set(spec) ==
             {"version", "width", "output", "ops", "slots", "failure", "precision"}
-            and type(spec["version"]) is int and spec["version"] in (1, 2)
+            and type(spec["version"]) is int and spec["version"] in (1, 2, 3)
             and isinstance(spec["ops"], list) and len(spec["ops"]) <= MAX_OPS,
             "Nieznana wersja lub postać planu ramki.")
     used = {PLAN}
@@ -330,6 +337,7 @@ def execute(plan, networks, batch):
     n = len(batch)
     require(n <= plan.max_batch(), "Za duża partia. Podziel ją zgodnie z max_batch.")
     values = []
+    invalid = np.zeros(n, np.bool_) if plan.version == 3 else None
     for op, *args in plan.ops:
         if op in ("const", "true", "false"):
             value = args[0] if op == "const" else op == "true"
@@ -355,6 +363,13 @@ def execute(plan, networks, batch):
         elif op in ("/", "%"):
             func = np.floor_divide if op == "/" else np.remainder
             value = func(values[args[0]], np.maximum(values[args[1]], 1))
+        elif op == "bound":
+            ref, low, high = args
+            x = values[ref]
+            bad = (x < low) | (x > high)
+            invalid |= bad[:, 0]
+            # Dalsze operacje (np. indeks lub iloczyn) muszą widzieć liczbę w zakresie.
+            value = np.where(bad, low, x)
         elif op == "digit":
             value = 48 + values[args[0]] // (10 ** args[1]) % 10
         elif op == "not":
@@ -366,6 +381,8 @@ def execute(plan, networks, batch):
         values.append(value)
 
     status = 3 * values[plan.failure][:, 0].astype(np.int64)
+    if invalid is not None:
+        status[invalid] = 1
     output = np.zeros((n, plan.output), np.uint8)
     length = np.zeros(n, np.int64)
     for code, enabled in plan.slots:

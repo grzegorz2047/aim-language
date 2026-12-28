@@ -148,6 +148,9 @@ class Parser(Tokens):
         self.root = caller.root if caller else self
         self.allow_stream = not caller or (caller.allow_stream and caller.nesting == caller.base_nesting)
         self.pure_text = bool((function and function.result == "text") or (caller and caller.pure_text))
+        # Podpowiedź przeniesienia obliczenia do let dotyczy argumentów
+        # wywołania. Nie przechodzi do ciała funkcji zwracającej tekst.
+        self.text_argument = caller.text_argument if caller and function and function.result != "text" else None
         self.text_returns = []
         self.visit_byte = None
         self.byte_value = BYTE
@@ -229,12 +232,13 @@ class Parser(Tokens):
             self.error(f"Oczekiwano funkcji tekstowej. Sprawdź {self.token!r} i import modułu.")
         # W tym kontekście także zagnieżdżone argumenty nie mogą zmieniać
         # wyjścia ani modelu. Poza wyrażeniem zachowujemy semantykę programu.
-        previous = self.pure_text
+        previous, outer_argument = self.pure_text, self.text_argument
+        self.text_argument = (self.token, self.pos, not previous)
         self.pure_text = True
         try:
             return self.call("text", depth)
         finally:
-            self.pure_text = previous
+            self.pure_text, self.text_argument = previous, outer_argument
 
     def reserve_stream(self, value, start):
         if not value.uses_input:
@@ -615,9 +619,12 @@ class Parser(Tokens):
     def atom(self, depth):
         if depth > 64:
             self.error("Przekroczono 64 poziomy zagnieżdżenia wyrażenia.")
-        if self.starts_text() and not self.token.startswith('"'):
-            self.error(f"{self.token!r} oznacza tekst. Użyj print lub filtra std:text. "
-                       "To miejsce wymaga liczby.")
+        if self.starts_text():
+            if self.peek() in COMPARISONS:
+                self.error(f"{self.token!r} oznacza tekst. Porównanie całych tekstów jest dostępne "
+                           "tylko w asercji testowej z wywołaniem funkcji.")
+            if not self.token.startswith('"'):
+                self.error(f"{self.token!r} oznacza tekst. To miejsce wymaga liczby.")
         if self.accept("("):
             value = self.expression(depth + 1)
             self.expect(")")
@@ -957,7 +964,7 @@ class Parser(Tokens):
                         self.math.decimal(value)
             elif self.accept("for"):
                 if depth:
-                    self.error("Dozwolona jest jedna pętla po wejściu na najwyższym poziomie.")
+                    self.error("Pętlę for umieść bezpośrednio w ciele funkcji lub programu, poza if i innymi pętlami.")
                 # Zmienna jest widoczna dopiero w ciele pętli, poza wyrażeniem źródła.
                 byte_name = self.new_name()
                 self.expect("in")
@@ -980,6 +987,13 @@ class Parser(Tokens):
                     loop.arg = len(self.ops)
                 else:
                     if self.pure_text:
+                        if self.text_argument:
+                            name, pos, can_use_let = self.text_argument
+                            if not can_use_let:
+                                self.error("Funkcja zwracająca text nie może wykonywać pętli po tekście "
+                                           f"w argumencie {name!r}. Przekaż jej już obliczoną wartość.", pos)
+                            self.error(f"Argument funkcji {name!r} wykonuje pętlę po tekście. "
+                                       "Najpierw oblicz go w osobnej instrukcji let i przekaż wynik.", pos)
                         self.error("Funkcja zwracająca text nie może wykonywać pętli po tekście.")
                     self.iterate_text(depth, byte_name)
                 self.byte = None
@@ -1040,9 +1054,13 @@ class Parser(Tokens):
             self.error("Nadmiarowy nawias zamykający.")
         else:
             for name, pos in self.unused_texts.items():
-                hint = ("Usuń zbędną deklarację lub użyj tekstu w obliczeniu."
-                        if self.function and self.function.name != "main"
-                        else f"Aby go wypisać, dodaj print {name}.")
+                if self.function and self.function.name != "main":
+                    hint = "Usuń zbędną deklarację lub użyj tekstu w obliczeniu."
+                elif self.root.used_input and self.texts[name].uses_input:
+                    hint = (f"Usuń deklarację lub zastąp dotychczasowy odczyt wejścia przez print {name}. "
+                            "Strumień można odczytać tylko raz.")
+                else:
+                    hint = f"Aby go wypisać, dodaj print {name}."
                 self.warn(f"Nieużywany tekst {name!r}. {hint}", pos)
         return always_returns
 

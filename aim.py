@@ -71,7 +71,7 @@ def check(path):
     print(f"OK: {path} (stan {h}, neurony ReLU {neurons})")
 
 
-def discover_tests(root):
+def discover_tests(root, *, display=str):
     """Zbierz pliki w stałej kolejności. Błąd odczytu nie może ukryć testów."""
     skip = {"__pycache__", "build", "dist", "node_modules", "venv"}
     pending = [root]
@@ -85,19 +85,19 @@ def discover_tests(root):
                 hasattr(info, "st_file_attributes") and info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
             ):
                 if path == root:
-                    errors.append(f"{path}: wskaż plik lub katalog bezpośrednio, bez dowiązania.")
+                    errors.append(f"{display(path)}: wskaż plik lub katalog bezpośrednio, bez dowiązania.")
                 continue
             if stat.S_ISDIR(info.st_mode):
                 if path != root and (path.name.casefold() in skip or path.name.endswith(".egg-info")):
                     continue
                 pending.extend(p for p in path.iterdir() if not p.name.startswith("."))
-            elif path == root or path.name.endswith(".test.aim"):
+            elif path == root or path.name.lower().endswith(".test.aim"):
                 if stat.S_ISREG(info.st_mode):
                     paths.append(path)
                 else:
-                    errors.append(f"{path}: oczekiwano zwykłego pliku.")
+                    errors.append(f"{display(path)}: oczekiwano zwykłego pliku.")
         except OSError as error:
-            errors.append(str(error))
+            errors.append(f"{display(path)}: {error.strerror}" if error.strerror else str(error))
     return sorted(paths, key=Path.as_posix), sorted(errors)
 
 
@@ -106,13 +106,32 @@ def run_tests(args):
     import json
     from program_tests import run_program, run_units
 
-    paths, errors = ([args.source], []) if args.cases else discover_tests(args.source)
+    display = Path.as_posix if args.json else str
+    if args.cases:
+        paths, errors = [args.source], []
+    else:
+        paths, errors, seen = [], [], set()
+        for root in [args.source, *getattr(args, "extra_paths", ())]:
+            matches, problems = discover_tests(root, display=display)
+            errors.extend(problems)
+            if not matches and not problems:
+                errors.append(f"{display(root)}: nie znaleziono testów *.test.aim.")
+            for path in matches:
+                try:
+                    key = path.resolve(strict=True)
+                except (OSError, RuntimeError) as error:
+                    reason = error.strerror if isinstance(error, OSError) else None
+                    errors.append(f"{display(path)}: {reason or error}")
+                    continue
+                if key not in seen:
+                    seen.add(key)
+                    paths.append(path)
     files, warnings = [], []
     for path in paths:
         notes = []
         try:
             if args.cases:
-                passed, total, issues = run_program(path, args.cases)
+                passed, total, issues = run_program(path, args.cases, warnings=notes)
             else:
                 passed, total, issues = run_units(path, match=args.match, warnings=notes)
         except Exception as error:
@@ -137,7 +156,7 @@ def run_tests(args):
         if args.match:
             errors.append(f"Nie znaleziono testów pasujących do {args.match!r}.")
         else:
-            errors.append(f"{args.source}: nie znaleziono testów *.test.aim.")
+            errors.append(f"{display(args.source)}: nie znaleziono testów *.test.aim.")
     ok = not errors and passed == total
     if args.json:
         print(json.dumps(dict(ok=ok, passed=passed, total=total, failed=total - passed,
@@ -371,8 +390,18 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 17.2.0")
+    parser.add_argument("--version", action="version", version="AIM Language 18.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("library", help="AIM Lab • Nauka na podstawie cytatów z książki")
+    commands.add_parser("mentor", help="AIM Lab • Wybór źródła przez lokalny model z importu")
+    if sys.argv[1:2] in (["library"], ["mentor"]):
+        # W źródłach pakiet leży z pozostałymi doświadczeniami AIM Lab.
+        if (Path(__file__).parent / "demos/biblioteka18/__init__.py").is_file():
+            from demos.biblioteka18 import biblioteka, mentor
+        else:
+            from aim_library import biblioteka, mentor
+        command = mentor if sys.argv[1] == "mentor" else biblioteka
+        raise SystemExit(command.main(sys.argv[2:]))
     import aim_evidence
     import aim_generations
     import aim_pack
@@ -431,7 +460,8 @@ def main():
     tester = commands.add_parser("test", help="Testy jednostkowe .test.aim lub przypadki programu z CSV")
     tester.add_argument("source", type=Path, metavar="PLIK_LUB_KATALOG", nargs="?", default=Path("."),
                         help="Plik, katalog lub program do sprawdzenia z CSV. Domyślnie szuka *.test.aim w bieżącym katalogu i podkatalogach.")
-    tester.add_argument("cases", type=Path, metavar="TESTY.csv", nargs="?", help="Pomiń dla pliku z blokami test")
+    tester.add_argument("extra_paths", type=Path, metavar="ŚCIEŻKA", nargs="*",
+                        help="Kolejne pliki lub katalogi, albo jeden plik CSV dla programu.")
     tester.add_argument("-k", dest="match", metavar="FRAGMENT",
                         help="Wybierz testy po fragmencie nazwy bez rozróżniania wielkości liter")
     tester.add_argument("--json", action="store_true", help="Wypisz podsumowanie i wszystkie błędy jako JSON")
@@ -517,6 +547,9 @@ def main():
         command.add_argument("--deadline", type=int, help="Termin dla --jobs w minutach")
         command.add_argument("--json", action="store_true", help="Plan lub wynik każdego rekordu w JSON, z bajtami lub decyzją i statusem")
         inputs = command.add_mutually_exclusive_group()
+        if command is runner:
+            inputs.add_argument("--values", metavar="JSON", help="Pola rekordu jako JSON lub @plik.json")
+            runner.add_argument("--units", type=Path, metavar="PLIK", help="Jednostki dla --values")
         inputs.add_argument("--jobs", nargs="*", type=int, help="Od 0 do 24 czasów w minutach")
         inputs.add_argument("--rows", type=Path, metavar="CSV",
                             help="Ramki w pliku CSV bez nagłówka, jeden rekord na linię")
@@ -543,7 +576,15 @@ def main():
             print("SafeTensors • cpu")
             return
         if args.command == "run":
+            if args.units is not None and args.values is None:
+                runner.error("--units wymaga --values.")
+            if args.values is not None and (args.shared or args.chunk_size is not None or
+                    args.live or args.resume or args.save_state or args.trace or args.deadline is not None):
+                runner.error("--values przyjmuje jeden rekord bez opcji strumienia, --shared i --deadline.")
             token = aim_device.DEVICE.set(aim_device.select(args.device, args.model))
+            if args.values is not None:
+                from aim_values import run_values
+                raise SystemExit(run_values(args))
         if args.command in ("schema", "csv-check", "action"):
             raise SystemExit(aim_schema.run(args))
         if args.command == "learn":
@@ -612,6 +653,9 @@ def main():
                     or getattr(args, "rows", None) is not None):
                 raise ValueError("--precision, --rows i --rows-json są przeznaczone do ramek.")
         if args.command == "test":
+            args.cases = None
+            if len(args.extra_paths) == 1 and args.extra_paths[0].suffix.lower() == ".csv":
+                args.cases = args.extra_paths[0]
             if args.match is not None and (args.cases or not args.match.strip()):
                 tester.error("-k wymaga niepustego fragmentu nazwy testu i nie dotyczy CSV.")
             raise SystemExit(run_tests(args))

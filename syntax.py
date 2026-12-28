@@ -216,6 +216,8 @@ class Tokens:
         return bounds(width, signed)
 
     def function_type(self):
+        if self.token == "string":
+            self.error("Typ tekstowy w AIM to text. Użyj np. s: text.")
         return "text" if self.accept("text") else self.declared_type()
 
     def array_type(self):

@@ -27,10 +27,16 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: python -m unittest discover -s demos/uczenie17
       - run: python -m unittest discover -s demos/lab17
+      - run: python -m unittest discover -s demos/biblioteka18
+      - run: python -m unittest discover -s demos/oferty18
+      - run: python -m unittest discover -s demos/naglowki18
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz library init dist/ksiazka
+      - run: python -I dist/aim.pyz library ask dist/ksiazka "Ile kosztowała katarynka?"
       - run: python -I dist/aim.pyz test demos/tekst17/tekst.test.aim
+      - run: python -I dist/aim.pyz test demos/oferty18/oferty.aim demos/oferty18/oferty.test.csv
       - run: python -I dist/aim.pyz test
       - run: python -I dist/aim.pyz test demos/tekst172 -k numery --json
       - run: python -I dist/aim.pyz test demos/tekst172/numer-zamowienia.aim demos/tekst172/numer-zamowienia.test.csv

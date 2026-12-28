@@ -4,7 +4,7 @@ Wybierz test jednostkowy, gdy chcesz sprawdzić wartość zwracaną przez funkcj
 
 ## Uruchom gotowe testy
 
-Po [instalacji AIM 17.2](cli.md) otwórz terminal w katalogu repozytorium. Jeśli pracujesz bez zainstalowanego polecenia `aim`, zastąp je przez `python aim.py` w aktywnym środowisku lub przez `.\.venv\Scripts\python.exe aim.py` w PowerShell.
+Po [instalacji AIM 18.0](cli.md) otwórz terminal w katalogu repozytorium. Jeśli pracujesz bez zainstalowanego polecenia `aim`, zastąp je przez `python aim.py` w aktywnym środowisku lub przez `.\.venv\Scripts\python.exe aim.py` w PowerShell.
 
 [Przykład z numerem zamówienia](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia) usuwa odstępy po skopiowaniu numeru z PDF. Wypróbuj kolejno trzy polecenia.
 
@@ -122,6 +122,16 @@ Zwykły raport wypisuje wynik sukcesu na standardowe wyjście, a błędy i ostrz
 
 **Sprawdzaj `ok` lub kod zakończenia.** Liczniki dotyczą asercji albo wierszy CSV. Przy błędzie składni całego pliku liczba nieudanych asercji `failed` może wynosić zero. Przyczynę znajdziesz wtedy w `errors`, a `ok` będzie miało wartość `false`.
 
+### Kilka ścieżek w jednym uruchomieniu
+
+Od 17.3 możesz łączyć katalogi i pliki testowe. Przykład poniżej sprawdza dwa zestawy testów.
+
+```sh
+aim test demos/tekst17/tekst.test.aim demos/tekst172 --json
+```
+
+AIM rozpoznaje też końcówkę `.Test.aim`. Jeśli tę samą ścieżkę podasz osobno i przez katalog, plik wykona się raz. Brak pliku oznacza błąd całego wywołania, a pozostałe ścieżki nadal zostaną sprawdzone. Ostrzeżenia kompilatora zobaczysz również w raportach z plików CSV, w tym w `warnings` wyniku `--json`.
+
 ## Test całego programu z plikiem CSV
 
 W katalogu repozytorium wykonaj polecenie
@@ -144,6 +154,37 @@ Pierwsze cztery wiersze [filtr.test.csv](../demos/tekst17/filtr.test.csv) wyglą
 ```
 
 Zapisz plik w UTF-8 bez nagłówka i bez pustych wierszy. Każda para mieści się w jednym fizycznym wierszu. Użyj dwóch napisów JSON oddzielonych przecinkiem. Wewnątrz napisu przecinek pozostaje częścią tekstu. Cudzysłów zapisz jako `\"`, tabulator jako `\t`, a koniec wiersza jako `\n`. Pusty tekst to `""`. Zwykły eksport z arkusza może podwoić cudzysłowy, dlatego sprawdź zapis w edytorze tekstu.
+
+## Rekordy z nazwami pól w pliku testowym
+
+Od 17.4 w pierwszej kolumnie możesz zapisać jeden obiekt JSON. W [programie o myciu auta](../demos/mycie/mycie.aim) temperatura jest podana w dziesiątych częściach stopnia, a poryw w dziesiątych częściach km/h. Dla −7,4 °C i 18 km/h wpisz odpowiednio `-74` i `180`. Zapisz w katalogu repozytorium plik `pogoda.test.csv` w UTF-8.
+
+```text
+{"poryw":180,"temperatura":-74},"-7,4 °C · Nie myj, woda może zamarznąć."
+182 255 180 0,"-7,4 °C · Nie myj, woda może zamarznąć."
+{"temperatura":601,"poryw":400},""
+```
+
+```sh
+aim test demos/mycie/mycie.aim pogoda.test.csv
+```
+
+Wynik to `3/3 zgodne`. Pierwszy i drugi wiersz przekazują te same dane do obu modeli. Pierwszy łatwiej przeczytać, a drugi sprawdza dokładny układ bajtów. Ostatni test sprawdza, że ten program milczy przy 60,1 °C.
+
+Przecinek rozdzielający wejście od wyniku występuje dopiero po całym obiekcie. Możesz zmienić kolejność kluczy i użyć tablic, np. `{"odczyty":[10,20]}` dla pola `odczyty:[u8;2]`. Obiekt działa z `record`, także z `action` lub `decide` z opisem pól. Podaj komplet danych. Plik testowy nie korzysta z zewnętrznego `--units`. Jeśli wpiszesz błędne pole, AIM wskaże wiersz i zgłosi błąd danych jeszcze przed wykonaniem modelu. Oczekiwany status `!1` nie zaliczy takiego wiersza.
+
+### Testy z jednostkami i zakresami
+
+Dla [pliku towar.aim](schemat.md#miary-zapisane-w-modelu) zapisz poniższe przypadki jako `towar.test.csv` i wykonaj `aim test towar.aim towar.test.csv`. Otrzymasz `4/4 zgodne`.
+
+```text
+{"sztuki":7,"masa":{"value":"0.750","unit":"kg"}},"750 g x 7"
+{"masa":{"unit":"g","value":"750"},"sztuki":7},"750 g x 7"
+238 2 7 0,"750 g x 7"
+0 0 7 0,!1
+```
+
+Trzy pierwsze wiersze sprawdzają równoważne zapisy. W ostatnim surowe bajty oznaczają zerową masę, więc model zwraca status `1`. Zapisanie zera w polu z nazwą zatrzymałoby test wcześniej na etapie sprawdzania danych. Użyj bajtów, gdy chcesz przetestować samą reakcję wag na wyjście poza zakres.
 
 ## Liczby i statusy
 
@@ -168,7 +209,7 @@ aim test examples/frames/ratio.aim examples/frames/ratio.test.csv
 
 | Status | Znaczenie |
 |---|---|
-| `!1` | Indeks tablicy poza zakresem |
+| `!1` | Indeks tablicy poza zakresem lub wartość pola poza zakresem `in` |
 | `!2` | Przekroczony limit pętli |
 | `!3` | Dzielenie lub reszta z dzielenia przez zero |
 | `!4` | Etykieta uczenia poza zakresem klas |
@@ -179,4 +220,4 @@ Tych statusów możesz oczekiwać po prawej stronie `assert` albo w kolumnie wyn
 
 ## Wywołanie z Pythona
 
-Funkcje `program_tests.run_units(path, match=None)` i `program_tests.run_program(source_path, csv_path)` zwracają trójkę `(passed, total, errors)`. Do `run_units` możesz dodatkowo przekazać listę przez `warnings=lista`, aby zebrać ostrzeżenia kompilatora. W starszym interfejsie `test_units` i `test_program` wynik to liczba zaliczonych sprawdzeń lub wyjątek `ValueError`. Funkcja `test_program` zatrzymuje się przy pierwszym błędzie CSV.
+Funkcje `program_tests.run_units(path, match=None)` i `program_tests.run_program(source_path, csv_path)` zwracają trójkę `(passed, total, errors)`. Do `run_units` i `run_program` możesz dodatkowo przekazać listę przez `warnings=lista`, aby zebrać ostrzeżenia kompilatora. W starszym interfejsie `test_units` i `test_program` wynik to liczba zaliczonych sprawdzeń lub wyjątek `ValueError`. Funkcja `test_program` zatrzymuje się przy pierwszym błędzie CSV.

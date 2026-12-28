@@ -1,0 +1,20 @@
+{"group":"jasne","expected":"ALFA","text":"FAKTURA VAT nr PR/010/X\nData wystawienia  02.03.2031\nSprzedawca: ALFA DRUK\nNabywca: Biuro Testowe A7"}
+{"group":"jasne","expected":"BETA","text":"BETA PAPIER\nWystawca: Beta Papier\nFaktura nr BP-018-TEST\nData sprzedaży: 8 marca 2031"}
+{"group":"jasne","expected":"ALFA","text":"F A K T U R A   04/PR/31\nWYSTAWCA\nAlfa Druk\nODBIORCA\nPracownia Próbna K-0"}
+{"group":"jasne","expected":"BETA","text":"FV / 0019 / PRÓBA\nSprzedawca  |  Beta Papier\nNabywca     |  Alfa Druk\nMiejsce wystawienia: Makietowo"}
+{"group":"jasne","expected":"ALFA","text":"Nr dokumentu: T-27/31  |  FAKTURA\nNABYWCA: Beta Papier\nSPRZEDAWCA: Alfa Druk\nTermin zapłaty 14 dni"}
+{"group":"jasne","expected":"BETA","text":"FAKTURA VAT   egz. 1\nSPRZEDAWCA :  BETA   PAPIER\nData wystawienia : 12-04-2031\nNr FV: TEST.34.31"}
+{"group":"jasne","expected":"ALFA","text":"FAKTURA nr 35/T/2031\nWystawca — Alfa Druk\nNabywca — Sklep Próbny 0X\nForma płatności: przelew"}
+{"group":"jasne","expected":"BETA","text":"DOKUMENT SPRZEDAŻY   FV-T/41\nNabywca: Oficyna Przykładowa T9\nSprzedawca:\nBeta Papier\nWystawiono dnia 17.04.2031"}
+{"group":"korekty","expected":"ASK","text":"FAKTURA KORYGUJĄCA nr TEST/K-01\nSprzedawca: Alfa Druk\nDo faktury nr PR/010/X\nPowód: zwrot towaru"}
+{"group":"korekty","expected":"ASK","text":"Beta Papier\nKOREKTA FAKTURY VAT\nWystawca: Beta Papier\nNumer dokumentu źródłowego BP-018-TEST"}
+{"group":"korekty","expected":"ASK","text":"FAKTURA VAT   T-27/31-K\nSprzedawca: Alfa Druk\nRodzaj dokumentu: korekta\nData korekty: 18.04.2031"}
+{"group":"korekty","expected":"ASK","text":"Korekta nr KT/04/31\ndo faktury sprzedaży FV-T/41\nSPRZEDAWCA  BETA PAPIER\nPrzyczyna korekty: rabat"}
+{"group":"role","expected":"ASK","text":"Faktura VAT nr TEST-R/11\nWystawca: Alfa Druk\nSprzedawca: Beta Papier\nNabywca: Biuro Testowe A7"}
+{"group":"role","expected":"ASK","text":"FAKTURA   PRÓBA 52\nSPRZEDAWCA: Beta Papier\nWYSTAWCA: Alfa Druk\nPłatnik: Magazyn Próbny Q0"}
+{"group":"role","expected":"ASK","text":"FV  09 / R / T\nSprzedawca: ALFA DRUK\nNabywca: Punkt Testowy T-00\nWystawca dokumentu: BETA PAPIER"}
+{"group":"role","expected":"ASK","text":"FAKTURA SPRZEDAŻY nr R-X-07\nWYSTAWCA\nBeta Papier\nSPRZEDAWCA\nAlfa Druk\nODBIORCA\nSkład Próbny 0X"}
+{"group":"granice","expected":"ASK","text":"FAKTURA VAT nr G-01/TEST\nSprzedawca: Alfa Druk Serwis\nNabywca: Oficyna Przykładowa T9\nData sprzedaży: 03.05.2031"}
+{"group":"granice","expected":"ASK","text":"FV / PRÓBA / G02\nWystawca: BETA PAPIER PLUS\nOdbiorca: Sklep Próbny 0X\nTermin płatności 7 dni"}
+{"group":"granice","expected":"ASK","text":"Faktura nr TEST-G-03\nSprzedawca: [fragment nieczytelny]\nNabywca: Alfa Druk\nWystawiono w Makietowie"}
+{"group":"granice","expected":"ASK","text":"FAKTURA VAT   G04/T\nData wystawienia  06.05.2031\nOdbiorca: Beta Papier\nPłatnik: Beta Papier\nStrona 1 z 1"}

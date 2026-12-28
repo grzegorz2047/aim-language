@@ -182,7 +182,7 @@ class Parser(Tokens):
 
     def atom(self, active, depth):
         if self.accept("("):
-            x = self.expression(active, depth + 1)
+            x = self._expression(active, depth + 1)
             self.expect(")")
             return x
         if self.accept("!"):
@@ -212,6 +212,14 @@ class Parser(Tokens):
         self.error(f"Oczekiwano wyrażenia ramki. Nieznana nazwa lub symbol {self.token!r}.")
 
     def expression(self, active, depth=0, minimum=1):
+        return self._expression(active, depth, minimum)
+
+    def operands(self, op, left, right):
+        return left, right
+
+    def _expression(self, active, depth, minimum=1):
+        # Nawias i prawa strona operatora mogą nieść typ pola record aż do
+        # porównania. Dopiero całe expression musi dać gotowy węzeł IR.
         if depth > 64:
             self.error("Za głęboko zagnieżdżone wyrażenie ramki.")
         left = self.atom(active, depth)
@@ -222,7 +230,8 @@ class Parser(Tokens):
             if op in ("&&", "||"):
                 self.boolean(left)
                 guard = self.both(active, left if op == "&&" else self.negate(left))
-            right = self.expression(guard, depth + 1, PRIORITY[op] + 1)
+            right = self._expression(guard, depth + 1, PRIORITY[op] + 1)
+            left, right = self.operands(op, left, right)
             if op in ("/", "%"):
                 zero = self.node("==", right, self.const(0))
                 self.failure = self.node("or", self.failure, self.both(active, zero))

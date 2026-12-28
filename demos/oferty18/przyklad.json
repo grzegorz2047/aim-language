@@ -1,0 +1,18 @@
+{
+  "cenaA": {
+    "value": "11.99",
+    "unit": "PLN"
+  },
+  "masaA": {
+    "value": "0.750",
+    "unit": "kg"
+  },
+  "cenaB": {
+    "value": "15.99",
+    "unit": "PLN"
+  },
+  "masaB": {
+    "value": "1",
+    "unit": "kg"
+  }
+}

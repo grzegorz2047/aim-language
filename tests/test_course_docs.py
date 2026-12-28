@@ -42,6 +42,10 @@ class CourseDocsTests(unittest.TestCase):
         edited = CODE["filtr"].replace("print kod", 'print "Gotowe"')
         self.check_lesson("filtr", '"Ł 0 7","Gotowe"', source=edited)
 
+    def test_scaled_temperature(self):
+        self.check_lesson("prog-temperatury",
+                          '20 0,"Do 2 °C"\n21 0,"Powyżej 2 °C"\n89 2,!1\n167 253,!1')
+
     def test_cutting_boundaries(self):
         self.check_lesson(
             "docinka",

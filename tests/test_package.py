@@ -83,7 +83,7 @@ class PackageTests(unittest.TestCase):
             "aim_evolve_model.py",
             "aim_notes15.py",
             "aim_pack_decide.py",
-            "aim_schema.py",
+            "aim_schema.py", "aim_values.py", "aim_measures.py",
             "aim_table14.py",
             "aim_table_ui.py",
             "aim_agreement.py",
@@ -129,7 +129,13 @@ class PackageTests(unittest.TestCase):
         with ZipFile(other) as package:
             assets = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "language.onnx",
                       "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
+            library = ("__init__.py", "biblioteka.py", "uczen.py", "mentor.py",
+                       "zrodla.py", "qwen_local.py", "uczen.aim")
+            for name in library:
+                self.assertEqual(package.read("aim_library/" + name),
+                                 (ROOT/"demos/biblioteka18"/name).read_text("utf8").encode())
             self.assertCountEqual(package.namelist(), ("__main__.py", *modules,
+                                                      *("aim_library/" + n for n in library),
                                                       *("aim_demo/" + n for n in assets)))
             for name in assets:
                 self.assertEqual(package.read("aim_demo/" + name), (ROOT/"examples/text9/model"/name).read_bytes())

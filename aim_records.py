@@ -2,10 +2,11 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 
+from aim_measures import parse_decimal, validate_measure
 from contracts import KEY, encode
 from frame_compiler import Parser, _load_layers
 from frame_ir import BOOL, Plan, byte, prepare_frames
@@ -22,6 +23,20 @@ class Field:
     shape: tuple
 
 
+@dataclass(frozen=True)
+class Measured:
+    """Odniesienie do pola ze skalą, zanim porównanie albo raw wybierze liczbę."""
+    name: str
+    ref: int
+    position: int
+
+
+@dataclass(frozen=True)
+class DecimalLiteral:
+    text: str
+    position: int
+
+
 def tokens(source):
     if len(source) > 1024 * 1024:
         raise ValueError("Źródło rekordu przekracza 1 MiB.")
@@ -36,11 +51,34 @@ class Record(Parser):
     def __init__(self, source, base_dir):
         Tokens.__init__(self, source, tokens(source))
         self.functions, self.fields, self.sizes, self.tensors = {}, {}, {}, {}
+        self.measures = {}
+        self.bound_fields = {}
         self.dependencies = set()
         self.iterators = {}
         self.stack = []
         self.remaining = 65536
         self.hidden = set()
+        # Importy są deklaracjami. Ani parser, ani silnik nie uruchamiają nauczyciela.
+        self.teacher = None
+        imports = []
+        while self.accept("import"):
+            pos = self.pos
+            path = self.path()
+            if path.startswith("model:"):
+                if path != "model:qwen3.5-2b" or self.teacher:
+                    self.error('Podaj jeden lokalny model nauczyciela, import "model:qwen3.5-2b".', pos)
+                self.teacher = "qwen/qwen3.5-2b"
+            else:
+                root = Path(base_dir).resolve()
+                if (not path.endswith(".safetensors") or PureWindowsPath(path).anchor
+                        or "\\" in path or ":" in path or ".." in Path(path).parts
+                        or not (root / path).resolve().is_relative_to(root)):
+                    self.error("Import klasyfikatora wymaga pliku .safetensors w projekcie.", pos)
+                self.expect("as")
+                imports.append((self.model_name(), path, pos))
+                if len(imports) > 16:
+                    self.error("Dozwolone jest do 16 modeli.", pos)
+            self.accept(";")
         self.expect("record")
         typename = self.identifier()
         self.expect("{")
@@ -52,6 +90,10 @@ class Record(Parser):
             self.expect(":")
             shape, element, size = self.field_type()
             self.fields[name] = Field(self.width, size, element, shape)
+            # W istniejących deklaracjach bez przecinków scale może być nazwą
+            # następnego pola. Tylko scale z następującą liczbą jest adnotacją.
+            if self.token == "in" or (self.token == "scale" and self.peek() != ":"):
+                self.measures[name] = self.measure(name, self.fields[name])
             self.width += size
             if self.width > 4096:
                 self.error("Rekord przekracza 4096 bajtów.")
@@ -59,22 +101,30 @@ class Record(Parser):
         if not self.width:
             self.error("Pusty rekord.")
         self.accept(";")
+        self.scaled = any("scale" in m for m in self.measures.values())
         self.action = None
         if self.accept("action"):
+            if self.measures:
+                self.error("Zakresy pól i skale wymagają zwykłego frame bez action.")
             self.action = self.action_declaration()
         entries = []
         self.adapters = {}
-        while self.token in ("model", "immutable", "fn", "adapter"):
-            if self.accept("adapter"):
+        while imports or self.token in ("model", "immutable", "fn", "adapter"):
+            if not imports and self.scaled and self.peek(2 if self.token == "immutable" else 1) == "raw":
+                self.error("W rekordzie ze skalą raw(p.pole) oznacza odczyt liczby surowej. "
+                           "Wybierz inną nazwę deklaracji.")
+            if not imports and self.accept("adapter"):
                 from aim_probe import adapter
                 adapter(self, base_dir)
-            elif self.accept("immutable"):
+            elif not imports and self.accept("immutable"):
                 fn = self.function()
                 if not fn.result or fn.name in self.adapters or fn.name in self.functions or fn.name in self.sizes:
                     self.error("Wymagana unikalna funkcja z typem wyniku.", fn.position)
                 self.functions[fn.name] = fn
-            elif self.token == "model":
-                name, path, pos = self.model()
+            elif imports or self.token == "model":
+                name, path, pos = imports.pop(0) if imports else self.model()
+                if self.scaled and name == "raw":
+                    self.error("Nazwa raw jest zajęta przez odczyt pola ze skalą.", pos)
                 if not isinstance(path, str) or name in self.adapters or name in self.sizes or name in self.functions or len(entries) >= 16:
                     self.error("Podaj osobny model z pliku i unikalną nazwę (do 16 modeli).", pos)
                 path = (Path(base_dir) / path).resolve()
@@ -93,6 +143,10 @@ class Record(Parser):
             self.tensors[KEY] = encode(version=2, models=entries)
         self.models = {e["name"]: {k: v for k, v in e.items() if k != "name"} for e in entries}
         self.decision = self.accept("decide")
+        if self.teacher and (self.decision or self.action):
+            self.error("Nauczyciel wymaga zwykłej ramki bez action i decide.")
+        if self.decision and self.measures:
+            self.error("Zakresy pól i skale wymagają zwykłego frame. Nie łącz ich z decide ani ?.")
         if not self.decision:
             self.expect("frame")
         self.row = self.identifier()
@@ -109,8 +163,84 @@ class Record(Parser):
         else:
             self.expect("output")
             self.reset(self.width, self.bounded_literal("Limit odpowiedzi", 1, 256))
+            # Każda deklaracja tworzy strażnika, również dla nieczytanego pola.
+            # Kod i kontrola zakresu korzystają z tego samego dekodera LE.
+            for name, spec in self.measures.items():
+                f = self.fields[name]
+                ref = self.scalar(f.offset, f.size, f.element)
+                self.bound_fields[name] = self.node("bound", ref, spec["low"], spec["high"])
             if self.action and self.plan.output != 1:
                 self.error("Dla action zadeklaruj output 1.")
+
+    def number_text(self, decimal):
+        prefix = "-" if self.accept("-") else ""
+        if not self.token.isdecimal():
+            self.error("Oczekiwano liczby z kropką, np. 2.0." if decimal else "Podaj liczbę całkowitą.")
+        start = self.pos
+        whole = self.token
+        self.advance()
+        if not decimal:
+            return prefix + whole
+        if self.token != "." or self.pos != start + len(whole):
+            self.error("W polu ze skalą podaj dokładną liczbę z kropką, np. 2.0.", start)
+        self.advance()
+        if not self.token.isdecimal() or self.pos != start + len(whole) + 1:
+            self.error("Po kropce podaj część ułamkową, np. 2.0.", start)
+        fraction = self.token
+        self.advance()
+        return prefix + whole + "." + fraction
+
+    def unit_symbol(self):
+        if not self.token.startswith('"'):
+            self.error('Umieść jednostkę w cudzysłowach, np. "kg".')
+        try:
+            symbol = json.loads(self.token)
+        except ValueError:
+            self.error("Niepoprawny zapis jednostki.")
+        self.advance()
+        return symbol
+
+    def scaled_number(self, text, scale, pos):
+        try:
+            return parse_decimal(text, scale)
+        except ValueError as exc:
+            self.error(str(exc), pos)
+
+    def measure(self, name, field):
+        pos = self.pos
+        if field.shape:
+            self.error("Zakres i skalę można podać tylko dla pola skalarnego.")
+        spec = {}
+        scaled = self.accept("scale")
+        scale = 1
+        if scaled:
+            scale = self.bounded_literal("Skala", 1, 1000000)
+            self.expect("unit")
+            unit = self.unit_symbol()
+            units = {unit: scale}
+            while self.token == "also" and self.peek() != ":":
+                self.advance()
+                alias = self.unit_symbol()
+                if alias in units:
+                    self.error(f"Powtórzona jednostka {alias!r} pola {name}.")
+                if len(units) >= 32:
+                    self.error("Pole może mieć do 31 dodatkowych jednostek.")
+                units[alias] = self.bounded_literal("Przelicznik", 1, 1000000)
+            spec.update(scale=scale, unit=unit, units=units)
+        self.expect("in")
+        start = self.pos
+        spec["low"] = self.scaled_number(self.number_text(scaled), scale, start)
+        self.expect(".")
+        self.expect(".")
+        self.expect("=")
+        start = self.pos
+        spec["high"] = self.scaled_number(self.number_text(scaled), scale, start)
+        low, high = (-32768, 32767) if field.element == "i16le" else (0, (1 << (8*field.size)) - 1)
+        try:
+            validate_measure(name, spec, low, high)
+        except ValueError as exc:
+            self.error(str(exc), pos)
+        return spec
 
     def action_declaration(self):
         name = self.identifier()
@@ -177,7 +307,7 @@ class Record(Parser):
         return [(code, self.true)]
 
     def reset(self, width, output):
-        self.plan = Plan(width, output, self.sizes, "f64", version=2)
+        self.plan = Plan(width, output, self.sizes, "f64", version=3 if self.measures else 2)
         self.learned = set()
         self.true = self.node("true")
         self.false = self.node("false")
@@ -186,7 +316,7 @@ class Record(Parser):
 
     def node(self, op, *args):
         ref = super().node(op, *args)
-        if op not in ("const", "field", "vector", "true", "false"):
+        if op not in ("const", "field", "vector", "true", "false", "bound"):
             deps = args[:1] if op == "digit" else args
             if op == "call" or any(i in self.learned for i in deps):
                 self.learned.add(ref)
@@ -217,11 +347,15 @@ class Record(Parser):
         return self.bounded_literal("Indeks", 0, limit)
 
     def field(self):
+        pos = self.pos
         self.expect(self.row)
         self.expect(".")
         name = self.identifier()
         if name not in self.fields or name in self.hidden:
             self.error(f"Pole {name} nie jest dostępne w tym wyrażeniu.")
+        if name in self.bound_fields:
+            ref = self.bound_fields[name]
+            return Measured(name, ref, pos) if "scale" in self.measures[name] else ref
         f = self.fields[name]
         offset, size, shape = f.offset, f.size, f.shape
         while shape and self.accept("["):
@@ -242,7 +376,10 @@ class Record(Parser):
             if f.element != "u8":
                 self.error(f"Podaj indeks każdego wymiaru pola {f.element}.")
             return self.node("vector", offset, offset + size)
-        if f.element == "i16le":
+        return self.scalar(offset, size, f.element)
+
+    def scalar(self, offset, size, element):
+        if element == "i16le":
             # Keep products unsigned, then apply the sign bit. The IR also
             # infers the exact interval [-32768, 32767] for both branches.
             hi = self.node("field", offset + 1)
@@ -303,6 +440,9 @@ class Record(Parser):
 
     def matches(self, ref, wanted):
         t = self.plan.type(ref)
+        if wanted == "text":
+            self.error("Funkcje immutable w record wymagają liczby, bool lub wektora bajtów. "
+                       "Typ text jest dostępny w programie sekwencyjnym.")
         if isinstance(wanted, ArrayType):
             return wanted.element == (0, 255) and t.kind == "vector" and wanted.size == t.width
         if wanted == "bool":
@@ -374,7 +514,55 @@ class Record(Parser):
             return
         return super().declare(active)
 
+    def plain(self, value):
+        if isinstance(value, Measured):
+            field = f"{self.row}.{value.name}"
+            self.error(f"Pole {field} ma skalę. Porównaj je z dokładną wartością, np. "
+                       f"{field} <= 2.0, albo jawnie użyj raw({field}).", value.position)
+        if isinstance(value, DecimalLiteral):
+            self.error("Literał dziesiętny wymaga porównania z polem ze skalą.", value.position)
+        return value
+
+    def expression(self, active, depth=0, minimum=1):
+        # Węzeł przechodzący poza wyrażenie (let, print, argument, ...) nie może
+        # po cichu zgubić skali, nawet gdy inny odczyt tego pola użył raw().
+        return self.plain(super().expression(active, depth, minimum))
+
+    def boolean(self, ref):
+        super().boolean(self.plain(ref))
+
+    def operands(self, op, left, right):
+        if op in ("==", "!=", "<", ">", "<=", ">="):
+            if isinstance(left, Measured) and isinstance(right, Measured):
+                a, b = self.measures[left.name], self.measures[right.name]
+                if (a["scale"], a["unit"]) != (b["scale"], b["unit"]):
+                    self.error("Porównywane pola wymagają tej samej jednostki głównej i skali.",
+                               right.position)
+                return left.ref, right.ref
+            for measured, literal in ((left, right), (right, left)):
+                if isinstance(measured, Measured) and isinstance(literal, DecimalLiteral):
+                    scale = self.measures[measured.name]["scale"]
+                    value = self.scaled_number(literal.text, scale, literal.position)
+                    ref = self.const(value)
+                    return (measured.ref, ref) if left is measured else (ref, measured.ref)
+        return self.plain(left), self.plain(right)
+
     def atom(self, active, depth):
+        if (self.token.isdecimal() and self.peek() == "." or
+                self.token == "-" and self.peek().isdecimal() and self.peek(2) == "."):
+            pos = self.pos
+            return DecimalLiteral(self.number_text(True), pos)
+        if (self.token == "raw" and self.peek() == "(" and
+                "raw" not in self.functions and "raw" not in self.sizes):
+            self.advance()
+            self.expect("(")
+            if self.stack or self.token != self.row:
+                self.error(f"Podaj bezpośrednio pole ze skalą, np. raw({self.row}.pole).")
+            value = self.field()
+            self.expect(")")
+            if not isinstance(value, Measured):
+                self.error("raw wymaga pola ze skalą.")
+            return value.ref
         result = self.locals.get(self.token)
         if isinstance(result, dict):
             self.advance()
@@ -473,6 +661,11 @@ def compile_record(source, base_dir="."):
     plan.encode(parser.tensors)
     meta = {"aim.format": "6", "aim.kind": "record", "aim.frames": json.dumps(info, separators=(",", ":")),
             "aim.layout": json.dumps(parser.layout(), separators=(",", ":"))}
+    if parser.teacher:
+        meta["aim.teacher"] = parser.teacher
+    if parser.measures:
+        meta["aim.format"] = "18"
+        meta["aim.measures"] = json.dumps(parser.measures, separators=(",", ":"))
     if parser.action:
         # A legacy record reader would present the proposal tag as an ordinary output.
         meta["aim.format"] = "15"

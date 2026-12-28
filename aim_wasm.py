@@ -221,6 +221,12 @@ def compile_plan(plan, nets, *, ranker=None):
         c.raw(0x1A)  # discard argmax
         ranking = dict(scores=address, classes=size)
 
+    def clear_output():
+        for k in range(plan.output):
+            c.const(0); c.const(0); c.memory(0x3A, target + k)
+
+    if plan.version >= 3:
+        clear_output()  # bound może zwrócić status przed obsługą dzielenia
     for k, (op, *args) in enumerate(plan.ops):
         if op == "vector":
             where[k] = source + args[0], args[1] - args[0]
@@ -240,6 +246,11 @@ def compile_plan(plan, nets, *, ranker=None):
         elif op in ("/", "%"):          # dzielnik 0 działa jak 1, tak samo jak w AIM
             load(args[0]); load(args[1]); c.const(1); load(args[1]); c.raw(0x1B)
             c.raw(0x6E if op == "/" else 0x70)
+        elif op == "bound":
+            load(args[0]); c.const(args[1]); c.raw(0x48)  # lt_s
+            load(args[0]); c.const(args[2]); c.raw(0x4A, 0x72, 0x04, 0x40)  # gt_s, or, if
+            c.const(1 << 16); c.raw(0x0F, 0x0B)
+            load(args[0])
         elif op == "digit":
             c.const(48); load(args[0]); c.const(10**args[1]); c.raw(0x6E)
             c.const(10); c.raw(0x70, 0x6A)
@@ -255,8 +266,8 @@ def compile_plan(plan, nets, *, ranker=None):
         where[k] = c.local()
         c.set(where[k])
 
-    for k in range(plan.output):
-        c.const(0); c.const(0); c.memory(0x3A, target + k)
+    if plan.version < 3:
+        clear_output()
     c.const(0); c.set(p)
     load(plan.failure); c.raw(0x04, 0x40); c.const(3 << 16); c.raw(0x0F, 0x0B)
     for value, enabled in plan.slots:

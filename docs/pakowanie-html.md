@@ -29,6 +29,34 @@ Otwórz `pranie.html` w przeglądarce, wybierz gotowy przykład albo zmień licz
 | `--examples TESTY.csv` | Tylko ramka. Do 100 wejść z pierwszej kolumny [pliku testów](test-programu.md). **Te dane trafią do strony**, więc nie dodawaj prywatnych. |
 | `--json` | Rozmiar oraz liczba stanów i neuronów dla sekwencji. Dla ramki także skrót wag, liczba prób i liczba różnych wyników |
 
+## Formularz z jednostkami i zakresem
+
+Zapisz program [`masa.aim` z lekcji o jednostkach](miary-18.md#przyjmij-gramy-lub-kilogramy). Wpisz w terminalu poniższe polecenie.
+
+```sh
+aim pack masa.aim -o masa.html --title "Masa przesyłki"
+```
+
+Otwórz `masa.html`. Przy polu **masa** znajdziesz dozwolony zakres od 0,001 do 10 kg. Wpisz `0,520` lub `0.520`. Zobaczysz wynik `520 g`. Wybierz na liście **g**. Wartość w polu zmieni się na `520`, a wynik pozostanie taki sam. By od razu podać inną masę w gramach, możesz też wybrać jednostkę przed wpisaniem liczby.
+
+Wpisz `520,1` g. Ten program ma dokładność do jednego grama, więc formularz wskaże wymagany krok. Popraw wartość albo wyczyść pole przed zmianą jednostki. Przy błędnych danych formularz usuwa poprzedni wynik. Dla zwykłego pola z zakresem, np. `sztuki: u8 in 1..=12`, wpisuj liczby całkowite.
+
+### Dodaj gotowe przykłady
+
+Jeśli chcesz pokazać wynik już przy otwieraniu strony, zapisz w `masa.test.csv` dwa wiersze. W obiekcie JSON podaj liczbę jako tekst w polu `value`, a jednostkę w polu `unit`. Część ułamkową oddziel kropką. Przecinek dziesiętny działa w formularzu.
+
+```text
+{"masa":{"value":"0.520","unit":"kg"}},"520 g"
+{"masa":{"value":"750","unit":"g"}},"750 g"
+```
+
+```sh
+aim test masa.aim masa.test.csv
+aim pack masa.aim -o masa-przyklady.html --examples masa.test.csv
+```
+
+Pierwsze polecenie sprawdza oczekiwane odpowiedzi. Drugie dodaje wejścia do strony. Strona uruchamia program i wyświetla pola w jednostkach głównych, więc przy drugim przykładzie zobaczysz w polu `0,75` kg. Bez `--examples` pola z zadeklarowanym zakresem czekają na wpisanie wartości. Gotowe wagi `.safetensors` zawierają zakresy i przeliczniki, więc możesz też spakować je bez pliku źródłowego.
+
 ## Co można spakować
 
 Oprócz opisanych wyżej sekwencji obsługiwany jest program `frame` albo `record` z jedną ramką, ze źródła `.aim` lub z gotowego `.safetensors`. Źródło i komentarze nie trafiają do strony. Nazwy pól, wagi i stałe można z niej odczytać.
@@ -51,4 +79,4 @@ Suma pomaga wykryć przypadkowe uszkodzenie. Kto zmieni plik, może zmienić tak
 
 Strona nie zawiera kodu, który cokolwiek wysyła, a reguły przeglądarki dodatkowo blokują pobieranie i wysyłanie danych w tle.
 
-Testy uruchomisz poleceniem `python -m unittest tests.test_pack tests.test_pack_seq`. Wykonanie stron wymaga Node.js, bez niego te testy są pomijane.
+Testy uruchomisz poleceniem `python -m unittest tests.test_pack tests.test_pack_seq tests.test_pack18`. Wykonanie stron wymaga Node.js, bez niego te testy są pomijane.

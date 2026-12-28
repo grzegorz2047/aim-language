@@ -19,6 +19,13 @@ def source_kind(source):
     significant = (m.group() for m in TOKEN.finditer(source)
                    if not m.group().isspace() and not m.group().startswith("#"))
     first = next(significant, "")
+    if first == "import":
+        path = next(significant, "")
+        token = next(significant, "")
+        if path == '"std:text"' and token == "record":
+            raise ValueError('Moduł std:text wymaga programu sekwencyjnego. Usuń ten import przed record.')
+        if path.startswith('"model:') or token == "as":
+            return "record"
     if first in SOURCES and next(significant, "").isidentifier():
         return first
     return None
@@ -96,8 +103,12 @@ class Artifact:
             return
         if self.kind in ("record", "decide"):
             self.spec["fields"] = json.loads(self.meta["aim.layout"])
+            if "aim.measures" in self.meta:
+                self.spec["measures"] = json.loads(self.meta["aim.measures"])
         if self.kind == "record":
             program = FrameProgram(raw, suffix)
+            if "aim.teacher" in self.meta:
+                self.spec["teacher"] = self.meta["aim.teacher"]
             if "aim.action" in self.meta:
                 self.spec["action"] = json.loads(self.meta["aim.action"])
             self.run = program.run

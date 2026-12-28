@@ -1,8 +1,10 @@
-# AIM Language 17.2 od instalacji do uruchomienia
+# AIM Language 18.0 od instalacji do uruchomienia
 
-**AIM 17.2** · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
+**AIM 18.0** · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
 
 Wybierz katalog zawierający [kompilator](../aim.py), [requirements.txt](../requirements.txt) i [przykłady](../examples). Do uruchomienia wystarczy CPU. Kod używa składni Pythona 3.10 lub nowszego. Zainstaluj wersję Pythona, dla której dostępne są biblioteki NumPy, ONNX, ONNX Runtime i SafeTensors. Pakiet sprawdzono w Windows na Pythonie 3.14.
+
+W wersji 18.0 zacznij od [modelu z jednostkami i testami JSON](aim-18.md). W AIM Lab polecenie `aim mentor` wybiera fragment z Twoich danych i przekazuje numer do programu. Polecenie `aim library` tworzy i porównuje modele wyuczone na cytatach. Zobacz [import Qwena](nauka-18.md).
 
 ## Windows i PowerShell
 
@@ -65,6 +67,26 @@ python aim.py verify demos/tekst17/filtr.aim 'Ł ó d ź'
 
 Oczekiwane wyniki to `A12` i `Łódź`. Tekst podajesz po nazwie źródła, w jednym argumencie. Jeśli zaczyna się od myślnika, wstaw przed nim osobne `--`, np. `python aim.py verify demos/tekst17/filtr.aim -- '- A 1'` w aktywnym środowisku. Wynik to `-A1`. Zobacz też [testy z oczekiwanymi wynikami](test-programu.md).
 
+## Jeden rekord z nazwami pól
+
+[Przykład z dostawą](../demos/grocy/) zawiera model przyjmujący ilość produktu i opis jednostek. Uruchom go bez ręcznego liczenia bajtów. W aktywnym środowisku wykonaj kolejno poniższe polecenia.
+
+```sh
+python aim.py build demos/grocy/dostawa.aim
+python aim.py run demos/grocy/dostawa.onnx --values "@demos/grocy/pack.json" --units demos/grocy/units.json --json
+python aim.py run demos/grocy/dostawa.safetensors --values "@demos/grocy/pack.json" --units demos/grocy/units.json --json
+```
+
+W [pack.json](../demos/grocy/pack.json) jest jedna paczka. [Plik przeliczników](../demos/grocy/units.json) definiuje ją jako 500 gramów. Oba wyniki zawierają `status` równy `0` i `bytes` równe `[1]`. To kod propozycji przyjęcia dostawy. Polecenie `run` nie zapisuje jej w magazynie. Do lokalnego dziennika służy [aim action](schemat.md).
+
+Ten sam model można uruchomić bez pliku przeliczników. Zapisz w `dane.json` jeden obiekt `{"quantity":500}` i wykonaj `python aim.py run demos/grocy/dostawa.onnx --values "@dane.json" --json`. W Bash możesz też podać bezpośrednio `--values '{"quantity":500}'`. W Windows PowerShell najprościej skorzystać z pliku, by zachować cudzysłowy.
+
+- Od 17.3 `aim run --values` odczytuje układ pól z modelu ONNX lub SafeTensors. Obsługuje `record`, również z `action`, oraz `decide` z opisem pól. Plik źródłowy jest potrzebny podczas budowania. Do uruchomienia wystarczą wagi, dane i ewentualne przeliczniki.
+- Podaj wszystkie pola jednego rekordu. Kolejność kluczy jest dowolna. Używaj liczb całkowitych i tablic JSON o dokładnych wymiarach. Pola `i16le` przyjmują również liczby ujemne. Pliki dla `run --values` i `run --units` mogą mieć do 1 MiB każdy. Zapisz je jako UTF-8 lub UTF-16 z BOM.
+- Od 18.0 [pola ze skalą](schemat.md#miary-zapisane-w-modelu) wymagają obiektu z tekstową wartością i jednostką, np. `{"masa":{"value":"0.750","unit":"kg"}}`. Modele z deklaracjami zakresów `in` lub skali odrzucają dodatkowe `--units`.
+- Nieznana nazwa pola, powtórzony klucz, zły typ lub wartość poza zakresem powodują błąd z kodem procesu `1`. Sprzeczne opcje, np. `--values` i `--bytes`, dają `2`. Brak pola, `null` lub jednostka wymagająca doprecyzowania oznaczają `ASK` i kod procesu `3`. Z opcją `--json` odpowiedź zawiera `status` równy `"ASK"`, `field` i `question`. W takim przypadku AIM nie wykonuje modelu.
+- Przy poprawnych danych wynik odpowiada uruchomieniu tych samych wag na bajtach. Bez `--json` tekst lub bajty trafiają bezpośrednio na wyjście. Używaj `--json` do oglądania danych binarnych.
+
 ## Polecenia
 
 W poniższej tabeli `aim` oznacza zainstalowane polecenie albo wywołanie przez `python aim.py` w aktywnym środowisku. W PowerShell możesz użyć `.\.venv\Scripts\python.exe aim.py`. Dla każdego polecenia możesz wywołać pomoc, np. `aim build --help`.
@@ -73,6 +95,7 @@ W poniższej tabeli `aim` oznacza zainstalowane polecenie albo wywołanie przez 
 |---|---|
 | `aim test` | Znajduje pliki `*.test.aim` w bieżącym katalogu i jego podkatalogach. Pokazuje wszystkie nieudane asercje. |
 | `aim test demos/tekst172 -k numery --json` | Wybiera testy po fragmencie nazwy i wypisuje raport JSON. |
+| `aim run MODEL.onnx --values "@dane.json"` | [Podaje dane według nazw pól](#jeden-rekord-z-nazwami-pól) z układu zapisanego w modelu. |
 | `aim test PROGRAM.aim TESTY.csv` | Porównuje wyniki całego programu z tabelą. Pliki CSV uruchamiaj jawnie. |
 | `aim check program.aim` | [Sprawdza](sprawdzanie.md) kod, rozmiar sieci, importy i zbiory danych. Pomija uczenie i wykonanie. |
 | `aim verify demos/tekst17/filtr.aim "A 1 2"` | Uruchamia program na podanym wejściu w obu formatach, z optymalizacją i bez. Zwraca jeden wspólny wynik. |
@@ -113,14 +136,16 @@ Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i ko
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-17.2.pyz
-.\.venv\Scripts\python.exe .\dist\aim-17.2.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-17.2.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-18.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-18.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-18.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).
 
 ## Przewodniki według wydania
+
+**AIM 18.0** · [Miary i zakresy](miary-18.md) · [Dane w JSON](schemat.md) · [Testy rekordów](test-programu.md#rekordy-z-nazwami-pól-w-pliku-testowym)
 
 **AIM 17.0** · [Przewodnik](aim-17.md) · [aim learn](nauka-17.md) · [Własne zwroty](trasy-17.md) · [aim serve](serwer-16.md) · [aim history](historia-16.md)
 

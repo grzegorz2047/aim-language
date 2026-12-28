@@ -124,6 +124,9 @@ def compare(old, new, *, domain=None, limit=MAX_ROWS, deadline=None):
     """Porównaj pliki, obiekty Artifact albo pary (SafeTensors, ONNX) w obu wykonawcach."""
     left, right = _models(old), _models(new)
     kind, fields, declared = layout = _layout(left[0])
+    for key in ("measures", "teacher"):
+        if any(m.spec.get(key) != left[0].spec.get(key) for m in left + right):
+            raise ValueError(f"Porównanie wymaga zgodnych metadanych aim.{key}.")
     if any(_layout(m) != layout or m.width != left[0].width for m in left + right):
         raise ValueError("Niezgodne typy, układy wejścia lub dziedziny pól opcjonalnych.")
     if type(limit) is not int or not 1 <= limit <= MAX_ROWS:

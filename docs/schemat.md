@@ -1,4 +1,4 @@
-# AIM 13.2 • Jedna paczka czy 500 gramów?
+# Jedna paczka czy 500 gramów?
 
 W [zgłoszeniu Grocy](https://github.com/grocy/grocy/issues/2865) pojawia się rozróżnienie między jednostką zakupową a magazynową. W [ćwiczeniu](../demos/grocy/) mamy fikcyjną dostawę i lokalny dziennik. Człowiek zna przelicznik dla tego produktu. Jeśli go zabraknie, aplikacja zapyta. Nie ma połączenia z Grocy.
 
@@ -47,6 +47,17 @@ quantity,quantity_unit
 
 Trzecie wywołanie zwraca `ASK`. W danych widnieje `carton`. Sprawdź liczbę gramów na opakowaniu i podaj ilość w znanej jednostce lub świadomie dodaj przelicznik. Sprawdź też odmowę po przekroczeniu zakresu. W formularzu wpisz `33555` paczek. Dla tej ilości potrzeba 16 777 500 g, więc pole `u24le` już nie wystarczy.
 
+## Dane według nazw pól
+
+Od 17.3 można wykonać zbudowany model bezpośrednio poleceniem `aim run --values`. Używa ono tego samego kodera co `aim schema --values`. Pierwsze polecenie odtwarza układ pól z wag i wylicza wynik. Drugie korzysta ze źródła i pokazuje zakodowane bajty wejściowe.
+
+```sh
+aim build demos/grocy/dostawa.aim
+aim run demos/grocy/dostawa.onnx --units demos/grocy/units.json --values "@demos/grocy/pack.json" --json
+```
+
+Porównaj z poleceniem `aim schema` powyżej. Model dostaje `244 1 0` i zwraca jeden bajt `1`. Gdy brakuje danych, `aim schema --values` zwraca obiekt `ASK` z kodem procesu 0. [Polecenie run](cli.md#jeden-rekord-z-nazwami-pól) zgłasza `ASK` z kodem 3. W obu przypadkach uzupełnij pole wskazane w `field`.
+
 ## Propozycja i jednorazowa zgoda
 
 ```sh
@@ -74,7 +85,43 @@ Model sprawdza zakresy także przy bezpośrednim `propose`. Kod `1` oznacza prop
 
 `aim schema` obsługuje niższy poziom, czyli wartości możliwe do zakodowania w rekordzie. Zero mieści się w `u24le`, ale `receive` wymaga co najmniej jednego grama. Dlatego zero przechodzi przez formularz, a następnie wywołuje `ASK` w modelu.
 
-## Obsługiwany zakres
+## Miary zapisane w modelu
+
+W AIM 18.0 można zadeklarować przelicznik w programie. Zapisz przykład jako `towar.aim`. Pole `masa` przechowuje od 1 do 10 000 gramów, a `sztuki` od 1 do 10 000 sztuk.
+
+```text
+record Towar {
+    masa: u16le scale 1000 unit "kg" also "g" 1 in 0.001..=10.000,
+    sztuki: u16le in 1..=10000
+}
+frame r: Towar output 32 {
+    print raw(r.masa) print " g x " print r.sztuki
+}
+```
+
+Zapisz w `dane.json` jeden obiekt.
+
+```json
+{"sztuki":7,"masa":{"value":"0.750","unit":"kg"}}
+```
+
+```sh
+aim schema towar.aim --values "@dane.json"
+aim build towar.aim
+aim run towar.onnx --values "@dane.json"
+aim run towar.safetensors --values "@dane.json"
+```
+
+Najpierw zobaczysz bajty wejściowe `[238,2,7,0]`. Oba modele wypiszą `750 g x 7`. Zmień masę na `{"value":"750","unit":"g"}` i ponów uruchomienie. Otrzymasz ten sam wynik. Funkcja `raw` zwraca liczbę całkowitą po przeliczeniu, tutaj liczbę gramów.
+
+- Dla pola ze skalą zapisuj wartość jako **tekst** z kropką dziesiętną, do 64 znaków. Tekst `"750"` również jest poprawny. Unikaj wykładników, dodatkowych zer przed liczbą, przecinka i spacji. Pole bez skali, takie jak `sztuki`, wymaga liczby całkowitej JSON bez cudzysłowów.
+- Przeliczenie musi być dokładne. Masa `"0.7501"` kg wymagałaby części grama, więc AIM ją odrzuci. Granice podane w `in` są domknięte. Jeśli jednostki brakuje lub nie ma jej w deklaracji, AIM zgłosi `ASK`.
+- Model z zakresem `in` lub skalą przechowuje reguły w wagach. Pomiń `--units` nawet wtedy, gdy podajesz pusty plik konfiguracyjny. Tej opcji użyjesz ze starszymi rekordami bez takich deklaracji.
+- Użyj `schema --values`, `run --values` albo [testów z rekordami](test-programu.md#rekordy-z-nazwami-pól-w-pliku-testowym). Dla pól ze skalą eksport JSON Schema, GBNF, formularz HTML i `schema --csv` zgłaszają błąd. Rekordy z samymi zakresami całkowitymi obsługują także te opcje.
+
+Więcej przykładów znajdziesz w [przewodniku po miarach](miary-18.md).
+
+## Rekordy bez skali i plik --units
 
 - `record` z polami `u8`, `u16le`, `u24le` i [`i16le`](rest-16.md), stałymi tablicami i jawnymi dziedzinami `decide`. W tym narzędziu wszystkie pola są wymagane. Do analizy wielu możliwych uzupełnień służy [`resolve`](braki.md).
 - JSON Schema 2020-12 używa obiektów o dokładnej liście kluczy, całkowitych zakresów, stałej długości tablic, `oneOf` oraz `const`. Do `--values` można podać JSON lub `@plik.json`. Używaj liczb całkowitych zapisanych cyframi, bez ułamków i wykładników. Powtórzenie klucza jest błędem. Sam walidator JSON Schema może akceptować więcej sposobów zapisu liczb niż czytnik AIM.
@@ -85,7 +132,7 @@ Model sprawdza zakresy także przy bezpośrednim `propose`. Kod `1` oznacza prop
 ## Testy
 
 ```sh
-python -m unittest tests.test_schema14
+python -m unittest tests.test_schema14 tests.test_values173 tests.test_cases174 tests.test_values18
 ```
 
 Do wykonania testu skryptu formularza potrzebny jest Node.js. Pozostałe próby obejmują m.in. kodowanie, puste dziedziny jednostek, pytanie, odmowę, zamianę parametrów, zmianę danych, ponowienie po restarcie i dwa równoczesne potwierdzenia.

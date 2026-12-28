@@ -1,0 +1,14 @@
+# Jedynki oznaczają rozpoznane słowa na właściwych miejscach.
+# Brak pełnego pokrycia albo niepoprawne flagi oznaczają odmowę.
+import "model:qwen3.5-2b"
+import "lekcje.safetensors" as cytat
+
+record Pytanie { liczba: u8, slowa: [u8; 128] }
+
+frame p: Pytanie output 1 {
+    if p.liczba == 0 || p.liczba != sum(p.slowa) || max(p.slowa) > 1 {
+        emit 0
+    } else {
+        emit cytat(p.slowa)
+    }
+}

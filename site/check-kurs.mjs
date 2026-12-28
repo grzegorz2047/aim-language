@@ -273,6 +273,16 @@ try{
         await fit();
         await page.setViewportSize({width:1366,height:850});
       }
+      if(l.id==='prog-temperatury'){
+        for(const [text,expected] of [['2,0','Do 2 °C'],['2,1','Powyżej 2 °C']]){
+          await $('#values input').fill(text);
+          await run(expected);
+        }
+        await $('#values input').fill('60,1');
+        await $('#run').click();
+        await $('#state[data-kind=error]').waitFor();
+        await $('#reset').click();
+      }
       if(l.id==='liczby-ujemne'){
         await interruptByEdit('#values input','-0,4');
         await run('-0,4 °C');

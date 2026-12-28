@@ -300,6 +300,10 @@ class Tool:
         self.schema = program(path.parent, c["response"])
         require(not self.schema.action, "Odpowiedź nie może uruchomić kolejnego narzędzia.")
         pair = compile_pair(self.schema.source, path.parent)
+        from frame_io import metadata
+        if "aim.measures" in metadata(pair[0], ".safetensors"):
+            raise ValueError("Mapowanie REST wymaga zwykłego rekordu bez skali i zakresu pola. "
+                             "Przelicznik określa plik ustawień REST.")
         self.models = [FrameProgram(raw, ext) for raw,ext in zip(pair, (".safetensors", ".onnx"))]
         self.binding = fingerprint([c, self.router.revision, [m.digest for m in self.models]])
         require(isinstance(c["variants"], list) and 1 <= len(c["variants"]) <= 64,

@@ -9,13 +9,15 @@ const layouts = new Map([
   ['rekord', [u8('Wszystkie miejsca'), u8('Zajęte miejsca')]],
   ['liczby-ze-znakiem', [i16('Temperatura (°C)')]],
   ['pakowanie', [u16('Liczba sztuk'), u8('Sztuk w paczce')]],
+  ['prog-temperatury', [{...i16('Temperatura (°C)', 10), range:[-600,600]}]],
   ['liczby-ujemne', [i16('Temperatura (°C)', 10)]],
   ['akcje-odczyt', [u8('Numer miasta')]],
   ['nagrania', [u8('Poziom dźwięku'), u8('Próg wykrycia')]],
   ['docinka', [u8('Listwa (cm)'), u8('Odcinek A (cm)'), u8('Odcinek B (cm)')]]
 ]);
 
-function limits({width, signed}) {
+function limits({width, signed, range}) {
+  if(range) return range;
   const count = 2 ** (8 * width);
   return signed ? [-count / 2, count / 2 - 1] : [0, count - 1];
 }
@@ -83,6 +85,8 @@ export function decode(id, bytes) {
     let raw = bytes[offset++];
     if (field.width === 2) raw += bytes[offset++] * 256;
     if (field.signed && raw >= 32768) raw -= 65536;
+    if(field.range && (raw<field.range[0] || raw>field.range[1]))
+      throw new Error('Dane poza zakresem pola '+field.label+'.');
     return format(raw, field.scale);
   });
 }

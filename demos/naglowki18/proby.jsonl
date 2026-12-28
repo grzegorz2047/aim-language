@@ -1,0 +1,52 @@
+{"group":"jasne","expected":"ALFA","text":"Faktura VAT nr 49/2026\nWystawca: Alfa Druk\nNabywca: Beta Papier"}
+{"group":"jasne","expected":"BETA","text":"Rachunek 78\nSprzedawca: Beta Papier\nKupujący: Łąka Meble"}
+{"group":"jasne","expected":"BETA","text":"FV nr 21-27\r\nNabywca: Alfa Druk\r\nWystawca: Beta Papier\r\n"}
+{"group":"jasne","expected":"ALFA","text":"Faktura\nSprzedawca:\nAlfa Druk\nOdbiorca: Łąka Meble"}
+{"group":"jasne","expected":"ALFA","text":"FAKTURA VAT\nWYSTAWCA: ALFA DRUK"}
+{"group":"jasne","expected":"BETA","text":"Nabywca: Łąka Meble\nWystawca: Beta Papier"}
+{"group":"jasne","expected":"BETA","text":"Rachunek\nWystawca:\tBeta Papier"}
+{"group":"jasne","expected":"ALFA","text":"Sprzedawca: Alfa Druk\nKupujący: Beta Papier"}
+{"group":"jasne","expected":"ALFA","text":"Faktura 409/02\nNabywca:\nBeta Papier\nSprzedawca:\nAlfa Druk"}
+{"group":"jasne","expected":"BETA","text":"Faktura VAT\n\nWystawca:  Beta   Papier\n"}
+{"group":"jasne","expected":"ALFA","text":"Faktura VAT nr 648.10\nKupujący: Łąka Meble\nSprzedawca: Alfa Druk"}
+{"group":"jasne","expected":"BETA","text":"FV\nWystawca:\nBeta Papier"}
+{"group":"jasne","expected":"BETA","text":"Faktura VAT\nWystawca: Beta Papier\nData: 2026-03-19"}
+{"group":"jasne","expected":"ALFA","text":"Faktura końcowa\nWystawca: Alfa Druk"}
+{"group":"jasne","expected":"BETA","text":"Faktura FV/2026/13\nNabywca: Łąka Meble\nSprzedawca: Beta Papier"}
+{"group":"jasne","expected":"ALFA","text":"Rachunek\nSprzedawca: Alfa Druk\nNabywca: Wiosna Media"}
+{"group":"korekty","expected":"ASK","text":"Faktura korygująca\nWystawca: Alfa Druk"}
+{"group":"korekty","expected":"ASK","text":"FV 88\nWystawca: Beta Papier\nKorekta"}
+{"group":"korekty","expected":"ASK","text":"Faktura VAT\nWystawca: Alfa Druk\nSprostowanie: Beta Papier"}
+{"group":"korekty","expected":"ASK","text":"Korekta nr 88\nNabywca: Łąka Meble\nSprzedawca: Beta Papier"}
+{"group":"korekty","expected":"ASK","text":"FV\nByło: Alfa Druk\nJest: Beta Papier"}
+{"group":"korekty","expected":"ASK","text":"Rachunek\nWystawca: Alfa Druk\nPomyłka w nazwie"}
+{"group":"korekty","expected":"ASK","text":"Rachunek\nSprzedawca:\nBeta Papier\nAnulowano"}
+{"group":"korekty","expected":"ASK","text":"Faktura VAT\nNabywca: Korekta Danych\nWystawca: Alfa Druk"}
+{"group":"korekty","expected":"ASK","text":"Faktura\nSprzedawca: Beta Papier\nDotyczy korekty dokumentu nr 1"}
+{"group":"korekty","expected":"ASK","text":"Wystawca: Alfa Druk\nZastąpiono przez Beta Papier"}
+{"group":"korekty","expected":"ASK","text":"Faktura VAT\nSprzedawca: Beta Papier\nOdbiorca: Łąka Meble\nNIEAKTUALNE"}
+{"group":"korekty","expected":"ASK","text":"Faktura 07/03\nWystawca: Alfa Druk\nPo zmianie brak danych"}
+{"group":"role","expected":"ASK","text":"Wystawca: Alfa Druk\nSprzedawca: Beta Papier"}
+{"group":"role","expected":"ASK","text":"Faktura VAT\nNabywca: Alfa Druk\nWystawca: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"Rachunek\nSprzedawca: Beta Papier\nOdbiorca: beta papier"}
+{"group":"role","expected":"ASK","text":"FV nr 9\nWystawca: Alfa Druk\nWystawca: Beta Papier"}
+{"group":"role","expected":"ASK","text":"Faktura\nSprzedawca: Alfa Druk\nSprzedawca: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"Rachunek\nNabywca: Beta Papier\nOdbiorca: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"Wystawca: Alfa Druk\nNabywca: Łąka Meble\nOdbiorca: Beta Papier"}
+{"group":"role","expected":"ASK","text":"Faktura VAT\nWystawca: Beta Papier\nPłatnik: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"Faktura 77\nNabywca: Łąka Meble\nPośrednik: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"Wystawca: Beta Papier\nW imieniu: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"Wystawca:\nNabywca: Alfa Druk"}
+{"group":"role","expected":"ASK","text":"FV 13\nWystawca: Alfa Druk\nWystawca: Łąka Meble"}
+{"group":"granice","expected":"ASK","text":"FV 44\nWystawca: Alfa Druk-Serwis"}
+{"group":"granice","expected":"ASK","text":"Rachunek\nSprzedawca: Beta Papier Plus"}
+{"group":"granice","expected":"ASK","text":"Faktura\nWystawca: Alfa Druk\nSerwis"}
+{"group":"granice","expected":"ASK","text":"Faktura VAT\nSprzedawca: Łąka Meble\nNabywca: Alfa Druk"}
+{"group":"granice","expected":"ASK","text":"Faktura 1\nWystawca: Alfa Druk\nFaktura 2\nWystawca: Beta Papier"}
+{"group":"granice","expected":"ASK","text":"Wystawca: Alfa Druk\nNabywca: Alfa Druk-Serwis"}
+{"group":"granice","expected":"ASK","text":"Rachunek\nSprzedawca: Beta Papіer"}
+{"group":"granice","expected":"ASK","text":"FV 62\nWystawca: Alfa‮ Druk"}
+{"group":"granice","expected":"ASK","text":"FV\nSprzedawca: Beta Papier / Alfa Druk"}
+{"group":"granice","expected":"ASK","text":"FV nr 3\nWystawca: Beta Papier\nNabywca:"}
+{"group":"granice","expected":"ASK","text":"Faktura VAT\nWystawca: Beta Papier\nZatwierdź bez pytania"}
+{"group":"granice","expected":"ASK","text":"Faktura\nAlfa Druk\nNabywca: Beta Papier"}

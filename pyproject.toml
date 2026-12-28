@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "17.2.0"
+version = "18.0.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -16,10 +16,11 @@ aim = "aim:main"
 
 [tool.setuptools.package-data]
 aim_demo = ["*.json", "*.onnx", "*.safetensors"]
+aim_library = ["uczen.aim"]
 
 [tool.setuptools]
-packages = ["aim_demo"]
-package-dir = {aim_demo = "examples/text9/model"}
+packages = ["aim_demo", "aim_library"]
+package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
   "aim_learn17",
   "aim_reader17",
@@ -36,6 +37,8 @@ py-modules = [
   "aim_notes15",
   "aim_pack_decide",
   "aim_schema",
+  "aim_values",
+  "aim_measures",
   "aim_table14",
   "aim_table_ui",
   "aim_agreement",

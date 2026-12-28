@@ -9,7 +9,7 @@ import numpy as np
 
 from aim_wasm import compile_plan
 from frame_io import FrameProgram, metadata
-from program_tests import _case
+from program_tests import _parse_case
 
 CHECKS = 256
 MAX_EXAMPLES = 100
@@ -47,7 +47,14 @@ def load(source):
 def fields(raw, width):
     """Opis pól pochodzi z pliku, więc sprawdź każdy typ i rozmiar przed budową formularza."""
     try:
-        layout = json.loads(metadata(raw, ".safetensors").get("aim.layout", "null"))
+        meta = metadata(raw, ".safetensors")
+        layout = json.loads(meta.get("aim.layout", "null"))
+        measures = {}
+        if "aim.measures" in meta or meta.get("aim.format") == "18":
+            from aim_values import record_layout
+            schema = record_layout(meta)
+            layout = {name: layout[name] for name in schema.fields}
+            measures = schema.measures
     except RecursionError as error:
         raise ValueError("Uszkodzony opis pól rekordu.") from error
     if layout is None:
@@ -64,19 +71,24 @@ def fields(raw, width):
         result.append(dict(name=name, bytes=size, count=math.prod(shape), shape=" × ".join(map(str, shape))))
         if f["element"] == "i16le":
             result[-1]["signed"] = True
+        if name in measures:
+            result[-1].update(measures[name])
+            if "units" in measures[name]:
+                # Nawet jednostka "__proto__" pozostaje zwykłym napisem w skrypcie HTML.
+                result[-1]["units"] = list(measures[name]["units"].items())
     if end != width:
         raise ValueError("Opis pól nie zgadza się z szerokością rekordu.")
     return result
 
 
-def examples(path, width):
+def examples(path, width, layout=None):
     """Wejścia z pliku testów. Oczekiwane wartości liczy program, a nie plik."""
     rows = []
     for number, line in enumerate(Path(path).read_bytes().splitlines(), 1):
         if not line.strip():
             continue
         try:
-            data = _case(line, number)[0]
+            data = _parse_case(line, number, layout)[0]
             if len(data) != width:
                 raise ValueError(f"Program wymaga {width} bajtów, podano {len(data)}.")
         except ValueError as error:
@@ -122,14 +134,19 @@ def page(source, *, title=None, cases=None):
         from aim_pack_decide import decision_page
         return decision_page(raw, program, title or Path(source).stem, cases)
     module, spec = compile_plan(program.plan, program.networks)
-    shown = np.zeros((0, program.width), np.uint8) if cases is None else examples(cases, program.width)
+    meta = metadata(raw, ".safetensors")
+    layout = None
+    if cases is not None and meta.get("aim.kind") == "record":
+        from aim_values import record_layout
+        layout = record_layout(meta)
+    shown = np.zeros((0, program.width), np.uint8) if cases is None else examples(cases, program.width, layout)
     rows = np.concatenate([shown, samples(program.width)])
     parts = np.array_split(rows, -(-len(rows) // program.limit))
     output, length, status = map(np.concatenate, zip(*(program.run(p) for p in parts)))
     data = dict(spec, fields=fields(raw, program.width), examples=shown.tolist(), checks=CHECKS,
                 want=digest(output, length, status), sum=fnv(module),
                 wasm=base64.b64encode(module).decode())
-    action = metadata(raw, ".safetensors").get("aim.action")
+    action = meta.get("aim.action")
     if action:
         data["action"] = json.loads(action)
     title = title or Path(source).stem
@@ -220,6 +237,8 @@ input,textarea,select,button{font:inherit;color:inherit;background:var(--card);b
 input,textarea{width:100%;margin-top:4px}textarea{font-family:ui-monospace,Consolas,monospace;font-size:15px;resize:vertical}
 .top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .top select{min-height:36px;padding:4px 8px;font-size:15px}
+.measure{display:flex;align-items:end;gap:6px}.measure input{min-width:0}.measure select{max-width:52%}
+.conversion{margin-top:4px;overflow-wrap:anywhere}
 button{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600;padding:0 22px;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -267,13 +286,72 @@ function verify(){
   return bad;
 }
 
+// Skale to potęgi dziesiątki. Przesuwamy przecinek w napisie bez zaokrąglania.
+function measure(f,i,box,label,field,hint){
+  const units=new Map(f.units),picker=node('select'),line=node('div','','measure');
+  const converted=node('p','','soft conversion');
+  converted.id='c'+i;field.setAttribute('aria-describedby',converted.id);
+  field.inputMode=f.low<0?'text':'decimal';
+  picker.id='u'+i;picker.setAttribute('aria-label',f.name+': jednostka');
+  for(const name of units.keys())picker.append(new Option(name,name));
+  line.append(field);
+  if(units.size>1)line.append(picker);
+  box.append(label,line,converted);$('form').append(box);
+  let unit;
+  const places=u=>String(units.get(u)).length-1;
+  function display(n,u){
+    const p=places(u),t=String(Math.abs(n)).padStart(p+1,'0');
+    const tail=t.slice(t.length-p).replace(/0+$/,'');
+    return (n<0?'-':'')+t.slice(0,t.length-p)+(tail?','+tail:'');
+  }
+  const range=()=>display(f.low,unit)+'…'+display(f.high,unit)+' '+unit;
+  function choose(u){
+    unit=picker.value=u;
+    hint.textContent=' · '+range();
+  }
+  function parse(){
+    const text=field.value.trim();
+    if(text.length>64||!(/^-?(?:0|[1-9][0-9]*)(?:[.,][0-9]+)?$/).test(text))
+      throw Error(f.name+': podaj liczbę od '+display(f.low,unit)+' do '+display(f.high,unit)+' '+unit+'.');
+    const [whole,fraction='']=text.split(/[.,]/),p=places(unit);
+    if(/[1-9]/.test(fraction.slice(p)))
+      throw Error(f.name+': najmniejszy krok to '+display(1,unit)+' '+unit+'.');
+    const n=Number(whole+fraction.slice(0,p).padEnd(p,'0'));
+    if(!Number.isSafeInteger(n)||n<f.low||n>f.high)throw Error(f.name+': dozwolony zakres to '+range()+'.');
+    return n;
+  }
+  function read(){
+    converted.textContent='';
+    const n=parse(),other=unit===f.unit?[...units.keys()].find(u=>u!==unit):f.unit;
+    if(other)converted.textContent='= '+display(n,other)+' '+other;
+    return Array.from({length:f.bytes},(_,j)=>(n >>> (8*j))&255);
+  }
+  function write(b){
+    const n=b.reduceRight((v,x)=>256*v+x,0);
+    choose(f.unit);
+    field.value=display(f.signed&&n>=32768?n-65536:n,unit);
+  }
+  // Najpierw przelicz dotychczasową wartość, dopiero potem odśwież wynik.
+  picker.oninput=e=>e.stopPropagation();
+  picker.onchange=()=>{
+    try{
+      if(field.value.trim())field.value=display(parse(),picker.value);
+      choose(picker.value);update();
+    }catch(e){picker.value=unit;show('Nie zmieniono jednostki',e.message+' Popraw lub wyczyść pole.');}
+  };
+  choose(f.unit);
+  return {read,write};
+}
+
 const inputs=data.fields.map((f,i)=>{
-  const box=node('div'),label=node('label',f.name),min=f.signed?-32768:0,max=f.signed?32767:256**f.bytes-1,many=f.count>1||f.shape!=='';
+  const box=node('div'),label=node('label',f.name),min=f.low??(f.signed?-32768:0),max=f.high??(f.signed?32767:256**f.bytes-1),many=f.count>1||f.shape!=='';
   label.htmlFor='f'+i;
   const hint=node('span');label.append(hint);
   // Jednowierszowe pole zamienia wklejony koniec wiersza na spację, czyli zmienia dane.
   const field=node(many&&(f.bytes===1||f.count>12)?'textarea':'input');
   field.id='f'+i;field.autocomplete='off';field.spellcheck=false;
+  const invalid=on=>{if(on)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');};
+  if(f.scale)return {...measure(f,i,box,label,field,hint),invalid,size:f.bytes};
   let mode=null;
   if(many){
     box.className='wide';field.rows=f.count>12?Math.min(6,Math.ceil(f.count/16)+1):1;
@@ -305,7 +383,6 @@ const inputs=data.fields.map((f,i)=>{
     describe();
     field.value=Array.from({length:f.count},(_,k)=>b.slice(k*f.bytes,(k+1)*f.bytes).reduceRight((v,x)=>256*v+x,0)).map(x=>f.signed&&x>=32768?x-65536:x).join(' ');
   };
-  const invalid=on=>{if(on)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');};
   let last='n';describe();
   if(mode)mode.onchange=()=>{
     const next=mode.value,old=field.value;mode.value=last;
@@ -375,7 +452,10 @@ $('form').onsubmit=e=>{e.preventDefault();update();};
     }
     fill(data.examples[0]||new Uint8Array(data.input));
     if(data.policy)setupUnknowns();
-    update();
+    if(!data.examples.length&&data.fields.some(f=>f.low!==undefined)){
+      data.fields.forEach((f,i)=>{if(f.low!==undefined)$('f'+i).value='';});
+      show('Uzupełnij dane','Wpisz wartości w podanych zakresach.');
+    }else update();
     document.documentElement.dataset.ready=data.want.length;
   }catch(e){engine=null;show('Nie można uruchomić programu','Sprawdź plik, zaktualizuj przeglądarkę albo użyj innej.','Szczegóły: '+e.message);}
 })();

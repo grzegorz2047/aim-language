@@ -10,22 +10,31 @@ import numpy as np
 from frame_io import FrameProgram, frame_source, ort_session, plan_source
 
 
-def _parse_case(raw, number):
+def _parse_case(raw, number, layout=None):
     try:
         text = raw.decode("utf-8-sig" if number == 1 else "utf-8").lstrip()
     except UnicodeDecodeError as error:
         raise ValueError("Oczekiwano wiersza w UTF-8.") from error
-    is_text = text.startswith('"')
-    if is_text:
-        # Dopiero po zamknięciu napisu przecinek rozdziela pola.
+    if text.startswith(('"', "{")):
+        # Przecinek rozdziela pola dopiero po zamknięciu całego obiektu lub napisu.
+        from aim_schema import decoder
+        if text.startswith("{") and layout is None:
+            raise ValueError("Obiekt JSON wymaga programu record z nazwanymi polami.")
         try:
-            value, end = json.JSONDecoder().raw_decode(text)
-            data = value.encode("utf-8")
-        except ValueError as error:
-            raise ValueError("Wejście musi być poprawnym napisem JSON w UTF-8.") from error
+            value, end = decoder().raw_decode(text)
+        except (json.JSONDecodeError, RecursionError) as error:
+            raise ValueError("Niepoprawne wejście JSON w UTF-8.") from error
         tail = text[end:].lstrip()
         if not tail.startswith(","):
-            raise ValueError("Wymagany przecinek po napisie JSON.")
+            raise ValueError("Wymagany przecinek po wejściu JSON.")
+        if isinstance(value, dict):
+            data = layout.encode(value)
+        else:
+            try:
+                data = value.encode("utf-8")
+            except UnicodeEncodeError as error:
+                raise ValueError("Wejście musi być poprawnym napisem JSON w UTF-8.") from error
+        label = text[:end]
         right = tail[1:]
     else:
         left, separator, right = text.partition(",")
@@ -35,7 +44,8 @@ def _parse_case(raw, number):
         if any(not s.isascii() or not s.isdecimal() or len(s) > 3 or int(s) > 255 for s in fields):
             raise ValueError("Podaj napis JSON albo bajty 0…255 oddzielone spacjami.")
         data = bytes(map(int, fields))
-    return data, _expected(right.strip()), is_text
+        label = list(data)
+    return data, _expected(right.strip()), label
 
 
 def _case(raw, number):
@@ -47,7 +57,8 @@ def _expected(right):
     if right in ("!-1", "!1", "!2", "!3", "!4", "!5", "!6"):
         return int(right[1:])
     if right.startswith("["):
-        values = json.loads(right)
+        from aim_schema import decode
+        values = decode(right)
         if not isinstance(values, list) or not all(type(v) is int and 0 <= v <= 255 for v in values):
             raise ValueError("Oczekiwano tablicy bajtów 0…255.")
         return bytes(values)
@@ -97,7 +108,7 @@ def _frame_runner(program):
     return run
 
 
-def _prepare(path):
+def _prepare(path, *, warnings=None):
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj plik źródłowy z rozszerzeniem .aim.")
     if plan_source(path):
@@ -106,6 +117,13 @@ def _prepare(path):
     from aim_extensions import Artifact, compile_pair, FORMATS, source_kind
     if source_kind(source):
         first, second = [Artifact(raw, ext) for raw, ext in zip(compile_pair(source, path.parent), FORMATS)]
+        if first.kind in ("record", "decide"):
+            from aim_values import record_layout
+            a, b = record_layout(first.meta), record_layout(second.meta)
+            if (first.kind != second.kind or a.width != b.width or a.layout != b.layout
+                    or a.fields != b.fields or a.domains != b.domains or a.measures != b.measures):
+                raise ValueError("Różne opisy pól w modelach SafeTensors i ONNX.")
+            return first.width, first.test, second.test, a
         return first.width, first.test, second.test
     if frame_source(path):
         from frame_compiler import compile_frames
@@ -116,7 +134,11 @@ def _prepare(path):
         return first.width, _frame_runner(first), _frame_runner(second)
 
     from compiler import Program
-    return _sequential(Program(source, path.parent))
+    program = Program(source, path.parent)
+    runners = _sequential(program)
+    if warnings is not None:
+        warnings.extend(program.warnings)
+    return runners
 
 
 def _sequential(program):
@@ -178,16 +200,15 @@ def _compare(safe, onnx, data, expected, label, *, scalar=False):
         raise ValueError(f"{label}. Oczekiwano {describe(expected)}, " + ", ".join(mismatches) + ".")
 
 
-def _csv_results(source_path, csv_path):
-    width, safe, onnx = _prepare(Path(source_path))
+def _csv_results(source_path, csv_path, *, warnings=None):
+    width, safe, onnx, *layout = _prepare(Path(source_path), warnings=warnings)
     count = 0
     with Path(csv_path).open("rb") as cases:
         for count, raw in enumerate(cases, 1):
             try:
-                data, expected, is_text = _parse_case(raw, count)
+                data, expected, label = _parse_case(raw, count, *layout)
                 if width is not None and len(data) != width:
                     raise ValueError(f"Ramka wymaga {width} bajtów, otrzymano {len(data)}.")
-                label = _describe(data) if is_text else list(data)
                 _compare(safe, onnx, data, expected, f"Wejście {label}")
             except ValueError as error:
                 yield f"{csv_path}, wiersz {count}: {error}"
@@ -205,12 +226,12 @@ def test_program(source_path, csv_path):
     return count
 
 
-def run_program(source_path, csv_path):
+def run_program(source_path, csv_path, *, warnings=None):
     """Zwróć liczbę zgodnych przypadków, liczbę wszystkich i listę błędów CSV."""
     total = passed = 0
     errors = []
     try:
-        for error in _csv_results(source_path, csv_path):
+        for error in _csv_results(source_path, csv_path, warnings=warnings):
             total += 1
             if error:
                 errors.append(error)

@@ -16,6 +16,7 @@ function expectedFiles() {
     ['index.html', 'site/index.html'],
     ['polka.html', 'dist/pages-catalog/polka.html'],
     ['okruch.html', 'dist/pages-catalog/okruch.html'],
+    ['oferty.html', 'dist/pages-catalog/oferty.html'],
     ['docinka.html', 'dist/pages-catalog/docinka.html'],
     ['nagrania.html', 'dist/pages-catalog/nagrania.html'],
     ['kurs.html', 'site/kurs.html'],

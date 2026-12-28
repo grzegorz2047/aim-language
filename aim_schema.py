@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 import aim_csv14
+from aim_measures import parse_decimal, validate_measure
 from aim_records import FIELD_BYTES, Record
 from aim_resolve import ResolveRecord, has_unknowns
 
@@ -18,8 +19,41 @@ def _unique(items):
     return result
 
 
+def _integer(token):
+    if len(token) > 128:
+        raise ValueError("Liczba całkowita w JSON ma za wiele cyfr.")
+    return int(token)
+
+
+def _invalid_constant(token):
+    raise ValueError(f"Niedozwolona stała JSON {token!r}.")
+
+
+class _Decoder(json.JSONDecoder):
+    def raw_decode(self, text, idx=0):
+        try:
+            value, end = super().raw_decode(text, idx)
+        except RecursionError as exc:
+            raise ValueError("Zbyt głęboko zagnieżdżony JSON.") from exc
+
+        def check_depth(item, depth):
+            if isinstance(item, (list, dict)):
+                if depth >= 64:
+                    raise ValueError("Przekroczono 64 poziomy zagnieżdżenia JSON.")
+                for child in item.values() if isinstance(item, dict) else item:
+                    check_depth(child, depth + 1)
+
+        check_depth(value, 0)
+        return value, end
+
+
+def decoder():
+    return _Decoder(object_pairs_hook=_unique, parse_int=_integer, parse_constant=_invalid_constant)
+
+
 def decode(text):
-    return json.loads(text, object_pairs_hook=_unique)
+    return json.loads(text, cls=_Decoder, object_pairs_hook=_unique, parse_int=_integer,
+                      parse_constant=_invalid_constant)
 
 
 class Question(ValueError):
@@ -62,7 +96,7 @@ def _unit_map(name, spec, minimum, maximum):
         raise ValueError(f"Jednostka bazowa pola {name} musi być jednoznaczna.")
     units = {base: 1, **aliases}
     for unit, k in units.items():
-        if (not isinstance(unit, str) or not re.fullmatch(r"[\w%°.-]{1,32}", unit)
+        if (not isinstance(unit, str) or not re.fullmatch(r"[\w%°./-]{1,32}", unit)
                 or type(k) is not int or not 1 <= k <= max(1,maximum)):
             raise ValueError(f"Niepoprawna jednostka lub mnożnik pola {name}.")
         if (minimum+k-1)//k > maximum//k:
@@ -70,27 +104,33 @@ def _unit_map(name, spec, minimum, maximum):
     return units
 
 
-class Schema:
-    """Kontrolowany zapis liczbowy. Jednostki dotyczą pojedynczych skalarów."""
-    def __init__(self, source, base_dir=".", *, units=None):
-        self.source, self.base_dir = source, Path(base_dir)
-        parser = (ResolveRecord if has_unknowns(source) else Record)(source, base_dir)
-        self.fields, self.width = parser.fields, parser.width
-        self.action = parser.action
-        self.domains = getattr(parser, "domains", {})
-        if parser.decision:
-            from decisions import compile_decision
-            compile_decision(parser, domains=self.domains or None, safe_only=True)
-        else:
-            parser.parse()
+class RecordLayout:
+    """Wspólne kodowanie pól odczytanych z programu lub pliku wag."""
+
+    def __init__(self, fields, width, domains, *, units=None, measures=None):
+        self.fields, self.width, self.domains = fields, width, domains
+        self.measures = {} if measures is None else measures
+        if not isinstance(self.measures, dict) or self.measures.keys() - fields.keys():
+            raise ValueError("Opis aim.measures musi odnosić się do znanych pól rekordu.")
+        if self.measures and units is not None:
+            raise ValueError("Format 18 zawiera własne zakresy i jednostki. Pomiń --units.")
         units = {} if units is None else units
-        if not isinstance(units, dict) or units.keys()-self.fields.keys():
-            raise ValueError("Opis jednostek odnosi się do nieznanych pól.")
+        if not isinstance(units, dict):
+            raise ValueError("Opis jednostek musi być obiektem JSON.")
+        for name in units:
+            if name not in self.fields:
+                raise ValueError(f"Opis jednostek odnosi się do nieznanego pola {name!r}.")
         self.units, self.layout = {}, []
         for name, f in self.fields.items():
             size = FIELD_BYTES[f.element]
             bounds = (-32768, 32768) if f.element == "i16le" else (0, 1 << (size*8))
             low, stop = self.domains.get(name, bounds)
+            if name in self.measures:
+                if f.shape:
+                    raise ValueError(f"Zakres i skalę można podać tylko dla pola skalarnego ({name}).")
+                m = self.measures[name]
+                validate_measure(name, m, low, stop-1)
+                low, stop = m["low"], m["high"] + 1
             if name in units:
                 if f.shape:
                     raise ValueError("Jednostki dotyczą wyłącznie pól skalarnych.")
@@ -98,7 +138,98 @@ class Schema:
             self.layout.append(dict(name=name, shape=list(f.shape), size=size, low=low,
                                     high=stop-1, units=self.units.get(name, {})))
 
+    def _scaled_value(self, name, value):
+        spec = self.measures[name]
+        if not isinstance(value, dict) or value.keys() - {"unit", "value"}:
+            raise ValueError(f"Pole {name} wymaga obiektu z polami value i unit.")
+        unit = value.get("unit")
+        if not isinstance(unit, str) or unit not in spec["units"]:
+            choices = ", ".join(spec["units"])
+            raise Question(name, f"W jakiej jednostce podano pole {name}? Wybierz spośród {choices}.")
+        if value.get("value") is None:
+            raise Question(name, f"Jaką wartość ma pole {name} w {unit}?")
+        try:
+            raw = parse_decimal(value["value"], spec["units"][unit])
+        except ValueError as exc:
+            raise ValueError(f"Pole {name}. {exc}") from exc
+        if not spec["low"] <= raw <= spec["high"]:
+            scale = spec["scale"]
+            places = len(str(scale)) - 1
+            def show(n):
+                sign = "-" if n < 0 else ""
+                whole, fraction = divmod(abs(n), scale)
+                return f"{sign}{whole}" + (f".{fraction:0{places}d}" if places else "")
+
+            low, high = show(spec["low"]), show(spec["high"])
+            raise ValueError(f"Pole {name} wymaga wartości w zakresie {low}…{high} {spec['unit']}.")
+        return raw
+
+    def encode(self, values):
+        if not isinstance(values, dict):
+            raise ValueError("Oczekiwano obiektu JSON z polami rekordu.")
+        for name in values:
+            if name not in self.fields:
+                raise ValueError(f"Nieznane pole rekordu {name!r}.")
+        raw = bytearray()
+
+        def append(f, value, shape):
+            if value is None:
+                raise Question(f["name"], f"Jaką wartość ma pole {f['name']}?")
+            if shape:
+                if not isinstance(value, list) or len(value) != shape[0]:
+                    raise ValueError(f"Pole {f['name']} wymaga tablicy o wymiarach {f['shape']}.")
+                for part in value:
+                    append(f, part, shape[1:])
+                return
+            k = 1
+            if "scale" in self.measures.get(f["name"], {}):
+                value = self._scaled_value(f["name"], value)
+            elif f["units"]:
+                if isinstance(value, dict) and value.keys() - {"value", "unit"}:
+                    raise ValueError(f"Pole {f['name']} przyjmuje wyłącznie value i unit.")
+                if not isinstance(value, dict):
+                    raise Question(f["name"], f"Podaj wartość i jednostkę pola {f['name']}.")
+                unit = value.get("unit")
+                if not isinstance(unit, str) or unit not in f["units"]:
+                    base = next(iter(f["units"]))
+                    raise Question(f["name"], f"Ile {base} oznacza jednostka pola {f['name']}? "
+                                   "Wskaż znaną jednostkę lub uzupełnij przelicznik.")
+                k, value = f["units"][unit], value.get("value")
+                if value is None:
+                    raise Question(f["name"], f"Jaką wartość ma pole {f['name']}?")
+            if type(value) is not int or not f["low"] <= value*k <= f["high"]:
+                suffix = " po przeliczeniu" if f["units"] else ""
+                raise ValueError(f"Pole {f['name']} wymaga liczby całkowitej w zakresie "
+                                 f"{f['low']}…{f['high']}{suffix}.")
+            raw.extend((value*k).to_bytes(f["size"], "little", signed=f["low"] < 0))
+
+        for f in self.layout:
+            append(f, values.get(f["name"]), f["shape"])
+        return bytes(raw)
+
+
+class Schema(RecordLayout):
+    """Kontrolowany zapis liczbowy. Jednostki dotyczą pojedynczych skalarów."""
+    def __init__(self, source, base_dir=".", *, units=None):
+        self.source, self.base_dir = source, Path(base_dir)
+        parser = (ResolveRecord if has_unknowns(source) else Record)(source, base_dir)
+        self.action = parser.action
+        domains = getattr(parser, "domains", {})
+        if parser.decision:
+            from decisions import compile_decision
+            compile_decision(parser, domains=domains or None, safe_only=True)
+        else:
+            parser.parse()
+        super().__init__(parser.fields, parser.width, domains, units=units,
+                         measures=getattr(parser, "measures", None))
+
+    def _require_integer_schema(self):
+        if any("scale" in m for m in self.measures.values()):
+            raise ValueError("Pola ze skalą wymagają --values. Eksport schematu, formularz, "
+                             "gramatyka i import --csv nie obsługują jeszcze takich pól.")
+
     def json_schema(self):
+        self._require_integer_schema()
         props = {}
         for f in self.layout:
             low, high = f["low"], f["high"]
@@ -139,40 +270,8 @@ class Schema:
         lines.extend(f"{name} ::= {_integer_rule(*bounds)}" for bounds, name in numeric.items())
         return "\n".join(lines)+"\n"
 
-    def encode(self, values):
-        if not isinstance(values, dict) or values.keys()-self.fields.keys():
-            raise ValueError("Oczekiwano obiektu zawierającego wyłącznie pola rekordu.")
-        raw = bytearray()
-
-        def append(f, value, shape):
-            if shape:
-                if not isinstance(value, list) or len(value) != shape[0]:
-                    raise ValueError(f"Pole {f['name']} wymaga tablicy o wymiarach {f['shape']}.")
-                for part in value:
-                    append(f, part, shape[1:])
-                return
-            k = 1
-            if f["units"]:
-                if not isinstance(value, dict) or value.keys() - {"value", "unit"}:
-                    raise Question(f["name"], f"Podaj wartość i jednostkę pola {f['name']}.")
-                unit = value.get("unit")
-                if not isinstance(unit, str) or unit not in f["units"]:
-                    base = next(iter(f["units"]))
-                    raise Question(f["name"], f"Ile {base} oznacza jednostka pola {f['name']}? "
-                                   "Wskaż znaną jednostkę lub uzupełnij przelicznik.")
-                k, value = f["units"][unit], value.get("value")
-            if value is None:
-                raise Question(f["name"], f"Jaką wartość ma pole {f['name']}?")
-            if type(value) is not int or not f["low"] <= value*k <= f["high"]:
-                raise ValueError(f"Pole {f['name']} wymaga liczby całkowitej w zakresie "
-                                 f"{f['low']}…{f['high']} po przeliczeniu.")
-            raw.extend((value*k).to_bytes(f["size"], "little", signed=f["low"] < 0))
-
-        for f in self.layout:
-            append(f, values.get(f["name"]), f["shape"])
-        return bytes(raw)
-
     def read_csv(self, text, *, delimiter=","):
+        self._require_integer_schema()
         names, records = aim_csv14.table(text, delimiter)
         unit_columns = {name+"_unit" for name in self.units}
         if unit_columns.intersection(self.fields):
@@ -205,6 +304,7 @@ class Schema:
         return output
 
     def form(self):
+        self._require_integer_schema()
         fields = []
         for index, f in enumerate(self.layout):
             suffix = " (tablica JSON)" if f["shape"] else ""
@@ -304,6 +404,8 @@ def run(args):
         return aim_csv14.run(args)
     source = args.source.read_text("utf-8-sig")
     units = decode(args.units.read_text("utf-8-sig")) if args.units else None
+    if args.units and not isinstance(units, dict):
+        raise ValueError("Opis jednostek musi być obiektem JSON.")
     schema = Schema(source, args.source.parent, units=units)
     if args.command == "action":
         from aim_actions14 import run_action

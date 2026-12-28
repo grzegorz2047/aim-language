@@ -60,7 +60,16 @@ def ort_session(raw):
 
 
 def frame_spec(meta):
-    record = meta.get("aim.kind") == "record" and meta.get("aim.format") in ("6", "15")
+    record = meta.get("aim.kind") == "record" and meta.get("aim.format") in ("6", "15", "18")
+    if "aim.teacher" in meta and (not record or meta["aim.format"] == "15"
+                                  or meta["aim.teacher"] != "qwen/qwen3.5-2b"):
+        raise ValueError("Nieobsługiwany nauczyciel lub nieprawidłowy typ modelu.")
+    measured = record and meta.get("aim.format") == "18"
+    if measured != ("aim.measures" in meta):
+        raise ValueError("Format 18 wymaga opisu aim.measures.")
+    if measured:
+        from aim_values import record_layout
+        record_layout(meta)
     action = record and meta.get("aim.format") == "15"
     if action != ("aim.action" in meta):
         raise ValueError("Deklaracja action wymaga formatu rekordu 15.")
@@ -101,7 +110,8 @@ class FrameProgram:
 
     def __init__(self, raw, suffix):
         self.digest = hashlib.sha256(raw).hexdigest()
-        self.spec = frame_spec(metadata(raw, suffix))
+        meta = metadata(raw, suffix)
+        self.spec = frame_spec(meta)
         self.width = self.spec["width"]
         self.limit = self.spec["max_batch"]
         self.session = None
@@ -114,6 +124,16 @@ class FrameProgram:
             try:
                 self.tensors = load_tensors(raw)
                 self.plan, self.networks, decoded = decode_plan(self.tensors)
+                if (self.plan.version == 3) != ("aim.measures" in meta):
+                    raise ValueError("Wersja planu nie zgadza się z formatem rekordu.")
+                if self.plan.version == 3:
+                    layout = json.loads(meta["aim.layout"])
+                    measures = json.loads(meta["aim.measures"])
+                    names = sorted(measures, key=lambda name: layout[name]["offset"])
+                    declared = [(measures[n]["low"], measures[n]["high"]) for n in names]
+                    actual = [(row[2], row[3]) for row in self.plan.ops if row[0] == "bound"]
+                    if not declared or declared != actual:
+                        raise ValueError("Zakresy w opisie nie zgadzają się z wagami.")
                 if json.loads(json.dumps(decoded)) != self.spec:
                     raise ValueError("Opis ramek nie zgadza się z wagami.")
             except SafetensorError as exc:

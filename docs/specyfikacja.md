@@ -1,4 +1,6 @@
-# AIM Language 17.2 — specyfikacja języka
+# AIM Language 18.0 — specyfikacja języka
+
+[Zakresy, skale i raw](miary-18.md) · [Import klasyfikatora i nauczyciela](nauka-18.md) · [Etapy 17.3–18.0](aim-18.md)
 
 [Wejście, tekst i wypisywanie](std-text.md) · [Testy funkcji oraz programu](test-programu.md) · [Narzędzia i nauka z korekt](aim-17.md)
 

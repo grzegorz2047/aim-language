@@ -25,6 +25,8 @@ MODULES = (
     "aim_notes15.py",
     "aim_pack_decide.py",
     "aim_schema.py",
+    "aim_values.py",
+    "aim_measures.py",
     "aim_table14.py",
     "aim_table_ui.py",
     "aim_agreement.py",
@@ -107,6 +109,11 @@ def build(output: Path) -> None:
                 entry.create_system = 3
                 entry.external_attr = 0o100644 << 16
                 package.writestr(entry, source)
+            for name in ("__init__.py", "biblioteka.py", "mentor.py", "uczen.py", "qwen_local.py", "zrodla.py", "uczen.aim"):
+                entry = ZipInfo("aim_library/" + name)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                package.writestr(entry, (root / "demos/biblioteka18" / name).read_text("utf-8"))
             for name in DEMO:
                 entry = ZipInfo("aim_demo/" + name)
                 entry.create_system = 3

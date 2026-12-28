@@ -1,5 +1,9 @@
 # Format i wykonanie modelu AIM
 
+**Rekordy z zakresami od 18.0** · `aim.format=18` dodaje do niezmienionego `aim.layout` mapę `aim.measures`. Każde ograniczone pole ma całkowite granice `low` i `high` włącznie. Przy skali mapa zawiera też `scale`, `unit` oraz `units` z przelicznikami mnożącymi. W SafeTensors plan v3 zawiera operację `bound` dla każdego takiego pola. ONNX ma równoważne porównania w grafie. Wiersz poza zakresem zwraca status 1, długość 0 i zerowy bufor. Błąd ma pierwszeństwo przed statusem 3. Pozostałe wiersze działają niezależnie. Opis jednostek służy do kodowania wejścia. Nie potwierdza pochodzenia grafu. Zobacz [przykłady](miary-18.md).
+
+Opcjonalne `aim.teacher` na zwykłym rekordzie wskazuje lokalnego nauczyciela. Sam graf nie ładuje dodatkowych modeli i nie otwiera sieci. [Uruchamianie i import](nauka-18.md).
+
 **Rekordy od 15.2** · Liczba `i16le` zajmuje dwa bajty w kodzie uzupełnień do dwóch, od najmniej znaczącego bajtu. Zakres to −32 768…32 767. Bajty `233 255` oznaczają −23. Umowną skalę ustala [plik ustawień](rest-16.md). Przy dzieleniu, mnożeniu i reszcie pracuj na wartości bezwzględnej `abs(x)`, a znak obsłuż osobnym warunkiem. Pola akcji i pola z dziedziną do uzupełniania wymagają typów bez znaku.
 
 **Odczyty od 16.0** · Pole `aim.action` w formacie 15 dla [odczytu](../demos/spacer/README.md) ma dodatkowy atrybut `"effect":"reads"`. Czytnik 15.0 odrzuci ten wariant z powodu dodatkowego pola. Rekordy z `changes` zachowują dotychczasowe metadane bez `effect`. Kod propozycji nie upoważnia do połączenia.

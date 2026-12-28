@@ -1,0 +1,14 @@
+record Oferty {
+    cenaA: u16le scale 100 unit "PLN" in 0.00..=500.00,
+    masaA: u16le scale 1000 unit "kg" also "g" 1 in 0.001..=10.000,
+    cenaB: u16le scale 100 unit "PLN" in 0.00..=500.00,
+    masaB: u16le scale 1000 unit "kg" also "g" 1 in 0.001..=10.000
+}
+
+frame p: Oferty output 16 {
+    let a = raw(p.cenaA) * raw(p.masaB)
+    let b = raw(p.cenaB) * raw(p.masaA)
+    if a < b { print "A" }
+    else if b < a { print "B" }
+    else { print "Remis" }
+}

@@ -21,6 +21,7 @@ class Graph:
         self.nodes = []
         self.params = {k: v for k, v in tensors.items() if k not in (PLAN, KEY)}
         self.names = []
+        self.invalid = None
         self.constants = {}
         self.shape = self.op("Shape", "input", start=0, end=1)
         self.column = self.op("Concat", self.shape, self.const([1]), axis=0)
@@ -99,6 +100,14 @@ class Graph:
             return self.reduce(op, args)
         if op == "call":
             return self.model(args[0], args[1:])
+        if op == "bound":
+            ref, low, high = args
+            x = self.names[ref]
+            minimum = self.const(low)
+            bad = self.op("Or", self.op("Less", x, minimum),
+                          self.op("Greater", x, self.const(high)))
+            self.invalid = bad if self.invalid is None else self.op("Or", self.invalid, bad)
+            return self.op("Where", bad, minimum, x)
         if op == "digit":
             x = self.names[args[0]]
             if self.plan.type(args[0]).high >= 10:
@@ -138,8 +147,11 @@ class Graph:
         width, slots = self.plan.output, self.plan.slots
         failure = self.names[self.plan.failure]
         error = self.op("Mul", self.cast(failure, T.INT64), self.const(3))
+        if self.invalid is not None:
+            error = self.op("Where", self.invalid, self.const(1), error)
+            failure = self.op("Or", failure, self.invalid)
         self.op("Squeeze", error, self.const([1]), name="status")
-        if (all(self.plan.ops[flag] == ("true",) for _, flag in slots)
+        if (self.invalid is None and all(self.plan.ops[flag] == ("true",) for _, flag in slots)
                 and self.plan.ops[self.plan.failure] == ("false",)):
             # Stałe długości. Można pominąć upakowanie bajtów.
             self.op("Expand", self.const(len(slots)), self.shape, name="length")

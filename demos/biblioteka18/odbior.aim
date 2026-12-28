@@ -1,0 +1,10 @@
+import "model:qwen3.5-2b"
+
+record Wybor { choice: u8 in 0..=3 }
+
+frame p: Wybor output 64 {
+    if p.choice == 1 { print "Odbiór zamówienia" }
+    else if p.choice == 2 { print "Godziny otwarcia" }
+    else if p.choice == 3 { print "Zwrot książek" }
+    else { print "Brakuje informacji" }
+}

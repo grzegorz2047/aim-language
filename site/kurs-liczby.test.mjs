@@ -13,6 +13,7 @@ const defaults = new Map([
   ['liczby-ze-znakiem', ['-5']],
   ['pakowanie', ['301', '25']],
   ['liczby-ujemne', ['-2,3']],
+  ['prog-temperatury', ['1,5']],
   ['akcje-odczyt', ['2']],
   ['nagrania', ['65', '60']],
   ['docinka', ['200', '110', '65']]
@@ -39,13 +40,14 @@ test('Formularze i rzeczywiste wejścia lekcji zgadzają się w obie strony', ()
 test('Granice pól oraz krok odpowiadają typom w rekordach', () => {
   for (const [id, values] of defaults) {
     describe(id).forEach(({min, max, step}, i) => {
-      const bounds = id === 'liczby-ujemne' ? [-3276.8, 3276.7, 0.1] :
+      const bounds = id === 'prog-temperatury' ? [-60, 60, 0.1] :
+        id === 'liczby-ujemne' ? [-3276.8, 3276.7, 0.1] :
         id === 'liczby-ze-znakiem' ? [-32768, 32767, 1] :
         id === 'pakowanie' && i === 0 ? [0, 65535, 1] : [0, 255, 1];
       assert.deepEqual([min, max, step], bounds, id);
       for (const edge of [min, max]) {
         const source = values.slice();
-        source[i] = String(edge);
+        source[i] = edge.toFixed(step === 0.1 ? 1 : 0);
         assert.deepEqual(decode(id, encode(id, source)), source.map(x => x.replace('.', ',')));
       }
       for (const bad of [min - 1, max + 1]) {

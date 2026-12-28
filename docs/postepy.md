@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 18.0 • Zakresy, jednostki i modele z importu
+
+[Przewodnik po etapach](aim-18.md) obejmuje dane po nazwach i diagnostykę w 17.3, obiekty JSON w testach programu w 17.4, ograniczenia wierszy w 17.5 oraz dokładne progi, jednostki i pakowanie formularza w 18.0. [Porównywarka](../demos/oferty18/README.md) działa jako strona offline. W AIM Lab dostępne są [nauczyciel lokalny i odwracalne lekcje](nauka-18.md). Osobna [próba nagłówków](../demos/naglowki18/README.md) wykazała, że skuteczność odczytu spada przy zmianie układu dokumentu.
+
 ## AIM 17.2 • Własne funkcje tekstowe i zestawy testów
 
 [Uporządkuj numer zamówienia z PDF](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia) i [napisz testy](test-programu.md). Funkcja może przyjąć tekst, przefiltrować go i zwrócić przez `return`. Polecenie `aim test` znajduje pliki `*.test.aim` w podkatalogach. Każdy test może mieć tabelę argumentów i kilka asercji. Opcje `-k` i `--json` pozwalają wybrać testy i zapisać szczegóły wszystkich błędów.

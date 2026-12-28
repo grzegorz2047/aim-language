@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIM 18.0 · Cena za kilogram</title>
+<style>
+*{box-sizing:border-box}html{font-family:Segoe UI,system-ui,sans-serif;color:#142e2a;background:#f6f7f1;line-height:1.55}body{max-width:1040px;margin:auto;padding:0 28px 48px}
+header,nav,.top,.line,.group,.value{display:flex;align-items:center}header{justify-content:space-between;border-bottom:1px solid #cfd7cd;padding:19px 0;font-size:14px;gap:14px}header b{font-size:20px;letter-spacing:-.8px;display:flex;align-items:center;gap:10px}header span{font-weight:600;color:#48675b}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5.3vw,54px);max-width:850px;line-height:1.05;letter-spacing:-.042em;font-weight:720}h2{font-size:23px;letter-spacing:-.035em;font-weight:680}
+.intro{margin:32px 0 24px}.intro p{font-size:17px;margin-top:12px;color:#46605b}nav{gap:7px;flex-wrap:wrap;margin:15px 0}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:white;border:1px solid #cbd6cc;border-radius:26px;padding:8px 17px;font-size:15px;font-weight:600}
+button[aria-pressed=true]{color:white;background:#193e37;border-color:#193e37}button:hover{border-color:#0f654c}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #c46521;outline-offset:3px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border:1px solid #ccd7ce;border-radius:18px;background:white;padding:22px}
+.top{justify-content:space-between;margin-bottom:16px;gap:8px}article h2{display:flex;align-items:center;gap:9px;font-size:20px}
+.letter{font:bold 18px/34px ui-monospace,monospace;text-align:center;width:34px;background:#d7eee3;color:#0c513c;border-radius:10px}
+#b .letter{background:#e8e4fa;color:#543d92}
+.output {font-size:18px;letter-spacing:-.02em;font-weight:650;font-variant-numeric:tabular-nums}
+.group{gap:14px;align-items:flex-start}.group>div{min-width:0;flex:1}
+label,.label{display:block;color:#546a61;font-size:14px;font-weight:600;margin-bottom:6px}
+.value{background:#f8faf7;border:1px solid #c0cfc7;border-radius:10px;display:flex;align-items:center;padding:3px 11px;gap:5px;height:53px}
+input{width:100%;min-width:0;border:0;background:transparent;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+select{border:none;background:transparent;padding:4px 0}select,.value span{color:#36594e}
+.read{margin-top:12px;font-size:14px;color:#536c60}article.bad{border-color:#b33212}.bad .read{color:#a52e11}
+[aria-invalid=true]{color:#a52e11}
+#decision{background:#103c34;color:white;padding:24px 28px;border-radius:18px;margin:16px 0 24px;min-height:140px}
+#decision .label{color:#b4edc8;font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+#decision h2{font-size:clamp(23px,3vw,31px);line-height:1.2;color:white}#decision p{color:#e2f1e8;margin-top:9px;max-width:830px}
+details{border-top:1px solid #c7d5ca}summary{cursor:pointer;font-weight:650;font-size:17px;padding:15px 0}details p{max-width:850px;margin:0 0 16px}
+pre{overflow:auto;padding:16px;background:#e6eee6;border-radius:10px;font:15px/1.6 Consolas,monospace}
+footer{margin-top:18px;font-size:14px;color:#49635b}a{color:#145d4a}
+@media(max-width:730px){.pair{grid-template-columns:1fr;gap:10px}article{padding:16px}.top{margin-bottom:10px}body{padding:0 15px 32px}.intro{margin:21px 0 15px}.intro p{font-size:15px}
+header{padding:14px 0}header span{font-size:12px;max-width:160px;text-align:right}header b{font-size:17px}nav{gap:5px}button{padding:7px 10px;font-size:13px}.value{height:45px;padding:3px 7px}input{font-size:19px}.read{margin-top:8px;font-size:13px}#decision{padding:18px;margin:10px 0 14px}#decision p{font-size:15px}.output{font-size:16px}article h2{font-size:17px}.group{gap:8px}}
+@media(max-width:370px){.top{flex-wrap:wrap}.letter{width:26px;line-height:26px;font-size:15px}.output{font-size:14px}article h2{font-size:15px}header span{font-size:11px}}
+</style>
+<header><b><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#123d34" rx="8"/><path fill="#bef9cf" d="M5 24 14 8h5l-9 16zm8 0 7-12 7 12h-5l-2-4-2 4z"/></svg>AIM Lab</b><span>AIM 18.0 · WebAssembly</span></header>
+<main><div class="intro"><h1>Które opakowanie ma niższą cenę za kilogram?</h1>
+<p>Wpisz cenę z półki i masę netto. Model porówna ceny przed zaokrągleniem.</p></div>
+<nav aria-label="Przykłady"><button data-preset="0">Różnica poniżej grosza</button><button data-preset="1">Większa paczka</button><button data-preset="2">Remis</button></nav>
+<section class="pair" aria-label="Dwa opakowania"><article id="a"><div class="top"><h2><span class="letter">A</span>Opakowanie A</h2><span id="a-out" class="output"></span></div>
+<div class="group"><div><label for="a-price">Cena za paczkę</label><div class="value"><input id="a-price" aria-label="Cena opakowania A w złotych" aria-describedby="a-read" maxlength="17" type="text" inputmode="decimal" autocomplete="off"><span>zł</span></div></div>
+<div><label for="a-mass">Masa netto</label><div class="value"><input id="a-mass" aria-label="Masa netto A" aria-describedby="a-read" maxlength="17" type="text" inputmode="decimal" autocomplete="off"><select id="a-unit" aria-label="Jednostka masy A"><option>g</option><option>kg</option></select></div></div></div><div class="read" id="a-read"></div></article>
+<article id="b"><div class="top"><h2><span class="letter">B</span>Opakowanie B</h2><span id="b-out" class="output"></span></div>
+<div class="group"><div><label for="b-price">Cena za paczkę</label><div class="value"><input id="b-price" aria-label="Cena opakowania B w złotych" aria-describedby="b-read" maxlength="17" type="text" inputmode="decimal" autocomplete="off"><span>zł</span></div></div>
+<div><label for="b-mass">Masa netto</label><div class="value"><input id="b-mass" aria-label="Masa netto B" aria-describedby="b-read" maxlength="17" type="text" inputmode="decimal" autocomplete="off"><select id="b-unit" aria-label="Jednostka masy B"><option>g</option><option>kg</option></select></div></div></div><div class="read" id="b-read"></div></article></section>
+<section id="decision" role="status" aria-live="polite" aria-atomic="true"><div class="label">Porównanie za kilogram</div><h2 id="winner">Wczytywanie modelu…</h2><p id="why"></p></section>
+<details><summary>Jak sprawdzić wynik?</summary>
+<p id="math"></p>
+<p>Model mnoży cenę A w groszach przez masę B w gramach oraz cenę B przez masę A. Niższy iloczyn wskazuje tańsze opakowanie w przeliczeniu na kilogram. Przy równych iloczynach ceny za kilogram są identyczne.</p>
+<p>Cena jednego opakowania może wynosić od 0 do 500 zł. Masa musi mieścić się w przedziale od 1 g do 10 kg. Formularz przyjmuje kropkę lub przecinek dziesiętny. Wpisuj liczby bez separatorów tysięcy.</p>
+</details>
+<details><summary>Zobacz program AIM</summary>
+<p>Program deklaruje zakres i jednostki każdej wartości. Formularz odczytuje te przeliczniki z opisu modelu. Wbudowany model WebAssembly sprawdza zakresy i porównuje iloczyny całkowitych groszy i gramów.</p>
+<pre>__SOURCE__</pre>
+<p>Funkcja <code>raw</code> odczytuje wartość całkowitą po przeliczeniu. Przed utworzeniem tej strony sprawdzamy, czy obie ceny i obie masy mają zgodne skale.</p>
+</details>
+<footer>Przykład działa lokalnie w przeglądarce. Dane pozostają na urządzeniu. &nbsp;·&nbsp; <a href="https://github.com/grzegorz2047/aim-language/releases/tag/v18.0">AIM 18.0</a></footer>
+</main>
+<script id="model" type="application/json">__MODEL__</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const presets=[['11,99','0,750','kg','15,99','1','kg'],['7,99','500','g','8,29','0,52','kg'],['7,99','500','g','15,98','1','kg']];
+const buttons=Array.from(document.querySelectorAll('button'));
+const money=n=>Math.floor(n/100)+','+String(n%100).padStart(2,'0');
+function parseField(raw,spec,unit,title) {
+ const text=raw.trim().replace(',','.');
+ if(!/^\d{1,8}(?:\.\d{1,8})?$/.test(text)) throw Error('Wpisz '+title+' jako liczbę bez spacji.');
+ const [integer,fraction='']=text.split('.');
+ const d=10n**BigInt(fraction.length), n=BigInt(integer+fraction)*BigInt(spec.units[unit]);
+ if(n%d!==0n)throw Error(title==='cenę'?'Podaj cenę w pełnych groszach.':'Podaj masę w pełnych gramach.');
+ const i=Number(n/d);
+ if(i>spec.high||i<spec.low)throw Error(title==='cenę'?'Podaj cenę od 0 do 500 zł.':'Podaj masę od 1 g do 10 kg.');
+ return i;
+}
+function read(k){
+ const card=byId(k),price=byId(k+'-price'),mass=byId(k+'-mass'),unit=byId(k+'-unit').value;
+ let field=price;
+ price.removeAttribute('aria-invalid');mass.removeAttribute('aria-invalid');
+ try{
+  const c=parseField(price.value,packed.measures['cena'+k.toUpperCase()],'PLN','cenę');field=mass;
+  const g=parseField(mass.value,packed.measures['masa'+k.toUpperCase()],unit,'masę');
+  byId(k+'-out').textContent=money(Math.floor((2*c*1000+g)/(2*g)))+' zł/kg';
+  byId(k+'-read').textContent=money(c)+' zł za '+g+' g';
+  card.classList.remove('bad');return [c,g];
+ }catch(err){
+  card.classList.add('bad');field.setAttribute('aria-invalid','true');
+  byId(k+'-out').textContent='—';byId(k+'-read').textContent=err.message;return null;
+ }
+}
+let packed,engine;
+function show(title,description,math='Uzupełnij poprawnie obie oferty, aby zobaczyć obliczenie.'){
+ byId('winner').textContent=title;byId('why').textContent=description;byId('math').textContent=math;
+}
+function compare(){
+ const a=read('a'),b=read('b');
+ if(!a||!b)return show('Popraw dane opakowania '+(!a?'A':'B'),'Sprawdź zaznaczone pola. Porównanie wymaga dwóch poprawnych ofert.');
+ if(!engine)return show('Brak dostępu do WebAssembly','Otwórz plik w przeglądarce z obsługą WebAssembly.');
+ const [c,m]=a,[d,n]=b, view=new DataView(engine.memory.buffer);
+ [c,m,d,n].forEach((v,i)=>view.setUint16(2*i,v,true));
+ const size=engine.run();
+ if(size<1||size>packed.output)return show('Brak wyniku','Sprawdź dane wejściowe.');
+ const result=new TextDecoder().decode(new Uint8Array(engine.memory.buffer,packed.at,size));
+ const delta=Math.abs(c*n-d*m)*1000, denom=m*n;
+ const math=c+' × '+n+' = '+(c*n)+'  ·  '+d+' × '+m+' = '+(d*m)+'.';
+ if(result==='Remis')return show('Taka sama cena za kilogram','Obie oferty mają tę samą cenę jednostkową. Wybierz potrzebną ilość.',math);
+ if(result!=='A'&&result!=='B')return show('Brak wyniku','Sprawdź dane wejściowe.');
+ const gap=delta<denom?'mniej niż 1 gr/kg':(delta%denom?'około ':'')+money(Math.floor((2*delta+denom)/(2*denom)))+' zł/kg';
+ const till=c===d?'Obie paczki kosztują tyle samo przy kasie.':'Przy kasie mniej zapłacisz za opakowanie '+(c<d?'A':'B')+'.';
+ show('Niższą cenę za kg ma '+result,'Różnica wynosi '+gap+'. '+(byId('a-out').textContent===byId('b-out').textContent?'Po zaokrągleniu obie ceny za kg wyglądają tak samo. ': '')+till,math);
+}
+function pick(idx){
+ const values=presets[idx];
+ document.querySelectorAll('article input,article select').forEach((el,i)=>el.value=values[i]);
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));compare();
+}
+try{
+ packed=JSON.parse(byId('model').textContent);
+ const mod=new WebAssembly.Module(Uint8Array.from(atob(packed.data),ch=>ch.charCodeAt(0)));
+ engine=new WebAssembly.Instance(mod).exports;
+}catch(e){engine=null;}
+buttons.forEach((b,i)=>b.onclick=()=>pick(i));
+document.querySelector('.pair').oninput=()=>{buttons.forEach(b=>b.setAttribute('aria-pressed','false'));compare()};
+pick(0);
+</script></html>

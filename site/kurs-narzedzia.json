@@ -28,6 +28,34 @@
     "expected": "-2,3 °C"
   },
   {
+    "id": "prog-temperatury",
+    "group": "Narzędzia i REST",
+    "title": "Jednostki i zakres wartości",
+    "lead": "Zapisz w modelu jednostkę i próg. Przyjmij temperaturę w stopniach z dokładnością do jednej dziesiątej.",
+    "body": [
+      "Wpisz `1,5`. Deklaracja `scale 10 unit \"°C\"` określa dokładność. Model sprawdza, czy odczyt mieści się w przedziale od −60,0 do 60,0 °C.",
+      "W kodzie AIM wpisz `2.0` z kropką. Przy skali 10 liczba `2.05` wymagałaby zaokrąglenia, więc kompilator ją odrzuci. Formularz przyjmuje również polski przecinek. Przy zmianie skali w kodzie formularz lekcji nadal używa pierwotnej skali 10. Aby uzyskać własny formularz, skorzystaj z `aim pack`."
+    ],
+    "code": "record Pomiar {\n    t: i16le scale 10 unit \"°C\" in -60.0..=60.0\n}\nframe p: Pomiar output 24 {\n    if p.t <= 2.0 { print \"Do 2 °C\" }\n    else { print \"Powyżej 2 °C\" }\n}",
+    "task": "Porównaj wynik dla `2,0` i `2,1`. Zmień `<=` na `<` i powtórz próbę dla `2,0`.",
+    "quiz": {
+      "question": "Co zwróci pierwotny program dla 2,0 °C?",
+      "options": [
+        "Do 2 °C",
+        "Powyżej 2 °C",
+        "Błąd zakresu"
+      ],
+      "correct": 0,
+      "why": "Operator <= obejmuje wartość graniczną. Obie strony porównania reprezentują 2,0 °C."
+    },
+    "ref": "docs/miary-18.md",
+    "input": [
+      15,
+      0
+    ],
+    "expected": "Do 2 °C"
+  },
+  {
     "id": "akcje-odczyt",
     "group": "Narzędzia i REST",
     "title": "Propozycja odczytu",

@@ -293,6 +293,6 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
                 atol=ATOL, rtol=RTOL, constant_reference=constant, first_mismatch=first,
                 layers=layers, layers_compared=bool(layers), final=final, cases=total,
                 user_cases=user_count, generated_cases=total - user_count, seed=SEED if auto else None,
-                classes_checked=classes, class_mismatches=class_mismatches,
+                classes_checked=classes, class_mismatches=class_mismatches if classes else None,
                 runtime=dict(ort=ort.__version__, provider="CPUExecutionProvider", threads=1,
                              layers="disabled", final="all"))

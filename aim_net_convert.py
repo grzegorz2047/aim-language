@@ -20,6 +20,11 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
+def file_info(data):
+    """Identyfikuj dokładnie te bajty, z których powstał graf."""
+    return {"sha256": digest(data), "bytes": len(data)}
+
+
 def read_limited(path, limit=LIMIT):
     if not path.is_file() or path.stat().st_size > limit:
         raise ValueError(f"Oczekiwano zwykłego pliku o rozmiarze do {limit} B: {path}")
@@ -66,6 +71,7 @@ def _bind_external(tensor, base, files, budget):
 def reference(path):
     if path.suffix.lower() != ".onnx":
         raise ValueError("Wzorcem musi być model .onnx.")
+    name = path.name
     path = path.resolve(strict=True)
     raw = read_limited(path)
     if not raw:
@@ -83,8 +89,12 @@ def reference(path):
         if tensor.data_location == onnx.TensorProto.EXTERNAL:
             budget -= _bind_external(tensor, path.parent, files, budget)
     inferred = validate_model(model)
-    info = {"sha256": digest(raw), "bytes": len(raw) + sum(map(len, files.values())),
-            "external": {k: digest(v) for k, v in files.items()}}
+    if name in files:
+        raise ValueError("Nazwa pliku zewnętrznych wag koliduje z nazwą modelu ONNX.")
+    manifest = {name: file_info(raw)}
+    manifest.update({k: file_info(v) for k, v in files.items()})
+    info = {"sha256": manifest[name]["sha256"], "bytes": sum(v["bytes"] for v in manifest.values()),
+            "external": {k: manifest[k]["sha256"] for k in files}, "files": manifest}
     return model, inferred, info
 
 
@@ -124,6 +134,37 @@ def _fragment(model, node, types, name, stem):
     return Graph(name, tuple(map(port, inputs)), port(output), f"{stem}.{name}.onnx", digest(data)), data
 
 
+def _weight_usage(net, arrays):
+    """Przypisz każdy tensor wagi do odbiorców jego wartości.
+
+    Idąc od końca, przenosimy użycie przez zmianę układu aż do źródła danych.
+    Concat przekazuje wartości ze wszystkich wejść. Reshape, Squeeze i Unsqueeze
+    przekazują tylko pierwsze wejście, bo kształtu lub osi używa samo działanie
+    w net. Pozostałe obliczenia zużywają swoje argumenty. Zwrócenie wyniku to
+    użycie w net. Wspólne bajty są już wliczone w pulę natywną.
+    """
+    fragments = {g.name for g in net.graphs}
+    passthrough = {"constant", "identity", "reshape", "flatten", "transpose",
+                   "squeeze", "unsqueeze", "concat"}
+    native, delegated = {net.output.name}, set()
+    for step in reversed(net.steps):
+        if step.op in fragments:
+            delegated.update(step.args)
+        elif step.op in passthrough:
+            data = step.args if step.op == "concat" else step.args[:1]
+            native.update(step.args[len(data):])
+            for consumers in (native, delegated):
+                if step.output in consumers:
+                    consumers.update(data)
+        else:
+            native.update(step.args)
+    return {
+        "weights_bytes": sum(a.nbytes for a in arrays.values()),
+        "native_weights_bytes": sum(arrays[k].nbytes for k in arrays.keys() & native),
+        "shared_weights_bytes": sum(arrays[k].nbytes for k in arrays.keys() & native & delegated),
+    }
+
+
 def translate(model, stem, *, strict=False):
     """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk."""
     g = model.graph
@@ -145,14 +186,12 @@ def translate(model, stem, *, strict=False):
         names[t.name] = add_weight(t, t.name)
 
     steps, graphs, fragments = [], [], []
-    native_weights, fragment_weights, constants = set(), set(), {}
     for i, node in enumerate(g.node, 1):
         output = node.output[0]
         names[output] = _fresh(used, output, f"v{i}")
         if any(not key for key in node.input):
             raise ValueError(f"Krok {i}: brak opcjonalnego argumentu wewnątrz listy.")
         args = tuple(names[key] for key in node.input)
-        used_weights = {constants.get(arg, arg) for arg in args}
         kind = node.op_type
         attrs = {}
         if kind in GRAPH_OPS:
@@ -162,7 +201,6 @@ def translate(model, stem, *, strict=False):
             graph, data = _fragment(model, node, types, op, stem)
             graphs.append(graph)
             blobs[graph.file] = data
-            fragment_weights.update(used_weights)
             fragments.append({"step": i, "operator": kind, "file": graph.file,
                               "sha256": graph.sha256, "bytes": len(data),
                               "reason": f"Brak natywnej instrukcji {kind} w net."})
@@ -173,18 +211,20 @@ def translate(model, stem, *, strict=False):
                 while key in types:
                     key += "_"
                 args = (add_weight(node.attribute[0].t, key),)
-                constants[names[output]] = args[0]
             else:
                 attrs = {a.name: _attr(a) for a in node.attribute}
                 if op == "cast" and attrs.keys() == {"to"}:
                     op, attrs = port(types[output]).dtype, {}
-                native_weights.update(used_weights)
         else:
             raise ValueError(f"Krok {i}: nieobsługiwana operacja {kind}.")
         steps.append(Step(names[output], op, args, attrs))
 
-    native = (OPS.keys() | DTYPES.keys()) - {"identity", "constant"}
-    if not steps or (graphs and not any(s.op in native for s in steps)):
+    # Constant i Identity zachowują własne numery kroków i podlegają kontroli,
+    # lecz nie zwiększają ani licznika, ani mianownika udziału operacji w net.
+    auxiliary = sum(s.op in {"identity", "constant"} for s in steps)
+    total = len(steps) - auxiliary
+    native = total - len(graphs)
+    if not steps or (graphs and not native):
         raise ValueError("Brak operacji do zapisania w kodzie net.")
     filename = checksum = None
     if arrays:
@@ -200,12 +240,9 @@ def translate(model, stem, *, strict=False):
     text = format_net(net)
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
     rebuilt = build_net(parse_net(text), blobs)
-    info = {"mode": "hybrid" if graphs else "net", "native_ops": len(steps) - len(graphs),
-            "total_ops": len(steps), "fragments": fragments,
-            "weights_bytes": sum(a.nbytes for a in arrays.values()),
-            "native_weights_bytes": sum(a.nbytes for k, a in arrays.items() if k in native_weights),
-            "shared_weights_bytes": sum(a.nbytes for k, a in arrays.items()
-                                        if k in native_weights & fragment_weights),
+    info = {"mode": "hybrid" if graphs else "net", "native_ops": native,
+            "total_ops": total, "auxiliary_ops": auxiliary, "fragments": fragments,
+            **_weight_usage(net, arrays),
             "input": source.name, "output": g.output[0].name,
             "names": names, "opset": net.opset, "ir_version": net.ir_version}
     return text, blobs, rebuilt, info

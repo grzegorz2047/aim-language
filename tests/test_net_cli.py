@@ -1,6 +1,7 @@
 """Scenariusze od ONNX do samodzielnych produktów i lokalizacji błędu."""
 
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ from onnx import TensorProto, helper, numpy_helper
 
 import aim
 from aim_net_cli import _write_new
+from aim_net_convert import read_limited
 
 
 class Output(io.StringIO):
@@ -42,6 +44,72 @@ class NetCommands(unittest.TestCase):
     def convert(self, *args, code=0):
         return self.cli("convert", self.model, "-o", self.file, "--json", *args, code=code)
 
+    def assert_files(self, report, data):
+        self.assertEqual(report["files"], {
+            name: {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}
+            for name, raw in data.items()
+        })
+        self.assertEqual(report["program_bytes"], sum(map(len, data.values())))
+
+    def test_verify_uses_the_bytes_that_were_read(self):
+        converted = self.convert()
+        self.cli("build", self.file)
+        # BOM i komentarz znikają przy parsowaniu. Raport ma identyfikować źródło na dysku.
+        self.file.write_bytes(b"\xef\xbb\xbf# OK\r\n" + self.file.read_bytes())
+        paths = {self.file: [self.file, self.file.with_suffix(".weights.safetensors")]}
+        for ext in (".safetensors", ".onnx"):
+            artifact = self.file.with_suffix(ext)
+            paths[artifact] = [artifact]
+        for source, inputs in paths.items():
+            saved = {p.name: p.read_bytes() for p in inputs}
+
+            def swap(path, *args):
+                raw = read_limited(path, *args)
+                if path in inputs:
+                    path.write_bytes(b"changed after read")
+                return raw
+
+            with self.subTest(source=source.name), patch("aim_net_cli.read_limited", swap), \
+                    patch("aim_net_convert.read_limited", swap):
+                result = self.cli("verify", source, "--against", self.model, "--json")
+                self.assertTrue(result["ok"])
+                self.assert_files(result, saved)
+                for p in inputs:
+                    self.assertNotEqual(p.read_bytes(), saved[p.name])
+                if source == self.file:
+                    self.assertNotEqual(result["files"], converted["files"])
+
+    def test_verify_identifies_external_onnx_files_including_unused_bytes(self):
+        # Dwa tensory współdzielą jeden plik, każde odwołanie ma własny zakres.
+        def tensor(name, offset):
+            t = TensorProto(name=name, data_type=TensorProto.FLOAT, dims=[1, 2],
+                            data_location=TensorProto.EXTERNAL)
+            for k, v in (("location", "dane/w.bin"), ("offset", str(offset)), ("length", "8")):
+                t.external_data.add(key=k, value=v)
+            return t
+
+        x, y = [helper.make_tensor_value_info(n, TensorProto.FLOAT, [1, 2]) for n in "xy"]
+        nodes = [helper.make_node("Add", ["x", "a"], ["h"]),
+                 helper.make_node("Add", ["h", "b"], ["y"])]
+        graph = helper.make_graph(nodes, "external", [x], [y], [tensor("a", 4), tensor("b", 12)])
+        raw = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)],
+                                ir_version=8).SerializeToString()
+        self.model.write_bytes(raw)
+        candidate = self.root / "kopie" / "test.onnx"
+        for p in (self.model, candidate):
+            (p.parent / "dane").mkdir(parents=True)
+            p.write_bytes(raw)
+            (p.parent / "dane/w.bin").write_bytes(b"abcd" + np.ones(4, np.float32).tobytes())
+        sidecar = candidate.parent / "dane/w.bin"
+        for value, code in ((1, 0), (2, 1)):
+            data = b"efgh" + np.full(4, value, np.float32).tobytes()
+            sidecar.write_bytes(data)
+            result = self.cli("verify", candidate, "--against", self.model, "--json", code=code)
+            self.assert_files(result, {candidate.name: raw, "dane/w.bin": data})
+            self.assertNotEqual(result["files"]["dane/w.bin"]["sha256"],
+                                result["reference"]["external"]["dane/w.bin"])
+            self.assertEqual(result["ok"], code == 0)
+
     def test_strict_roundtrip_and_first_edit(self):
         data = self.root / "test.npy"
         np.save(data, np.array([[[255, 0, 0]], [[0, 0, 255]]], np.float32))
@@ -57,6 +125,7 @@ class NetCommands(unittest.TestCase):
         text = self.file.read_text("utf-8")
         self.file.write_text(text.replace("relu(", "identity("), "utf-8")
         proof = self.cli("verify", self.file, "--against", self.model, "--json", code=1)
+        self.assertNotEqual(proof["files"][self.file.name], report["files"][self.file.name])
         self.assertEqual(proof["verification"]["first_mismatch"]["layer"], 1)
         self.assertEqual(proof["structure"]["first_mismatch"]["reason"], "operator")
         self.assertFalse(proof["ok"])
@@ -99,6 +168,11 @@ class NetCommands(unittest.TestCase):
         self.assertEqual(report["mode"], "hybrid")
         self.assertIn("warning", report)
         self.assertEqual(report["native_weights_bytes"], 0)
+        proof = self.cli("verify", self.file, "--against", self.model, "--json")
+        self.assertEqual(proof["files"], report["files"])
+        self.assert_files(proof, {p.name: p.read_bytes() for p in (
+            self.file, self.file.with_suffix(".weights.safetensors"),
+            self.root / report["fragments"][0]["file"])})
         self.model.unlink()
         part = self.root / report["fragments"][0]["file"]
         saved = part.read_bytes()

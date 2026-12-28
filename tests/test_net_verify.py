@@ -187,6 +187,19 @@ class CompareTests(unittest.TestCase):
         self.assertTrue(result["within_tolerance"])
         self.assertGreater(result["class_mismatches"], 0)
 
+    def test_checked_classes_with_no_mismatches_report_zero(self):
+        cases = np.array([[[1, 2]], [[3, 0]]], np.float32)
+        result = verify.compare(graph(), graph(("Mul",), bias=[2, 2]), cases, auto=False)
+        self.assertFalse(result["exact"])
+        self.assertTrue(result["classes_checked"])
+        self.assertEqual(result["class_mismatches"], 0)
+
+    def test_matrix_has_no_single_class_axis(self):
+        result = verify.compare(graph(shape=(2, 3)), graph(("Neg",), shape=(2, 3)))
+        self.assertFalse(result["exact"])
+        self.assertFalse(result["classes_checked"])
+        self.assertIsNone(json.loads(json.dumps(result, allow_nan=False))["class_mismatches"])
+
     def test_constant_reference_is_inconclusive_even_if_exact(self):
         model = graph(("Mul",), bias=[0, 0])
         result = verify.compare(model, model)
@@ -202,6 +215,7 @@ class CompareTests(unittest.TestCase):
                 self.assertTrue(result["exact"])
                 self.assertFalse(result["constant_reference"])
                 self.assertFalse(result["classes_checked"])
+                self.assertIsNone(result["class_mismatches"])
 
     def test_nonfinite_inputs_and_outputs_rejected(self):
         for value in (np.nan, np.inf, -np.inf):

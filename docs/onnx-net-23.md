@@ -99,11 +99,21 @@ aim verify proba23/kolor.aim --against examples/models/color.onnx --cases kolory
 
 Takie same opcje `--cases` i `--json` przyjmuje `convert`. Bez danych AIM generuje 16 powtarzalnych prób. Jeśli podasz `--cases`, sprawdzi wyłącznie Twój zestaw. Dla logarytmu wybierz np. różne dodatnie liczby, aby pozostać w dziedzinie funkcji. Opcja `--with-probes` dołącza 16 prób automatycznych po danych użytkownika. Uwzględnij co najmniej dwa przykłady, na których wzorzec daje różne wyniki.
 
-Raport oddziela trzy pytania.
+### Jak ustalić, co dokładnie sprawdzono
+
+W raportach `verify --json` i `convert --json` pole `files` zawiera nazwę, rozmiar w bajtach i SHA-256 każdego pliku badanego programu. Dla źródła AIM obejmuje kod, wagi i wszystkie fragmenty `graph`. Dla samodzielnego SafeTensors wystarczy jeden plik. Przy modelu ONNX z zewnętrznymi wagami są też skróty całych plików wag, nawet gdy graf używa tylko części ich zawartości. Jeden plik wskazany wielokrotnie pod tą samą nazwą występuje raz.
+
+Skróty powstają z tych samych bajtów, których użyto do obliczeń. Pole `reference.files` opisuje wzorzec, a `cases_sha256` identyfikuje dane użytkownika. Przy porównywaniu dwóch raportów zwróć uwagę na te pola. Sama ścieżka `program` może wskazywać plik edytowany po pomiarze. Nawet dodanie komentarza do programu zmienia jego skrót, choć obliczenia mogą pozostać takie same.
+
+### Jak interpretować porównanie
 
 1. **Czy obliczenia są zapisane tak samo?** `structure` sprawdza wersje, typy i kształty wejścia i wyjścia, kolejność i argumenty operacji, atrybuty, połączenia, współdzielenie i bajty używanych wag. Nazwy mogą się zmienić. Równoważne przekształcenie algebraiczne może nie spełnić tego ścisłego warunku.
 2. **Czy wyniki są identyczne?** `verification.layers` porównuje każdą warstwę bez optymalizacji, `verification.final` cały model w osobnych sesjach z optymalizacjami. Jeśli po edycji warstw nie da się zestawić parami, `layers_compared` ma wartość `false`. Nadal można sprawdzić wynik końcowy. `exact` wymaga identycznych bajtów. Tolerancja `atol=1e-6`, `rtol=1e-5` i różnice pierwszego maksimum dla wyjść wektorowych są raportowane osobno. Stały wynik wzorca, NaN, nieskończoność albo wyjście poza dziedzinę na którejkolwiek próbie uniemożliwiają zaliczenie.
-3. **Ile grafu udało się przepisać?** `native_ops` i `total_ops` liczą operacje, `fragments` wymienia zależności. `native_weights_bytes` mierzy wagi używane wprost w kodzie, w tym współdzielone z fragmentem. Współdzieloną część podaje `shared_weights_bytes`. Porównaj `program_bytes` z `reference.bytes`, aby ocenić rozmiar kodu wraz z zależnościami, bez raportu i produktów kompilacji. Dla małych modeli nagłówki mogą zwiększyć rozmiar.
+3. **Ile grafu udało się przepisać?** W raporcie konwersji `native_ops` liczy operacje zapisane w `net`, a `total_ops` obejmuje też operacje w `graph`. Oba liczniki pomijają `Constant` i `Identity`. Te kroki liczone są osobno w `auxiliary_ops` i nadal sprawdzane w oryginalnej kolejności. Pole `fragments` wymienia zachowane fragmenty.
+
+Jeśli wyjście ma dokładnie jeden wymiar większy od 1, `classes_checked` ma wartość `true`, a `class_mismatches` podaje liczbę różnych decyzji. Zero oznacza zgodność porównanych klas. W pozostałych przypadkach `classes_checked` ma wartość `false`, a `class_mismatches` wynosi `null`.
+
+Pole `native_weights_bytes` liczy wagi używane przez obliczenia AIM. Filtr trafiający wyłącznie do `Conv` pozostaje przypisany do fragmentu, nawet po zmianie kształtu przez `Reshape`. Parametr kształtu zużywa samo `Reshape` w AIM. Wagi używane po obu stronach są wliczone do `native_weights_bytes` raz, a ich łączny rozmiar podaje `shared_weights_bytes`. Porównaj `program_bytes` z `reference.bytes`, aby ocenić rozmiar programu z zależnościami. Dla małych modeli nagłówki mogą zwiększyć rozmiar.
 
 Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznacza odmowę lub nieprawidłowe wywołanie `convert` albo `verify --against`. Przy odmowie konwersja nie zapisuje produktów. Porównanie próbek dotyczy wskazanego wykonawcy i zbadanych danych. Nie jest formalnym dowodem równoważności na każdym sprzęcie.
 

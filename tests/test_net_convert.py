@@ -176,15 +176,68 @@ class NetConvertTests(unittest.TestCase):
         kernel = numpy_helper.from_array(np.full((1, 1, 1, 1), 2, dtype=np.float32))
         _, inferred, _ = self.read(model([
             helper.make_node("Constant", [], ["w"], value=kernel),
-            helper.make_node("Conv", ["x", "w"], ["h"]),
+            helper.make_node("Identity", ["w"], ["filter"]),
+            helper.make_node("Conv", ["x", "filter"], ["h"]),
             helper.make_node("Relu", ["h"], ["y"]),
         ], shape=shape))
-        _, _, compiled, info = translate(inferred, "splot")
+        text, _, compiled, info = translate(inferred, "splot")
+        self.assertEqual(len(parse_net(text).steps), 4)
+        self.assertEqual(info["fragments"][0]["step"], 3)
+        self.assertEqual((info["native_ops"], info["total_ops"], info["auxiliary_ops"]), (1, 2, 2))
         self.assertEqual(info["weights_bytes"], 4)
         self.assertEqual(info["native_weights_bytes"], 0)
         self.assertEqual(info["shared_weights_bytes"], 0)
         x = self.x.reshape(shape)
         np.testing.assert_array_equal(run(compiled, x), np.maximum(x * 2, 0))
+
+    def test_follow_filter_through_layout_changes_but_count_shape_and_axes_in_net(self):
+        shape = (1, 1, 2, 2)
+        x = self.x.reshape(shape)
+        weights = [
+            numpy_helper.from_array(np.array([2], dtype=np.float32), "w"),
+            numpy_helper.from_array(np.array([1, 1, 1, 1], dtype=np.int64), "dims"),
+            numpy_helper.from_array(np.array([0], dtype=np.int64), "drop"),
+            numpy_helper.from_array(np.array([0, 2, 3], dtype=np.int64), "insert"),
+        ]
+        # Sprawdź również rozgałęzienia przed zmianą układu oraz po niej.
+        for shared in (None, "w", "filter"):
+            last = (helper.make_node("Add", ["h", shared], ["y"]) if shared
+                    else helper.make_node("Relu", ["h"], ["y"]))
+            _, inferred, _ = self.read(model([
+                helper.make_node("Identity", ["w"], ["a"]),
+                helper.make_node("Reshape", ["a", "dims"], ["b"]),
+                helper.make_node("Transpose", ["b"], ["c"]),
+                helper.make_node("Flatten", ["c"], ["d"]),
+                helper.make_node("Squeeze", ["d", "drop"], ["e"]),
+                helper.make_node("Unsqueeze", ["e", "insert"], ["filter"]),
+                helper.make_node("Conv", ["x", "filter"], ["h"]),
+                last,
+            ], weights, shape))
+            with self.subTest(shared=shared):
+                _, _, compiled, info = translate(inferred, "splot")
+                self.assertEqual(info["weights_bytes"], 68)
+                self.assertEqual(info["native_weights_bytes"], 68 if shared else 64)
+                self.assertEqual(info["shared_weights_bytes"], 4 if shared else 0)
+                self.assertEqual((info["native_ops"], info["total_ops"]), (6, 7))
+                self.assertEqual(info["auxiliary_ops"], 1)
+                expected = x * 2 + 2 if shared else np.maximum(x * 2, 0)
+                np.testing.assert_array_equal(run(compiled, x), expected)
+
+    def test_concat_forwards_both_filters_and_only_one_is_shared(self):
+        shape = (1, 1, 2, 2)
+        a = numpy_helper.from_array(np.full((1, 1, 1, 1), 2, dtype=np.float32), "a")
+        b = numpy_helper.from_array(np.full((1, 1, 1, 1), 3, dtype=np.float32), "b")
+        original, inferred, _ = self.read(model([
+            helper.make_node("Concat", ["a", "b"], ["w"], axis=3),
+            helper.make_node("Conv", ["x", "w"], ["h"], pads=[0, 0, 0, 1]),
+            helper.make_node("Add", ["h", "a"], ["y"]),
+        ], [a, b], shape))
+        _, _, compiled, info = translate(inferred, "splot")
+        self.assertEqual(info["weights_bytes"], 8)
+        self.assertEqual(info["native_weights_bytes"], 4)
+        self.assertEqual(info["shared_weights_bytes"], 4)
+        x = self.x.reshape(shape)
+        np.testing.assert_array_equal(run(compiled, x), run(original, x))
 
     def test_fragment_only_is_not_conversion_even_with_identity_or_constant(self):
         kernel = numpy_helper.from_array(np.ones((1, 1, 1, 1), dtype=np.float32), "w")

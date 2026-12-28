@@ -13,7 +13,7 @@ from safetensors.numpy import load, save
 
 from aim_net import format_net, parse_net
 from aim_net_build import DTYPES, GRAPH_OPS, build_net, port
-from aim_net_convert import LIMIT, digest, read_limited, reference, translate
+from aim_net_convert import LIMIT, digest, file_info, read_limited, reference, translate
 from aim_net_verify import compare, make_session, structure
 
 
@@ -49,8 +49,10 @@ def _dependencies(net):
 def _source(path):
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj źródło net z rozszerzeniem .aim.")
-    net = parse_net(read_limited(path).decode("utf-8-sig"))
-    base = path.resolve(strict=True).parent
+    target = path.resolve(strict=True)
+    raw = read_limited(target)
+    net = parse_net(raw.decode("utf-8-sig"))
+    base = target.parent
     files = {}
     remaining = LIMIT
     for name in dict.fromkeys(_dependencies(net)):
@@ -63,7 +65,7 @@ def _source(path):
             raise ValueError(f"Plik {name!r} prowadzi poza katalog programu.")
         files[name] = read_limited(target, remaining)
         remaining -= len(files[name])
-    return net, files, build_net(net, files)
+    return net, files, raw
 
 
 def _bundle(net, files):
@@ -86,15 +88,23 @@ def _compiled(data):
 
 
 def _model(path):
+    """Model i jego pliki pochodzą z jednego odczytu, także przy zmianach na dysku."""
     if path.suffix.lower() == ".aim":
-        return _source(path)[2]
+        net, dependencies, raw = _source(path)
+        model = build_net(net, dependencies)
+        manifest = {name: file_info(data) for name, data in dependencies.items()}
+        manifest[path.name] = file_info(raw)
+        return model, manifest
     if path.suffix.lower() == ".safetensors":
-        return _compiled(read_limited(path, 2 * LIMIT))
-    return reference(path)[0]
+        raw = read_limited(path, 2 * LIMIT)
+        return _compiled(raw), {path.name: file_info(raw)}
+    model, _, info = reference(path)
+    return model, info["files"]
 
 
 def _build(path):
-    net, files, model = _source(path)
+    net, files, _ = _source(path)
+    model = build_net(net, files)
     make_session(model)
     bundle = _bundle(net, files)
     data = model.SerializeToString()
@@ -140,12 +150,12 @@ def _verify(args):
         text, assets, model, report = translate(inferred, dest.stem, strict=args.strict)
         files = {dest.parent / name: raw for name, raw in assets.items()}
         files[dest] = text.encode("utf-8")
-        report["files"] = {p.name: {"sha256": digest(raw), "bytes": len(raw)}
-                           for p, raw in files.items()}
-        report["program_bytes"] = sum(map(len, files.values()))
+        manifest = {p.name: file_info(raw) for p, raw in files.items()}
     else:
-        model = _model(args.source)
+        model, manifest = _model(args.source)
         report = {"program": str(args.source)}
+    report["files"] = manifest
+    report["program_bytes"] = sum(item["bytes"] for item in manifest.values())
     cases, checksum = _cases(args.cases)
     graph_check = structure(original, model)
     proof = compare(original, model, cases, auto=cases is None or args.with_probes)
@@ -172,8 +182,10 @@ def _verify(args):
                 print(_json(mismatch), file=sys.stderr)
         else:
             if converting:
-                print(f"{dest}  ({report['native_ops']}/{report['total_ops']} operacji w net, "
-                      f"fragmenty graph: {len(report['fragments'])})")
+                counts = (f"{report['native_ops']}/{report['total_ops']} operacji w net"
+                          if report["total_ops"] else "tylko kroki pomocnicze")
+                print(f"{dest}  ({counts}, fragmenty graph: {len(report['fragments'])}, "
+                      f"kroki pomocnicze: {report['auxiliary_ops']})")
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
         if "warning" in report:
@@ -182,7 +194,7 @@ def _verify(args):
 
 
 def _run(args):
-    model = _model(args.model)
+    model, _ = _model(args.model)
     data = args.tensor
     if data.startswith("@"):
         data = read_limited(Path(data[1:])).decode("utf-8-sig")
@@ -223,7 +235,7 @@ def _run(args):
 
 
 def _inspect(args):
-    model = _model(args.model)
+    model, _ = _model(args.model)
     ops = [n.op_type for n in model.graph.node]
     info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0])),
             "output": asdict(port(model.graph.output[0])), "operations": ops,
@@ -263,8 +275,8 @@ def command(args):
         elif action == "build":
             _build(args.source)
         elif action == "check":
-            net, _, model = _source(args.source)
-            make_session(model)
+            net, files, _ = _source(args.source)
+            make_session(build_net(net, files))
             print(f"OK: net {net.name}, operacje: {len(net.steps)}, fragmenty graph: {len(net.graphs)}.")
         return 0
     except (OSError, ValueError, KeyError, OverflowError, RecursionError) as exc:

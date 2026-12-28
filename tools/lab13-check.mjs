@@ -106,6 +106,14 @@ try {
   }
   await page.goto(base+'lab13.html');
   await ready();
+  // The note editor uses a separate font subset for Polish. Some browsers
+  // request it only after opening the editor. Load all declared faces before
+  // blocking the network, as the full offline installation does.
+  await page.evaluate(async () => {
+    await Promise.all(Array.from(document.fonts,face=>face.load()));
+    await document.fonts.ready;
+  });
+  assert.ok(requests.includes('fonts/jetbrains-mono-latin-ext-wght-normal.woff2'));
   await widthCheck();
   assert.match(await text('#message'),/24 min/);
   assert.equal(await q('#teams input').count(),5);

@@ -62,6 +62,13 @@ class DiscoveryTests(unittest.TestCase):
         self.assertFalse(any(self.root.rglob("*.onnx")))
         self.assertFalse(any(self.root.rglob("*.safetensors")))
 
+    def test_json_error_path_matches_file_field(self):
+        self.put("testy/bledy.test.aim", BROKEN)
+        report = self.report(code=1)
+        file, = report["files"]
+        self.assertEqual(file["errors"], report["errors"])
+        self.assertTrue(file["errors"][0].startswith(file["path"] + ":"))
+
     def test_filter_matches_test_names_across_files_in_unicode(self):
         self.put("inne.test.aim", VALID)
         self.put("Łódź.test.aim", BROKEN)

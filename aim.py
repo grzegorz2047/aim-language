@@ -119,6 +119,13 @@ def run_tests(args):
             # Biblioteki natywne zgłaszają także własne typy wyjątków.
             # Raport obejmuje pozostałe pliki nawet po awarii jednego z nich.
             passed, total, issues = 0, 0, [f"{path}: {type(error).__name__}: {error}"]
+        if args.json:
+            # Zmieniamy wyłącznie prefiks diagnostyki, nigdy treść danych użytkownika.
+            for source in (path, args.cases):
+                if source is not None and str(source) != source.as_posix():
+                    issues = [source.as_posix() + msg[len(str(source)):]
+                              if msg.startswith((f"{source}:", f"{source},")) else msg
+                              for msg in issues]
         errors.extend(issues)
         warnings.extend(notes)
         files.append(dict(path=path.as_posix(), passed=passed, total=total,

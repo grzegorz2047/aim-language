@@ -220,7 +220,7 @@ print first_positive(values)
 
 `print input` kopiuje całe wejście. Ta instrukcja i `print` wyniku filtra zależnego od `input` podlegają temu samemu ograniczeniu co `for b in input`. Dozwolony jest tylko jeden odczyt w programie głównym.
 
-Własna funkcja otrzymuje tekst przez parametr, np. `s: text`. `for b in s` lub `print s` może odczytać przekazany strumień, jeśli wywołanie znajduje się poza pętlą i blokiem warunkowym. Kompilator liczy takie odczyty również przy przekazywaniu tekstu przez kolejne funkcje. `for` po literale lub wyniku jego filtrowania ma limit 256 bajtów UTF-8. Obowiązuje ten sam zakres `u8` niezależnie od treści napisu.
+Własna funkcja otrzymuje tekst przez parametr, np. `s: text`. `for b in s` lub `print s` może odczytać przekazany strumień, jeśli wywołanie znajduje się poza pętlą i blokiem warunkowym. Kompilator liczy takie odczyty również przy przekazywaniu tekstu przez kolejne funkcje. `for` po literale lub wyniku jego filtrowania ma limit 256 bajtów UTF-8. Obowiązuje ten sam zakres `u8` niezależnie od treści napisu. Zmienna pętli jest widoczna dopiero w jej ciele. Wyrażenie po `in` nie może się do niej odwoływać.
 
 Pętla `for b in input` jest opcjonalna. Może wystąpić tylko raz, bezpośrednio na poziomie programu głównego lub w `main`. Przechodzi po bajtach w kolejności wejściowej. Dla pustego wejścia pomija ciało. Bieżący bajt `b` jest dostępny tylko wewnątrz pętli i ma zakres `u8`. Po lewej stronie porównania pozwala użyć po prawej napisu kodującego dokładnie jeden bajt, np. `b == "A"`. Dla `b == stała` i `b != stała` literał liczbowy musi mieścić się w zakresie 0…255.
 

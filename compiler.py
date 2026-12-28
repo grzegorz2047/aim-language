@@ -246,7 +246,7 @@ class Parser(Tokens):
                        "poza pętlą i warunkiem.", start)
         if self.root.used_input:
             self.error("Nie można ponownie odczytać tego samego wejścia. "
-                       "Użyj jednego print, jednej pętli for lub jednej funkcji czytającej input.", start)
+                       "Wielokrotnie można odczytać literał. Dla input użyj jednego print, jednej pętli for lub jednej funkcji czytającej input.", start)
         self.root.used_input = True
 
     def emit_text(self, value, start, visit=None):
@@ -311,7 +311,7 @@ class Parser(Tokens):
         self.reserve_stream(value, start)
         self.emit_text(value, start, self.visit_byte)
 
-    def iterate_text(self, depth):
+    def iterate_text(self, depth, name):
         """Rozwiń ciało nad bajtem wejścia, literału lub wyniku filtra."""
         start = self.pos
         value = self.text_expression()
@@ -328,6 +328,7 @@ class Parser(Tokens):
         after = self.tokens, self.pending, self.token, self.pos
 
         def visit(byte):
+            self.byte = name
             self.byte_value = byte
             Tokens.__init__(self, self.source, body, warn=self.program.warn)
             self.block(depth + 1)
@@ -805,7 +806,7 @@ class Parser(Tokens):
                 self.texts[name] = self.text_expression()
                 self.unused_texts[name] = start
                 if self.token in COMPARISONS or self.token in ("+", "-", "*", "/", "%"):
-                    self.error("Tekst obsługuje print i filtry std:text. Nie obsługuje tego operatora.")
+                    self.error("Nie można użyć tego operatora dla tekstu. Przekaż tekst do funkcji lub print.")
                 return
             if self.token == "wrap" and self.peek() == "(":
                 self.error("wrap wymaga jawnego typu zmiennej docelowej.", start)
@@ -957,7 +958,8 @@ class Parser(Tokens):
             elif self.accept("for"):
                 if depth:
                     self.error("Dozwolona jest jedna pętla po wejściu na najwyższym poziomie.")
-                self.byte = self.new_name()
+                # Zmienna jest widoczna dopiero w ciele pętli, poza wyrażeniem źródła.
+                byte_name = self.new_name()
                 self.expect("in")
                 if self.token == "input":
                     if self.function and self.function.name != "main" and not self.function.reads_input:
@@ -972,13 +974,14 @@ class Parser(Tokens):
                     start = len(self.ops)
                     loop = Op("branch", test=Test("eof", invert=True))
                     self.ops.append(loop)
+                    self.byte = byte_name
                     self.block(depth + 1)
                     self.ops.append(Op("advance", start))
                     loop.arg = len(self.ops)
                 else:
                     if self.pure_text:
                         self.error("Funkcja zwracająca text nie może wykonywać pętli po tekście.")
-                    self.iterate_text(depth)
+                    self.iterate_text(depth, byte_name)
                 self.byte = None
             elif self.token in self.arrays and self.peek() == "[":
                 if self.token in self.read_only:

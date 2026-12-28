@@ -37,11 +37,35 @@ class TextFunctionTests(unittest.TestCase):
                 with self.subTest(data=data, runtime=run.__name__):
                     self.assertEqual(run(data.encode()), expected.encode())
 
+    def test_literal_and_stream_agree_through_branch_filter_and_loop(self):
+        import json
+        for raw in ("", "A", "Ę\tX \n 0", "🙂\0 \v 1", "a\u00a0 b", "Ł" * 128):
+            name = json.dumps(raw, ensure_ascii=False)
+            source = LIB + CHOOSE + ECHO + f"""
+                print echo(normalize_spaces(wybierz({name}, "-", 0)))
+                print "|"
+                print echo(normalize_spaces(wybierz(input, "-", 0)))
+            """
+            normalized = b" ".join(raw.encode().split())
+            part = normalized.decode() + str(len(normalized))
+            self.both(source, [(raw, part + "|" + part)])
+
     def test_for_checks_u8_even_when_unused_or_given_a_literal(self):
         src = "fn f(s:text)->u8 { let n:u8 = 0 for b in s { n = b + 100 } return n }"
         for suffix in ("", 'print f("")', 'print f("A")', 'print f("AB")', 'print f(input)'):
             with self.subTest(suffix=suffix), self.assertRaisesRegex(CompileError, "100…355"):
                 compile_source(src + suffix)
+
+    def test_loop_variable_is_not_in_scope_in_the_source_expression(self):
+        src = 'fn znak(x:u8)->text { if x == 65 {return "X"} return "Y" } '
+        loop = 'for b in znak(b) {print b}'
+        for code in (loop, 'fn f() {' + loop + '}', 'fn f() {' + loop + '} f()',
+                     'for b in remove_spaces(znak(b)) {print b}',
+                     'for b in "A" {print b} ' + loop, loop + 'print input'):
+            with self.subTest(code=code), self.assertRaisesRegex(CompileError, "Nieznana zmienna 'b'"):
+                compile_source(LIB + src + code)
+        self.both(src + 'for b in znak(65) {print b} print input',
+                  [("", "X"), ("A0", "XA0"), ("B0", "XB0")])
 
     def test_literal_loop_handles_256_bytes_and_resets_its_index(self):
         data = "Łać!" * 42 + "abcd"

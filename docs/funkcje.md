@@ -153,7 +153,7 @@ print "]"
 <!-- output: "[A12]" -->
 <!-- input: "A 1 2" -->
 
-`remove_spaces` określa, które znaki zachować. Dopiero trzy instrukcje `print` tworzą odpowiedź. Użyj wyniku związanego z `input` tylko raz w całym programie. Własne funkcje `fn` przyjmują liczby, flagi i tablice. Filtry `std:text` korzystają z odrębnej obsługi tekstu w kompilatorze.
+`remove_spaces` określa, które znaki zachować. Dopiero trzy instrukcje `print` tworzą odpowiedź. Użyj wyniku związanego z `input` tylko raz w całym programie. Własne funkcje `fn` przyjmują liczby, flagi, tablice i teksty.
 
 ## Funkcja z wynikiem tekstowym
 

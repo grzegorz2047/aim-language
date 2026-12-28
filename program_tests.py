@@ -403,7 +403,8 @@ def _bind(functions, call, row, expected):
         parts[offset] = "input"
         script = prefix + "".join(parts) + suffix
         parts[offset] = original
-        detail = f"argument tekstowy {i}/{len(texts)} jako input. " if len(texts) > 1 else ""
+        position = f" {i}/{len(texts)}" if len(texts) > 1 else ""
+        detail = f"argument tekstowy{position} jako input. "
         yield script, data, result, label, kind != "text", detail
 
 

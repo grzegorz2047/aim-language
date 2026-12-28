@@ -1,0 +1,24 @@
+# Identyfikator 0 oznacza brak potwierdzonego wyniku z aim_sources19.query.
+# Wiersz planu grupy zawiera kolejno salę, termin i koszt.
+record Wybor {
+    grupa: u8 in 0..=2,
+    cel: u8 in 0..=4,
+    grupa_a: [u8 in 0..=6; 3],
+    grupa_b: [u8 in 0..=6; 3]
+}
+
+immutable fn wybierz(cel:u8, sala:u8, termin:u8, koszt:u8) -> u8 {
+    return if cel == 1 { sala } else { if cel == 2 { termin } else { koszt } }
+}
+
+frame p: Wybor output 2 {
+    let a = wybierz(p.cel, p.grupa_a[0], p.grupa_a[1], p.grupa_a[2])
+    let b = wybierz(p.cel, p.grupa_b[0], p.grupa_b[1], p.grupa_b[2])
+    let wpis = if p.grupa == 1 { a } else { b }
+
+    # Kod 2 wskazuje potrzebę wyboru grupy lub celu. Cel 4 oznacza pytanie kontrolne.
+    if p.grupa == 0 { emit 2 emit 1 }
+    else if p.cel == 0 { emit 2 emit 2 }
+    else if p.cel == 4 || wpis == 0 { emit 0 emit 0 }
+    else { emit 1 emit wpis }
+}

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asystent kursu · AIM 20.0</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#00694f;--ink:#172e35;--muted:#4e6669;--line:#cfded7;--mint:#e7f6eb}
+body{margin:0;background:#f6f7f1;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{width:min(1110px,93%);margin:auto;padding-bottom:40px}
+h1,h2,h3,p{margin:0}
+header,.row,.tag,.brand,.split,.tabs,.actions,.choice,.suggestions,form,.saved{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.split,header{justify-content:space-between}
+header{height:72px;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.6px}
+.brand small{font-weight:500;letter-spacing:0;font-size:13px;border-left:1px solid #b5c5bd;padding-left:10px}
+.tag{color:var(--green);font-size:14px;font-weight:600;gap:7px}
+.tag::before{content:"";width:8px;height:8px;background:#15926e;border-radius:20px}
+h1{font-size:clamp(35px,5vw,53px);letter-spacing:-.052em;line-height:1.04;margin:27px 0 9px}
+.intro{color:var(--muted);font-size:18px;max-width:920px;margin-bottom:24px}
+h2{font-size:21px;letter-spacing:-.025em}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+.panel{padding:clamp(16px,2.1vw,25px);background:white;border:1px solid #d5e0d9;border-radius:20px;min-width:0}
+.kicker{font-size:12px;letter-spacing:1.3px;font-weight:750;text-transform:uppercase;color:var(--green)}
+button,input{font:inherit;color:inherit;min-width:0}
+button{border:1px solid #c1d1cb;border-radius:20px;background:white;padding:8px 14px;cursor:pointer;font-size:14px;font-weight:600;line-height:1.35;min-height:39px}
+button:hover{background:#ebf6ef;border-color:#208164}
+button[aria-pressed=true],button.primary{background:var(--green);color:white;border-color:var(--green)}
+button.primary:hover{background:#00523e}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #dd8415;outline-offset:3px}
+[hidden]{display:none!important}
+small,.hint{color:var(--muted);font-size:14px}
+.suggestions{margin:12px 0 18px;gap:7px}
+.suggestions button{font-size:13px;padding:8px 11px;min-height:36px}
+.suggestions .try{background:var(--mint);border-color:#b3dec6;color:var(--green)}
+label{display:block;font-weight:650;font-size:14px;margin-bottom:6px}
+form{flex-wrap:nowrap;gap:8px}
+input{flex:1;padding:12px 13px;border-radius:11px;border:1px solid #aebfb7;min-height:49px}
+form button{height:49px;border-radius:11px;font-size:15px}
+hr{border:0;border-bottom:1px solid #dde7e0;margin:20px 0}
+#prompt{margin:11px 0 8px;font-size:19px;font-weight:650;letter-spacing:-.3px;overflow-wrap:anywhere}
+#groups,#goals{gap:7px}
+#groups button:first-child{margin-left:3px}
+#groups span{font-size:15px;font-weight:650}
+#reply{border-radius:16px;background:#15343d;color:white;padding:20px 21px;margin-top:18px}
+#reply .kicker{color:#b3edce}
+#result{color:#c3f6ad;font-size:clamp(27px,3vw,35px);line-height:1.18;margin:9px 0;letter-spacing:-.035em;text-wrap:balance}
+#reason{color:#d8e9e9;font-size:15px}
+#goals,#quick{margin-top:16px}
+#goals button,#quick button{color:#11342f;border:none;min-height:42px}
+#consent{margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+#consent button{margin-top:10px}
+#message{font-size:14px;font-weight:600;color:var(--green);margin-top:12px;overflow-wrap:anywhere}
+#message:empty{display:none}
+#calendar{display:flex;gap:13px;align-items:center}
+#calendar svg{width:45px;height:45px;flex-shrink:0}
+#calendar p{font-size:14px;color:var(--muted)}
+.tabs{padding:4px;background:#edf2ed;border-radius:11px;gap:3px;margin:17px 0 12px;flex-wrap:nowrap}
+.tabs button{flex:1;color:#405b59;border-radius:8px;background:transparent;border:0;padding:9px 5px}
+.tabs button[aria-pressed=true]{color:#005d48;background:#fff;box-shadow:0 1px 5px #16332420}
+#sources{display:grid;gap:10px;margin-top:18px}
+.card{background:#eff8f1;border-radius:13px;border:1px solid #cde7d3;padding:14px 16px;min-width:0}
+.card strong{font-size:16px;letter-spacing:-.2px}
+.card.old{background:#f8f9f6;border:1px dashed #b5c4bc;color:#566661}
+.card .claim{font-size:12px;font-weight:600;background:white;border-radius:6px;padding:2px 6px}
+.card p,.card details{font-size:14px;margin-top:6px}
+.card .value{font-size:23px;margin-top:3px;font-weight:650;letter-spacing:-.6px}
+.card.old .value{text-decoration:line-through;font-size:19px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+pre{font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:10px;border-radius:9px}
+#guide{padding:18px;background:#eff5ed;border-radius:13px;color:#39594a;font-size:15px}
+#guide p{margin-top:6px}
+.memory{margin:18px auto 16px}
+#count{display:inline-block;background:var(--mint);color:var(--green);padding:3px 8px;border-radius:8px;font-size:14px;margin-left:4px}
+.memory .hint{margin-top:6px}
+.saved{border-top:1px solid #d7e4dc;margin-top:12px;padding-top:12px;overflow-wrap:anywhere}
+.saved button{white-space:normal;overflow-wrap:anywhere;text-align:left;max-width:100%}
+.saved span{color:var(--green);font-size:14px}
+.saved .remove{margin-left:auto}
+footer{padding:4px 2px;color:var(--muted);font-size:14px}
+footer p{max-width:930px;margin-top:10px}
+footer details{margin-bottom:14px}
+code{overflow-wrap:anywhere}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.intro{font-size:16px}.tabs{max-width:480px}header{height:58px}.panel{padding:18px}h1{margin-top:20px}.intro{margin-bottom:18px}}
+@media(max-width:475px){.brand{font-size:18px;gap:6px}.brand small{font-size:12px;padding-left:6px}.tag{font-size:12px}button{padding:8px 10px}.panel{padding:15px}#groups span{width:100%}#groups button:first-child{margin-left:0}#reply{padding:16px}.actions{gap:6px}input{padding:10px}.tabs button{font-size:13px}.suggestions{gap:5px}}
+</style>
+<main>
+<header>
+<div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#006852"/><path d="M5 25 14 8H20L11 25Zm9 0 7-13 8 13h-6l-2-4-2 4z" fill="#ceffc5"/></svg>AIM Lab <small>AIM 20.0</small></div>
+<span class="tag">Działa offline</span>
+</header>
+<h1>Asystent kursu</h1>
+<p class="intro">Sprawdź, gdzie masz zajęcia. Zobacz, co zmienia ogłoszenie prowadzącego, i dodaj własny sposób pytania.</p>
+<div class="grid">
+<section class="panel">
+<h2>Zapytaj o pracownię</h2>
+<div class="suggestions" id="examples" role="group" aria-label="Przykładowe pytania"></div>
+<label for="question">Twoje pytanie</label>
+<form id="ask"><input id="question" autocomplete="off" maxlength="180" required placeholder="Wpisz pytanie"><button class="primary" type="submit">Zapytaj</button></form>
+<hr>
+<div class="choice" id="groups" role="group" aria-label="Wybór grupy">
+<span>Twoja grupa</span><button data-scope="1">Grupa A</button><button data-scope="2">Grupa B</button><button data-scope="0">Bez wyboru</button>
+</div>
+<div aria-live="polite" aria-atomic="true">
+<p id="prompt"></p>
+<div id="reply">
+<div class="kicker" id="status">AIM</div>
+<h2 id="result">Ładowanie programu…</h2>
+<p id="reason"></p>
+<div id="quick" class="choice" role="group" aria-label="Wybierz grupę do tego pytania" hidden></div>
+<div id="goals" class="choice" role="group" aria-label="Wybór celu" hidden></div>
+</div>
+</div>
+<div id="consent" hidden><p id="preview"></p><div class="actions"><button class="primary" id="remember">Zapamiętaj w tym oknie</button><button id="decline">Nie zapisuj</button></div></div>
+<p id="message" role="status"></p>
+</section>
+<section class="panel" id="documents">
+<div id="calendar">
+<svg aria-hidden="true" viewBox="0 0 48 48"><rect x="1" y="5" width="46" height="42" rx="10" fill="#e1f4e3"/><g stroke="#00694f" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M14 3v9m20-9v9M2 17h44M16 30l6 6 11-11"/></g></svg>
+<div><h2>Źródła odpowiedzi</h2><p id="day"></p></div>
+</div>
+<div class="tabs" id="plans" role="group" aria-label="Wersja dokumentów"><button>Plan bazowy</button><button>Po zmianie</button></div>
+<p class="hint" id="summary"></p>
+<div id="sources"></div>
+</section>
+</div>
+<section class="panel memory">
+<div class="split">
+<h2>Pamięć tego okna <span id="count">0</span></h2>
+<div class="actions"><button id="undo" disabled>Cofnij ostatnią lekcję</button><button id="reset">Zacznij od nowa</button></div>
+</div>
+<p class="hint">Wybór celu dotyczy jednego pytania. Po zgodzie zapamiętam brzmienie i cel tylko dla wybranej grupy. Odświeżenie strony usuwa lekcje.</p>
+<div id="lessons"></div>
+</section>
+<footer>
+<details><summary>Jak działa ten przykład?</summary>
+<p>To demonstracja na fikcyjnych danych projektu AIM 20.0. Podczas tworzenia strony polecenie wyszukiwania źródeł AIM sprawdza plan, cennik i zmianę dla grupy B. W obu wersjach dokumentów zachowujemy wynik i oryginalne fragmenty JSON.</p>
+<p>Strona dopasowuje pytania według tekstu po ujednoliceniu wielkości liter i odstępów. Program AIM uruchomiony w WebAssembly wybiera potwierdzony wpis dla grupy i celu albo prosi o doprecyzowanie. Nowa lekcja to lokalne przypisanie sformułowania do celu. W przeglądarce nie trenujemy wag ani nie pobieramy aktualizacji.</p>
+<p>Wersja modelu wyboru <code id="digest"></code></p>
+</details>
+AIM Lab · Fikcyjny kurs · Nie wpisuj prywatnych danych.
+</footer>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('data').textContent);
+const put=(id,t)=>{$(id).textContent=t};
+const element=(tag,t,cls)=>{
+ const node=document.createElement(tag);node.textContent=t;
+ if(cls)node.className=cls;return node
+};
+const clean=s=>s.trim().replace(/\s+/gu,' ').normalize('NFC').toLocaleLowerCase('pl');
+const words=s=>clean(s).match(/[\p{L}\p{N}]+/gu)??[];
+const guardKey=s=>words(s).join(' ');
+const protectedKeys=new Set([...data.guards,...data.lessons.filter(r=>r.goal===4).map(r=>r.text)].map(guardKey));
+// Mirror the project's control questions and variable fields. Never reuse
+// a specific day, group or negation as if it were the same recurring intent.
+const variable=/^(?:nie|bez|oprócz|zamiast|jeśli|jeżeli|gdyby|jutro|dzisiaj|dziś|wczoraj|grup.*|stycz.*|lut(?:y|ego|ym)|marzec|marc.*|kwie.*|maj|maju|czerw.*|lipc.*|sierp.*|wrze.*|paździer.*|listopad.*|grud.*|not|except|unless|tomorrow)$/u;
+const relative=/^(?:pojutrze|przedwczoraj|poniedzi.*|wtork.*|wtore.*|środ.*|czwar.*|piąt.*|sobot.*|niedziel.*|tydzień|tygod.*|miesiąc.*|miesię.*|jutrzejsz.*|dzisiejsz.*|wczorajsz.*|wczesniej|wcześniej|później|rano|wieczorem|weekend.*|następn.*|przyszł.*|today|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/u;
+function restriction(text){
+ const key=guardKey(text);
+ if(!key||protectedKeys.has(key))return 'control';
+ return /\p{N}/u.test(text)||/(?:^|[^\p{L}\p{N}])[AB](?![\p{L}\p{N}])/u.test(text)
+  ||/(?:^| )(?:dla|z|w) [ab](?: |$)/u.test(key)||words(text).some(w=>variable.test(w)||relative.test(w))?'variable':''
+}
+const date=s=>new Date(s+'T12:00:00Z').toLocaleDateString('pl-PL',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
+const display=(v,u)=>u==='date'?date(v):u==='PLN'?v.replace('.',',')+' zł':v;
+const questions=new Map(data.lessons.map(row=>[clean(row.text),row.goal]));
+for(const guard of data.guards)questions.set(clean(guard),4);
+const memory=[];
+let group=0, revision=1, question='', choice=0, declined=false, run;
+const active=()=>memory.find(r=>r.group===group&&r.key===clean(question));
+const names={plan:'Plan zajęć',zmiany:'Ogłoszenie prowadzącego',cennik:'Cennik kursu'};
+function prepare(){
+ const module=new WebAssembly.Module(Uint8Array.from(atob(data.model.data),c=>c.charCodeAt(0)));
+ const vm=new WebAssembly.Instance(module).exports;
+ return (row)=>{
+  if(row.length!==data.model.input)throw Error('Zły rozmiar wejścia');
+  const bytes=new Uint8Array(vm.memory.buffer);bytes.set(row);
+  const output=vm.run();
+  if(output!==2)throw Error('Niepoprawna decyzja');
+  return bytes.slice(data.model.at,data.model.at+2)
+ };
+}
+function facts(plan){
+ return data.groups.flatMap(s=>data.goals.map(goal=>plan.findIndex(a=>
+  a.decision==='HIT'&&a.query.scope===s&&a.query.intent===goal&&a.query.day===data.day)+1))
+}
+function sourceCard(evidence,old){
+ const row=JSON.parse(evidence.quote), card=element('div','',old?'card old':'card');
+ const heading=element('div','','split');
+ heading.append(element('strong',names[evidence.source_id]),element('span',evidence.claim_id,'claim'));
+ const duration=row.start===row.end?'Tylko '+date(row.start):'Od '+date(row.start)+' do '+date(row.end);
+ const info=element('details','');
+ info.append(element('summary','Zobacz cytat z pliku'),element('pre',evidence.quote),
+             element('small',evidence.source_id+'.json · bajty '+evidence.span.join('–')+' · SHA-256 '+evidence.source_sha256.slice(0,12)));
+ const label='Grupa '+row.scope+' · '+(old?'zastąpiono':row.replaces?'zmiana':'obowiązuje');
+ card.append(heading,element('p',label),element('p',display(row.value,row.unit),'value'),element('p',duration),
+             element('small','Sprawdzono '+date(evidence.checked)),info);
+ $('sources').append(card)
+}
+function renderMemory(){
+ $('lessons').replaceChildren();put('count',String(memory.length));$('undo').disabled=!memory.length;
+ for(const entry of memory.slice().reverse()){
+  const row=element('div','','saved'),button=element('button',entry.text);
+  button.onclick=()=>{group=entry.group;ask(entry.text);$('reply').scrollIntoView({block:'nearest'})};
+  const remove=element('button','Usuń z pamięci','remove');
+  remove.onclick=()=>{
+   const i=memory.indexOf(entry);
+   if(i<0)return;
+   memory.splice(i,1);
+   group=entry.group;ask(entry.text,'Usunięto lekcję tylko dla grupy '+data.groups[group-1]+'.')
+  };
+  row.append(button,element('span','Grupa '+data.groups[entry.group-1]+' · '+data.labels[entry.goal-1]),remove);
+  $('lessons').append(row)
+ }
+}
+function draw(message=''){
+ const key=clean(question), saved=active();
+ const goal=questions.get(key)??saved?.goal??choice;
+ const plan=data.plans[revision];
+ const blocked=restriction(question);
+ const [code,value]=blocked?[0,0]:run([group,goal,...facts(plan)]);
+ for(const b of $('groups').querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.scope)===group));
+ [...$('plans').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===revision)));
+ put('prompt','„'+question+'”');
+ put('message',message);
+ put('summary',revision?'Plan, cennik i ogłoszenie o zmianie sali dla grupy B.':'Plan i cennik sprzed ogłoszenia. Porównaj z wersją po zmianie.');
+ $('reply').hidden=false;
+ $('sources').replaceChildren();
+ $('goals').hidden=!(code===2&&value===2);
+ $('quick').hidden=!(code===2&&value===1);
+ $('consent').hidden=true;
+ const label=group?' · Grupa '+data.groups[group-1]:'';
+ put('status',(code===2?'Doprecyzuj':code===1?'Odpowiedź':'Brak danych')+label);
+ if(code===1){
+  const entry=plan[value-1];
+  if(!entry||entry.query.intent!==data.goals[goal-1]||entry.query.scope!==data.groups[group-1]){
+   throw Error('Niezgodne wskazanie danych')
+  }
+  put('result',display(entry.value,entry.unit));
+  const why=entry.replaced.length?'Prowadzący zmienił salę tylko dla tej grupy i tylko na ten dzień.':
+       goal===2?'Wspólny termin pracowni dla obu grup.':
+       goal===3?'Opłata za kurs według cennika.':
+       revision?'Dla grupy A obowiązuje pierwotny plan.':'Taką salę podaje plan przed ogłoszeniem zmiany.';
+  put('reason',why+(saved?' Rozpoznaję Twoje zapamiętane pytanie.':''));
+  for(const record of entry.evidence)sourceCard(record,false);
+  for(const record of entry.replaced)sourceCard(record,true);
+  if(choice && !questions.has(key) && !saved && !declined){
+   $('consent').hidden=false;
+   put('preview','Zapamiętać pytanie „'+question+'” jako „'+data.labels[goal-1]+'” tylko dla grupy '+data.groups[group-1]+'? Interpunkcja ma znaczenie. Odpowiedź będzie zależała od wybranego planu.')
+  }
+ }else if(blocked==='variable'){
+  put('status','Doprecyzuj');
+  put('result','Oddziel pytanie od warunków');
+  put('reason','Wybierz grupę przyciskiem, a pytanie wpisz bez nazwy grupy, daty, liczb i negacji. Tego sformułowania nie można zapisać.');
+  $('sources').append(element('p','Ta demonstracja dotyczy jednego dnia. Zanim odpowiem, ustal grupę i zapytaj np. „Gdzie jest pracownia?”.','hint'))
+ }else{
+  const which=code===2&&value===1;
+  put('result',which?'Która grupa?':code===2?'O co pytasz?':'Brak potwierdzenia');
+  put('reason',which?'Wybierz A albo B. Grupy mogą mieć zajęcia w różnych salach.':
+   code===2?'Nie znam jeszcze tego sformułowania. Wybierz cel pytania lub wpisz inne pytanie.':
+   'Dla tego pytania nie mam potwierdzonego wpisu w materiałach kursu.');
+  const hint=element('div','');hint.id='guide';
+  hint.append(element('strong',which?'Wypróbuj grupę B':code===2?'Rozmowa bez zapisu':'Sprawdź zakres informacji'),
+   element('p',which?'Wybierz grupę B i porównaj plan bazowy z wersją po zmianie. Zobaczysz salę z obu dokumentów.':
+   code===2?'Doprecyzowanie wystarczy do tej odpowiedzi. Samodzielnie zdecydujesz, czy zapamiętać pytanie.':
+   'W tym projekcie możesz pytać o salę, termin zajęć i koszt kursu.'));
+  $('sources').append(hint)
+ }
+ renderMemory()
+}
+function ask(raw,message=''){
+ const text=raw.trim();
+ if(!text){$('question').focus();put('message','Wpisz pytanie.');return}
+ question=text;$('question').value=question;choice=0;declined=false;draw(message)
+}
+function start(){
+ group=0;revision=1;memory.length=0;ask(data.lessons[0].text)
+}
+function setup(){
+ run=prepare();put('day','Pracownia · '+date(data.day));put('digest',data.model.sha256.slice(0,16));
+ for(const item of data.lessons.filter(r=>r.goal<=3)){
+  const b=element('button',item.text);b.onclick=()=>ask(item.text);$('examples').append(b)
+ }
+ const extra=element('button','+ Nowe pytanie','try');
+ extra.onclick=()=>{ask('W której sali się spotykamy?');$('question').focus();$('question').select()};
+ $('examples').append(extra);
+ data.labels.forEach((name,i)=>{
+  const button=element('button',name);
+  button.onclick=()=>{choice=i+1;draw()};$('goals').append(button)
+ });
+ $('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
+ $('question').oninput=()=>{
+  $('reply').hidden=true;$('consent').hidden=true;$('sources').replaceChildren();
+  put('prompt','');put('message','Wybierz „Zapytaj” albo naciśnij Enter.')
+ };
+ for(const b of $('groups').querySelectorAll('button')){
+  b.onclick=()=>{if(!$('question').value.trim())return ask('');group=Number(b.dataset.scope);ask($('question').value)};
+  if(b.dataset.scope!=='0'){
+   const quick=element('button',b.textContent);quick.onclick=b.onclick;$('quick').append(quick)
+  }
+ }
+ [...$('plans').children].forEach((b,i)=>b.onclick=()=>{
+  if(!$('question').value.trim())return ask('');
+  revision=i;if($('reply').hidden)ask($('question').value);else draw()
+ });
+ $('decline').onclick=()=>{declined=true;draw('Odpowiedź dotyczy tylko tej rozmowy. Nic nie zapisano.')};
+ $('remember').onclick=()=>{
+  if(!choice||!group||restriction(question)||questions.has(clean(question))||active()||$('consent').hidden)return;
+  if(memory.length===20){put('message','Zapamiętano 20 pytań. Cofnij ostatnią lekcję, aby dodać inną.');return}
+  memory.push({group,key:clean(question),text:question,goal:choice});choice=0;
+  draw('Zapamiętano w tym oknie. Możesz ponownie zadać to pytanie.')
+ };
+ $('undo').onclick=()=>{
+  const removed=memory.pop();if(!removed)return;
+  group=removed.group;ask(removed.text,'Cofnięto ostatnią lekcję. Wybór celu znów jest potrzebny.')
+ };
+ $('reset').onclick=start;
+ start()
+}
+try{setup()}catch{
+ put('result','Nie udało się uruchomić programu.');put('reason','Otwórz plik w przeglądarce z obsługą WebAssembly.');
+ for(const button of document.querySelectorAll('button'))button.disabled=true
+}
+</script>
+</html>

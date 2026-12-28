@@ -1,5 +1,31 @@
 [
   {
+    "id": "asystent-kursu",
+    "group": "Wiedza i uczenie",
+    "title": "Naucz asystenta nowego pytania",
+    "lead": "Zapytaj o salę na dwa sposoby. Zobacz, co zmienia doprecyzowanie i co zapisuje zgoda na naukę.",
+    "body": [
+      "Wybierz grupę B i wpisz własne pytanie o salę. Wskaż cel. Zapytaj jeszcze raz, a następnie użyj „Zapamiętaj w tym oknie”.",
+      "Zmień plan na bazowy. To samo pytanie prowadzi teraz do innej sali. Aplikacja w przeglądarce przechowuje przypisanie do odświeżenia strony. W terminalu po potwierdzeniu AIM trenuje i zapisuje lokalne wagi."
+    ],
+    "app": "kurs20.html",
+    "cta": "Zapytaj asystenta →",
+    "code": "aim assistant init MojKurs\naim assistant chat MojKurs --scope B",
+    "lang": "pwsh",
+    "task": "Cofnij lekcję i ponów własne pytanie. Czy program pamięta Twój poprzedni wybór?",
+    "quiz": {
+      "question": "Co zapisuje lekcja o sali?",
+      "options": [
+        "Numer sali",
+        "Przypisanie pytania do celu dla wybranej grupy",
+        "Całą historię rozmowy"
+      ],
+      "correct": 1,
+      "why": "Numer sali pochodzi z bieżącego planu i komunikatów."
+    },
+    "ref": "docs/aim-20.md"
+  },
+  {
     "id": "wiele-zrodel",
     "group": "Wiedza i uczenie",
     "title": "Który termin obowiązuje?",

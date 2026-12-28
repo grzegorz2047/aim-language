@@ -10,6 +10,10 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
         "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
 
 MODULES = (
+    "aim_assistant_cli.py",
+    "aim_assistant20.py",
+    "aim_semantic20.py",
+    "aim_refresh20.py",
     "aim_sources_cli.py",
     "aim_sources19.py",
     "aim_sources19_model.py",

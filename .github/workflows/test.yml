@@ -33,6 +33,9 @@ jobs:
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz assistant init dist/Kurs20
+      - run: python -I dist/aim.pyz assistant ask dist/Kurs20 "Gdzie jest pracownia?" --scope B --json
+      - run: python -I dist/aim.pyz test demos/kurs20/wybor.aim demos/kurs20/wybor.test.csv
       - run: python -I dist/aim.pyz sources test demos/zrodla19/kalendarz.json demos/odbior19/pytania.json
       - run: python -I dist/aim.pyz test demos/odbior19/termin.aim demos/odbior19/termin.test.csv
       - run: python -I dist/aim.pyz library init dist/ksiazka
@@ -61,6 +64,7 @@ jobs:
       - run: python -I dist/aim.pyz diff --project dist/Sklep --html dist/preview.html
       - run: python aim.py profile -O examples/hello.aim examples/sort.aim --bytes 7 0 2 --repeat 2 --json
       - run: python -m pip install . --no-deps
+      - run: aim assistant ask dist/Kurs20 "Gdzie jest pracownia?" --scope A --json
       - run: aim tool --catalog demos/catalog.json --ask "Kurs euro" --fixture demos/kurs/przyklad.json --json
       - run: aim schema demos/grocy/dostawa.aim --units demos/grocy/units.json --csv demos/grocy/dostawa.csv
       - run: aim verify examples/frames/press.aim --bytes 100 5

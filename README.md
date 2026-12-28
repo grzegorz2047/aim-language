@@ -4,7 +4,7 @@ AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz 
 
 ## Pierwszy program · ile kosztuje dostawa?
 
-Przyjmijmy, że dostawa paczki do 500 g włącznie kosztuje 9 zł, a cięższej 15 zł. [Zainstaluj polecenie `aim`](docs/cli.md#instalacja-polecenia-aim), otwórz terminal w pustym katalogu i zapisz tam dwa pliki w UTF-8.
+Przyjmijmy, że dostawa paczki do 500 g włącznie kosztuje 9 zł, a cięższej 15 zł. Najpierw utwórz środowisko w [Windows](docs/cli.md#windows-i-powershell) albo w [Linuksie lub macOS](docs/cli.md#linux-i-macos) i [zainstaluj polecenie `aim`](docs/cli.md#instalacja-polecenia-aim). W tym samym terminalu przejdź do pustego katalogu i zapisz tam dwa pliki w UTF-8.
 
 **1. Zapisz regułę w `dostawa.aim`.** Pole `masa_g` przyjmuje liczbę całkowitą od 1 do 5000. Blok `frame` wylicza odpowiedź dla jednej paczki.
 
@@ -42,7 +42,7 @@ aim build dostawa.aim
 aim pack dostawa.safetensors --examples dostawa.test.csv -o dostawa.html
 ```
 
-Pierwsze polecenie tworzy `dostawa.onnx` i `dostawa.safetensors`. Drugie zapisuje formularz z przykładowymi wejściami. Otwórz `dostawa.html` w przeglądarce. Zmień masę z `500` na `501` i obserwuj zmianę ceny z `9 zł` na `15 zł`. Do przekazania kalkulatora innej osobie wystarczy sam plik HTML.
+Pierwsze polecenie tworzy `dostawa.onnx` i `dostawa.safetensors`. Drugie zapisuje formularz z przykładowymi wejściami. Otwórz `dostawa.html` w przeglądarce. Zobaczysz pierwszy przykład z masą `499` g. Wpisz `500`, a potem `501` i obserwuj zmianę ceny z `9 zł` na `15 zł`. Do przekazania kalkulatora innej osobie wystarczy sam plik HTML.
 
 [Jak działa formularz](docs/pakowanie-html.md) · [Dodaj jednostki i wybór między g a kg](docs/miary-18.md#przyjmij-gramy-lub-kilogramy) · [Sprawdź, które testy wykonano](docs/aim-222.md)
 

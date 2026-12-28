@@ -160,6 +160,51 @@ class DiscoveryTests(unittest.TestCase):
         explicit = self.report("ok.test.aim")
         self.assertEqual((explicit["skipped"], explicit["hints"]), ([], []))
 
+    def test_limit_for_automatic_reads_including_one_long_line(self):
+        self.put("ok.test.aim", VALID)
+        # Zawartość źródeł nie jest kompilowana przy zbieraniu podpowiedzi.
+        for stem in ("duzy", "sam"):
+            with self.put(stem + ".aim", "").open("wb") as stream:
+                stream.truncate(150_000_000)
+        self.put("duzy.test.csv", "")
+        result = self.report()
+        self.assertEqual((result["passed"], result["total"]), (1, 1))
+        self.assertEqual([x["path"] for x in result["skipped"]], ["duzy.test.csv"])
+        self.assertEqual([x["path"] for x in result["hints"]], ["sam.aim"])
+        for entry in result["skipped"] + result["hints"]:
+            self.assertIn("1 MiB", entry["reason"])
+            self.assertIsNone(entry["args"])
+
+    def test_no_pasteable_cmd_metacharacters_and_no_raw_control_codes(self):
+        from contextlib import redirect_stderr
+        from aim_discovery import print_suggestions
+
+        for char in "&|<>^%!()":
+            path = "moj" + char + "plik.aim"
+            row = dict(kind="csv", path=path, args=["aim", "test", path, "dane.test.csv"], reason="CSV")
+            text = StringIO()
+            with patch("aim_discovery.os.name", "nt"), redirect_stderr(text):
+                print_suggestions([row], [])
+            self.assertIn("aim.cmd", text.getvalue())
+            self.assertNotIn("aim test ", text.getvalue())
+            self.assertEqual(row["args"][2], path)
+        self.put("ok.test.aim", VALID)
+        self.put("a\u009b\u202e.test.csv", "")
+        terminal = self.cli().stderr
+        self.assertNotIn("\u009b", terminal)
+        self.assertNotIn("\u202e", terminal)
+
+    def test_unreadable_source_and_unit_filename_are_distinguished(self):
+        from aim_discovery import additional_tests
+        paths = {p: p for p in map(Path, ("a.aim", "a.test.csv", "x.test.aim", "x.test.test.csv"))}
+        with patch("aim_sources19._read", side_effect=PermissionError("odmowa")):
+            skipped, hints = additional_tests(paths)
+        self.assertEqual(hints, [])
+        self.assertIsNone(skipped[0]["args"])
+        self.assertIn("odmowa", skipped[0]["reason"])
+        self.assertIsNone(skipped[1]["args"])
+        self.assertIn("jednostkowych", skipped[1]["reason"])
+
     def test_powershell_quotes_unusual_filenames(self):
         from aim_discovery import _quote
         with patch("aim_discovery.os.name", "nt"):

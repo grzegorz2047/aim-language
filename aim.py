@@ -101,7 +101,7 @@ def _discover(root, display, neighbors):
                     paths.append(path)
                 else:
                     errors.append(f"{display(path)}: oczekiwano zwykłego pliku.")
-            elif neighbors is not None and stat.S_ISREG(info.st_mode):
+            if neighbors is not None and path != root and stat.S_ISREG(info.st_mode):
                 name = path.name.lower()
                 if name.endswith((".aim", ".test.csv")) or name in ("binding.json", "przypadki.json"):
                     # Wyłącznie pliki z tego samego przejścia, z tymi samymi wykluczeniami.

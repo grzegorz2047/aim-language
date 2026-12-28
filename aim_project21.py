@@ -18,10 +18,15 @@ def is_assistant(path):
     if not path or path.suffix.lower() != ".aim" or not path.is_file():
         return False
     with path.open(encoding="utf-8-sig") as file:
-        for line in file:
-            line = line.strip()
-            if line and not line.startswith("#"):
-                return re.match(r"assistant\b", line) is not None
+        return assistant_declaration(file)
+
+
+def assistant_declaration(lines):
+    """Rozpoznaj deklarację w pierwszym wierszu kodu, po komentarzach."""
+    for line in lines:
+        line = line.strip()
+        if line and not line.startswith("#"):
+            return re.match(r"assistant\b", line) is not None
     return False
 
 

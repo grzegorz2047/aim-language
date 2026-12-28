@@ -82,6 +82,10 @@ figure canvas.zoomed{cursor:zoom-out}
 #d-choice{font-size:13px;font-weight:650}
 #c-trips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
 #c-trips button,.chips button{font-size:13px;border-radius:16px;min-height:34px;padding:6px 11px;max-width:100%;overflow-wrap:anywhere}
+#c-read{margin-top:12px}
+#c-read summary{cursor:pointer;color:var(--green);font-weight:700;font-size:14px}
+#c-mode-label{margin:0 0 10px}
+#c-challenge .actions,#c-ratings{margin-top:10px}
 #c-learned .between{font-size:13px;overflow-wrap:anywhere}
 .conversation{display:flex;flex-direction:column;min-height:478px}
 #c-log{margin:8px 0 16px;flex:1 0 270px;overflow-y:auto;max-height:45vh;scrollbar-gutter:stable;scroll-padding-bottom:6px}

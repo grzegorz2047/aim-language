@@ -1,5 +1,11 @@
 # Rozwój AIM Language
 
+## AIM 13.0 • Pokolenia i uruchamianie lokalne
+
+[Etapy 11.0.2–13.0](aim-13.md) obejmują testy i ćwiczenia w przeglądarce. [Czat](czat12.md) odróżnia godzinę od czasu trwania. [Adapter](adaptery.md) wskazuje dwie klasy i wkład cechy. [Zgodność reguł](reguly12.md) pozwala wstrzymać decyzję i wybrać pytanie.
+
+[Porównywanie modeli](porownanie-13.md), [kontrolowane zmiany wag](pokolenia.md) i [rozmowa o pomiarach](rozmowa-pakowanie.md) działają na skończonych dziedzinach. Własny model zapakujesz do [HTML](pakowanie-html.md). Zobacz [DirectML i CUDA](urzadzenia.md), [Duet z Qwen](laboratorium-13.md) oraz [pomiar z C](laboratorium-12.md).
+
 ## Propozycja po 11.0.1 • od korekty do następnej wersji
 
 [Plan 12.0](plan-12.0.md) i [plan 13.0](plan-13.0.md) wraz z [próbami fraz](proba-fraz-12.md), [reguł](proba-regul-12.md), [zmiany współczynników](paczki-13.md), [wyboru pomiaru](proba-terminu-13.md) oraz [dostrajania Rysika](laboratorium-11.md). Przykłady są badaniami na sztucznych danych. Wydany kompilator pozostaje w wersji 11.0.1.

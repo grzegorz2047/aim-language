@@ -1,0 +1,17 @@
+{
+  "input": "Kanapki 20 min. Napoje 5 min. Pakowanie 10 min.",
+  "measured": [
+    {
+      "mode": "cpu",
+      "elapsedMs": 17631,
+      "confirmation": "CPU. Sprawdź propozycję.",
+      "content": "{\"tasks\":[{\"name\":\"kanapki\",\"minutes\":20},{\"name\":\"napoje\",\"minutes\":5},{\"name\":\"pakowanie\",\"minutes\":10}]}"
+    },
+    {
+      "mode": "gpu",
+      "elapsedMs": 4803,
+      "confirmation": "Vulkan0 · warstwy na GPU 25/25. Sprawdź propozycję.",
+      "content": "{\"tasks\":[{\"name\":\"kanapki\",\"minutes\":20},{\"name\":\"napoje\",\"minutes\":5},{\"name\":\"pakowanie\",\"minutes\":10}]}"
+    }
+  ]
+}

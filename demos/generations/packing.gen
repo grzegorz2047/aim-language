@@ -1,0 +1,10 @@
+# A zwykła, B krucha i C prezentowa. Czwarta runda jest na osobno zatwierdzany dodatek.
+generation packing {
+    base [2, 2, 2]
+    target packing.minutes[3] in 1..10
+    update step
+    verifier order
+    compare all Order
+    budget rounds 4, examples 64, delta_bytes 65536
+    activate confirm
+}

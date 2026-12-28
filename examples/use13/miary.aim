@@ -1,0 +1,16 @@
+# Objętość w ćwiartkach łyżki lub szklanki. Dwa dokładne ułamki.
+record Recipe { quarters:u16le, unit:u8, grams:u16le, before:u8, after:u8 }
+frame r: Recipe output 64 {
+    if r.quarters == 0 || r.grams == 0 || r.before == 0 || r.after == 0 || r.unit < 1 || r.unit > 2 {
+        print "?"
+    } else {
+        print r.quarters * r.after
+        print "/"
+        print r.before * 4
+        if r.unit == 1 { print " lyz. = " } else { print " szkl. = " }
+        print r.grams * r.after
+        print "/"
+        print r.before
+        print " g"
+    }
+}

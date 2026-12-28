@@ -1,0 +1,12 @@
+# Głos 255 oznacza nieaktywną regułę. Odczyt po zapisie jest obowiązkowy.
+record Task { targets:[u8;3], confirmed:u8, target:u8, operation:u16le, readList:u8, readId:u16le, sameText:u8 }
+frame q: Task output 12 {
+    let a = agree(q.targets)
+    if a.state != 1 || a.value != q.target || q.target < 1 || q.target > 2 || q.confirmed != 1 || q.operation == 0 {
+        print "ASK"
+    } else {
+        if q.readList == q.target && q.readId == q.operation && q.sameText == 1 {
+            print "OK"
+        } else { print "CHECK" }
+    }
+}

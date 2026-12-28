@@ -130,30 +130,161 @@ export async function version(base,extra,api) {
   }
 }
 
-const help='Zapytaj np. „Toruń nocleg”, a potem „A skąd?”. Użyj jednego określenia na pytanie.\n'+
-  '/ucz wyjazd | powrot | nocleg | miejsce — znaczenie ostatniego nowego słowa\n'+
-  '/przyjmij — aktywuj propozycję\n/cofnij — cofnij ostatnią naukę\n/zapomnij słowo — usuń jedno skojarzenie\n'+
-  '/nowa — wyczyść temat i propozycję\n/stan — pokaż wersję i słowa';
+// An explicit type and coverage check always precede the one-hot model.
+const types={pole:[1,2,3,4],czas:[1,2],gdzie:[3,4],nazwa:[3,4],ile:[],cena:[],inne:[],konflikt:[]};
+const kinds=new Map();
+for(const [kind,text] of Object.entries({
+  czas:'kiedy ktorej ktora godzinie',gdzie:'gdzie',nazwa:'jaki jaka jakie',
+  ile:'ile ilu dlugo trwa minut godzin dni dwa trzy cztery',
+  cena:'cena cene ceny koszt kosztow kosztuje kosztuja drogi droga drogie platny oplata',
+  inne:'numer telefon adres parking psy psa paszport warunki rezerwacji opoznienie odwolano odwolany opozniony akceptuje odwoluja bilet biletow odleglosc dystans trasa pieniedzy przenies zarezerwuj'
+})) for(const token of text.split(' ')) kinds.set(token,kind);
+const messageFor={
+  czas:'Pytasz o godzinę. Wybierz wyjazd lub powrót.',
+  gdzie:'Pytasz o miejsce. Wybierz nocleg lub miejsce zbiórki.',
+  nazwa:'Pytasz o nazwę. Wybierz nocleg lub miejsce zbiórki.',
+  ile:'W planie brakuje takiej liczby. Do obliczenia czasu podróży potrzebna jest godzina przyjazdu.',
+  cena:'Plan nie podaje ceny. Dodaj do źródła osobne dane o cenie.',
+  inne:'Plan nie zawiera takiej informacji. Wybierz jedno z czterech znanych pól.',
+  konflikt:'Wybierz jedno pytanie. Rozdziel różne pola lub rodzaje informacji.'
+};
+const utf8=new TextEncoder();
+const byteLength=s=>utf8.encode(s).length;
+function grams(s) {
+  const full=' '+s+' ';
+  return new Set(Array.from({length:s.length},(_,i)=>full.slice(i,i+3)));
+}
+const seeds=['wyruszamy startujemy ruszymy odjedziemy','zwijamy oboz wracamy wracacie wrocimy',
+             'pensjonat przenocujemy zakwaterowanie','zbieramy czekamy punkt spotkamy'];
+const votes=new Map();
+[...words,...seeds].forEach((phrase,i)=>{
+  const label=i<words.length?labels[i]:i-words.length+1;
+  for(const g of grams(phrase)){
+    if(!votes.has(g)) votes.set(g,new Set());
+    votes.get(g).add(label);
+  }
+});
+const features=[...votes.keys()].filter(g=>votes.get(g).size===1).sort();
+// The integer equivalent of the AIM probe. Never supplies a column for automatic retrieval.
+export function probe(phrase) {
+  const found=grams(phrase), scores=[0,0,0,0,0], best=new Map();
+  features.forEach((g,i)=>{
+    if(!found.has(g))return;
+    const [label]=votes.get(g);
+    scores[label]++;
+    if(!best.has(label)) best.set(label,i);
+  });
+  const [first,second]=[1,2,3,4].sort((a,b)=>scores[b]-scores[a]||a-b);
+  if(scores[first]<3)return null;
+  const top=best.get(first);
+  return {first,second,margin:scores[first]-scores[second],top,gram:features[top]};
+}
+
+export function readRequest(text,aliases,names,previous=null) {
+  const matches=[...text.matchAll(/[^ ,?!.]+/gu)];
+  const tokens=matches.map(m=>key(m[0])), topics=new Set(), positions=[],roles=[],requested=new Set();
+  const skip=Number(tokens[0]==='czy'&&tokens.length>1);
+  const directions=tokens.filter((t,i)=>aliases.has(tokens[i+1]));
+  for(const [i,t] of tokens.entries()){
+    let role;
+    if(previous&&i<4)role='poprzedni wybór';
+    else if(aliases.has(t)){role='wyjazd w planie';topics.add(aliases.get(t));}
+    else if(kinds.has(t)){role='rodzaj';requested.add(kinds.get(t));}
+    else if(i<skip||filler.has(t)||(t==='domu'&&!names.includes(t)&&tokens[i-1]==='do'
+        &&['wracamy','wracam','powracamy'].includes(tokens[i-2]))) role='pomocnicze';
+    else if(blocked.has(t)) role='blokada';
+    else {role='określenie';positions.push(i);}
+    const quote=matches[i][0], start=byteLength(text.slice(0,matches[i].index));
+    roles.push({quote,start,end:start+byteLength(quote),role});
+  }
+  if(requested.has('cena')){requested.delete('ile');requested.delete('nazwa');}
+  const kind=requested.size>1?'konflikt':([...requested][0]||'pole');
+  const phrase=previous||positions.map(i=>tokens[i]).join(' ');
+  let issue='',hint=null,fragment='';
+  if(previous)fragment=previous;
+  else if(topics.size>1||tokens.slice(skip).some(t=>blocked.has(t))) {
+    issue='Nie rozstrzygam porównań, poleceń ani zaprzeczeń. Wskaż jeden wyjazd i jedno pytanie.';
+  } else if(tokens.includes('i')||!types[kind].length) issue=messageFor[tokens.includes('i')?'konflikt':kind];
+  else if(positions.length){
+    const first=positions[0], end=matches[positions.at(-1)];
+    fragment=text.slice(matches[first].index,end.index+end[0].length);
+    if(key(fragment)!==phrase || (!names.includes(phrase)&&(
+      !/^[a-z]{2,32}( [a-z]{2,32}){0,2}$/.test(phrase)||
+      names.some(t=>(' '+phrase+' ').includes(' '+t+' '))||phrase.split(' ').some(t=>['ok','domu','domyslny'].includes(t))||
+      ['do','z','ze','w','we'].includes(tokens[first-1])
+    )))issue='Nie rozpoznaję całego pytania. Wybierz jedno pole i jeden wyjazd.';
+    else if(!names.includes(phrase))hint=probe(phrase);
+  }
+  if(issue===messageFor.ile){
+    if(tokens.includes('za')) issue='Do obliczenia czasu do odjazdu potrzebna jest też aktualna data i godzina.';
+    else if(labels[names.indexOf(phrase)]>2)issue='W planie brakuje takiej liczby. Wybierz dostępne pole.';
+  }
+  const accepts=n=>!issue&&types[kind].includes(n)&&!(n===1&&directions.some(t=>t==='z'||t==='ze'))
+        &&!(n===2&&directions.includes('do'));
+  const suggestion=hint?.margin>0&&accepts(hint.first)?hint.first:0;
+  let why='Rodzaj pytania · '+kind+roles.map(r=>'\n'+r.role+' · „'+r.quote+'” ['+r.start+','+r.end+')').join('');
+  if(hint) why+='\nPodpowiedź · '+slots[hint.first-1]+' / '+slots[hint.second-1]+' · różnica '+hint.margin+
+    ' · cecha '+hint.top+' · „'+hint.gram+'”';
+  return {kind,roles,phrase,fragment,suggestion,hint,why,issue,accepts,topic:[...topics][0]};
+}
+
+async function classify(model,phrase,api){
+  const row=new Uint8Array(66);
+  row[0]=1;
+  const i=model.names.indexOf(phrase);
+  if(i<0)row[1]=1;else row[i+2]=1;
+  const [n]=await api.run(model.session,row,66);
+  if(n>4||n!==([...labels,...model.extra.map(t=>t.label)][i]??0))throw Error('Model nie zgadza się ze słownikiem.');
+  return n;
+}
+function evidence(data,trip,label) {
+  const line=trip.line-1, col=label+1, parts=data.lines[line].split('\t');
+  const start=data.offsets[line]+byteLength(parts.slice(0,col).join('\t')+'\t');
+  const quote=parts[col],end=start+byteLength(quote);
+  if(quote!==trip.values[label-1] || decode(data.raw.slice(start,end))!==quote)
+    throw Error('Wskazany cytat nie odpowiada polu.');
+  return 'Plan '+data.revision+' · '+slots[label-1]+' · „'+quote+'” · bajty UTF-8 ['+start+','+end+')';
+}
+const help='Zapytaj np. „Toruń nocleg”, a potem „A skąd?”.\n'+
+  '/tylko powrot · odpowiedz jednorazowo\n/ucz powrot · zaproponuj zapamiętanie zwrotu\n'+
+  '/przyjmij · aktywuj propozycję\n/cofnij · cofnij ostatnią naukę\n/zapomnij zwrot · usuń skojarzenie\n'+
+  '/przyklad powrot · zaproponuj próbę w osobnej kopii\n/zgoda · pozwól na próbę\n'+
+  '/porownaj 3 · porównaj pytania z limitem trzech ocen\n/porownaj stop · zakończ ocenianie\n'+
+  '/wycofaj · usuń próbę\n/nowa · wyczyść temat i propozycję\n/stan · wersja i słowa';
 
 class Chat {
   constructor(api,base) {
     this.api=api;
     this.base=base;
-    this.topic=this.pending=this.unknown=null;
+    this.topic=this.pending=this.unknown=this.candidate=this.stats=null;
   }
   async reject() {
     this.unknown=null;
     const prev=this.pending;
     this.pending=null;
+    await prev?.session?.release();
+  }
+  async forgetTrial() {
+    const prev=this.candidate;
+    this.candidate=this.stats=this.rating=null;
     await prev?.session.release();
   }
   async use(active) {
     const prev=this.active;
     this.active=active;
+    this.last=this.reading=this.source=null;
+    await this.forgetTrial();
     await prev?.session.release();
   }
   async load(raw,name) {
     const data=readTrips(raw);
+    data.raw=raw.slice();
+    const lines=[...decode(raw).matchAll(/[^\r\n]*(?:\r\n?|\n|$)/g)];
+    data.lines=lines.map(r=>r[0].replace(/[\r\n]+$/,''));
+    let offset=raw[0]===239&&raw[1]===187&&raw[2]===191?3:0;
+    data.offsets=lines.map(r=>{const n=offset;offset+=byteLength(r[0]);return n;});
+    data.revision=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data.raw)).slice(0,6),
+      n=>n.toString(16).padStart(2,'0')).join('');
     const fresh=await version(this.base,[],this.api);
     await this.reject();
     await this.use(fresh);
@@ -166,95 +297,139 @@ class Chat {
     return this.file+' · '+this.data.trips.map(t=>t.title).join(', ')+'\nTemat · '+
       (this.topic?.title||'wybierz wyjazd')+'\nRunda '+this.active.extra.length+' · '+(extras||'brak nowych słów');
   }
+  report(){
+    const s=this.stats;
+    return s?'Porównano '+s.seen+' · różnic '+s.changes+' · pytań zostało '+s.left+'/'+s.limit+
+      ' · losowych '+s.random+' · oceniono '+s.rated+' · trafienia N '+s.before+' · N+1 '+s.after:
+      'Porównanie wyłączone.';
+  }
+  async watch(r,n){
+    const s=this.stats;
+    if(!s)return '';
+    let y=await classify(this.candidate,r.phrase,this.api);
+    if(!r.accepts(y)) y=0;
+    s.seen++;
+    s.changes+=Number(n!==y);
+    const sample=n!==y?s.left>Number(s.random===0):s.left>0&&Math.random()<0.1;
+    if(sample){
+      s.left--; s.random+=Number(n===y);
+      this.rating=[n,y];
+    }
+    return '\nPorównanie pól · N '+(show[n-1]??'dopytaj')+' · N+1 '+(show[y-1]??'dopytaj')+
+      (sample?'\nKtóre pole było potrzebne? Pozostało pytań kontrolnych · '+s.left:'');
+  }
   async command(query) {
-    if (query==='/pomoc') return help;
-    if (query==='/stan') return this.state();
-    if (query==='/przyjmij' && this.pending) {
+    const [cmd,...args]=query.split(' '),arg=args.join(' ').trim();
+    if(cmd==='/ocen'||cmd==='/pomin'){
+      if(this.pending)await this.reject();
+      if(!this.rating)return 'Brak pytania do oceny.';
+      if(cmd==='/ocen'){
+        const expected=['brak',...slots].indexOf(arg);
+        if(expected<0)return 'Wybierz pole lub brak.';
+        this.stats.rated++;
+        this.stats.before+=Number(this.rating[0]===expected);
+        this.stats.after+=Number(this.rating[1]===expected);
+      }
+      this.rating=null;
+      return this.report();
+    }
+    this.rating=null;
+    if(query==='/przyjmij'&&this.pending?.session){
       const next=this.pending;
-      this.pending=null; this.unknown=null;
+      this.pending=null;this.unknown=null;
       await this.use(next);
       return 'Zmieniono wagi. Zadaj pytanie ponownie.';
     }
+    if(query==='/zgoda'&&this.pending?.grant){
+      const grant=this.pending.grant;
+      await this.reject();
+      const test=await version(this.base,[...this.active.extra,grant],this.api);
+      await this.forgetTrial();
+      this.candidate=test;
+      return 'Kopia N+1 gotowa. 69/69 kontroli ONNX. Aktywne wagi bez zmian. Porównanie wymaga włączenia.';
+    }
     const word=this.unknown, extra=this.active.extra;
     await this.reject();
-    if (query==='/nowa') {
-      this.topic=null;
+    if(query==='/pomoc')return help;
+    if(query==='/stan')return this.state();
+    if(query==='/nowa'){
+      this.topic=this.reading=this.last=this.source=this.stats=null;
       return 'Usunięto temat i propozycje. Zatwierdzone słowa nadal działają.';
     }
-    if (query==='/przyjmij') return 'Brak propozycji do przyjęcia.';
-    if (query==='/cofnij' || query.startsWith('/zapomnij ')) {
+    if(query==='/przyjmij'||query==='/zgoda')return 'Brak zgodnej propozycji do przyjęcia.';
+    if(query==='/wycofaj'){
+      await this.forgetTrial();
+      return 'Usunięto próbę. Wiadomości pozostają widoczne.';
+    }
+    if(cmd==='/porownaj'){
+      if(arg==='stop')this.stats=null;
+      else if(arg){
+        if(!this.candidate)return 'Przygotuj najpierw próbę z nowego zwrotu.';
+        if(!/^(?:\d|1\d|20)$/.test(arg))return 'Podaj limit pytań od 0 do 20.';
+        this.stats={limit:+arg,left:+arg,seen:0,changes:0,rated:0,before:0,after:0,random:0};
+      }
+      return this.report();
+    }
+    if(query==='/cofnij'||cmd==='/zapomnij'){
       const undo=query==='/cofnij';
-      const kept=undo?extra.slice(0,-1):extra.filter(t=>t.word!==query.slice(10).trim());
-      if (kept.length===extra.length) return undo?'Brak wcześniejszej wersji.':'To nie jest słowo dodane w tej sesji.';
+      const kept=undo?extra.slice(0,-1):extra.filter(t=>t.word!==arg);
+      if(kept.length===extra.length)return undo?'Brak wcześniejszej wersji.':'To nie jest zwrot dodany w tej sesji.';
       await this.use(await version(this.base,kept,this.api));
       return undo?'Przywrócono poprzednie wagi i słownik.':'Usunięto skojarzenie. Poprzednie wiadomości pozostają widoczne.';
     }
-    if (query.startsWith('/ucz ')) {
-      if (!word) return 'Najpierw zapytaj o jeden nowy zwrot, np. „Kiedy zawijamy?”.';
-      const label=slots.indexOf(query.slice(5).trim())+1;
-      if (!label) {this.unknown=word; return 'Wybierz wyjazd, powrot, nocleg lub miejsce.';}
+    if(['/ucz','/przyklad','/tylko'].includes(cmd)){
+      if(!word)return 'Najpierw zapytaj o jeden nowy zwrot, np. „Kiedy zawijamy?”.';
+      const label=slots.indexOf(arg)+1;
+      if(!this.reading.accepts(label)){this.unknown=word;return 'Wybierz pole zgodne z rodzajem pytania i kierunkiem podróży.';}
+      if(cmd!=='/tylko'&&extra.some(t=>(' '+t.word+' ').includes(' '+word+' ')))return 'Zwrot pokrywa się z przyjętą lekcją.';
+      if(cmd==='/tylko')return 'Tylko tym razem · '+await this.send(this.topic.title+' '+arg,false);
+      if(cmd==='/przyklad'){
+        this.pending={grant:{word,label}};
+        return 'Użyć tylko „'+word+'” → '+show[label-1]+' do nauki kopii N+1 w tej sesji? Poprzednia próba zostanie usunięta.';
+      }
       this.pending=await version(this.base,[...extra,{word,label}],this.api);
       return 'Propozycja dla wszystkich wyjazdów · „'+word+'” → '+show[label-1]+
-        '.\n69/69 kontroli ONNX. Zatwierdź lub zadaj kolejne pytanie, aby odrzucić propozycję.';
+        '.\n69/69 kontroli ONNX. Bez kolizji. Zamiast dopytania o pole · '+
+        this.data.trips.slice(0,3).map(t=>t.title+' → '+arg).join(' · ')+
+        '.\nZatwierdź lub zadaj kolejne pytanie, aby odrzucić propozycję.';
     }
     return 'Nieznane polecenie. Wpisz /pomoc.';
   }
-  async send(text) {
-    text=text.trim();
-    const query=key(text);
-    if (text.length<=300 && printable(text) && query.startsWith('/')) return this.command(query);
+  async send(text,compare=true) {
+    let query=key(text.trim());
+    if(text.length<=300&&printable(text)&&query.startsWith('/'))return this.command(query);
     await this.reject();
-    if (!query || text.length>300 || !printable(text) || /[^a-z ,?!.]/.test(query)) {
+    this.reading=this.rating=this.source=null;
+    const last=this.last;
+    this.last=null;
+    if (!query||text.length>300||!printable(text)||/[^a-z ,?!.]/.test(query)){
       this.topic=null;
       return 'Podaj jedno krótkie pytanie po polsku, bez liczb i dodatkowych poleceń.';
     }
-    const tokens=query.match(/[a-z]+/g)??[];
-    const aliases=this.data.aliases;
-    // Only the first "czy" introduces a question. Any later one still marks an alternative.
-    if (tokens[0]==='czy' && tokens.length>1) tokens.shift();
-    // Keep an explicit trip alias or learned word "domu" visible to the ordinary checks.
-    const home=tokens.indexOf('domu');
-    if (home>=2 && tokens[home-1]==='do' && ['wracamy','wracam','powracamy'].includes(tokens[home-2])
-        && !aliases.has('domu') && !this.active.names.includes('domu')) tokens.splice(home-1,2);
-    const topics=new Set(tokens.filter(t=>aliases.has(t)).map(t=>aliases.get(t)));
-    if (topics.size>1 || tokens.some(t=>blocked.has(t))) {
-      this.topic=null;
-      return 'Nie rozstrzygam porównań, poleceń ani zaprzeczeń. Wskaż jeden wyjazd i jedno pytanie.';
-    }
-    if (topics.size) this.topic=[...topics][0];
-    const terms=new Set(tokens.filter(t=>!aliases.has(t) && !filler.has(t)));
-    const extra=[];
-    const row=new Uint8Array(66);
-    row[0]=Number(Boolean(this.topic));
-    for (const term of terms) {
-      const i=this.active.names.indexOf(term);
-      if (i===-1) extra.push(term);
-      else row[i+2]=1;
-    }
-    row[1]=Number(extra.length>0);
-    const [label]=await this.api.run(this.active.session,row,66);
-    if (label>4) throw Error('Błędna etykieta modelu pytanie.onnx.');
-    if (!this.topic) return 'O który wyjazd chodzi? Wybierz nazwę i powtórz pytanie.';
+    const follow=/^to samo,? ale o ([a-z]+)[?.!]?$/.exec(query);
+    const previous=follow&&this.data.aliases.has(follow[1])?last:null;
+    const r=readRequest(text,this.data.aliases,this.active.names,previous);
+    this.reading=r;
+    if(r.issue){this.topic=null;return r.issue;}
+    if(r.topic)this.topic=r.topic;
+    if(!this.topic)return 'O który wyjazd chodzi? Wybierz nazwę i powtórz pytanie.';
     const trip=this.topic;
-    if (!label) {
-      if (terms.size===1 && extra.length===1 && /^[a-z]{2,32}$/.test(extra[0]) &&
-          !new RegExp('\\b(?:do|z|ze|w|we)\\s+'+extra[0]+'\\b').test(query)) {
-        this.unknown=extra[0];
-        return 'Nie znam słowa „'+this.unknown+'”. Jeśli oznacza rodzaj pytania, wybierz jego znaczenie.';
-      }
-      if (extra.length) {
-        this.topic=null;
-        return 'Nie rozpoznaję całego pytania. Powtórz je z nazwą wyjazdu i jednym znanym określeniem.';
-      }
-      return trip.title+'. Wybierz wyjazd, powrót, nocleg lub miejsce zbiórki.';
+    if(!r.phrase)return trip.title+'. Wybierz wyjazd, powrót, nocleg lub miejsce zbiórki.';
+    const label=await classify(this.active,r.phrase,this.api);
+    if(label&&!types[r.kind].includes(label)){this.topic=null;return messageFor[r.kind];}
+    if(label&&!r.accepts(label))return trip.title+'. Chodzi o podróż do tego miasta czy z niego? Odpowiedz „wyjazd” albo „powrót”.';
+    const comparison=compare?await this.watch(r,label):'';
+    if(!label){
+      this.unknown=r.phrase;
+      return 'Nie znam zwrotu „'+r.fragment+'”. '+(r.suggestion?'Czy chodzi o '+show[r.suggestion-1]+'? ':'')+
+        'Wybierz znaczenie i zdecyduj, czy je zapisać.'+comparison;
     }
-    const directions=tokens.filter((t,i)=>aliases.has(tokens[i+1]));
-    if ((label===1 && directions.some(t=>t==='z'||t==='ze')) || (label===2 && directions.includes('do'))) {
-      return trip.title+'. Chodzi o podróż do tego miasta czy z niego? Odpowiedz „wyjazd” albo „powrót”.';
-    }
+    this.last=r.phrase;
+    this.source=evidence(this.data,trip,label);
     const value=trip.values[label-1];
     return trip.title+' · '+show[label-1]+' · '+(value==='-'?'brak danych w planie':value)+
-      '\nŹródło · '+this.file+' · wiersz '+trip.line+' · '+slots[label-1];
+      '\nŹródło · '+this.file+' · wiersz '+trip.line+' · '+slots[label-1]+
+      (words.includes(r.phrase)?'':'\nRozpoznanie · '+(previous?'poprzednia fraza ':'')+'„'+r.fragment+'” → '+slots[label-1])+comparison;
   }
 }
 
@@ -277,13 +452,15 @@ export async function init(api) {
     b.className=style;
     b.onclick=()=>speak(ask);
     container.append(b);
+    return b;
   };
   function refresh() {
     $('c-topic').textContent=chat.topic?'Temat · '+chat.topic.title:'Rozmowa';
     $('c-trips').replaceChildren();
+    if(chat.topic)$('c-city').value=chat.topic.title;
     for (const trip of chat.data.trips) button($('c-trips'),trip.title,trip.title,trip===chat.topic?'primary':'');
     $('c-learned').replaceChildren();
-    $('c-count').textContent=chat.active.extra.length+' / '+(64-words.length)+' nowych słów · 69/69 kontroli ONNX';
+    $('c-count').textContent=chat.active.extra.length+' / '+(64-words.length)+' zwrotów · 69/69 kontroli ONNX';
     for (const item of chat.active.extra) {
       const row=document.createElement('div');
       row.className='between';
@@ -293,24 +470,42 @@ export async function init(api) {
     }
     $('c-back').disabled=!chat.active.extra.length;
     next.replaceChildren();
-    if (chat.pending) {
+    $('c-read').hidden=!chat.reading;
+    $('c-explain').textContent=chat.reading?.why??'';
+    $('c-proof').textContent=chat.source??'';
+    $('c-mode-label').hidden=!chat.unknown;
+    $('c-challenge').hidden=!chat.candidate;
+    $('c-review').hidden=!chat.rating;
+    $('c-trial').textContent=chat.candidate?'Kopia N+1 · '+chat.candidate.extra.at(-1).word+' → '+
+      show[chat.candidate.extra.at(-1).label-1]+'. '+chat.report():'';
+    $('c-start').disabled=Boolean(chat.stats);
+    $('c-budget').disabled=Boolean(chat.stats);
+    $('c-stop').disabled=!chat.stats;
+    if(chat.pending?.grant){
+      button(next,'Zgoda na próbę','/zgoda','primary');
+      button(next,'Pomiń','/nowa');
+    } else if (chat.pending) {
       button(next,'Przyjmij zmianę','/przyjmij','primary');
       button(next,'Odrzuć i zmień temat','/nowa');
     } else if (chat.unknown) {
-      slots.forEach((s,i)=>button(next,show[i],'/ucz '+s,'soft'));
+      slots.forEach((s,i)=>{
+        const b=button(next,show[i],$('c-mode').value+' '+s,chat.reading.suggestion===i+1?'primary':'soft');
+        b.disabled=!chat.reading.accepts(i+1);
+      });
     } else {
       const title=chat.data.trips[0].title;
-      const examples=chat.topic?['A skąd?','Kiedy powrót?','Nocleg?','Kiedy zawijamy?']:
+      const examples=chat.topic?['A skąd?','Kiedy powrót?','Nocleg?','Kiedy zwijamy obóz?']:
         [title+' wyjazd?',title+' nocleg?',title+' zawijamy?'];
       for (const q of examples) button(next,q,q);
     }
     log.scrollTop=log.scrollHeight;
   }
-  async function speak(text) {
+  async function speak(text,compare=true) {
     if (!text.trim()) return;
     await task(async ()=>{
       message(text,true);
-      message(await chat.send(text));
+      message(await chat.send(text,compare));
+      if(!chat.unknown)$('c-mode').value='/ucz';
       refresh();
     });
     if (!$('czat').hidden) query.focus({preventScroll:true});
@@ -318,6 +513,10 @@ export async function init(api) {
   async function load(data,name) {
     await chat.load(data,name);
     log.replaceChildren();
+    $('c-city').replaceChildren(...chat.data.trips.map(t=>new Option(t.title,t.title)));
+    $('c-read').open=false;
+    $('c-mode').value='/ucz';
+    $('c-budget').value='3';
     query.value='';
     query.placeholder=chat.data.trips[0].title+' wyjazd?';
     $('c-source').textContent=name;
@@ -325,6 +524,17 @@ export async function init(api) {
       chat.data.trips[0].title+' wyjazd?”, a potem „A skąd?”.\nAby nauczyć mnie słowa, zapytaj „Kiedy zawijamy?”.');
     refresh();
   }
+  $('c-mode').onchange=refresh;
+  $('c-start').onclick=()=>speak('/porownaj '+$('c-budget').value);
+  $('c-stop').onclick=()=>speak('/porownaj stop');
+  $('c-withdraw').onclick=()=>speak('/wycofaj');
+  $('c-pick').onsubmit=e=>{
+    e.preventDefault();
+    void speak($('c-city').value+' '+$('c-field').value,false);
+  };
+  slots.forEach((s,i)=>button($('c-ratings'),show[i],'/ocen '+s));
+  button($('c-ratings'),'Brak pola','/ocen brak');
+  button($('c-ratings'),'Pomiń','/pomin','link');
   $('c-form').onsubmit=e=>{
     e.preventDefault();
     const text=query.value;

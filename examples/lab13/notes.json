@@ -1,0 +1,10 @@
+[
+  {"note":"Kanapki 20 min. Napoje 5 min. Pakowanie 10 min.","expected":[["kanapki",20],["napoje",5],["pakowanie",10]]},
+  {"note":"Piknik. Kanapki 20 min, napoje 5 min, pakowanie 10 min.","expected":[["kanapki",20],["napoje",5],["pakowanie",10]]},
+  {"note":"okna 8 min, kurz 8 min, pranie 12 min, podloga 12 min","expected":[["okna",8],["kurz",8],["pranie",12],["podloga",12]]},
+  {"note":"Szkic 10 min. Woda 5 min. Plakaty 15 min.","expected":[["szkic",10],["woda",5],["plakaty",15]]},
+  {"note":"Zamiatanie 12 minut. Kwiaty bez czasu. Zmywanie 7 minut.","expected":[["zamiatanie",12],["kwiaty",0],["zmywanie",7]]},
+  {"note":"Do zrobienia: pranie 15 min, zmywanie 10 min; przygotowanie sali 20 min.","expected":[["pranie",15],["zmywanie",10],["przygotowanie sali",20]]},
+  {"note":"15 min na krzesła, 8 min na dzbanki, 9 min na kartki.","expected":[["krzesła",15],["dzbanki",8],["kartki",9]]},
+  {"note":"Aparat 4 min. Statyw 4 min. Tablet 4 min. Światło 4 min.","expected":[["aparat",4],["statyw",4],["tablet",4],["światło",4]]}
+]

@@ -1,6 +1,6 @@
 # Uruchamianie dowolnego przykładu AIM na GitHub Pages
 
-[Otwórz katalog](https://grzegorz2047.pl/aim-language/katalog.html). Wybierz jeden z **84 gotowych modeli** i zmień dane. Aby zmienić sam program, użyj **Edytuj kod** i przejdź do [Playground](playground.md). Katalog działa na telefonie i komputerze z aktualną przeglądarką obsługującą moduły JavaScript, Web Workers i WebAssembly SIMD. Nie potrzebujesz konta, Pythona, klucza API ani własnego serwera.
+[Otwórz katalog](https://grzegorz2047.pl/aim-language/katalog.html). Wybierz jeden z **92 gotowych modeli** i zmień dane. Aby zmienić sam program, użyj **Edytuj kod** i przejdź do [Playground](playground.md). Katalog działa na telefonie i komputerze z aktualną przeglądarką obsługującą moduły JavaScript, Web Workers i WebAssembly SIMD. Nie potrzebujesz konta, Pythona, klucza API ani własnego serwera.
 
 ## Pierwsze trzy minuty
 
@@ -49,11 +49,11 @@ Katalog pozwala na 4096 bajtów w strumieniu albo do 64 pełnych wierszy dla zmi
 
 ## Co jest wykonywane
 
-Każdy z 84 plików `.aim` w katalogu `examples/` ma własny adres. GitHub Actions przygotowuje modele przy publikacji. Strona pobiera wybrany graf ONNX wraz z wagami, sprawdza jego skrót i wykonuje go lokalnie. Odpowiedzi powstają z bieżących danych. Dane wpisane w formularzach i pliki otwierane w narzędziach pozostają w przeglądarce.
+Każdy z 92 plików `.aim` w katalogu `examples/` ma własny adres. GitHub Actions przygotowuje modele przy publikacji. Strona pobiera wybrany graf ONNX wraz z wagami, sprawdza jego skrót i wykonuje go lokalnie. Odpowiedzi powstają z bieżących danych. W samym katalogu dane pozostają w przeglądarce. W [Duecie](laboratorium-13.md) możesz osobno wysłać notatkę do Qwen na swoim urządzeniu.
 
 Moduły bez punktu wejścia korzystają ze wskazanego w opisie programu importującego. Dla przykładów treningowych uruchamiasz model po treningu. W katalogu zobaczysz część AIM większych aplikacji. Widoki pracowni obsługują również wczytywanie danych, obróbkę plików i interakcję. Informacje o [budowie każdego wariantu](kompilacja-strony.md) przydadzą się do odtworzenia go lokalnie.
 
-**Kod .aim** pobiera pokazany plik źródłowy, który może wymagać dodatkowych danych lub importów z repozytorium. **Model .onnx** pobiera samodzielny graf gotowy do obliczeń. Przycisk **Edytuj kod** otwiera źródło z danymi startowymi w [Playground](playground.md). Lista w edytorze zawiera 35 samodzielnych szablonów. Przy programach wymagających kilku wejść, zależności w podkatalogach lub wieloetapowego treningu skorzystaj z [kompilatora AIM](cli.md).
+**Kod .aim** pobiera pokazany plik źródłowy, który może wymagać dodatkowych danych lub importów z repozytorium. **Model .onnx** pobiera samodzielny graf gotowy do obliczeń. Przycisk **Edytuj kod** otwiera źródło z danymi startowymi w [Playground](playground.md). Lista w edytorze zawiera 42 samodzielne szablony. Przy programach wymagających kilku wejść, zależności w podkatalogach lub wieloetapowego treningu skorzystaj z [kompilatora AIM](cli.md).
 
 ## Praca bez sieci
 

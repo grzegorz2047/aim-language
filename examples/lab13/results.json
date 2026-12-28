@@ -1,0 +1,197 @@
+{
+  "trials": [
+    {
+      "note": "Kanapki 20 min. Napoje 5 min. Pakowanie 10 min.",
+      "expected": [
+        [
+          "kanapki",
+          20
+        ],
+        [
+          "napoje",
+          5
+        ],
+        [
+          "pakowanie",
+          10
+        ]
+      ],
+      "elapsedMs": 898,
+      "tokens": 36,
+      "exact": true,
+      "content": "{\"tasks\":[{\"name\":\"kanapki\",\"minutes\":20},{\"name\":\"napoje\",\"minutes\":5},{\"name\":\"pakowanie\",\"minutes\":10}]}",
+      "warnings": []
+    },
+    {
+      "note": "Piknik. Kanapki 20 min, napoje 5 min, pakowanie 10 min.",
+      "expected": [
+        [
+          "kanapki",
+          20
+        ],
+        [
+          "napoje",
+          5
+        ],
+        [
+          "pakowanie",
+          10
+        ]
+      ],
+      "elapsedMs": 813,
+      "tokens": 50,
+      "exact": false,
+      "content": "{\"tasks\":[{\"name\":\"Piknik\",\"minutes\":0},{\"name\":\"Kanapki\",\"minutes\":20},{\"name\":\"Napoje\",\"minutes\":5},{\"name\":\"Pakowanie\",\"minutes\":10}] }",
+      "warnings": [
+        "Brakuje czasu. Uzupełnij puste pole lub usuń zbędną pozycję."
+      ]
+    },
+    {
+      "note": "okna 8 min, kurz 8 min, pranie 12 min, podloga 12 min",
+      "expected": [
+        [
+          "okna",
+          8
+        ],
+        [
+          "kurz",
+          8
+        ],
+        [
+          "pranie",
+          12
+        ],
+        [
+          "podloga",
+          12
+        ]
+      ],
+      "elapsedMs": 644,
+      "tokens": 35,
+      "exact": false,
+      "content": "{\"tasks\":[{\"name\":\"okna\",\"minutes\":8},{\"name\":\"pranie\",\"minutes\":12},{\"name\":\"podloga\",\"minutes\":12}]}",
+      "warnings": [
+        "Czasy różnią się od zapisu w minutach. Sprawdź, czy nie brakuje zadania."
+      ]
+    },
+    {
+      "note": "Szkic 10 min. Woda 5 min. Plakaty 15 min.",
+      "expected": [
+        [
+          "szkic",
+          10
+        ],
+        [
+          "woda",
+          5
+        ],
+        [
+          "plakaty",
+          15
+        ]
+      ],
+      "elapsedMs": 615,
+      "tokens": 36,
+      "exact": true,
+      "content": "{\"tasks\":[{\"name\":\"Szkic\",\"minutes\":10},{\"name\":\"Woda\",\"minutes\":5},{\"name\":\"Plakaty\",\"minutes\":15}]}",
+      "warnings": []
+    },
+    {
+      "note": "Zamiatanie 12 minut. Kwiaty bez czasu. Zmywanie 7 minut.",
+      "expected": [
+        [
+          "zamiatanie",
+          12
+        ],
+        [
+          "kwiaty",
+          0
+        ],
+        [
+          "zmywanie",
+          7
+        ]
+      ],
+      "elapsedMs": 626,
+      "tokens": 39,
+      "exact": true,
+      "content": "{\"tasks\":[{\"name\":\"Zamiatanie\",\"minutes\":12},{\"name\":\"Kwiaty\",\"minutes\":0},{\"name\":\"Zmywanie\",\"minutes\":7}]}",
+      "warnings": [
+        "Brakuje czasu. Uzupełnij puste pole lub usuń zbędną pozycję."
+      ]
+    },
+    {
+      "note": "Do zrobienia: pranie 15 min, zmywanie 10 min; przygotowanie sali 20 min.",
+      "expected": [
+        [
+          "pranie",
+          15
+        ],
+        [
+          "zmywanie",
+          10
+        ],
+        [
+          "przygotowanie sali",
+          20
+        ]
+      ],
+      "elapsedMs": 610,
+      "tokens": 37,
+      "exact": false,
+      "content": "{\"tasks\":[{\"name\":\"pranie\",\"minutes\":15},{\"name\":\"zmywanie\",\"minutes\":10},{\"name\":\"pranie\",\"minutes\":20}]}",
+      "warnings": [
+        "Niektóre nazwy się powtarzają."
+      ]
+    },
+    {
+      "note": "15 min na krzesła, 8 min na dzbanki, 9 min na kartki.",
+      "expected": [
+        [
+          "krzesła",
+          15
+        ],
+        [
+          "dzbanki",
+          8
+        ],
+        [
+          "kartki",
+          9
+        ]
+      ],
+      "elapsedMs": 696,
+      "tokens": 35,
+      "exact": true,
+      "content": "{\"tasks\":[{\"name\":\"krzesła\",\"minutes\":15},{\"name\":\"dzbanki\",\"minutes\":8},{\"name\":\"kartki\",\"minutes\":9}]}",
+      "warnings": []
+    },
+    {
+      "note": "Aparat 4 min. Statyw 4 min. Tablet 4 min. Światło 4 min.",
+      "expected": [
+        [
+          "aparat",
+          4
+        ],
+        [
+          "statyw",
+          4
+        ],
+        [
+          "tablet",
+          4
+        ],
+        [
+          "światło",
+          4
+        ]
+      ],
+      "elapsedMs": 1207,
+      "tokens": 42,
+      "exact": true,
+      "content": "{\"tasks\":[{\"name\":\"Aparat\",\"minutes\":4},{\"name\":\"Statyw\",\"minutes\":4},{\"name\":\"Tablet\",\"minutes\":4},{\"name\":\" Światło\",\"minutes\":4}]}",
+      "warnings": []
+    }
+  ],
+  "exact": 5
+}

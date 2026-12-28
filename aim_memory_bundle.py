@@ -38,7 +38,7 @@ def _archive(model):
     manifest = {
         "schema": "aim.chat.bundle/1", "revision": model.key, "parent": model.parent_key,
         "rules": RULE_ID, "private_words": len(model.lessons),
-        "requires": ["aim.chat.pl/1", "plan.tsv"], "trainable": ["weight"],
+        "requires": ["aim.chat.pl/1", "plan.tsv"] + (["exact-phrase/1"] if any(" " in w for w in model.names) else []), "trainable": ["weight"],
         "sha256": {name: sha256(value).hexdigest() for name, value in entries.items()},
     }
     entries["manifest.json"] = encoded(manifest)

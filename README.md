@@ -1,12 +1,12 @@
-# AIM Language 11.0.1
+# AIM Language 13.0
 
-**Poprawka do 11.0** · [Usuwanie danych po zmianie zegara](docs/zegar.md) działa również wtedy, gdy czat wstrzymuje odpowiadanie i uczenie.
+**[Zobacz, jak AIM dobiera następne pytanie](https://grzegorz2047.pl/aim-language/nauka.html)** · [Duet z Qwen](https://grzegorz2047.pl/aim-language/lab13.html) · [Przewodnik 13.0](docs/aim-13.md)
 
 **[Napisz program w AIM Playground](https://grzegorz2047.pl/aim-language/playground.html#hello.aim)** · [Porównaj oferty](https://grzegorz2047.pl/aim-language/oferty.html) · [Narysuj ikonę i zapisz SVG](https://grzegorz2047.pl/aim-language/rysik.html)
 
 **[Uruchom dowolny przykład w przeglądarce](https://grzegorz2047.pl/aim-language/katalog.html)** · [AIM Studio](https://grzegorz2047.pl/aim-language/) · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/latest) · [Instrukcja](docs/strona.md)
 
-[84 przykłady i instrukcja pracy offline](docs/katalog.md) · [Czat z planem podróży](https://grzegorz2047.pl/aim-language/pracownia.html#czat) · [Montaż WAV](https://grzegorz2047.pl/aim-language/pracownia.html#pauza) · [Porównanie zdjęć](https://grzegorz2047.pl/aim-language/pracownia.html#dublety)
+[92 przykłady i instrukcja pracy offline](docs/katalog.md) · [Czat z planem podróży](https://grzegorz2047.pl/aim-language/pracownia.html#czat) · [Montaż WAV](https://grzegorz2047.pl/aim-language/pracownia.html#pauza) · [Porównanie zdjęć](https://grzegorz2047.pl/aim-language/pracownia.html#dublety)
 
 [Profilowanie i analiza programów](docs/profilowanie.md) · [Historia wydań](docs/postepy.md)
 
@@ -14,17 +14,29 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 11.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 13.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Propozycje po 11.0.1
+## Wypróbuj AIM 13.0
 
-[AIM 12.0](docs/plan-12.0.md) ma rozpoznawać rodzaj pytania i wskazywać, kiedy warto poprosić o poprawkę. [AIM 13.0](docs/plan-13.0.md) ma samodzielnie wybierać rozstrzygające pomiary i pokazywać zmianę decyzji przed zatwierdzeniem nowych wag. [Zadania dla kolejnych wersji](docs/przyklady-12-13.md) wynikają z publicznych próśb użytkowników.
+Po [instalacji](docs/cli.md) zamień źródło w samodzielną stronę albo sprawdź, jakie decyzje zmieni poprawka.
 
-Wypróbuj [trzy pokolenia modelu w Playground](docs/paczki-13.md) lub sprawdź, [jak model wybiera następne pytanie](docs/proba-terminu-13.md). Oba doświadczenia działają na obecnym kompilatorze. Proponowana składnia czeka na decyzję o realizacji.
+```sh
+aim pack examples/hello.aim --html -o powitanie.html
+aim pack examples/use13/podpowiedz.aim --html -o pole.html
+aim devices
+aim run examples/use13/odjazd.onnx --device cpu --bytes 154 5 168 5 196 5 1
+python demos/generations/demo.py
+```
+
+Otwórz oba pliki HTML w przeglądarce. Ostatnie polecenie sprawdza każdą propozycję nowych wag, odrzuca nietrafioną i zapisuje kolejne modele w katalogu tymczasowym. Profil `generation packing` i [pakowanie do HTML](docs/pakowanie-html.md) są eksperymentalne. Czat rozpoznaje ograniczone dziedziny z jawnym źródłem danych.
+
+- **12.0** • [Czat i lekcje](docs/czat12.md), [adapter, probe, agree](docs/adaptery.md), [4914 reguł](docs/reguly12.md).
+- **12.1–13.0** • [Porównanie modeli](docs/porownanie-13.md), [pokolenia](docs/pokolenia.md), [rozmowa o czasie pakowania](docs/rozmowa-pakowanie.md).
+- **Urządzenia** • [Wybór CPU lub GPU w CLI](docs/urzadzenia.md). [Duet](docs/laboratorium-13.md) pozwala wybrać urządzenie dla własnego Qwen w trybie zarządzanym. Na telefonie działa też import propozycji i lokalny planista. [Wyniki pomiarów z C](docs/laboratorium-12.md).
 
 ## Co nowego w 11.0
 
-W [Playground](docs/playground.md) zmień `print "hello world"` na własny tekst i wybierz **Kompiluj i uruchom**. Pobierz kod, ONNX i SafeTensors. Kompilator i model działają w przeglądarce. Możesz edytować 35 samodzielnych szablonów, użyć własnych plików lub uruchomić każdy z 84 gotowych programów w [katalogu](docs/katalog.md).
+W [Playground](docs/playground.md) zmień `print "hello world"` na własny tekst i wybierz **Kompiluj i uruchom**. Pobierz kod, ONNX i SafeTensors. Kompilator i model działają w przeglądarce. Możesz edytować 42 samodzielne szablony, użyć własnych plików lub uruchomić każdy z 92 gotowych programów w [katalogu](docs/katalog.md).
 
 Po [instalacji](docs/cli.md) zapytaj o fikcyjny wyjazd. Następnie otwórz czat i naucz go własnego określenia noclegu.
 

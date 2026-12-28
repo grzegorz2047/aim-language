@@ -76,6 +76,10 @@ function paint() {
   pen.lineWidth=16;
   pen.strokeStyle='#76f1cc';
   for (const line of lines) {
+    if (line.length === 1) {
+      pen.beginPath(); pen.arc(...line[0],8,0,Math.PI*2); pen.fillStyle=pen.strokeStyle; pen.fill();
+      continue;
+    }
     pen.beginPath();
     pen.moveTo(...line[0]);
     for (const p of line) pen.lineTo(...p);
@@ -158,12 +162,13 @@ function point(e) {
 let count;
 pad.onpointerdown=e=>{
   if (pointer!==null || e.button!==0) return;
-  count=lines.reduce((n,p)=>n+p.length,0);
+  count=selected === null ? lines.reduce((n,p)=>n+p.length,0) : 0;
   if (count>=8192) { $('note').textContent='Limit 8192 punktów. Cofnij kreskę lub wyczyść szkic.'; return; }
   pad.setPointerCapture(e.pointerId);
   pointer=e.pointerId;
   revision++;
   remember();
+  if (selected !== null) lines = [];
   count++;
   lines=[...lines,[point(e)]];
   selected=null;

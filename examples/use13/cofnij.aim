@@ -1,0 +1,10 @@
+# Stan to pierwotny dzień miesiąca i bit ukończenia konkretnego wystąpienia.
+record Cycle { base:u8, days:u8, done:u8, action:u8, revoked:u8, preference:u8 }
+frame t: Cycle output 2 {
+    if t.base >= 1 && t.base < t.days && t.days >= 28 && t.days <= 31 &&
+       t.done <= 1 && t.action <= 2 && t.revoked <= 1 && t.preference <= 1 {
+        if t.action == 0 { emit (t.base + t.done) % 256 }
+        else { if t.action == 1 { emit (t.base + 1) % 256 } else { emit t.base } }
+        if t.revoked == 0 { emit t.preference } else { emit 0 }
+    }
+}

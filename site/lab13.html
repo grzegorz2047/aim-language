@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <meta name="description" content="Zamień notatkę w listę zadań i podziel pracę między dwie osoby. Lokalny model AIM obliczy plan, opcjonalny Qwen pomoże odczytać notatkę.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://127.0.0.1:8080/v1/chat/completions http://127.0.0.1:11434/api/chat; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Duet · AIM</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="manifest" href="./lab13.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./lab13.css">
+  <script type="module" src="./offline.mjs"></script>
+  <script type="module" src="./lab13.mjs"></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><path d="M3 12h4c5 0 4-7 9-7h4M7 12c5 0 4 7 9 7h4M17 2l3 3-3 3m0 8 3 3-3 3"/></symbol>
+    <symbol id="save-file" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="note-icon" viewBox="0 0 24 24"><path d="M11 4H4v16h16v-7M9 15l4-1 8-8-3-3-8 8zM15 6l3 3"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V4h12"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
+    <nav aria-label="Główna"><a href="./pracownia.html">Pracownia</a><a href="./katalog.html">Katalog</a></nav>
+    <a class="outline" href="./katalog.html#planning/shop.aim">Kod AIM</a>
+  </div></header>
+  <main class="wrap">
+    <noscript>Włącz JavaScript, aby podzielić zadania.</noscript>
+    <div class="duet-title">
+      <h1>Duet</h1>
+      <p>Podziel zadania między dwie osoby tak, by razem skończyć jak najwcześniej.</p>
+    </div>
+
+    <details class="assistant-box" id="assistant">
+      <summary><svg><use href="#note-icon"/></svg>Dodaj zadania z notatki <span>Qwen</span></summary>
+      <div class="assistant-grid">
+        <div>
+          <div class="row"><label for="note">Twoja notatka</label><button id="sample-note" class="link">Wstaw przykład</button></div>
+          <textarea id="note" rows="3" maxlength="800" placeholder="Kanapki 20 min. Napoje 5 min. Pakowanie 10 min." autocomplete="off" spellcheck="false"></textarea>
+          <label for="provider">Lokalny model</label>
+          <select id="provider"></select>
+          <p id="where"></p>
+          <div id="processor" hidden>
+            <label for="device">Urządzenie dla Qwen</label>
+            <select id="device">
+              <option value="cpu">CPU · procesor</option>
+              <option value="gpu">GPU · karta graficzna</option>
+            </select>
+          </div>
+          <p id="device-state" role="status"></p>
+          <p>Tylko po kliknięciu „Zapytaj Qwen” przekażemy notatkę i instrukcję do wskazanego serwera na tym urządzeniu. Serwer może zapisywać zapytania. Uruchom go osobno i używaj tylko zaufanego modelu.</p>
+          <div class="row buttons">
+            <button type="button" class="primary" id="ask">Zapytaj Qwen</button>
+            <button type="button" class="outline" id="cancel" hidden>Anuluj</button>
+            <button type="button" class="outline" id="prompt">Pokaż polecenie</button>
+          </div>
+          <div id="prompt-view" hidden>
+            <label for="command">Skopiuj do lokalnej aplikacji Qwen</label>
+            <textarea id="command" rows="5" readonly></textarea>
+          </div>
+          <p id="ask-state" role="status"></p>
+        </div>
+        <div>
+          <label for="raw">Odpowiedź Qwen lub własny JSON</label>
+          <textarea id="raw" autocomplete="off" rows="3" maxlength="8192" spellcheck="false" placeholder='{"tasks":[{"name":"Krzesła","minutes":12}]}'></textarea>
+          <button type="button" id="review" class="outline">Sprawdź odpowiedź</button>
+          <p role="status" id="draft-note">Qwen może pominąć zadanie albo pomylić czas. Przed przeniesieniem porównaj listę ze swoją notatką.</p>
+          <ol id="draft-list"></ol>
+          <button type="button" class="primary" id="use-draft" hidden>Zastąp listę tymi zadaniami</button>
+        </div>
+      </div>
+      <p class="device-note">Na telefonie lub bez bezpośredniego połączenia wybierz „Pokaż polecenie”. Skopiuj je do lokalnego Qwen, wklej odpowiedź i kliknij „Sprawdź odpowiedź”. Możesz też wpisać wszystkie zadania ręcznie.</p>
+    </details>
+
+    <div class="duet-board">
+      <section class="duet-panel entry">
+        <div class="row">
+          <h2>Zadania</h2>
+          <div class="row buttons">
+            <button id="example" class="link">Przykład</button>
+            <button id="empty" class="link">Wyczyść</button>
+          </div>
+        </div>
+        <p>Podaj niezależne czynności i czasy w minutach. Każda osoba może wykonać dowolne zadanie.</p>
+        <div class="task captions"><span>Co trzeba zrobić?</span><span>Minuty</span></div>
+        <div id="items"></div>
+        <div class="row">
+          <button type="button" class="link" id="add"><svg><use href="#plus"/></svg>Dodaj zadanie</button>
+          <button type="button" class="link" id="undo" hidden>Cofnij zmianę</button>
+          <span id="amount"></span>
+        </div>
+        <div class="row action-row">
+          <label for="deadline"><svg><use href="#clock"/></svg>Limit minut</label>
+          <input type="text" inputmode="numeric" id="deadline" value="25" placeholder="brak" maxlength="5" autocomplete="off">
+          <button type="button" class="primary" id="plan"><svg><use href="#split"/></svg>Podziel pracę</button>
+        </div>
+      </section>
+      <section class="duet-panel outcome" id="outcome" aria-busy="true">
+        <div class="row"><h2>Wasz plan</h2><span id="route"></span></div>
+        <div id="message" role="status" tabindex="-1">Wczytuję program AIM…</div>
+        <button type="button" class="outline" id="retry" hidden>Policz bez limitu</button>
+        <div id="result" hidden>
+          <div id="teams"></div>
+          <div class="row progress-line"><span id="progress"></span><button type="button" id="reset" class="link">Odznacz</button></div>
+          <div class="row buttons">
+            <button type="button" id="copy" class="outline"><svg><use href="#copy-icon"/></svg>Kopiuj</button>
+            <button type="button" id="save" class="outline"><svg><use href="#save-file"/></svg>Zapisz TXT</button>
+          </div>
+          <textarea id="manual-copy" readonly rows="6" aria-label="Tekst planu do skopiowania" hidden></textarea>
+          <p id="export-state" role="status"></p>
+        </div>
+        <div class="limit-tools" id="margin" hidden>
+          <label for="which">Jak długo może trwać jedno zadanie?</label>
+          <div class="row">
+            <select id="which"></select>
+            <button type="button" class="outline" id="probe">Sprawdź</button>
+          </div>
+          <p id="sensitivity" role="status">AIM sprawdzi, czy zmieścicie się w limicie po ponownym podziale całej listy.</p>
+        </div>
+      </section>
+    </div>
+    <p class="method">AIM liczy w przeglądarce na CPU przez WebAssembly. Zakłada wspólny start, stałe czasy i brak przerw. Zadania są niepodzielne. Odhaczenie zadania oznacza postęp, nie zmienia obliczeń. Po odświeżeniu lista i postęp znikną.</p>
+    <div class="row bundle">
+      <p id="offline-status" role="status"></p>
+      <button class="outline" id="offline" disabled>Pobierz offline</button>
+      <button class="primary" id="install" hidden>Zainstaluj</button>
+    </div>
+    <p class="method">Pakiet offline zawiera program AIM i witrynę. Model Qwen i jego środowisko pobierasz oddzielnie. <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/laboratorium-13.md">Instrukcja uruchomienia</a></p>
+  </main>
+</body>
+</html>

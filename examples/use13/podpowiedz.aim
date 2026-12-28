@@ -1,0 +1,13 @@
+# Podpowiedź pola, dwa pierwsze miejsca, margines i cecha z największym wkładem.
+record Intent { features:[u8;4] }
+adapter intent from "intent.safetensors" policy suggest
+frame q: Intent output 32 {
+    let p = probe intent(q.features)
+    print p.first
+    print " "
+    print p.second
+    print " "
+    print p.margin
+    print " "
+    print p.top_feat
+}

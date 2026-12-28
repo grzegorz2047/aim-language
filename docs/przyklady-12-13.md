@@ -1,5 +1,7 @@
 # Po jednym rzeczywistym zadaniu na etap rozwoju AIM
 
+> To historyczny plan. [Zobacz wydane interfejsy, działające przykłady i ograniczenia AIM 13.0](aim-13.md).
+
 **Propozycje do [12.0](plan-12.0.md) i [13.0](plan-13.0.md).** Sprawdziliśmy publiczne zgłoszenia 28 grudnia 2026 r. To inspiracje do ćwiczeń na fikcyjnych danych. Część zgłoszeń jest już zamknięta. Przed pracami nad każdym wydaniem sprawdzimy wątek ponownie i poszukamy nowszych potrzeb. Nie korzystamy z cudzych dokumentów, kont ani urządzeń.
 
 ## 11.0.2 • Za ile odjazd?

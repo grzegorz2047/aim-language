@@ -1,5 +1,7 @@
 # Co pamięta AIM? • 10.1
 
+W aktualnym czacie możesz też [uczyć dokładnych fraz i porównywać modele w tle](czat12.md).
+
 `aim chat` odpowiada o wyjazd, powrót, nocleg i miejsce zbiórki. Fikcyjny plan podróży jest wbudowany. Nie trzeba pobierać modelu, zakładać konta ani podawać swojego planu. W katalogu repozytorium możesz zastąpić `aim` przez `python aim.py`.
 
 ## Wybierz sposób wykonania
@@ -64,7 +66,7 @@ Profil zaczyna istnieć na dysku przy pierwszym potwierdzonym wpisie. Jest przyp
 
 ## Granice i prywatność
 
-Przewidziano jedno pytanie do 300 znaków, jeden wyjazd i jedno znaczące słowo. Wagi mają 64 kolumny. 29 zajmują słowa bazowe, 35 można przydzielić nowym określeniom długości 2–32 liter po normalizacji. „POWRÓT” i „powrot” zajmują tę samą pozycję. Czat nie zmieni znaczenia znanego słowa, nazwy miejscowości ani zastrzeżonej formy.
+Przewidziano jedno pytanie do 300 znaków i jeden wyjazd. Wagi mają 64 kolumny. 29 zajmują słowa bazowe, 35 można przydzielić nowym określeniom. Od 11.2 lekcja może objąć od jednego do trzech słów, po 2–32 litery po normalizacji. „POWRÓT” i „powrot” zajmują tę samą pozycję. Czat nie zmieni znaczenia znanego słowa, nazwy miejscowości ani zastrzeżonej formy.
 
 Plik JSON zawiera jawne wpisy i historię zgód. Wybierz lokalizację dostępną tylko Tobie. Kontrola spójności wykrywa przypadkowe uszkodzenia. Osoba z prawem zapisu pliku mogłaby zmienić jego treść i przeliczyć sumę kontrolną. Czat nie prowadzi pliku z całą rozmową. Terminal, kopie zapasowe i historia poleceń mogą zachować część tekstu. Kompilator na czas przebudowy zapisuje w katalogu tymczasowym samą warstwę liczbową.
 

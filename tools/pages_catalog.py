@@ -14,6 +14,8 @@ from tools.pages_compile import EXAMPLES, READERS, compile_example, iter_example
 
 STAGE = ROOT / "dist/pages-catalog"
 APPS = {
+    **{"use13/"+k: "./nauka.html#"+k for k in
+       ("odjazd", "miary", "krok", "lista", "okno", "cofnij", "talie", "podpowiedz")},
     "lab5/mosaic": "./mozaika.html",
     "lab10/rysik": "./rysik.html",
     "offers/porownaj": "./oferty.html",
@@ -194,7 +196,7 @@ def main():
     labels = json.loads((ROOT / "site/catalog-labels.json").read_text("utf8"))
     paths = list(iter_examples())
     data = samples()
-    for folder in ("use10", "use11"):
+    for folder in ("use10", "use11", "use13"):
         entries = json.loads((EXAMPLES / folder / "catalog.json").read_text("utf-8-sig"))
         for key, (title, description, group, sample, hint) in entries.items():
             if key in labels or not key.startswith(folder + "/"):

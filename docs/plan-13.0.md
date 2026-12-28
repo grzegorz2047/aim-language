@@ -1,5 +1,7 @@
 # AIM 13.0 • Program, który proponuje własną następną wersję
 
+> To historyczny plan. [Zobacz wydane interfejsy, działające przykłady i ograniczenia AIM 13.0](aim-13.md).
+
 **Propozycja po [AIM 12.0](plan-12.0.md).** Chcemy, by program skompilowany do otwartych wag mógł wykryć powtarzalny błąd, poprosić o rozstrzygający przykład, wyliczyć poprawkę i pokazać jej skutki. Po zatwierdzeniu następna runda użyje poprawionych wag. Każda wersja ma działać samodzielnie po wyłączeniu uczenia.
 
 [Przetestuj trzy pokolenia dziś](paczki-13.md) · [Zadania z publicznych zgłoszeń](przyklady-12-13.md) · [Weryfikacja z udziałem użytkowników](proba-11.md) · [Zgłoś własne rozszerzenie](pomysly/README.md)

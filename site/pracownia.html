@@ -113,7 +113,7 @@
       <p class="note">PNG lub JPEG do 16 MiB i 16 megapikseli na plik. Model porównuje miniatury 8 × 8. Małe zmiany mogą mu umknąć. Jasne miejsca mapy oznaczają większe różnice kolorów, także po zmianie rozmiaru. Raport JSON zawiera nazwy i oceny, bez zdjęć. Pliki źródłowe pozostają bez zmian.</p>
     </section>
     <section id="czat" hidden aria-labelledby="c-title">
-      <div class="intro"><div><h1 id="c-title">Czat o wyjazdach</h1><p>Zapytaj o jeden wyjazd. Naucz model własnego słowa na czas tej sesji.</p></div>
+      <div class="intro"><div><h1 id="c-title">Czat o wyjazdach</h1><p>Zapytaj o wyjazd lub wybierz pole w formularzu. Zdecyduj, które frazy mają zostać w tej sesji.</p></div>
         <a class="model" href="./examples/pytanie.onnx" download>↓ pytanie.onnx</a></div>
       <p class="error" role="alert" hidden></p>
       <fieldset disabled>
@@ -121,12 +121,22 @@
           <aside class="card">
             <h2>Plan podróży</h2><p class="hint" id="c-source"></p>
             <div id="c-trips"></div>
+            <form id="c-pick">
+              <label>Wyjazd<select id="c-city"></select></label>
+              <label>Pole<select id="c-field">
+                <option value="wyjazd">Wyjazd</option>
+                <option value="powrot">Powrót</option>
+                <option value="nocleg">Nocleg</option>
+                <option value="miejsce">Miejsce zbiórki</option>
+              </select></label>
+              <button class="wide" type="submit">Pokaż dane z planu</button>
+            </form>
             <button class="soft wide" id="c-open">Otwórz plan TSV…</button>
             <input id="c-file" type="file" accept=".tsv,.txt,text/tab-separated-values" hidden>
             <div class="between"><a class="link" href="./examples/wyjazdy.tsv" download>Pobierz wzór</a><button class="link" id="c-demo">Przykład</button></div>
             <p class="hint">Do 32 wyjazdów i 64 KiB. Nowy plan czyści rozmowę i zmiany w modelu.</p>
             <hr>
-            <h2>Twoje słowa</h2><p id="c-count" class="hint"></p>
+            <h2>Twoje zwroty</h2><p id="c-count" class="hint"></p>
             <div id="c-learned"></div>
             <button id="c-back" class="wide">Cofnij ostatnią naukę</button>
             <p class="hint">Zamknięcie lub odświeżenie strony usuwa wszystkie zmiany.</p>
@@ -134,12 +144,39 @@
           <div class="card conversation">
             <div class="between"><h2 id="c-topic">Rozmowa</h2><button id="c-clear" class="link">Nowy temat</button></div>
             <div id="c-log" role="log" aria-label="Rozmowa o planie wyjazdu" aria-live="polite"></div>
-            <div id="c-next" class="chips"></div>
+            <div id="c-review" hidden>
+                <p class="hint">Ocena dotyczy tylko tej próby. Nie zmienia wag.</p>
+                <div id="c-ratings" class="chips"></div>
+              </div>
+              <label id="c-mode-label" hidden>Co zrobić z wybranym znaczeniem?
+                <select id="c-mode">
+                  <option value="/ucz">Zaproponuj zapis zwrotu</option>
+                  <option value="/tylko">Użyj tylko tym razem</option>
+                  <option value="/przyklad">Wypróbuj w osobnej kopii</option>
+                </select>
+              </label>
+              <div id="c-next" class="chips"></div>
             <form id="c-form"><input id="c-query" aria-label="Pytanie" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Kiedy wyjazd do Gdańska?"><button id="c-send" class="primary">Wyślij</button></form>
+              <details id="c-read" hidden>
+                <summary>Dlaczego ten wynik?</summary>
+                <p class="hint" id="c-proof"></p>
+                <p class="message" id="c-explain"></p>
+              </details>
+              <div id="c-challenge" hidden>
+                <hr><h2>Porównanie z kandydatem</h2>
+                <p class="hint" id="c-trial" role="status"></p>
+                <label>Limit pytań kontrolnych (0–20)<input id="c-budget" type="number" min="0" max="20" value="3"></label>
+                <p class="hint">Włącz porównanie pól w rozmowie. Kopia nie wykonuje działań. Jedno pytanie rezerwujemy na losową kontrolę zgodnych wyborów z szansą 1 na 10.</p>
+                <div class="actions">
+                  <button type="button" class="soft" id="c-start">Porównaj z kandydatem</button>
+                  <button type="button" id="c-stop">Zakończ porównanie</button>
+                  <button type="button" class="link" id="c-withdraw">Usuń kopię</button>
+                </div>
+              </div>
           </div>
         </div>
       </fieldset>
-      <p class="note">Model rozpoznaje cztery rodzaje pytań. Odpowiedzi pochodzą z planu. Nowy zwrot uczy jednej kolumny perceptronu ONNX i wymaga zatwierdzenia. Wpisz /pomoc, aby poznać polecenia. Nie jest to otwarty model konwersacyjny.</p>
+      <p class="note">Model rozpoznaje cztery rodzaje pytań. Odpowiedzi pochodzą z planu. Fraza może zawierać do trzech słów. Jej zapis wymaga zatwierdzenia. Wpisz /pomoc, aby poznać polecenia. Czat rozumie ograniczony zestaw polskich sformułowań.</p>
     </section>
   </main>
   <footer class="page between wrap"><a href="./">Wróć do AIM</a><a href="./katalog.html">Katalog programów</a><a href="./licenses.txt">Licencje</a></footer>

@@ -7,6 +7,7 @@ on:
       - ".github/workflows/pages.yml"
       - "site/**"
       - "tools/*pages*.mjs"
+      - "tools/lab13-*.mjs"
       - "LICENSE"
       - "examples/**"
       - "tools/*pages*.py"
@@ -66,6 +67,7 @@ jobs:
           npm run test:pracownia
           npm run test:playground
           npm run test:rysik
+          npm run test:13
       - name: Check project path and final artifact
         run: |
           node tools/pages_smoke.mjs

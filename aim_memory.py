@@ -9,7 +9,7 @@ import secrets
 import stat
 import time
 
-from aim_chat_model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, revision, valid_word, vocabulary
+from aim_chat_model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, revision, valid_phrase, vocabulary
 
 
 class ClockReversed(ValueError):
@@ -189,7 +189,7 @@ class Profile:
                          self.aliases.get(row["topic"]) == row["line"])
             else:
                 word, label = row["word"], row["label"]
-                _require(valid_word(word) and word not in self.aliases and word not in seen)
+                _require(valid_phrase(word) and self.aliases.keys().isdisjoint(word.split()) and word not in seen)
                 _require(type(label) is int and 1 <= label <= len(SLOTS))
                 seen.add(word)
                 if kind == "lesson":

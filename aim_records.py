@@ -58,15 +58,19 @@ class Record(Parser):
             self.error("Pusty rekord.")
         self.accept(";")
         entries = []
-        while self.token in ("model", "immutable", "fn"):
-            if self.accept("immutable"):
+        self.adapters = {}
+        while self.token in ("model", "immutable", "fn", "adapter"):
+            if self.accept("adapter"):
+                from aim_probe import adapter
+                adapter(self, base_dir)
+            elif self.accept("immutable"):
                 fn = self.function()
-                if not fn.result or fn.name in self.functions or fn.name in self.sizes:
+                if not fn.result or fn.name in self.adapters or fn.name in self.functions or fn.name in self.sizes:
                     self.error("Wymagana unikalna funkcja z typem wyniku.", fn.position)
                 self.functions[fn.name] = fn
             elif self.token == "model":
                 name, path, pos = self.model()
-                if not isinstance(path, str) or name in self.sizes or name in self.functions or len(entries) >= 16:
+                if not isinstance(path, str) or name in self.adapters or name in self.sizes or name in self.functions or len(entries) >= 16:
                     self.error("Podaj osobny model z pliku i unikalną nazwę (do 16 modeli).", pos)
                 path = (Path(base_dir) / path).resolve()
                 self.dependencies.add(path)
@@ -87,7 +91,7 @@ class Record(Parser):
         if not self.decision:
             self.expect("frame")
         self.row = self.identifier()
-        if self.row in self.sizes or self.row in self.functions:
+        if self.row in self.adapters or self.row in self.sizes or self.row in self.functions:
             self.error("Nazwa rekordu jest już zajęta.")
         self.expect(":")
         self.expect(typename)
@@ -229,7 +233,7 @@ class Record(Parser):
         for name, kind in f.params:
             if params:
                 self.expect(",")
-            if name == self.row or name in self.functions or name in self.sizes:
+            if name == self.row or name in self.functions or name in self.sizes or name in self.adapters:
                 self.error(f"Parametr {name} przesłania deklarację.")
             value = self.expression(active, depth+1)
             if value in self.learned:
@@ -252,7 +256,7 @@ class Record(Parser):
         return ref
 
     def local(self):
-        if self.token in self.functions or self.token in self.iterators:
+        if self.token in self.adapters or self.token in self.functions or self.token in self.iterators:
             self.error("Zajęta nazwa.")
         return super().local()
 
@@ -263,7 +267,36 @@ class Record(Parser):
             self.error("Podaj konkretne pola rekordu.")
         return super().call(active, depth)
 
+    def declare(self, active):
+        operation = self.peek(2)
+        if self.peek() == "=" and ((operation == "probe" and self.peek(3) in self.adapters)
+                                or (operation == "agree" and self.peek(3) == "("
+                                    and "agree" not in self.sizes and "agree" not in self.functions)):
+            if self.stack or self.decision:
+                self.error("Podpowiedzi są dostępne tylko w ramce.")
+            from aim_probe import probe, agree
+            name = self.local()
+            self.expect("=")
+            self.expect(operation)
+            result = (probe if operation == "probe" else agree)(self, active)
+            if operation == "probe":
+                # Keep provenance separate from shared constants and raw features,
+                # even if a zero-weight model always returns the same label.
+                result = {k:self.node("select", self.true, ref, ref) for k,ref in result.items()}
+                self.learned.update(result.values())
+            self.locals[name] = result
+            return
+        return super().declare(active)
+
     def atom(self, active, depth):
+        result = self.locals.get(self.token)
+        if isinstance(result, dict):
+            self.advance()
+            self.expect(".")
+            field = self.identifier()
+            if field not in result:
+                self.error(f"Nieznane pole wyniku {field!r}.")
+            return result[field]
         if self.token == "bit" and self.peek() == "(":
             if "bit" in self.functions or "bit" in self.sizes:
                 self.error("Wywołanie bit(…) oznacza wbudowany odczyt bitu. Zmień nazwę własnej funkcji lub modelu bit.")

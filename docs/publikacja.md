@@ -1,8 +1,8 @@
 # Publikowanie AIM Studio
 
-Strona [AIM Studio](https://grzegorz2047.pl/aim-language/) działa w katalogu projektu `/aim-language/`. Zasoby strony są lokalne względem tego katalogu. Strona główna wczytuje pięć modeli. [Katalog](katalog.md) pobiera na żądanie wybrany z 84 grafów ONNX. [Playground](playground.md) pozwala skompilować własny program i zawiera 35 samodzielnych szablonów. Po publikacji wystarczy statyczny serwer plików. Kompilację i wykonanie obsługuje urządzenie użytkownika.
+Strona [AIM Studio](https://grzegorz2047.pl/aim-language/) działa w katalogu projektu `/aim-language/`. Zasoby strony są lokalne względem tego katalogu. Strona główna wczytuje pięć modeli. [Katalog](katalog.md) pobiera na żądanie wybrany z 92 grafów ONNX. [Playground](playground.md) pozwala skompilować własny program i zawiera 42 samodzielne szablony. Po publikacji wystarczy statyczny serwer plików. Kompilację i wykonanie obsługuje urządzenie użytkownika.
 
-W lokalnej budowie z 84 przykładami naliczono **164 pliki, 37 748 256 bajtów** z manifestem, czyli około 36 MiB. To rozmiar plików przed ewentualną kompresją HTTP. Kolejne rewizje, wersje zależności i zakończenia wierszy mogą go zmienić. Budowa, walidator i instalacja offline mają wspólny limit **48 MiB**.
+W lokalnej budowie z 92 przykładami naliczono **182 pliki, 37 967 500 bajtów** z manifestem, czyli około 36 MiB. To rozmiar plików przed ewentualną kompresją HTTP. Kolejne rewizje, wersje zależności i zakończenia wierszy mogą go zmienić. Budowa, walidator i instalacja offline mają wspólny limit **48 MiB**.
 
 ## Uruchomienie lokalne
 
@@ -22,6 +22,7 @@ npm run test:katalog
 npm run test:pracownia
 npm run test:playground
 npm run test:rysik
+npm run test:13
 cd ..
 node tools/check_pages.mjs
 node --test tools/check_pages.test.mjs
@@ -46,6 +47,7 @@ Na dole [Playground](https://grzegorz2047.pl/aim-language/playground.html), kata
 | Pracownia mozaiki | Drugi widok, moduły projektu i wydruku, obliczenia w tle, źródło, model, wagi, tukan, ikony, manifest i pamięć offline |
 | Katalog | Opisy, źródła i przykładowe dane w `catalog.json`, po jednym ONNX na program, widok użytkownika, wątek roboczy |
 | Pracownia | Czat, Pauza i Dublety, modele ONNX, przykładowe zdjęcie i tabela podróży |
+| [Nauka i Duet](aim-13.md) | Dwa widoki, przykłady, modele i ich parametry. Pliki modelu Qwen pozostają poza stroną. |
 | Playground | Edytor, wątek kompilatora, `vendor/aim-compiler.zip` z wybranymi modułami Pythona, adapterem i schematem ONNX, plik `runtime-licenses.txt` |
 | [Oferty](oferty.md) | Formularz, rozmowa i import dokumentu. Aplikacja używa wątku Pyodide i wykonawcy SafeTensors. |
 | [Rysik](laboratorium-10-web.md) | Płótno, wybór i eksport konturu SVG. Model ONNX jest pobierany z katalogu. |

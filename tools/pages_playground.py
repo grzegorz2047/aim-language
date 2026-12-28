@@ -11,7 +11,7 @@ from onnx import onnx_ml_pb2
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist/pages-catalog"
 RUNTIME = ROOT / "site/node_modules/pyodide"
-MODULES = """aim_evidence aim_offers aim_why aim_batch aim_extensions aim_pipeline aim_raster aim_records aim_resolve axes axes_onnx
+MODULES = """aim_evidence aim_offers aim_why aim_batch aim_extensions aim_pipeline aim_raster aim_probe aim_records aim_resolve axes axes_onnx
 compiler contracts decisions frame_compiler frame_io frame_ir frame_onnx generation generation_model
 generation_onnx integers memory model_onnx models network onnx_export onnx_learning onnx_safety
 optimizer planner planner_graph planner_graph_onnx planner_training recognition recognition_graph

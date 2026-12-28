@@ -53,8 +53,8 @@ def ort_session(raw):
         _require_inline_tensors(onnx.load_model_from_string(raw))
         # Ta optymalizacja psuje dzielenie całkowite: 1 / 2 * 6 daje 3. Dotyczy też plików
         # zbudowanych przed wersją 7.0.1, zobacz onnx_safety.
-        return ort.InferenceSession(raw, opts, providers=["CPUExecutionProvider"],
-                                    disabled_optimizers=["DivMulFusion"])
+        from aim_device import session
+        return session(ort, raw, opts, disabled_optimizers=["DivMulFusion"])
     except Exception as exc:
         raise ValueError(f"Błąd ładowania ONNX: {exc}") from exc
 

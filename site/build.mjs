@@ -26,6 +26,9 @@ for (const name of ['pyodide.mjs','pyodide.asm.mjs','pyodide.asm.wasm','pyodide-
 }
 for (const name of ['playground.html','playground.css','playground.mjs','compiler-worker.mjs',
     'oferty.html','oferty.mjs','rysik.html','rysik.mjs','rysik.css']) copies.set(name,join(site,name));
+execFileSync(python, ['-X','utf8','tools/pages_lessons.py'], {cwd:root, stdio:'inherit'});
+copies.set('lessons.json', join(stage, 'lessons.json'));
+for (const name of ["lab13.webmanifest","lab13.html","lab13.css","lab13.mjs","lab13-core.mjs","nauka.html","nauka.css","nauka.mjs","lekcje.mjs"]) copies.set(name,join(site,name));
 copies.set('catalog.json', join(stage, 'catalog.json'));
 for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'utf8'))) {
   if (!/^examples\/program-[\w.-]+\.onnx$/.test(model) || copies.has(model)) throw Error('Invalid model ' + model);

@@ -286,9 +286,17 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 11.0.1")
+    parser.add_argument("--version", action="version", version="AIM Language 13.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
+    import aim_generations
+    import aim_pack
+    import aim_device
+    import aim_agreement
+    aim_agreement.register(commands)
+    aim_pack.register(commands)
+    commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
+    aim_generations.register(commands)
     aim_evidence.register(commands)
     import aim_resolve
     aim_resolve.register(commands)
@@ -400,6 +408,7 @@ def main():
                         help="Liczba dopuszczonych strat przy poprawie netto (domyślnie 0)")
     update.add_argument("--json", action="store_true")
     runner = commands.add_parser("run", help="Wykonaj model")
+    runner.add_argument("--device", choices=aim_device.CHOICES, default="cpu", help="Procesor obliczeń ONNX")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
         command.add_argument("--shared", nargs="+", type=byte_value, help="Ostatnie pole wspólne dla batch")
@@ -424,7 +433,20 @@ def main():
                         help="Wysyłaj wyniki po każdej porcji, także przed końcem strumienia")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
     args = parser.parse_args()
+    token = None
     try:
+        if args.command == "agree":
+            raise SystemExit(aim_agreement.command(args))
+        if args.command == "devices":
+            print("Wykonawcy ONNX • " + ", ".join(aim_device.available()))
+            print("SafeTensors • cpu")
+            return
+        if args.command == "run":
+            token = aim_device.DEVICE.set(aim_device.select(args.device, args.model))
+        if args.command == "pack":
+            raise SystemExit(aim_pack.command(args))
+        if args.command in ('generation', 'diff'):
+            raise SystemExit(aim_generations.command(args))
         if args.command == "study":
             raise SystemExit(aim_study.command(args))
         if args.command == "chat":
@@ -579,6 +601,9 @@ def main():
         parser.exit(1, "aim: Zbyt głębokie zagnieżdżenie programu lub pliku modelu.\n")
     except ModuleNotFoundError as error:
         parser.exit(1, f"aim: Brak modułu {error.name}. Zainstaluj pakiety z requirements.txt.\n")
+    finally:
+        if token is not None:
+            aim_device.DEVICE.reset(token)
 
 
 if __name__ == "__main__":

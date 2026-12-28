@@ -354,7 +354,8 @@ def infer_onnx(path, data: bytes) -> bytes:
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     model = path if isinstance(path, bytes) else str(path)
-    session = ort.InferenceSession(model, options, providers=["CPUExecutionProvider"])
+    from aim_device import session as make_session
+    session = make_session(ort, model, options)
     if any(inp.name == "state" for inp in session.get_inputs()):
         from streaming import Stream
         return Stream(session).feed(data, final=True)

@@ -1,5 +1,8 @@
 # AIM Language 7.0 — specyfikacja języka
 
+[Operacje w rekordach AIM 11.2–12.0](adaptery.md) · [Deklaracja generation dla pakowania w AIM 13.0](pokolenia.md)
+
+
 **AIM 7.0** · Plik rozpoczyna się od [pipeline](aim-7.0.md), [generate](generowanie.md) lub [raster](raster.md), jeśli tworzysz odpowiednio połączenie kroków, ograniczony generator lub tablicę pikseli. Wcześniejsze rodzaje programów działają bez zmian.
 
 **AIM 6.0** · [Rekordy, funkcje, pętle i reguły wyboru](aim-6.0.md) oraz [rozpoznawanie z regułą kontrolną](odczyt.md) wprowadzają osobne rodzaje programów. Zacznij plik odpowiednio od `record` lub `recognize`.

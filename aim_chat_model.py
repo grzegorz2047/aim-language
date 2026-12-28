@@ -69,6 +69,13 @@ def valid_word(word):
     return isinstance(word, str) and bool(re.fullmatch("[a-z]{2,32}", word)) and word not in RESERVED
 
 
+def valid_phrase(phrase):
+    """Jedna kolumna oznacza cały zwrot, najwyżej trzy słowa po normalizacji."""
+    if not isinstance(phrase, str) or not re.fullmatch(r"[a-z]{2,32}( [a-z]{2,32}){0,2}", phrase):
+        return False
+    return all(valid_word(word) for word in phrase.split())
+
+
 def key(s):
     s = unicodedata.normalize("NFD", s.casefold().replace("ł", "l"))
     return "".join(c for c in s if not unicodedata.combining(c))
@@ -113,7 +120,7 @@ def vocabulary(lessons):
         raise ValueError("Brak wolnej cechy. Użyj /zapomnij słowo.")
     names, labels, columns = list(WORDS), list(LABELS), list(range(len(WORDS)))
     for word, label, index in lessons:
-        if (not valid_word(word) or word in names or type(label) is not int or
+        if (not valid_phrase(word) or word in names or type(label) is not int or
                 not 1 <= label <= len(SLOTS) or type(index) is not int or
                 not len(WORDS) <= index < WIDTH or index in columns):
             raise ValueError("Kolizja lub błędna lekcja w słowniku.")

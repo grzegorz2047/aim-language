@@ -8,7 +8,8 @@ import sys
 import time
 
 from aim_chat_model import (BLOCKED, ENGINES, FILLER, SLOTS, WIDTH, WORDS, Version,
-                            key, valid_word)
+                            key)
+from aim_chat_reader import read
 from aim_evidence import Document
 from aim_memory import ACTIONS, KINDS, REMOVED_VERSION, ClockReversed, Profile, utc
 from aim_memory_bundle import open_bundle, preview, write_preview
@@ -28,7 +29,9 @@ HELP = """Zapytaj np. „Kiedy wyjazd do Gdańska?”, a potem „A skąd?”.
 /popraw powrot Toruń   popraw tylko bieżący wybór
 /pamiec   co pamięta AIM? Źródła, zakres i ważność
 /domyslny Gdańsk   zaproponuj domyślny wyjazd
-/ucz powrot   zaproponuj lekcję po pytaniu z jednym nieznanym słowem
+/dlaczego   sprawdź role słów i powód podpowiedzi
+/tylko powrot   odpowiedz raz na pytanie o nowy zwrot, bez zapisu
+/ucz powrot   zaproponuj lekcję po pytaniu z nowym zwrotem (1–3 słowa)
 /przyjmij   potwierdź domyślny wyjazd albo lekcję
 /zapomnij słowo   usuń lekcję, przykład albo wartość „domyslny”
 /cofnij   usuń ostatnią lekcję i odtwórz poprzednie wagi
@@ -38,6 +41,9 @@ HELP = """Zapytaj np. „Kiedy wyjazd do Gdańska?”, a potem „A skąd?”.
 /wycofaj ID   usuń konkretny wpis i unieważnij kandydata
 /kandydat   wykonaj jedną próbę na zatwierdzonych fragmentach
 /raport   pokaż porównanie N i N+1
+/porownaj 3   włącz porównanie pytań operatora w sesji z limitem ocen 0–20
+/porownaj   liczniki ocen, /porownaj stop wyłącza i usuwa liczniki
+/ocen powrot   oceń pole w próbie, /pomin pomija ocenę
 /proba PYTANIE   sprawdź zachowanie N+1 bez zmiany tematu
 /wyczysc   poproś o usunięcie całego profilu, także historii
 /koniec   zakończ rozmowę
@@ -55,11 +61,13 @@ class Trip:
 class _Context:
     topic: Trip | None = None
     require_name: bool = False
+    last: str | None = None
 
     def reject(self):
         # Odmowa nie może niejawnie przełączyć rozmowy na inny, domyślny wyjazd.
         self.topic = None
         self.require_name = True
+        self.last = None
 
 
 def _read_plan(path):
@@ -120,13 +128,14 @@ class Chat:
         self.read_only = bundle is not None
         self._active = (open_bundle(bundle).version if self.read_only
                         else Version.restore(self.profile.lessons))
-        if self.aliases.keys() & set(self._active.names):
+        if any(not self.aliases.keys().isdisjoint(phrase.split()) for phrase in self._active.names):
             raise ValueError("Kolizja nazwy wyjazdu ze słownikiem.")
         self._reset()
 
     def _new_topic(self):
         self._operator, self._questions = _Context(), _Context()
-        self._evidence = None
+        self._evidence = self._reading = None
+        self._stop_comparison()
         self._trial = False
 
     @property
@@ -189,6 +198,83 @@ class Chat:
             raise ValueError("Zgoda wygasła podczas próby.")
         return self._report
 
+    def _stop_comparison(self):
+        self._comparison = None
+        self._rating = None
+
+    @property
+    def reading(self):
+        self._sync()
+        return self._reading
+
+    @property
+    def comparison(self):
+        self._sync()
+        return self._comparison.copy() if self._comparison else None
+
+    def _watch(self, reading, trip, active):
+        """Tylko jawnie włączona próba, bez drugiego odczytu dokumentu i bez zapisu."""
+        stats = self._comparison
+        if not stats or self._candidate is None:
+            return ""
+        label = self._candidate.classify({reading.phrase}, True, self.engine)
+        if not reading.accepts(label):
+            label = 0
+        changed = active != label
+        stats["seen"] += 1
+        stats["differences"] += int(changed)
+        reserve = int(stats["random"] == 0)
+        sample = stats["left"] > reserve if changed else stats["left"] > 0 and secrets.randbelow(10) == 0
+        names = ("dopytaj", *DISPLAY)
+        note = f"\nPorównanie pól · {trip.title} · N {names[active]} · N+1 {names[label]}"
+        if sample:
+            stats["left"] -= 1
+            stats["random"] += int(not changed)
+            self._rating = (active, label)
+            note += ("\nKtóre pole było potrzebne? /ocen wyjazd|powrot|nocleg|miejsce|brak lub /pomin"
+                     f" · pozostało {stats['left']}")
+        return note
+
+    def _compare_command(self, command, argument):
+        if command == "/porownaj" and argument == "stop":
+            self._stop_comparison()
+            return "Wyłączono porównanie i usunięto liczniki."
+        if command == "/porownaj" and argument:
+            if self._candidate is None:
+                return "Brak kandydata. Sprawdź /kandydat."
+            if not re.fullmatch(r"(?:[0-9]|1[0-9]|20)", argument):
+                return "Podaj limit pytań kontrolnych od 0 do 20 albo stop."
+            self._comparison = dict(limit=int(argument), left=int(argument), seen=0, differences=0,
+                                    random=0, rated=0, current=0, candidate=0)
+            self._rating = None
+        stats = self._comparison
+        if not stats:
+            return "Porównanie wyłączone. Po /kandydat użyj /porownaj 3, aby porównać pytania tej sesji."
+        if command in ("/ocen", "/pomin"):
+            if not self._rating:
+                return "Brak pytania kontrolnego do oceny."
+            if command == "/ocen":
+                options = ("brak", *SLOTS)
+                if argument not in options:
+                    return "Wybierz wyjazd, powrot, nocleg, miejsce lub brak."
+                expected = options.index(argument)
+                stats["rated"] += 1
+                stats["current"] += int(self._rating[0] == expected)
+                stats["candidate"] += int(self._rating[1] == expected)
+            self._rating = None
+        return (f"Porównano {stats['seen']} · różnic {stats['differences']} · "
+                f"pozostało {stats['left']}/{stats['limit']} pytań kontrolnych.\n"
+                f"Losowe pytania przy zgodzie (szansa 1/10) · {stats['random']} · oceniono {stats['rated']} "
+                f"· trafienia N {stats['current']} · N+1 {stats['candidate']}. "
+                "Bez zapisu pytań i bez zmiany modelu. Zakończ przez /porownaj stop.")
+
+    def form(self, topic, field):
+        """Odczytaj jawnie wybrane pole z formularza. Bez wpływu na rozmowę."""
+        self._sync()
+        if not isinstance(topic, str) or key(topic) not in self.aliases or field not in SLOTS:
+            raise ValueError("Wybierz wyjazd z planu i nazwę pola.")
+        return self._answer(f"{topic} {field}", self._active, False, _Context())
+
     def _state(self):
         topics = ", ".join(t.title for t in self.trips)
         learned = ", ".join(f"{word} → {DISPLAY[n-1]}" for word, n, _ in self._active.lessons)
@@ -250,6 +336,7 @@ class Chat:
         entry = self.profile.proposal(kind, self._active.key, **data)
         self.profile.change(add=entry, remove=previous, action="replaced")
         self._active = version
+        self._stop_comparison()
         if kind == "default":
             self._new_topic()
         else:
@@ -271,11 +358,16 @@ class Chat:
             return "Najpierw zapytaj o jeden nowy zwrot, np. „Kiedy zawijamy z Torunia?”."
         if argument not in SLOTS:
             return "Podaj jedną etykietę z listy " + ", ".join(SLOTS)
-        if any(r.get("word") == word for r in self.profile.rows()):
+        label = SLOTS.index(argument) + 1
+        if not self._reading or self._reading.phrase != word or not self._reading.accepts(label):
+            return "To pole nie odpowiada pytaniu lub kierunkowi podróży. Wpisz pytanie ponownie."
+        if command == "/tylko":
+            return "Tylko tym razem · " + self._answer(argument, self._active, False)
+        if any(r.get("word") == word or " " + word + " " in " " + r.get("word", "") + " "
+               for r in self.profile.rows()):
             return "To słowo ma już znaczenie lub zgodę w tym projekcie. Sprawdź /pamiec."
         if len(self._active.names) >= WIDTH:
             return "Brak wolnej cechy. Użyj /zapomnij słowo."
-        label = SLOTS.index(argument) + 1
         data = dict(word=word, label=label)
         if command == "/przyklad":
             self.pending = ("grant", data, self._active)
@@ -283,17 +375,23 @@ class Chat:
                     f"{scope}\n/zgoda pozwala na lokalne próby N+1. Bez reszty pytania i danych planu.")
         proposed = self._active.with_words([(word, label)])
         self.pending = ("lesson", dict(**data, column=proposed.columns[-1]), proposed)
+        changes = " · ".join(f"{trip.title} → {argument}" for trip in self.trips[:3])
         return (f"Propozycja dla wszystkich wyjazdów · „{word}” → {DISPLAY[label-1]}.\n"
-                f"{scope}\nWagi {self._active.key[:12]} → {proposed.key[:12]}. Oba formaty sprawdzone.\n"
+                f"{scope}\nBrak kolizji. Zamiast pytania o pole · {changes}.\nWagi {self._active.key[:12]} → {proposed.key[:12]}. Oba formaty sprawdzone.\n"
                 "Wpisz /przyjmij albo zadaj kolejne pytanie, aby odrzucić propozycję.")
 
     def _command(self, query):
         word, pending = self.unknown, self.pending
         self.unknown = self.pending = None
+        if query.partition(" ")[0] not in ("/ocen", "/pomin", "/porownaj"):
+            self._rating = None
         if query == "/pomoc":
             return "Pakiet tylko do odczytu. Użyj /stan, /zrodlo, /nowa lub /koniec." if self.read_only else HELP
         if query == "/stan":
             return self._state()
+        if query == "/dlaczego":
+            self.unknown = word
+            return self._reading.explain() if self._reading else "Brak pytania do objaśnienia."
         if query == "/zrodlo":
             proof = self._evidence
             prefix = "Próba N+1 · " if self._trial else ""
@@ -335,7 +433,9 @@ class Chat:
             return "Awans ogólny zablokowany. Brak badania uczestników i zgody na awans."
         command, _, argument = query.partition(" ")
         argument = argument.strip()
-        if command in ("/ucz", "/przyklad", "/domyslny"):
+        if command in ("/porownaj", "/ocen", "/pomin"):
+            return self._compare_command(command, argument)
+        if command in ("/tylko", "/ucz", "/przyklad", "/domyslny"):
             return self._proposal(command, argument, word)
         if command == "/zapomnij":
             return self._remove(r for r in self.profile.rows() if
@@ -383,67 +483,70 @@ class Chat:
         if not valid:
             self.unknown = self.pending = None
             self._evidence, self._trial = None, False
+            self._reading = self._rating = None
             context.reject()
             return "Wpisz jedno krótkie pytanie."
         if trusted and query.startswith("/"):
             return self._command(query)
         self.unknown = self.pending = None
-        return self._answer(query, self._active, trusted and not self.read_only, context)
+        return self._answer(text, self._active, trusted and not self.read_only, context)
 
-    def _answer(self, query, model, trusted, context=None):
+    def _answer(self, text, model, trusted, context=None):
         context = context or self._operator
         self._trial = model.provisional
-        self._evidence = None
+        self._evidence = self._reading = None
+        self._rating = None
+        query = key(text.strip())
         if not query or re.search(r"[^a-z ,?!.]", query):
             context.reject()
             return "Podaj jedno pytanie po polsku, bez liczb i dodatkowych poleceń."
-        tokens = re.findall("[a-z]+", query)
-        # Like the browser, accept an initial question marker without allowing alternatives.
-        if len(tokens) > 1 and tokens[0] == "czy":
-            tokens.pop(0)
-        if "domu" in tokens and "domu" not in self.aliases and "domu" not in model.names:
-            home = tokens.index("domu")
-            if home >= 2 and tokens[home-1] == "do" and tokens[home-2] in {"wracamy", "wracam", "powracamy"}:
-                del tokens[home-1:home+1]
-        topics = {self.aliases[t] for t in tokens if t in self.aliases}
-        if len(topics) > 1 or BLOCKED.intersection(tokens):
+        follow = re.fullmatch(r"to samo,? ale o ([a-z]+)[?.!]?", query)
+        previous = context.last if follow and follow[1] in self.aliases else None
+        reading = read(text, self.aliases, model.names, model.labels, self.engine, previous=previous)
+        self._reading = reading
+        context.last = None
+        if reading.issue:
             context.reject()
-            return "Nie rozstrzygam porównań, poleceń ani zaprzeczeń. Wskaż jeden wyjazd i jedno pytanie."
-        if topics:
-            context.topic, context.require_name = next(iter(topics)), False
-        terms = {t for t in tokens if t not in self.aliases and t not in FILLER}
-        extra = terms.difference(model.names)
+            return reading.issue
+        if reading.topic:
+            context.topic, context.require_name = reading.topic, False
         default = self.profile.rows("default") if not context.topic and not context.require_name else ()
         trip = self.aliases[default[0]["topic"]] if default else context.topic
-        label = model.classify(terms, trip is not None, self.engine)
         if not trip:
             return "O który wyjazd chodzi? Powtórz pytanie z nazwą: " + ", ".join(t.title for t in self.trips)
-        if not label:
-            if len(terms) == len(extra) == 1:
-                word = next(iter(extra))
-                if valid_word(word) and not re.search(r"\b(?:do|z|ze|w|we)\s+" + word + r"\b", query):
-                    if not trusted:
-                        return f"Nie znam słowa „{word}”. Wybierz jedno znane pole."
-                    self.unknown = word
-                    return (f"Nie znam słowa „{word}”. Jeśli to określenie rodzaju pytania, wybierz /ucz "
-                            "i jedną etykietę: wyjazd, powrot, nocleg, miejsce.")
-            if extra:
-                context.reject()
-                return "Nie rozpoznaję całego pytania. Powtórz je z nazwą wyjazdu i jednym znanym określeniem."
+        if not reading.fragment:
             return f"{trip.title}. Wybierz jedną rzecz: wyjazd, powrót, nocleg lub miejsce zbiórki."
-        directions = {before for before, after in zip(tokens, tokens[1:]) if after in self.aliases}
-        if (label == 1 and directions.intersection({"z", "ze"})) or (label == 2 and "do" in directions):
+        label = model.classify({reading.phrase}, True, self.engine)
+        if label != reading.exact_slot:
+            raise ValueError("Słownik i model nie zgadzają się co do pola.")
+        if label and not reading.accepts(label):
             return (f"{trip.title}. Chodzi o podróż do tego miasta czy z niego? "
                     "Odpowiedz „wyjazd” albo „powrót”.")
+        comparison = self._watch(reading, trip, label) if trusted else ""
+        if not label:
+            if trusted:
+                self.unknown = reading.phrase
+            suggestion = (f" Czy chodzi o {DISPLAY[reading.suggestion-1]}?"
+                          if reading.suggestion else "")
+            hint = (" Użyj /tylko, /ucz lub /przyklad i pola wyjazd, powrot, nocleg albo miejsce."
+                    if trusted else " Wybierz jedno znane pole.")
+            return f"Nie znam zwrotu „{reading.fragment.quote}”." + suggestion + hint + comparison
+        context.last = reading.phrase
         value = trip.values[label-1]
         field = SLOTS[label-1]
         proof = self._document.tsv(field, trip.line)
         proof.verify(self._document, field=field, value=value)
         self._evidence = proof
         answer = "brak danych w planie" if value == "-" else value
+        reason = ""
+        if reading.phrase not in WORDS:
+            match = previous or reading.fragment.quote
+            origin = "poprzednia fraza" if previous else "fraza"
+            column = model.columns[model.names.index(reading.phrase)]
+            reason = f"\nRozpoznanie · {origin} „{match}” → {field} · kolumna wag {column}"
         return (f"{trip.title} · {DISPLAY[label-1]}: {answer}\n"
                 f"Źródło: {self.source.name} · wiersz {trip.line} · {SLOTS[label-1]}"
-                + (" · domyślny wyjazd z profilu" if default else ""))
+                + (" · domyślny wyjazd z profilu" if default else "") + reason + comparison)
 
 
 def add_chat_parser(subparsers):
@@ -469,7 +572,7 @@ def add_chat_parser(subparsers):
 
 def _interactive(chat):
     print(chat.send("/stan"), "Pomoc · /pomoc   Zakończ · /koniec", sep="\n")
-    protected = {"/przyjmij", "/zgoda", "/wycofaj", "/zapomnij", "/cofnij", "/usun", "/kandydat"}
+    protected = {"/przyjmij", "/zgoda", "/wycofaj", "/zapomnij", "/cofnij", "/usun", "/kandydat", "/porownaj"}
     while True:
         try:
             line = input("> ")

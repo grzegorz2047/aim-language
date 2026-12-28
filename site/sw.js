@@ -50,7 +50,9 @@ async function verifyManifest(manifest,bytes) {
     bytes+=size;
     if (bytes>budget) throw Error('Pakiet przekracza 48 MiB.');
   }
-  for (const name of ['playground.html','playground.css','playground.mjs','compiler-worker.mjs',
+  for (const name of ['lessons.json','nauka.html','nauka.css','nauka.mjs','lekcje.mjs',
+                      'lab13.html','lab13.mjs','lab13-core.mjs','lab13.css','lab13.webmanifest',
+                      'playground.html','playground.css','playground.mjs','compiler-worker.mjs',
                       'oferty.html','oferty.mjs','rysik.html','rysik.mjs','rysik.css',
                       'vendor/pyodide.mjs','vendor/pyodide.asm.mjs','vendor/pyodide.asm.wasm','vendor/pyodide-lock.json','vendor/python_stdlib.zip',
                       'vendor/aim-compiler.zip','catalog.json','katalog.html','katalog.mjs','catalog-engine.mjs','catalog-worker.mjs',

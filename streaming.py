@@ -155,7 +155,8 @@ class Stream:
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = opts.inter_op_num_threads = 1
             try:
-                session = ort.InferenceSession(raw, opts, providers=["CPUExecutionProvider"])
+                from aim_device import session as make_session
+                session = make_session(ort, raw, opts)
             except Exception as error:
                 raise ValueError(f"Błąd ładowania strumieniowego ONNX: {error}") from error
             return cls(session, program_hash=digest, program_format="onnx", source_path=path)

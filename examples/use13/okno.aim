@@ -1,0 +1,46 @@
+# Zwraca 13 sum (u16le), po jednej dla każdego dopuszczalnego startu.
+# 255 = brak ceny. Przy niekompletnym zestawie wynik ma długość 0.
+record Night { price:[u8;24] }
+frame prices: Night output 26 {
+    if max(prices.price) < 255 {
+        let s0 = sum(prices.price[0:12])
+        emit s0 % 256
+        emit s0 / 256
+        let s1 = sum(prices.price[1:13])
+        emit s1 % 256
+        emit s1 / 256
+        let s2 = sum(prices.price[2:14])
+        emit s2 % 256
+        emit s2 / 256
+        let s3 = sum(prices.price[3:15])
+        emit s3 % 256
+        emit s3 / 256
+        let s4 = sum(prices.price[4:16])
+        emit s4 % 256
+        emit s4 / 256
+        let s5 = sum(prices.price[5:17])
+        emit s5 % 256
+        emit s5 / 256
+        let s6 = sum(prices.price[6:18])
+        emit s6 % 256
+        emit s6 / 256
+        let s7 = sum(prices.price[7:19])
+        emit s7 % 256
+        emit s7 / 256
+        let s8 = sum(prices.price[8:20])
+        emit s8 % 256
+        emit s8 / 256
+        let s9 = sum(prices.price[9:21])
+        emit s9 % 256
+        emit s9 / 256
+        let s10 = sum(prices.price[10:22])
+        emit s10 % 256
+        emit s10 / 256
+        let s11 = sum(prices.price[11:23])
+        emit s11 % 256
+        emit s11 / 256
+        let s12 = sum(prices.price[12:24])
+        emit s12 % 256
+        emit s12 / 256
+    }
+}

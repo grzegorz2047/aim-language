@@ -8,7 +8,7 @@ from time import monotonic, perf_counter_ns
 import numpy as np
 
 from aim_chat_model import (ENGINES, RULE_ID, RULES, WIDTH, cases, encoded, key,
-                            predict, valid_word)
+                            predict, valid_phrase)
 from aim_memory import MAX_GRANTS
 from contracts import load_tensors
 
@@ -31,10 +31,11 @@ class Limits:
 
 
 def separate_words(training, checks):
-    """W tym zadaniu cała cecha ucząca to jedno słowo. Nie dzielimy jego użyć."""
+    """Jedna cecha może zawierać kilka słów. Trzymamy wszystkie jej użycia razem."""
     learned = set(training)
     for question in checks:
-        if learned.intersection(re.findall("[a-z]+", key(question))):
+        text = " ".join(re.findall("[a-z]+", key(question)))
+        if any(f" {phrase} " in f" {text} " for phrase in learned):
             raise ValueError("Przeciek grupy uczącej do kontroli, również w parafrazie.")
 
 
@@ -105,7 +106,7 @@ def train_candidate(active, profile, limits=Limits(), *, cancelled=lambda: False
     limits.check(len(grants))
     if profile.lessons != active.lessons or any(
         g["origin"] != "operator" or g["version"] != active.key
-        or not valid_word(g["word"]) or g["word"] in profile.aliases for g in grants
+        or not valid_phrase(g["word"]) or not profile.aliases.keys().isdisjoint(g["word"].split()) for g in grants
     ):
         raise ValueError("Źródło lub wersja zgody nie odpowiada N. Wycofaj i potwierdź ponownie.")
     pairs = [(g["word"], g["label"]) for g in grants]

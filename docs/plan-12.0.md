@@ -1,6 +1,8 @@
 # AIM 12.0 • Czat, który potrafi wskazać, czego nie rozumie
 
-**Propozycja po [11.0.1](pamiec-10.1.md), do decyzji użytkownika.** Chcemy, aby ten sam krótki program AIM obsługiwał formularz i rozmowę. W obu przypadkach powinien pokazać, które pole zostanie użyte, dlaczego prosi o doprecyzowanie i co zmieni jedna lekcja. Nowe słowa kluczowe poniżej są projektem składni. Dołączone eksperymenty działają dziś.
+> To historyczny plan. [Zobacz wydane interfejsy, działające przykłady i ograniczenia AIM 13.0](aim-13.md).
+
+**Propozycja po [11.0.1](pamiec-10.1.md) przyjęta do realizacji.** Chcemy, aby ten sam krótki program AIM obsługiwał formularz i rozmowę. W obu przypadkach powinien pokazać, które pole zostanie użyte, dlaczego prosi o doprecyzowanie i co zmieni jedna lekcja. Nowe słowa kluczowe poniżej są projektem składni. Dołączone eksperymenty działają dziś.
 
 [Plan 13.0](plan-13.0.md) · [Próba 56 pytań](proba-fraz-12.md) · [Próba 4914 reguł](proba-regul-12.md) · [Rysik po poprawkach](laboratorium-11.md) · [Nowe zadania dla użytkownika](przyklady-12-13.md)
 

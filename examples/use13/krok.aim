@@ -1,0 +1,14 @@
+# scope 1 = w tym projekcie, 2 = tylko teraz. 0 oznacza brak zgody.
+record Tutorial { scope:u8, exact:u8, quoted:u8, negated:u8, current:u8, total:u8, next:u8 }
+frame x: Tutorial output 12 {
+    if x.scope < 1 || x.scope > 2 || x.exact != 1 || x.quoted != 0 || x.negated != 0 ||
+       x.current > x.total || x.total == 0 || x.next > 1 {
+        print "ASK"
+    } else {
+        if x.next == 1 && x.current == x.total {
+            print "END"
+        } else {
+            if x.current == 0 { print 1 } else { print x.current + x.next }
+        }
+    }
+}

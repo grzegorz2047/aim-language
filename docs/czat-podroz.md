@@ -1,5 +1,7 @@
 # Czat z planem podróży
 
+[Instrukcja bieżącego czatu w przeglądarce i terminalu](czat12.md) opisuje typy pytań, frazy i porównanie z kandydatem. Poniżej znajdziesz pierwotny eksperyment z oknem Tk.
+
 **Działający eksperyment dla [planu AIM 10.0](plan-10.0.md).** Uruchom go z aktualnego katalogu projektu. W wydanym wcześniej archiwum 9.0 nie ma tych przykładów. Do pracy wystarczą [zależności AIM](cli.md) i Python. Okno wymaga także Tk. Nie potrzebujesz konta, klucza ani zewnętrznego serwera.
 
 Po co ten przykład? W [dyskusji Open WebUI z 17 października 2026](https://github.com/open-webui/open-webui/discussions/32616) użytkownik opisał poprawną datę w odnalezionym fragmencie planu, błędną w odpowiedzi i powtórzenie błędu przy dopytaniu. Tu wybór pola można poprawić, a data jest dokładną treścią komórki. Przykład używa trzech fikcyjnych wyjazdów. Czyta ustrukturyzowany plan TSV. Nie wczytuje korespondencji ani biletów PDF.

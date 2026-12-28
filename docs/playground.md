@@ -45,7 +45,7 @@ Oba powinny odpowiedzieć `AIM → Test!`. Sam graf ONNX można wykonać także 
 | [Wykres pracy drukarek](https://grzegorz2047.pl/aim-language/playground.html#raster/load_chart.aim) | `220 100 170 2` | Czerwona część pierwszego paska przekracza termin. Zmień 220 na 120. Ostatni bajt samodzielnie ustawia kolor dolnego paska oceny. |
 | [Porównanie abonamentów](https://grzegorz2047.pl/aim-language/playground.html#offers/porownaj.aim) | `220 30 244 26 24 36 19 27 3 1` | Wynik `2 1 189580` wskazuje nową ofertę i koszt w groszach. Zastąp 27 przez 28. Teraz `2 0 189600` wskazuje obecną ofertę. |
 
-W [Ofertach](https://grzegorz2047.pl/aim-language/oferty.html) możesz zamiast bajtów wpisać kwoty w złotych, pozostawić nieznaną cenę routera i sprawdzić oba warianty. W [Rysiku](https://grzegorz2047.pl/aim-language/rysik.html) wejście przygotujesz odręcznym szkicem i pobierzesz ikonę SVG. [Katalog](katalog.md) wyjaśnia te przykłady i pozwala uruchomić wszystkie 84 gotowe modele.
+W [Ofertach](https://grzegorz2047.pl/aim-language/oferty.html) możesz zamiast bajtów wpisać kwoty w złotych, pozostawić nieznaną cenę routera i sprawdzić oba warianty. W [Rysiku](https://grzegorz2047.pl/aim-language/rysik.html) wejście przygotujesz odręcznym szkicem i pobierzesz ikonę SVG. [Katalog](katalog.md) wyjaśnia te przykłady i pozwala uruchomić wszystkie 92 gotowe modele.
 
 ## Własny plik i zależności
 
@@ -68,7 +68,7 @@ Wynik to `14`. Gdy zapisujesz kod, zachowaj również dołączone pliki. **Zapis
 
 ## Jak działa wykonanie i gdzie są granice
 
-Na liście **Przykład** znajdziesz 35 samodzielnych szablonów. Przycisk **Edytuj kod** w katalogu otwiera też źródła spoza tej listy z oryginalnymi danymi startowymi. Nie przenosi zmian z formularza. Część programów wymaga zewnętrznych wag, treningu, importów lub kilku wejść. Do takich zadań masz również [kompilator lokalny](cli.md).
+Na liście **Przykład** znajdziesz 42 samodzielne szablony. Przycisk **Edytuj kod** w katalogu otwiera też źródła spoza tej listy z oryginalnymi danymi startowymi. Nie przenosi zmian z formularza. Część programów wymaga zewnętrznych wag, treningu, importów lub kilku wejść. Do takich zadań masz również [kompilator lokalny](cli.md).
 
 | Element | Ograniczenie |
 |---|---|

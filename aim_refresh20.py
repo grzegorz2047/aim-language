@@ -47,7 +47,7 @@ def _cases(project, current, claims):
 
 
 def _records(report, selected):
-    return {c["id"]: {k: v for k, v in c.items() if k != "evidence"}
+    return {(c["source_id"], c["id"]): {k: v for k, v in c.items() if k != "evidence"}
             for c in report["claims"] if c["source_id"] in selected}
 
 

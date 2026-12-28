@@ -493,7 +493,7 @@
     "id": "testy-funkcji",
     "group": "Strumienie",
     "title": "Testy parametryzowane",
-    "lead": "Sprawdź na kilku numerach, czy funkcja usuwa zbędne odstępy i zachowuje poprawny zapis. Uruchom polecenia w katalogu repozytorium po instalacji AIM 17.2.",
+    "lead": "Sprawdź na kilku numerach, czy funkcja usuwa zbędne odstępy i zachowuje poprawny zapis. Uruchom polecenia w katalogu repozytorium po instalacji AIM w wersji 17.2 lub nowszej.",
     "body": [
       "Plik `numery.aim` zawiera funkcję `scal_numer` z poprzedniej lekcji. Plik `numery.test.aim` ją importuje. Dzięki temu test wywołuje funkcję bez wypisywania wyniku przez program główny.",
       "W pierwszym bloku `test` każda para przypisuje wartości nazwom `kopia` i `wynik`. Pierwszy `assert` porównuje wynik funkcji z oczekiwanym tekstem. Drugi sprawdza, czy poprawny numer pozostaje bez zmian. Pięć par daje 10 sprawdzeń. Drugi blok dodaje dwa.",

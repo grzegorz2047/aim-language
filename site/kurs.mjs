@@ -362,7 +362,7 @@ function render(){
   $('manual').hidden=!!current;$('lesson').hidden=!current;
   mark($('library'),!current);mark($('course'),!!current);
   if(current)lesson(current);else manual(active);
-  document.title=(current?.title||active?.title||'Podręcznik')+' · AIM 17';
+  document.title=(current?.title||active?.title||'Podręcznik')+' · AIM';
   sidebar();$('categories').replaceChildren();
   for(const group of new Set(lessons.map(l=>l.group))){
     const a=link(group,'#'+lessons.find(l=>l.group===group).id);

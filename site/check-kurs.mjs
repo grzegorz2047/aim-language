@@ -83,6 +83,7 @@ async function download(id,ext){
 async function openLesson(l){
   await $('#toc a[href="#'+l.id+'"][aria-current="page"]').waitFor({state:'attached'});
   assert.equal(await $('#title').textContent(),l.title);
+  assert.equal(await page.title(),l.title+' · AIM');
   assert.equal(await $('#ref').getAttribute('href'),'#czytaj/'+l.ref);
 }
 try{

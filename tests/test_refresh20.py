@@ -66,6 +66,19 @@ class PreviewTests(unittest.TestCase):
         refresh(self.project, "zmiany", file=file, confirm=code)
         self.assertEqual(target.read_bytes(), file.read_bytes())
 
+    def test_moving_a_claim_between_publishers_is_a_removal_and_addition(self):
+        prices = json.loads((self.root / "cennik.json").read_bytes())
+        changed = self.root / "dodatkowy.json"
+        moved = prices.pop()
+        # Both selected sources cover B. Keep the claim ID and all fields unchanged.
+        self.file.write_bytes(encode(prices))
+        changes = json.loads((self.root / "zmiany.json").read_bytes())
+        changed.write_bytes(encode(changes + [moved]))
+        preview = refresh(self.project, "cennik", file=self.file, also=[f"zmiany={changed}"])
+        self.assertEqual(preview["removed"][0]["source_id"], "cennik")
+        self.assertEqual(preview["added"][0]["source_id"], "zmiany")
+        self.assertEqual(preview["changed"], [])
+
     def test_two_in_place_edits_name_the_other_document(self):
         for name in ("zmiany.json", "cennik.json"):
             file = self.root / name

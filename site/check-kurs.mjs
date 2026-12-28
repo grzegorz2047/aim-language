@@ -330,6 +330,10 @@ try{
   await $('#manual a[href="#poradniki"]').first().click();
   await $('#manual input').waitFor();
   assert.equal(await $('#manual li').count(),articles.length);
+  await $('#manual input').fill('Które testy zostały pominięte');
+  await $('#manual a[href="#czytaj/docs/aim-222.md"]').click();
+  await $('#manual h1').filter({hasText:'AIM 22.2'}).waitFor();
+  await $('#manual a[href="#poradniki"]').first().click();
   await $('#manual input').fill('demos/lab17/README.md');
   assert.ok(await $('#manual li').count()<articles.length);
   await $('#manual a[href="#czytaj/demos/lab17/README.md"]').click();

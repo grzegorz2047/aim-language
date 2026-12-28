@@ -101,6 +101,13 @@ try {
       assert.deepEqual(lines.map(line=>line.includes(' · termin')),expected.map(([,timed])=>timed));
     }
   }
+  const guide = page.getByRole('link',{name:'Jak uruchomić testy',exact:true});
+  assert.equal(await guide.getAttribute('href'),'./kurs.html#czytaj/docs/aim-222.md');
+  await fit(320);
+  assert.ok(await page.locator('footer nav a').evaluateAll(links => links.every(link => {
+    const rect = link.getBoundingClientRect();
+    return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth;
+  })), 'Footer links must fit on a narrow phone');
   assert.deepEqual(errors,[]);
   console.log('Offline Chromium: five models, keyboard, reduced motion, four widths, 13 downloads.');
 } finally {

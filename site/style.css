@@ -110,6 +110,7 @@ article p{font-size:15px;color:var(--soft)}
 .cta{gap:22px;font-size:14px;flex-wrap:wrap}
 footer{padding:22px 0;margin-top:12px;border-top:1px solid var(--line);justify-content:space-between;color:var(--soft);gap:12px;font-size:14px;flex-wrap:wrap}
 footer span{gap:9px;font-weight:750}
+footer nav{flex-wrap:wrap;row-gap:4px}
 @media(max-width:930px){
  .bar,nav{gap:18px}.tabs button{padding:0 12px}
  .panel{grid-template-columns:40% 60%}.source .top{padding-inline:13px}

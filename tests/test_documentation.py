@@ -97,6 +97,25 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(resolve(shift, dict(values, taken=1))["cost_min"], 450)
         self.assertEqual(resolve(shift, values)["status"], "SPLIT")
 
+    def test_record_guides(self):
+        from aim_extensions import compile_pair
+        from frame_io import FrameProgram
+
+        # Record examples use rows of bytes and three output ports in both formats.
+        cases = {
+            "kolumny.md": ([[8, 0, 0, 3, 0, 0], [1, 0, 0, 0, 1, 0], [0]*6], [1, 2, 0]),
+            "schemat.md": ([[244, 1, 0], [0, 0, 0]], [1, 2]),
+        }
+        for guide, (rows, expected) in cases.items():
+            with self.subTest(guide=guide):
+                text = (ROOT / "docs" / guide).read_text(encoding="utf-8")
+                source, = re.findall(r"```aim-record\n(.*?)\n```", text, re.S)
+                for raw, suffix in zip(compile_pair(source), (".safetensors", ".onnx"), strict=True):
+                    output, length, status = FrameProgram(raw, suffix).run(np.array(rows, np.uint8))
+                    self.assertEqual(status.tolist(), [0]*len(rows))
+                    self.assertEqual(length.tolist(), [1]*len(rows))
+                    self.assertEqual(output.tolist(), [[n] for n in expected])
+
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
             if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md",

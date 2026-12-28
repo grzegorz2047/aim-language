@@ -6,7 +6,7 @@ W [zgłoszeniu Grocy](https://github.com/grocy/grocy/issues/2865) pojawia się r
 
 Program [dostawa.aim](../demos/grocy/dostawa.aim) czyta ilość w gramach.
 
-```aim
+```aim-record
 record Delivery { quantity: u24le }
 action receive(quantity: 1..=16777215) changes
 frame delivery: Delivery output 1 {

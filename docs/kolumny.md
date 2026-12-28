@@ -31,7 +31,7 @@ To porównanie **tekstowe**. `3` i `03` są różnymi zapisami. Podgląd nie int
 
 [zmiana.aim](../demos/shopify/zmiana.aim) przyjmuje dwa stany liczbowe i zwraca bajt oznaczający równość, spadek lub wzrost.
 
-```aim
+```aim-record
 record Change { current: u24le, proposed: u24le }
 frame r: Change output 1 {
     if r.current == r.proposed { emit 0 }

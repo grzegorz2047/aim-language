@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone, timedelta
 from functools import lru_cache
+from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -26,10 +27,10 @@ def _check(ok, message):
         raise ValueError(message)
 
 
-def _filename(name, suffix):
-    sources._string(name, "plik")
+def _filename(name, suffix, field):
+    sources._string(name, field)
     _check(Path(name).name == name and name.endswith(suffix)
-           and not any(c in name for c in "/\\:"), "Podaj nazwę pliku obok opisu wiązania.")
+           and not any(c in name for c in "/\\:"), f"Pole {field} wymaga nazwy pliku {suffix} obok opisu wiązania.")
 
 
 def _file(directory, name):
@@ -89,8 +90,8 @@ def read_config(path):
         _check(re.fullmatch(r"0|[1-9][0-9]{0,2}", code) and int(code) < 256,
                "Kod wyniku musi być bajtem.")
         sources._string(label, "opis wyniku")
-    _filename(cfg["program"], ".aim")
-    _filename(cfg["manifest"], ".json")
+    _filename(cfg["program"], ".aim", "program")
+    _filename(cfg["manifest"], ".json", "manifest")
     fields = cfg["fields"]
     _check(isinstance(fields, dict) and fields, "Wiązanie wymaga słownika pól rekordu AIM.")
     for name, spec in fields.items():
@@ -116,16 +117,24 @@ def read_config(path):
         if "label" in spec:
             sources._string(spec["label"], "label")
         sources._object(spec, keys, ("label",))
+    # Kolejność kluczy JSON nie ma znaczenia. Cyklu nie spełni żaden układ rekordu.
+    dependencies = TopologicalSorter()
     for name, spec in fields.items():
         for key in ("via", "when"):
             if key not in spec:
                 continue
+            dependencies.add(name, spec[key])
             ref = fields.get(spec[key], {})
             _check(ref.get("type") == "enum" and "user" not in ref,
                    f"Pole {name} wymaga wcześniejszego potwierdzonego słownika dla {key}.")
             if key == "when":
                 _check(not {"?", "*", "none"}.intersection(ref["values"]),
                        f"Pole {spec[key]} zawiera zastrzeżony warunek.")
+    try:
+        dependencies.prepare()
+    except CycleError as exc:
+        cycle = " → ".join(exc.args[1])
+        raise ValueError(f"Cykl zależności via/when w polach wiązania: {cycle}.") from exc
     if "interval" in cfg:
         pair = cfg["interval"]
         _check(isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]

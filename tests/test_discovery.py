@@ -188,6 +188,36 @@ class DiscoveryTests(unittest.TestCase):
             self.assertTrue(item["reason"])
         self.assertIn("Test 1", report["skipped"][0]["reason"])
 
+    def test_cycles_require_no_inferred_json_order_or_access_to_the_program(self):
+        demo = CLI.parent / "demos/dojazd221"
+        self.put("ok.test.aim", VALID)
+        cases = (demo / "przypadki.json").read_text(encoding="utf-8")
+        for key in ("via", "when"):
+            for name in ("petla", "para", "poprawny"):
+                cfg = json.loads((demo / "binding.json").read_bytes())
+                fields = cfg["fields"]
+                if name == "petla":
+                    fields["punkt"][key] = "punkt"
+                elif name == "para":
+                    other = "when" if key == "via" else "via"
+                    fields["drugi"] = {**fields["punkt"], other: "punkt"}
+                    fields["punkt"][key] = "drugi"
+                else:
+                    cfg["fields"] = dict(reversed(fields.items()))
+                self.put(f"{key}/{name}/binding.json", json.dumps(cfg))
+                if key == "via":
+                    self.put(f"{key}/{name}/przypadki.json", cases)
+        report = self.report()
+        for entries in (report["skipped"], report["hints"]):
+            self.assertEqual(len(entries), 3)
+            for entry in entries:
+                if "poprawny" in entry["path"]:
+                    self.assertIsNotNone(entry["args"])
+                else:
+                    self.assertIsNone(entry["args"])
+                    self.assertIn("Cykl zależności via/when", entry["reason"])
+                    self.assertIn("punkt", entry["reason"])
+
     def test_bad_neighbors_and_links_do_not_interfere_with_units(self):
         self.put("ok.test.aim", VALID)
         for i, body in enumerate(("{", "null", "[]", "{}", '{"version":22,"version":22}')):

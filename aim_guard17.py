@@ -1,42 +1,43 @@
 """Ostrożna kontrola roli w projekcie. Nie zmienia zamrożonej obserwacji AIM 17."""
 import re
 
-from aim_reader17 import ISSUER, ROLE_END, Policy as ObservedPolicy, fold
+from aim_reader17 import Policy as ObservedPolicy, fold
 
-FIELD = re.compile(r"(?<!\d)\.|\.(?!\d)|[,;!?\r\n]|\s[-–—]\s|\s+(?:i|a|ale|natomiast|oraz)\s+", re.I)
-SALE = re.compile(r"\b(?:faktur\w*|rachun\w*|paragon\w*|not[aye]|fv|wz)\b")
-OTHER = re.compile(r"\b(?:zamowien\w*|reklamacj\w*|projekt\w*|zlecen\w*|zgloszen\w*|"
-                   r"zapytan\w*|wniosk\w*|wniosek|formularz\w*|podani\w*|ofer\w*|prosb\w*)\b")
-CLAIM = re.compile(r"\b(?:"+ISSUER+r"|wystaw(?:il\w*|ion\w*|ia\w*)|sprzedaje|"
-                   r"(?:przy|prze|wy|nade|do)sla\w*|sporzadz\w*|"
-                   r"(?:faktur\w*|rachun\w*|paragon\w*|not[aye]|fv|wz) od)\b")
-SUBJECT = re.compile(r"\b(?:nabywc\w*|platnik\w*|odbiorc\w*|klient\w*|adresat\w*|"
-                     r"zaplac\w*|zamawiajac\w*|transport\w*)\b")
-
-
-def _words(text):
-    return " ".join(re.findall(r"[a-z0-9]+", fold(text)))
+# A role is accepted only when the whole note matches a supported form.
+# The firm name itself is checked independently by the frozen reader.
+LABEL = r"(?:wystawc[ayoe]|sprzedawc[ayoe]|wystawiajac[ay])"
+DOCUMENT = r"(?:faktura|rachunek|paragon|fv|wz)"
+OBJECT = r"(?:fakture|rachunek|paragon|fv|wz)"
+NUMBER = r"(?: vat)?(?: (?:nr )?\d{1,12}(?:[./-]\d{1,12}){0,3})?"
+OTHER_FIELD = r"(?:[.,;] *| +)(?:nabywca|odbiorca|kupujacy|dzial) *:? *[a-z]{2,30}(?: [a-z]{2,30}){0,3}"
+AMOUNT = r", *(?:kwota )?(?:(?:netto|brutto) )?\d{1,8}(?:[,.]\d\d)? (?:zl|pln)"
+PURCHASE = r" za [a-z]{2,30}(?: [a-z]{2,30}){0,4}"
+DETAILS = "(?:"+AMOUNT+")?(?:"+PURCHASE+")?"
+SELLER = re.compile(r"(?:dzis )?"+LABEL+r"(?: faktury| dokumentu)?(?: jest| to)? *:? *@(?:"+OTHER_FIELD+r")?"+DETAILS)
+SOURCE = re.compile(r"(?:przyszla |otrzymano )?"+DOCUMENT+NUMBER+r" (?:od|wystawiona przez|wystawiony przez) (?:firmy )?@"+DETAILS)
+ISSUED = re.compile(OBJECT+NUMBER+r" (?:wystawil[ai]?|wystawia|przyslal[ai]?) @"+DETAILS)
+SENT = re.compile(r"@ (?:wystawil[ai]?|wystawia|przyslal[ai]?)(?: nam| mi)? "+OBJECT+NUMBER+DETAILS)
+CORRECTION = re.compile(r"\b(?:przepraszam|korekt\w*|wlasciwie|ustalenia|jednak|sprost\w*)\b")
+AMBIGUOUS_ITEM = re.compile(r"\b(?:faktur\w*|rachun\w*|paragon\w*|wz|fv|wystawc\w*|sprzedawc\w*|"
+                            r"posredni\w*|odbiorc\w*|nabywc\w*|platnik\w*|klient\w*|firm\w*|"
+                            r"przelew\w*|zwrot\w*|zalicz\w*|wplat\w*|zamiast|od|dla|jako)\b")
 
 
 def _appropriate(text, role, proof):
     start, end = proof["span"]
     raw = text.encode("utf-8")
-    before, after = raw[:start].decode(), raw[end:].decode()
-    left = _words(FIELD.split(before)[-1])
-    right = _words(FIELD.split(after)[0])
-    clause = left+" "+right
-    # Inne pole nie może dostarczyć brakującego związku roli ani przedmiotu.
-    if len(CLAIM.findall(_words(before+" "+after))) > len(CLAIM.findall(clause)):
-        return False
-    if len(CLAIM.findall(clause)) > 1 or SUBJECT.search(clause):
+    note = fold(raw[:start].decode()) + "@" + fold(raw[end:].decode())
+    note = " ".join(note.split()).removesuffix(".").rstrip()
+    if CORRECTION.search(note) or AMBIGUOUS_ITEM.search(note.partition(" za ")[2]):
         return False
     if role == 1:
-        return bool(re.search(r"\b"+ISSUER+ROLE_END, left) or
-                    re.match(r"(?:(?:to|jest|jako) )?"+ISSUER+r"\b", right))
-    if role in (2, 3):
-        return bool(SALE.search(clause) and not OTHER.search(clause))
-    # Samodzielna pełna nazwa prawna lub nagłówek z dokumentem sprzedaży.
-    return not left and (not right or bool(SALE.search(right)))
+        return bool(SELLER.fullmatch(note))
+    if role == 2:
+        return bool(SOURCE.fullmatch(note) or ISSUED.fullmatch(note))
+    if role == 3:
+        return bool(SENT.fullmatch(note))
+    # A bare name or document header alone is not evidence of the issuer.
+    return False
 
 
 class Policy(ObservedPolicy):

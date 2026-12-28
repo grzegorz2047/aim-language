@@ -18,9 +18,9 @@ Dwa zbiory syntetyczne przygotowali Antigravity i Claude po ustaleniu wersji czy
 | Obserwator N1 z AIM 15 | 45 | 27 | 148 | 71 |
 | Wcześniejszy prototyp | 67 | 5 | 148 | 49 |
 | Zamrożony czytnik badawczy z odmianami | 67 | 0 | 153 | 49 |
-| Projekt CLI z dwiema dosłownymi nazwami po poprawkach | 27 | 0 | 193 | 89 |
+| Projekt CLI z dwiema dosłownymi nazwami po poprawkach | 8 | 0 | 212 | 108 |
 
-**Co otrzyma użytkownik?** Pole `project` liczy wynik faktycznego projektu po zatwierdzeniu „Wystawca: Alfa Druk” i „Wystawca: Beta Papier”. W zbiorze Antigravity było 18 trafień na 52 jasne zdania, u Claude’a 9 na 64. Redukcja pytań o 12,3% nie osiąga założonych 25%. To kontrola regresji na znanych już tekstach. Dodatkowa kontrola ról zmniejszyła liczbę trafień z 38 do 27. Dotyczy to również dwóch wiadomości, w których po wystawcy wymieniono odbiorcę tej samej faktury. Na osobnych 7800 kombinacjach ról i kontekstu liczba błędnych propozycji spadła z 958 do zera. Powtórz ją w `tests/test_learn17_roles.py`.
+**Co otrzyma użytkownik?** Pole `project` liczy wynik faktycznego projektu po zatwierdzeniu „Wystawca: Alfa Druk” i „Wystawca: Beta Papier”. W zbiorze Antigravity było 8 trafień na 52 jasne zdania, u Claude’a 0 na 64. Redukcja pytań o 3,6% nie osiąga założonych 25%. To kontrola regresji na znanych już tekstach. Kontrola ról i ograniczenie do całych rozpoznawanych zdań zmniejszyły liczbę trafień z 38 do 8. Wcześniejsza wersja bez błędów w tym zestawie myliła wystawcę z nadawcą przelewu lub pośrednikiem w nowych próbach. Te zdania i sprostowania dodaliśmy do testów regresji. Nawet przy prostej wiadomości o wysyłce dokumentu sprawdź, kto go wystawił. Na osobnych 7800 kombinacjach ról i kontekstu liczba błędnych propozycji spadła z 958 do zera. Powtórz ją w `tests/test_learn17_roles.py`.
 
 **Co mierzy eksperyment?** Pole `unique.candidate` obejmuje też odmiany nazw, po 38 i 29 trafień. Przy 67 propozycjach bez pomyłki orientacyjna jednostronna granica 95% to 4,37% nawet przy założeniu niezależności. Próg poniżej 2% wymagałby przynajmniej 149 niezależnych propozycji bez błędu. Parafrazy syntetyczne mogą być zależne. Samo `passes_numeric_check` nie przesądza o wydaniu funkcji.
 

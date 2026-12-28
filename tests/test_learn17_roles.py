@@ -52,5 +52,24 @@ class Roles(unittest.TestCase):
                     "Fakturę przysłała Alfa Druk jako pośrednik płatnika.",
                     "Faktura za druk od Alfa Druk w roli odbiorcy."]
             self.assertEqual([r["candidate"] for r in project.predict_many(late)], ["ASK"] * len(late))
+            ambiguous = [
+                "Przelew od Alfa Druk za fakturę nr 17.", "Wpłata od Beta Papier za rachunek nr 3.",
+                "Beta Papier przysłała przelew za fakturę.", "Alfa Druk przysłała potwierdzenie zapłaty faktury.",
+                "Zaliczka od Alfa Druk na poczet faktury 8.", "Dopłata od Beta Papier do faktury 4.",
+                "Zwrot faktury od Alfa Druk.", "Uwagi od Alfa Druk do rachunku.",
+                "Odpowiedź od Alfa Druk w sprawie faktury.", "Alfa Druk przysłała korektę danych do faktury.",
+                "Pytanie od Beta Papier o fakturę 12.", "Alfa Druk przesłała nam fakturę firmy Delta.",
+                "Faktura za kuriera z Alfa Druk.", "WZ podpisała Alfa Druk.",
+                "Faktura nr 12 od Delta, WZ od Alfa Druk.", "Faktura Delta, dostawca Alfa Druk.",
+                "Nadawca Alfa Druk, zwrot naszej faktury 12.", "Alfa Druk, faktura Delta nr 12.",
+                "Alfa Druk, faktura do wystawienia.", "Wystawca: Alfa Druk, przepraszam, Delta.",
+                "Wystawca: Alfa Druk. Korekta: Delta.", "Wystawca: Alfa Druk, a właściwie Delta.",
+                "Wystawca Alfa Druk do ustalenia.",
+            ]
+            self.assertEqual([r["candidate"] for r in project.predict_many(ambiguous)], ["ASK"] * len(ambiguous))
+            for text in ambiguous:
+                quote = next(k for k in FIRMS if k in text)
+                with self.assertRaises(ValueError, msg=text):
+                    project.correct(text, quote, FIRMS[quote])
             controls = project.predict_many(["Faktura od Alfa Druk.", "Beta Papier przysłała paragon."])
             self.assertEqual([r["candidate"] for r in controls], ["ALFA", "BETA"])

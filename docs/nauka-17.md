@@ -19,7 +19,7 @@ Pierwszy tekst to cała oryginalna notatka. Drugi to dokładny cytat, który ma 
 
 ```sh
 aim learn grant Dokumenty "Dziś wystawca: Alfa Druk." "Alfa Druk" ALFA --origin document --confirm KOD_POPRAWKI
-aim learn ask Dokumenty "Rachunek od Alfa Druk za wizytówki." --shadow
+aim learn ask Dokumenty "Rachunek od Alfa Druk." --shadow
 ```
 
 Początkowa wersja `N0` pyta o wystawcę. Oczekująca `N1` proponuje `ALFA`. Na tym etapie użytkownikowi nadal odpowiada `N0`. Numer zgody otrzymasz z `grant` lub `aim learn status Dokumenty`. W nowym projekcie to `1`.
@@ -45,7 +45,9 @@ aim learn correct Dokumenty "Sprzedawca Beta Papier" "Beta Papier" BETA --feedba
 
 Nie obcinaj łącznika ani końcówki nazwy. W dokumencie „Wystawca Alfa Druk GmbH” zaznacz całe „Alfa Druk GmbH”. „Alfa Druk”, „Alfy Druk” i „Alfa Druk GmbH” to odrębne zakresy aktywacji. Wielkość liter i równoważne zapisy znaków Unicode są ujednolicane. Program może odmówić potwierdzenia, gdy wykryje negację, niejednoznaczną rolę, cudzy cytat, ukryte znaki lub nierozpoznaną konstrukcję. W takim przypadku rozstrzygnij sprawę ręcznie.
 
-Jeśli jedyną przesłanką jest to, kto coś przysłał lub od kogo to pochodzi, projekt szuka w tej samej części zdania dokumentu sprzedaży, np. faktury, rachunku, paragonu, noty lub WZ. „Reklamację przysłała Alfa Druk” pozostaje pytaniem. Gdy w innym polu jest już wskazany wystawca lub nadawca, program wstrzymuje podpowiedź. To dodatkowa kontrola językowa, która potrafi też odrzucić poprawne sformułowanie.
+Wpisz krótką notatkę z jednoznacznym polem „Wystawca: Alfa Druk” albo „Sprzedawca: Alfa Druk, nabywca: Beta Papier”. Projekt sprawdza **cały tekst**. Dopuszcza również niektóre krótkie opisy sprzedaży, takie jak „Faktura od Alfa Druk za wizytówki” i „Alfa Druk przysłała fakturę”. Nadawca może być pośrednikiem. Przed przyjęciem podpowiedzi sprawdź pole wystawcy na dokumencie.
+
+„Przelew od Alfa Druk za fakturę”, „Alfa Druk przysłała fakturę firmy Delta” i „Wystawca: Alfa Druk. Korekta: Delta” zwracają `ASK`. W poprzedniej próbie te rodzaje notatek prowadziły do pomyłek. Nagłówki bez roli, luźna korespondencja, kilka dokumentów i większość dłuższych notatek także wymagają ręcznej decyzji. Nie potwierdzaj skróconego fragmentu, jeżeli zmienia sens wypowiedzi.
 
 ## 17.0 · Porównaj i włącz jeden zwrot
 
@@ -188,4 +190,4 @@ Testy obejmują między innymi ponowne wycięcie cytatów UTF-8, ukryte znaki, r
 
 Wariant obserwacyjny `aim_reader17.benchmark` stosuje próg trzech odrębnych przykładów bazowej nazwy i rozpoznaje część odmian. W znanych zestawach 95 i 124 zdań uzyskał odpowiednio 37 i 57 prawidłowych wskazań oraz 58 i 67 pytań, bez błędnych wyborów. Oba zestawy były znane podczas prac, więc to pomiar regresji. W projekcie użytkownik zatwierdza pojedynczy, dokładnie wskazany zwrot. Wyników obserwacji nie należy przenosić na ten odrębny tryb aktywacji ani na rzeczywistą częstość błędów.
 
-**Wynik dla zwykłego projektu z dwiema lekcjami.** Na [220 przykładach](../demos/proba17/) po włączeniu nazw „Alfa Druk” oraz „Beta Papier” uzyskaliśmy 27 prawidłowych wskazań, 0 błędnych i 193 pytania. Aż 89 pytań było zbędnych. Przed dodatkową kontrolą roli wynik wynosił 38 prawidłowych wskazań, 0 błędnych i 182 pytania. Na osobnej próbie 7800 sztucznie złożonych zdań z nieznanym wystawcą i znaną firmą pełniącą inną rolę liczba błędnych wskazań spadła z 958 do 0. To ponowne sprawdzenie znanych przypadków po zmianie reguły. Obecny projekt nie osiąga założonej redukcji liczby pytań o 25%.
+**Wynik dla zwykłego projektu z dwiema lekcjami.** Na [220 przykładach](../demos/proba17/) po włączeniu nazw „Alfa Druk” oraz „Beta Papier” uzyskaliśmy 8 prawidłowych wskazań, 0 błędnych i 212 pytań. Aż 108 pytań było zbędnych. Przed dodatkową kontrolą roli wynik wynosił 38 prawidłowych wskazań, 0 błędnych i 182 pytania. Na osobnej próbie 7800 sztucznie złożonych zdań z nieznanym wystawcą i znaną firmą pełniącą inną rolę liczba błędnych wskazań spadła z 958 do 0. To ponowne sprawdzenie znanych przypadków po zmianie reguły. Obecny projekt nie osiąga założonej redukcji liczby pytań o 25%.

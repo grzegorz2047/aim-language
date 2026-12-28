@@ -67,7 +67,7 @@ jobs:
       - run: python -m unittest discover -s demos/okruch
       - run: python -m unittest discover -s demos/docinka
       - run: python -m unittest discover -s demos/lab17
-      - run: node --test demos/lab17/test_wave.mjs
+      # test_audio.py feeds test_wave.mjs the model offset and binary records over stdin.
       - run: python -m unittest discover -s demos/ewolucja
       - run: node --test demos/czytnik14/test.mjs
       - run: node --test demos/spacer/decode.test.mjs

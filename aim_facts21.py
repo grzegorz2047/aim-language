@@ -1,7 +1,7 @@
 """AIM 21 declarations, offline fact reads and explicit document imports."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 import json
 import re
@@ -302,7 +302,7 @@ def _check_domain(plan, manifest, rows, *, adding=None):
     for row in rows:
         ident = row["id"]
         candidates = [goal for goal in plan["goals"].values() if goal["intent"] == row["intent"]]
-        check(candidates or row["source_id"] != adding,
+        check(candidates or not adding or row["source_id"] not in adding,
               f"Wpis {ident}: brak celu dla {row['intent']!r} w asystencie.")
         if not candidates:
             continue
@@ -388,96 +388,17 @@ def _schema(plan):
     return units, conditions
 
 
-def _preview(path, source_id, file, scopes, rank, days):
-    facts._id(source_id)
-    facts._rank(rank)
-    check(type(days) is int and 1 <= days <= 365, "Okres ważności to 1…365 dni.")
-    check(file.suffix in (".csv", ".json"), "Dodaj lokalną tabelę CSV albo JSON.")
-    raw = read(file)
-    snapshot = _snapshot(path)
-    script, old, files = snapshot
-    plan = parse(script.decode("utf8"))
-    units, conditions = _schema(plan)
-    data = facts._json(old) if old is not None else dict(version=19, units=units, sources=[])
-    if old is not None:
-        with TemporaryDirectory() as temp:
-            initial = _stage(Path(temp), old, files)
-            previous = facts.review(initial)
-        check(all(s["state"] == "READ" for s in previous["sources"]),
-              "Najpierw odtwórz brakujące pliki i potwierdź teksty bieżącego projektu.")
-    else:
-        previous = {"claims": []}
-    for key, unit in units.items():
-        check(data["units"].setdefault(key, unit) == unit, f"Niezgodny typ dla celu {key}.")
-    for key, choices in conditions.items():
-        data.setdefault("conditions", {}).setdefault(key, choices)
-    if scopes is None:
-        found = set()
-        for i, (row, _) in enumerate(_records(raw, file.suffix)):
-            check(i < facts.MAX_ROWS, "Przekroczono limit wpisów.")
-            found.add(row["scope"])
-        scopes = sorted(found)
-    else:
-        check(isinstance(scopes, (tuple, list)) and all(isinstance(s, str) for s in scopes),
-              "Wymagana lista zakresów.")
-        scopes = list(scopes)
-    check(scopes and set(scopes) <= set(plan["fields"][plan["scope"]]),
-          "Brak zakresu lub zakres spoza deklaracji scope.")
-    current = next((s for s in data["sources"] if s["id"] == source_id), None)
-    if current:
-        check(Path(current["path"]).suffix in (".csv", ".json"),
-              "Nie można zastąpić zatwierdzonego tekstu tabelą.")
-    today = date.today()
-    sha = digest(raw)
-    name = "source-" + sha + file.suffix
-    source = dict(id=source_id, path=name, scopes=scopes, rank=rank, sha256=sha,
-                  checked=today.isoformat(), expires=(today + timedelta(days=days)).isoformat())
-    if current:
-        source["can_replace"] = current.get("can_replace", [])
-        data["sources"][data["sources"].index(current)] = source
-    else:
-        data["sources"].append(source)
-    proposal = encode(data)
-    updated = files | {name: raw}
-    with TemporaryDirectory() as temp:
-        candidate = _stage(Path(temp), proposal, updated)
-        report = _inspect(plan, candidate, data, updated, adding=source_id)
-    check(all(s["state"] == "READ" for s in report["sources"]),
-          "Zmiana wpływa na zatwierdzoną prozę. Sprawdź słownik i ponownie zatwierdź teksty.")
-
-    def values(review):
-        return {r["id"]: {c: r[c] for c in facts.COLUMNS}
-                for r in review["claims"] if r["source_id"] == source_id}
-
-    before, after = values(previous), values(report)
-    check(after, "Dokument nie zawiera wpisów.")
-    changes = [dict(id=k, before=before.get(k), after=after.get(k))
-               for k in sorted(before.keys() | after.keys()) if before.get(k) != after.get(k)]
-    view = dict(source_id=source_id, previous=current, source=source, sha256=sha,
-                checked=source["checked"], expires=source["expires"],
-                rows=list(after.values()), changes=changes)
-    confirm = digest(encode([digest(script), digest(old) if old is not None else None,
-                            {k: digest(v) for k, v in files.items()}, digest(proposal), view]))[:20]
-    return view, confirm, snapshot, raw, proposal
-
-
-def add_source(path, source_id, file, *, scopes=None, rank=1, days=7, confirm=None):
-    """Import an immutable CSV/JSON copy. Only a confirmed manifest can activate it."""
-    path, file = Path(path), Path(file)
-    view, code, snapshot, raw, proposal = _preview(path, source_id, file, scopes, rank, days)
-    if confirm is None:
-        return dict(view, saved=False, confirm=code, token=code)
-    check(code == confirm, "Nieaktualne potwierdzenie. Powtórz podgląd źródła.")
-    with locked(path.parent):
-        check(_snapshot(path) == snapshot and read(file) == raw, "Zmiana podczas podglądu źródła.")
-        copy = path.parent / view["source"]["path"]
-        if not copy.exists():
-            with copy.open("xb") as stream:
-                stream.write(raw)
-        check(read(copy) == raw, "Plik docelowy ma inną zawartość.")
-        check(_snapshot(path) == snapshot and read(file) == raw, "Dane zmieniły się podczas zapisu.")
-        atomic(path.parent / MANIFEST, proposal)
-    return dict(view, saved=True, confirm=None, token=None)
+def add_source(path, source_id, file, *, scopes=None, rank=None, days=None, confirm=None, also=()):
+    """New sources default to rank 1 and seven days. Existing sources inherit their metadata."""
+    from aim_replace221 import replace
+    path = Path(path)
+    result = replace(path.parent / MANIFEST, source_id, file, scopes=scopes, rank=rank, days=days,
+                     confirm=confirm, also=also, assistant=path)
+    # Retain the single-source response used by AIM 21 clients.
+    primary = result["sources"][0]
+    spec = primary["source"]
+    return dict(result, **primary, confirm=result["token"], sha256=spec["sha256"],
+                checked=spec["checked"], expires=spec["expires"])
 
 
 _PRIVATE = ".aim-migrated.json"

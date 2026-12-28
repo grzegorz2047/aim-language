@@ -93,7 +93,7 @@ function vote(rows, unknown) {
 }
 function readFact(goal,query,today){
   const {scope,intent,subject,condition,day}=query;
-  const step={goal,query,evidence:[],coverage:[],slots:[],replaced:[],value:null,unit:null,mask:0};
+  const step={goal,query,evidence:[],coverage:[],slots:[],replaced:[],omitted:[],value:null,unit:null,mask:0};
   const stop=reason=>Object.assign(step,{decision:"ASK",reason});
   const matching=data.claims.filter(c=>c.scope===scope && c.intent===intent && c.subject===subject);
   for(const s of data.sources.filter(s=>s.scopes.includes(scope))){
@@ -108,13 +108,18 @@ function readFact(goal,query,today){
   const active=matching.filter(c=>c.start<=day && (!c.end || day<=c.end)
     && (condition==="?" || c.condition==="*" || c.condition===condition));
   const targets=new Set(active.flatMap(c=>c.targets));
-  step.replaced=matching.filter(c=>targets.has(c.id)).map(c=>c.evidence);
+  step.replaced=active.filter(c=>targets.has(c.id)).map(c=>({...c.evidence,
+    by:active.filter(a=>a.targets.includes(c.id)).map(a=>a.id)}));
   const current=active.filter(c=>!targets.has(c.id));
   step.slots=current.map(c=>c.id);
   if(current.length>4)return stop("TOO_MANY_CLAIMS");
   Object.assign(step,vote(current,condition==="?"));
+  const winners=current.filter((_,i)=>step.mask&(1<<i)),winner=winners[0];
+  step.omitted=current.filter((_,i)=>!(step.mask&(1<<i))).map(c=>({
+    source_id:c.source_id,claim_id:c.id,value:c.value,conflicting:winners.some(w=>w.value!==c.value),
+    reason:c.rank!==winner.rank?"LOWER_RANK":c.start!==winner.start?"EARLIER_START":"GENERAL_RULE"
+  }));
   if(step.decision==="HIT"){
-    const winner=current.find((_,i)=>step.mask&(1<<i));
     step.value=winner.value; step.unit=winner.unit;
   }
   return step;
@@ -240,6 +245,12 @@ function send(text){
   el(el(entry,"p",""),"b",msg);
   if(out.inherited.length)el(entry,"small","Z rozmowy · "+out.inherited.map(k=>friendly(k,state.fields[k])).join(", "));
   const proof=out.steps.flatMap((s,i)=>s.evidence.map(e=>({e,s,i})));
+  const why={LOWER_RANK:"niższa ranga",EARLIER_START:"wcześniejszy początek",GENERAL_RULE:"reguła ogólna"};
+  for(const s of out.steps){
+    if(s.slots.length>4)el(entry,"p","Za dużo wpisów · "+s.slots.join(", "));
+    for(const c of s.replaced)el(entry,"p",c.claim_id+" · "+(c.fields?.value?.value??c.quote)+" · zastąpiony przez "+c.by.join(", "));
+    for(const c of s.omitted)if(c.conflicting)el(entry,"p",c.claim_id+" · "+c.value+" · "+why[c.reason]);
+  }
   if(proof.length){
     const d=el(entry,"details","");el(d,"summary","Pokaż źródła ("+proof.length+")");
     for(const {e,s,i} of proof){

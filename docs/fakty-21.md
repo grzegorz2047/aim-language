@@ -17,7 +17,7 @@ Wynik to **Stawowa**. Pierwszy cytat, `B7` z [korekty](../demos/dojazd21/zmiana.
 
 Dane są fikcyjne. `--day` wybiera dzień zajęć. AIM osobno sprawdza aktualność źródeł według dzisiejszej daty. Użyj `--json`, żeby zobaczyć pełne cytaty, daty kontroli i wpisy zastąpione przez korektę.
 
-## 20.1 • Zapisz zależność w programie
+## Zapisz zależność w programie
 
 ```aim-assistant
 assistant Dojazd {
@@ -65,7 +65,7 @@ W `sources.json` każdy cel z trzecim argumentem wymaga własnego słownika `con
 
 `*` w tabeli oznacza wpis ogólny. Jeśli dopuszczasz odpowiedź użytkownika „brak wyjątku”, dodaj klucz `none` wyłącznie do deklaracji pola w AIM. `none` pomija wyjątki, a pominięcie wymaganego pola powoduje pytanie uzupełniające. Pole warunku można opuścić w deklaracji `fact` tylko wtedy, gdy dla danego przedmiotu nie ma wyjątków.
 
-## 20.2 • Dodaj źródło z podglądem
+## Dodaj źródło z podglądem
 
 W nowym katalogu `moj-kurs` umieść sam plik `dojazd.aim` z ćwiczenia. Do pytań naturalnych skopiuj też [lexicon.json](../demos/dojazd21/lexicon.json). Pierwszy podgląd odczyta [plan.csv](../demos/dojazd21/plan.csv) i wyliczy skrót SHA-256.
 

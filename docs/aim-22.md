@@ -4,7 +4,7 @@
 
 Wpisz **18:15** i sprawdź wynik. Następnie wybierz przekierowanie na Lipową 4. Godzina przyjazdu pozostaje ta sama. Zmieniają się miejsce, źródło potwierdzające termin i godziny otwarcia. Porównaj dowody po obu stronach zmiany. Wszystkie dane w przykładzie są fikcyjne.
 
-## 21.1 · Dostarcz dane zwykłemu programowi AIM
+## Dostarcz dane zwykłemu programowi AIM
 
 Po [instalacji](cli.md) wykonaj w katalogu repozytorium
 
@@ -17,7 +17,7 @@ Na Rynku o 18:15 zdążysz. O 19:30 jest już za późno, choć punkt działa do
 
 Zacznij własny projekt od [rekordu Odbior](../demos/paczka22/odbior.aim). Nadaj każdemu polu typ, jednostkę i zakres. W [pliku wiązania](../demos/paczka22/binding.json) wskaż, które pola mają pochodzić od człowieka, a które z dokumentów. `via` pozwala wykorzystać potwierdzony punkt jako przedmiot odczytu godzin otwarcia. `when` uzależnia termin tej paczki od aktualnego punktu. [Przewodnik po wiązaniu](paczka-22.md) zawiera schemat, przykłady i ograniczenia dat.
 
-## 21.2 · Wybierz, co chcesz poprawić
+## Wybierz, co chcesz poprawić
 
 | Potrzeba | Gdzie wprowadzić zmianę | Jak ją wycofać |
 |---|---|---|
@@ -27,7 +27,7 @@ Zacznij własny projekt od [rekordu Odbior](../demos/paczka22/odbior.aim). Nadaj
 
 [Przećwicz trzy zmiany na kopii biblioteki](odswiez-22.md). Zatrzymaj się na podglądzie, by odrzucić propozycję. Gdy zatwierdzisz zmianę dokumentu, cofnięcie lekcji pozostawi nowy fakt w mocy.
 
-## 21.3 i 21.4 · Sprawdź, co uczeń potrafi po 20 lekcjach
+## Sprawdź, co uczeń potrafi po 20 lekcjach
 
 ```sh
 python demos/poprawki22/badanie.py --question "Czy mogę odebrać paczkę dla brata?"

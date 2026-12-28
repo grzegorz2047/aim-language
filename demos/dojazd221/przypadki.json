@@ -1,0 +1,116 @@
+{
+  "tests": [
+    {
+      "name": "Dojazd 35 minut po pracy",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "17:40", "dojazd": "35"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [1, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]},
+        "omitted": {"zamkniecie": ["R2"]},
+        "replaced": {"termin": ["T1"]}
+      }
+    },
+    {
+      "name": "Termin za minutę",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "17:54", "dojazd": "35"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [1, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Termin właśnie minął",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "17:55", "dojazd": "35"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [4, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]},
+        "omitted": {"termin": []},
+        "replaced": {"termin": ["T1"]}
+      }
+    },
+    {
+      "name": "Przed otwarciem",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "08:24", "dojazd": "35"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [2, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Dokładnie na otwarcie",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "08:25", "dojazd": "35"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [1, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Jestem na miejscu",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "18:29", "dojazd": "0"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [1, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Przyjazd o północy następnego dnia",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "23:25", "dojazd": "35"},
+      "expect": {
+        "decision": "HIT", "reason": "EXECUTED", "field": null, "output": [5, 1],
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Brak czasu dojazdu",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "17:40"},
+      "expect": {
+        "decision": "CLARIFY", "reason": "MISSING_FIELD", "field": "dojazd", "output": null,
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Godzina w polu czasu dojazdu",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "17:40", "dojazd": "00:35"},
+      "expect": {
+        "decision": "CLARIFY", "reason": "INVALID_INTEGER", "field": "dojazd", "output": null,
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Minuty w polu godziny wyjścia",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "35", "dojazd": "35"},
+      "expect": {
+        "decision": "CLARIFY", "reason": "INVALID_TIME", "field": "wyjscie", "output": null,
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Dojazd dłuższy niż 600 minut",
+      "today": "2027-01-15",
+      "inputs": {"wyjscie": "08:00", "dojazd": "601"},
+      "expect": {
+        "decision": "CLARIFY", "reason": "OUT_OF_RANGE", "field": "dojazd", "output": null,
+        "claims": {"punkt": ["P1"], "otwarcie": ["R1"], "zamkniecie": ["R3"], "termin": ["T2"]}
+      }
+    },
+    {
+      "name": "Źródła wymagają ponownego sprawdzenia",
+      "today": "2100-01-01",
+      "inputs": {"wyjscie": "17:40", "dojazd": "35"},
+      "expect": {
+        "decision": "ASK", "reason": "STALE_SOURCE", "field": "punkt", "output": null,
+        "claims": {"punkt": []}
+      }
+    }
+  ]
+}

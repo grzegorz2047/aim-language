@@ -1,0 +1,3 @@
+id,scope,intent,subject,condition,start,end,value,unit,replaces
+R3,miasto,zamkniecie,Rynek 8,*,2027-01-15,2027-01-15,2027-01-15 19:00 Europe/Warsaw,text,
+T2,miasto,termin,paczka-a,Rynek 8,2027-01-15,2027-01-15,2027-01-15 18:30 Europe/Warsaw,text,T1@ec181bc7a010dc90789d1ac61108eb83745462f2f7cfd8921efa8ada81ab7536

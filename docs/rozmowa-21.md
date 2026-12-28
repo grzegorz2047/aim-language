@@ -1,4 +1,4 @@
-# AIM 20.3 · A książkę?
+# A książkę? Jak dopowiadać w rozmowie
 
 W [wypożyczalni](../demos/zwroty21/zwroty.aim) zacznij od pytania „Gdzie oddać grę po zamknięciu?”. Podaj filię „Rynek”. Po odczytaniu odpowiedzi zmień tylko przedmiot.
 
@@ -26,6 +26,8 @@ Wybór książki dotyczy bieżącej rozmowy. Zapisanie odmiany „książkę” 
 Podawać można tylko wartości pól wymaganych na wejściu przynajmniej jednego celu. Polecenie `/pole kanal_zwrotu wrzutnia` zostanie odrzucone. Sposób zwrotu ustala pierwszy odczyt.
 
 ## Co znaczy „jutro”?
+
+Możesz wpisać „A 15.01.2027 r.?” albo „A 15 stycznia 2027 r.?”. Oba pytania wskazują ten sam dzień. [Daty w rozmowie](daty-221.md) pokazują, jak odróżnić datę od numeru sali, grupy lub tygodnia.
 
 Załóżmy, że dziś jest 11 stycznia 2027 r. Wiadomość „A 15 stycznia?” przeniesie rozmowę na 15 stycznia bieżącego roku. Możesz również podać rok, np. „15 stycznia 2027”. Teraz „A jutro?” ma dwa możliwe znaczenia. Asystent zaproponuje 12 i 16 stycznia. Wpisz `2027-01-16` lub `/dzien 2027-01-16`. Dopóki nie wybierzesz, zmiana samej filii nie uruchomi odczytu. „A dziś?” przywraca bieżącą datę.
 

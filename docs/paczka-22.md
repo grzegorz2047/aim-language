@@ -26,7 +26,7 @@ Pierwsze wywołanie pokaże „Tak, zdążysz” oraz pięć pól z ich pochodze
 
 Drugi bajt wskazuje punkt. Lipowa 4 ma numer 2. Pole `decision` opisuje gotowość danych. `HIT` oznacza wykonanie obliczenia, także gdy jest już za późno. `ASK`, `CLARIFY` i `CONFLICT` mają `output: null`. Program decyzji pozostaje wtedy niewykonany. Sprawdź `reason` i `field`. Poprawne odpowiedzi protokołu, również odmowy, kończą się kodem procesu 0. Niepoprawny opis projektu, uszkodzony plik lub zły argument kończą polecenie kodem 2.
 
-## 21.1 · Od godziny do minut
+## Od godziny do minut
 
 `aim bind` obsługuje samodzielny program z `record` i `frame`. Deklaracje `model`, `adapter`, `import`, `action` i `decide` na poziomie programu kończą polecenie przed odczytem dodatkowych plików. Dzięki temu katalog, z którego uruchamiasz polecenie, nie wybiera wag.
 

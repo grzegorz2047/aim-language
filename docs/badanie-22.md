@@ -1,8 +1,8 @@
-# AIM 21.3 i 21.4 · Czy kolejna poprawka pomaga?
+# AIM 22.0 · Czy kolejna poprawka pomaga?
 
 **Na 40 nowych pytaniach uczeń trafnie podpowiedział cel 20 razy, a ręczne reguły 27 razy.** Uczeń odtworzył wszystkie 20 zatwierdzonych lekcji. Na osobnej próbie kontrolnej zaczął też mylić pytania o odbiór cudzej paczki i o zamówienie z restauracji. Te błędy zatrzymały podmianę. Dane są syntetyczne. Nie mierzyliśmy czasu pracy ludzi.
 
-## 21.3 · Wypróbuj własne pytanie
+## Wypróbuj własne pytanie
 
 W katalogu repozytorium z zainstalowanymi zależnościami AIM uruchom
 
@@ -26,7 +26,7 @@ Obowiązują cztery cele. Dla paczki szukamy miejsca odbioru, dla odpadów termi
 
 Każdy z czterech plików ma zapisany skrót SHA-256. Edycja pliku przerywa pomiar. Skrypt sprawdza również, czy po normalizacji pytanie nie powtarza się w innym zbiorze. To nie zapewnia niezależności autorów ani rodzin parafraz. Taką niezależność trzeba zapewnić przed badaniem z udziałem ludzi.
 
-## 21.4 · Przeczytaj raport
+## Przeczytaj raport
 
 ```console
 python demos/poprawki22/badanie.py

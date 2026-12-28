@@ -4,7 +4,7 @@
 
 Wpisz „Gdzie oddać grę po zamknięciu?”, wybierz **Rynek** i dopisz „A książkę?”. Po potwierdzeniu przedmiotu rozwiń **Pokaż źródła**. Pierwszy wpis określa sposób zwrotu. Drugi wyjaśnia, dokąd pójść. Gra wymaga pracownika, a książkę można zostawić we wrzutni. Obie filie i zasady są fikcyjne.
 
-## 20.1 · Zacznij od deklaracji
+## Zacznij od deklaracji
 
 Zainstaluj [CLI](cli.md) i otwórz terminal w katalogu repozytorium. Jeżeli korzystasz z kodu źródłowego, zamiast `aim` wpisuj `python aim.py`. Do pracy wystarczy CPU. Do przeglądania gotowej strony wystarczy przeglądarka z WebAssembly.
 
@@ -19,7 +19,7 @@ W [zwroty.aim](../demos/zwroty21/zwroty.aim) odczyt `fact("zwrot", rzecz, pora)`
 
 Masz projekt 20.0? Nadal działają jego polecenia katalogowe. [Przenieś aktywne lekcje do osobnego katalogu](fakty-21.md) poleceniem `aim assistant migrate`. Pozostaw oryginał do odczytu wcześniejszej historii.
 
-## 20.2 · Zbuduj własną kopię bez liczenia skrótów
+## Zbuduj własną kopię bez liczenia skrótów
 
 Utwórz pusty katalog `moja` i skopiuj do niego tylko `zwroty.aim` oraz `lexicon.json`. Dodaj kolejno dwie tabele. Każde z poleceń najpierw pokaże podgląd. Sprawdź wartości i zakresy, potem powtórz to samo polecenie z `--confirm KOD`, zastępując KOD wartością `token` z danego podglądu.
 
@@ -32,7 +32,7 @@ aim assistant chat moja/zwroty.aim
 
 Dla własnych tabel sprawdź [format CSV, daty i dozwolone korekty](fakty-21.md). Data w pytaniu wskazuje dzień obowiązywania wpisu. Osobno sprawdzamy, czy dokument jest dziś aktualny. Brak lub konflikt w pierwszym odczycie wstrzymuje drugi.
 
-## 20.3 · Dopowiedz, zmień albo usuń pole
+## Dopowiedz, zmień albo usuń pole
 
 ```sh
 aim assistant chat demos/zwroty21/zwroty.aim
@@ -53,7 +53,7 @@ aim assistant undo moja/zwroty.aim
 
 Cofnięcie również wymaga własnego podglądu i potwierdzenia. Możesz usunąć wszystkie lekcje dla tej formy przez `aim assistant forget moja/zwroty.aim "książkę"`. Zmiany zapisują się w prywatnym pliku `zwroty.lessons.json`. Chronione słowa, daty, osoby i nazwy kontrolne nie mogą stać się prywatną odmianą. Gdy odmiana pasuje do dwóch wartości, asystent prosi o wybór.
 
-## 20.4 · Napisz pierwszy test rozmowy
+## Napisz pierwszy test rozmowy
 
 Zapisz poniższy plik jako `proba.json`. `today` ustala dzień testu. Każda rozmowa startuje z pustym stanem. Uruchomienie korzysta z publicznych danych i pomija prywatne zmiany autora.
 

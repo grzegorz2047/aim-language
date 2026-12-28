@@ -109,6 +109,11 @@ try{
       if(i)await $('#lower a:last-child').click();
       await openLesson(l);
       assert.ok(references.has(l.ref),l.ref);
+      if(l.app){
+        assert.ok(await $('#open').isVisible(),l.id);
+        assert.equal(await $('#open').getAttribute('href'),'./'+l.app);
+        assert.equal(await $('#open').textContent(),l.cta||'Otwórz aplikację →');
+      }
       assert.equal(await $('#syntax').textContent(),l.code);
       assert.equal(await $('#options input').count(),l.quiz.options.length);
       assert.equal(await $('#run').isVisible(),!l.lang);

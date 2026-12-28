@@ -1,0 +1,3 @@
+id,scope,intent,subject,condition,start,end,value,unit,replaces
+P1,miasto,punkt,paczka-a,*,2027-01-15,2027-01-15,Rynek 8,text,
+T1,miasto,termin,paczka-a,Rynek 8,2027-01-15,2027-01-15,2027-01-15 19:30 Europe/Warsaw,text,

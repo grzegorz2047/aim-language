@@ -5,6 +5,19 @@ from pathlib import Path
 import sys
 
 
+def explain_selection(result):
+    reasons = {"LOWER_RANK": "niższa ranga", "EARLIER_START": "wcześniejszy początek",
+               "GENERAL_RULE": "reguła ogólna"}
+    for row in result.get("omitted", []):
+        if row["conflicting"]:
+            yield (f"  Pominięty wpis · {row['source_id']} / {row['claim_id']} · "
+                   f"{row['value']} · {reasons[row['reason']]}")
+    for row in result.get("replaced", []):
+        value = row.get("fields", {}).get("value", {}).get("value", row["quote"])
+        yield (f"  Poprzedni wpis · {row['source_id']} / {row['claim_id']} · {value} · "
+               f"zastąpiony przez {', '.join(row.get('by', []))}")
+
+
 def describe(result):
     labels = {"HIT": "Odpowiedź", "ASK": "Brak odpowiedzi",
               "CONFLICT": "Sprzeczne wpisy", "CLARIFY": "Doprecyzuj"}
@@ -37,8 +50,7 @@ def describe(result):
         if excerpt.startswith("{"):
             excerpt = " ".join(line.strip() for line in excerpt.splitlines())
         lines.append(f"  {row['source_id']} / {row['claim_id']} · {excerpt}")
-    for row in result.get("replaced", []):
-        lines.append(f"  Poprzedni wpis · {row['source_id']} / {row['claim_id']}")
+    lines.extend(explain_selection(result))
     return "\n".join(lines)
 
 
@@ -66,9 +78,13 @@ def check_cases(path, cases):
 
 
 def main(argv):
+    if argv[:1] == ["replace"]:
+        from aim_replace221 import main as replace_main
+        return replace_main(argv[1:])
     from aim_sources19 import query, review, confirm
     parser = argparse.ArgumentParser(prog="aim sources", description=__doc__)
     cmd = parser.add_subparsers(dest="action", required=True)
+    cmd.add_parser("replace", help="Porównaj i zatwierdź nowe wersje źródeł CSV lub JSON")
     for action, help_text in (("ask", "Zapytaj o jeden fakt"), ("review", "Pokaż pola i dowody"),
                               ("confirm", "Zatwierdź sprawdzoną wersję prozy"),
                               ("test", "Porównaj decyzje z plikiem przypadków JSON")):

@@ -149,6 +149,19 @@ class DocumentationTests(unittest.TestCase):
                 result = step(path, {}, question, "2027-01-12", personal=False)
                 self.assertEqual(trace(result)["claims"], expected)
 
+    def test_binding_tutorial(self):
+        import tempfile
+        from aim_binding_tests221 import run
+        guide = (ROOT / "docs/testy-wiazan-221.md").read_text("utf8")
+        demo = ROOT / "demos/dojazd221"
+        sample, = re.findall(r"```json\n(.*?)\n```", guide, re.S)
+        fragment, = re.findall(r"```text\n(.*?)\n```", guide, re.S)
+        self.assertIn(fragment, (demo / "dojazd.aim").read_text("utf8"))
+        with tempfile.TemporaryDirectory() as folder:
+            suite = Path(folder) / "moja-proba.json"
+            suite.write_text(sample, "utf8")
+            self.assertTrue(run(demo / "binding.json", suite)["ok"])
+
     def test_other_guides(self):
         for path in (ROOT / "docs").glob("*.md"):
             if path.name not in ("liczby.md", "funkcje.md", "pamiec.md", "modele.md",

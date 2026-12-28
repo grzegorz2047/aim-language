@@ -180,15 +180,15 @@ def create(source, output=None, *, title=None, cases=None):
 
 def register(commands):
     parser = commands.add_parser("pack", help="Zapisz program jako jeden plik HTML do przeglądarki")
-    parser.add_argument("source", type=Path, nargs="?", metavar="PROGRAM", help="Plik .aim albo .safetensors")
+    parser.add_argument("source", type=Path, nargs="?", metavar="PROGRAM", help="Plik .aim, .safetensors lub wiązanie .json")
     parser.add_argument("--from-csv", type=Path, metavar="DANE.csv", help="Zbuduj pomocnika do porównania dwóch kolumn")
     parser.add_argument("--key", help="Unikalny identyfikator wiersza")
     parser.add_argument("--before", help="Kolumna referencyjna")
     parser.add_argument("--after", help="Kolumna ze zmienioną wartością")
     parser.add_argument("--delimiter", choices=(",", ";"), help="Separator CSV, domyślnie przecinek")
     parser.add_argument("--wizard", action="store_true", help="Wybierz kolumny w terminalu")
-    parser.add_argument("--confirm", metavar="KOD", help="Sprawdź, czy paczka asystenta odpowiada podglądowi")
-    parser.add_argument("--include", action="append", metavar="ID", help="Źródło asystenta do publikacji, powtórz dla każdego ID")
+    parser.add_argument("--confirm", metavar="KOD", help="Sprawdź, czy paczka odpowiada podglądowi")
+    parser.add_argument("--include", action="append", metavar="ID", help="Źródło asystenta lub wiązania do publikacji, powtórz dla każdego ID")
     parser.add_argument("--preview", action="store_true", help="Sprawdź zakres danych przed zapisem")
     parser.add_argument("--tolerance", type=int, help="Próg drugiej wersji reguły w trybie obserwacji")
     parser.add_argument("--html", action="store_true", help="Format wyniku. Na razie jedyny, więc domyślny")

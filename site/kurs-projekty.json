@@ -1,5 +1,33 @@
 [
   {
+    "id": "dojazd221",
+    "group": "Wiedza i uczenie",
+    "title": "AIM 22.1 · O której wyjść po paczkę?",
+    "lead": "Dojazd zajmuje 35 minut. O której najpóźniej możesz wyjść, żeby odebrać przesyłkę przed 18:30?",
+    "body": [
+      "Otwórz formularz i wpisz godzinę wyjścia `17:40` oraz czas dojazdu `35`. Na Rynku 8 będziesz o 18:15. Zmień godzinę wyjścia na `17:55`. Dojedziesz dokładnie o 18:30, gdy termin odbioru już upłynie.",
+      "W dowodach porównaj dwa wpisy o terminie. Wpis T2 zastąpił T1 i skrócił termin z 19:30 do 18:30. Godzina zamknięcia też się zmieniła. Wpis R3 z godziną 19:00 ma wyższą rangę od R2 z godziną 20:00.",
+      "Wiązanie rozróżnia godzinę wyjścia i czas trwania podróży. Pole `wyjscie` ma typ `minute` i przyjmuje godzinę. Pole `dojazd` ma typ `integer` i przyjmuje liczbę minut od 0 do 600. Wpisz `35` dla podróży trwającej 35 minut. Zapis `00:35` w tym polu wywoła prośbę o poprawkę.",
+      "Strona oblicza wynik lokalnie w WebAssembly na podstawie dołączonych danych o fikcyjnej przesyłce. W katalogu repozytorium możesz też sprawdzić źródła, wykonać obliczenie i uruchomić testy poniższymi poleceniami."
+    ],
+    "app": "dojazd221.html",
+    "cta": "Sprawdź godzinę wyjścia →",
+    "code": "aim bind demos/dojazd221/binding.json --check\naim bind demos/dojazd221/binding.json --set wyjscie=17:40 --set dojazd=35\naim test demos/dojazd221/binding.json demos/dojazd221/przypadki.json",
+    "lang": "pwsh",
+    "task": "Porównaj wyjście o 17:54 i 17:55 przy dojeździe 35 minut. Potem sprawdź, co się stanie przy wyjściu o 23:25 i tym samym czasie podróży.",
+    "quiz": {
+      "question": "Punkt zamyka się o 19:00. Paczkę trzeba odebrać przed 18:30. Która z podanych godzin wyjścia jest najpóźniejszą pozwalającą zdążyć przy 35 minutach dojazdu?",
+      "options": [
+        "17:55",
+        "17:54",
+        "18:24"
+      ],
+      "correct": 1,
+      "why": "Wyjście o 17:54 pozwala dotrzeć o 18:29. Minutę później upływa termin odbioru, choć punkt nadal jest otwarty."
+    },
+    "ref": "docs/pakowanie-221.md"
+  },
+  {
     "id": "paczka22",
     "group": "Wiedza i uczenie",
     "title": "AIM 22 · Od dokumentów do decyzji",

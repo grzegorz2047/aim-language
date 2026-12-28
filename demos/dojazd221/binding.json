@@ -1,0 +1,26 @@
+{
+  "version": 22,
+  "program": "dojazd.aim",
+  "manifest": "manifest.json",
+  "scope": "miasto",
+  "item": "paczka-a",
+  "day": "2027-01-15",
+  "zone": "Europe/Warsaw",
+  "fields": {
+    "punkt": {"label": "Punkt odbioru", "intent": "punkt", "type": "enum", "values": {"Rynek 8": 1, "Lipowa 4": 2}},
+    "otwarcie": {"label": "Otwarcie", "intent": "otwarcie", "via": "punkt", "type": "minute"},
+    "zamkniecie": {"label": "Zamknięcie", "intent": "zamkniecie", "via": "punkt", "type": "minute"},
+    "termin": {"label": "Termin odbioru", "intent": "termin", "when": "punkt", "type": "minute"},
+    "wyjscie": {"label": "Godzina wyjścia", "user": true, "type": "minute"},
+    "dojazd": {"label": "Czas dojazdu", "user": true, "type": "integer"}
+  },
+  "interval": ["otwarcie", "zamkniecie"],
+  "results": {
+    "1": "Tak, zdążysz odebrać przesyłkę.",
+    "2": "Przyjedziesz przed otwarciem punktu.",
+    "3": "Przyjedziesz po zamknięciu punktu.",
+    "4": "Po przyjeździe termin odbioru będzie już za Tobą.",
+    "5": "Przyjedziesz kolejnego dnia. Sprawdź dane na nowy dzień.",
+    "6": "Termin upływa najpóźniej w chwili otwarcia."
+  }
+}

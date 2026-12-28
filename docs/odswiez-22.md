@@ -1,4 +1,4 @@
-# AIM 21.2 · Zmień instrukcję zwrotu i cofnij lekcję
+# AIM 22.0 · Zmień instrukcję zwrotu i cofnij lekcję
 
 Wrzutnię przeniesiono pod bramę ogrodu. Asystent zna już słowo „książkę”. Zmianę miejsca zapisz w źródle, a wyuczoną odmianę zostaw w prywatnej pamięci.
 

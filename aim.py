@@ -390,7 +390,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 22.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 22.1.0")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("bind", help="Wypełnij rekord potwierdzonymi danymi i oblicz wynik AIM")
     if sys.argv[1:2] == ["bind"]:
@@ -469,11 +469,11 @@ def main():
         raise SystemExit(reader_cli(sys.argv[2:]))
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
-    tester = commands.add_parser("test", help="Testy jednostkowe .test.aim lub przypadki programu z CSV")
+    tester = commands.add_parser("test", help="Testy .test.aim, programu z CSV, rozmowy i wiązania z JSON")
     tester.add_argument("source", type=Path, metavar="PLIK_LUB_KATALOG", nargs="?", default=Path("."),
-                        help="Plik, katalog lub program do sprawdzenia z CSV. Domyślnie szuka *.test.aim w bieżącym katalogu i podkatalogach.")
+                        help="Plik, katalog, program albo wiązanie .json. Domyślnie szuka *.test.aim w bieżącym katalogu i podkatalogach.")
     tester.add_argument("extra_paths", type=Path, metavar="ŚCIEŻKA", nargs="*",
-                        help="Kolejne pliki lub katalogi, albo jeden plik CSV (.csv lub .txt) dla programu.")
+                        help="Kolejne pliki lub katalogi, CSV dla programu albo JSON z przypadkami rozmowy lub wiązania.")
     tester.add_argument("-k", dest="match", metavar="FRAGMENT",
                         help="Wybierz testy po fragmencie nazwy bez rozróżniania wielkości liter")
     tester.add_argument("--json", action="store_true", help="Wypisz podsumowanie i wszystkie błędy jako JSON")
@@ -582,12 +582,19 @@ def main():
     token = None
     try:
         if args.command in ("check", "test", "pack", "build"):
+            if args.source and args.source.suffix.lower() == ".json":
+                if args.command == "test":
+                    from aim_binding_tests221 import command
+                    raise SystemExit(command(args))
+                if args.command == "pack":
+                    from aim_pack221 import command
+                    raise SystemExit(command(args))
             from aim_project21 import is_assistant
             if is_assistant(args.source):
                 from aim_project_cli import command
                 raise SystemExit(command(args, write_outputs))
             if args.command == "pack" and args.include:
-                raise ValueError("--include dotyczy tylko asystenta.")
+                raise ValueError("--include dotyczy tylko asystenta lub wiązania.")
         if args.command == "agree":
             raise SystemExit(aim_agreement.command(args))
         if args.command == "devices":

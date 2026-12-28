@@ -83,11 +83,8 @@ def parser():
         if name == "learn":
             p.add_argument("--intent", required=True)
         if name == "add-source":
-            p.add_argument("source")
-            p.add_argument("--file", type=Path, required=True)
-            p.add_argument("--scope", action="append")
-            p.add_argument("--rank", type=int, default=1)
-            p.add_argument("--days", type=int, default=7)
+            from aim_replace221 import arguments
+            arguments(p)
         if name == "migrate":
             p.add_argument("-o", "--output", type=Path)
         if name not in ("chat", "ask", "history"):
@@ -98,6 +95,7 @@ def parser():
 
 
 def describe(row):
+    from aim_sources_cli import explain_selection
     state = row["state"]
     labels = [f"{k}={v}" + (" (z rozmowy)" if k in row["inherited"] else "")
               for k, v in state["fields"].items()]
@@ -117,6 +115,8 @@ def describe(row):
     for step in row["steps"]:
         for evidence in step["evidence"]:
             print(f"[{step['goal']} • {evidence['source_id']} • {evidence['claim_id']}] {evidence['quote']}")
+        for line in explain_selection(step):
+            print(line)
 
 
 def teach_form(path, plan, word):
@@ -148,8 +148,8 @@ def run(args):
     if action == "migrate":
         return facts.migrate(path, output=args.output, confirm=args.confirm)
     if action == "add-source":
-        return facts.add_source(path, args.source, args.file, scopes=args.scope, rank=args.rank,
-                                days=args.days, confirm=args.confirm)
+        from aim_replace221 import options
+        return facts.add_source(path, args.source, args.file, **options(args))
     if action == "forget" and args.scope:
         return facts.forget_migrated(path, args.scope, args.text, confirm=args.confirm)
     if action not in ("ask", "chat"):

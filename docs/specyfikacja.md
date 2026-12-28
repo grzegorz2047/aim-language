@@ -1,4 +1,8 @@
-# AIM Language 22.0 — specyfikacja języka
+# AIM Language 22.1 — specyfikacja języka
+
+[Zmiany 22.1](aim-221.md) · [Wybór i pominięcia](wybor-221.md) · [Aktualizacja źródeł](aktualizacja-221.md) · [Dzień i miesiąc](daty-221.md) · [Minuty, testy i kontrola źródeł](testy-wiazan-221.md) · [Formularz offline](pakowanie-221.md)
+
+Wersja schematu wiązania pozostaje równa 22, manifestu 19. Pole użytkownika typu `integer` przyjmuje również jednostkę `min` w skali 1. Pole `minute` oznacza godzinę w danym dniu i strefie. Pole wiązania może mieć `label` z niepustym podpisem dla formularza HTML.
 
 [Wiązanie faktów z polami rekordu](paczka-22.md) · [Aktualizacja źródeł i lekcje](odswiez-22.md)
 

@@ -1,0 +1,22 @@
+# Sprawdzamy odbiór tego samego dnia, bez czekania przed punktem.
+record Droga {
+    punkt: u8 in 1..=2,
+    otwarcie: u16le scale 1 unit "min" in 0.0..=1439.0,
+    zamkniecie: u16le scale 1 unit "min" in 0.0..=1439.0,
+    termin: u16le scale 1 unit "min" in 0.0..=1439.0,
+    wyjscie: u16le scale 1 unit "min" in 0.0..=1439.0,
+    dojazd: u16le scale 1 unit "min" in 0.0..=600.0
+}
+
+# Wynik zawiera powód i numer punktu. Nie zawijamy czasu do północy.
+frame p: Droga output 2 {
+    let przyjazd = raw(p.wyjscie) + raw(p.dojazd)
+    let koniec = min(raw(p.zamkniecie), raw(p.termin))
+    if przyjazd >= 1440 { emit 5 }
+    else if raw(p.otwarcie) >= koniec { emit 6 }
+    else if przyjazd < raw(p.otwarcie) { emit 2 }
+    else if przyjazd < koniec { emit 1 }
+    else if p.zamkniecie <= p.termin { emit 3 }
+    else { emit 4 }
+    emit p.punkt
+}

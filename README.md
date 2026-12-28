@@ -1,4 +1,4 @@
-# AIM Language 22.0
+# AIM Language 22.1
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. [Otwórz filtr tekstowy](https://grzegorz2047.pl/aim-language/kurs.html#filtr), wpisz `A 1 2` i wybierz **Wypróbuj kod**. Otrzymasz `A12`.
 
@@ -40,6 +40,19 @@ print scal_numer(input)
 
 [Jak pisać własne funkcje](docs/funkcje.md) · [Lekcja o asercjach](https://grzegorz2047.pl/aim-language/kurs.html#testy-funkcji)
 
+## Kiedy wybrać które narzędzie?
+
+| Chcę | Od czego zacząć | Jak sprawdzić wynik |
+|---|---|---|
+| Oczyścić tekst | [`std:text`](docs/std-text.md) | [Testy funkcji](docs/test-programu.md) |
+| Odpowiadać na pytania i doprecyzowywać daty | [Asystent](docs/aim-21.md) | [Testy rozmów](demos/zwroty21/rozmowy.json) |
+| Wykonać obliczenie na podstawie faktów i danych od użytkownika | [Rekord i wiązanie](docs/aim-221.md) | [Testy decyzji i dowodów](docs/testy-wiazan-221.md) |
+| Porównać dwie kolumny tabeli | [`aim pack --from-csv`](docs/cli.md) | Otwórz wynikowy HTML i sprawdź różnice w wierszach |
+
+## Przykłady i przewodniki
+
+**AIM 22.1** · [Czy zdążę odebrać przesyłkę?](https://grzegorz2047.pl/aim-language/dojazd221.html) · [Kurs z ćwiczeniem](https://grzegorz2047.pl/aim-language/kurs.html#dojazd221) · [Co się zmieniło](docs/aim-221.md) · [Zbuduj własny formularz offline](docs/pakowanie-221.md)
+
 **AIM 22.0** · [Czy zdążę po paczkę?](https://grzegorz2047.pl/aim-language/paczka22.html) · [Od źródła do decyzji](docs/aim-22.md) · [Poprawianie wiedzy](docs/odswiez-22.md) · [Pomiary uczenia](docs/badanie-22.md)
 
 **AIM 21.0** · [Zwroty w bibliotece](https://grzegorz2047.pl/aim-language/zwroty21.html) · [Zbuduj własnego asystenta](docs/aim-21.md) · [Pola i odczyty](docs/fakty-21.md) · [Testy rozmów](demos/zwroty21/rozmowy.json)
@@ -78,7 +91,7 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 22.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 22.1** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
 ## Porównywanie tabel i symulator magazynu
 

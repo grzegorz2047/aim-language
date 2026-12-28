@@ -9,7 +9,7 @@ function dialogTurn(plan, lexicon, state, text, today) {
     const vocab = __DIALOG_VOCAB__;
     // Include Python's extra whitespace characters when splitting commands and phrases.
     const spaces = s => s.replace(/[\x1c-\x1f\x85]/gu, " ");
-    const words = s => spaces(s).normalize("NFKC").toLowerCase().replace(/[?!,.:;()„”"…]+/gu, " ")
+    const words = s => spaces(s).normalize("NFKC").toLowerCase().replace(/[?!,:;()„”"…]+|\.(?![0-9])/gu, " ")
         .split(/\s+/u).filter(Boolean);
     const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
     const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -69,6 +69,8 @@ function dialogTurn(plan, lexicon, state, text, today) {
         } else return answer("ASK","INVALID_COMMAND");
         return ready();
     }
+    if (/(?![0-9])\p{Nd}/u.test(text)) return stop("INVALID_INPUT");
+    if (/(?:^|[^0-9])[0-9]{1,2}(?:\s+\.\s*|\.\s+)[0-9]/u.test(text)) return stop("INVALID_DAY");
     let tokens = words(text);
     if (!tokens.length || tokens.length > 96) return stop("INVALID_INPUT");
     if (tokens.some(w => w !== "bez" && vocab.negative.includes(w))) return stop("NEGATION");
@@ -103,6 +105,13 @@ function dialogTurn(plan, lexicon, state, text, today) {
     }
     const unmatched = tokens.includes("bez") ? "NEGATION" : "UNKNOWN";
     function dates(rest) {
+        function fullDay(count, value) {
+            if (vocab.year_suffix.includes(rest[count])) {
+                count++;
+                if (vocab.year_suffix.includes(rest[count])) return [count,[]];
+            }
+            return [count,[value]];
+        }
         const [first,second,third] = rest;
         if (own(vocab.relative,first)) {
             const delta = vocab.relative[first];
@@ -113,18 +122,23 @@ function dialogTurn(plan, lexicon, state, text, today) {
                 return d.toISOString().slice(0,10);
             })];
         }
-        if (iso.test(first)) return [1,[first]];
+        if (iso.test(first)) return fullDay(1,first);
+        const numeric = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(first);
+        if (numeric)
+            return fullDay(1,numeric[3] + "-" + numeric[2].padStart(2,"0") + "-" + numeric[1].padStart(2,"0"));
         if (/^\d{1,2}$/.test(first) && vocab.months.includes(second)) {
-            const year = /^\d{4}$/.test(third);
             const month = String(vocab.months.indexOf(second)+1).padStart(2,"0");
-            if (!year && month === "02" && first === "29" && today.slice(5) !== "02-29")
+            const suffix = "-" + month + "-" + first.padStart(2,"0");
+            if (/^\d{4}$/.test(third)) return fullDay(3,third + suffix);
+            if (vocab.year_suffix.includes(third) || (/^\d+$/.test(third) && !vocab.months.includes(rest[3])) ||
+                    (suffix === "-02-29" && today.slice(5) !== "02-29"))
                 return [2,null];
-            const parsed = (year ? third : today.slice(0,4)) + "-" + month + "-" + first.padStart(2,"0");
-            if (!year && parsed < today) {
+            const parsed = today.slice(0,4) + suffix;
+            if (parsed < today) {
                 const next = String(Number(today.slice(0,4))+1).padStart(4,"0") + parsed.slice(4);
                 return [2,[parsed,next]];
             }
-            return [year ? 3 : 2,[parsed]];
+            return [2,[parsed]];
         }
         return [0,[]];
     }
@@ -145,7 +159,7 @@ function dialogTurn(plan, lexicon, state, text, today) {
             const [used,alternatives] = dateAllowed ? dates(rest) : [0,[]];
             if (used) {
                 if (!alternatives) return stop("YEAR_REQUIRED");
-                if (!alternatives.every(valid)) return stop("INVALID_DAY");
+                if (!alternatives.length || !alternatives.every(valid)) return stop("INVALID_DAY");
                 for (const d of alternatives) days.add(d);
                 tokens = rest.slice(used);
                 continue scan;

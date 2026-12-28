@@ -1,4 +1,6 @@
-# AIM Language 22.0 od instalacji do uruchomienia
+# AIM Language 22.1 od instalacji do uruchomienia
+
+**AIM 22.1** · [`aim bind --check` i `aim test` dla wiązań](testy-wiazan-221.md) · [Jak czytać dowody](wybor-221.md) · [`aim sources replace`](aktualizacja-221.md) · [`aim pack binding.json`](pakowanie-221.md) · [Daty w rozmowie](daty-221.md)
 
 **AIM 22.0** · [Wypełnij rekord przez aim bind](paczka-22.md) · [Trzy rodzaje korekt](odswiez-22.md) · [Porównaj podpowiedzi](badanie-22.md)
 

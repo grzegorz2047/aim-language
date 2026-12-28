@@ -1,4 +1,4 @@
-"""AIM 20.3. Parse a complete turn without reading facts or changing project data."""
+"""Parse a complete turn without reading facts or changing project data."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -9,6 +9,7 @@ import unicodedata
 # The JS implementation imports this vocabulary when building the offline page.
 _VOCAB = {
     "months": "stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia".split(),
+    "year_suffix": ["r", "roku"],
     "relative": {"dzisiaj": 0, "dziś": 0, "dzis": 0, "jutro": 1, "pojutrze": 2, "wczoraj": -1},
     "negative": "nie nigdy żaden żadna żadne żadnego żadnej żadną ani zamiast bez oprócz".split(),
     "person": "brata siostry mamy taty ojca matki żony męża córki syna dziecka kolegi koleżanki rodziców kogoś".split(),
@@ -20,7 +21,9 @@ _VOCAB = {
 
 def _words(text):
     text = unicodedata.normalize("NFKC", text.replace("\ufeff", " ")).lower()
-    return re.sub(r'[?!,.:;()„”"…]+', ' ', text).split()
+    # Keep numeric runs intact even when they are not valid dates. An author
+    # may use "12.1" as an explicit form, but "12.1" must not fill two fields.
+    return re.sub(r'[?!,:;()„”"…]+|\.(?![0-9])', ' ', text).split()
 
 
 def _day(text):
@@ -30,29 +33,46 @@ def _day(text):
 
 
 class _YearRequired(ValueError):
-    """Leap day without an explicit year, except on leap day itself."""
+    """The question requires an explicit four-digit year."""
 
 
 def _dates(tokens, today, active):
     """Return consumed token count and alternatives in user-visible order."""
+    def full_day(count, value):
+        # A standalone "R." can select a group. After the year it belongs to
+        # the date. A repeated suffix cannot silently select a different group.
+        if len(tokens) > count and tokens[count] in _VOCAB["year_suffix"]:
+            count += 1
+            if len(tokens) > count and tokens[count] in _VOCAB["year_suffix"]:
+                raise ValueError("Powtórzona końcówka roku.")
+        return count, [_day(value).isoformat()]
+
     first = tokens[0]
     if first in _VOCAB["relative"]:
         delta = _VOCAB["relative"][first]
         bases = [today, active] if delta and active != today else [today]
         return 1, [(base + timedelta(days=delta)).isoformat() for base in bases]
     if re.fullmatch("[0-9]{4}-[0-9]{2}-[0-9]{2}", first):
-        return 1, [_day(first).isoformat()]
+        return full_day(1, first)
+    if match := re.fullmatch(r"([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{4})", first):
+        day, month, year = match.groups()
+        return full_day(1, f"{year}-{month.zfill(2)}-{day.zfill(2)}")
     if (len(tokens) >= 2 and re.fullmatch("[0-9]{1,2}", first)
             and tokens[1] in _VOCAB["months"]):
         month = _VOCAB["months"].index(tokens[1]) + 1
-        year = len(tokens) >= 3 and re.fullmatch("[0-9]{4}", tokens[2])
-        if not year and (month, int(first)) == (2, 29) and (today.month, today.day) != (2, 29):
+        if len(tokens) >= 3 and re.fullmatch("[0-9]{4}", tokens[2]):
+            return full_day(3, f"{tokens[2]}-{month:02d}-{first.zfill(2)}")
+        if len(tokens) >= 3 and (tokens[2] in _VOCAB["year_suffix"] or
+                (re.fullmatch("[0-9]+", tokens[2]) and
+                 (len(tokens) == 3 or tokens[3] not in _VOCAB["months"]))):
             raise _YearRequired()
-        parsed = date(int(tokens[2]) if year else today.year, month, int(first))
-        if not year and parsed < today:
+        if (month, int(first)) == (2, 29) and (today.month, today.day) != (2, 29):
+            raise _YearRequired()
+        parsed = date(today.year, month, int(first))
+        if parsed < today:
             following = parsed.replace(year=today.year + 1)
             return 2, [parsed.isoformat(), following.isoformat()]
-        return (3 if year else 2), [parsed.isoformat()]
+        return 2, [parsed.isoformat()]
     return 0, []
 
 
@@ -197,6 +217,14 @@ def turn(plan, lexicon, state, text, today):
             return answer("ASK", "INVALID_COMMAND")
         return ready()
 
+    # Reject non-ASCII numbers before compatibility normalisation could turn
+    # e.g. a pasted full-width date into a seemingly valid calendar entry.
+    if any(not c.isascii() and c.isdecimal() for c in text):
+        return stop("INVALID_INPUT")
+    # "15. 01. 2027" is not three selections. A sentence-ending dot
+    # after a complete four-digit year remains ordinary punctuation.
+    if re.search(r"(?:^|[^0-9])[0-9]{1,2}(?:\s+\.\s*|\.\s+)[0-9]", text):
+        return stop("INVALID_DAY")
     words = _words(text)
     if not words or len(words) > 96:
         return stop("INVALID_INPUT")

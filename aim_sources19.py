@@ -209,8 +209,11 @@ def _validate(row, source, units):
             _check(value in ("true", "false"), "Wymagana wartość true lub false.")
     for ref in row["replaces"].split():
         name, _, digest = ref.partition("@")
-        _id(name)
-        _hash(digest)
+        try:
+            _id(name)
+            _hash(digest)
+        except SourceError as exc:
+            raise SourceError(f"{row['id']} · replaces {ref} · {exc}") from exc
 
 
 def _field(row, name, raw, start, end):
@@ -424,9 +427,13 @@ def _load(path, scope=None):
     files = {}
     paths = set()
     for source in _list(manifest["sources"], "sources", maximum=32):
-        file = _spec(source, directory)
+        try:
+            file = _spec(source, directory)
+        except (ValueError, OSError) as exc:
+            sid = source.get("id", "?") if isinstance(source, dict) else "?"
+            raise SourceError(f"Źródło {sid} · {exc}") from exc
         sid = source["id"]
-        _check(sid not in files and file.resolve() not in paths, "Powtórzone źródło lub ścieżka.")
+        _check(sid not in files and file.resolve() not in paths, f"Powtórzone źródło lub ścieżka · {sid}.")
         paths.add(file.resolve())
         files[sid] = file
 
@@ -434,7 +441,7 @@ def _load(path, scope=None):
     sources = {}
     for source in manifest["sources"]:
         sid = source["id"]
-        _check(set(source.get("can_replace", [])) <= files.keys(), "Uprawnienie do nieznanego źródła.")
+        _check(set(source.get("can_replace", [])) <= files.keys(), f"Uprawnienie do nieznanego źródła · {sid}.")
         if scope is not None and scope not in source["scopes"]:
             continue
         sources[sid] = source
@@ -445,69 +452,89 @@ def _load(path, scope=None):
         if not file.exists():
             check["state"] = "UNREAD_SOURCE"
             continue
-        raw = _read(file)
-        actual = sha256(raw).hexdigest()
-        if actual != source["sha256"]:
-            check.update(state="CHANGED_SOURCE", actual_sha256=actual)
-            continue
-        if file.suffix == ".txt":
-            rows = _text_rows(raw, source)
-            check["text"] = raw.decode("utf8")
-            check["covered"] = []
-            check["absent"] = source.get("absent", [])
-            for absent in _list(source.get("absent", []), "absent"):
-                _object(absent, KEY)
-                key = _key(absent)
-                _check(key[0] in source["scopes"] and key[1] in units, "Brak faktu poza zakresem źródła.")
-                check["covered"].append(key)
-            review_id = _digest({"version": 19, "units": units, "conditions": labels,
-                                 "source": {k: v for k, v in source.items() if k != "approved"}})
-            if source.get("approved") != review_id:
-                check["state"] = "UNCONFIRMED_CLAIM"
-                if source.get("claims") or source.get("absent"):
-                    pending[sid] = review_id
-            elif not source.get("claims") and not source.get("absent"):
-                check["state"] = "UNCONFIRMED_CLAIM"
-        else:
-            rows = _csv_rows(raw) if file.suffix == ".csv" else _json_rows(raw)
-        found = set()
-        for row, proof in rows:
-            _validate(row, source, units)
-            if row["intent"] in labels and row["condition"] != "*":
-                _check(row["condition"] in labels[row["intent"]], "Warunek spoza zadeklarowanego słownika.")
-            cid = row["id"]
-            _check(cid not in records, f"Powtórzone twierdzenie {cid}.")
-            _check(len(records) < MAX_ROWS, "Przekroczono limit 1000 twierdzeń.")
-            records[cid] = dict(row, rank=source["rank"], source_id=sid,
-                                evidence=dict(source_id=sid, source_sha256=actual, claim_id=cid,
-                                              checked=source["checked"], **proof))
-            found.add(_key(row))
-        if "covered" in check:
-            _check(not found.intersection(check["covered"]), "Jednoczesny fakt i jego brak.")
-            check["covered"].extend(sorted(found))
+        try:
+            raw = _read(file)
+            actual = sha256(raw).hexdigest()
+            if actual != source["sha256"]:
+                check.update(state="CHANGED_SOURCE", actual_sha256=actual)
+                continue
+            if file.suffix == ".txt":
+                rows = _text_rows(raw, source)
+                check["text"] = raw.decode("utf8")
+                check["covered"] = []
+                check["absent"] = source.get("absent", [])
+                for absent in _list(source.get("absent", []), "absent"):
+                    _object(absent, KEY)
+                    key = _key(absent)
+                    _check(key[0] in source["scopes"] and key[1] in units, "Brak faktu poza zakresem źródła.")
+                    check["covered"].append(key)
+                review_id = _digest({"version": 19, "units": units, "conditions": labels,
+                                     "source": {k: v for k, v in source.items() if k != "approved"}})
+                if source.get("approved") != review_id:
+                    check["state"] = "UNCONFIRMED_CLAIM"
+                    if source.get("claims") or source.get("absent"):
+                        pending[sid] = review_id
+                elif not source.get("claims") and not source.get("absent"):
+                    check["state"] = "UNCONFIRMED_CLAIM"
+            else:
+                rows = _csv_rows(raw) if file.suffix == ".csv" else _json_rows(raw)
+            found = set()
+            for row, proof in rows:
+                _validate(row, source, units)
+                if row["intent"] in labels and row["condition"] != "*":
+                    _check(row["condition"] in labels[row["intent"]], "Warunek spoza zadeklarowanego słownika.")
+                cid = row["id"]
+                _check(cid not in records, f"Powtórzone twierdzenie {cid}.")
+                _check(len(records) < MAX_ROWS, "Przekroczono limit 1000 twierdzeń.")
+                records[cid] = dict(row, rank=source["rank"], source_id=sid,
+                                    evidence=dict(source_id=sid, source_sha256=actual, claim_id=cid,
+                                                  checked=source["checked"], **proof))
+                found.add(_key(row))
+            if "covered" in check:
+                _check(not found.intersection(check["covered"]), "Jednoczesny fakt i jego brak.")
+                check["covered"].extend(sorted(found))
+        except (OSError, ValueError) as exc:
+            raise SourceError(f"Źródło {sid} · {exc}") from exc
     return manifest, original, sources, records, checks, pending
 
 
 def _links(records, sources):
     """Check links once before considering dates. Cross-key revisions are invalid."""
-    links = {}
+    links, errors = {}, []
     for cid, row in records.items():
         targets = set()
         for ref in row["replaces"].split():
             key, _, version = ref.partition("@")
-            _check(key in records and key not in targets, "Nieznane lub powtórzone zastąpienie.")
-            target = records[key]
-            _check(target["source_id"] in sources[row["source_id"]].get("can_replace", []),
-                   "Wydawca nie może zastąpić tego źródła.")
-            _check(target["evidence"]["source_sha256"] == version, "Nieaktualna wersja zastępowanego wpisu.")
-            _check(_key(target) == _key(row) and target["condition"] == row["condition"],
-                   "Zastąpienie dotyczy innego faktu lub warunku.")
-            targets.add(key)
+            target = records.get(key)
+            if target is None or key in targets:
+                problem = "Nieznane lub powtórzone zastąpienie."
+            elif target["source_id"] not in sources[row["source_id"]].get("can_replace", []):
+                problem = "Wydawca nie może zastąpić tego źródła."
+            elif target["evidence"]["source_sha256"] != version:
+                problem = "Nieaktualna wersja zastępowanego wpisu."
+            elif _key(target) != _key(row) or target["condition"] != row["condition"]:
+                problem = "Zastąpienie dotyczy innego faktu lub warunku."
+            else:
+                targets.add(key)
+                continue
+            errors.append(f"{row['source_id']}/{cid} → {key} · {problem}")
         links[cid] = targets
     try:
         TopologicalSorter(links).prepare()
-    except CycleError as exc:
-        raise SourceError("Cykl zastąpień.") from exc
+    except CycleError:
+        # Only traverse the graph on error. Report members of every cycle,
+        # excluding rows which merely point into a cycle.
+        for cid, targets in links.items():
+            seen, todo = set(), list(targets)
+            while todo:
+                key = todo.pop()
+                if key == cid:
+                    errors.append(f"{records[cid]['source_id']}/{cid} · Cykl zastąpień.")
+                    break
+                if key not in seen:
+                    seen.add(key)
+                    todo.extend(links[key] - seen)
+    _check(not errors, "\n".join(errors))
     return links
 
 
@@ -579,7 +606,7 @@ def query(path, *, scope=None, intent=None, subject=None, day=None, condition="?
     def answer(decision, reason, **more):
         return dict(status=0, decision=decision, reason=reason, value=None, unit=None, mask=0,
                     query=dict(fields, condition=condition), evidence=[], coverage=coverage,
-                    slots=slots, replaced=replaced, manifest_sha256=scope_hash,
+                    slots=slots, replaced=replaced, omitted=[], manifest_sha256=scope_hash,
                     policy_sha256=sha256(policy_pair()[0]).hexdigest()) | more
 
     for name, value in fields.items():
@@ -622,15 +649,29 @@ def query(path, *, scope=None, intent=None, subject=None, day=None, condition="?
         return answer("CLARIFY", "UNKNOWN_CONDITION", missing_field="condition", options=alternatives)
     eligible = {cid: r for cid, r in records.items()
                 if _key(r) == key and _active(r, day, condition)}
-    targets = {dest for cid in eligible for dest in links[cid]}
-    replaced.extend(records[cid]["evidence"] for cid in sorted(targets))
-    current = [eligible[cid] for cid in sorted(eligible.keys() - targets)]
+    targets = {}
+    for cid in sorted(eligible):
+        for dest in links[cid]:
+            if dest in eligible:
+                targets.setdefault(dest, []).append(cid)
+    replaced.extend(dict(records[cid]["evidence"], by=targets[cid]) for cid in sorted(targets))
+    current = [eligible[cid] for cid in sorted(eligible.keys() - targets.keys())]
     slots.extend(r["id"] for r in current)
     if len(current) > 4:
         return answer("ASK", "TOO_MANY_CLAIMS", count=len(current))
 
     code, mask, winners = decide(current, condition == "?")
-    extra = {}
+    # Explain the winning mask returned by both models. No second choice on the host.
+    omitted = []
+    for i, row in enumerate(current):
+        if mask & (1 << i):
+            continue
+        best = winners[0]
+        reason = ("LOWER_RANK" if row["rank"] != best["rank"] else
+                  "EARLIER_START" if row["start"] != best["start"] else "GENERAL_RULE")
+        omitted.append(dict(source_id=row["source_id"], claim_id=row["id"], value=row["value"],
+                            reason=reason, conflicting=any(row["value"] != w["value"] for w in winners)))
+    extra = dict(omitted=omitted)
     if code == 1:
         extra.update(value=winners[0]["value"], unit=winners[0]["unit"])
     elif code == 2:

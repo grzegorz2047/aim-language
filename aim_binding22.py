@@ -17,6 +17,7 @@ import aim_sources19 as sources
 from aim_extensions import compile_pair, FORMATS, source_kind
 from aim_records import tokens
 from aim_schema import Schema
+from aim_sources_cli import explain_selection
 from frame_io import FrameProgram
 
 
@@ -123,10 +124,16 @@ def _load(path):
                            for k, v in values.items()) and len(set(values.values())) == len(values),
                    f"Sprawdź słownik i zakres pola {name}.")
         else:
-            unit = {"minute": "min", "integer": "days"}.get(kind) if isinstance(kind, str) else None
-            _check(unit and measure.get("unit") == unit and measure.get("scale") == 1,
-                   f"Sprawdź typ, jednostkę i skalę pola {name}. Wymagane min lub days w skali 1.")
-        sources._object(spec, keys)
+            # Wyłącznie użytkownik może podać czas trwania w minutach.
+            units = ("min",) if kind == "minute" else ()
+            if kind == "integer":
+                units = ("days", "min") if user else ("days",)
+            _check(measure.get("unit") in units and measure.get("scale") == 1,
+                   f"Sprawdź typ, jednostkę i skalę pola {name}. "
+                   "Wymagane min lub days w skali 1. Czas trwania w minutach podaje użytkownik.")
+        if "label" in spec:
+            sources._string(spec["label"], "label")
+        sources._object(spec, keys, ("label",))
         earlier.add(name)
     if "interval" in cfg:
         pair = cfg["interval"]
@@ -165,12 +172,59 @@ def _run(pair, raw):
     return outputs[0]
 
 
-def bind(path, values, *, today=None):
-    """Zwróć decyzję i dowody. Tylko HIT zawiera wyjście programu."""
+def _binding_path(path):
     path = Path(path)
     _check(not path.is_symlink(), "Opis wiązania nie może być dowiązaniem.")
-    path = path.resolve()
+    return path.resolve()
+
+
+def _same_program(path, config_raw, program, source):
+    return (not path.is_symlink() and not program.is_symlink() and sources._read(path) == config_raw
+            and sources._read(program).decode("utf8") == source)
+
+
+def check(path, *, today=None):
+    """Sprawdź cały projekt bez odpytywania pól i wykonywania decyzji."""
+    path = _binding_path(path)
     cfg, zone, schema, manifest, program, config_raw = _load(path)
+    simulated = today is not None
+    today = sources._day(today) if simulated else datetime.now(zone).date().isoformat()
+    meta, raw, selected, records, states, _ = sources._load(manifest)
+    issues, receipts = [], []
+    for sid, state in sorted(states.items()):
+        status = state["state"]
+        if status == "READ" and not state["checked"] <= today <= state["expires"]:
+            status = "STALE_SOURCE"
+        if status != "READ":
+            issues.append(f"{sid} · {status}")
+        receipts.append({k: state[k] for k in ("source_id", "source_sha256", "checked", "expires", "state")})
+    for name, spec in cfg["fields"].items():
+        if "user" in spec:
+            continue
+        intent = spec["intent"]
+        if intent not in meta["units"]:
+            issues.append(f"Nieznany cel {intent} dla pola {name}.")
+        elif meta["units"][intent] != ("days" if spec["type"] == "integer" else "text"):
+            issues.append(f"Niezgodna jednostka celu {intent} dla pola {name}.")
+    _check(not issues, " · ".join(issues))
+    sources._links(records, selected)
+    pair = models(schema.source)
+    # Odczytujemy wszystkie zakresy, nawet gdy żaden wpis nie pasuje do pytania.
+    _, checked_raw, _, _, checked_states, _ = sources._load(manifest)
+    _check(_same_program(path, config_raw, program, schema.source) and raw == checked_raw
+           and states == checked_states, "Projekt zmienił się podczas kontroli. Powtórz sprawdzenie.")
+    return dict(status="READY_TO_READ", day=cfg["day"], zone=cfg["zone"], today=today,
+                simulated_today=simulated, manifest_sha256=sha256(raw).hexdigest(), sources=receipts,
+                models={fmt: m.digest for fmt, m in zip(FORMATS, pair)})
+
+
+def bind(path, values, *, today=None, prepare_only=False, _expected=None):
+    """Zwróć decyzję i dowody. prepare_only sprawdza cały rekord bez jego wykonania."""
+    path = _binding_path(path)
+    cfg, zone, schema, manifest, program, config_raw = _load(path)
+    if _expected is not None:
+        _check((sha256(config_raw).hexdigest(), sha256(schema.source.encode()).hexdigest()) == _expected[:2],
+               "Program lub wiązanie zmieniły się podczas eksportu.")
     simulated_today = today is not None
     today = datetime.now(zone).date().isoformat() if today is None else sources._day(today)
     day, scope = cfg["day"], cfg["scope"]
@@ -190,13 +244,14 @@ def bind(path, values, *, today=None):
     except OverflowError:
         return stop("INVALID_DATE")
     snapshot = _snapshot(manifest, scope)
+    _check(_expected is None or snapshot[0] == _expected[2], "Manifest zmienił się podczas eksportu.")
     result["manifest_sha256"] = snapshot[0]
     packed = {}
     for row in schema.layout:
         name = row["name"]
         field = cfg["fields"][name]
         user, kind = "user" in field, field["type"]
-        unit = {"minute": "min", "integer": "days", "enum": "code"}[kind]
+        unit = "code" if kind == "enum" else schema.measures[name]["unit"]
         if user:
             value = values.get(name)
             if value is None or value == "":
@@ -217,7 +272,8 @@ def bind(path, values, *, today=None):
             if answer["manifest_sha256"] != snapshot[1][intent]:
                 return stop("VERSION_CHANGED", name)
             result["evidence"][name] = dict(origin="source", query=answer["query"],
-                        claims=answer["evidence"], replaced=answer["replaced"], coverage=answer["coverage"])
+                        claims=answer["evidence"], replaced=answer["replaced"], omitted=answer["omitted"],
+                        slots=answer["slots"], coverage=answer["coverage"])
             if answer["decision"] == "CLARIFY" and answer.get("missing_field") == "condition":
                 return stop("UNSUPPORTED_CONDITION", name)
             if answer["decision"] != "HIT":
@@ -239,8 +295,10 @@ def bind(path, values, *, today=None):
                 return stop("INVALID_TIME", name, bad)
             num = int(parts[1][:2]) * 60 + int(parts[1][3:])
         elif kind == "integer":
-            if not re.fullmatch(r"0|[1-9][0-9]{0,8}", value):
+            if not re.fullmatch(r"0|[1-9][0-9]*", value):
                 return stop("INVALID_INTEGER", name, bad)
+            if len(value) > len(str(row["high"])):
+                return stop("OUT_OF_RANGE", name, bad)
             num = int(value)
         else:
             if value not in field["values"]:
@@ -259,14 +317,16 @@ def bind(path, values, *, today=None):
 
     def current():
         try:
-            return (not path.is_symlink() and not program.is_symlink() and sources._read(path) == config_raw
-                    and sources._read(program).decode("utf8") == schema.source
+            return (_same_program(path, config_raw, program, schema.source)
                     and _snapshot(manifest, scope) == snapshot)
         except (OSError, sources.SourceError):
             return False
 
     if not current():
         return stop("VERSION_CHANGED")
+    fingerprints = {fmt: m.digest for fmt, m in zip(FORMATS, pair)}
+    if prepare_only:
+        return dict(result, decision="READY", reason="PREPARED", models=fingerprints)
     output = _run(pair, raw)
     # Both runtimes must finish before the last check. Never publish a decision
     # if a new notice or program replaced the inputs during execution.
@@ -274,7 +334,7 @@ def bind(path, values, *, today=None):
         return stop("VERSION_CHANGED")
     label = cfg.get("results", {}).get(str(output[0]))
     return dict(result, decision="HIT", reason="EXECUTED", message=label, output=output,
-                models={fmt: m.digest for fmt, m in zip(FORMATS, pair)})
+                models=fingerprints)
 
 
 def describe(result):
@@ -293,20 +353,34 @@ def describe(result):
         facts = result["fields"].get(name)
         origin = ("podane przez użytkownika" if proof["origin"] == "user" else
                   ", ".join(f'{c["source_id"]}/{c["claim_id"]}' for c in proof["claims"]) or "brak potwierdzenia")
+        if len(proof.get("slots", [])) > 4:
+            origin = "za dużo wpisów " + ", ".join(proof["slots"])
         value = f'{facts["original"]} → {facts["value"]} {facts["unit"]}' if facts else "?"
         lines.append(f"{name} · {value} · {origin}")
+        lines.extend(explain_selection(proof))
     return "\n".join(lines)
 
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="aim bind", description=__doc__, allow_abbrev=False)
     parser.add_argument("binding", type=Path)
-    parser.add_argument("--set", dest="values", action="append", default=[], metavar="POLE=WARTOŚĆ",
-                        help="Ustaw pole użytkownika, np. przyjazd=18:15")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--set", dest="values", action="append", default=[], metavar="POLE=WARTOŚĆ",
+                      help="Ustaw pole użytkownika, np. przyjazd=18:15")
+    mode.add_argument("--check", action="store_true", help="Sprawdź projekt i wszystkie źródła bez obliczenia")
     parser.add_argument("--today", help="Dzień weryfikacji źródeł do testu YYYY-MM-DD")
     parser.add_argument("--json", action="store_true", help="Pełne dane i dowody")
     args = parser.parse_args(argv)
     try:
+        if args.check:
+            report = check(args.binding, today=args.today)
+            if args.json:
+                print(json.dumps(report, ensure_ascii=False))
+            else:
+                print(f'Źródła gotowe do odczytu · {len(report["sources"])} · {report["today"]}'
+                      + (" · symulacja --today" if report["simulated_today"] else ""))
+                print("Nie wykonywano decyzji. Odczyt może wymagać dodatkowych danych.")
+            return 0
         values = {}
         for item in args.values:
             key, eq, value = item.partition("=")
@@ -316,7 +390,10 @@ def main(argv):
         print(json.dumps(result, ensure_ascii=False) if args.json else describe(result))
         return 0
     except (OSError, ValueError, RecursionError) as exc:
-        print(f"AIM bind · {exc}", file=sys.stderr)
+        if args.check and args.json:
+            print(json.dumps(dict(ok=False, error=str(exc)), ensure_ascii=False))
+        else:
+            print(f"AIM bind · {exc}", file=sys.stderr)
         return 2
 
 

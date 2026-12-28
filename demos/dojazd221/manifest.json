@@ -1,0 +1,53 @@
+{
+  "version": 19,
+  "units": {
+    "punkt": "text",
+    "otwarcie": "text",
+    "zamkniecie": "text",
+    "termin": "text"
+  },
+  "conditions": {
+    "termin": [
+      "Rynek 8",
+      "Lipowa 4"
+    ]
+  },
+  "sources": [
+    {
+      "id": "przesylka",
+      "path": "przesylka.csv",
+      "scopes": [
+        "miasto"
+      ],
+      "rank": 5,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "ec181bc7a010dc90789d1ac61108eb83745462f2f7cfd8921efa8ada81ab7536"
+    },
+    {
+      "id": "punkt",
+      "path": "punkt.csv",
+      "scopes": [
+        "miasto"
+      ],
+      "rank": 5,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "1cc4f298ad38ddbdd534181f3c2ecdcfc80db6504fabaf131274b2aacd64344f"
+    },
+    {
+      "id": "zmiany",
+      "path": "zmiany.csv",
+      "scopes": [
+        "miasto"
+      ],
+      "rank": 8,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "fe56b8b4f0c675b484023b61397d528ce07d5ee881219d00d0a837ae062a69fb",
+      "can_replace": [
+        "przesylka"
+      ]
+    }
+  ]
+}

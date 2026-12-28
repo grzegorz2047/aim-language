@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from tokenize import TokenError
 
 import numpy as np
 from onnx import helper
@@ -18,7 +19,13 @@ from aim_net_verify import compare, make_session, structure
 
 
 def _json(obj):
-    return json.dumps(obj, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+    # JSON odtwarza oryginalne nazwy, ale terminal nie wykona sekwencji sterujących.
+    return json.dumps(obj, ensure_ascii=True, allow_nan=False, indent=2) + "\n"
+
+
+def _terminal(value):
+    """Wyświetl nazwy i komunikaty pochodzące z pliku w jednym bezpiecznym wierszu."""
+    return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in str(value))
 
 
 def _write_new(files):
@@ -39,6 +46,10 @@ def _write_new(files):
                     path.unlink()
             except FileNotFoundError:
                 pass
+            except OSError as cleanup_error:
+                # Zablokowany plik nie może przerwać usuwania pozostałych.
+                print(f"aim: nie udało się usunąć {_terminal(path)} ({_terminal(cleanup_error)})",
+                      file=sys.stderr)
         raise
 
 
@@ -113,7 +124,7 @@ def _build(path):
     targets = {path.with_suffix(".onnx"): data, path.with_suffix(".safetensors"): bundle}
     _write_new(targets)
     for name, raw in targets.items():
-        print(f"{name}  ({len(raw)} B)")
+        print(f"{_terminal(name)}  ({len(raw)} B)")
 
 
 def _cases(path):
@@ -133,7 +144,8 @@ def _cases(path):
             raise ValueError
         values = np.frombuffer(raw, dtype=dtype, offset=stream.tell())
         cases = values.reshape(shape, order="F" if fortran else "C")
-    except (ValueError, TypeError, EOFError, OverflowError) as exc:
+    except (ValueError, TypeError, EOFError, OverflowError, SyntaxError, TokenError,
+            RecursionError, IndexError) as exc:
         raise ValueError("Podaj poprawny numeryczny plik .npy z wymiarem N na początku.") from exc
     return cases, digest(raw)
 
@@ -184,7 +196,7 @@ def _verify(args):
             if converting:
                 counts = (f"{report['native_ops']}/{report['total_ops']} operacji w net"
                           if report["total_ops"] else "tylko kroki pomocnicze")
-                print(f"{dest}  ({counts}, fragmenty graph: {len(report['fragments'])}, "
+                print(f"{_terminal(dest)}  ({counts}, fragmenty graph: {len(report['fragments'])}, "
                       f"kroki pomocnicze: {report['auxiliary_ops']})")
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
@@ -244,10 +256,10 @@ def _inspect(args):
     if args.json:
         print(_json(info), end="")
     else:
-        print(f"Sieć AIM {info['name']}  (opset {info['opset']}, IR {model.ir_version})")
+        print(f"Sieć AIM {_terminal(info['name'])}  (opset {info['opset']}, IR {model.ir_version})")
         for key in ("input", "output"):
             t = info[key]
-            print(f"{key} {t['name']}  {t['dtype']} {t['shape']}")
+            print(f"{key} {_terminal(t['name'])}  {t['dtype']} {t['shape']}")
         print(" → ".join(ops))
 
 
@@ -279,9 +291,10 @@ def command(args):
             make_session(build_net(net, files))
             print(f"OK: net {net.name}, operacje: {len(net.steps)}, fragmenty graph: {len(net.graphs)}.")
         return 0
-    except (OSError, ValueError, KeyError, OverflowError, RecursionError) as exc:
+    except (OSError, ValueError, KeyError, OverflowError, RecursionError, MemoryError) as exc:
+        message = "Brak pamięci do przetworzenia sieci lub danych." if isinstance(exc, MemoryError) else str(exc)
         if getattr(args, "json", False):
-            print(_json({"ok": False, "error": str(exc)}), end="")
+            print(_json({"ok": False, "error": message}), end="")
         else:
-            print(f"aim: {exc}", file=sys.stderr)
+            print(f"aim: {_terminal(message)}", file=sys.stderr)
         return 2 if action in ("convert", "verify") else 1

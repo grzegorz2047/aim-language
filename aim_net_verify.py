@@ -18,6 +18,8 @@ SEED = 230
 
 def make_session(model: onnx.ModelProto, *, optimize: bool = True) -> ort.InferenceSession:
     options = ort.SessionOptions()
+    # Przechwycone błędy trafią do CLI. Natywny logger może wypisać surowe nazwy z pliku.
+    options.log_severity_level = 4
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     options.graph_optimization_level = (ort.GraphOptimizationLevel.ORT_ENABLE_ALL if optimize
                                         else ort.GraphOptimizationLevel.ORT_DISABLE_ALL)

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from tokenize import TokenError
 import unittest
 from unittest.mock import patch
 
@@ -43,6 +44,10 @@ class NetCommands(unittest.TestCase):
 
     def convert(self, *args, code=0):
         return self.cli("convert", self.model, "-o", self.file, "--json", *args, code=code)
+
+    def comparison_commands(self):
+        return (("convert", self.model, "-o", self.file),
+                ("verify", self.model, "--against", self.model))
 
     def assert_files(self, report, data):
         self.assertEqual(report["files"], {
@@ -221,6 +226,79 @@ class NetCommands(unittest.TestCase):
             graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=8).SerializeToString())
         self.assertTrue(self.convert(code=2)["verification"]["constant_reference"])
         self.assertEqual(set(self.root.iterdir()), {self.model, sample})
+
+    def test_bad_numpy_header_reports_json_for_both_commands(self):
+        sample = self.root / "cases.npy"
+        np.save(sample, np.ones((2, 1, 3), dtype="<f4"))
+        raw = sample.read_bytes()
+        self.assertIn(b"<f4", raw)
+        # W części wersji NumPy opis <04 zgłasza SyntaxError podczas czytania typu.
+        sample.write_bytes(raw.replace(b"<f4", b"<04", 1))
+        for args in self.comparison_commands():
+            with self.subTest(command=args[0]):
+                report = self.cli(*args, "--cases", sample, "--json", code=2)
+                self.assertFalse(report["ok"])
+                self.assertIn(".npy", report["error"])
+        sample.write_bytes(raw)
+        for failure in (SyntaxError(), TokenError("header", (1, 0)), MemoryError()):
+            for args in self.comparison_commands():
+                with self.subTest(command=args[0], error=type(failure).__name__), patch.object(
+                        np.lib.format, "read_array_header_1_0", side_effect=failure):
+                    report = self.cli(*args, "--cases", sample, "--json", code=2)
+                    self.assertFalse(report["ok"])
+                    self.assertRegex(report["error"].lower(), r"\.npy|pamię")
+        self.assertEqual(set(self.root.iterdir()), {self.model, sample})
+
+    def test_compare_memory_error_is_an_inconclusive_json_report(self):
+        for args in self.comparison_commands():
+            with self.subTest(command=args[0]), patch("aim_net_cli.compare", side_effect=MemoryError):
+                report = self.cli(*args, "--json", code=2)
+                self.assertFalse(report["ok"])
+                self.assertIn("pamię", report["error"].lower())
+        self.assertEqual(set(self.root.iterdir()), {self.model})
+
+    def test_model_names_do_not_emit_terminal_controls(self):
+        controls = "\x1b[2J\x07\r"
+        x, y = [helper.make_tensor_value_info(n + controls, TensorProto.FLOAT, [1]) for n in "xy"]
+        node = helper.make_node("Relu", [x.name], [y.name], name="warstwa" + controls)
+        graph = helper.make_graph([node], "sieć" + controls, [x], [y])
+        model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)],
+                                  ir_version=8, producer_name="AIM.net/23")
+        self.model.write_bytes(model.SerializeToString())
+        self.assertEqual(self.cli("inspect", self.model, "--json")["name"], graph.name)
+        text = self.cli("inspect", self.model)
+        self.assertIn("sieć", text)
+        self.assertNotRegex(text, r"[\x1b\x07\r]")
+        # Checker ONNX umieszcza w diagnostyce także nazwy pochodzące z pliku.
+        model.graph.node[0].attribute.append(helper.make_attribute("wrong", 1))
+        self.model.write_bytes(model.SerializeToString())
+        for args in self.comparison_commands():
+            with self.subTest(command=args[0]):
+                text = self.cli(*args, code=2)
+                self.assertNotRegex(text, r"[\x1b\x07\r]")
+                report = self.cli(*args, "--json", code=2)
+                self.assertFalse(report["ok"])
+                self.assertIn("wrong", report["error"])
+
+    def test_cleanup_continues_after_unlink_error_and_reports_original_failure(self):
+        report_path = self.file.with_suffix(".report.json")
+        original_open, original_unlink = Path.open, Path.unlink
+
+        def fail_last_write(path, mode="r", *args, **kwargs):
+            if path == report_path and mode == "xb":
+                raise OSError("pierwotny błąd zapisu")
+            return original_open(path, mode, *args, **kwargs)
+
+        def fail_first_unlink(path, *args, **kwargs):
+            if path == self.file:
+                raise PermissionError("odmowa usunięcia")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "open", fail_last_write), patch.object(Path, "unlink", fail_first_unlink):
+            report = self.convert(code=2)
+        self.assertFalse(report["ok"])
+        self.assertIn("pierwotny błąd zapisu", report["error"])
+        self.assertEqual(set(self.root.iterdir()), {self.model, self.file})
 
     def test_explicit_domain_and_cases_in_log_domain(self):
         x, y = [helper.make_tensor_value_info(name, TensorProto.FLOAT, [1]) for name in "xy"]

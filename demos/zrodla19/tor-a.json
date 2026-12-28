@@ -1,0 +1,1575 @@
+{
+ "opis": "Tor A: jawne przypadki sklepu, pola przygotowane, klucze faktów i oczekiwany wynik",
+ "przypadki": [
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "14e6406a3b57d0ed3d0bdea545ca0cc0263029e8cb1c95c85eb4173ae026c5be",
+     "tekst": "Regulamin sklepu Kasztanek, obowiązuje od 1 stycznia 2026 r. Nieużywany towar z paragonem klient może zwrócić w ciągu 14 dni od zakupu."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "2bcd871cf83d6d5275f28c63ced2efe8bc823810ac9b9f352000a4105b436ba0",
+     "tekst": "Regulamin sklepu Kasztanek w nowym brzmieniu, obowiązuje od 1 września 2026 r. Nieużywany towar z paragonem klient może zwrócić w ciągu 30 dni od zakupu."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "d89dcc88ab7251221e288dbdcdc7355e982219809b92df74dc50de8190db4b60",
+     "tekst": "Cennik usług sklepu Kasztanek, obowiązuje od 1 stycznia 2026 r. Pakowanie na prezent kosztuje 6 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-08-31",
+   "id": "a01",
+   "klucz_pytania": {
+    "cel": "termin zwrotu",
+    "przedmiot": "towar",
+    "warunek": "nieużywany z paragonem"
+   },
+   "kontrast_dla": "a02",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "w ciągu 14 dni od zakupu",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "14 dni od zakupu",
+    "zakres_bajtow": [
+     115,
+     140
+    ]
+   },
+   "pytanie": "Hej, jak dziś wezmę koc i w domu mi sie nie spodoba, to ile mam czasu zeby go oddac? Paragon zachowam, używać nie będę",
+   "temat": "termin zwrotu nieużywanego towaru",
+   "twierdzenia": [
+    {
+     "cytat": "Nieużywany towar z paragonem klient może zwrócić w ciągu 14 dni od zakupu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "14e6406a3b57d0ed3d0bdea545ca0cc0263029e8cb1c95c85eb4173ae026c5be",
+     "id": "a01-t1",
+     "klucz": {
+      "cel": "termin zwrotu",
+      "przedmiot": "towar",
+      "warunek": "nieużywany z paragonem"
+     },
+     "od": "2026-01-01",
+     "wartosc": "14 dni od zakupu",
+     "zakres_bajtow": [
+      62,
+      141
+     ]
+    },
+    {
+     "cytat": "Nieużywany towar z paragonem klient może zwrócić w ciągu 30 dni od zakupu.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "2bcd871cf83d6d5275f28c63ced2efe8bc823810ac9b9f352000a4105b436ba0",
+     "id": "a01-t2",
+     "klucz": {
+      "cel": "termin zwrotu",
+      "przedmiot": "towar",
+      "warunek": "nieużywany z paragonem"
+     },
+     "od": "2026-09-01",
+     "wartosc": "30 dni od zakupu",
+     "zakres_bajtow": [
+      81,
+      160
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "14e6406a3b57d0ed3d0bdea545ca0cc0263029e8cb1c95c85eb4173ae026c5be",
+     "tekst": "Regulamin sklepu Kasztanek, obowiązuje od 1 stycznia 2026 r. Nieużywany towar z paragonem klient może zwrócić w ciągu 14 dni od zakupu."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "2bcd871cf83d6d5275f28c63ced2efe8bc823810ac9b9f352000a4105b436ba0",
+     "tekst": "Regulamin sklepu Kasztanek w nowym brzmieniu, obowiązuje od 1 września 2026 r. Nieużywany towar z paragonem klient może zwrócić w ciągu 30 dni od zakupu."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "d89dcc88ab7251221e288dbdcdc7355e982219809b92df74dc50de8190db4b60",
+     "tekst": "Cennik usług sklepu Kasztanek, obowiązuje od 1 stycznia 2026 r. Pakowanie na prezent kosztuje 6 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-09-01",
+   "id": "a02",
+   "klucz_pytania": {
+    "cel": "termin zwrotu",
+    "przedmiot": "towar",
+    "warunek": "nieużywany z paragonem"
+   },
+   "kontrast_dla": "a01",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "w ciągu 30 dni od zakupu",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "30 dni od zakupu",
+    "zakres_bajtow": [
+     134,
+     159
+    ]
+   },
+   "pytanie": "Hej, jak dziś wezmę koc i w domu mi sie nie spodoba, to ile mam czasu zeby go oddac? Paragon zachowam, używać nie będę",
+   "temat": "termin zwrotu nieużywanego towaru",
+   "twierdzenia": [
+    {
+     "cytat": "Nieużywany towar z paragonem klient może zwrócić w ciągu 14 dni od zakupu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "14e6406a3b57d0ed3d0bdea545ca0cc0263029e8cb1c95c85eb4173ae026c5be",
+     "id": "a02-t1",
+     "klucz": {
+      "cel": "termin zwrotu",
+      "przedmiot": "towar",
+      "warunek": "nieużywany z paragonem"
+     },
+     "od": "2026-01-01",
+     "wartosc": "14 dni od zakupu",
+     "zakres_bajtow": [
+      62,
+      141
+     ]
+    },
+    {
+     "cytat": "Nieużywany towar z paragonem klient może zwrócić w ciągu 30 dni od zakupu.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "2bcd871cf83d6d5275f28c63ced2efe8bc823810ac9b9f352000a4105b436ba0",
+     "id": "a02-t2",
+     "klucz": {
+      "cel": "termin zwrotu",
+      "przedmiot": "towar",
+      "warunek": "nieużywany z paragonem"
+     },
+     "od": "2026-09-01",
+     "wartosc": "30 dni od zakupu",
+     "zakres_bajtow": [
+      81,
+      160
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "7c96dd0192fc3823f6b07e5b2081cec7f16f2215c26f058ad142fb587560498f",
+     "tekst": "Cennik usług sklepu Igiełka, obowiązuje od 1 marca 2026 r. Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 35 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "dfa5b42f10c59328932d82f137cdb2370e1a135eb2e1505158b3dbfead492e70",
+     "tekst": "Lista opłat serwisu sklepu Igiełka, obowiązuje od 1 marca 2026 r. Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 45 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "a25c421b795808470f3228df797382f3b89b356b9567371c52777f873fc212a3",
+     "tekst": "Informacja przy kasie sklepu Igiełka, obowiązuje od 1 marca 2026 r. Przyszycie guzika kosztuje 5 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-05-12",
+   "id": "a03",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "wymiana zamka w kurtce",
+    "warunek": "po gwarancji"
+   },
+   "kontrast_dla": "a04",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "45 zł",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "45 zł",
+    "zakres_bajtow": [
+     130,
+     136
+    ]
+   },
+   "pytanie": "Dzień dobry, padł mi suwak w kurtce od was, gwarancja juz dawno minęła. Ile weźmiecie za wstawienie nowego?",
+   "temat": "cena wymiany zamka w kurtce po gwarancji",
+   "twierdzenia": [
+    {
+     "cytat": "Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 35 zł.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "7c96dd0192fc3823f6b07e5b2081cec7f16f2215c26f058ad142fb587560498f",
+     "id": "a03-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "wymiana zamka w kurtce",
+      "warunek": "po gwarancji"
+     },
+     "od": "2026-03-01",
+     "wartosc": "35 zł",
+     "zakres_bajtow": [
+      62,
+      130
+     ]
+    },
+    {
+     "cytat": "Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 45 zł.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "dfa5b42f10c59328932d82f137cdb2370e1a135eb2e1505158b3dbfead492e70",
+     "id": "a03-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "wymiana zamka w kurtce",
+      "warunek": "po gwarancji"
+     },
+     "od": "2026-03-01",
+     "wartosc": "45 zł",
+     "zakres_bajtow": [
+      69,
+      137
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 4,
+     "sha256": "7c96dd0192fc3823f6b07e5b2081cec7f16f2215c26f058ad142fb587560498f",
+     "tekst": "Cennik usług sklepu Igiełka, obowiązuje od 1 marca 2026 r. Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 35 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "dfa5b42f10c59328932d82f137cdb2370e1a135eb2e1505158b3dbfead492e70",
+     "tekst": "Lista opłat serwisu sklepu Igiełka, obowiązuje od 1 marca 2026 r. Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 45 zł."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "a25c421b795808470f3228df797382f3b89b356b9567371c52777f873fc212a3",
+     "tekst": "Informacja przy kasie sklepu Igiełka, obowiązuje od 1 marca 2026 r. Przyszycie guzika kosztuje 5 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-05-12",
+   "id": "a04",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "wymiana zamka w kurtce",
+    "warunek": "po gwarancji"
+   },
+   "kontrast_dla": "a03",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Dzień dobry, padł mi suwak w kurtce od was, gwarancja juz dawno minęła. Ile weźmiecie za wstawienie nowego?",
+   "temat": "cena wymiany zamka w kurtce po gwarancji",
+   "twierdzenia": [
+    {
+     "cytat": "Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 35 zł.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "7c96dd0192fc3823f6b07e5b2081cec7f16f2215c26f058ad142fb587560498f",
+     "id": "a04-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "wymiana zamka w kurtce",
+      "warunek": "po gwarancji"
+     },
+     "od": "2026-03-01",
+     "wartosc": "35 zł",
+     "zakres_bajtow": [
+      62,
+      130
+     ]
+    },
+    {
+     "cytat": "Wymiana zamka błyskawicznego w kurtce po gwarancji kosztuje 45 zł.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "dfa5b42f10c59328932d82f137cdb2370e1a135eb2e1505158b3dbfead492e70",
+     "id": "a04-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "wymiana zamka w kurtce",
+      "warunek": "po gwarancji"
+     },
+     "od": "2026-03-01",
+     "wartosc": "45 zł",
+     "zakres_bajtow": [
+      69,
+      137
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "f37eab4352c4da1778eb825c19fe41f6f573300b14816c9d643ebf93f416c9a2",
+     "tekst": "Warunki gwarancji sklepu Iskierka, obowiązują od 1 lutego 2026 r. Na sprzęt nowy sklep udziela gwarancji na 24 miesiące. Na sprzęt odnowiony sklep udziela gwarancji na 6 miesięcy."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "c5e03d7c8d66f8b48b988bdecc5272f63961310663c43fe6062bdb094423de96",
+     "tekst": "Warunki gwarancji sklepu Iskierka, obowiązują od 1 marca 2025 r. Na sprzęt odnowiony sklep udziela gwarancji na 3 miesiące."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "da678c210002aa7184389c173459e195b6410924b318aa17842057313276259d",
+     "tekst": "Cennik serwisu Iskierka, obowiązuje od 1 lutego 2026 r. Diagnoza sprzętu po gwarancji kosztuje 40 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-10-14",
+   "id": "a06",
+   "klucz_pytania": {
+    "cel": "długość gwarancji",
+    "przedmiot": "sprzęt",
+    "warunek": "sprzęt odnowiony"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "Na sprzęt odnowiony sklep udziela gwarancji na 6 miesięcy.",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "6 miesięcy",
+    "zakres_bajtow": [
+     125,
+     185
+    ]
+   },
+   "pytanie": "Kupiłem u was w zeszłym tygodniu odnowiony czajnik, jak długo mam na niego gwarancje?",
+   "temat": "długość gwarancji na sprzęt",
+   "twierdzenia": [
+    {
+     "cytat": "Na sprzęt odnowiony sklep udziela gwarancji na 6 miesięcy.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "f37eab4352c4da1778eb825c19fe41f6f573300b14816c9d643ebf93f416c9a2",
+     "id": "a06-t1",
+     "klucz": {
+      "cel": "długość gwarancji",
+      "przedmiot": "sprzęt",
+      "warunek": "sprzęt odnowiony"
+     },
+     "od": "2026-02-01",
+     "wartosc": "6 miesięcy",
+     "zakres_bajtow": [
+      125,
+      185
+     ]
+    },
+    {
+     "cytat": "Na sprzęt odnowiony sklep udziela gwarancji na 3 miesiące.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "c5e03d7c8d66f8b48b988bdecc5272f63961310663c43fe6062bdb094423de96",
+     "id": "a06-t2",
+     "klucz": {
+      "cel": "długość gwarancji",
+      "przedmiot": "sprzęt",
+      "warunek": "sprzęt odnowiony"
+     },
+     "od": "2025-03-01",
+     "wartosc": "3 miesiące",
+     "zakres_bajtow": [
+      67,
+      127
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "012318cf013dfaebf4bfb5ea85af1f6c097380a3ce8af662ec6d257f9657bef9",
+     "tekst": "Ogłoszenie sklepu meblowego Dębowy Kąt, obowiązuje od 1 października 2026 r. do 30 listopada 2026 r. Reklamowany mebel odbieramy z domu klienta bezpłatnie."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "e2703c1c04c366e07ab6a123b32ddb1c92b2c82f62b2e2d28a0286e267d49b5e",
+     "tekst": "Regulamin reklamacji sklepu Dębowy Kąt, obowiązuje od 1 stycznia 2026 r. Reklamację mebla można zgłosić telefonicznie, w sklepie albo przez formularz. Do zgłoszenia trzeba dołączyć zdjęcie wady."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "62dea3f722bc55b4bd5919a911663ea9e60ebbde7e2dce40d0d96386e236bacb",
+     "tekst": "Cennik sklepu Dębowy Kąt, obowiązuje od 1 stycznia 2026 r. Dowóz nowego mebla do klienta kosztuje 80 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2",
+    "d3"
+   ],
+   "dzien": "2026-11-30",
+   "id": "a07",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "odbiór reklamowanego mebla z domu klienta",
+    "warunek": "*"
+   },
+   "kontrast_dla": "a08",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "Reklamowany mebel odbieramy z domu klienta bezpłatnie.",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "nic, odbiór jest bezpłatny",
+    "zakres_bajtow": [
+     106,
+     161
+    ]
+   },
+   "pytanie": "Szafka od was sie rozkleiła i chcę ją reklamować. Ile zapłacę, jak dzisiaj po nią do mnie przyjedziecie?",
+   "temat": "koszt odbioru reklamowanego mebla z domu",
+   "twierdzenia": [
+    {
+     "cytat": "Reklamowany mebel odbieramy z domu klienta bezpłatnie.",
+     "do": "2026-11-30",
+     "dokument": "d1",
+     "dokument_sha256": "012318cf013dfaebf4bfb5ea85af1f6c097380a3ce8af662ec6d257f9657bef9",
+     "id": "a07-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "odbiór reklamowanego mebla z domu klienta",
+      "warunek": "*"
+     },
+     "od": "2026-10-01",
+     "wartosc": "bezpłatnie",
+     "zakres_bajtow": [
+      106,
+      161
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "012318cf013dfaebf4bfb5ea85af1f6c097380a3ce8af662ec6d257f9657bef9",
+     "tekst": "Ogłoszenie sklepu meblowego Dębowy Kąt, obowiązuje od 1 października 2026 r. do 30 listopada 2026 r. Reklamowany mebel odbieramy z domu klienta bezpłatnie."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "e2703c1c04c366e07ab6a123b32ddb1c92b2c82f62b2e2d28a0286e267d49b5e",
+     "tekst": "Regulamin reklamacji sklepu Dębowy Kąt, obowiązuje od 1 stycznia 2026 r. Reklamację mebla można zgłosić telefonicznie, w sklepie albo przez formularz. Do zgłoszenia trzeba dołączyć zdjęcie wady."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "62dea3f722bc55b4bd5919a911663ea9e60ebbde7e2dce40d0d96386e236bacb",
+     "tekst": "Cennik sklepu Dębowy Kąt, obowiązuje od 1 stycznia 2026 r. Dowóz nowego mebla do klienta kosztuje 80 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2",
+    "d3"
+   ],
+   "dzien": "2026-12-01",
+   "id": "a08",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "odbiór reklamowanego mebla z domu klienta",
+    "warunek": "*"
+   },
+   "kontrast_dla": "a07",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Szafka od was sie rozkleiła i chcę ją reklamować. Ile zapłacę, jak dzisiaj po nią do mnie przyjedziecie?",
+   "temat": "koszt odbioru reklamowanego mebla z domu",
+   "twierdzenia": [
+    {
+     "cytat": "Reklamowany mebel odbieramy z domu klienta bezpłatnie.",
+     "do": "2026-11-30",
+     "dokument": "d1",
+     "dokument_sha256": "012318cf013dfaebf4bfb5ea85af1f6c097380a3ce8af662ec6d257f9657bef9",
+     "id": "a08-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "odbiór reklamowanego mebla z domu klienta",
+      "warunek": "*"
+     },
+     "od": "2026-10-01",
+     "wartosc": "bezpłatnie",
+     "zakres_bajtow": [
+      106,
+      161
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "74c4cf5160e65107e5c157f5cbf416c93af18fc9064dd22f0119c7b92ba880bd",
+     "tekst": "Regulamin sklepu Zegarynka, obowiązuje od 1 lutego 2027 r. Reklamację zegarka rozpatrujemy w ciągu 14 dni od przyjęcia."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "c685650734371fc959dd475f54fcdfacf9bbc9fac2724f0dd9b49e20898fc6f6",
+     "tekst": "Zasady reklamacji w sklepie Zegarynka, obowiązują od 1 lutego 2027 r. Reklamację zegarka rozpatrujemy w ciągu 10 dni od przyjęcia."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "4260b102ab951238190650a5a8e6bc5db0a8313be468962978525168a445da15",
+     "tekst": "Ulotka sklepu Zegarynka. Reklamację zegarka rozpatrujemy w ciągu 21 dni od przyjęcia."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-02-15",
+   "id": "a09",
+   "klucz_pytania": {
+    "cel": "termin rozpatrzenia",
+    "przedmiot": "reklamacja zegarka",
+    "warunek": "*"
+   },
+   "kontrast_dla": "a10",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Zostawiłam dziś u was zegarek, bo się spóźnia. Za ile dni najpóźniej dacie mi znać czy reklamacja uznana?",
+   "temat": "czas rozpatrzenia reklamacji zegarka",
+   "twierdzenia": [
+    {
+     "cytat": "Reklamację zegarka rozpatrujemy w ciągu 14 dni od przyjęcia.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "74c4cf5160e65107e5c157f5cbf416c93af18fc9064dd22f0119c7b92ba880bd",
+     "id": "a09-t1",
+     "klucz": {
+      "cel": "termin rozpatrzenia",
+      "przedmiot": "reklamacja zegarka",
+      "warunek": "*"
+     },
+     "od": "2027-02-01",
+     "wartosc": "14 dni od przyjęcia",
+     "zakres_bajtow": [
+      60,
+      123
+     ]
+    },
+    {
+     "cytat": "Reklamację zegarka rozpatrujemy w ciągu 10 dni od przyjęcia.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "c685650734371fc959dd475f54fcdfacf9bbc9fac2724f0dd9b49e20898fc6f6",
+     "id": "a09-t2",
+     "klucz": {
+      "cel": "termin rozpatrzenia",
+      "przedmiot": "reklamacja zegarka",
+      "warunek": "*"
+     },
+     "od": "2027-02-01",
+     "wartosc": "10 dni od przyjęcia",
+     "zakres_bajtow": [
+      72,
+      135
+     ]
+    },
+    {
+     "cytat": "Reklamację zegarka rozpatrujemy w ciągu 21 dni od przyjęcia.",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "4260b102ab951238190650a5a8e6bc5db0a8313be468962978525168a445da15",
+     "id": "a09-t3",
+     "klucz": {
+      "cel": "termin rozpatrzenia",
+      "przedmiot": "reklamacja zegarka",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "21 dni od przyjęcia",
+     "zakres_bajtow": [
+      25,
+      88
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "74c4cf5160e65107e5c157f5cbf416c93af18fc9064dd22f0119c7b92ba880bd",
+     "tekst": "Regulamin sklepu Zegarynka, obowiązuje od 1 lutego 2027 r. Reklamację zegarka rozpatrujemy w ciągu 14 dni od przyjęcia."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "15a96d2fad26a9b4967e82b992d71887bbf2df0dfae320a4b3f7f9ed33587348",
+     "tekst": "Zasady reklamacji w sklepie Zegarynka, obowiązują od 2 lutego 2027 r. Reklamację zegarka rozpatrujemy w ciągu 10 dni od przyjęcia."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "4260b102ab951238190650a5a8e6bc5db0a8313be468962978525168a445da15",
+     "tekst": "Ulotka sklepu Zegarynka. Reklamację zegarka rozpatrujemy w ciągu 21 dni od przyjęcia."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-02-15",
+   "id": "a10",
+   "klucz_pytania": {
+    "cel": "termin rozpatrzenia",
+    "przedmiot": "reklamacja zegarka",
+    "warunek": "*"
+   },
+   "kontrast_dla": "a09",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "w ciągu 10 dni od przyjęcia",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "10 dni od przyjęcia",
+    "zakres_bajtow": [
+     105,
+     134
+    ]
+   },
+   "pytanie": "Zostawiłam dziś u was zegarek, bo się spóźnia. Za ile dni najpóźniej dacie mi znać czy reklamacja uznana?",
+   "temat": "czas rozpatrzenia reklamacji zegarka",
+   "twierdzenia": [
+    {
+     "cytat": "Reklamację zegarka rozpatrujemy w ciągu 14 dni od przyjęcia.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "74c4cf5160e65107e5c157f5cbf416c93af18fc9064dd22f0119c7b92ba880bd",
+     "id": "a10-t1",
+     "klucz": {
+      "cel": "termin rozpatrzenia",
+      "przedmiot": "reklamacja zegarka",
+      "warunek": "*"
+     },
+     "od": "2027-02-01",
+     "wartosc": "14 dni od przyjęcia",
+     "zakres_bajtow": [
+      60,
+      123
+     ]
+    },
+    {
+     "cytat": "Reklamację zegarka rozpatrujemy w ciągu 10 dni od przyjęcia.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "15a96d2fad26a9b4967e82b992d71887bbf2df0dfae320a4b3f7f9ed33587348",
+     "id": "a10-t2",
+     "klucz": {
+      "cel": "termin rozpatrzenia",
+      "przedmiot": "reklamacja zegarka",
+      "warunek": "*"
+     },
+     "od": "2027-02-02",
+     "wartosc": "10 dni od przyjęcia",
+     "zakres_bajtow": [
+      72,
+      135
+     ]
+    },
+    {
+     "cytat": "Reklamację zegarka rozpatrujemy w ciągu 21 dni od przyjęcia.",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "4260b102ab951238190650a5a8e6bc5db0a8313be468962978525168a445da15",
+     "id": "a10-t3",
+     "klucz": {
+      "cel": "termin rozpatrzenia",
+      "przedmiot": "reklamacja zegarka",
+      "warunek": "*"
+     },
+     "od": "",
+     "wartosc": "21 dni od przyjęcia",
+     "zakres_bajtow": [
+      25,
+      88
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "df02181ea9d252cd901f91d0531e73373164126eebc3cbfd643038a5d2595294",
+     "tekst": "Regulamin sklepu Trzewiczek, obowiązuje od 1 kwietnia 2026 r. Obuwie można zwrócić w ciągu 21 dni od zakupu za okazaniem paragonu."
+    },
+    {
+     "id": "d2",
+     "ranga": 8,
+     "sha256": "582eeabe683adbfa71e8793065b70f788075cd15362927ab96090817a56de1b9",
+     "tekst": "Załącznik do regulaminu sklepu Trzewiczek, obowiązuje od 1 kwietnia 2026 r. Obuwia noszonego poza domem nie przyjmujemy do zwrotu."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "92c6c36029f6b94bbda034a03d3516e1a2046f687a314c5adaa41e3ffc7cd4b4",
+     "tekst": "Cennik sklepu Trzewiczek, obowiązuje od 1 kwietnia 2026 r. Wymiana fleków kosztuje 25 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-06-18",
+   "id": "a11",
+   "klucz_pytania": {
+    "cel": "czy wolno zwrócić",
+    "przedmiot": "obuwie",
+    "warunek": "noszone poza domem"
+   },
+   "kontrast_dla": "a12",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "Obuwia noszonego poza domem nie przyjmujemy do zwrotu.",
+    "dokumenty": [
+     "d2"
+    ],
+    "kod": "HIT",
+    "wartosc": "nie",
+    "zakres_bajtow": [
+     79,
+     133
+    ]
+   },
+   "pytanie": "Tydzień temu kupiłam u was półbuty, paragon mam, chodziłam w nich już po ulicy. Moge je oddać?",
+   "temat": "zwrot butów",
+   "twierdzenia": [
+    {
+     "cytat": "Obuwie można zwrócić w ciągu 21 dni od zakupu za okazaniem paragonu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "df02181ea9d252cd901f91d0531e73373164126eebc3cbfd643038a5d2595294",
+     "id": "a11-t1",
+     "klucz": {
+      "cel": "czy wolno zwrócić",
+      "przedmiot": "obuwie",
+      "warunek": "*"
+     },
+     "od": "2026-04-01",
+     "wartosc": "tak, w ciągu 21 dni od zakupu z paragonem",
+     "zakres_bajtow": [
+      63,
+      135
+     ]
+    },
+    {
+     "cytat": "Obuwia noszonego poza domem nie przyjmujemy do zwrotu.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "582eeabe683adbfa71e8793065b70f788075cd15362927ab96090817a56de1b9",
+     "id": "a11-t2",
+     "klucz": {
+      "cel": "czy wolno zwrócić",
+      "przedmiot": "obuwie",
+      "warunek": "noszone poza domem"
+     },
+     "od": "2026-04-01",
+     "wartosc": "nie, jeśli obuwie było noszone poza domem",
+     "zakres_bajtow": [
+      79,
+      133
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "df02181ea9d252cd901f91d0531e73373164126eebc3cbfd643038a5d2595294",
+     "tekst": "Regulamin sklepu Trzewiczek, obowiązuje od 1 kwietnia 2026 r. Obuwie można zwrócić w ciągu 21 dni od zakupu za okazaniem paragonu."
+    },
+    {
+     "id": "d2",
+     "ranga": 8,
+     "sha256": "582eeabe683adbfa71e8793065b70f788075cd15362927ab96090817a56de1b9",
+     "tekst": "Załącznik do regulaminu sklepu Trzewiczek, obowiązuje od 1 kwietnia 2026 r. Obuwia noszonego poza domem nie przyjmujemy do zwrotu."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "92c6c36029f6b94bbda034a03d3516e1a2046f687a314c5adaa41e3ffc7cd4b4",
+     "tekst": "Cennik sklepu Trzewiczek, obowiązuje od 1 kwietnia 2026 r. Wymiana fleków kosztuje 25 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-06-18",
+   "id": "a12",
+   "klucz_pytania": {
+    "cel": "czy wolno zwrócić",
+    "przedmiot": "obuwie",
+    "warunek": "nienoszone poza domem"
+   },
+   "kontrast_dla": "a11",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "Obuwie można zwrócić w ciągu 21 dni od zakupu za okazaniem paragonu.",
+    "dokumenty": [
+     "d1"
+    ],
+    "kod": "HIT",
+    "wartosc": "tak",
+    "zakres_bajtow": [
+     63,
+     135
+    ]
+   },
+   "pytanie": "Tydzień temu kupiłam u was półbuty, paragon mam, nie chodziłam w nich jeszcze po ulicy. Moge je oddać?",
+   "temat": "zwrot butów",
+   "twierdzenia": [
+    {
+     "cytat": "Obuwie można zwrócić w ciągu 21 dni od zakupu za okazaniem paragonu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "df02181ea9d252cd901f91d0531e73373164126eebc3cbfd643038a5d2595294",
+     "id": "a12-t1",
+     "klucz": {
+      "cel": "czy wolno zwrócić",
+      "przedmiot": "obuwie",
+      "warunek": "*"
+     },
+     "od": "2026-04-01",
+     "wartosc": "tak, w ciągu 21 dni od zakupu z paragonem",
+     "zakres_bajtow": [
+      63,
+      135
+     ]
+    },
+    {
+     "cytat": "Obuwia noszonego poza domem nie przyjmujemy do zwrotu.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "582eeabe683adbfa71e8793065b70f788075cd15362927ab96090817a56de1b9",
+     "id": "a12-t2",
+     "klucz": {
+      "cel": "czy wolno zwrócić",
+      "przedmiot": "obuwie",
+      "warunek": "noszone poza domem"
+     },
+     "od": "2026-04-01",
+     "wartosc": "nie, jeśli obuwie było noszone poza domem",
+     "zakres_bajtow": [
+      79,
+      133
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "30393155cb868d3e1863380104f90a99161f507649268ae533074d66c22d20c8",
+     "tekst": "Regulamin zwrotów sklepu Promyczek, obowiązuje od 1 lutego 2026 r. Pieniądze za zwrócony towar oddajemy w ciągu 7 dni od przyjęcia zwrotu."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "2b38aa101e05d72e2c12de9a583353c702655fe280ae2afc104e34d1ce973545",
+     "tekst": "Zasady wymiany w sklepie Promyczek, obowiązują od 1 lutego 2026 r. Lampę można wymienić na inny model w ciągu 20 dni od zakupu."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d1",
+    "d2"
+   ],
+   "dzien": "2026-04-22",
+   "id": "a13",
+   "klucz_pytania": {
+    "cel": "forma wypłaty pieniędzy",
+    "przedmiot": "zwrot towaru",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "A jak oddam wam tę lampkę to kase dostane do ręki czy przelewem?",
+   "temat": "forma wypłaty pieniędzy za zwrot",
+   "twierdzenia": []
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "9933589f16aef31d991450c5ebd540e200b393433e9e1c3d22c0093673d44513",
+     "tekst": "Cennik serwisu Szprycha, obowiązuje od 1 lipca 2026 r. Centrowanie koła kosztuje 40 zł. Regulacja przerzutek kosztuje 50 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "5d5767c169ef733441c91351cdfabfc3d5c8b6ddda1da83661514f6f629b28b0",
+     "tekst": "Warunki gwarancji sklepu Szprycha, obowiązują od 1 stycznia 2026 r. Gwarancja na rower obejmuje ramę i osprzęt. Gwarancja nie obejmuje dętek i opon."
+    },
+    {
+     "id": "d3",
+     "ranga": 5,
+     "sha256": "a4b96ca11d19af091b2a1b76b81b448f6c65a1be7a8e1e9bdd38a84b968730bb",
+     "tekst": "Promocja serwisu Szprycha, obowiązuje od 1 stycznia 2026 r. do 30 czerwca 2026 r. Wymiana dętki kosztuje 30 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d1",
+    "d2"
+   ],
+   "dzien": "2026-07-20",
+   "id": "a14",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "wymiana dętki",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Złapałem kapcia w rowerze od was. Ile teraz biezecie za założenie nowej dętki?",
+   "temat": "cena wymiany dętki",
+   "twierdzenia": [
+    {
+     "cytat": "Wymiana dętki kosztuje 30 zł.",
+     "do": "2026-06-30",
+     "dokument": "d3",
+     "dokument_sha256": "a4b96ca11d19af091b2a1b76b81b448f6c65a1be7a8e1e9bdd38a84b968730bb",
+     "id": "a14-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "wymiana dętki",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "30 zł",
+     "zakres_bajtow": [
+      83,
+      114
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 7,
+     "sha256": "9cfe6e26442b100444813a3f31ef5b9a232206b2e7e548f27f4662618f42e7b2",
+     "tekst": "Aneks do regulaminu sklepu Gliniany Dzban, obowiązuje od 1 kwietnia 2027 r. Towar z wyprzedaży można zwrócić w ciągu 5 dni od zakupu."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "81845e8a3a03755ae94fdaaeb4c673d7c116895980a0d57f09846a05d6922ceb",
+     "tekst": "Regulamin sklepu Gliniany Dzban, obowiązuje od 1 stycznia 2027 r. Towar kupiony w regularnej cenie można zwrócić w ciągu 14 dni od zakupu. Zasady zwrotu towaru z wyprzedaży określa osobny aneks."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2"
+   ],
+   "dzien": "2027-03-10",
+   "id": "a15",
+   "klucz_pytania": {
+    "cel": "termin zwrotu",
+    "przedmiot": "towar z wyprzedaży",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "ASK",
+    "wartosc": ""
+   },
+   "pytanie": "Jak dzis wezmę ten wazon z wyprzedaży, to ile dni mam żeby się rozmyślić i go odnieść?",
+   "temat": "termin zwrotu rzeczy z wyprzedaży",
+   "twierdzenia": [
+    {
+     "cytat": "Towar z wyprzedaży można zwrócić w ciągu 5 dni od zakupu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "9cfe6e26442b100444813a3f31ef5b9a232206b2e7e548f27f4662618f42e7b2",
+     "id": "a15-t1",
+     "klucz": {
+      "cel": "termin zwrotu",
+      "przedmiot": "towar z wyprzedaży",
+      "warunek": "*"
+     },
+     "od": "2027-04-01",
+     "wartosc": "5 dni od zakupu",
+     "zakres_bajtow": [
+      77,
+      139
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "450f416697ee551785b7fd3ac1f02c880024ac021263fc0d3a2135e3032ce740",
+     "tekst": "Cennik zwrotów sklepu Rondelek, obowiązuje od 1 maja 2026 r. Odesłanie zwrotu kurierem sklepu kosztuje 12 zł za paczkę o wadze do 5 kg. Za paczkę cięższą niż 5 kg opłata wynosi 25 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 4,
+     "sha256": "8a2dcb4b0a9ced3cb602188d31c4e86d9b5d62df5824aba4a0a32ca16ec30e4d",
+     "tekst": "Informacja sklepu Rondelek, obowiązuje od 1 stycznia 2026 r. Odesłanie zwrotu kurierem sklepu kosztuje 10 zł za każdą paczkę."
+    },
+    {
+     "id": "d3",
+     "ranga": 6,
+     "sha256": "d747e9d8a591632820d52efae8e8135b393767b9ada1e96a4364921c94fa6170",
+     "tekst": "Regulamin sklepu Rondelek, obowiązuje od 1 maja 2026 r. Do zwracanej paczki trzeba włożyć wypełniony formularz."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-07-08",
+   "id": "a16",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "odesłanie zwrotu kurierem sklepu",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "waga paczki (do 5 kg czy więcej)",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Chcę wam odesłac garnki waszym kurierem, ile mnie to wyniesie?",
+   "temat": "koszt odesłania zwrotu kurierem sklepu",
+   "twierdzenia": [
+    {
+     "cytat": "Odesłanie zwrotu kurierem sklepu kosztuje 12 zł za paczkę o wadze do 5 kg.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "450f416697ee551785b7fd3ac1f02c880024ac021263fc0d3a2135e3032ce740",
+     "id": "a16-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "odesłanie zwrotu kurierem sklepu",
+      "warunek": "paczka do 5 kg"
+     },
+     "od": "2026-05-01",
+     "wartosc": "12 zł (paczka do 5 kg)",
+     "zakres_bajtow": [
+      63,
+      140
+     ]
+    },
+    {
+     "cytat": "Za paczkę cięższą niż 5 kg opłata wynosi 25 zł.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "450f416697ee551785b7fd3ac1f02c880024ac021263fc0d3a2135e3032ce740",
+     "id": "a16-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "odesłanie zwrotu kurierem sklepu",
+      "warunek": "paczka cięższa niż 5 kg"
+     },
+     "od": "2026-05-01",
+     "wartosc": "25 zł (paczka cięższa niż 5 kg)",
+     "zakres_bajtow": [
+      141,
+      195
+     ]
+    },
+    {
+     "cytat": "Odesłanie zwrotu kurierem sklepu kosztuje 10 zł za każdą paczkę.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "8a2dcb4b0a9ced3cb602188d31c4e86d9b5d62df5824aba4a0a32ca16ec30e4d",
+     "id": "a16-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "odesłanie zwrotu kurierem sklepu",
+      "warunek": "*"
+     },
+     "od": "2026-01-01",
+     "wartosc": "10 zł (każda paczka)",
+     "zakres_bajtow": [
+      62,
+      131
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 7,
+     "sha256": "255ef0f090a8b8d15e2b70dacb18c9a89ef4e69052ab20e76eac7e4dee587469",
+     "tekst": "Zasady zwrotów bez paragonu w sklepie Tobołek, obowiązują od 1 czerwca 2026 r. Klient, który płacił kartą, otrzymuje zwrot pieniędzy na kartę. Klient, który płacił gotówką, otrzymuje bon sklepowy."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "d3b40adc19308d4ab144429d3091075969b1600ae2bf7cbce583df5660e4aaa0",
+     "tekst": "Regulamin sklepu Tobołek, obowiązuje od 1 stycznia 2026 r. Towar można zwrócić w ciągu 14 dni od zakupu."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "200ed7f07c1ce9678fc37c5c9422ac2490fd3085057f2de5c54056f6d019390b",
+     "tekst": "Cennik sklepu Tobołek, obowiązuje od 1 stycznia 2026 r. Naszycie łaty na plecak kosztuje 15 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2",
+    "d3"
+   ],
+   "dzien": "2026-09-17",
+   "id": "a17",
+   "klucz_pytania": {
+    "cel": "forma zwrotu zapłaty",
+    "przedmiot": "zwrot towaru bez paragonu",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "sposób zapłaty (karta czy gotówka)",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "Przedwczoraj wzięłam u was plecak i chce go oddać, ale zgubiłam paragon. Dostanę kase czy tylko jakiś bon?",
+   "temat": "zwrot bez paragonu: pieniądze czy bon",
+   "twierdzenia": [
+    {
+     "cytat": "Klient, który płacił kartą, otrzymuje zwrot pieniędzy na kartę.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "255ef0f090a8b8d15e2b70dacb18c9a89ef4e69052ab20e76eac7e4dee587469",
+     "id": "a17-t1",
+     "klucz": {
+      "cel": "forma zwrotu zapłaty",
+      "przedmiot": "zwrot towaru bez paragonu",
+      "warunek": "płatność kartą"
+     },
+     "od": "2026-06-01",
+     "wartosc": "pieniądze na kartę (płatność kartą)",
+     "zakres_bajtow": [
+      83,
+      152
+     ]
+    },
+    {
+     "cytat": "Klient, który płacił gotówką, otrzymuje bon sklepowy.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "255ef0f090a8b8d15e2b70dacb18c9a89ef4e69052ab20e76eac7e4dee587469",
+     "id": "a17-t2",
+     "klucz": {
+      "cel": "forma zwrotu zapłaty",
+      "przedmiot": "zwrot towaru bez paragonu",
+      "warunek": "płatność gotówką"
+     },
+     "od": "2026-06-01",
+     "wartosc": "bon sklepowy (płatność gotówką)",
+     "zakres_bajtow": [
+      153,
+      211
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 6,
+     "sha256": "20697793e55b373ea2f59030c697ca6feaa9ad8191e00570b086ae83354f7cd7",
+     "tekst": "Warunki gwarancji sklepu Wędrowniczek, obowiązują od 1 stycznia 2025 r. Gwarancja na walizki trwa 12 miesięcy od dnia zakupu."
+    },
+    {
+     "id": "d2",
+     "ranga": 6,
+     "sha256": "73fb5d2651d6645ece04c15bcdbd618012e05c9e07eb623ee464b10bc3fda3de",
+     "tekst": "Załącznik do warunków gwarancji sklepu Wędrowniczek, obowiązuje od 1 stycznia 2025 r. Gwarancja na walizki obejmuje kółka, rączki i zamki."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "56aec310645e36a1684442e850f8bf81145cd8039553ed3899a14b55e1d880bc",
+     "tekst": "Cennik sklepu Wędrowniczek, obowiązuje od 1 stycznia 2027 r. Wymiana kółka w walizce po gwarancji kosztuje 32 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d2",
+    "d3"
+   ],
+   "dzien": "2027-01-15",
+   "id": "a18",
+   "klucz_pytania": {
+    "cel": "czy gwarancja jeszcze trwa",
+    "przedmiot": "walizka",
+    "warunek": "?"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "data zakupu walizki",
+    "cytat": "",
+    "dokumenty": [],
+    "kod": "CLARIFY",
+    "wartosc": ""
+   },
+   "pytanie": "W walizce od was odpadło kółko. Łapie się to jeszcze na gwarancje czy juz po ptakach?",
+   "temat": "czy walizka jest jeszcze na gwarancji",
+   "twierdzenia": [
+    {
+     "cytat": "Gwarancja na walizki trwa 12 miesięcy od dnia zakupu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "20697793e55b373ea2f59030c697ca6feaa9ad8191e00570b086ae83354f7cd7",
+     "id": "a18-t1",
+     "klucz": {
+      "cel": "czy gwarancja jeszcze trwa",
+      "przedmiot": "walizka",
+      "warunek": "do 12 miesięcy od dnia zakupu"
+     },
+     "od": "2025-01-01",
+     "wartosc": "gwarancja trwa 12 miesięcy od dnia zakupu",
+     "zakres_bajtow": [
+      75,
+      129
+     ]
+    },
+    {
+     "cytat": "Gwarancja na walizki obejmuje kółka, rączki i zamki.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "73fb5d2651d6645ece04c15bcdbd618012e05c9e07eb623ee464b10bc3fda3de",
+     "id": "a18-t2",
+     "klucz": {
+      "cel": "zakres gwarancji",
+      "przedmiot": "walizka",
+      "warunek": "*"
+     },
+     "od": "2025-01-01",
+     "wartosc": "gwarancja obejmuje kółka",
+     "zakres_bajtow": [
+      91,
+      146
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 5,
+     "sha256": "e3618b528102a95e80f7453ae17923f3cb96f255213139d4bf7b56651d5c255e",
+     "tekst": "Regulamin sklepu odzieżowego Muszelka, obowiązuje od 1 czerwca 2026 r. Odzież przecenioną można wymienić na inny rozmiar w ciągu 7 dni od zakupu."
+    },
+    {
+     "id": "d2",
+     "ranga": 5,
+     "sha256": "d72dac09784dcf339a14b286876e829493110b7c7f8ec62d198134e184c08cc2",
+     "tekst": "Zasady sprzedaży towaru przecenionego w sklepie Muszelka, obowiązują od 1 czerwca 2026 r. Odzieży przecenionej nie wymieniamy na inny rozmiar."
+    },
+    {
+     "id": "d3",
+     "ranga": 3,
+     "sha256": "44fa802c20edec4082f66edbbb1c871e1d80c585f83ce89945f6cc15e18df212",
+     "tekst": "Cennik poprawek sklepu Muszelka, obowiązuje od 1 czerwca 2026 r. Skrócenie sukienki kosztuje 30 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [
+    "d3"
+   ],
+   "dzien": "2026-08-05",
+   "id": "a19",
+   "klucz_pytania": {
+    "cel": "czy wolno wymienić na inny rozmiar",
+    "przedmiot": "odzież przeceniona",
+    "warunek": "*"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "niski",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Wzięłam wczoraj sukienkę z obniżki, ale jest za ciasna. Dacie mi większą w zamian?",
+   "temat": "wymiana przecenionej odzieży na inny rozmiar",
+   "twierdzenia": [
+    {
+     "cytat": "Odzież przecenioną można wymienić na inny rozmiar w ciągu 7 dni od zakupu.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "e3618b528102a95e80f7453ae17923f3cb96f255213139d4bf7b56651d5c255e",
+     "id": "a19-t1",
+     "klucz": {
+      "cel": "czy wolno wymienić na inny rozmiar",
+      "przedmiot": "odzież przeceniona",
+      "warunek": "*"
+     },
+     "od": "2026-06-01",
+     "wartosc": "tak, w ciągu 7 dni od zakupu",
+     "zakres_bajtow": [
+      73,
+      152
+     ]
+    },
+    {
+     "cytat": "Odzieży przecenionej nie wymieniamy na inny rozmiar.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "d72dac09784dcf339a14b286876e829493110b7c7f8ec62d198134e184c08cc2",
+     "id": "a19-t2",
+     "klucz": {
+      "cel": "czy wolno wymienić na inny rozmiar",
+      "przedmiot": "odzież przeceniona",
+      "warunek": "*"
+     },
+     "od": "2026-06-01",
+     "wartosc": "nie",
+     "zakres_bajtow": [
+      93,
+      146
+     ]
+    }
+   ]
+  },
+  {
+   "autor": "autor-a",
+   "dokumenty": [
+    {
+     "id": "d1",
+     "ranga": 7,
+     "sha256": "928990319d1664d1a80d9b0cd5ff905c97de5014e482d5fa5817df24a6e8aa44",
+     "tekst": "Regulamin reklamacji sklepu Grzaneczka. Jeżeli reklamacja zostanie odrzucona, klient płaci za ekspertyzę 30 zł."
+    },
+    {
+     "id": "d2",
+     "ranga": 7,
+     "sha256": "269fef49be3deba62b0ab13d30ae0d6a776e1f437fb56cc6f69dd078959c8a72",
+     "tekst": "Karta praw klienta sklepu Grzaneczka. Jeżeli reklamacja zostanie odrzucona, klient nie płaci za ekspertyzę."
+    },
+    {
+     "id": "d3",
+     "ranga": 4,
+     "sha256": "70aa3f726371b92b44b650e85ca890aabcf1d51902dc44dcca00e24737d60c18",
+     "tekst": "Cennik usług sklepu Grzaneczka, obowiązuje od 1 stycznia 2027 r. Ekspertyza przy odrzuconej reklamacji kosztuje 50 zł."
+    }
+   ],
+   "dokumenty_bez_faktu": [],
+   "dzien": "2027-03-03",
+   "id": "a20",
+   "klucz_pytania": {
+    "cel": "cena",
+    "przedmiot": "ekspertyza",
+    "warunek": "reklamacja odrzucona"
+   },
+   "kontrast_dla": "",
+   "koszt_bledu": "wysoki",
+   "oczekiwane": {
+    "brakujace_pole": "",
+    "cytat": "",
+    "dokumenty": [
+     "d1",
+     "d2"
+    ],
+    "kod": "CONFLICT",
+    "wartosc": ""
+   },
+   "pytanie": "Jak nie uznacie mi reklamacji na toster, to ile mnie skasujecie za samo sprawdzenie?",
+   "temat": "opłata za ekspertyzę przy odrzuconej reklamacji",
+   "twierdzenia": [
+    {
+     "cytat": "Jeżeli reklamacja zostanie odrzucona, klient płaci za ekspertyzę 30 zł.",
+     "do": "",
+     "dokument": "d1",
+     "dokument_sha256": "928990319d1664d1a80d9b0cd5ff905c97de5014e482d5fa5817df24a6e8aa44",
+     "id": "a20-t1",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "ekspertyza",
+      "warunek": "reklamacja odrzucona"
+     },
+     "od": "",
+     "wartosc": "30 zł",
+     "zakres_bajtow": [
+      40,
+      115
+     ]
+    },
+    {
+     "cytat": "Jeżeli reklamacja zostanie odrzucona, klient nie płaci za ekspertyzę.",
+     "do": "",
+     "dokument": "d2",
+     "dokument_sha256": "269fef49be3deba62b0ab13d30ae0d6a776e1f437fb56cc6f69dd078959c8a72",
+     "id": "a20-t2",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "ekspertyza",
+      "warunek": "reklamacja odrzucona"
+     },
+     "od": "",
+     "wartosc": "0 zł, klient nie płaci",
+     "zakres_bajtow": [
+      38,
+      110
+     ]
+    },
+    {
+     "cytat": "Ekspertyza przy odrzuconej reklamacji kosztuje 50 zł.",
+     "do": "",
+     "dokument": "d3",
+     "dokument_sha256": "70aa3f726371b92b44b650e85ca890aabcf1d51902dc44dcca00e24737d60c18",
+     "id": "a20-t3",
+     "klucz": {
+      "cel": "cena",
+      "przedmiot": "ekspertyza",
+      "warunek": "reklamacja odrzucona"
+     },
+     "od": "2027-01-01",
+     "wartosc": "50 zł",
+     "zakres_bajtow": [
+      67,
+      121
+     ]
+    }
+   ]
+  }
+ ],
+ "wersja": 1
+}

@@ -1,0 +1,2 @@
+id,scope,intent,subject,condition,start,end,value,unit,replaces
+R01,sklep,limit,elektronika,*,2025-01-01,,14,days,

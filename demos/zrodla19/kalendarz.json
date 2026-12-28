@@ -1,0 +1,47 @@
+{
+  "version": 19,
+  "units": {
+    "odbior": "date"
+  },
+  "sources": [
+    {
+      "id": "gmina",
+      "path": "gmina.csv",
+      "scopes": [
+        "lipowa",
+        "sosnowa"
+      ],
+      "rank": 5,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "f4554e6e0ae4f3c3516b14249e551d21ba60483b9531118ad3a6f0f771d480e1"
+    },
+    {
+      "id": "firma",
+      "path": "firma.json",
+      "scopes": [
+        "lipowa",
+        "sosnowa"
+      ],
+      "rank": 5,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "22d734108c2e57ed101c2763dc68d7789e3a35b2b25dfcb91cb08b1f73f36781",
+      "can_replace": [
+        "gmina"
+      ]
+    },
+    {
+      "id": "osiedle",
+      "path": "osiedle.csv",
+      "scopes": [
+        "lipowa",
+        "sosnowa"
+      ],
+      "rank": 5,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "ebc89b5288533e66a6e4c257679919e37d9f61cf6e992b5de66a1eefefb53e38"
+    }
+  ]
+}

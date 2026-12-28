@@ -1,0 +1,80 @@
+{
+  "version": 19,
+  "units": {
+    "koszt": "PLN",
+    "limit": "days"
+  },
+  "conditions": {"limit": ["plomba", "otwarte"]},
+  "sources": [
+    {
+      "id": "regulamin",
+      "path": "regulamin.csv",
+      "scopes": [
+        "sklep"
+      ],
+      "rank": 1,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "aada47b754dbef5d5b547f6cf0faa3b63e129f5c8ee2b1bc775b8593a364693b"
+    },
+    {
+      "id": "cennik",
+      "path": "cennik.csv",
+      "scopes": [
+        "sklep"
+      ],
+      "rank": 1,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "e1a64e9b34ccc0c24836059fd64c0592973ee6a7664cda696df180c42b48581c"
+    },
+    {
+      "id": "aneks",
+      "path": "aneks.txt",
+      "scopes": [
+        "sklep"
+      ],
+      "rank": 2,
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "2dda139ead7c958b815a43baa232a5e6b1a9055b071d97d7d725c22c27eb04d4",
+      "claims": [
+        {
+          "id": "A01",
+          "scope": "sklep",
+          "intent": "limit",
+          "subject": "elektronika",
+          "condition": "plomba",
+          "start": "2026-01-01",
+          "end": "2026-12-31",
+          "value": "30",
+          "unit": "days",
+          "replaces": "",
+          "proof": {
+            "scope": "Sklep Mewa",
+            "intent": "Na zwrot",
+            "subject": "elektroniki",
+            "condition": "wyłącznie wtedy, gdy plomba jest nienaruszona",
+            "start": "od 2026-01-01",
+            "end": "do 2026-12-31",
+            "value": "30 dni",
+            "unit": "dni",
+            "replaces": null
+          }
+        }
+      ],
+      "absent": [
+        {
+          "scope": "sklep",
+          "intent": "koszt",
+          "subject": "zwrot"
+        },
+        {
+          "scope": "sklep",
+          "intent": "koszt",
+          "subject": "ekspertyza"
+        }
+      ]
+    }
+  ]
+}

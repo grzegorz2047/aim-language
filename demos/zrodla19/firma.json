@@ -1,0 +1,38 @@
+[
+  {
+    "id": "W01",
+    "scope": "lipowa",
+    "intent": "odbior",
+    "subject": "papier",
+    "condition": "*",
+    "start": "2027-01-01",
+    "end": "2027-01-31",
+    "value": "2027-01-11",
+    "unit": "date",
+    "replaces": "G01@f4554e6e0ae4f3c3516b14249e551d21ba60483b9531118ad3a6f0f771d480e1"
+  },
+  {
+    "id": "W02",
+    "scope": "lipowa",
+    "intent": "odbior",
+    "subject": "bio",
+    "condition": "*",
+    "start": "2027-01-01",
+    "end": "2027-01-31",
+    "value": "2027-01-15",
+    "unit": "date",
+    "replaces": ""
+  },
+  {
+    "id": "W03",
+    "scope": "sosnowa",
+    "intent": "odbior",
+    "subject": "szklo",
+    "condition": "*",
+    "start": "2027-01-01",
+    "end": "2027-01-31",
+    "value": "!cancel",
+    "unit": "date",
+    "replaces": "G05@f4554e6e0ae4f3c3516b14249e551d21ba60483b9531118ad3a6f0f771d480e1"
+  }
+]

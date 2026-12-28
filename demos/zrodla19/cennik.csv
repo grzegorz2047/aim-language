@@ -1,0 +1,3 @@
+id,scope,intent,subject,condition,start,end,value,unit,replaces
+C01,sklep,koszt,zwrot,*,2026-01-01,,15.00,PLN,
+C02,sklep,koszt,ekspertyza,*,2026-01-01,,49.50,PLN,

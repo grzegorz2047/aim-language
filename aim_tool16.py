@@ -1,8 +1,10 @@
-"""Experimental read-only tools. The host owns transport, consent and the JSON boundary."""
+"""Read-only tools. The host owns transport, consent and the JSON boundary."""
 from base64 import b64decode, b64encode
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from hashlib import sha256
+import aim_history16
 import json
 import math
 import os
@@ -70,7 +72,7 @@ def store_record(target, record):
         temp.unlink(missing_ok=True)
 
 
-def decode(raw):
+def decode(raw, *, exact=False):
     def pairs(items):
         data = {}
         for k, v in items:
@@ -78,13 +80,27 @@ def decode(raw):
             data[k] = v
         return data
 
+    def integer(token):
+        require(len(token) <= 128, "Liczba całkowita poza zakresem JSON.")
+        return int(token)
+
     def finite(token):
+        require(len(token) <= 128, "Liczba dziesiętna poza zakresem.")
+        if exact:
+            try:
+                value = Decimal(token)
+            except InvalidOperation:
+                raise ValueError("Niepoprawna liczba dziesiętna.") from None
+            require(value.is_finite() and abs(value.as_tuple().exponent) <= 128,
+                    "Liczba dziesiętna poza zakresem.")
+            return value
         value = float(token)
         require(math.isfinite(value), "Liczba poza zakresem JSON.")
         return value
 
     try:
-        return json.loads(raw.decode("utf8"), object_pairs_hook=pairs, parse_float=finite, parse_constant=finite)
+        return json.loads(raw.decode("utf8"), object_pairs_hook=pairs, parse_int=integer,
+                          parse_float=finite, parse_constant=finite)
     except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
         raise ValueError("Oczekiwano prawidłowego JSON w UTF-8.") from error
 
@@ -162,6 +178,11 @@ def values_for(spec, field, value, depth=0):
         require(isinstance(value, list) and len(value) == shape[depth],
                 f"Sprawdź wymiary tablicy {field['name']}.")
         return [values_for(spec, field, x, depth+1) for x in value]
+    if "scale" in spec:
+        require(type(value) in (int, Decimal), "Oczekiwano liczby bez cudzysłowów.")
+        numerator, denominator = value.as_integer_ratio()
+        value, remainder = divmod(numerator * spec["scale"], denominator)
+        require(not remainder, f"Pole {field['name']} utraciłoby precyzję. Zwiększ scale.")
     require(type(value) is int and spec["min"] <= value <= spec["max"],
             f"Pole {field['name']} wymaga liczby całkowitej {spec['min']}–{spec['max']}.")
     return value
@@ -172,7 +193,10 @@ def validate_hours(times, points, at, live):
     for s in times:
         require(isinstance(s, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00", s),
                 "Oczekiwano równych godzin UTC w formacie RRRR-MM-DDTgg:00.")
-    hours = [datetime.fromisoformat(x).replace(tzinfo=UTC) for x in times]
+    try:
+        hours = [datetime.fromisoformat(x).replace(tzinfo=UTC) for x in times]
+    except (ValueError, OverflowError):
+        raise ValueError("Niepoprawna data w API.") from None
     require(all(b-a == timedelta(hours=1) for a,b in zip(hours, hours[1:])), "Nieciągłe godziny UTC.")
     if live:
         require(hours[0] == at.replace(minute=0, second=0, microsecond=0),
@@ -180,14 +204,89 @@ def validate_hours(times, points, at, live):
     return times
 
 
+def validate_freshness(c):
+    rule = c.get("freshness")
+    limit = c.get("requests_per_minute", 30)
+    require(type(limit) is int and 1 <= limit <= 60, "Limit wymaga 1–60 odczytów na minutę.")
+    if c["version"] == 1:
+        require("freshness" not in c and "requests_per_minute" not in c, "Dla świeżości użyj wersji 2.")
+        return
+    require(isinstance(rule,dict), "Wersja 2 wymaga warunku świeżości freshness.")
+    if rule.get("format") == "timeline":
+        keys(rule, ("format",))
+        require("timeline" in c, "Brak wymaganej osi czasu.")
+        return
+    keys(rule, ("path", "format", "max_age_s", "offset_minutes"), ("match_clock", "max_future_s"))
+    pointer(rule["path"])
+    require(rule["format"] in ("iso", "date") and type(rule["max_age_s"]) is int and
+            1 <= rule["max_age_s"] <= 31*86400, "Sprawdź format i ważność danych.")
+    future = rule.get("max_future_s", 0)
+    require(type(future) is int and 0 <= future <= 60, "max_future_s wymaga 0–60 pełnych sekund.")
+    offset = rule["offset_minutes"]
+    if offset == "source":
+        require(rule["format"] == "iso" and "match_clock" not in rule,
+                "Strefa source wymaga formatu iso bez match_clock.")
+    else:
+        require(type(offset) is int and -840 <= offset <= 840, "Sprawdź strefę czasu.")
+    if "match_clock" in rule:
+        require(rule["format"] == "iso", "Porównanie zegara wymaga formatu iso.")
+        keys(rule["match_clock"], ("hour", "minute"))
+        for path in rule["match_clock"].values():
+            pointer(path)
+
+
+def source_time(rule, body, at):
+    value = select(body, rule["path"])
+    pattern = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    if rule["format"] == "iso":
+        pattern += r"T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.([0-9]{1,9}))?)?(?:Z|[+-][0-9]{2}:[0-5][0-9])?"
+    match = re.fullmatch(pattern, value) if isinstance(value, str) else None
+    require(match, "Niepoprawna data w API.")
+    # Python 3.10 accepts only three or six fractional digits. Keep the rest
+    # for the age check so a timestamp 1 ns past the limit still fails.
+    extra_ns = 0
+    if rule["format"] == "iso" and match[1]:
+        fraction = match[1].ljust(9, "0")
+        value = value[:match.start(1)] + fraction[:6] + value[match.end(1):]
+        extra_ns = int(fraction[6:])
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (ValueError, OverflowError):
+        raise ValueError("Niepoprawna data w API.") from None
+    offset = rule["offset_minutes"]
+    if offset == "source":
+        require(rule["format"] == "iso" and "match_clock" not in rule and
+                stamp.tzinfo is not None and abs(stamp.utcoffset()) <= timedelta(hours=14),
+                "Wymagana jawna strefa czasu źródła od −14:00 do +14:00 lub Z.")
+    else:
+        zone = timezone(timedelta(minutes=offset))
+        require(stamp.tzinfo in (None, zone), "Niezgodna strefa czasu źródła.")
+        stamp = stamp.replace(tzinfo=zone)
+        for part,path in rule.get("match_clock",{}).items():
+            actual = select(body, path)
+            require(type(actual) is int and actual == getattr(stamp,part), "Godzina nie zgadza się z datą źródła.")
+    try:
+        stamp = stamp.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("Niepoprawna data w API. Data poza zakresem UTC.") from None
+    if at is not None:
+        require(at.utcoffset() is not None, "Wymagany czas odczytu ze strefą.")
+        age_ns = (at - stamp) // timedelta(microseconds=1) * 1000 - extra_ns
+        require(age_ns >= -rule.get("max_future_s", 0) * 1_000_000_000,
+                "Czas źródła jest w przyszłości. Sprawdź zegar urządzenia.")
+        require(age_ns <= rule["max_age_s"] * 1_000_000_000, "Dane po terminie ważności.")
+    return stamp.isoformat()
+
+
 class Tool:
     def __init__(self, path):
         path = Path(path).resolve()
         c = self.config = decode(raw_file(path, 65536))
         keys(c, ("version","tool","method","endpoint","request","response","source","timeout",
-                 "max_bytes","query","variants","fields","expect"), ("timeline","output"))
-        require(type(c["version"]) is int and c["version"] == 1 and c["method"] == "GET",
-                "Wymagany format 1 oraz metoda GET.")
+                 "max_bytes","query","variants","fields","expect"), ("timeline","output","freshness","requests_per_minute"))
+        require(type(c["version"]) is int and c["version"] in (1,2) and c["method"] == "GET",
+                "Wymagany format 1 lub 2 oraz metoda GET.")
+        validate_freshness(c)
         require(printable(c["source"]) and printable(c["tool"]), "Podaj źródło i nazwę narzędzia.")
         require(type(c["timeout"]) is int and 1 <= c["timeout"] <= 60 and
                 type(c["max_bytes"]) is int and 1 <= c["max_bytes"] <= LIMIT, "Niepoprawne limity narzędzia.")
@@ -240,7 +339,9 @@ class Tool:
         keys(c["fields"], self.schema.fields)
         for f in self.schema.layout:
             entry = c["fields"][f["name"]]
-            keys(entry, ("path","min","max"))
+            keys(entry, ("path","min","max"), ("scale",) if c["version"] == 2 else ())
+            if "scale" in entry:
+                require(type(entry["scale"]) is int and 1 <= entry["scale"] <= 10**9, "Scale wymaga liczby 1…10⁹.")
             pointer(entry["path"])
             require(type(entry["min"]) is int and type(entry["max"]) is int and
                     f["low"] <= entry["min"] <= entry["max"] <= f["high"], "Niezgodny zakres pola modelu.")
@@ -275,13 +376,13 @@ class Tool:
     def evaluate(self, raw, *, at, mode, args=None):
         c = self.config
         require(len(raw) <= c["max_bytes"], "Odpowiedź przekracza limit.")
-        data = decode(raw)
+        data = decode(raw, exact=c["version"] == 2)
         variant = fingerprint(c["variants"][0]["args"] if args is None else args)
         require(variant in self.expected, "Nieznany wariant.")
         for path, expected in self.expected[variant].items():
             actual = select(data, path)
             if isinstance(expected, dict):
-                require(type(actual) in (int,float) and expected["min"] <= actual <= expected["max"],
+                require(type(actual) in (int,float,Decimal) and Decimal(str(expected["min"])) <= Decimal(str(actual)) <= Decimal(str(expected["max"])),
                         f"Wartość poza oczekiwanym przedziałem {path}.")
             else:
                 require(type(actual) is type(expected) and actual == expected,
@@ -295,6 +396,11 @@ class Tool:
         if "timeline" in c:
             t = c["timeline"]
             times = validate_hours(select(data, t["path"]), t["points"], at, mode != "fixture")
+        data_at = None
+        if c["version"] == 2:
+            fresh = c["freshness"]
+            data_at = (times[0]+":00+00:00" if fresh["format"] == "timeline" else
+                       source_time(fresh, data, None if mode == "fixture" else at))
         inputs = self.schema.encode(fields)
         batch = np.frombuffer(inputs, np.uint8)[None]
         first, second = [m.run(batch) for m in self.models]
@@ -306,6 +412,8 @@ class Tool:
         result = dict(status="OK", mode=mode, read_at=at.isoformat() if mode != "fixture" else None,
                       response_sha256=sha256(raw).hexdigest(), fields=fields,
                       input_bytes=list(inputs), output_bytes=answer)
+        if data_at is not None:
+            result["data_at"] = data_at
         if c.get("output") == "utf8":
             text = bytes(answer).decode("utf8")
             require(text.isprintable(), "Wynik musi być drukowalnym tekstem UTF-8.")
@@ -320,10 +428,11 @@ class Tool:
             result.update(times_utc=times, start_utc=times[k], end_utc=times[stop])
         return result
 
-    def execute(self, *, ask=None, values=None, confirm=None, fixture=None, replay=None, save=None):
+    def execute(self, *, ask=None, values=None, confirm=None, fixture=None, replay=None, save=None, history=None):
         """One proposal, at most one read. No saved consent and no tool calls from JSON."""
         require(sum(x is not None for x in (confirm, fixture, replay)) <= 1, "Wybierz jeden tryb odczytu.")
-        require(save is None or confirm is not None, "Zapis wymaga --live.")
+        require((save is None and history is None) or confirm is not None, "Zapis wymaga --live.")
+        ticket = None
         plan = self.propose(ask=ask, values=values)
         if plan["status"] != "PROPOSE":
             return plan
@@ -344,6 +453,9 @@ class Tool:
                 target = save_target(save)
             if confirm(deepcopy(plan)) is not True:
                 return dict(plan, status="CANCELLED")
+            aim_history16.reserve(plan["url"], self.config.get("requests_per_minute", 30))
+            if history is not None:
+                ticket = aim_history16.start(history, plan)
             raw = fetch(plan["url"], timeout=self.config["timeout"], max_bytes=self.config["max_bytes"])
             at, mode = datetime.now(UTC), "live"
         else:
@@ -359,13 +471,24 @@ class Tool:
                 store_record(target, record)
             except OSError:
                 result["save_error"] = "Nie udało się zapisać odczytu. Wynik obliczenia pozostaje dostępny."
+        if ticket:
+            try:
+                aim_history16.finish(ticket, result)
+                result["receipt_id"] = ticket[1]["id"]
+            except OSError:
+                result["save_error"] = "Nie udało się dokończyć historii odczytu."
         return {**plan, **result}
 
 
 def register(commands):
-    p = commands.add_parser("tool", help="Eksperyment • zaproponuj odczyt REST i przetwórz JSON w modelu")
-    p.add_argument("--settings", type=Path, required=True, help="Lokalny plik JSON narzędzia")
+    p = commands.add_parser("tool", help="Zaproponuj odczyt REST i przetwórz JSON w modelu AIM")
+    sources = p.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--settings", type=Path, help="Lokalny plik JSON narzędzia")
+    sources.add_argument("--catalog", type=Path, help="Lokalny katalog dozwolonych narzędzi")
+    p.add_argument("--project", type=Path, help="Projekt nauki dla osobistych zwrotów z katalogu")
+    p.add_argument("--history", type=Path, help="Zapisuj potwierdzenia odczytów w tym katalogu")
     g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--check-config", action="store_true", help="Sprawdź programy i ustawienia offline")
     g.add_argument("--ask", help="Jedno z pytań wpisanych w ustawieniach")
     g.add_argument("--values", help="Pola pierwszego programu jako JSON lub @plik.json")
     g = p.add_mutually_exclusive_group()
@@ -378,8 +501,20 @@ def register(commands):
 
 def command(args):
     import sys
+    def summary(plan):
+        ev = plan.get("routing", {})
+        topic = f"{plan['tool']} · {plan['label']}"
+        if ev.get("lesson"):
+            note = f"Lekcja {ev['lesson']} · „{ev['lesson_evidence']['quote']}” → {ev['value']}"
+            if ev["method"] == "override":
+                note += f", tym razem {ev['selected']}"
+            topic = note + "\n" + topic
+        return f"{topic} · GET {plan['url']}"
+
     def approve(plan):
-        print(f"{plan['label']} · GET {plan['url']}", file=sys.stderr)
+        if args.history:
+            print(f"Potwierdzenie odczytu w {args.history}", file=sys.stderr)
+        print(summary(plan), file=sys.stderr)
         if args.save:
             print(f"Zapis całej odpowiedzi lokalnie w {args.save}", file=sys.stderr)
         print("Wysłać to jedno zapytanie? Wpisz tak > ", file=sys.stderr, end="", flush=True)
@@ -391,15 +526,38 @@ def command(args):
     values = None
     if args.values is not None:
         values = decode(raw_file(args.values[1:], 65536) if args.values.startswith("@") else args.values.encode())
-    result = Tool(args.settings).execute(values=values, ask=args.ask, fixture=args.fixture, replay=args.replay,
-                                         confirm=approve if args.live else None, save=args.save)
+    require(not args.project or args.catalog and args.ask, "Projekt wymaga --catalog i --ask.")
+    if args.catalog:
+        from aim_route17 import Catalog
+        catalog = Catalog(args.catalog)
+        tools = list(catalog.tools.values())
+    else:
+        tools = [Tool(args.settings)]
+    if args.check_config:
+        require(not any((args.fixture,args.replay,args.live,args.save,args.history)), "Kontrola jest wyłącznie lokalna.")
+        report = [dict(tool=t.config["tool"], version=t.config["version"], binding=t.binding,
+                       variants=len(t.variants), requests_per_minute=t.config.get("requests_per_minute",30),
+                       freshness=t.config.get("freshness"), warnings=[] if t.config["version"] == 2 else
+                       ["Wersja 1 bez jawnej reguły freshness. Przejdź do wersji 2."]) for t in tools]
+        print(json.dumps(dict(status="OK",tools=report), ensure_ascii=False, indent=None if args.json else 2))
+        return 0
+    opts = dict(fixture=args.fixture,replay=args.replay,confirm=approve if args.live else None,
+                save=args.save,history=args.history)
+    if args.catalog:
+        require(args.ask is not None, "Katalog wymaga --ask.")
+        result = catalog.execute(text=args.ask, project=args.project, **opts)
+    else:
+        require(args.values is None or isinstance(values,dict), "Podaj obiekt JSON.")
+        result = tools[0].execute(values=values, ask=args.ask, **opts)
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif result["status"] == "PROPOSE":
-        print(f"{result['label']} · GET {result['url']}\nPodgląd bez sieci. Dodaj --live, aby potwierdzić.")
+        print(summary(result)+"\nPodgląd bez sieci. Dodaj --live, aby potwierdzić.")
     elif result["status"] == "OK":
         mode = {"fixture":"Przykład offline", "live":"Pobrano", "replay":"Zapis historyczny"}[result["mode"]]
         print(mode, result["label"], result["read_at"] or "", "·", result["source"])
+        if "data_at" in result:
+            print("Czas danych UTC", result["data_at"])
         if "start_utc" in result:
             print(f"Wybrano {result['start_utc']} – {result['end_utc']} UTC")
         if "output_text" in result:

@@ -1,0 +1,10 @@
+# Kurs EUR w dziesięciotysięcznych PLN. Wynik dla 100 EUR w groszach.
+record TabelaA { kurs: u24le }
+frame t: TabelaA output 56 {
+    print "100 EUR = "
+    print t.kurs / 100
+    print ","
+    if t.kurs % 100 < 10 { print "0" }
+    print t.kurs % 100
+    print " PLN"
+}

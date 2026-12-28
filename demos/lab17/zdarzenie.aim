@@ -1,0 +1,37 @@
+# Stan jednego zdarzenia. Poziomy kodowane 100 + całkowite dBFS, 0 to cisza.
+# Liczymy aktywne komórki po 20 ms i łączymy krótkie przerwy.
+record Tick {
+    peak: u8, rms: u8, useRms: u8, threshold: u8,
+    minimum: u16le, bridge: u8,
+    active: u16le, quiet: u8, end: u8
+}
+frame t: Tick output 4 {
+    let hit = (t.useRms == 0 && t.peak >= t.threshold) ||
+              (t.useRms == 1 && t.rms >= t.threshold)
+    if t.end == 0 && hit {
+        if t.active == 0 { emit 1 } else { emit 2 }
+        # Po osiągnięciu minimum dalej śledzimy koniec, bez ryzyka przepełnienia.
+        if t.active < t.minimum {
+            emit (t.active + 1) % 256
+            emit ((t.active + 1) / 256) % 256
+        } else {
+            emit t.active % 256
+            emit t.active / 256
+        }
+        emit 0
+    } else {
+        if t.active == 0 {
+            emit 0 emit 0 emit 0 emit 0
+        } else {
+            if t.end == 0 && t.quiet < t.bridge {
+                emit 0
+                emit t.active % 256
+                emit t.active / 256
+                emit (t.quiet + 1) % 256
+            } else {
+                if t.active >= t.minimum { emit 3 } else { emit 4 }
+                emit 0 emit 0 emit 0
+            }
+        }
+    }
+}

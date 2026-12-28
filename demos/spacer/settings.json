@@ -1,5 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
+  "freshness": {"format":"timeline"},
+  "requests_per_minute": 8,
   "tool": "prognoza",
   "request": "zapytaj.aim",
   "response": "spacer.aim",

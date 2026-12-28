@@ -1,6 +1,8 @@
 # Format i wykonanie modelu AIM
 
-**Rozszerzenie eksperymentalne 15.1.0.dev0** · Pole `aim.action` w formacie 15 dla [odczytu](../demos/spacer/README.md) ma dodatkowy atrybut `"effect":"reads"`. Czytnik 15.0 odrzuci ten wariant z powodu dodatkowego pola. Rekordy z `changes` zachowują dotychczasowe metadane bez `effect`. Kod propozycji nie upoważnia do połączenia.
+**Rekordy od 15.2** · Liczba `i16le` zajmuje dwa bajty w kodzie uzupełnień do dwóch, od najmniej znaczącego bajtu. Zakres to −32 768…32 767. Bajty `233 255` oznaczają −23. Umowną skalę ustala [plik ustawień](rest-16.md). Przy dzieleniu, mnożeniu i reszcie pracuj na wartości bezwzględnej `abs(x)`, a znak obsłuż osobnym warunkiem. Pola akcji i pola z dziedziną do uzupełniania wymagają typów bez znaku.
+
+**Odczyty od 16.0** · Pole `aim.action` w formacie 15 dla [odczytu](../demos/spacer/README.md) ma dodatkowy atrybut `"effect":"reads"`. Czytnik 15.0 odrzuci ten wariant z powodu dodatkowego pola. Rekordy z `changes` zachowują dotychczasowe metadane bez `effect`. Kod propozycji nie upoważnia do połączenia.
 
 **Format 15** · [Rekord z działaniem](schemat.md) ma `aim.kind=record`, `aim.format=15` i pole `aim.action` z nazwą oraz uporządkowanymi parametrami i zakresami. Starszy czytnik odrzuci ten format. Wyjście o długości jednego bajtu z kodem 1 oznacza propozycję, a kody od 2 wskazują kolejne parametry do uzupełnienia. Model sam niczego nie wykonuje. Zgodę na lokalny wpis obsługuje `aim action`. Rekord bez działania zachowuje format 6. Skalar `u24le` zajmuje trzy bajty, najmniej znaczący pierwszy.
 

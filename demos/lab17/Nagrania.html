@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101622">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BRuhdrDp57BsNBeLJIRvcggi+N8yYr7Ht1DBM00ZK78=' 'wasm-unsafe-eval'; style-src 'sha256-zLetFnBdPa5m8gtYkBjTO+uy/y/JgsUKFulxYlBVAUs='; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Długie nagrania · AIM Lab</title>
+<style>:root {
+  color-scheme:dark;--bg:#101622;--panel:#192231;--line:#344155;--fg:#f0f4fc;
+  --soft:#abbace;--mint:#79edcd;--amber:#ffcc7b;--red:#ffa893;--ink:#121e2c;
+  background:var(--bg);color:var(--fg);font:16px/1.48 system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{width:min(1140px,93%);margin:0 auto}
+p,h1,h2,h3,fieldset{margin:0}
+.between,.brand,.tools,.play,.hit,.times{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.tools{gap:9px}
+header{padding:16px 0;border-bottom:1px solid var(--line)}
+.brand b{font-size:23px;letter-spacing:-.05em}
+.brand span{color:var(--soft);border-left:1px solid #53677c;padding-left:13px;font-size:15px}
+#local{font-size:14px;color:var(--soft);margin-right:15px}
+#local::before,.dot::before{content:"";display:inline-block;background:var(--mint);width:8px;height:8px;border-radius:50%;margin-right:7px}
+h1{font-size:clamp(34px,4.2vw,52px);line-height:1.15;letter-spacing:-.055em}
+h2{font-size:22px;letter-spacing:-.03em;line-height:1.25}
+h3{font-size:16px;line-height:1.3}
+p{color:var(--soft)}
+.intro{margin:27px 0 7px}
+.intro p{margin-top:7px}
+#filehint{font-size:14px;margin-bottom:20px}
+body.drag .monitor{border-color:var(--mint);outline:2px solid var(--mint)}
+button,input,select{background:#121c2a;color:inherit;border:1px solid #45566d;border-radius:9px;min-height:42px;padding:8px 13px;font:inherit}
+input{width:100%;min-width:0;font-size:16px;accent-color:var(--mint)}
+input[type=range]{margin:5px 0 0;padding:0;cursor:pointer;min-height:28px}
+input[type=checkbox]{width:19px;height:19px;min-height:0;margin:0;cursor:pointer;flex:none}
+input:invalid{border-color:var(--red)}
+button,select{font-size:14px;font-weight:650;cursor:pointer}
+button{touch-action:manipulation;white-space:nowrap}
+button:enabled:hover,select:enabled:hover{border-color:var(--mint);color:var(--mint)}
+button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.primary{background:var(--mint);color:var(--ink);border-color:transparent;padding:10px 19px}
+button.primary:enabled:hover{background:#9dfbe0;color:var(--bg)}
+.link{padding:5px 0;color:var(--mint);border:0;background:transparent}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+#error,#advice:not(:empty),#pending:not(:empty),#play-note:not(:empty){border-radius:9px;padding:10px 12px;font-size:14px;color:var(--amber);background:#352f25;margin:12px 0}
+#error,#play-note:not(:empty){color:var(--red);background:#392728}
+.monitor{padding:16px 20px}
+.monitor h2{font-size:18px;overflow-wrap:anywhere;letter-spacing:-.015em}
+#meta,#applied,.legend,.scale,.export p,#clip-time,#pages,footer{font-size:14px;color:var(--soft)}
+#meta,#applied{margin-top:4px}
+#loading{margin:16px 0 4px}
+progress{accent-color:var(--mint);width:100%;height:12px}
+#wave{display:block;width:100%;height:110px;margin-top:8px;cursor:crosshair;border-radius:7px}
+#times{font:13px/1.6 Consolas,monospace;color:var(--soft);margin:4px 0 10px}
+.legend{border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap;gap:6px}
+.legend .tools{gap:18px}
+.dot::before{background:#8aa3bd}
+.detected::before{background:var(--mint)}
+.viewed::before{background:var(--amber)}
+.columns{display:grid;grid-template-columns:310px minmax(0,1fr);gap:clamp(22px,3vw,40px);margin-top:24px;align-items:start}
+fieldset{padding:0;border:0;min-width:0}
+#options>.between:first-child{margin-top:17px}
+label{font-size:15px;font-weight:600;display:block}
+#db-value{font:700 16px Consolas,monospace;color:var(--mint)}
+.scale{margin-bottom:20px;font-size:13px}
+#mode{width:100%;margin-top:6px;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 8px}
+.pair input{display:block;margin-top:6px}
+.pair small{color:var(--soft);font-size:14px}
+fieldset p,.export p{font-size:14px}
+#go,#reset{width:100%}
+#go{margin-top:18px}
+#settings{padding-bottom:10px}
+#results{min-width:0}
+#results:focus{outline:none}
+#results>.between{flex-wrap:wrap}
+#rows{margin-top:13px;border-top:1px solid var(--line)}
+.hit{gap:12px;min-height:68px;padding:8px 0;border-bottom:1px solid var(--line)}
+.hit[data-active=true]{background:#222f3b}
+.hit .num{font:14px Consolas,monospace;color:var(--soft);min-width:29px}
+.times{flex:1;gap:8px;font:15px/1.35 Consolas,monospace;font-variant-numeric:tabular-nums}
+.times span{color:var(--soft)}
+.stats{display:flex;justify-content:space-between;gap:10px;min-width:155px;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.stats strong{font-weight:550;color:var(--fg)}
+.play{gap:7px;color:var(--mint);font-size:14px}
+.play::before{content:"▶";font-size:12px}
+.export{margin-top:16px;padding:13px 17px}
+.export .between{flex-wrap:wrap}
+.export p{margin-top:7px}
+#uncheck{min-height:30px}
+#pages{margin-top:14px}
+#playback{border-color:#617158;margin-bottom:18px;scroll-margin:20px}
+#playback>.between{flex-wrap:wrap;gap:6px}
+#playback .tools{flex-wrap:wrap}
+#jump{display:none}
+#player{width:100%;margin:12px 0 3px}
+#now{color:var(--amber)}
+footer{margin:28px 0;padding-top:18px;border-top:1px solid var(--line)}
+footer span:first-child{white-space:nowrap}
+dialog{color:inherit;background:var(--panel);border:1px solid var(--line);padding:24px;border-radius:18px;width:min(560px,94vw);max-height:92dvh}
+dialog::backdrop{background:#090e18ae}
+dialog h3{margin-top:16px}
+dialog p{margin-top:8px;font-size:15px}
+#understand{margin-top:15px}
+#close{font-size:22px;padding:0;width:42px}
+@media(max-width:1100px){
+  .columns{grid-template-columns:278px minmax(0,1fr)}
+  .hit{gap:9px}
+  .times{font-size:14px;gap:4px}
+  .stats{min-width:130px;font-size:13px}
+  #settings{padding:16px}
+  #mode{padding:8px}
+}
+@media(max-width:975px){
+  .hit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px 12px;padding:11px 0}
+  .hit input,.hit .num,.hit .play{grid-row:1/3}
+  .hit .play{grid-column:4}
+  .hit .times,.hit .stats{grid-column:3}
+  .stats{justify-content:flex-start;gap:14px}
+  .intro{flex-wrap:wrap}
+}
+@media(max-width:810px){
+  body{width:min(660px,94%)}
+  #local{display:none}
+  #jump{display:block;width:100%;margin-top:5px}
+  .columns{grid-template-columns:minmax(0,1fr);margin-top:15px}
+  .intro{margin-top:18px}
+  .intro .tools{width:100%}
+  .intro button{flex:1}
+  #filehint{font-size:13px}
+  .box{padding:14px}
+  #times span:nth-child(2),#times span:nth-child(4){display:none}
+  #wave{height:92px}
+  .export .tools{flex-wrap:wrap}
+  footer{flex-direction:column;align-items:start}
+}
+@media(max-width:510px){
+  .brand{gap:8px}
+  .brand span{display:none}
+  .brand b{font-size:21px}
+  .box{padding:13px}
+  .monitor>.between{flex-wrap:wrap;gap:2px}
+  #clear{min-height:34px}
+  #meta,.legend,#applied,#clip-time{font-size:13px}
+  .hit{grid-template-columns:23px minmax(0,1fr) auto;gap:5px 6px}
+  .hit .num{display:none}
+  .hit .times,.hit .stats{grid-column:2}
+  .hit .play{grid-column:3;font-size:13px;padding:7px}
+  .times{font-size:13px;flex-wrap:wrap}
+  .hit input{width:20px;height:20px}
+  .legend .tools{gap:12px}
+  .export button{padding:7px 8px;font-size:13px}
+  .export .tools{gap:5px}
+  #sort{font-size:14px}
+  #pages{font-size:13px}
+  #pages button{font-size:13px;padding:7px}
+}
+@media(max-width:375px){
+  .times{font-size:12px;gap:3px}
+  .times{flex-direction:column;align-items:start}
+  .times span:first-of-type{display:none}
+  .play::before{display:none}
+  .stats{font-size:12px}
+  #about,#earlier,#later{font-size:13px;padding:7px}
+  .export button{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header class="between">
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 42 42" width="38" height="38">
+      <rect width="42" height="42" rx="11" fill="#79edcd"/>
+      <path d="M8 19v4m5-12v20m5-16v12m5-21v30m5-21v12m5-9v6" stroke="#132631" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <b>AIM Lab</b><span>Audio</span>
+  </div>
+  <div class="tools"><span id="local">Pliki pozostają na urządzeniu</span><button id="about">Jak to działa?</button></div>
+</header>
+<main>
+  <div class="intro between">
+    <div><h1>Długie nagrania</h1>
+      <p>Znajdź krótkie dźwięki w godzinach ciszy. Odsłuchaj tylko wybrane fragmenty.</p>
+    </div>
+    <div class="tools">
+      <button id="demo" disabled>Przykład</button>
+      <button class="primary" id="open" disabled>Otwórz WAV</button>
+      <input id="upload" type="file" accept=".wav,.wave,.rf64,audio/wav,audio/x-wav" hidden>
+    </div>
+  </div>
+  <p id="filehint">Możesz też upuścić plik tutaj. WAV PCM lub float32 · mono lub stereo · do 24 godzin</p>
+  <p id="error" role="alert">Wymagany jest oryginalny plik z JavaScript i WebAssembly.</p>
+  <section id="workspace" aria-label="Analiza nagrania" hidden>
+    <div class="monitor box">
+      <div class="between">
+        <div><h2 id="filename">Wybierz nagranie</h2><p id="meta"></p></div>
+        <button id="clear" class="link">Zamknij plik</button>
+      </div>
+      <div id="loading" hidden>
+        <div class="between"><span id="stage" role="status"></span><button id="cancel">Przerwij</button></div>
+        <progress id="load" max="100" value="0"></progress>
+      </div>
+      <div id="overview" hidden>
+        <canvas id="wave" width="2000" height="210" aria-label="Poziom dźwięku w czasie. Zdarzenia dostępne są też na liście poniżej."></canvas>
+        <div class="between" id="times"></div>
+        <div class="between legend">
+          <div class="tools"><span class="dot">Poziom</span><span class="dot detected">Zdarzenie</span><span class="dot viewed">Odsłuch</span></div>
+          <span>Wybierz miejsce na osi lub zdarzenie z listy.</span>
+        </div>
+        <button id="jump" class="link">Przejdź do zdarzeń ↓</button>
+      </div>
+    </div>
+    <div class="columns">
+      <section id="settings" class="box" aria-labelledby="setting-title">
+        <h2 id="setting-title">Wykrywanie</h2>
+        <fieldset id="options" disabled>
+          <div class="between"><label for="db">Próg</label><output id="db-value" for="db"></output></div>
+          <input type="range" id="db" min="-96" max="-1" step="1" value="-32">
+          <div class="between scale"><span>Cichsze dźwięki</span><span>Tylko głośne</span></div>
+          <label for="mode">Mierz poziom</label>
+          <select id="mode">
+            <option value="peak">Szczyt · krótkie impulsy</option>
+            <option value="rms">RMS · średnia energia</option>
+          </select>
+          <div class="pair">
+            <label>Minimum <small>ms</small><input type="number" inputmode="numeric" id="minimum" min="20" max="60000" step="20" value="100"></label>
+            <label>Łącz do <small>ms</small><input type="number" inputmode="numeric" id="bridge" min="0" max="5000" step="20" value="200"></label>
+          </div>
+          <p>Minimum liczy aktywny dźwięk. Krótsze przerwy do podanej granicy połączymy w jedno zdarzenie.</p>
+          <button id="go" class="primary">Przelicz zdarzenia</button>
+          <button id="reset" class="link">Domyślne ustawienia</button>
+        </fieldset>
+        <p id="pending" role="status"></p>
+      </section>
+      <section id="results" tabindex="-1" aria-labelledby="found">
+        <div id="playback" class="box" hidden>
+          <div class="between">
+            <div><h3 id="now"></h3><span id="clip-time"></span></div>
+            <button id="stop" class="link">Zamknij odsłuch</button>
+          </div>
+          <audio id="player" aria-label="Odsłuch wybranego fragmentu" controls preload="metadata"></audio>
+          <div class="between">
+            <div class="tools"><button id="earlier">← Wcześniej</button><button id="later">Dalej →</button><button id="strong" hidden>Najgłośniej</button></div>
+            <button id="download" class="link">Zapisz fragment WAV</button>
+          </div>
+          <p id="play-note" role="status"></p>
+        </div>
+        <div class="between">
+          <div><h2 id="found" aria-live="polite">Brak pliku</h2><p id="applied"></p></div>
+          <select id="sort" aria-label="Kolejność zdarzeń"><option value="time">Po kolei</option><option value="peak">Najgłośniejsze</option><option value="duration">Najdłuższe</option></select>
+        </div>
+        <p id="advice"></p>
+        <div id="hits" hidden>
+          <div id="rows"></div>
+          <div id="pages" class="between"><button id="prev">← Wstecz</button><span id="page"></span><button id="next">Dalej →</button></div>
+          <div class="export box">
+            <div class="between">
+              <div><h3 id="scope"></h3><button class="link" id="uncheck">Usuń zaznaczenia</button></div>
+              <div class="tools"><button id="csv">Pobierz CSV</button><button id="labels">Audacity TXT</button></div>
+            </div>
+            <p>Eksport obejmuje zaznaczone zdarzenia ze wszystkich stron. Bez zaznaczeń pobierzesz całą listę.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+<footer class="between">
+  <span>AIM Lab · Długie nagrania</span>
+  <span>Bez wysyłania nagrań. Zamknięcie karty usuwa wyniki.</span>
+</footer>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="between"><h2 id="help-title">Jak znaleźć dźwięk?</h2><button id="close" aria-label="Zamknij pomoc">×</button></div>
+  <h3>1. Otwórz nagranie</h3>
+  <p>Przykład zawiera tylko syntetyczny szum. Własny plik wybierz przyciskiem <b>Otwórz WAV</b>. Akceptujemy WAV RIFF i prosty RF64, PCM 8, 16, 24 lub 32 bity oraz float32, od 8 do 192 kHz. Inny format wyeksportuj do WAV w edytorze audio.</p>
+  <h3>2. Dopasuj próg</h3>
+  <p>Szczyt reaguje na pojedynczy impuls. RMS uwzględnia energię w całej komórce 20 ms. Im bliżej 0 dBFS, tym głośniejszy musi być dźwięk. Dla stereo bierzemy wyższy wynik z obu kanałów.</p>
+  <p>Minimum ustaw od 20 do 60 000 ms, a łączenie przerw od 0 do 5000 ms, co 20 ms. Po zmianie kliknij <b>Przelicz zdarzenia</b>. Wykorzystamy zapis poziomów w pamięci, bez ponownego czytania całego pliku.</p>
+  <h3>3. Przesłuchaj i zapisz</h3>
+  <p>Przycisk <b>Odsłuchaj</b> przygotuje do 12 sekund nagrania. Jeśli jest miejsce, doda sekundę przed zdarzeniem i sekundę po nim. Dłuższy fragment przejrzysz przyciskami obok odtwarzacza. Plik WAV odsłuchu zawiera ten sam zapas. Etykiety i CSV podają granice zdarzeń bez zapasu.</p>
+  <p>To detektor poziomu, bez rozpoznawania źródeł dźwięku ani transkrypcji. Ostatnia niepełna komórka liczy się do minimum jak pełna, a jej koniec ogranicza długość pliku. Zawsze sprawdź wynik odsłuchem.</p>
+  <button class="primary" id="understand">Rozumiem</button>
+</dialog>
+<script>'use strict';
+const READ_LIMIT=1024*1024,MAX_EVENTS=20000,CLIP_SECONDS=12;
+const pauseUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+function guard(stop) {if(stop?.aborted)throw new DOMException('Przerwano','AbortError');}
+async function block(file,start,n,stop) {
+  guard(stop);
+  if(n<0||start<0||start+n>file.size||n>READ_LIMIT)throw Error('Niepoprawny rozmiar bloku WAV.');
+  const raw=await file.slice(start,start+n).arrayBuffer();
+  guard(stop);
+  if(raw.byteLength!==n)throw Error('Plik zmienił się w czasie odczytu.');
+  return new DataView(raw);
+}
+function tag(view,offset=0) {
+  return String.fromCharCode(...new Uint8Array(view.buffer,view.byteOffset+offset,4));
+}
+async function openWave(file,stop) {
+  const invalid='Wybierz WAV PCM 8, 16, 24 lub 32 bity albo WAV float32, mono lub stereo. Inny format wyeksportuj do WAV w edytorze audio.';
+  if(file.size<44)throw Error(invalid);
+  const header=await block(file,0,12,stop),kind=tag(header);
+  if(!['RIFF','RF64'].includes(kind)||tag(header,8)!=='WAVE')throw Error(invalid);
+  const n=header.getUint32(4,true);
+  let pos=12,large=null,fmt=null,audio=null,chunks=0;
+  if(kind==='RF64') {
+    const ds=await block(file,12,36,stop);
+    if(n!==0xffffffff||tag(ds)!=='ds64'||ds.getUint32(4,true)!==28||ds.getUint32(32,true)!==0||
+       Number(ds.getBigUint64(8,true))+8!==file.size)throw Error('Wymagany RF64 z prostym nagłówkiem ds64.');
+    large=Number(ds.getBigUint64(16,true));
+    pos=48;
+  } else if(n+8!==file.size)throw Error('Rozmiar z nagłówka WAV nie pasuje do pliku. Sprawdź, czy nagranie jest kompletne.');
+  while(pos+8<=file.size) {
+    if(++chunks>1024)throw Error('Plik ma ponad 1024 sekcje. Wyeksportuj prostą kopię WAV.');
+    const h=await block(file,pos,8,stop),name=tag(h);
+    let size=h.getUint32(4,true);
+    pos+=8;
+    if(name==='data'&&large!==null) {
+      if(size!==0xffffffff)throw Error('Niezgodna długość RF64.');
+      size=large;
+    }
+    if(!Number.isSafeInteger(size)||pos+size>file.size)throw Error('Niekompletny blok WAV.');
+    if(name==='fmt ') {
+      if(fmt||size<16)throw Error(invalid);
+      const v=await block(file,pos,Math.min(40,size),stop);
+      const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+      let format=u16(0);
+      const channels=u16(2),hz=u32(4),bytes=u16(12),bits=u16(14);
+      if(format===65534) {
+        const guid=[0,0,16,0,128,0,0,170,0,56,155,113];
+        if(size<40||u16(16)<22||18+u16(16)>size||u16(18)>bits||
+           guid.some((b,i)=>v.getUint8(28+i)!==b))throw Error(invalid);
+        format=u32(24);
+      }
+      if(![1,2].includes(channels)||hz<8000||hz>192000||
+        !(format===1&&[8,16,24,32].includes(bits)||format===3&&bits===32)||
+        bytes!==channels*bits/8||u32(8)!==hz*bytes)throw Error(invalid);
+      fmt={channels,hz,bytes,bits,float:format===3};
+    }
+    if(name==='data') {
+      if(audio||!size)throw Error('Wymagana jedna niepusta sekcja audio WAV.');
+      audio={offset:pos,size};
+    }
+    pos+=size+size%2;
+  }
+  if(pos!==file.size||!fmt||!audio||audio.size%fmt.bytes)throw Error('Nieprawidłowa lub niepełna struktura WAV.');
+  const frames=audio.size/fmt.bytes;
+  if(frames>fmt.hz*86400)throw Error('Nagranie przekracza 24 godziny. Podziel je w edytorze audio.');
+  return {...fmt,...audio,file,frames,seconds:frames/fmt.hz,cells:Math.ceil(frames*50/fmt.hz)};
+}
+
+function reader(info) {
+  if(info.float)return (v,i)=>{
+    const x=v.getFloat32(i,true);
+    if(!Number.isFinite(x))throw Error('Nagranie zawiera nieliczbowe próbki float32.');
+    return Math.max(-1,Math.min(1,x));
+  };
+  if(info.bits===8)return (v,i)=>(v.getUint8(i)-128)/128;
+  if(info.bits===16)return (v,i)=>v.getInt16(i,true)/32768;
+  if(info.bits===24)return (v,i)=>(v.getInt8(i+2)*65536+v.getUint16(i,true))/8388608;
+  return (v,i)=>v.getInt32(i,true)/2147483648;
+}
+const sampleAt=(info,i)=>Math.min(info.frames,Math.floor(i*info.hz/50));
+const level=x=>x>0?Math.max(1,Math.min(100,Math.floor(100+20*Math.log10(x)))):0;
+async function analyze(info,update=()=>{},stop) {
+  // Dwa bajty na komórkę. Bloki zawierają wyłącznie całe komórki,
+  // także dla częstotliwości niepodzielnych przez 50.
+  const peaks=new Uint8Array(info.cells),rms=new Uint8Array(info.cells);
+  const get=reader(info),step=info.bits/8;
+  const group=Math.floor(READ_LIMIT/(Math.ceil(info.hz/50)*info.bytes));
+  let last=performance.now();
+  for(let i=0;i<info.cells;) {
+    const first=sampleAt(info,i),end=Math.min(info.cells,i+group),after=sampleAt(info,end);
+    const v=await block(info.file,info.offset+first*info.bytes,(after-first)*info.bytes,stop);
+    let p=0;
+    for(;i<end;i++) {
+      const until=(sampleAt(info,i+1)-first)*info.bytes;
+      const n=(until-p)/info.bytes;
+      let peak=0,l=0,r=0;
+      if(info.channels===1) {
+        for(;p<until;p+=step) {
+          const a=get(v,p);
+          peak=Math.max(peak,Math.abs(a));
+          l+=a*a;
+        }
+      } else {
+        for(;p<until;p+=info.bytes) {
+          const a=get(v,p),b=get(v,p+step);
+          peak=Math.max(peak,Math.abs(a),Math.abs(b));
+          l+=a*a;r+=b*b;
+        }
+      }
+      peaks[i]=level(peak);
+      rms[i]=level(Math.sqrt(Math.max(l,r)/n));
+    }
+    update(i/info.cells);
+    if(performance.now()-last>35) {await pauseUI();last=performance.now();}
+  }
+  return {peaks,rms};
+}
+
+function detector(binary) {
+  const mod=new WebAssembly.Module(Uint8Array.from(atob(binary.data),c=>c.charCodeAt(0)));
+  const {memory,run}=new WebAssembly.Instance(mod).exports;
+  const heap=new Uint8Array(memory.buffer),p=binary.at;
+  return async function search(info,index,options,update=()=>{},stop) {
+    const {db,minimum,bridge,rms}=options;
+    if(!Number.isInteger(db)||db> -1||db< -96||!Number.isInteger(minimum)||minimum<20||
+       minimum>60000||minimum%20||!Number.isInteger(bridge)||bridge<0||bridge>5000||bridge%20||
+       typeof rms!=='boolean')throw Error('Sprawdź próg oraz czasy. Wpisz wielokrotności 20 ms.');
+    heap.set([0,0,Number(rms),100+db,(minimum/20)&255,(minimum/20)>>8,bridge/20,0,0,0,0]);
+    const events=[];
+    let start=0,after=0,peak=0,strongest=0,active=0;
+    guard(stop);
+    for(let i=0;i<=info.cells;i++) {
+      if(i&&i%65536===0) {update(i/info.cells);await pauseUI();guard(stop);}
+      heap[0]=index.peaks[i]||0;
+      heap[1]=index.rms[i]||0;
+      heap[10]=Number(i===info.cells);
+      if(run()!==4)throw Error('Niespójny wynik programu AIM.');
+      heap[7]=heap[p+1];heap[8]=heap[p+2];heap[9]=heap[p+3];
+      const action=heap[p];
+      if(action===1) {start=i;peak=0;active=0;}
+      if(action===1||action===2) {
+        after=i+1;
+        active++;
+        if(heap[0]>peak) {peak=heap[0];strongest=i;}
+      } else if(action===3) {
+        if(events.length>=MAX_EVENTS)throw Error('Ponad 20 000 zdarzeń. Podnieś próg, zwiększ minimum lub połącz dłuższe przerwy. Nie pokazujemy niepełnej listy.');
+        events.push({id:events.length+1,start:sampleAt(info,start),end:sampleAt(info,after),
+          peak:peak-100,strongest:sampleAt(info,strongest),active});
+      }
+    }
+    update(1);
+    return events;
+  };
+}
+
+function wavHeader(hz,channels,frames) {
+  const h=new Uint8Array(44),v=new DataView(h.buffer),n=frames*channels*2;
+  const tagAt=(p,s)=>h.set(new TextEncoder().encode(s),p);
+  tagAt(0,'RIFF');tagAt(8,'WAVEfmt ');tagAt(36,'data');
+  v.setUint32(4,36+n,true);v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,channels,true);
+  v.setUint32(24,hz,true);v.setUint32(28,hz*channels*2,true);
+  v.setUint16(32,channels*2,true);v.setUint16(34,16,true);
+  v.setUint32(40,n,true);
+  return h;
+}
+async function fragment(info,first,after,stop) {
+  if(!Number.isInteger(first)||!Number.isInteger(after)||first<0||after>info.frames||
+    first>=after||after-first>CLIP_SECONDS*info.hz)throw Error('Nieprawidłowy zakres odsłuchu.');
+  const chunks=[wavHeader(info.hz,info.channels,after-first)];
+  const get=reader(info),step=info.bits/8;
+  const group=Math.floor(READ_LIMIT/Math.max(info.bytes,2*info.channels));
+  for(let i=first;i<after;i+=group) {
+    const n=Math.min(group,after-i);
+    const raw=await block(info.file,info.offset+i*info.bytes,n*info.bytes,stop);
+    if(step===2)chunks.push(raw);
+    else {
+      const out=new DataView(new ArrayBuffer(n*info.channels*2));
+      for(let j=0;j<n*info.channels;j++)
+        out.setInt16(j*2,Math.min(32767,Math.round(get(raw,j*step)*32768)),true);
+      chunks.push(out);
+    }
+  }
+  return new Blob(chunks,{type:'audio/wav'});
+}
+
+function demo() {
+  // Krótkie impulsy syntetycznego szumu. Bez mowy, muzyki i zewnętrznych plików.
+  const hz=16000,frames=65*hz,pcm=new DataView(new ArrayBuffer(frames*2));
+  let state=1707;
+  const noise=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)/8388608-1;};
+  for(let i=0;i<frames;i++)pcm.setInt16(i*2,Math.round(noise()*9),true);
+  for(const [a,b,volume] of [[4,4.9,2200],[14.4,16.2,7800],[16.3,16.9,4600],[34.2,34.24,4500],
+                             [45.8,47.6,3400],[61.5,62.02,6000]]) {
+    for(let i=Math.round(a*hz);i<Math.round(b*hz);i++) {
+      const taper=Math.min(1,(i-a*hz)/60,(b*hz-i)/60);
+      pcm.setInt16(i*2,Math.round(noise()*volume*taper),true);
+    }
+  }
+  return new File([wavHeader(hz,1,frames),pcm],'Przykład · syntetyczny szum.wav',{type:'audio/wav'});
+}
+
+'use strict';
+const binary={"at": 16, "data": "AGFzbQEAAAABBQFgAAF/AwIBAAUEAQEBAQcQAgZtZW1vcnkCAANydW4AAArZBwHWB2IBfwF/AX8BfwF/AXwBfQF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/QQEhB0EAIQhBAC0AAiEJQQAhCiAJIApGIQtBAC0AACEMQQAtAAMhDSAMIA1OIQ4gCyAOcSEPIA9FIRBBASERIAkgEUYhEiAQIBJxIRNBAC0AASEUIBQgDU4hFSASIBVxIRYgDyAWciEXQQAtAAohGCAYIApGIRkgGSAXcSEaQQAtAAchG0EALQAIIRxBgAIhHSAcIB1sIR4gGyAeaiEfIB8gCkYhICAaICBxISEgIEUhIiAaICJxISNBAiEkIBEgJCAgGyElQQAtAAQhJkEALQAFIScgJyAdbCEoICYgKGohKSAfIClIISogGiAqcSErIB8gEWohLCAdIApGIS0gKyAtcSEuIAggLnIhLyAsIB1BASAdG3AhMCAvIC5yITEgLCAdQQEgHRtuITIgMSAuciEzIDIgHUEBIB0bcCE0ICpFITUgGiA1cSE2IDYgLXEhNyAzIDdyITggHyAdQQEgHRtwITkgOCA3ciE6IB8gHUEBIB0bbiE7IDAgOSAqGyE8IDQgOyAqGyE9IBpFIT4gPiAgcSE/ID4gInEhQCBAIBlxIUFBAC0ACSFCQQAtAAYhQyBCIENIIUQgGSBEcSFFIEAgRXEhRiBGIC1xIUcgOiBHciFIIEggR3IhSSBCIBFqIUogSSBHciFLIEogHUEBIB0bcCFMIEVFIU0gQCBNcSFOIB8gKU4hTyBOIE9xIVBBAyFRIE9FIVIgTiBScSFTQQQhVCBRIFQgTxshVSAKIFUgRRshViA5IAogRRshVyA7IAogRRshWCBMIAogRRshWSAKIFYgIBshWiAKIFcgIBshWyAKIFggIBshXCAKIFkgIBshXSAlIFogGhshXiA8IFsgGhshXyA9IFwgGhshYCAKIF0gGhshYUEAQQA6ABBBAEEAOgARQQBBADoAEkEAQQA6ABNBACECIEsEQEGAgAwPCyAHBEAgAiBeOgAQIAJBAWohAgsgBwRAIAIgXzoAECACQQFqIQILIAcEQCACIGA6ABAgAkEBaiECCyAHBEAgAiBhOgAQIAJBAWohAgsgAgsLAQA=", "input": 11, "output": 4};
+const $=id=>document.getElementById(id);
+const make=(tag,text='',cls='')=>{
+  const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
+};
+const pageSize=12;
+let search,info=null,index=null,active=null,controller=null,preview=null,objectURL='',clip=null;
+let events=[],ordered=[],applied=null,currentPage=0,selected=new Set();
+const fixed=(n,k=2)=>n.toFixed(k).replace('.',',');
+function stamp(seconds,precise=true) {
+  const ms=Math.round(seconds*1000),pad=n=>String(n).padStart(2,'0');
+  const time=pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+pad(Math.floor(ms/1000)%60);
+  return time+(precise?','+String(ms%1000).padStart(3,'0'):'');
+}
+function alertText(text) {
+  $('error').textContent=text;
+  $('error').hidden=!text;
+}
+function values() {
+  return {db:$('db').valueAsNumber,minimum:$('minimum').valueAsNumber,bridge:$('bridge').valueAsNumber,
+    rms:$('mode').value==='rms'};
+}
+function parameterText(opts) {
+  return (opts.rms?'RMS':'Szczyt')+' · '+opts.db+' dBFS · min. '+opts.minimum+' ms · przerwy do '+opts.bridge+' ms';
+}
+function changed() {
+  const opts=values();
+  $('db-value').textContent=opts.db+' dBFS';
+  const pending=index&&JSON.stringify(opts)!==JSON.stringify(applied);
+  $('pending').textContent=pending?'Ustawienia zmienione. Kliknij „Przelicz zdarzenia”. Dotychczasowa lista zachowuje poprzednie ustawienia.':'';
+  $('go').disabled=!pending;
+}
+function defaults() {
+  $('db').value='-32';$('mode').value='peak';$('minimum').value='100';$('bridge').value='200';
+  changed();
+}
+function download(blob,name) {
+  const a=make('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+function exportMarks(labels) {
+  const list=events.filter(e=>!selected.size||selected.has(e.id));
+  if(!list.length)return;
+  const rows=labels?[]:['\uFEFFid;poczatek_s;koniec_s;czas_s;szczyt_dbfs'];
+  for(const e of list) {
+    const a=e.start/info.hz,b=e.end/info.hz;
+    rows.push(labels?[a.toFixed(6),b.toFixed(6),'Zdarzenie '+e.id].join('\t'):
+      [e.id,fixed(a,6),fixed(b,6),fixed(b-a,6),e.peak].join(';'));
+  }
+  download(new Blob([rows.join('\r\n')+'\r\n'],{type:(labels?'text/plain':'text/csv')+';charset=utf-8'}),
+    labels?'zdarzenia-audacity.txt':'zdarzenia.csv');
+}
+function paint() {
+  if(!index)return;
+  const canvas=$('wave'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  ctx.fillStyle='#111b2b';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#202e42';
+  for(let i=1;i<20;i++)ctx.fillRect(i*w/20,0,2,h);
+  const x=n=>w*n/info.frames;
+  const peak=index.preview,inside=new Uint8Array(peak.length);
+  for(const e of events) {
+    const a=x(e.start),len=Math.max(3,x(e.end-e.start));
+    ctx.fillStyle='#28584f';ctx.fillRect(a,0,len,h);
+    inside.fill(1,Math.floor(a/4),Math.ceil((a+len)/4));
+  }
+  for(let i=0;i<peak.length;i++) {
+    const height=2+Math.round((peak[i]/100)**2*95);
+    ctx.fillStyle=inside[i]?'#79edcd':'#8aa3bd';
+    ctx.fillRect(i*4,h/2-height,3,2*height);
+  }
+  if(active) {
+    const a=x(active.first),b=x(active.after);
+    ctx.fillStyle='#ffcc7b30';ctx.fillRect(a,0,b-a,h);
+    ctx.fillStyle='#ffcc7b';ctx.fillRect(a,0,3,h);ctx.fillRect(b-3,0,3,h);
+  }
+}
+function overview() {
+  const peak=new Uint8Array($('wave').width/4);
+  for(let i=0;i<index.peaks.length;i++) {
+    const col=Math.floor(i*peak.length/index.peaks.length);
+    if(index.peaks[i]>peak[col])peak[col]=index.peaks[i];
+  }
+  index.preview=peak;
+  $('times').replaceChildren(...Array.from({length:5},(_,i)=>make('span',stamp(info.seconds*i/4,false))));
+  paint();
+}
+function stopPreview() {
+  preview?.abort();preview=null;
+  $('player').pause();$('player').removeAttribute('src');$('player').load();
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  objectURL='';clip=null;active=null;
+  $('playback').hidden=true;
+  for(const el of document.querySelectorAll('.hit[data-active=true]'))el.dataset.active='false';
+  paint();
+}
+async function play(event,from,autoplay=true) {
+  stopPreview();
+  const ctrl=preview=new AbortController();
+  const hz=info.hz,begin=Math.max(0,event.start-hz),limit=Math.min(info.frames,event.end+hz);
+  const first=Math.max(begin,Math.min(limit-1,from??begin));
+  const after=Math.min(limit,first+CLIP_SECONDS*hz);
+  active={event,first,after,begin,limit};
+  $('playback').hidden=false;
+  $('play-note').textContent='Przygotowuję fragment…';
+  $('now').textContent=event.id?'Zdarzenie '+event.id:'Fragment z osi czasu';
+  $('clip-time').textContent=stamp(first/hz)+' – '+stamp(after/hz);
+  $('earlier').disabled=first===begin;
+  $('later').disabled=after===limit;
+  $('strong').hidden=!event.id||limit-begin<=CLIP_SECONDS*hz;
+  $('download').disabled=true;
+  $('hit'+event.id)?.setAttribute('data-active','true');
+  paint();
+  if($('playback').getBoundingClientRect().top<0||$('playback').getBoundingClientRect().bottom>innerHeight)
+    $('playback').scrollIntoView({block:'start'});
+  try {
+    const wav=await fragment(info,first,after,ctrl.signal);
+    guard(ctrl.signal);
+    clip=wav;
+    objectURL=URL.createObjectURL(clip);
+    $('player').src=objectURL;
+    $('download').disabled=false;
+    $('play-note').textContent='';
+    if(autoplay) {
+      try {await $('player').play();}
+      catch {if(!ctrl.signal.aborted)$('play-note').textContent='Uruchom odtwarzanie w odtwarzaczu lub zapisz fragment WAV.';}
+    }
+  } catch {
+    if(!ctrl.signal.aborted)$('play-note').textContent='Nie można odczytać tego fragmentu. Sprawdź dostęp do oryginalnego pliku.';
+  }
+}
+function scope() {
+  $('scope').textContent='Do eksportu · '+(selected.size||events.length)+' z '+events.length;
+  $('uncheck').hidden=!selected.size;
+}
+function drawRows() {
+  $('rows').replaceChildren();
+  for(const e of ordered.slice(currentPage*pageSize,(currentPage+1)*pageSize)) {
+    const row=make('div','','hit'),mark=make('input'),times=make('div','','times'),stats=make('div','','stats');
+    row.id='hit'+e.id;
+    row.dataset.active=String(active?.event===e);
+    const begin=stamp(e.start/info.hz),end=stamp(e.end/info.hz);
+    mark.type='checkbox';mark.checked=selected.has(e.id);
+    mark.setAttribute('aria-label','Zaznacz zdarzenie '+e.id+' od '+begin);
+    mark.onchange=()=>{if(mark.checked)selected.add(e.id);else selected.delete(e.id);scope();};
+    times.append(make('b',begin),make('span','–'),make('span',end));
+    stats.append(make('span',fixed((e.end-e.start)/info.hz)+' s'),make('strong',e.peak+' dBFS'));
+    const btn=make('button','Odsłuchaj','play');
+    btn.setAttribute('aria-label','Odsłuchaj zdarzenie '+e.id+' od '+begin);
+    btn.onclick=()=>play(e);
+    row.append(mark,make('span',String(e.id).padStart(2,'0'),'num'),times,stats,btn);
+    $('rows').append(row);
+  }
+  const pages=Math.ceil(events.length/pageSize);
+  $('pages').hidden=pages<=1;
+  $('page').textContent='Strona '+(currentPage+1)+' z '+pages;
+  $('prev').disabled=currentPage===0;
+  $('next').disabled=currentPage>=pages-1;
+  scope();
+}
+function sortRows() {
+  ordered=events.slice();
+  if($('sort').value==='peak')ordered.sort((a,b)=>b.peak-a.peak);
+  if($('sort').value==='duration')ordered.sort((a,b)=>(b.end-b.start)-(a.end-a.start));
+  currentPage=0;
+  drawRows();
+}
+function show() {
+  $('overview').hidden=!index;
+  $('clear').disabled=!info;
+  $('filename').textContent=info?.file.name||'Wybierz nagranie';
+  $('meta').textContent=info?[stamp(info.seconds),info.hz+' Hz',info.channels===2?'stereo':'mono',
+    info.float?'float32':'PCM '+info.bits+' bit'].join('   ·   '):'';
+  $('found').textContent=applied?'Zdarzenia · '+events.length:index?'Dopasuj parametry':'Brak pliku';
+  $('applied').textContent=applied?parameterText(applied):'';
+  $('hits').hidden=$('sort').hidden=!events.length;
+  let hint='';
+  if(applied&&!events.length) {
+    const max=Math.max(...index.preview);
+    hint=!max?'Nagranie zawiera wyłącznie ciszę.':
+      'Brak pasujących zdarzeń. Szczyt nagrania to '+(max-100)+' dBFS. Przesuń próg w lewo, skróć minimum lub wybierz pomiar szczytu.';
+  } else if(events.length===1&&events[0].end-events[0].start>=.9*info.frames) {
+    hint='Dźwięk zajmuje prawie całe nagranie. Podnieś próg bliżej zera lub wybierz RMS, żeby oddzielić zdarzenia od szumu.';
+  }
+  $('advice').textContent=hint;
+  changed();sortRows();paint();
+}
+function clearData() {
+  stopPreview();
+  info=null;index=null;events=[];applied=null;ordered=[];selected.clear();
+  $('wave').getContext('2d').clearRect(0,0,$('wave').width,$('wave').height);
+}
+function busy(on) {
+  $('options').disabled=on||!index;
+  for(const id of ['demo','open','clear'])$(id).disabled=on;
+  $('loading').hidden=!on;
+  $('results').hidden=on;
+  $('overview').hidden=on||!index;
+}
+function progress(label,n) {
+  const value=Math.floor(n*100);
+  $('load').value=value;
+  $('stage').textContent=label+' · '+value+'%';
+}
+async function processFile(file,example=false) {
+  if(controller)return;
+  if(!file&&!index)return;
+  if(selected.size&&!confirm('Usunąć zaznaczenia i ponownie wyznaczyć zdarzenia?'))return;
+  const ctrl=controller=new AbortController();
+  let analyzing=!!file;
+  stopPreview();
+  busy(true);alertText('');
+  try {
+    if(file) {
+      progress('Czytam nagłówek',0);
+      const next=await openWave(file,ctrl.signal);
+      guard(ctrl.signal);
+      clearData();
+      if(example)defaults();
+      $('filename').textContent=file.name;
+      $('meta').textContent=stamp(next.seconds)+' · czytanie blokami do 1 MiB';
+      const levels=await analyze(next,n=>progress('Czytam nagranie',n),ctrl.signal);
+      guard(ctrl.signal);
+      info=next;index=levels;
+      overview();
+    }
+    analyzing=false;
+    progress('AIM szuka zdarzeń',0);
+    const opts=values();
+    const result=await search(info,index,opts,n=>progress('AIM szuka zdarzeń',n),ctrl.signal);
+    guard(ctrl.signal);
+    events=result;applied=opts;selected.clear();
+  } catch(err) {
+    if(err.name==='AbortError')alertText('Przerwano. '+(index?'Możesz ponownie przeliczyć zdarzenia.':'Wybierz plik ponownie.'));
+    else alertText((analyzing?'Nie udało się otworzyć. ':'')+(err.name==='Error'?err.message:'Sprawdź odczyt pliku WAV.'));
+  } finally {
+    controller=null;busy(false);show();
+  }
+}
+$('wave').onclick=ev=>{
+  if(!info||!index||controller)return;
+  const rect=$('wave').getBoundingClientRect();
+  const frame=Math.floor((ev.clientX-rect.left)*info.frames/rect.width);
+  const tolerance=info.frames*3/rect.width;
+  const event=events.find(e=>e.start<=frame&&frame<e.end)??
+    events.find(e=>Math.abs(e.start-frame)<tolerance);
+  if(event&&event.end-event.start<=CLIP_SECONDS*info.hz)play(event);
+  else play({id:0,start:0,end:info.frames},Math.max(0,frame-info.hz));
+};
+$('stop').onclick=stopPreview;
+$('earlier').onclick=()=>play(active.event,active.first-CLIP_SECONDS*info.hz);
+$('later').onclick=()=>play(active.event,active.after);
+$('strong').onclick=()=>play(active.event,active.event.strongest-info.hz);
+$('jump').onclick=()=>{$('results').focus();$('results').scrollIntoView();};
+$('download').onclick=()=>{if(clip)download(clip,'fragment-'+active.first+'-probka.wav');};
+$('csv').onclick=()=>exportMarks(false);
+$('labels').onclick=()=>exportMarks(true);
+$('uncheck').onclick=()=>{selected.clear();drawRows();};
+$('prev').onclick=()=>{currentPage--;drawRows();$('results').focus();};
+$('next').onclick=()=>{currentPage++;drawRows();$('results').focus();};
+$('sort').onchange=sortRows;
+$('go').onclick=()=>processFile(null);
+$('options').oninput=changed;
+$('mode').onchange=changed;
+$('reset').onclick=defaults;
+$('open').onclick=()=>$('upload').click();
+$('upload').onchange=()=>{
+  const file=$('upload').files[0];
+  $('upload').value='';
+  if(file)processFile(file);
+};
+$('demo').onclick=()=>processFile(demo(),true);
+$('cancel').onclick=()=>controller?.abort();
+$('clear').onclick=()=>{
+  if(selected.size&&!confirm('Zamknąć plik i usunąć zaznaczenia?'))return;
+  clearData();alertText('');busy(false);show();
+};
+$('about').onclick=()=>$('help').showModal();
+$('close').onclick=$('understand').onclick=()=>$('help').close();
+document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag');};
+document.ondragleave=()=>document.body.classList.remove('drag');
+document.ondrop=e=>{
+  e.preventDefault();document.body.classList.remove('drag');
+  if(!$('open').disabled&&e.dataTransfer.files.length===1)processFile(e.dataTransfer.files[0]);
+  else if(!$('open').disabled)alertText('Upuść jeden plik WAV.');
+};
+try {
+  search=detector(binary);
+  $('workspace').hidden=false;
+  processFile(demo(),true);
+} catch {
+  alertText('Nie można uruchomić programu AIM. Otwórz oryginalny plik w przeglądarce z obsługą WebAssembly.');
+}
+</script>
+</body>
+</html>

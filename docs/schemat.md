@@ -66,7 +66,7 @@ aim action demos/grocy/dostawa.aim --units demos/grocy/units.json --values "@dem
 
 ## Co sprawdzają wagi i co sprawdza aplikacja
 
-**Eksperyment od 15.1.0.dev0.** [Program proponujący odczyt](../demos/spacer/zapytaj.aim) może użyć `reads` zamiast `changes`. Taki rekord obsługuje [aim tool](../demos/spacer/README.md). Polecenie `aim action` odrzuci go przed utworzeniem dziennika. Poniższe zasady dotyczą wpisów lokalnych w 15.0.
+**Od AIM 16.0.** [Program proponujący odczyt](../demos/spacer/zapytaj.aim) może użyć `reads` zamiast `changes`. Taki rekord obsługuje [aim tool](../demos/spacer/README.md). Polecenie `aim action` odrzuci go przed utworzeniem dziennika. Poniższe zasady dotyczą wpisów lokalnych w 15.0.
 
 `action` występuje po deklaracji rekordu, przed ewentualnymi modelami i funkcjami. Wymaga `changes` i `frame … output 1`. Dopuszczalna jest jedna czynność z 1–32 różnymi polami skalarnymi rekordu, z obustronnie domkniętymi granicami `min..=max`. W `propose` podaj te same pola we wskazanej kolejności. Zamiana parametrów lub próba podstawienia stałej jest błędem kompilacji. `ask` wymaga nazwy jednego z parametrów. `print` i `emit` są w takiej ramce niedostępne.
 
@@ -76,7 +76,7 @@ Model sprawdza zakresy także przy bezpośrednim `propose`. Kod `1` oznacza prop
 
 ## Obsługiwany zakres
 
-- `record` z polami `u8`, `u16le` i `u24le`, stałymi tablicami i jawnymi dziedzinami `decide`. W tym narzędziu wszystkie pola są wymagane. Do analizy wielu możliwych uzupełnień służy [`resolve`](braki.md).
+- `record` z polami `u8`, `u16le`, `u24le` i [`i16le`](rest-16.md), stałymi tablicami i jawnymi dziedzinami `decide`. W tym narzędziu wszystkie pola są wymagane. Do analizy wielu możliwych uzupełnień służy [`resolve`](braki.md).
 - JSON Schema 2020-12 używa obiektów o dokładnej liście kluczy, całkowitych zakresów, stałej długości tablic, `oneOf` oraz `const`. Do `--values` można podać JSON lub `@plik.json`. Używaj liczb całkowitych zapisanych cyframi, bez ułamków i wykładników. Powtórzenie klucza jest błędem. Sam walidator JSON Schema może akceptować więcej sposobów zapisu liczb niż czytnik AIM.
 - Gramatyka GBNF generuje pełny JSON w kolejności pól rekordu. Przy jednostkach używa kolejności `value`, `unit`. Wpisane w CSV lub formularzu `007` zostanie odczytane jako liczba 7. W JSON zapisuj `7`. Kody identyfikacyjne z zerami wiodącymi zachowuj jako [tekstowy klucz CSV](kolumny.md).
 - Pole z jednostką wymaga obiektu `{"value":1,"unit":"pack"}`, a w CSV dwóch kolumn `quantity` i `quantity_unit`. Wielkość liter ma znaczenie. Obowiązują wyłącznie dodatnie całkowite mnożniki do jednostki bazowej, do 31 przeliczników na skalar. Przelicznik bez dopuszczalnej wartości w dziedzinie powoduje błąd konfiguracji. Przy tablicach podaj zagnieżdżony JSON, w CSV jako poprawnie cytowaną komórkę. Brak jednostki w konfiguracji danego pola oznacza surową liczbę.

@@ -15,7 +15,13 @@ python aim.py tool --settings demos/spacer/api2/settings.json --ask "Czy mogę t
 
 Pole `output_bytes` w trybie `--json` zawiera bajty UTF-8, a `output_text` gotowy tekst. Dla próby odczytasz **Tokio 17:45 · Pełny kwadrans może się nie zmieścić.** Sekundy nie wchodzą do modelu. O 17:45:01 do końca rozmów pozostaje już mniej niż 15 minut.
 
-Zmień `minute` w kopii pliku na 44 i przekaż tę kopię w `--fixture`. Potem sprawdź 60. Pierwsza zmiana daje zgodę w ramach przykładowego okna, druga powinna zatrzymać obliczenie. Zmień również `timeZone` na `Europe/Warsaw`. Taka odpowiedź zostanie odrzucona nawet przy poprawnej godzinie.
+Zmień `minute` w kopii pliku na 44 i przekaż tę kopię w `--fixture`. AIM zgłosi niezgodność, bo `dateTime` nadal wskazuje 17:45. Ustaw też `dateTime` na `2026-06-08T17:44:00`. Teraz model wskaże, że zostało dość czasu na rozmowę. Sprawdź odmowę przy `minute` równym 60 albo `timeZone` równym `Europe/Warsaw`.
+
+## Sprawdzenie czasu w CLI
+
+[Ustawienia w wersji 2](settings.json) wymagają `dateTime`. Reguła `match_clock` porównuje jego godzinę i minutę z liczbami w odpowiedzi. Gdy brakuje przesunięcia, stosujemy UTC+09:00. Jawne inne przesunięcie zatrzyma odczyt. W przykładzie `data_at` to 08:45 UTC, a w Tokio jest 17:45.
+
+Przy odczycie na żywo czas źródła może być starszy najwyżej o 90 s lub wyprzedzać zegar urządzenia najwyżej o 5 s. Domyślna tolerancja wynosi 0 s. Limit dla tego narzędzia to 6 prób na minutę na host. [Historia i odtwarzanie](../../../docs/historia-16.md) opisują sposób zachowania odczytu. Wspólny [katalog narzędzi](../../../docs/rest-16.md) pozwala użyć `--catalog demos/catalog.json` zamiast `--settings demos/spacer/api2/settings.json`.
 
 ## Odczyt bieżący
 
@@ -45,7 +51,7 @@ Ustawienia używają ścieżki `/api/Time/current/zone`. Sprawdzona wersja `/api
 ## Sprawdź wszystkie bajty bez sieci
 
 ```sh
-python -m unittest tests.test_tokio16
+python -m unittest tests.test_tokio16 tests.test_freshness16
 ```
 
 Testy obejmują też odmowę dla brakujących i powtórzonych pól, obcej strefy, niedozwolonych typów i parametrów, anulowania oraz braku zgody na odczyt.

@@ -1,5 +1,7 @@
 # Propozycja AIM 17.0 • program uczy się z rozmowy
 
+Pierwotna propozycja. [Zrealizowane etapy i ograniczenia wersji 17.0](aim-17.md).
+
 [Plan 16.0](plan-16.0.md) · [Uruchom ćwiczenie](../demos/uczenie17/README.md) · [Pomiar po zamrożeniu wersji](../demos/uczenie17/WYNIKI.md)
 
 **Cel.** W projekcie „Dokumenty” mówię po polsku, co poprawić, widzę dokładny fragment, na którym program oparł odpowiedź, i decyduję, czy ma się z tego nauczyć. AIM potrafi też przyswoić instrukcję „W takiej sytuacji najpierw mnie zapytaj”. Zmiana zachowania nie może sama przyznać uprawnień do internetu ani do zapisów.

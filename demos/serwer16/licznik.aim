@@ -1,0 +1,7 @@
+# Dwa odczyty tego samego licznika w Wh. Przy spadku potrzebne jest wyjaśnienie.
+record Licznik { poprzedni: u24le, obecny: u24le }
+frame stan: Licznik output 9 {
+    if stan.obecny >= stan.poprzedni {
+        print stan.obecny - stan.poprzedni
+    }
+}

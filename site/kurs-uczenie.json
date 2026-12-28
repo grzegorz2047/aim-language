@@ -1,0 +1,170 @@
+[
+  {
+    "id": "uczenie-projekt",
+    "group": "Uczenie z korekt",
+    "title": "Pierwsza poprawka",
+    "lead": "Kto wystawił rachunek? Załóż osobny projekt i popraw odpowiedź na jednym przykładzie.",
+    "body": [
+      "Ćwiczenia wykonuj po kolei w PowerShell z dostępnym poleceniem aim. Zacznij w miejscu, w którym nie ma katalogu KursAIM. Użyj fikcyjnych danych.",
+      "ASK znaczy „dopytaj”. Powiedzmy, że znasz wystawcę i chcesz oznaczyć go symbolem ALFA. Opcja „tylko tym razem” ogranicza poprawkę do tej jednej sprawy."
+    ],
+    "code": "aim learn init KursAIM\naim learn ask KursAIM \"Rachunek od Alfa Druk.\"\naim learn correct KursAIM \"Rachunek od Alfa Druk.\" \"Alfa Druk\" ALFA --feedback \"tylko tym razem\"\naim learn ask KursAIM \"Rachunek od Alfa Druk.\"",
+    "lang": "pwsh",
+    "task": "Porównaj pierwszą i ostatnią odpowiedź. W obu zobaczysz ASK.",
+    "quiz": {
+      "question": "Co zmienia poprawka „tylko tym razem”?",
+      "options": [
+        "Cały projekt",
+        "Jedną odpowiedź",
+        "Wszystkie projekty"
+      ],
+      "correct": 1,
+      "why": "Jednorazowa poprawka nie tworzy trwałej lekcji. Następne pytanie trafia do tej samej wersji programu."
+    },
+    "ref": "docs/nauka-17.md"
+  },
+  {
+    "id": "uczenie-cytat",
+    "group": "Uczenie z korekt",
+    "title": "Cytat i rola",
+    "lead": "Firma może wystawić dokument albo go otrzymać. Naucz się wskazywać jej rolę.",
+    "body": [
+      "Po nazwie projektu wpisz całą notatkę, potem dokładny cytat i oczekiwany wynik. Nabywca jest odbiorcą. Samo jego nazwisko lub nazwa firmy nie rozstrzyga, kto wystawił dokument.",
+      "Zobaczysz dwie liczby. Pierwsza wskazuje początek cytatu w bajtach UTF-8. Druga wskazuje miejsce tuż za nim. Litera „ś” zajmuje dwa bajty."
+    ],
+    "code": "aim learn correct KursAIM \"Nabywca Alfa Druk.\" \"Alfa Druk\" ASK --role buyer --feedback \"inna rola\"\naim learn correct KursAIM \"Dziś wystawca: Alfa Druk.\" \"Alfa Druk\" ALFA --origin document",
+    "lang": "pwsh",
+    "task": "Sprawdź, czy drugi cytat ma zakres [16, 25). Zostaw na ekranie kod drugiej poprawki.",
+    "quiz": {
+      "question": "Kto w zdaniu „Nabywca Alfa Druk” wystawił dokument?",
+      "options": [
+        "Alfa Druk",
+        "Beta Papier",
+        "Brakuje informacji"
+      ],
+      "correct": 2,
+      "why": "Nabywca otrzymał dokument. Wystawca nie został podany, więc poprawną odpowiedzią jest ASK."
+    },
+    "ref": "docs/nauka-17.md"
+  },
+  {
+    "id": "uczenie-zgoda",
+    "group": "Uczenie z korekt",
+    "title": "Zgoda na zapamiętanie",
+    "lead": "Wiesz już, jaki fragment trafi do projektu. Teraz zdecyduj, czy go zachować.",
+    "body": [
+      "Jeśli chcesz zapisać fikcyjną lekcję, wklej na żądanie kod z drugiego polecenia poprzedniej lekcji. Użyj go tylko po sprawdzeniu całej notatki. Projekt przechowa jej treść.",
+      "Polecenie grant przygotowuje kolejną wersję. Opcja --shadow pokazuje obie odpowiedzi. N0 to aktualna wersja, N1 to kandydat."
+    ],
+    "code": "aim learn grant KursAIM \"Dziś wystawca: Alfa Druk.\" \"Alfa Druk\" ALFA --origin document --confirm (Read-Host 'Wklej kod drugiej poprawki')\naim learn ask KursAIM \"Rachunek od Alfa Druk.\" --shadow",
+    "lang": "pwsh",
+    "task": "Znajdź w wydruku ASK przy N0 i ALFA przy N1. Zanotuj numer lekcji 1.",
+    "quiz": {
+      "question": "Która wersja odpowiada zaraz po grant?",
+      "options": [
+        "N0",
+        "N1",
+        "Losowo wybrana"
+      ],
+      "correct": 0,
+      "why": "Zgoda na zapis pozwala przygotować propozycję. Aby zmienić aktywną odpowiedź, trzeba jeszcze sprawdzić porównanie i zatwierdzić zmianę."
+    },
+    "ref": "docs/nauka-17.md"
+  },
+  {
+    "id": "uczenie-porownanie",
+    "group": "Uczenie z korekt",
+    "title": "Porównaj i włącz",
+    "lead": "Zobacz, które odpowiedzi się zmienią. Włącz jeden zwrot dopiero po przejrzeniu przykładów.",
+    "body": [
+      "Polecenie compare sprawdza między innymi podobną nazwę i inną rolę firmy. Przyjrzyj się każdej zmianie oraz liczbie dodatkowych pytań.",
+      "Jeśli akceptujesz wynik, wklej kod z porównania. W razie wątpliwości przerwij przez Ctrl+C. Włączona propozycja dotyczy dokładnej nazwy i wskazanej roli."
+    ],
+    "code": "aim learn compare KursAIM 1\naim learn activate KursAIM 1 --confirm (Read-Host 'Sprawdź raport i wklej kod porównania')\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn ask KursAIM \"Faktura od Alfa Druk-Serwis.\"",
+    "lang": "pwsh",
+    "task": "Sprawdź różnicę między krótką a dłuższą nazwą. Zwróć uwagę na cytat „Alfa Druk-Serwis”.",
+    "quiz": {
+      "question": "Dlaczego dla Alfa Druk-Serwis program pyta?",
+      "options": [
+        "Zapomniał całą lekcję",
+        "To może być inna firma",
+        "Brakuje połączenia z internetem"
+      ],
+      "correct": 1,
+      "why": "Potwierdzenie dotyczy nazwy Alfa Druk. Rozszerzenie za łącznikiem może oznaczać innego wystawcę."
+    },
+    "ref": "docs/nauka-17.md"
+  },
+  {
+    "id": "uczenie-miasto",
+    "group": "Uczenie z korekt",
+    "title": "Własny skrót",
+    "lead": "Naucz projekt, że „nasz spacer” zwykle oznacza Kraków. To będzie druga zmiana, czyli N2.",
+    "body": [
+      "Przy przypisywaniu miasta podaj cały zwrot dwa razy. Pierwsza zgoda dotyczy zapisu, druga aktywacji po sprawdzeniu raportu. Wklejaj tylko sprawdzone kody.",
+      "To eksperymentalna podpowiedź lokalna. Żadna z tych zgód nie zezwala na pobieranie pogody."
+    ],
+    "code": "aim learn correct KursAIM \"nasz spacer\" \"nasz spacer\" Kraków --role city\naim learn grant KursAIM \"nasz spacer\" \"nasz spacer\" Kraków --role city --confirm (Read-Host 'Wklej kod poprawki miasta')\naim learn compare KursAIM 2\naim learn activate KursAIM 2 --confirm (Read-Host 'Sprawdź raport i wklej kod porównania')\naim learn ask KursAIM \"nasz spacer\" --role city --shadow\naim learn ask KursAIM \"nasz spacer dziś w Warszawie\" --role city",
+    "lang": "pwsh",
+    "task": "Znajdź Kraków przy N2. Dłuższy zwrot z Warszawą wykracza poza ten skrót, więc sam słownik zwróci ASK.",
+    "quiz": {
+      "question": "Co program może zrobić po zapamiętaniu miasta?",
+      "options": [
+        "Wysłać lokalizację",
+        "Pobrać prognozę",
+        "Podpowiedzieć Kraków"
+      ],
+      "correct": 2,
+      "why": "Użytkownik zaakceptował lokalną podpowiedź. Każde połączenie z usługą wymaga odrębnej decyzji."
+    },
+    "ref": "docs/nauka-17.md"
+  },
+  {
+    "id": "uczenie-eksport",
+    "group": "Uczenie z korekt",
+    "title": "Zapisz program i wagi",
+    "lead": "Utwórz samodzielną kopię programu w dwóch formatach wag.",
+    "body": [
+      "Polecenie status pokazuje aktywne lekcje i pole revision. Jeśli chcesz wydać kopię, wklej samą wartość tego pola bez cudzysłowów. Wybierz nowy katalog KursKopia.",
+      "Plik decision.aim zawiera program. Pliki decision.onnx i decision.safetensors zawierają wagi. W vocab.json znajdziesz nazwy i zwroty, dlatego ostrożnie udostępniaj kopię."
+    ],
+    "code": "aim learn status KursAIM\naim learn export KursAIM KursKopia --confirm (Read-Host 'Wklej wartość revision')\naim learn verify KursAIM KursKopia",
+    "lang": "pwsh",
+    "task": "Sprawdź, czy wynik verify zawiera valid ustawione na true. Otwórz plik KursKopia/decision.aim w edytorze tekstu.",
+    "quiz": {
+      "question": "Co sprawdza verify?",
+      "options": [
+        "Zgodność kopii z projektem",
+        "Pogodę w Krakowie",
+        "Prawdziwość wszystkich dokumentów"
+      ],
+      "correct": 0,
+      "why": "Program kontroluje pliki i wyniki obu formatów wag. Analiza tekstu nadal może się pomylić."
+    },
+    "ref": "docs/nauka-17.md"
+  },
+  {
+    "id": "uczenie-cofanie",
+    "group": "Uczenie z korekt",
+    "title": "Cofnij zmianę",
+    "lead": "Przywróć poprzednią wersję. Potem usuń także pierwszą lekcję.",
+    "body": [
+      "Polecenie rollback usuwa ostatnią aktywną lekcję wraz z późniejszą oczekującą zgodą. Po powrocie do N1 program nadal zna wystawcę.",
+      "Polecenie revoke wycofuje wybraną lekcję oraz wszystkie późniejsze pokolenia. Samodzielna kopia w katalogu KursKopia nadal działa. Jeśli chcesz ją usunąć, zrób to osobno."
+    ],
+    "code": "aim learn rollback KursAIM --confirm\naim learn ask KursAIM \"nasz spacer\" --role city\naim learn ask KursAIM \"Faktura od Alfa Druk.\"\naim learn revoke KursAIM 1 --confirm\naim learn status KursAIM",
+    "lang": "pwsh",
+    "task": "Po rollback odszukaj ASK dla spaceru i ALFA dla wystawcy. Po revoke sprawdź, czy pole generation ma wartość 0.",
+    "quiz": {
+      "question": "Co stanie się z kopią wyeksportowaną wcześniej?",
+      "options": [
+        "Zostanie automatycznie usunięta",
+        "Nadal będzie działać",
+        "Sama pobierze nowe wagi"
+      ],
+      "correct": 1,
+      "why": "Wycofanie zmienia projekt i zależne pokolenia. Nie ma możliwości zdalnego odwołania samodzielnych plików."
+    },
+    "ref": "docs/nauka-17.md"
+  }
+]

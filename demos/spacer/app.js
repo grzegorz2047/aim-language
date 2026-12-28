@@ -42,6 +42,15 @@ function validate(app,item,data,live){
       input.push(n);
     }
   }
+  if(app.freshness.format==='iso'){
+    const value=get(data,app.freshness.path);
+    check(typeof value==='string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?$/.test(value));
+    const local=Date.parse(value.slice(0,19)+'Z');
+    check(new Date(local).toISOString().slice(0,19)===value.slice(0,19));
+    check(input[0]===new Date(local).getUTCHours() && input[1]===new Date(local).getUTCMinutes());
+    const age=Date.now()-local+app.freshness.offset_minutes*60000;
+    if(live)check(age>=-1000*(app.freshness.max_future_s||0) && age<=app.freshness.max_age_s*1000);
+  }
   let times=[];
   if(app.timeline){
     const raw=get(data,app.timeline.path);

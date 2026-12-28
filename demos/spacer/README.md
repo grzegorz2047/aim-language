@@ -2,7 +2,7 @@
 
 **[Otwórz przykład](https://grzegorz2047.pl/aim-language/spacer.html)** · [Ustawienia](settings.json) · [Drugi przykład z innym API](api2/README.md) · [Plan 16.0](../../docs/plan-16.0.md)
 
-Eksperyment w `main` od 15.1.0.dev0. Użyj bieżących źródeł. W archiwum stabilnego wydania 15.0 nie ma jeszcze `aim tool`.
+To pierwszy przykład klienta GET z etapu 15.1. Obecne pliki korzystają z ustawień w wersji 2. Zobacz [pięć narzędzi i katalog](../../docs/rest-16.md) oraz [historię, limity i odtwarzanie](../../docs/historia-16.md).
 
 ## Wypróbuj w minutę
 
@@ -12,14 +12,15 @@ Wersja przeglądarkowa używa dwóch programów skompilowanych do WebAssembly dl
 
 ## Uruchom w katalogu repozytorium
 
-Po [instalacji zależności](../../docs/cli.md) wyświetl propozycję, a potem wykonaj model na [przykładowej odpowiedzi](przyklad.json). Oba polecenia działają offline.
+Po [instalacji zależności](../../docs/cli.md) sprawdź konfigurację, wyświetl propozycję i wykonaj model na [przykładowej odpowiedzi](przyklad.json). Wszystkie trzy polecenia działają offline.
 
 ```sh
+python aim.py tool --settings demos/spacer/settings.json --check-config
 python aim.py tool --settings demos/spacer/settings.json --ask "Kiedy na spacer w Warszawie?"
 python aim.py tool --settings demos/spacer/settings.json --values "@demos/spacer/warszawa.json" --fixture demos/spacer/przyklad.json --json
 ```
 
-Pierwsze wywołanie wyświetli `GET`. Drugie zwróci m.in. `input_bytes` równe `[30,50,80,60,10,15,50,20]` i `output_bytes` równe `[3,15]`. Oznacza to wyjście o godzinie z indeksu 3, czyli 11:00–13:00 UTC dnia 8 czerwca 2026. Strona pokazuje polski czas 13:00–15:00. W obu godzinach prawdopodobieństwa opadu wynoszą 10% i 15%. Program minimalizuje większą z tych wartości. 15% opisuje jedną godzinę. Szansa opadu w ciągu całego spaceru może być inna.
+Pierwsze wywołanie sprawdzi konfigurację, drugie wyświetli `GET`. Trzecie zwróci m.in. `input_bytes` równe `[30,50,80,60,10,15,50,20]` i `output_bytes` równe `[3,15]`. Oznacza to wyjście o godzinie z indeksu 3, czyli 11:00–13:00 UTC dnia 8 czerwca 2026. Strona pokazuje polski czas 13:00–15:00. W obu godzinach prawdopodobieństwa opadu wynoszą 10% i 15%. Program minimalizuje większą z tych wartości. 15% opisuje jedną godzinę. Szansa opadu w ciągu całego spaceru może być inna.
 
 **Pobierz i odtwórz prawdziwą odpowiedź.** Pomiń `--save spacer-1.json`, gdy nie potrzebujesz kopii. Wpisz `tak` dopiero po przeczytaniu metody i parametrów. Przy następnym zapisie wybierz nową nazwę pliku.
 
@@ -45,12 +46,13 @@ Skopiuj [wariant Tokio](api2/README.md) do osobnego katalogu. Zmieniasz konfigur
 
 | Pole w `settings.json` | Zasada |
 |---|---|
-| `version`, `tool`, `method`, `endpoint` | Wersja 1, nazwa deklaracji `action`, GET i stały adres HTTPS bez zapytania, fragmentu i hasła. Wyłącznie API publiczne. |
+| `version`, `tool`, `method`, `endpoint` | Wersja 2, nazwa deklaracji `action`, GET i stały adres HTTPS bez zapytania, fragmentu i hasła. Wyłącznie API publiczne. |
+| `freshness`, `requests_per_minute` | Dla spaceru `{"format":"timeline"}` i limit 8 prób na minutę dla hosta. `data_at` wskazuje początek osi. |
 | `request`, `response` | Nazwy samodzielnych programów `.aim` obok pliku. Pierwszy wymaga `reads`. Drugi nie może deklarować czynności. Bez `adapter` i `model`. |
 | `source`, `timeout`, `max_bytes` | Źródło i warunki użycia widoczne w wyniku. Limit czasu 1–60 s i wielkości odpowiedzi 1–1 048 576 bajtów. |
 | `query`, `variants` | Stałe parametry tekstowe i 1–64 warianty. Każdy ma `args` pasujące do deklaracji, `label`, dodatkowe `query`, jawne `phrases` i opcjonalne `expect`. Zakaz nadpisywania wspólnych pól. |
 | `expect` | Wartości kontrolne pod ścieżkami JSON. Dokładna wartość tekstowa, logiczna lub całkowita albo liczbowy przedział `{"min": 0, "max": 10}`. |
-| `fields` | Jedna ścieżka `path` oraz domknięty zakres `min`, `max` dla każdego pola drugiego programu. Przykład `/wyniki/0/liczba` wybiera liczbę z pierwszej pozycji. Dokładne wymiary, wyłącznie całkowite literały. `null`, `"5"`, `5.0` i `true` nie zastępują liczby 5. |
+| `fields` | Ścieżka `path` oraz domknięty zakres `min`, `max` dla każdego pola drugiego programu. Przykład `/wyniki/0/liczba` wybiera liczbę z pierwszej pozycji. Spacer wymaga dokładnych wymiarów i całkowitych literałów. Pola dziesiętne w innych narzędziach obsługuje [`scale`](../../docs/rest-16.md#zakres-i-skala-bez-zaokrąglania). |
 | `timeline` | Opcjonalna regularna oś godzin UTC. `field` wskazuje tablicę, `points` jej długość, `path` listę godzin, `utc_offset_path` sprawdzane przesunięcie równe 0, `window_hours` długość okna. Pierwszy bajt odpowiedzi jest indeksem początku od 1. |
 | `output` | Opcjonalnie `"utf8"` dla tekstu albo lista opisów kolejnych bajtów. Po pominięciu CLI pokazuje bajty. |
 

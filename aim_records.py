@@ -11,7 +11,7 @@ from frame_compiler import Parser, _load_layers
 from frame_ir import BOOL, Plan, byte, prepare_frames
 from syntax import ArrayType, TOKEN, Tokens
 
-FIELD_BYTES = {"u8": 1, "u16le": 2, "u24le": 3}
+FIELD_BYTES = {"u8": 1, "u16le": 2, "i16le": 2, "u24le": 3}
 
 
 @dataclass(frozen=True)
@@ -122,6 +122,8 @@ class Record(Parser):
             if field in params or not spec or spec.shape or len(params) >= 32:
                 self.error("Parametry action to 1–32 różne pola skalarne rekordu.")
             self.expect(":")
+            if spec.element == "i16le":
+                self.error("Parametry action wymagają pola bez znaku.")
             maximum = (1 << (8 * spec.size)) - 1
             low = self.bounded_literal("Dolna granica", 0, maximum)
             self.expect(".")
@@ -200,7 +202,7 @@ class Record(Parser):
             self.expect("]")
             return (count, *shape), element, size * count
         if self.token not in FIELD_BYTES:
-            self.error("Oczekiwano u8, u16le lub u24le.")
+            self.error("Oczekiwano u8, u16le, i16le lub u24le.")
         element = self.token
         self.advance()
         return (), element, FIELD_BYTES[element]
@@ -240,6 +242,14 @@ class Record(Parser):
             if f.element != "u8":
                 self.error(f"Podaj indeks każdego wymiaru pola {f.element}.")
             return self.node("vector", offset, offset + size)
+        if f.element == "i16le":
+            # Keep products unsigned, then apply the sign bit. The IR also
+            # infers the exact interval [-32768, 32767] for both branches.
+            hi = self.node("field", offset + 1)
+            part = self.node("*", self.node("%", hi, self.const(128)), self.const(256))
+            lower = self.node("+", self.node("field", offset), part)
+            return self.select(self.node(">=", hi, self.const(128)),
+                               self.node("-", lower, self.const(32768)), lower)
         return self.little_endian(offset, size)
 
     def little_endian(self, offset, size):
@@ -373,6 +383,12 @@ class Record(Parser):
             if field not in result:
                 self.error(f"Nieznane pole wyniku {field!r}.")
             return result[field]
+        if self.token == "abs" and self.peek() == "(" and "abs" not in self.functions and "abs" not in self.sizes:
+            self.advance()
+            self.expect("(")
+            value = self.expression(active, depth+1)
+            self.expect(")")
+            return self.node("abs", value)
         if self.token == "bit" and self.peek() == "(":
             if "bit" in self.functions or "bit" in self.sizes:
                 self.error("Wywołanie bit(…) oznacza wbudowany odczyt bitu. Zmień nazwę własnej funkcji lub modelu bit.")

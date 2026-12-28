@@ -1,0 +1,7 @@
+# Miejsce spoza katalogu wymaga doprecyzowania.
+record Miejsce { miasto: u8 }
+action pogoda_teraz(miasto: 1..=3) reads
+frame m: Miejsce output 1 {
+    if m.miasto == 0 { ask miasto }
+    else { propose pogoda_teraz(m.miasto) }
+}

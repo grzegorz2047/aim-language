@@ -1,5 +1,7 @@
 # Propozycja AIM 16.0 • dane z internetu w programie AIM
 
+Pierwotna propozycja. [Zrealizowane etapy i ograniczenia wersji 17.0](aim-17.md).
+
 [Uruchom w przeglądarce](https://grzegorz2047.pl/aim-language/spacer.html) · [Instrukcja i ustawienia](../demos/spacer/README.md) · [Kolejny plan do 17.0](plan-17.0.md)
 
 **Cel dla użytkownika.** Pytam „Kiedy na spacer w Warszawie?”. Widzę, że AIM chce wysłać do Open-Meteo współrzędne centrum Warszawy. Zgadzam się na odczyt. Otrzymuję dwie godziny, ryzyko w każdej z nich, źródło i czas pobrania. Po odłączeniu sieci mogę sprawdzić, dlaczego wczoraj wybrał akurat tę porę.

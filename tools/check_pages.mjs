@@ -17,6 +17,13 @@ function expectedFiles() {
     ['polka.html', 'dist/pages-catalog/polka.html'],
     ['okruch.html', 'dist/pages-catalog/okruch.html'],
     ['docinka.html', 'dist/pages-catalog/docinka.html'],
+    ['nagrania.html', 'dist/pages-catalog/nagrania.html'],
+    ['kurs.html', 'site/kurs.html'],
+    ['kurs.css', 'site/kurs.css'],
+    ['kurs.mjs', 'site/kurs.mjs'],
+    ['kompilacja.mjs', 'site/kompilacja.mjs'],
+    ['kurs.json', 'dist/pages-catalog/kurs.json'],
+    ['poradniki.json', 'dist/pages-catalog/poradniki.json'],
     ['spacer.html', 'dist/pages-catalog/spacer.html'],
     ['pokolenia.html', 'dist/pages-catalog/pokolenia.html'],
     ['lekcje15.html', 'dist/pages-catalog/lekcje15.html'],
@@ -164,7 +171,8 @@ function contents(dir, prefix = '', files = []) {
 // Catch accidental developer paths and workspace-only material, including ONNX metadata.
 // Generic notices and filenames in third-party runtimes are verified by exact package bytes.
 export function checkPaths(data, name) {
-  const text = data.toString('latin1');
+  // The public TimeAPI FAQ has a literal /home/ segment in its HTTPS URL.
+  const text = data.toString('latin1').replaceAll('https://timeapi.io/home/faqs', 'https://timeapi.io/');
   if (/(?:[A-Za-z]:[\\/]+(?:Users|Documents and Settings)[\\/]|\/(?:home|Users|mnt\/[a-z]\/Users)\/|file:\/\/\/|[\\/]AppData[\\/])/i.test(text)) {
     throw Error('Local workspace reference in ' + name);
   }

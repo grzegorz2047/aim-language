@@ -1,8 +1,10 @@
-# AIM Language 15.0
+# AIM Language 17.0
 
 **Wypróbuj nowe prototypy** · [Spacer i rozmowa z Tokio](https://grzegorz2047.pl/aim-language/spacer.html) · [Docinka • rozplanuj listwy](https://grzegorz2047.pl/aim-language/docinka.html) · [Nauka z cytatów i korekt](demos/uczenie17/README.md)
 
-Na `main` trwa rozwój 15.1.0.dev0. [Klient REST i plik ustawień](demos/spacer/README.md) są już dostępne z kodu źródłowego. [Plan do 16.0](docs/plan-16.0.md) i [plan do 17.0](docs/plan-17.0.md) opisują proponowane wydania. [Wyniki 124 nowych prób](demos/uczenie17/WYNIKI.md) wyjaśniają, dlaczego rozpoznawanie wystawcy pozostaje w obserwacji.
+**[Naucz się AIM w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html)** · [Podręcznik z wyszukiwarką](https://grzegorz2047.pl/aim-language/kurs.html#poradniki) · [Długie nagrania WAV](https://grzegorz2047.pl/aim-language/nagrania.html)
+
+[Przewodnik 17.0](docs/aim-17.md) · [REST i pliki ustawień](docs/rest-16.md) · [Historia i powtórzenie](docs/historia-16.md) · [Lokalne API modelu](docs/serwer-16.md) · [Eksperymentalna nauka z korekt](docs/nauka-17.md) · [Wyniki 220 prób](demos/proba17/README.md)
 
 **[Okruch · zaplanuj dwa posiłki](https://grzegorz2047.pl/aim-language/okruch.html)** · [Porównaj tabelę](https://grzegorz2047.pl/aim-language/tabela.html) · [Przejdź od N0 do N2](https://grzegorz2047.pl/aim-language/pokolenia.html) · [Sprawdź 10 błędnych propozycji](https://grzegorz2047.pl/aim-language/lekcje15.html)
 
@@ -24,9 +26,9 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](docs/trening.md), [importować gotowe wagi](docs/modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](docs/hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](docs/pamiec.md), [liczby i porównania](docs/liczby.md) oraz [funkcje](docs/funkcje.md).
 
-**Dokumentacja 15.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
+**Dokumentacja 17.0** · [Instalacja i polecenia](docs/cli.md) · [Specyfikacja języka](docs/specyfikacja.md) · [Format i wykonanie modelu](docs/format.md) · [Testy zgodności](conformance/README.md)
 
-## Wypróbuj AIM 15.0
+## Wypróbuj AIM 17.0
 
 Z katalogu repozytorium po [instalacji](docs/cli.md) wykonaj
 

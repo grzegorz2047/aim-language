@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#122637">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Kurs i dokumentacja · AIM 17</title>
+<link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="./kurs.css">
+<script type="module" src="./kurs.mjs"></script>
+</head>
+<body>
+<a href="#tresc" class="skip" id="skip">Przejdź do treści</a>
+<header>
+ <div class="top">
+  <button id="menu" aria-label="Spis treści" aria-expanded="false" aria-controls="panel">☰</button>
+  <a class="brand" href="./"><img src="./icon.svg" width="31" height="32" alt="">AIM</a>
+  <nav aria-label="Dokumentacja">
+   <a href="#intro" id="course">Kurs</a><a href="#poradniki" id="library">Podręcznik</a>
+   <a href="./katalog.html" class="extra">Przykłady</a>
+  </nav>
+  <a class="studio" href="./playground.html"><span>&lt;/&gt;</span> Playground</a>
+ </div>
+ <nav id="categories" aria-label="Działy"></nav>
+</header>
+<div id="layout">
+ <aside id="panel" aria-label="Spis treści">
+   <div class="find"><label for="query">Szukaj w dokumentacji</label>
+    <input id="query" type="search" placeholder="Szukaj tematu…" autocomplete="off" maxlength="70">
+   </div>
+   <nav id="toc" aria-label="Lekcje i artykuły"></nav>
+ </aside>
+ <button id="veil" aria-label="Zamknij spis treści" hidden></button>
+ <main id="tresc" tabindex="-1"><noscript>Włącz JavaScript lub otwórz <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">pliki dokumentacji</a>.</noscript>
+  <article id="lesson">
+   <div class="meta"><span id="part">Kurs AIM</span><span id="number"></span></div>
+   <h1 id="title">Wczytuję lekcję…</h1>
+   <nav class="step" id="upper" aria-label="Kolejne tematy"></nav>
+   <div class="intro"><p id="lead"></p></div>
+   <h2 id="example">Przykład</h2>
+   <div class="example">
+     <div class="example-top"><strong id="filename"></strong><button id="copy">Kopiuj kod</button></div>
+     <pre id="preview" tabindex="0"><code id="syntax"></code></pre>
+     <div id="editor" hidden>
+      <label for="code">Edytuj kod AIM</label>
+      <textarea id="code" spellcheck="false" autocorrect="off" autocomplete="off" maxlength="65536"></textarea>
+      <label for="bytes">Dane wejściowe w bajtach</label>
+      <input id="bytes" placeholder="Zostaw puste dla programu bez wejścia" spellcheck="false">
+     </div>
+     <div id="actions"><button id="run" class="primary">▶  Wypróbuj kod</button><button id="stop" hidden>Przerwij</button><button id="reset" hidden>Przywróć</button><span id="state" role="status"></span></div>
+     <div id="answer" hidden><div class="example-top"><strong id="resultTitle">Wynik</strong><small id="elapsed"></small></div><pre id="output"></pre></div>
+     <div id="weights" hidden><span>Pobierz model</span><button id="onnx">ONNX ↓</button><button id="safe">SafeTensors ↓</button></div>
+     <p id="terminal" hidden>Polecenia uruchom w terminalu z katalogu projektu. <a href="#czytaj/docs/cli.md">Jak zainstalować AIM</a></p>
+   </div>
+   <h2 id="explain">Jak to działa?</h2>
+   <div id="body"></div>
+   <div class="challenge"><strong>Spróbuj samodzielnie</strong><p id="task"></p></div>
+   <a id="open" class="primary" hidden></a>
+   <section id="quiz">
+    <h2>Sprawdź się</h2>
+    <fieldset><legend id="question"></legend><div id="options"></div></fieldset>
+    <button id="check" class="primary">Sprawdź odpowiedź</button>
+    <p id="feedback" aria-live="polite"></p>
+   </section>
+   <a id="ref">Czytaj więcej w podręczniku →</a>
+   <nav class="step" id="lower" aria-label="Nawigacja po ćwiczeniu"></nav>
+  </article>
+  <article id="manual" hidden></article>
+ </main>
+ <aside class="right">
+  <div id="score"><strong>Twój postęp</strong><progress id="progress" value="0" max="1"></progress><span id="points"></span></div>
+  <div id="contents"></div>
+  <a class="lab" href="./nagrania.html"><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M3 19v2m6-4v7m6-12v17m6-24v30m6-22v14m6-8v2m6-5v8m6-12v16m6-26v36m6-30v24m6-15v6m6-8v10m6-6v2m6-9v16m6-21v26m6-16v6m6-8v10m6-7v4m6-3v2"/></svg><b>Projekt z AIM Lab</b>Znajdź dźwięk w długim nagraniu →</a>
+ </aside>
+</div>
+</body></html>

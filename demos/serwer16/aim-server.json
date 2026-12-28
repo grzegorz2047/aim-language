@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "host": "127.0.0.1",
+  "port": 8765,
+  "bearer_env": "AIM_SERVER_TOKEN",
+  "timeout": 5,
+  "max_bytes": 4096,
+  "max_concurrent": 4,
+  "models": [
+    {
+      "id": "licznik",
+      "source": "licznik.aim",
+      "sha256": {
+        "safetensors": "dd1a5a38899abe879f70910c6dae44d2aea7b3ba202a6b938edc1f11506baef7",
+        "onnx": "487454fe5db61747191efd8abc089268ff4a698052f0bd186477fb14e8c3ac23"
+      },
+      "units": {
+        "poprzedni": {"base": "Wh", "conversions": {"kWh": 1000}},
+        "obecny": {"base": "Wh", "conversions": {"kWh": 1000}}
+      },
+      "ranges": {"poprzedni": [0, 9999999], "obecny": [0, 9999999]},
+      "example": {
+        "poprzedni": {"value": 1234, "unit": "kWh"},
+        "obecny": {"value": 1234567, "unit": "Wh"}
+      }
+    }
+  ]
+}

@@ -33,7 +33,7 @@ def demo(folder, endpoint):
     result = t.execute(values=c["variants"][0]["args"], fixture=fixture)
     fields = [dict(c["fields"][f["name"]], shape=f["shape"]) for f in t.schema.layout]
     return dict(items=items, request=module(t.router.models[0]), response=module(t.models[0]),
-                fields=fields, expect=c["expect"], timeline=c.get("timeline"),
+                fields=fields, freshness=c["freshness"], expect=c["expect"], timeline=c.get("timeline"),
                 limit=c["max_bytes"], timeout=c["timeout"], fixture=decode(fixture.read_bytes()),
                 example=result["output_bytes"])
 

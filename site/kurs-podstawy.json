@@ -1,0 +1,486 @@
+[
+  {
+    "id": "intro",
+    "group": "Pierwsze kroki",
+    "title": "Wprowadzenie do AIM",
+    "lead": "W AIM piszesz kod, a kompilator zamienia go w model z otwartymi wagami. Zacznij od programu, który wypisuje dwa słowa.",
+    "body": [
+      "Uruchom przykład z pustym wejściem. Polecenie `print` wysyła do wyniku tekst zapisany między cudzysłowami. Zobaczysz `hello world` bez cudzysłowów.",
+      "Kod źródłowy zapisujesz w pliku z rozszerzeniem `.aim`. Po kompilacji ten sam program możesz uruchomić jako graf ONNX lub jako wagi SafeTensors z wykonawcą AIM. W tym przykładzie całą odpowiedź określa kod, więc nie potrzebujesz danych do treningu."
+    ],
+    "code": "print \"hello world\"",
+    "input": [],
+    "expected": "hello world",
+    "task": "Zastąp tekst w cudzysłowie słowami `Witaj, świecie!` i skompiluj program ponownie.",
+    "quiz": {
+      "question": "Co trzeba podać na wejściu, aby uzyskać napis z tego przykładu?",
+      "options": [
+        "Słowo hello",
+        "Nic",
+        "Dwie liczby"
+      ],
+      "correct": 1,
+      "why": "Napis jest już w programie. Ta wersja nie czyta żadnych danych z wejścia."
+    },
+    "ref": "docs/playground.md"
+  },
+  {
+    "id": "napisy",
+    "group": "Pierwsze kroki",
+    "title": "Napisy i nowe wiersze",
+    "lead": "Zbuduj krótką etykietę z kilku napisów i sam wybierz miejsce podziału wiersza.",
+    "body": [
+      "Kolejne instrukcje `print` dopisują tekst dokładnie tam, gdzie skończyła się poprzednia. Sekwencja `\\n` w pierwszym napisie przenosi dalszy tekst do kolejnego wiersza.",
+      "W napisie `\"nr \"` jest spacja po literze r. Dzięki niej numer nie przylega do skrótu. Poza napisem znak `#` rozpoczyna komentarz do końca wiersza."
+    ],
+    "code": "# Dwie linie na etykiecie\nprint \"Paczka\\n\"\nprint \"nr \"\nprint \"7\"",
+    "input": [],
+    "expected": "Paczka\nnr 7",
+    "task": "Usuń `\\n` i wstaw w jego miejsce spację. Sprawdź, czy etykieta mieści się teraz w jednym wierszu.",
+    "quiz": {
+      "question": "Który fragment przenosi numer do następnego wiersza?",
+      "options": [
+        "Druga instrukcja print",
+        "Znak #",
+        "Zapis `\\n` w napisie"
+      ],
+      "correct": 2,
+      "why": "Nowy wiersz w kodzie oddziela tu instrukcje. Do wyniku trafia znak końca wiersza zapisany wewnątrz napisu."
+    },
+    "ref": "docs/specyfikacja.md"
+  },
+  {
+    "id": "zmienne",
+    "group": "Pierwsze kroki",
+    "title": "Zmienne i typy",
+    "lead": "Zapisz liczbę sztuk pod nazwą i popraw ją po ponownym liczeniu.",
+    "body": [
+      "Słowo `let` wprowadza zmienną. Nazwa `sztuki` mówi, co przechowujemy. Typ `u8` oznacza liczbę całkowitą od 0 do 255. Zajmuje jeden bajt, czyli osiem bitów.",
+      "Przy drugim przypisaniu używasz już samej nazwy. Wartość 15 zastępuje 12. Dopiero ostatnia instrukcja wypisuje aktualną liczbę."
+    ],
+    "code": "let sztuki: u8 = 12\nsztuki = 15\nprint sztuki",
+    "input": [],
+    "expected": "15",
+    "task": "Wstaw `print sztuki` oraz `print \" / \"` przed drugim przypisaniem. Powinien pojawić się wynik `12 / 15`.",
+    "quiz": {
+      "question": "Którą z tych liczb można przypisać do zmiennej typu u8?",
+      "options": [
+        "255",
+        "256",
+        "−1"
+      ],
+      "correct": 0,
+      "why": "Typ u8 obejmuje 256 wartości, od zera aż do 255 włącznie."
+    },
+    "ref": "docs/liczby.md"
+  },
+  {
+    "id": "obliczenia",
+    "group": "Składnia",
+    "title": "Kolejność działań",
+    "lead": "Policz zawartość trzech kartonów po sześć sztuk i dodaj dwie sztuki luzem.",
+    "body": [
+      "Gwiazdka `*` oznacza mnożenie, a `+` dodawanie. Liczby zapisujesz bez cudzysłowów. W `let luzem = 2` kompilator sam dobiera typ na podstawie podanej wartości.",
+      "Najpierw AIM mnoży 3 przez 6. Do 18 sztuk dodaje jeszcze 2. Instrukcja `print` może od razu wypisać wynik całego wyrażenia."
+    ],
+    "code": "let kartony: u8 = 3\nlet luzem = 2\nprint kartony * 6 + luzem",
+    "input": [],
+    "expected": "20",
+    "task": "Ujmij `6 + luzem` w nawiasy i porównaj wynik. Teraz dwie dodatkowe sztuki przypadają na każdy karton.",
+    "quiz": {
+      "question": "Co wypisze wyrażenie kartony * (6 + luzem)?",
+      "options": [
+        "20",
+        "36",
+        "24"
+      ],
+      "correct": 2,
+      "why": "W nawiasie otrzymujesz 8, a następnie mnożysz tę liczbę przez 3."
+    },
+    "ref": "docs/operatory.md"
+  },
+  {
+    "id": "reszta",
+    "group": "Składnia",
+    "title": "Pełne pudełka i reszta",
+    "lead": "Sprawdź, ile pudełek wypełnisz po brzegi i ile sztuk pozostanie na stole.",
+    "body": [
+      "Dla nieujemnych liczb `/` daje całkowity iloraz, a `%` resztę. Obie operacje w tym przykładzie używają pojemności 5.",
+      "Z 17 sztuk powstaną trzy pełne pudełka. Zostaną dwie sztuki, bo 3 × 5 + 2 = 17. Dzielnik musi być różny od zera."
+    ],
+    "code": "let sztuki: u8 = 17\nprint \"Pudełka \"\nprint sztuki / 5\nprint \", luzem \"\nprint sztuki % 5",
+    "input": [],
+    "expected": "Pudełka 3, luzem 2",
+    "task": "Zmień liczbę sztuk na 20. Sprawdź, ile sztuk pozostaje luzem przy dokładnym podziale.",
+    "quiz": {
+      "question": "Co oblicza 17 % 5?",
+      "options": [
+        "Liczbę wszystkich pudełek potrzebnych do wysyłki",
+        "Liczbę sztuk pozostających luzem",
+        "Liczbę pełnych pudełek"
+      ],
+      "correct": 1,
+      "why": "Po wypełnieniu trzech pudełek po pięć sztuk zostają dwie. Właśnie tę resztę zwraca operator %."
+    },
+    "ref": "docs/operatory.md"
+  },
+  {
+    "id": "warunek",
+    "group": "Składnia",
+    "title": "Warunek if",
+    "lead": "Sprawdź, czy cała grupa zmieści się w sali.",
+    "body": [
+      "Po `if` zapisujesz warunek. Oznaczenie `<=` czytaj jako „mniejsze lub równe”. Gdy warunek jest prawdziwy, program wykonuje instrukcje w pierwszych klamrach.",
+      "Gdy grupa jest większa niż liczba wolnych miejsc, wykonuje się blok `else`. Każde uruchomienie tego przykładu wypisuje jeden komunikat."
+    ],
+    "code": "let wolne: u8 = 4\nlet grupa: u8 = 4\nif grupa <= wolne {\n    print \"Zapraszamy\"\n} else {\n    print \"Brak miejsc\"\n}",
+    "input": [],
+    "expected": "Zapraszamy",
+    "task": "Zwiększ liczebność grupy do 5, zostaw cztery wolne miejsca i uruchom kod.",
+    "quiz": {
+      "question": "Co zobaczy grupa czterech osób, gdy są dokładnie cztery miejsca?",
+      "options": [
+        "Brak miejsc",
+        "Zapraszamy",
+        "Oba komunikaty"
+      ],
+      "correct": 1,
+      "why": "Porównanie <= uwzględnia równość. Cztery osoby zajmą ostatnie cztery miejsca."
+    },
+    "ref": "docs/specyfikacja.md"
+  },
+  {
+    "id": "kolejne-warunki",
+    "group": "Składnia",
+    "title": "Kilka możliwości",
+    "lead": "Wyświetl osobny komunikat, gdy zostało już tylko kilka miejsc.",
+    "body": [
+      "Program sprawdza warunki od góry. `==` porównuje wartości. Pojedynczy znak `=` służy do przypisania wartości.",
+      "Po pierwszym spełnionym warunku reszta łańcucha jest pomijana. Dla zera prawdziwe są oba porównania, ale wcześniej występuje sprawdzenie `wolne == 0`."
+    ],
+    "code": "let wolne: u8 = 2\nif wolne == 0 {\n    print \"Komplet\"\n} else if wolne <= 3 {\n    print \"Ostatnie miejsca\"\n} else {\n    print \"Są miejsca\"\n}",
+    "input": [],
+    "expected": "Ostatnie miejsca",
+    "task": "Zastąp 2 zerem. Następnie sprawdź zachowanie dla 3 i 4 miejsc.",
+    "quiz": {
+      "question": "Co program wypisze dla zera wolnych miejsc?",
+      "options": [
+        "Komplet",
+        "Ostatnie miejsca",
+        "Są miejsca"
+      ],
+      "correct": 0,
+      "why": "Pierwsza gałąź rozpoznaje zero. Następne porównanie jest wykonywane dopiero wtedy, gdy pierwsze zawiedzie."
+    },
+    "ref": "docs/kolumny.md"
+  },
+  {
+    "id": "logika",
+    "group": "Składnia",
+    "title": "Łączenie warunków",
+    "lead": "Zbuduj regułę otwarcia punktu odbioru z godzin pracy i informacji o przerwie.",
+    "body": [
+      "Warunek `godzina >= 9 && godzina < 17` obejmuje godziny od 9 do 16. Znak `&&` wymaga spełnienia obu porównań.",
+      "Zmienna `przerwa` ma wartość logiczną `true` albo `false`. Znak `!` odwraca jej znaczenie. Cała reguła wymaga więc jeszcze, żeby nie trwała przerwa."
+    ],
+    "code": "let godzina: u8 = 16\nlet przerwa = false\nif godzina >= 9 && godzina < 17 && !przerwa {\n    print \"Otwarte\"\n} else {\n    print \"Zamknięte\"\n}",
+    "input": [],
+    "expected": "Otwarte",
+    "task": "Przy godzinie 16 zmień `przerwa` na `true`. Przywróć `false` i sprawdź godzinę 17.",
+    "quiz": {
+      "question": "Czy punkt jest otwarty dokładnie o 17, jeżeli przerwy nie ma?",
+      "options": [
+        "Tak, bo 17 jest większe od 9",
+        "Tak, bo przerwa ma wartość false",
+        "Nie, bo 17 nie jest mniejsze od 17"
+      ],
+      "correct": 2,
+      "why": "Wszystkie części połączone przez && muszą być prawdziwe. Warunek godzina < 17 nie został spełniony."
+    },
+    "ref": "docs/operatory.md"
+  },
+  {
+    "id": "wejscie",
+    "group": "Strumienie",
+    "title": "Odczyt wejścia",
+    "lead": "Podaj imię w danych wejściowych. Program otoczy je nawiasami.",
+    "body": [
+      "Wejście `input` to ciąg bajtów. W zapisie tekstowym UTF-8 bajty 79, 108 i 97 oznaczają kolejno litery O, l i a.",
+      "Pętla `for b in input` odwiedza każdy bajt po kolei. W programie sekwencyjnym `print b` kopiuje bieżący bajt wejścia. Nawiasy stoją poza pętlą, więc każdy pojawi się raz."
+    ],
+    "code": "print \"[\"\nfor b in input {\n    print b\n}\nprint \"]\"",
+    "input": [
+      79,
+      108,
+      97
+    ],
+    "expected": "[Ola]",
+    "task": "Zmień nawiasy kwadratowe na okrągłe. Wprowadź bajty `69 119 97` i sprawdź, czy otrzymujesz `(Ewa)`.",
+    "quiz": {
+      "question": "Co wypisze ten program dla pustego wejścia?",
+      "options": [
+        "[]",
+        "[Ola]",
+        "Nie wypisze nic"
+      ],
+      "correct": 0,
+      "why": "Pętla nie wykona się ani razu. Obie instrukcje poza nią nadal wypiszą nawiasy."
+    },
+    "ref": "docs/playground.md"
+  },
+  {
+    "id": "filtr",
+    "group": "Strumienie",
+    "title": "Filtrowanie tekstu",
+    "lead": "Usuń spacje z kodu produktu, zachowując kolejność wszystkich pozostałych znaków.",
+    "body": [
+      "Bajty `65 32 49 32 50` zapisują tekst `A 1 2`. Spacja ma kod 32. Porównanie `b != \" \"` sprawdza, czy bieżący bajt jest różny od spacji.",
+      "Tylko bajty, które przejdą ten test, trafiają do wyniku. Program nie musi z góry znać długości kodu produktu."
+    ],
+    "code": "for b in input {\n    if b != \" \" {\n        print b\n    }\n}",
+    "input": [
+      65,
+      32,
+      49,
+      32,
+      50
+    ],
+    "expected": "A12",
+    "task": "Zastąp spację w warunku literą `A` i wpisz `65 49 65 50`. Sprawdź, czy obie litery zniknęły.",
+    "quiz": {
+      "question": "Co zostanie z bajtów 65 32 32 50 po usunięciu spacji?",
+      "options": [
+        "A 2",
+        "A2",
+        "65 50"
+      ],
+      "correct": 1,
+      "why": "Obie spacje zostaną pominięte. Bajt 65 oznacza literę A, a 50 cyfrę 2."
+    },
+    "ref": "docs/specyfikacja.md"
+  },
+  {
+    "id": "licznik",
+    "group": "Strumienie",
+    "title": "Licznik i wrap",
+    "lead": "Policz zaznaczone pola na liście, w której X oznacza wybór, a kreska oznacza puste miejsce.",
+    "body": [
+      "Licznik `ile` powstaje przed pętlą. Każdy bajt równy 88, czyli literze X, zwiększa go o jeden. Bajt 45 oznacza kreskę. Po pętli wypisujesz stan licznika jako liczbę.",
+      "Zapis `wrap` jawnie zawija wynik do zakresu zmiennej. Przy `u8` kolejny krok po 255 daje 0. Do dłuższych list dobierz szerszy licznik, np. `u16`."
+    ],
+    "code": "let ile: u8 = 0\nfor b in input {\n    if b == \"X\" {\n        ile = wrap(ile + 1)\n    }\n}\nprint ile",
+    "input": [
+      88,
+      45,
+      88,
+      88
+    ],
+    "expected": "3",
+    "task": "Zmień typ licznika na `u16` i porównuj `b` z `\"-\"` zamiast z `\"X\"`. Dla tej samej listy licznik powinien pokazać 1.",
+    "quiz": {
+      "question": "Jaki stan przyjmie licznik u8 po 256 zwiększeniach od zera z użyciem wrap?",
+      "options": [
+        "0",
+        "255",
+        "256"
+      ],
+      "correct": 0,
+      "why": "Po zapisaniu 255 ponowne zwiększenie zawija wynik do zera. To ograniczenie ma znaczenie także wtedy, gdy wszystkie pola były zaznaczone."
+    },
+    "ref": "docs/liczby.md"
+  },
+  {
+    "id": "petla-while",
+    "group": "Strumienie",
+    "title": "Odliczanie z while",
+    "lead": "Wypisz odliczanie bez podawania danych na wejściu.",
+    "body": [
+      "Pętla `while` sprawdza warunek przed każdym obrotem. Dopóki `n > 0`, program wypisuje liczbę oraz spację i zmniejsza licznik o jeden.",
+      "Zapis `limit 3` pozwala wykonać ciało najwyżej trzy razy. Jeżeli po trzecim obrocie warunek nadal jest prawdziwy, wykonanie kończy się błędem. Tutaj licznik dochodzi do zera i pojawia się `Start!`."
+    ],
+    "code": "let n: u8 = 3\nwhile n > 0 limit 3 {\n    print n\n    print \" \"\n    n = wrap(n - 1)\n}\nprint \"Start!\"",
+    "input": [],
+    "expected": "3 2 1 Start!",
+    "task": "Zmień wartość początkową oraz limit na 5. Sprawdź, czy odliczanie zaczyna się od piątki.",
+    "quiz": {
+      "question": "Co stanie się po zmianie samej wartości początkowej na 4?",
+      "options": [
+        "AIM pominie czwórkę",
+        "Pętla sama podniesie limit do 4",
+        "Po trzech obrotach wystąpi błąd limitu"
+      ],
+      "correct": 2,
+      "why": "Po trzech zmniejszeniach pozostanie 1. Warunek wymaga jeszcze jednego obrotu, a limit już się wyczerpał."
+    },
+    "ref": "docs/specyfikacja.md"
+  },
+  {
+    "id": "funkcje",
+    "group": "Strumienie",
+    "title": "Funkcje i return",
+    "lead": "Nadaj nazwę obliczeniu, którego chcesz użyć w kilku miejscach.",
+    "body": [
+      "Po `fn` podajesz nazwę i parametry funkcji. Tu `a` i `b` przyjmują liczby typu `u8`. Zapis `-> u8` określa typ zwracanej wartości.",
+      "Instrukcja `return` kończy wywołanie. Gdy pierwsza liczba jest mniejsza, wraca od razu. W pozostałych przypadkach funkcja zwraca drugą liczbę. Dopiero `print` wypisuje wynik."
+    ],
+    "code": "fn mniejsza(a: u8, b: u8) -> u8 {\n    if a < b { return a }\n    return b\n}\nprint mniejsza(8, 5)",
+    "input": [],
+    "expected": "5",
+    "task": "Zmień nazwę funkcji na `wieksza` w definicji i wywołaniu, a porównanie na `a > b`. Oczekiwany wynik to 8.",
+    "quiz": {
+      "question": "Co zwróci mniejsza(2, 9)?",
+      "options": [
+        "9",
+        "11",
+        "2"
+      ],
+      "correct": 2,
+      "why": "Porównanie 2 < 9 jest prawdziwe. Pierwszy return kończy wywołanie i zwraca 2."
+    },
+    "ref": "docs/funkcje.md"
+  },
+  {
+    "id": "ramka",
+    "group": "Ramki i rekordy",
+    "title": "Pierwsza ramka",
+    "lead": "Przetwórz jedną parę pomiarów o znanej długości. W tym celu użyj ramki.",
+    "body": [
+      "W deklaracji `frame` zapis `[u8; 2]` opisuje dwa bajty. Odczytujesz je przez indeksy 0 i 1. Każda ramka jest liczona niezależnie od poprzednich.",
+      "Suma 200 i 83 wynosi 283. Instrukcja `print` wypisuje trzy cyfry. Zapis `output 3` rezerwuje na wynik najwyżej trzy bajty, co wystarcza nawet dla sumy 255 + 255."
+    ],
+    "code": "frame para: [u8; 2] output 3 {\n    print para[0] + para[1]\n}",
+    "input": [
+      200,
+      83
+    ],
+    "expected": "283",
+    "task": "Zmień dodawanie na odejmowanie i zwiększ limit do `output 4`, aby zmieścić także znak minus. Wypróbuj dane `83 200`.",
+    "quiz": {
+      "question": "Które wyrażenie pobiera drugi bajt ramki?",
+      "options": [
+        "para[1]",
+        "para[0]",
+        "para[2]"
+      ],
+      "correct": 0,
+      "why": "Numeracja zaczyna się od zera, dlatego indeksy tej pary to 0 i 1."
+    },
+    "ref": "docs/ramki.md"
+  },
+  {
+    "id": "minimum-maksimum",
+    "group": "Ramki i rekordy",
+    "title": "Rozstęp pomiarów",
+    "lead": "Sprawdź, jak daleko od siebie leżą skrajne wyniki czterech pomiarów.",
+    "body": [
+      "Funkcje `max` i `min` wybierają największy i najmniejszy element ramki. Tutaj to 18 i 7. Odejmowanie daje rozstęp 11.",
+      "W ramce `let` nadaje nazwę wynikowi obliczenia tylko do odczytu. Kompilator dopuszcza przy odejmowaniu dwóch bajtów także wynik ujemny, dlatego rezerwujemy cztery miejsca, jak dla napisu `-255`."
+    ],
+    "code": "frame seria: [u8; 4] output 4 {\n    let roznica = max(seria) - min(seria)\n    print roznica\n}",
+    "input": [
+      11,
+      7,
+      18,
+      14
+    ],
+    "expected": "11",
+    "task": "Zmień szerokość ramki na 3 i podaj `8 8 8`. Sprawdź rozstęp identycznych pomiarów.",
+    "quiz": {
+      "question": "Które dwa pomiary wyznaczają rozstęp?",
+      "options": [
+        "Pierwszy i ostatni",
+        "Największy i najmniejszy",
+        "Dwa środkowe"
+      ],
+      "correct": 1,
+      "why": "Kolejność pomiarów nie wpływa na różnicę między maksimum a minimum."
+    },
+    "ref": "docs/ramki.md"
+  },
+  {
+    "id": "rekord",
+    "group": "Ramki i rekordy",
+    "title": "Rekord z nazwami pól",
+    "lead": "Zastąp numery pól nazwami. Oblicz liczbę wolnych miejsc i wykryj sprzeczne dane.",
+    "body": [
+      "Deklaracja `record Sala` określa kolejność oraz typy pól. Pierwszy bajt oznacza wszystkie miejsca, drugi zajęte miejsca. W ramce `s.miejsca` ma wartość 80, a `s.zajete` ma wartość 63.",
+      "Odejmowanie ma sens, gdy liczba zajętych miejsc nie przekracza pojemności. W przeciwnym przypadku program wypisze znak zapytania."
+    ],
+    "code": "record Sala { miejsca: u8, zajete: u8 }\nframe s: Sala output 4 {\n    if s.zajete <= s.miejsca {\n        print s.miejsca - s.zajete\n    } else {\n        print \"?\"\n    }\n}",
+    "input": [
+      80,
+      63
+    ],
+    "expected": "17",
+    "task": "Zastąp `\"?\"` napisem `\"Błąd\"` i zwiększ limit do `output 6`. Litery ł i ą zajmują w UTF-8 po dwa bajty. Podaj `20 22` i sprawdź komunikat.",
+    "quiz": {
+      "question": "Jak program odpowie dla oryginalnego kodu i danych 20 22?",
+      "options": [
+        "2",
+        "−2",
+        "?"
+      ],
+      "correct": 2,
+      "why": "22 zajęte miejsca przekraczają pojemność 20. Program wybiera gałąź else."
+    },
+    "ref": "docs/aim-6.0.md"
+  },
+  {
+    "id": "liczby-ze-znakiem",
+    "group": "Ramki i rekordy",
+    "title": "Temperatura poniżej zera",
+    "lead": "Zapisz w rekordzie pomiar, który może mieć wartość ujemną.",
+    "body": [
+      "Typ `i16le` zajmuje dwa bajty i obejmuje liczby od −32 768 do 32 767. Końcówka `le` oznacza, że najpierw podajesz mniej znaczący bajt.",
+      "Dla `251 255` policz 251 + 255 × 256 = 65 531. W zapisie ze znakiem od wartości co najmniej 32 768 odejmujesz 65 536. Otrzymujesz −5. Na napis `-32768` potrzeba sześciu bajtów."
+    ],
+    "code": "record Pomiar { stopnie: i16le }\nframe p: Pomiar output 6 {\n    print p.stopnie\n}",
+    "input": [
+      251,
+      255
+    ],
+    "expected": "-5",
+    "task": "Zmień typ pola na `u16le`, zostaw te same dwa bajty i sprawdź wynik bez znaku.",
+    "quiz": {
+      "question": "Które dwa bajty zapisują dodatnią temperaturę 5 w tym rekordzie?",
+      "options": [
+        "0 5",
+        "5 0",
+        "5 255"
+      ],
+      "correct": 1,
+      "why": "Pierwszy bajt ma wagę 1, a drugi 256. Zapis 5 0 daje więc 5 + 0 × 256."
+    },
+    "ref": "docs/serwer-16.md"
+  },
+  {
+    "id": "pakowanie",
+    "group": "Ramki i rekordy",
+    "title": "Ile paczek zamówić?",
+    "lead": "Połącz rekord, dzielenie i warunki, aby zamówić dość paczek na wszystkie sztuki towaru.",
+    "body": [
+      "Pole `u16le` mieści od 0 do 65 535 sztuk. Pierwsze dwa bajty dają 45 + 1 × 256 = 301. Trzeci bajt mówi, że do jednej paczki mieści się 25 sztuk.",
+      "Najpierw program wyklucza pojemność zero. Następnie oblicza liczbę pełnych paczek. Dla 301 sztuk otrzymujesz 12 pełnych paczek i jedną sztukę luzem.",
+      "Gdy reszta wynosi zero, wystarczą pełne paczki. Każda dodatnia reszta wymaga jeszcze jednej. Tym razem program wypisuje 13."
+    ],
+    "code": "record Towar { sztuki: u16le, paczka: u8 }\nframe t: Towar output 5 {\n    if t.paczka == 0 {\n        print \"?\"\n    } else {\n        let pelne = t.sztuki / t.paczka\n        if t.sztuki % t.paczka == 0 {\n            print pelne\n        } else {\n            print pelne + 1\n        }\n    }\n}",
+    "input": [
+      45,
+      1,
+      25
+    ],
+    "expected": "13",
+    "task": "Zamień znak zapytania na napis `\"Błąd\"` i zwiększ limit do `output 6`. Przetestuj `44 1 25` dla dokładnego podziału, a potem `44 1 0` dla błędnej pojemności.",
+    "quiz": {
+      "question": "Ile paczek potrzeba dla bajtów 44 1 25?",
+      "options": [
+        "12",
+        "13",
+        "44"
+      ],
+      "correct": 0,
+      "why": "44 + 256 daje 300 sztuk. Dzielenie przez 25 nie zostawia reszty, więc nie dodajemy kolejnej paczki."
+    },
+    "ref": "docs/aim-6.0.md"
+  }
+]

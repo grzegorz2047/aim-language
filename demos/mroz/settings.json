@@ -1,0 +1,16 @@
+{
+  "version": 2, "tool":"temperatura", "method":"GET",
+  "endpoint":"https://api.open-meteo.com/v1/forecast",
+  "source":"Open-Meteo · https://open-meteo.com/ · CC BY 4.0",
+  "request":"pytanie.aim", "response":"termometr.aim",
+  "timeout":10, "max_bytes":8192, "requests_per_minute":8,
+  "query":{"current":"temperature_2m","timezone":"UTC"},
+  "variants":[{"args":{"miasto":1},"label":"Warszawa",
+    "query":{"latitude":"52.23","longitude":"21.01"},
+    "phrases":["Czy w Warszawie jest mróz?", "Temperatura w Warszawie"]}],
+  "expect":{"/utc_offset_seconds":0, "/current_units/temperature_2m":"°C", "/current_units/time":"iso8601",
+    "/latitude":{"min":52.08,"max":52.38},"/longitude":{"min":20.86,"max":21.16}},
+  "freshness":{"path":"/current/time","format":"iso","offset_minutes":0,"max_age_s":1800},
+  "fields":{"t":{"path":"/current/temperature_2m","scale":10,"min":-1000,"max":700}},
+  "output":"utf8"
+}

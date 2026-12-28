@@ -1,0 +1,260 @@
+import {compile,compiler} from './kompilacja.mjs';
+import {run} from './catalog-engine.mjs';
+
+const $=id=>document.getElementById(id);
+const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
+const link=(text,href)=>{const a=node('a',text);a.href=href;return a};
+const normalize=s=>s.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l');
+const repo='https://github.com/grzegorz2047/aim-language/blob/main/';
+const saved='aim-kurs-17-zaliczone';
+const drafts=new Map();
+let lessons=[], articles=[], completed=new Set(), current, pending, built, active;
+try{
+  const ids=JSON.parse(localStorage.getItem(saved)||'[]');
+  if(Array.isArray(ids))completed=new Set(ids);
+}catch{}
+const drawer=open=>{
+  document.body.classList.toggle('drawer',open);
+  $('veil').hidden=!open;$('menu').setAttribute('aria-expanded',String(open));
+};
+$('menu').onclick=()=>drawer($('veil').hidden);
+$('veil').onclick=()=>drawer(false);
+$('skip').onclick=e=>{e.preventDefault();$('tresc').focus()};
+const mobile=matchMedia('(max-width:860px)');
+mobile.addEventListener('change',()=>drawer(false));
+function copyText(text){
+  return navigator.clipboard.writeText(text);
+}
+function rich(target,text){
+  target.replaceChildren(...text.split('`').map((s,i)=>i%2?node('code',s):document.createTextNode(s)));
+}
+function paint(source){
+  const target=$('syntax');
+  target.replaceChildren();
+  const pattern=/"(?:\\.|[^"\\])*"|#[^\n]*|\b(?:if|else|let|print|emit|record|frame|output|read|input|action|reads|propose|ask|true|false|for|in|return|fn|u8|i16le|u16le|u24le|while|loop|train|model|abs)\b|\b\d+\b/g;
+  let start=0;
+  for(const m of source.matchAll(pattern)){
+    const word=m[0], span=node('span',word);
+    span.className=word[0]==='"'?'str':word[0]==='#'?'cm':/^\d/.test(word)?'num':'kw';
+    target.append(source.slice(start,m.index),span);
+    start=m.index+word.length;
+  }
+  target.append(source.slice(start));
+}
+function progress(){
+  const n=lessons.filter(l=>completed.has(l.id)).length;
+  $('progress').max=lessons.length;$('progress').value=n;
+  $('points').textContent=n+' z '+lessons.length+' ćwiczeń';
+  for(const a of $('toc').querySelectorAll('a'))a.classList.toggle('completed',completed.has(a.hash.slice(1)));
+}
+function mark(a,on){if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+function sidebar(){
+  const q=normalize($('query').value.trim());
+  const menu=$('toc');menu.replaceChildren();
+  const groups=new Map();
+  for(const l of lessons){
+    if(q&&!normalize([l.title,l.lead,l.group,l.code,...l.body].join(' ')).includes(q))continue;
+    if(!groups.has(l.group))groups.set(l.group,[]);
+    const a=link(l.title,'#'+l.id);mark(a,l===current);groups.get(l.group).push(a);
+  }
+  if(q||!current){
+    const hits=articles.filter(a=>q?normalize(a.title+' '+a.path).includes(q)||a.search.includes(q):a===active);
+    if(hits.length){
+      groups.set('Podręcznik',hits.map(r=>{
+        const a=link(r.title,'#czytaj/'+r.path);
+        mark(a,r===active);return a;
+      }));
+    }
+  }
+  for(const [heading,links] of groups)menu.append(node('h3',heading),...links);
+  if(!menu.childElementCount)menu.append(node('p','Brak wyników. Spróbuj krótszego hasła.'));
+  progress();
+}
+function navigate(where,i){
+  const back=lessons[i-1],next=lessons[i+1];
+  $(where).replaceChildren(link(back?'‹  Poprzednia':'‹  AIM Studio',back?'#'+back.id:'./'),
+    link(next?'Następna  ›':'Podręcznik  ›',next?'#'+next.id:'#poradniki'));
+}
+function state(text='',kind=''){$('state').textContent=text;$('state').dataset.kind=kind}
+function clean(){
+  built=null;$('weights').hidden=$('answer').hidden=true;$('output').textContent='';state();
+}
+function reset(){
+  const l=current;
+  if(!l)return;
+  clean();$('preview').hidden=false;$('editor').hidden=true;
+  $('code').value=l.code;$('code').rows=Math.min(22,Math.max(3,l.code.split('\n').length+1));
+  $('bytes').value=(l.input||[]).join(' ');
+  $('reset').hidden=$('stop').hidden=true;
+  $('run').textContent='▶  Wypróbuj kod';$('run').disabled=false;
+  $('bytes').disabled=$('code').disabled=false;$('copy').textContent='Kopiuj kod';
+  paint(l.code);
+}
+function edit(){
+  $('editor').hidden=false;$('preview').hidden=true;$('reset').hidden=false;
+  $('run').textContent='▶  Uruchom';$('code').focus({preventScroll:true});
+}
+function changed(){
+  clean();drafts.set(current.id,[$('code').value,$('bytes').value]);
+  state('Uruchom ponownie · Ctrl + Enter');
+}
+$('bytes').oninput=$('code').oninput=changed;
+$('reset').onclick=()=>{drafts.delete(current.id);reset()};
+$('copy').onclick=async()=>{
+  try{await copyText($('code').value);$('copy').textContent='Skopiowano ✓'}
+  catch{$('copy').textContent='Zaznacz i skopiuj';const range=new Range(); range.selectNodeContents($('syntax'));getSelection().removeAllRanges();getSelection().addRange(range)}
+};
+function download(key,ext){
+  if(!built)return;
+  const url=URL.createObjectURL(new Blob([built[key]],{type:'application/octet-stream'}));
+  const a=link('',url);a.download=current.id+'.'+ext;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+$('onnx').onclick=()=>download('bytes','onnx');
+$('safe').onclick=()=>download('safe','safetensors');
+$('stop').onclick=()=>pending?.abort();
+async function execute(){
+  if(!current||current.lang||pending)return;
+  edit();clean();
+  const ctl=pending=new AbortController(), {signal}=ctl;
+  $('stop').hidden=false;
+  for(const id of ['run','reset','code','bytes'])$(id).disabled=true;
+  try{
+    const code=$('code').value, raw=$('bytes').value.trim();
+    const values=raw?raw.split(/[\s,;]+/).map(x=>/^\d+$/.test(x)?Number(x):NaN):[];
+    if(values.length>4096||values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj maksymalnie 4096 bajtów od 0 do 255.');
+    if(new TextEncoder().encode(code).length>65536)throw Error('Limit kodu wynosi 64 KiB.');
+    state(compiler?'Kompiluję…':'Pobieram lokalny kompilator WebAssembly…');
+    const result=await compile(code,[],signal);
+    signal.throwIfAborted();
+    if(result.entry.inputs.length!==1)throw Error('Programy z wieloma wejściami uruchom w Playground.');
+    state('Uruchamiam model ONNX…');
+    result.entry.id=current.id+'.aim';result.entry.recordText=/\bprint\b/.test(code);
+    const {outputs,text,ms}=await run(result.entry,{[result.entry.inputs[0].name]:values},{signal,compiled:result.bytes});
+    signal.throwIfAborted();
+    const bad=outputs.find(o=>o.name==='status')?.values.find(Boolean);
+    if(bad)throw Error('Model przerwał działanie, status '+bad+'.');
+    built=result;
+    $('answer').hidden=$('weights').hidden=false;
+    $('output').textContent=text||outputs[0].values.slice(0,512).join(' ')||'Brak wyniku';
+    $('elapsed').textContent=ms.toLocaleString('pl-PL',{maximumFractionDigits:2})+' ms';
+    state('Wykonano lokalnie','done');
+  }catch(e){if(pending===ctl)state(signal.aborted?'Przerwano.':e.message,'error')}
+  finally{
+    if(pending===ctl){
+      pending=null;$('stop').hidden=true;
+      for(const id of ['run','reset','code','bytes'])$(id).disabled=false;
+    }
+  }
+}
+$('run').onclick=execute;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){drawer(false);pending?.abort()}
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();execute()}
+});
+function quiz(l){
+  const q=l.quiz;
+  rich($('question'),q.question);
+  $('options').replaceChildren();$('feedback').textContent='';
+  q.options.forEach((value,i)=>{
+    const label=node('label'),radio=node('input'),text=node('span');
+    radio.type='radio';radio.name='option';radio.value=i;
+    rich(text,value);label.append(radio,text);$('options').append(label);
+  });
+  $('check').onclick=()=>{
+    const answer=document.querySelector('[name=option]:checked');
+    const right=answer&&Number(answer.value)===q.correct;
+    if(right){
+      completed.add(l.id);progress();
+      try{localStorage.setItem(saved,JSON.stringify([...completed]))}catch{}
+    }
+    $('feedback').dataset.kind=right?'ok':'error';
+    rich($('feedback'),!answer?'Najpierw wybierz odpowiedź.':right?'Dobrze! '+q.why:'Spróbuj jeszcze raz. '+q.why);
+  };
+}
+function lesson(l){
+  const i=lessons.indexOf(l);
+  $('part').textContent=l.group;$('number').textContent='Lekcja '+(i+1)+' z '+lessons.length;
+  $('title').textContent=l.title;rich($('lead'),l.lead);
+  $('body').replaceChildren(...l.body.map(text=>{const p=node('p');rich(p,text);return p}));
+  $('filename').textContent=l.lang?(l.lang==='pwsh'?'Terminal · PowerShell':'Terminal'):l.id+'.aim';
+  $('actions').hidden=!!l.lang;$('terminal').hidden=!l.lang;
+  $('ref').href='#czytaj/'+l.ref;
+  rich($('task'),l.task);
+  $('open').hidden=!l.app;
+  if(l.app){$('open').href='./'+l.app;$('open').textContent=l.cta||'Otwórz aplikację →'}
+  reset();
+  if(drafts.has(l.id)){edit();[$('code').value,$('bytes').value]=drafts.get(l.id);state('Zachowano zmiany w tej karcie.')}
+  quiz(l);navigate('upper',i);navigate('lower',i);
+}
+function manual(doc){
+  const container=$('manual');
+  container.replaceChildren();
+  if(doc){
+    const top=node('div');top.className='meta';
+    top.append(link('‹  Spis artykułów','#poradniki'),link('Źródło na GitHubie',repo+doc.path));
+    container.append(top);
+    const content=node('div');
+    // Build-time Markdown parser disables raw HTML and converts reference links.
+    content.innerHTML=doc.html;
+    container.append(content);
+    return;
+  }
+  const input=node('input');input.type='search';input.placeholder='Wyszukaj w tytułach i treści…';
+  input.setAttribute('aria-label','Przeszukaj podręcznik');
+  const results=node('div');
+  container.append(node('h1','Podręcznik AIM'),node('p',articles.length+' artykułów. Znajdź polecenie, przykład, opis formatu albo plan wydania.'),input,results);
+  function show(){
+    const q=normalize(input.value.trim());
+    const list=node('ul');
+    for(const a of articles){
+      if(q&&!normalize(a.title+' '+a.path).includes(q)&&!a.search.includes(q))continue;
+      const li=node('li');li.append(link(a.title,'#czytaj/'+a.path));list.append(li);
+    }
+    results.replaceChildren(node('strong','Wyniki · '+list.childElementCount),list);
+  }
+  input.oninput=show;show();
+}
+function render(){
+  pending?.abort();pending=null;$('stop').hidden=true;drawer(false);$('query').value='';
+  const [route,section]=location.hash.slice(1).split('!');
+  current=route==='poradniki'||route.startsWith('czytaj/')?null:lessons.find(l=>l.id===route)||lessons[0];
+  active=articles.find(a=>'czytaj/'+a.path===route);
+  $('manual').hidden=!!current;$('lesson').hidden=!current;
+  mark($('library'),!current);mark($('course'),!!current);
+  if(current)lesson(current);else manual(active);
+  document.title=(current?.title||active?.title||'Podręcznik')+' · AIM 17';
+  sidebar();$('categories').replaceChildren();
+  for(const group of new Set(lessons.map(l=>l.group))){
+    const a=link(group,'#'+lessons.find(l=>l.group===group).id);
+    mark(a,current?.group===group);$('categories').append(a);
+  }
+  $('contents').replaceChildren();
+  const titles=$('tresc').querySelectorAll('article:not([hidden]) h2');
+  if(titles.length)$('contents').append(node('strong','Na tej stronie'));
+  for(const title of titles){
+    const b=node('button',title.textContent);b.onclick=()=>title.scrollIntoView();
+    $('contents').append(b);
+  }
+  window.scrollTo(0,0);
+  $('tresc').focus({preventScroll:true});
+  if(!mobile.matches){
+    const nav=$('toc').querySelector('a[aria-current]');
+    if(nav){const top=nav.getBoundingClientRect().top-$('panel').getBoundingClientRect().top;
+      if(top<90||top>$('panel').clientHeight-50)$('panel').scrollTop+=top-105;}
+  }
+  if(section){try{$('doc-'+decodeURIComponent(section))?.scrollIntoView()}catch{}}
+}
+$('query').oninput=sidebar;
+$('query').onkeydown=e=>{if(e.key==='Enter')$('toc').querySelector('a')?.click()};
+$('toc').onclick=e=>{if(e.target.closest('a'))drawer(false)};
+try{
+  [lessons,articles]=await Promise.all(['kurs.json','poradniki.json'].map(async name=>{
+    const response=await fetch('./'+name);
+    if(!response.ok)throw Error('Nie udało się pobrać '+name);
+    return response.json();
+  }));
+  for(const a of articles)a.search=normalize(a.html.replace(/<[^>]*>/g,' '));
+  articles.sort((a,b)=>a.title.localeCompare(b.title,'pl'));
+  window.addEventListener('hashchange',render);render();
+}catch(e){$('title').textContent='Nie udało się otworzyć kursu. Odśwież stronę.';state(e.message,'error')}

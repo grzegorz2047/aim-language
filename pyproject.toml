@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "15.1.0.dev0"
+version = "17.0.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -21,6 +21,12 @@ aim_demo = ["*.json", "*.onnx", "*.safetensors"]
 packages = ["aim_demo"]
 package-dir = {aim_demo = "examples/text9/model"}
 py-modules = [
+  "aim_learn17",
+  "aim_reader17",
+  "aim_guard17",
+  "aim_route17",
+  "aim_serve16",
+  "aim_history16",
   "aim_http16",
   "aim_tool16",
   "aim_actions14",

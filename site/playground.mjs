@@ -1,8 +1,9 @@
+import {compile,compiler} from './kompilacja.mjs';
 import {catalog,run} from './catalog-engine.mjs';
 const $ = id=>document.getElementById(id);
 const code=$('code'), input=$('input'), mode=$('mode'), list=$('template');
 const utf = new TextEncoder();
-let current, built, pending, selected=[], compiler, examples=[], dirty=false;
+let current, built, pending, selected=[], examples=[], dirty=false;
 
 function status(state,text) {
   $('status').dataset.state=state;
@@ -110,28 +111,6 @@ $('save').onclick=()=>save(utf.encode(code.value),'aim');
 $('onnx').onclick=()=>save(built.bytes,'onnx');
 $('safe').onclick=()=>save(built.safe,'safetensors');
 
-function compile(source,files,signal) {
-  signal.throwIfAborted();
-  compiler??=new Worker('./compiler-worker.mjs',{type:'module'});
-  return new Promise((resolve,reject)=>{
-    const stop=()=>finish(signal.reason);
-    const timer=setTimeout(()=>finish(Error('Kompilacja trwa ponad 90 s. Sprawdź połączenie lub skróć program.')),90000);
-    function finish(error,data) {
-      signal.removeEventListener('abort',stop);
-      clearTimeout(timer);
-      compiler.onmessage=compiler.onerror=compiler.onmessageerror=null;
-      if (error) {
-        compiler.terminate(); compiler=null;
-        reject(error);
-      } else if (data.error) reject(Error(data.error));
-      else resolve(data);
-    }
-    compiler.onmessage=e=>finish(null,e.data);
-    compiler.onerror=compiler.onmessageerror=()=>finish(Error('Nie udało się załadować środowiska kompilatora.'));
-    signal.addEventListener('abort',stop,{once:true});
-    try { compiler.postMessage({source,files}); } catch (e) { finish(e); }
-  });
-}
 function dataFor(entry) {
   if (entry.inputs.length!==1) throw Error('Ten model wymaga kilku wejść. Użyj pobranych wag lub katalogu.');
   const raw=input.value.trim();

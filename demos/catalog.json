@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tools": ["spacer/settings.json", "spacer/api2/settings.json", "mroz/settings.json", "kurs/settings.json", "mycie/settings.json"],
+  "intents": {
+    "prognoza": ["spacer","wyjść","spacerować","przechadzka"],
+    "zegar": ["rozmowa","telefon","dzwonić","zadzwonić"],
+    "temperatura": ["temperatura","mróz","przymrozek"]
+  }
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101622">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__' 'wasm-unsafe-eval'; style-src 'sha256-__STYLE_HASH__'; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Długie nagrania · AIM Lab</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header class="between">
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 42 42" width="38" height="38">
+      <rect width="42" height="42" rx="11" fill="#79edcd"/>
+      <path d="M8 19v4m5-12v20m5-16v12m5-21v30m5-21v12m5-9v6" stroke="#132631" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <b>AIM Lab</b><span>Audio</span>
+  </div>
+  <div class="tools"><span id="local">Pliki pozostają na urządzeniu</span><button id="about">Jak to działa?</button></div>
+</header>
+<main>
+  <div class="intro between">
+    <div><h1>Długie nagrania</h1>
+      <p>Znajdź krótkie dźwięki w godzinach ciszy. Odsłuchaj tylko wybrane fragmenty.</p>
+    </div>
+    <div class="tools">
+      <button id="demo" disabled>Przykład</button>
+      <button class="primary" id="open" disabled>Otwórz WAV</button>
+      <input id="upload" type="file" accept=".wav,.wave,.rf64,audio/wav,audio/x-wav" hidden>
+    </div>
+  </div>
+  <p id="filehint">Możesz też upuścić plik tutaj. WAV PCM lub float32 · mono lub stereo · do 24 godzin</p>
+  <p id="error" role="alert">Wymagany jest oryginalny plik z JavaScript i WebAssembly.</p>
+  <section id="workspace" aria-label="Analiza nagrania" hidden>
+    <div class="monitor box">
+      <div class="between">
+        <div><h2 id="filename">Wybierz nagranie</h2><p id="meta"></p></div>
+        <button id="clear" class="link">Zamknij plik</button>
+      </div>
+      <div id="loading" hidden>
+        <div class="between"><span id="stage" role="status"></span><button id="cancel">Przerwij</button></div>
+        <progress id="load" max="100" value="0"></progress>
+      </div>
+      <div id="overview" hidden>
+        <canvas id="wave" width="2000" height="210" aria-label="Poziom dźwięku w czasie. Zdarzenia dostępne są też na liście poniżej."></canvas>
+        <div class="between" id="times"></div>
+        <div class="between legend">
+          <div class="tools"><span class="dot">Poziom</span><span class="dot detected">Zdarzenie</span><span class="dot viewed">Odsłuch</span></div>
+          <span>Wybierz miejsce na osi lub zdarzenie z listy.</span>
+        </div>
+        <button id="jump" class="link">Przejdź do zdarzeń ↓</button>
+      </div>
+    </div>
+    <div class="columns">
+      <section id="settings" class="box" aria-labelledby="setting-title">
+        <h2 id="setting-title">Wykrywanie</h2>
+        <fieldset id="options" disabled>
+          <div class="between"><label for="db">Próg</label><output id="db-value" for="db"></output></div>
+          <input type="range" id="db" min="-96" max="-1" step="1" value="-32">
+          <div class="between scale"><span>Cichsze dźwięki</span><span>Tylko głośne</span></div>
+          <label for="mode">Mierz poziom</label>
+          <select id="mode">
+            <option value="peak">Szczyt · krótkie impulsy</option>
+            <option value="rms">RMS · średnia energia</option>
+          </select>
+          <div class="pair">
+            <label>Minimum <small>ms</small><input type="number" inputmode="numeric" id="minimum" min="20" max="60000" step="20" value="100"></label>
+            <label>Łącz do <small>ms</small><input type="number" inputmode="numeric" id="bridge" min="0" max="5000" step="20" value="200"></label>
+          </div>
+          <p>Minimum liczy aktywny dźwięk. Krótsze przerwy do podanej granicy połączymy w jedno zdarzenie.</p>
+          <button id="go" class="primary">Przelicz zdarzenia</button>
+          <button id="reset" class="link">Domyślne ustawienia</button>
+        </fieldset>
+        <p id="pending" role="status"></p>
+      </section>
+      <section id="results" tabindex="-1" aria-labelledby="found">
+        <div id="playback" class="box" hidden>
+          <div class="between">
+            <div><h3 id="now"></h3><span id="clip-time"></span></div>
+            <button id="stop" class="link">Zamknij odsłuch</button>
+          </div>
+          <audio id="player" aria-label="Odsłuch wybranego fragmentu" controls preload="metadata"></audio>
+          <div class="between">
+            <div class="tools"><button id="earlier">← Wcześniej</button><button id="later">Dalej →</button><button id="strong" hidden>Najgłośniej</button></div>
+            <button id="download" class="link">Zapisz fragment WAV</button>
+          </div>
+          <p id="play-note" role="status"></p>
+        </div>
+        <div class="between">
+          <div><h2 id="found" aria-live="polite">Brak pliku</h2><p id="applied"></p></div>
+          <select id="sort" aria-label="Kolejność zdarzeń"><option value="time">Po kolei</option><option value="peak">Najgłośniejsze</option><option value="duration">Najdłuższe</option></select>
+        </div>
+        <p id="advice"></p>
+        <div id="hits" hidden>
+          <div id="rows"></div>
+          <div id="pages" class="between"><button id="prev">← Wstecz</button><span id="page"></span><button id="next">Dalej →</button></div>
+          <div class="export box">
+            <div class="between">
+              <div><h3 id="scope"></h3><button class="link" id="uncheck">Usuń zaznaczenia</button></div>
+              <div class="tools"><button id="csv">Pobierz CSV</button><button id="labels">Audacity TXT</button></div>
+            </div>
+            <p>Eksport obejmuje zaznaczone zdarzenia ze wszystkich stron. Bez zaznaczeń pobierzesz całą listę.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+<footer class="between">
+  <span>AIM Lab · Długie nagrania</span>
+  <span>Bez wysyłania nagrań. Zamknięcie karty usuwa wyniki.</span>
+</footer>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="between"><h2 id="help-title">Jak znaleźć dźwięk?</h2><button id="close" aria-label="Zamknij pomoc">×</button></div>
+  <h3>1. Otwórz nagranie</h3>
+  <p>Przykład zawiera tylko syntetyczny szum. Własny plik wybierz przyciskiem <b>Otwórz WAV</b>. Akceptujemy WAV RIFF i prosty RF64, PCM 8, 16, 24 lub 32 bity oraz float32, od 8 do 192 kHz. Inny format wyeksportuj do WAV w edytorze audio.</p>
+  <h3>2. Dopasuj próg</h3>
+  <p>Szczyt reaguje na pojedynczy impuls. RMS uwzględnia energię w całej komórce 20 ms. Im bliżej 0 dBFS, tym głośniejszy musi być dźwięk. Dla stereo bierzemy wyższy wynik z obu kanałów.</p>
+  <p>Minimum ustaw od 20 do 60 000 ms, a łączenie przerw od 0 do 5000 ms, co 20 ms. Po zmianie kliknij <b>Przelicz zdarzenia</b>. Wykorzystamy zapis poziomów w pamięci, bez ponownego czytania całego pliku.</p>
+  <h3>3. Przesłuchaj i zapisz</h3>
+  <p>Przycisk <b>Odsłuchaj</b> przygotuje do 12 sekund nagrania. Jeśli jest miejsce, doda sekundę przed zdarzeniem i sekundę po nim. Dłuższy fragment przejrzysz przyciskami obok odtwarzacza. Plik WAV odsłuchu zawiera ten sam zapas. Etykiety i CSV podają granice zdarzeń bez zapasu.</p>
+  <p>To detektor poziomu, bez rozpoznawania źródeł dźwięku ani transkrypcji. Ostatnia niepełna komórka liczy się do minimum jak pełna, a jej koniec ogranicza długość pliku. Zawsze sprawdź wynik odsłuchem.</p>
+  <button class="primary" id="understand">Rozumiem</button>
+</dialog>
+<script>__SCRIPT__</script>
+</body>
+</html>

@@ -39,6 +39,9 @@ def _literal(token):
 
 def _integer_rule(low, high):
     """Rozkład przedziału na prefiksy dziesiętne, bez zer wiodących."""
+    if low < 0:
+        minus = '"-" (' + _integer_rule(max(1, -high), -low) + ')'
+        return minus if high < 0 else minus + " | " + _integer_rule(0, high)
     alternatives = []
     while low <= high:
         width = 1
@@ -86,7 +89,8 @@ class Schema:
         self.units, self.layout = {}, []
         for name, f in self.fields.items():
             size = FIELD_BYTES[f.element]
-            low, stop = self.domains.get(name, (0, 1 << (size*8)))
+            bounds = (-32768, 32768) if f.element == "i16le" else (0, 1 << (size*8))
+            low, stop = self.domains.get(name, bounds)
             if name in units:
                 if f.shape:
                     raise ValueError("Jednostki dotyczą wyłącznie pól skalarnych.")
@@ -162,7 +166,7 @@ class Schema:
             if type(value) is not int or not f["low"] <= value*k <= f["high"]:
                 raise ValueError(f"Pole {f['name']} wymaga liczby całkowitej w zakresie "
                                  f"{f['low']}…{f['high']} po przeliczeniu.")
-            raw.extend((value*k).to_bytes(f["size"], "little"))
+            raw.extend((value*k).to_bytes(f["size"], "little", signed=f["low"] < 0))
 
         for f in self.layout:
             append(f, values.get(f["name"]), f["shape"])
@@ -188,7 +192,7 @@ class Schema:
                         raise Question(name, f"Jaką wartość ma pole {name}?")
                     if field.shape:
                         values[name] = decode(cell)
-                    elif re.fullmatch("[0-9]{1,8}", cell):
+                    elif re.fullmatch("-?[0-9]{1,8}" if field.element == "i16le" else "[0-9]{1,8}", cell):
                         amount = int(cell)
                         values[name] = dict(value=amount, unit=record[name+"_unit"]) if name in self.units else amount
                     else:
@@ -206,7 +210,7 @@ class Schema:
             suffix = " (tablica JSON)" if f["shape"] else ""
             fields.append(f'<label for="q{index}">{html.escape(f["name"])}{suffix}</label>'
                           f'<input id="q{index}" required autocomplete="off"'
-                          + (' inputmode="numeric"' if not f["shape"] else '') + '>')
+                          + (' inputmode="numeric"' if not f["shape"] and f['low'] >= 0 else '') + '>')
             if f["units"]:
                 options = "".join(f'<option>{html.escape(name)}</option>' for name in f["units"])
                 fields.append(f'<label for="u{index}">Jednostka {html.escape(f["name"])}</label>'
@@ -248,6 +252,7 @@ function encodeRecord(values){
     if(!Number.isSafeInteger(x)||x<Math.ceil(f.low/factor)||x>Math.floor(f.high/factor))
       throw Error("Sprawdź zakres pola "+f.name+" po przeliczeniu ("+f.low+"–"+f.high+").");
     let n=x*factor;
+    if(n<0)n+=256**f.size;
     for(let i=0;i<f.size;i++){bytes.push(n%256);n=Math.floor(n/256)}
   }
   for(const f of fields)append(f,values[f.name],0);
@@ -261,7 +266,7 @@ form.onsubmit=event=>{
     const values=Object.create(null);
     fields.forEach((f,i)=>{
       const s=find("q"+i).value;
-      if(!f.shape.length&&!/^[0-9]{1,8}$/.test(s))throw Error("Podaj liczbę dla pola "+f.name+".");
+      if(!f.shape.length&&!(f.low<0?/^-?[0-9]{1,8}$/:/^[0-9]{1,8}$/).test(s))throw Error("Podaj liczbę dla pola "+f.name+".");
       const x=f.shape.length?JSON.parse(s):Number(s);
       values[f.name]=Object.keys(f.units).length?{value:x,unit:find("u"+i).value}:x;
     });

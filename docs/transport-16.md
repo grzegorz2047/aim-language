@@ -23,7 +23,9 @@ data = fetch(url, timeout=10.0, max_bytes=65536)
 
 ## Ograniczenia
 
-Wymagany jest obiekt albo tablica JSON jako główna wartość odpowiedzi. Samotne liczby lub napisy zostaną odrzucone. Jest to eksperyment w 15.1.0.dev0 na potrzeby [planu 16.0](plan-16.0.md). Zobacz [gotowy przykład z potwierdzeniem](../demos/spacer/README.md).
+Wymagany jest obiekt albo tablica JSON jako główna wartość odpowiedzi. Samotne liczby lub napisy zostaną odrzucone. Transport sprawdza składnię z zachowaniem oryginalnych bajtów liczb, dzięki czemu [czytnik REST](rest-16.md) może wykonać dokładne przeliczenie dziesiętne. W aplikacji używaj `aim tool`, jeśli potrzebujesz [potwierdzenia, limitu prób, kontroli czasu i historii](historia-16.md). Samo wywołanie `fetch` pomija tę warstwę. Zobacz [spacer](../demos/spacer/README.md) i [warunki niekomercyjnego API Open-Meteo](https://open-meteo.com/en/terms).
+
+Limity i kontrola gniazda opisane tutaj dotyczą klienta Python. Przykład w przeglądarce korzysta z jej mechanizmów sieciowych. Udostępnianie własnych modeli wyłącznie na tym samym komputerze opisano osobno w [instrukcji serwera na 127.0.0.1](serwer-16.md).
 
 Usługa docelowa widzi adres IP klienta, ścieżkę i parametry. Transport odrzuca m.in. popularne nazwy parametrów kluczy i haseł, ale nie rozpoznaje dowolnych danych prywatnych zakodowanych w URL. Nie przekazuj mu sekretów ani pełnej treści rozmów. Uzgadniaj adresy i parametry z użytkownikiem. Kontrola publicznego adresu nie weryfikuje zaufania do usługi, trasy w sieci urządzenia, prawdziwości danych ani ich aktualności.
 

@@ -1,0 +1,474 @@
+# Plik generowany przez build_windows.py. 255 oznacza wykluczony przedział.
+record Series { values: [u8; 96] }
+frame d: Series output 186 {
+    let x0 = d.values[0] + (d.values[0] / 255) * 1024
+    let x1 = d.values[1] + (d.values[1] / 255) * 1024
+    let x2 = d.values[2] + (d.values[2] / 255) * 1024
+    let x3 = d.values[3] + (d.values[3] / 255) * 1024
+    let x4 = d.values[4] + (d.values[4] / 255) * 1024
+    let x5 = d.values[5] + (d.values[5] / 255) * 1024
+    let x6 = d.values[6] + (d.values[6] / 255) * 1024
+    let x7 = d.values[7] + (d.values[7] / 255) * 1024
+    let x8 = d.values[8] + (d.values[8] / 255) * 1024
+    let x9 = d.values[9] + (d.values[9] / 255) * 1024
+    let x10 = d.values[10] + (d.values[10] / 255) * 1024
+    let x11 = d.values[11] + (d.values[11] / 255) * 1024
+    let x12 = d.values[12] + (d.values[12] / 255) * 1024
+    let x13 = d.values[13] + (d.values[13] / 255) * 1024
+    let x14 = d.values[14] + (d.values[14] / 255) * 1024
+    let x15 = d.values[15] + (d.values[15] / 255) * 1024
+    let x16 = d.values[16] + (d.values[16] / 255) * 1024
+    let x17 = d.values[17] + (d.values[17] / 255) * 1024
+    let x18 = d.values[18] + (d.values[18] / 255) * 1024
+    let x19 = d.values[19] + (d.values[19] / 255) * 1024
+    let x20 = d.values[20] + (d.values[20] / 255) * 1024
+    let x21 = d.values[21] + (d.values[21] / 255) * 1024
+    let x22 = d.values[22] + (d.values[22] / 255) * 1024
+    let x23 = d.values[23] + (d.values[23] / 255) * 1024
+    let x24 = d.values[24] + (d.values[24] / 255) * 1024
+    let x25 = d.values[25] + (d.values[25] / 255) * 1024
+    let x26 = d.values[26] + (d.values[26] / 255) * 1024
+    let x27 = d.values[27] + (d.values[27] / 255) * 1024
+    let x28 = d.values[28] + (d.values[28] / 255) * 1024
+    let x29 = d.values[29] + (d.values[29] / 255) * 1024
+    let x30 = d.values[30] + (d.values[30] / 255) * 1024
+    let x31 = d.values[31] + (d.values[31] / 255) * 1024
+    let x32 = d.values[32] + (d.values[32] / 255) * 1024
+    let x33 = d.values[33] + (d.values[33] / 255) * 1024
+    let x34 = d.values[34] + (d.values[34] / 255) * 1024
+    let x35 = d.values[35] + (d.values[35] / 255) * 1024
+    let x36 = d.values[36] + (d.values[36] / 255) * 1024
+    let x37 = d.values[37] + (d.values[37] / 255) * 1024
+    let x38 = d.values[38] + (d.values[38] / 255) * 1024
+    let x39 = d.values[39] + (d.values[39] / 255) * 1024
+    let x40 = d.values[40] + (d.values[40] / 255) * 1024
+    let x41 = d.values[41] + (d.values[41] / 255) * 1024
+    let x42 = d.values[42] + (d.values[42] / 255) * 1024
+    let x43 = d.values[43] + (d.values[43] / 255) * 1024
+    let x44 = d.values[44] + (d.values[44] / 255) * 1024
+    let x45 = d.values[45] + (d.values[45] / 255) * 1024
+    let x46 = d.values[46] + (d.values[46] / 255) * 1024
+    let x47 = d.values[47] + (d.values[47] / 255) * 1024
+    let x48 = d.values[48] + (d.values[48] / 255) * 1024
+    let x49 = d.values[49] + (d.values[49] / 255) * 1024
+    let x50 = d.values[50] + (d.values[50] / 255) * 1024
+    let x51 = d.values[51] + (d.values[51] / 255) * 1024
+    let x52 = d.values[52] + (d.values[52] / 255) * 1024
+    let x53 = d.values[53] + (d.values[53] / 255) * 1024
+    let x54 = d.values[54] + (d.values[54] / 255) * 1024
+    let x55 = d.values[55] + (d.values[55] / 255) * 1024
+    let x56 = d.values[56] + (d.values[56] / 255) * 1024
+    let x57 = d.values[57] + (d.values[57] / 255) * 1024
+    let x58 = d.values[58] + (d.values[58] / 255) * 1024
+    let x59 = d.values[59] + (d.values[59] / 255) * 1024
+    let x60 = d.values[60] + (d.values[60] / 255) * 1024
+    let x61 = d.values[61] + (d.values[61] / 255) * 1024
+    let x62 = d.values[62] + (d.values[62] / 255) * 1024
+    let x63 = d.values[63] + (d.values[63] / 255) * 1024
+    let x64 = d.values[64] + (d.values[64] / 255) * 1024
+    let x65 = d.values[65] + (d.values[65] / 255) * 1024
+    let x66 = d.values[66] + (d.values[66] / 255) * 1024
+    let x67 = d.values[67] + (d.values[67] / 255) * 1024
+    let x68 = d.values[68] + (d.values[68] / 255) * 1024
+    let x69 = d.values[69] + (d.values[69] / 255) * 1024
+    let x70 = d.values[70] + (d.values[70] / 255) * 1024
+    let x71 = d.values[71] + (d.values[71] / 255) * 1024
+    let x72 = d.values[72] + (d.values[72] / 255) * 1024
+    let x73 = d.values[73] + (d.values[73] / 255) * 1024
+    let x74 = d.values[74] + (d.values[74] / 255) * 1024
+    let x75 = d.values[75] + (d.values[75] / 255) * 1024
+    let x76 = d.values[76] + (d.values[76] / 255) * 1024
+    let x77 = d.values[77] + (d.values[77] / 255) * 1024
+    let x78 = d.values[78] + (d.values[78] / 255) * 1024
+    let x79 = d.values[79] + (d.values[79] / 255) * 1024
+    let x80 = d.values[80] + (d.values[80] / 255) * 1024
+    let x81 = d.values[81] + (d.values[81] / 255) * 1024
+    let x82 = d.values[82] + (d.values[82] / 255) * 1024
+    let x83 = d.values[83] + (d.values[83] / 255) * 1024
+    let x84 = d.values[84] + (d.values[84] / 255) * 1024
+    let x85 = d.values[85] + (d.values[85] / 255) * 1024
+    let x86 = d.values[86] + (d.values[86] / 255) * 1024
+    let x87 = d.values[87] + (d.values[87] / 255) * 1024
+    let x88 = d.values[88] + (d.values[88] / 255) * 1024
+    let x89 = d.values[89] + (d.values[89] / 255) * 1024
+    let x90 = d.values[90] + (d.values[90] / 255) * 1024
+    let x91 = d.values[91] + (d.values[91] / 255) * 1024
+    let x92 = d.values[92] + (d.values[92] / 255) * 1024
+    let x93 = d.values[93] + (d.values[93] / 255) * 1024
+    let x94 = d.values[94] + (d.values[94] / 255) * 1024
+    let x95 = d.values[95] + (d.values[95] / 255) * 1024
+    let p0 = x0 + x1
+    let p1 = x1 + x2
+    let p2 = x2 + x3
+    let p3 = x3 + x4
+    let p4 = x4 + x5
+    let p5 = x5 + x6
+    let p6 = x6 + x7
+    let p7 = x7 + x8
+    let p8 = x8 + x9
+    let p9 = x9 + x10
+    let p10 = x10 + x11
+    let p11 = x11 + x12
+    let p12 = x12 + x13
+    let p13 = x13 + x14
+    let p14 = x14 + x15
+    let p15 = x15 + x16
+    let p16 = x16 + x17
+    let p17 = x17 + x18
+    let p18 = x18 + x19
+    let p19 = x19 + x20
+    let p20 = x20 + x21
+    let p21 = x21 + x22
+    let p22 = x22 + x23
+    let p23 = x23 + x24
+    let p24 = x24 + x25
+    let p25 = x25 + x26
+    let p26 = x26 + x27
+    let p27 = x27 + x28
+    let p28 = x28 + x29
+    let p29 = x29 + x30
+    let p30 = x30 + x31
+    let p31 = x31 + x32
+    let p32 = x32 + x33
+    let p33 = x33 + x34
+    let p34 = x34 + x35
+    let p35 = x35 + x36
+    let p36 = x36 + x37
+    let p37 = x37 + x38
+    let p38 = x38 + x39
+    let p39 = x39 + x40
+    let p40 = x40 + x41
+    let p41 = x41 + x42
+    let p42 = x42 + x43
+    let p43 = x43 + x44
+    let p44 = x44 + x45
+    let p45 = x45 + x46
+    let p46 = x46 + x47
+    let p47 = x47 + x48
+    let p48 = x48 + x49
+    let p49 = x49 + x50
+    let p50 = x50 + x51
+    let p51 = x51 + x52
+    let p52 = x52 + x53
+    let p53 = x53 + x54
+    let p54 = x54 + x55
+    let p55 = x55 + x56
+    let p56 = x56 + x57
+    let p57 = x57 + x58
+    let p58 = x58 + x59
+    let p59 = x59 + x60
+    let p60 = x60 + x61
+    let p61 = x61 + x62
+    let p62 = x62 + x63
+    let p63 = x63 + x64
+    let p64 = x64 + x65
+    let p65 = x65 + x66
+    let p66 = x66 + x67
+    let p67 = x67 + x68
+    let p68 = x68 + x69
+    let p69 = x69 + x70
+    let p70 = x70 + x71
+    let p71 = x71 + x72
+    let p72 = x72 + x73
+    let p73 = x73 + x74
+    let p74 = x74 + x75
+    let p75 = x75 + x76
+    let p76 = x76 + x77
+    let p77 = x77 + x78
+    let p78 = x78 + x79
+    let p79 = x79 + x80
+    let p80 = x80 + x81
+    let p81 = x81 + x82
+    let p82 = x82 + x83
+    let p83 = x83 + x84
+    let p84 = x84 + x85
+    let p85 = x85 + x86
+    let p86 = x86 + x87
+    let p87 = x87 + x88
+    let p88 = x88 + x89
+    let p89 = x89 + x90
+    let p90 = x90 + x91
+    let p91 = x91 + x92
+    let p92 = x92 + x93
+    let p93 = x93 + x94
+    let p94 = x94 + x95
+    let w0 = p0 + p2
+    emit w0 % 256
+    emit w0 / 256
+    let w1 = p1 + p3
+    emit w1 % 256
+    emit w1 / 256
+    let w2 = p2 + p4
+    emit w2 % 256
+    emit w2 / 256
+    let w3 = p3 + p5
+    emit w3 % 256
+    emit w3 / 256
+    let w4 = p4 + p6
+    emit w4 % 256
+    emit w4 / 256
+    let w5 = p5 + p7
+    emit w5 % 256
+    emit w5 / 256
+    let w6 = p6 + p8
+    emit w6 % 256
+    emit w6 / 256
+    let w7 = p7 + p9
+    emit w7 % 256
+    emit w7 / 256
+    let w8 = p8 + p10
+    emit w8 % 256
+    emit w8 / 256
+    let w9 = p9 + p11
+    emit w9 % 256
+    emit w9 / 256
+    let w10 = p10 + p12
+    emit w10 % 256
+    emit w10 / 256
+    let w11 = p11 + p13
+    emit w11 % 256
+    emit w11 / 256
+    let w12 = p12 + p14
+    emit w12 % 256
+    emit w12 / 256
+    let w13 = p13 + p15
+    emit w13 % 256
+    emit w13 / 256
+    let w14 = p14 + p16
+    emit w14 % 256
+    emit w14 / 256
+    let w15 = p15 + p17
+    emit w15 % 256
+    emit w15 / 256
+    let w16 = p16 + p18
+    emit w16 % 256
+    emit w16 / 256
+    let w17 = p17 + p19
+    emit w17 % 256
+    emit w17 / 256
+    let w18 = p18 + p20
+    emit w18 % 256
+    emit w18 / 256
+    let w19 = p19 + p21
+    emit w19 % 256
+    emit w19 / 256
+    let w20 = p20 + p22
+    emit w20 % 256
+    emit w20 / 256
+    let w21 = p21 + p23
+    emit w21 % 256
+    emit w21 / 256
+    let w22 = p22 + p24
+    emit w22 % 256
+    emit w22 / 256
+    let w23 = p23 + p25
+    emit w23 % 256
+    emit w23 / 256
+    let w24 = p24 + p26
+    emit w24 % 256
+    emit w24 / 256
+    let w25 = p25 + p27
+    emit w25 % 256
+    emit w25 / 256
+    let w26 = p26 + p28
+    emit w26 % 256
+    emit w26 / 256
+    let w27 = p27 + p29
+    emit w27 % 256
+    emit w27 / 256
+    let w28 = p28 + p30
+    emit w28 % 256
+    emit w28 / 256
+    let w29 = p29 + p31
+    emit w29 % 256
+    emit w29 / 256
+    let w30 = p30 + p32
+    emit w30 % 256
+    emit w30 / 256
+    let w31 = p31 + p33
+    emit w31 % 256
+    emit w31 / 256
+    let w32 = p32 + p34
+    emit w32 % 256
+    emit w32 / 256
+    let w33 = p33 + p35
+    emit w33 % 256
+    emit w33 / 256
+    let w34 = p34 + p36
+    emit w34 % 256
+    emit w34 / 256
+    let w35 = p35 + p37
+    emit w35 % 256
+    emit w35 / 256
+    let w36 = p36 + p38
+    emit w36 % 256
+    emit w36 / 256
+    let w37 = p37 + p39
+    emit w37 % 256
+    emit w37 / 256
+    let w38 = p38 + p40
+    emit w38 % 256
+    emit w38 / 256
+    let w39 = p39 + p41
+    emit w39 % 256
+    emit w39 / 256
+    let w40 = p40 + p42
+    emit w40 % 256
+    emit w40 / 256
+    let w41 = p41 + p43
+    emit w41 % 256
+    emit w41 / 256
+    let w42 = p42 + p44
+    emit w42 % 256
+    emit w42 / 256
+    let w43 = p43 + p45
+    emit w43 % 256
+    emit w43 / 256
+    let w44 = p44 + p46
+    emit w44 % 256
+    emit w44 / 256
+    let w45 = p45 + p47
+    emit w45 % 256
+    emit w45 / 256
+    let w46 = p46 + p48
+    emit w46 % 256
+    emit w46 / 256
+    let w47 = p47 + p49
+    emit w47 % 256
+    emit w47 / 256
+    let w48 = p48 + p50
+    emit w48 % 256
+    emit w48 / 256
+    let w49 = p49 + p51
+    emit w49 % 256
+    emit w49 / 256
+    let w50 = p50 + p52
+    emit w50 % 256
+    emit w50 / 256
+    let w51 = p51 + p53
+    emit w51 % 256
+    emit w51 / 256
+    let w52 = p52 + p54
+    emit w52 % 256
+    emit w52 / 256
+    let w53 = p53 + p55
+    emit w53 % 256
+    emit w53 / 256
+    let w54 = p54 + p56
+    emit w54 % 256
+    emit w54 / 256
+    let w55 = p55 + p57
+    emit w55 % 256
+    emit w55 / 256
+    let w56 = p56 + p58
+    emit w56 % 256
+    emit w56 / 256
+    let w57 = p57 + p59
+    emit w57 % 256
+    emit w57 / 256
+    let w58 = p58 + p60
+    emit w58 % 256
+    emit w58 / 256
+    let w59 = p59 + p61
+    emit w59 % 256
+    emit w59 / 256
+    let w60 = p60 + p62
+    emit w60 % 256
+    emit w60 / 256
+    let w61 = p61 + p63
+    emit w61 % 256
+    emit w61 / 256
+    let w62 = p62 + p64
+    emit w62 % 256
+    emit w62 / 256
+    let w63 = p63 + p65
+    emit w63 % 256
+    emit w63 / 256
+    let w64 = p64 + p66
+    emit w64 % 256
+    emit w64 / 256
+    let w65 = p65 + p67
+    emit w65 % 256
+    emit w65 / 256
+    let w66 = p66 + p68
+    emit w66 % 256
+    emit w66 / 256
+    let w67 = p67 + p69
+    emit w67 % 256
+    emit w67 / 256
+    let w68 = p68 + p70
+    emit w68 % 256
+    emit w68 / 256
+    let w69 = p69 + p71
+    emit w69 % 256
+    emit w69 / 256
+    let w70 = p70 + p72
+    emit w70 % 256
+    emit w70 / 256
+    let w71 = p71 + p73
+    emit w71 % 256
+    emit w71 / 256
+    let w72 = p72 + p74
+    emit w72 % 256
+    emit w72 / 256
+    let w73 = p73 + p75
+    emit w73 % 256
+    emit w73 / 256
+    let w74 = p74 + p76
+    emit w74 % 256
+    emit w74 / 256
+    let w75 = p75 + p77
+    emit w75 % 256
+    emit w75 / 256
+    let w76 = p76 + p78
+    emit w76 % 256
+    emit w76 / 256
+    let w77 = p77 + p79
+    emit w77 % 256
+    emit w77 / 256
+    let w78 = p78 + p80
+    emit w78 % 256
+    emit w78 / 256
+    let w79 = p79 + p81
+    emit w79 % 256
+    emit w79 / 256
+    let w80 = p80 + p82
+    emit w80 % 256
+    emit w80 / 256
+    let w81 = p81 + p83
+    emit w81 % 256
+    emit w81 / 256
+    let w82 = p82 + p84
+    emit w82 % 256
+    emit w82 / 256
+    let w83 = p83 + p85
+    emit w83 % 256
+    emit w83 / 256
+    let w84 = p84 + p86
+    emit w84 % 256
+    emit w84 / 256
+    let w85 = p85 + p87
+    emit w85 % 256
+    emit w85 / 256
+    let w86 = p86 + p88
+    emit w86 % 256
+    emit w86 / 256
+    let w87 = p87 + p89
+    emit w87 % 256
+    emit w87 / 256
+    let w88 = p88 + p90
+    emit w88 % 256
+    emit w88 / 256
+    let w89 = p89 + p91
+    emit w89 % 256
+    emit w89 / 256
+    let w90 = p90 + p92
+    emit w90 % 256
+    emit w90 / 256
+    let w91 = p91 + p93
+    emit w91 % 256
+    emit w91 / 256
+    let w92 = p92 + p94
+    emit w92 % 256
+    emit w92 / 256
+}

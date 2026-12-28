@@ -1,0 +1,5 @@
+record Tabela { waluta: u8 }
+action sredni(waluta: 1..=1) reads
+frame p: Tabela output 1 {
+    propose sredni(p.waluta)
+}

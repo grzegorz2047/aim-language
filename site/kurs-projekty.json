@@ -1,0 +1,61 @@
+[
+  {
+    "id": "nagrania",
+    "group": "Przykłady w praktyce",
+    "title": "Wyszukiwanie dźwięku",
+    "lead": "Masz dwie godziny nagrania i szukasz kilku krótkich hałasów. Zacznij od decyzji dla jednego fragmentu o długości 20 milisekund.",
+    "body": [
+      "W przykładzie poziom ma wartość `100 + dBFS`. Dla −40 dBFS otrzymujemy więc 60. To liczbowy opis głośności krótkiego fragmentu.",
+      "Pełna aplikacja odczytuje WAV partiami i zapamiętuje poziomy. Model AIM łączy komórki w zdarzenia. To pozwala zmieniać próg i długość przerw bez ponownego czytania całego pliku."
+    ],
+    "code": "record Dzwiek { poziom: u8, prog: u8 }\nframe d: Dzwiek output 10 {\n    if d.poziom >= d.prog { print \"sygnał\" }\n    else { print \"cisza\" }\n}",
+    "task": "Zostaw próg 60 i zmień poziom z 65 na 59. Potem otwórz aplikację i porównaj wykryte zdarzenia dla różnych progów.",
+    "quiz": {
+      "question": "Jaki będzie wynik dla poziomu 60 i progu 60?",
+      "options": [
+        "cisza",
+        "sygnał",
+        "brak wyniku"
+      ],
+      "correct": 1,
+      "why": "Operator >= uwzględnia równość wartości."
+    },
+    "ref": "demos/lab17/README.md",
+    "input": [
+      65,
+      60
+    ],
+    "expected": "sygnał",
+    "app": "nagrania.html"
+  },
+  {
+    "id": "docinka",
+    "group": "Przykłady w praktyce",
+    "title": "Ile listew kupić?",
+    "lead": "Sprawdź, czy dwa odcinki zmieszczą się na jednej listwie po uwzględnieniu szerokości cięcia.",
+    "body": [
+      "Tutaj na wejściu podajemy długości w centymetrach. Do uzyskania dwóch krótszych elementów i reszty potrzeba dwóch cięć. Jedno cięcie zabiera w tym ćwiczeniu 1 cm.",
+      "Pełna Docinka uwzględnia też wariant kończący się dokładnie na końcu listwy. Wylicza rozkład wielu części z dokładnością do 0,1 mm."
+    ],
+    "code": "record Listwa { dlugosc: u8, a: u8, b: u8 }\nframe x: Listwa output 20 {\n    let potrzeba = x.a + x.b + 2\n    if potrzeba < x.dlugosc {\n        print \"Reszta \"\n        print x.dlugosc - potrzeba\n        print \" cm\"\n    } else { print \"Sprawdz koniec\" }\n}",
+    "task": "Zmień długość pierwszego elementu na 140 i sprawdź wynik. Otwórz Docinkę, by porównać kilka rozkrojów.",
+    "quiz": {
+      "question": "Ile zostanie z 200 cm po wycięciu 110 cm i 65 cm przy dwóch cięciach po 1 cm?",
+      "options": [
+        "25 cm",
+        "24 cm",
+        "23 cm"
+      ],
+      "correct": 2,
+      "why": "Dwa cięcia zajmują razem 2 cm. Po odjęciu ich i części zostają 23 cm."
+    },
+    "ref": "demos/docinka/README.md",
+    "input": [
+      200,
+      110,
+      65
+    ],
+    "expected": "Reszta 23 cm",
+    "app": "docinka.html"
+  }
+]

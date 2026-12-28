@@ -1,0 +1,13 @@
+# Jednostką jest jedna dziesiąta stopnia Celsjusza.
+record Pogoda { t: i16le }
+frame p: Pogoda output 80 {
+    let n = abs(p.t)
+    if p.t < 0 { print "-" }
+    print n / 10
+    print ","
+    print n % 10
+    print " °C"
+    if p.t < 0 { print " · poniżej zera" }
+    else if p.t == 0 { print " · zero stopni" }
+    else { print " · powyżej zera" }
+}

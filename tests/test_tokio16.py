@@ -34,7 +34,7 @@ class Tokyo16(unittest.TestCase):
         fetch.assert_not_called()
 
     def test_all_required_fields_checked_before_model(self):
-        valid = dict(hour=17,minute=44,timeZone=ZONE)
+        valid = dict(hour=17,minute=44,timeZone=ZONE,dateTime="2026-06-08T17:44:00")
         def evaluate(data):
             return self.tool.evaluate(json.dumps(data).encode(),at=None,mode="fixture")
         for k in valid:

@@ -1,6 +1,6 @@
 // Nazwane pola według prototypu Claude’a (claude-aim). Ten adapter dotyczy
 // opublikowanych przykładów. Przy nierozpoznanym zapisie pozostawia edycję bajtów.
-const SIZE = new Map([['u8',1],['u16le',2],['u24le',3],['u32le',4]]);
+const SIZE = new Map([['u8',1],['u16le',2],['i16le',2],['u24le',3],['u32le',4]]);
 const LABELS = {
   kg:'Limit masy (kg)', litres:'Pojemność (l)', minimum:'Minimum punktów', proposals:'Maski dwóch zestawów',
   mass:'Masy przedmiotów (kg)', size:'Objętości (l)', points:'Punkty za przedmioty',
@@ -35,7 +35,7 @@ export function fieldsOf(source,width) {
     const type = item || single, bytes = SIZE.get(type), count = n ? Number(n) : 1;
     if (!/^[a-zA-Z_]\w*$/.test(name) || !bytes || !Number.isSafeInteger(count) || count<1 || fields.some(f=>f.name===name)) return null;
     const label = name==='finish' && records[0][1]==='Shift' ? 'Koniec zmiany (min)' : LABELS[name] || name;
-    fields.push({name,type,bytes,count,offset,max:256**bytes-1,label});
+    fields.push({name,type,bytes,count,offset,max:type==='i16le'?32767:256**bytes-1,label});
     offset += count*bytes;
   }
   return offset===width && offset>0 ? fields : null;
@@ -43,12 +43,14 @@ export function fieldsOf(source,width) {
 
 export function encode(fields,values) {
   const row = [];
-  for (const {name,label,count,bytes,max} of fields) {
+  for (const {name,label,count,bytes,max,type} of fields) {
+    const min=type==='i16le'?-32768:0;
     const list = [values[name]].flat();
     if (list.length!==count) throw Error(label+' · podaj dokładnie '+count+' wartości.');
     for (let value of list) {
-      if (!Number.isInteger(value) || value<0 || value>max)
-        throw Error(label+' · podaj liczbę całkowitą od 0 do '+max+'.');
+      if (!Number.isInteger(value) || value<min || value>max)
+        throw Error(label+' · podaj liczbę całkowitą od '+min+' do '+max+'.');
+      if(value<0)value+=65536;
       for (let i=0;i<bytes;i++) {
         row.push(value%256);
         value = Math.floor(value/256);
@@ -61,9 +63,10 @@ export function encode(fields,values) {
 export function decode(fields,row) {
   if (row.length!==fields.reduce((n,f)=>n+f.bytes*f.count,0) ||
       row.some(n=>!Number.isInteger(n) || n<0 || n>255)) throw Error('Niepoprawne bajty rekordu.');
-  return Object.fromEntries(fields.map(({name,count,offset,bytes})=>{
+  return Object.fromEntries(fields.map(({name,count,offset,bytes,type})=>{
     const values = Array.from({length:count},(_,i)=>
       row.slice(offset+i*bytes,offset+(i+1)*bytes).reduceRight((n,b)=>256*n+b,0));
+    if(type==='i16le')for(let i=0;i<values.length;i++)if(values[i]>=32768)values[i]-=65536;
     return [name,count===1 ? values[0] : values];
   }));
 }
@@ -88,7 +91,7 @@ function inputFor(f,value,id) {
   const type = f.count===1 ? f.type : f.count+' × '+f.type;
   label.append(node('span',f.name+' · '+type));
   let field;
-  if (choices[f.name]) {
+  if (choices[f.name] && f.type==='u8' && f.count===1) {
     field = node('select');
     choices[f.name].forEach((text,i)=>field.add(new Option(text+' ('+i+')',i)));
     if (value>=choices[f.name].length) field.add(new Option('Inna wartość ('+value+')',value));
@@ -96,7 +99,7 @@ function inputFor(f,value,id) {
     field = node('input');
     field.type = 'number';
     field.inputMode = 'numeric';
-    field.min = 0;
+    field.min = f.type==='i16le'?-32768:0;
     field.max = f.max;
     field.step = 1;
   } else {
@@ -159,7 +162,7 @@ export function recordEditor({fields,index,width,host,readBytes,changed,modeChan
       if (element===skip) return [];
       const data = Object.fromEntries(fields.map(f=>{
         const text = element.querySelector('#field-'+index+'-'+i+'-'+f.name).value.trim();
-        const values = text ? text.split(/[\s,;]+/).map(x=>/^\d+$/.test(x) ? Number(x) : NaN) : [];
+        const values = text ? text.split(/[\s,;]+/).map(x=>(f.type==='i16le'?/^-?\d+$/:/^\d+$/).test(x) ? Number(x) : NaN) : [];
         return [f.name,values];
       }));
       try { return encode(fields,data); }

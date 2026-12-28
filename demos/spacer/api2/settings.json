@@ -1,5 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
+  "freshness": {"format":"iso", "path":"/dateTime", "offset_minutes":540, "max_age_s":90, "max_future_s":5,
+                "match_clock":{"hour":"/hour","minute":"/minute"}},
+  "requests_per_minute": 6,
   "tool": "zegar",
   "request": "zapytaj.aim",
   "response": "rozmowa.aim",

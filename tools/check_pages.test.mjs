@@ -61,3 +61,9 @@ test('developer paths are not part of a public source, page or model', () => {
   }
   assert.doesNotThrow(() => checkPaths(Buffer.from('./examples/hello.onnx'), 'header'));
 });
+
+test('a provider FAQ URL does not mask a real local path', () => {
+  const faq = 'https://timeapi.io/home/faqs';
+  checkPaths(Buffer.from(faq), 'handbook');
+  assert.throws(() => checkPaths(Buffer.from(faq + ' /home/example/file'), 'handbook'), /Local workspace/);
+});

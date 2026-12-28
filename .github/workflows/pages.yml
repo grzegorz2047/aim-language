@@ -14,6 +14,11 @@ on:
       - "demos/okruch/**"
       - "demos/docinka/**"
       - "demos/spacer/**"
+      - "docs/**"
+      - "demos/lab17/**"
+      - "demos/**/*.md"
+      - "conformance/**/*.md"
+      - "demos/proba17/**"
       - "demos/tabela/**"
       - "demos/lekcje/**"
       - "demos/grocy/**"
@@ -61,6 +66,8 @@ jobs:
       - run: python -m unittest discover -s demos/polka
       - run: python -m unittest discover -s demos/okruch
       - run: python -m unittest discover -s demos/docinka
+      - run: python -m unittest discover -s demos/lab17
+      - run: node --test demos/lab17/test_wave.mjs
       - run: python -m unittest discover -s demos/ewolucja
       - run: node --test demos/czytnik14/test.mjs
       - run: node --test demos/spacer/decode.test.mjs
@@ -93,6 +100,10 @@ jobs:
           node ../demos/docinka/check.mjs ../dist/site/docinka.html --firefox
           node ../demos/spacer/check.mjs ../dist/site/spacer.html
           node ../demos/spacer/check.mjs ../dist/site/spacer.html --firefox
+          node ../demos/lab17/check.mjs ../dist/site/nagrania.html
+          node ../demos/lab17/check.mjs ../dist/site/nagrania.html --firefox
+          node check-kurs.mjs
+          node check-kurs.mjs --firefox
           node ../tools/pages_15.mjs
       - name: Check project path and final artifact
         run: |

@@ -286,7 +286,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 15.1.0.dev0")
+    parser.add_argument("--version", action="version", version="AIM Language 17.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
     import aim_evidence
     import aim_generations
@@ -296,7 +296,13 @@ def main():
     import aim_schema
     import aim_evolve
     import aim_tool16
+    import aim_history16
+    import aim_serve16
+    import aim_learn17
+    aim_learn17.register(commands)
     aim_tool16.register(commands)
+    aim_history16.register(commands)
+    aim_serve16.register(commands)
     aim_schema.register(commands)
     aim_evolve.register(commands)
     aim_agreement.register(commands)
@@ -451,6 +457,12 @@ def main():
             token = aim_device.DEVICE.set(aim_device.select(args.device, args.model))
         if args.command in ("schema", "csv-check", "action"):
             raise SystemExit(aim_schema.run(args))
+        if args.command == "learn":
+            raise SystemExit(aim_learn17.command(args))
+        if args.command == "history":
+            raise SystemExit(aim_history16.command(args))
+        if args.command == "serve":
+            raise SystemExit(aim_serve16.command(args))
         if args.command == "tool":
             raise SystemExit(aim_tool16.command(args))
         if args.command == "evolve":
@@ -604,7 +616,7 @@ def main():
         else:
             run(args)
     except (OSError, ValueError, KeyError) as error:
-        if getattr(args, "json", False) and args.command in ("verify", "run", "tool"):
+        if getattr(args, "json", False) and args.command in ("verify", "run", "tool", "serve", "learn"):
             import json
             print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
             parser.exit(1)

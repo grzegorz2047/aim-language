@@ -1,5 +1,9 @@
 # Rozwój AIM Language
 
+## AIM 16.0 i 17.0 • Narzędzia, korekty i kurs
+
+[Przewodnik z testami każdego etapu](aim-17.md) prowadzi od pierwszego zapytania do API przez zapis odpowiedzi, lokalny serwer i dwie zatwierdzone lekcje. [Kurs](https://grzegorz2047.pl/aim-language/kurs.html) pozwala uruchomić kod i pobrać wagi na stronie. [AIM Lab](../demos/lab17/README.md) wyszukuje fragmenty z dźwiękiem w długich plikach WAV. Nauka z korekt wymaga włączenia w projekcie. [Pomiar](../demos/proba17/README.md) wykazał zbyt wiele dodatkowych pytań, czekamy również na pilotaż z użytkownikami.
+
 ## AIM 15.0 • Sprawdź zmianę przed włączeniem
 
 [Wersje 14.1–15.0](ewolucja.md) rozdzielają poprawienie sprawy, zgodę na naukę i zmianę odpowiedzi. Porównanie sprawdza skutki dla każdego zamówienia. Możesz cofnąć N1 wraz z N2. [Próba z notatkami](../demos/lekcje/README.md) ujawniła 10 nowych błędów. Otwarty tekst pozostał w obserwacji.

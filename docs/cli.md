@@ -1,6 +1,8 @@
-# AIM Language 15.0 od instalacji do uruchomienia
+# AIM Language 17.0 od instalacji do uruchomienia
 
-**Gałąź rozwojowa 15.1.0.dev0** · [aim tool](../demos/spacer/README.md) pobiera odpowiedź JSON po zgodzie na konkretny odczyt. W bieżących źródłach uruchom `python aim.py tool --settings demos/spacer/settings.json --ask "Kiedy na spacer w Warszawie?"`. Samo polecenie pokazuje propozycję bez kontaktu z siecią. Dodaj `--fixture demos/spacer/przyklad.json` do próby offline albo `--live` do jednego odczytu po potwierdzeniu.
+**AIM 17.0** · [Przewodnik](aim-17.md) · [aim learn](nauka-17.md) · [Własne zwroty](trasy-17.md) · [aim serve](serwer-16.md) · [aim history](historia-16.md)
+
+**AIM 16.0** · [Katalog REST i nowe ustawienia](rest-16.md) · [aim tool](../demos/spacer/README.md) pobiera odpowiedź JSON po zgodzie na konkretny odczyt. W bieżących źródłach uruchom `python aim.py tool --settings demos/spacer/settings.json --ask "Kiedy na spacer w Warszawie?"`. Samo polecenie pokazuje propozycję bez kontaktu z siecią. Dodaj `--fixture demos/spacer/przyklad.json` do próby offline albo `--live` do jednego odczytu po potwierdzeniu.
 
 **AIM 15.0** · [Przewodnik i przykłady](aim-15.md) · [aim evolve oraz aim diff --project](ewolucja.md)
 
@@ -100,9 +102,9 @@ Polecenia `run` i `verify` bez danych korzystają z pustego wejścia. Wybierz na
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-15.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-15.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-15.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-17.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-17.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-17.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

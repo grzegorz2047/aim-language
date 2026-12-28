@@ -21,6 +21,10 @@ for (const name of ["okruch", "spacer", "docinka"]) {
   execFileSync(python, ['-B','-X','utf8',`demos/${name}/build.py`,'--output',join(stage,name+'.html')], {cwd:root, stdio:'inherit'});
   copies.set(name+'.html', join(stage, name+'.html'));
 }
+execFileSync(python, ['-B','-X','utf8','demos/lab17/build.py','--output',join(stage,'nagrania.html')], {cwd:root, stdio:'inherit'});
+await import('./kurs-build.mjs');
+for (const name of ['nagrania.html','kurs.json','poradniki.json']) copies.set(name,join(stage,name));
+for (const name of ['kurs.html','kurs.mjs','kurs.css','kompilacja.mjs']) copies.set(name,join(site,name));
 execFileSync(python, ['-B','-X','utf8','tools/pages_15.py'], {cwd:root, stdio:'inherit'});
 execFileSync(python, ['-B','-X','utf8','demos/ewolucja/wykres.py','--output',join(stage,'pokolenia.html')], {cwd:root, stdio:'inherit'});
 copies.set('pokolenia.html', join(stage, 'pokolenia.html'));

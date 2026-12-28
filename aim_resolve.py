@@ -38,7 +38,7 @@ class ResolveRecord(Record):
     def field_type(self, depth=0):
         shape, element, size = super().field_type(depth)
         if self.accept("?"):
-            if depth or shape:
+            if depth or shape or element == "i16le":
                 self.error("Znak ? dotyczy tylko pojedynczego u8, u16le lub u24le.")
             self.expect("in")
             end = 1 << (size * 8)
@@ -99,7 +99,7 @@ def _encode(buf, name, value, offset, shape, width, domain):
     low, stop = domain
     if type(value) is not int or not low <= value < stop:
         raise ValueError(f"Pole {name} wymaga liczby całkowitej {low}…{stop-1}.")
-    buf[offset:offset+width] = value.to_bytes(width, "little")
+    buf[offset:offset+width] = value.to_bytes(width, "little", signed=low < 0)
     return offset+width
 
 
@@ -121,7 +121,7 @@ def _expand(fields, domains, width, values):
         else:
             size = FIELD_BYTES[f.element]
             _encode(buf, name, value, f.offset, f.shape, size,
-                    domains.get(name, (0, 1 << (8 * size))))
+                    domains.get(name, (-32768, 32768) if f.element == "i16le" else (0, 1 << (8 * size))))
     n = prod(map(len, missing.values()))
     rows = np.broadcast_to(np.frombuffer(buf, np.uint8), (n, width)).copy()
     index, stride = np.arange(n, dtype=np.int32), n

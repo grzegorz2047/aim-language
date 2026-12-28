@@ -10,6 +10,12 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
         "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
 
 MODULES = (
+    "aim_learn17.py",
+    "aim_reader17.py",
+    "aim_guard17.py",
+    "aim_route17.py",
+    "aim_serve16.py",
+    "aim_history16.py",
     "aim_http16.py",
     "aim_tool16.py",
     "aim_actions14.py",

@@ -1,0 +1,14 @@
+{
+  "version":2, "tool":"sredni", "method":"GET",
+  "endpoint":"https://api.nbp.pl/api/exchangerates/rates/a/eur/",
+  "source":"NBP · https://api.nbp.pl/ · tabela A, kurs średni",
+  "request":"pytanie.aim", "response":"euro.aim",
+  "timeout":10, "max_bytes":4096, "requests_per_minute":6,
+  "query":{"format":"json"},
+  "variants":[{"args":{"waluta":1},"label":"EUR","query":{},
+    "phrases":["Ile to 100 euro?", "Kurs euro"]}],
+  "expect":{"/code":"EUR","/table":"A"},
+  "freshness":{"path":"/rates/0/effectiveDate","format":"date","offset_minutes":0,"max_age_s":604800},
+  "fields":{"kurs":{"path":"/rates/0/mid","scale":10000,"min":1,"max":1000000}},
+  "output":"utf8"
+}

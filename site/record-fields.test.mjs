@@ -1,4 +1,13 @@
 import test from 'node:test';
+
+test('i16le signed scalar and array roundtrip',()=>{
+  const fields=fieldsOf('record T { a:i16le, b:[i16le;2] } frame t:T output 3 {}',6);
+  const bytes=[0,128,255,255,255,127], row={a:-32768,b:[-1,32767]};
+  assert.deepEqual(encode(fields,row),bytes);
+  assert.deepEqual(decode(fields,bytes),row);
+  assert.throws(()=>encode(fields,{...row,a:32768}));
+  assert.throws(()=>encode(fields,{...row,a:-32769}));
+});
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fieldsOf, encode, decode } from './record-fields.mjs';

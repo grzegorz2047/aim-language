@@ -30,13 +30,13 @@ def _layout(m):
 
 def _scalars(fields):
     if not 1 <= sum(prod(f["shape"]) for f in fields.values()) <= 16:
-        raise ValueError("diff wymaga 1–16 skalarów u8, u16le lub u24le po rozwinięciu tablic.")
+        raise ValueError("diff wymaga 1–16 skalarów u8, u16le, i16le lub u24le po rozwinięciu tablic.")
     result = {}
     for name, info in fields.items():
         size = FIELD_BYTES[info["element"]]
         for i, subscript in enumerate(np.ndindex(*info["shape"])):
             key = name + "".join(f"[{n}]" for n in subscript)
-            result[key] = dict(offset=info["offset"] + i*size, size=size)
+            result[key] = dict(offset=info["offset"] + i*size, size=size, signed=info["element"] == "i16le")
     return result
 
 
@@ -55,7 +55,8 @@ def _domain(fields, declared, request):
         raise ValueError("Dziedzina musi zawierać wyłącznie nazwy pól rekordu.")
     ranges = {}
     for name in names:
-        allowed = declared.get(name, [0, 1 << (8 * fields[name]["size"])])
+        default = [-32768, 32768] if fields[name]["signed"] else [0, 1 << (8 * fields[name]["size"])]
+        allowed = declared.get(name, default)
         bounds = request.get(name, allowed)
         if (not isinstance(bounds, (list, tuple)) or len(bounds) != 2 or
                 any(type(x) is not int for x in bounds) or
@@ -151,7 +152,7 @@ def compare(old, new, *, domain=None, limit=MAX_ROWS, deadline=None):
         data = np.empty((len(chunk), left[0].width), np.uint8)
         for column, name in enumerate(ranges):
             f = fields[name]
-            values = np.array([x[column] for x in chunk], np.uint32)
+            values = np.array([x[column] for x in chunk], np.int64)
             for i in range(f["size"]):
                 data[:, f["offset"]+i] = (values >> (8*i)) % 256
         lports, rports = _run(left, data), _run(right, data)

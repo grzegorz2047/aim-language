@@ -26,10 +26,18 @@ jobs:
       - run: python -m pip install -r requirements.txt pillow
       - run: python -m unittest discover -s tests
       - run: python -m unittest discover -s demos/uczenie17
+      - run: python -m unittest discover -s demos/lab17
+      - run: python demos/proba17/spacer.py --confirm-demo
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
       - run: python -I dist/aim.pyz tool --settings demos/spacer/settings.json --values "@demos/spacer/warszawa.json" --fixture demos/spacer/przyklad.json --json
+      - run: python -I dist/aim.pyz tool --catalog demos/catalog.json --check-config
+      - run: python -I dist/aim.pyz serve --config demos/serwer16/aim-server.json --check-config --json
+      - run: python -I dist/aim.pyz learn init dist/nauka17 --json
+      - run: python -I dist/aim.pyz learn status dist/nauka17 --json
+      - run: python demos/proba17/spacer.py --confirm-demo
+      - run: python demos/serwer16/demo.py
       - run: python -I dist/aim.pyz pack --from-csv demos/tabela/spis.csv -o dist/spis.html
       - run: python -I dist/aim.pyz test dist/spis.aim dist/spis.test.csv
       - run: python -I dist/aim.pyz evolve init dist/Sklep --simulator
@@ -37,6 +45,7 @@ jobs:
       - run: python -I dist/aim.pyz diff --project dist/Sklep --html dist/preview.html
       - run: python aim.py profile -O examples/hello.aim examples/sort.aim --bytes 7 0 2 --repeat 2 --json
       - run: python -m pip install . --no-deps
+      - run: aim tool --catalog demos/catalog.json --ask "Kurs euro" --fixture demos/kurs/przyklad.json --json
       - run: aim schema demos/grocy/dostawa.aim --units demos/grocy/units.json --csv demos/grocy/dostawa.csv
       - run: aim verify examples/frames/press.aim --bytes 100 5
       - run: aim why examples/decisions/crate.aim --rows examples/decisions/crate.csv --json

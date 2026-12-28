@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "tool": "pogoda_teraz",
+  "request": "zapytaj.aim",
+  "response": "mycie.aim",
+  "method": "GET",
+  "endpoint": "https://api.open-meteo.com/v1/forecast",
+  "source": "Open-Meteo · https://open-meteo.com/ · CC BY 4.0",
+  "timeout": 10,
+  "max_bytes": 4096,
+  "requests_per_minute": 6,
+  "query": {"current": "temperature_2m,wind_gusts_10m", "timezone": "UTC"},
+  "variants": [
+    {"args": {"miasto": 1}, "label": "Wrocław", "query": {"latitude": "51.11", "longitude": "17.03"},
+     "expect": {"/latitude": {"min": 50.96, "max": 51.26}, "/longitude": {"min": 16.88, "max": 17.18}},
+     "phrases": ["Czy mogę teraz umyć auto we Wrocławiu?", "Mycie auta we Wrocławiu"]},
+    {"args": {"miasto": 2}, "label": "Suwałki", "query": {"latitude": "54.10", "longitude": "22.93"},
+     "expect": {"/latitude": {"min": 53.95, "max": 54.25}, "/longitude": {"min": 22.78, "max": 23.08}},
+     "phrases": ["Czy mogę teraz umyć auto w Suwałkach?", "Mycie auta w Suwałkach"]},
+    {"args": {"miasto": 3}, "label": "Zakopane", "query": {"latitude": "49.30", "longitude": "19.95"},
+     "expect": {"/latitude": {"min": 49.15, "max": 49.45}, "/longitude": {"min": 19.80, "max": 20.10}},
+     "phrases": ["Czy mogę teraz umyć auto w Zakopanem?", "Mycie auta w Zakopanem"]}
+  ],
+  "expect": {"/current_units/time": "iso8601", "/current_units/temperature_2m": "°C",
+             "/current_units/wind_gusts_10m": "km/h", "/utc_offset_seconds": 0},
+  "freshness": {"path": "/current/time", "format": "iso", "max_age_s": 3600, "offset_minutes": 0},
+  "fields": {
+    "temperatura": {"path": "/current/temperature_2m", "scale": 10, "min": -600, "max": 600},
+    "poryw": {"path": "/current/wind_gusts_10m", "scale": 10, "min": 0, "max": 3000}
+  },
+  "output": "utf8"
+}

@@ -13,7 +13,7 @@ from program_tests import _case
 
 CHECKS = 256
 MAX_EXAMPLES = 100
-SIZES = {"u8": 1, "u16le": 2, "u24le": 3}
+SIZES = {"u8": 1, "u16le": 2, "i16le": 2, "u24le": 3}
 
 
 def load(source):
@@ -62,6 +62,8 @@ def fields(raw, width):
             raise ValueError("Uszkodzony lub nieobsługiwany opis pól rekordu.")
         end += f["size"]
         result.append(dict(name=name, bytes=size, count=math.prod(shape), shape=" × ".join(map(str, shape))))
+        if f["element"] == "i16le":
+            result[-1]["signed"] = True
     if end != width:
         raise ValueError("Opis pól nie zgadza się z szerokością rekordu.")
     return result
@@ -266,7 +268,7 @@ function verify(){
 }
 
 const inputs=data.fields.map((f,i)=>{
-  const box=node('div'),label=node('label',f.name),max=256**f.bytes-1,many=f.count>1||f.shape!=='';
+  const box=node('div'),label=node('label',f.name),min=f.signed?-32768:0,max=f.signed?32767:256**f.bytes-1,many=f.count>1||f.shape!=='';
   label.htmlFor='f'+i;
   const hint=node('span');label.append(hint);
   // Jednowierszowe pole zamienia wklejony koniec wiersza na spację, czyli zmienia dane.
@@ -281,13 +283,13 @@ const inputs=data.fields.map((f,i)=>{
       mode.append(new Option('liczby','n'),new Option('tekst','t'));top.append(mode);
     }
     box.append(top,field);
-  }else{field.inputMode='numeric';box.append(label,field);}
+  }else{field.inputMode=f.signed?'text':'numeric';box.append(label,field);}
   $('form').append(box);
   function numbers(){
     if(f.domain&&field.value.trim()==='')return Array(f.bytes).fill(0);
     const list=field.value.trim()?field.value.trim().split(/[\s,;]+/):[];
-    if(list.length!==f.count||!list.every(v=>/^\d{1,8}$/.test(v)&&Number(v)<=max))
-      throw Error(f.name+': podaj '+(f.count===1?'liczbę całkowitą':f.count+' liczb całkowitych')+' od 0 do '+max+'.');
+    if(list.length!==f.count||!list.every(v=>(f.signed?/^-?\d{1,8}$/:/^\d{1,8}$/).test(v)&&Number(v)>=min&&Number(v)<=max))
+      throw Error(f.name+': podaj '+(f.count===1?'liczbę całkowitą':f.count+' liczb całkowitych')+' od '+min+' do '+max+'.');
     return list.flatMap(v=>Array.from({length:f.bytes},(_,j)=>(Number(v) >>> (8*j))&255));
   }
   function text(){
@@ -297,11 +299,11 @@ const inputs=data.fields.map((f,i)=>{
   }
   const read=()=>mode&&mode.value==='t'?text():numbers();
   const describe=()=>{hint.textContent=mode&&mode.value==='t'?' · tekst, bajtów UTF-8 do '+f.count:
-    !many?' · 0–'+max:' · '+(f.count===1?'liczba':'liczby: '+f.shape+',')+' 0–'+max;};
+    !many?' · '+min+'–'+max:' · '+(f.count===1?'liczba':'liczby: '+f.shape+',')+' '+min+'–'+max;};
   const write=b=>{
     if(mode)mode.value='n';
     describe();
-    field.value=Array.from({length:f.count},(_,k)=>b.slice(k*f.bytes,(k+1)*f.bytes).reduceRight((v,x)=>256*v+x,0)).join(' ');
+    field.value=Array.from({length:f.count},(_,k)=>b.slice(k*f.bytes,(k+1)*f.bytes).reduceRight((v,x)=>256*v+x,0)).map(x=>f.signed&&x>=32768?x-65536:x).join(' ');
   };
   const invalid=on=>{if(on)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');};
   let last='n';describe();

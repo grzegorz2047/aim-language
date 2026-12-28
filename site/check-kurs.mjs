@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import {chromium, firefox} from 'playwright';
+import {serve} from './serve.mjs';
+
+const gecko=process.argv.includes('--firefox'), live=process.argv.indexOf('--live');
+const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
+const fallback=!existsSync(chromium.executablePath())&&existsSync(chrome)?chrome:undefined;
+const browser=gecko ? await firefox.launch() : await chromium.launch({executablePath:process.env.CHROME_PATH||fallback});
+const local=live<0?await serve():null;
+const remote=process.argv[live+1];
+const url=local?local.url+'kurs.html':/^https?:\/\//.test(remote)?remote:'https://grzegorz2047.pl/aim-language/kurs.html';
+const base=new URL('./',url).href;
+const page=await browser.newPage({viewport:{width:1366,height:850}});
+page.setDefaultTimeout(10000);
+const $=css=>page.locator(css), errors=[], workers=new Set();
+page.on('pageerror',err=>errors.push(err.message));
+// Firefox reports the worker's relative URL, Chromium resolves it first.
+page.on('worker',worker=>workers.add(new URL(worker.url(),base).pathname.split('/').pop()));
+page.on('request',req=>{
+  if(!req.url().startsWith('blob:')&&(req.method()!=='GET'||!req.url().startsWith(base)))
+    errors.push(req.method()+' '+req.url());
+});
+const fit=async()=>{
+  const [width,view]=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
+  assert.ok(width<=view,page.url()+' page width '+width+' > '+view);
+};
+async function progress(n){
+  assert.equal(await $('#progress').evaluate(p=>p.value),n);
+  assert.equal(await $('#toc a.completed').count(),n);
+}
+async function run(expected,shortcut=false){
+  if(shortcut)await $('#code').press('Control+Enter');
+  else await $('#run').click();
+  await $('#state[data-kind=done],#state[data-kind=error]').waitFor({timeout:125000});
+  assert.equal(await $('#state').getAttribute('data-kind'),'done',await $('#state').textContent());
+  assert.ok(await $('#output').isVisible());
+  assert.equal(await $('#output').textContent(),expected);
+  assert.ok(await $('#weights').isVisible());
+  assert.match(await $('#elapsed').textContent(),/\d ms$/);
+}
+async function download(id,ext){
+  const [file]=await Promise.all([page.waitForEvent('download'),$('#'+id).click()]);
+  assert.equal(file.suggestedFilename(),'intro.'+ext);
+  assert.equal(await file.failure(),null);
+  const bytes=readFileSync(await file.path());
+  assert.ok(bytes.length>64);
+  return bytes;
+}
+async function openLesson(l){
+  await $('#toc a[href="#'+l.id+'"][aria-current="page"]').waitFor({state:'attached'});
+  assert.equal(await $('#title').textContent(),l.title);
+  assert.equal(await $('#ref').getAttribute('href'),'#czytaj/'+l.ref);
+}
+try{
+  // Use the same published JSON as the reader, without mocking either worker.
+  const [course,handbook]=await Promise.all([
+    ...['kurs.json','poradniki.json'].map(name=>page.waitForResponse(base+name,{timeout:60000})),
+    page.goto(url,{timeout:60000})
+  ]);
+  assert.ok(course.ok()&&handbook.ok());
+  const lessons=await course.json(), articles=await handbook.json();
+  const references=new Set(articles.map(a=>a.path));
+  assert.equal(lessons[0].id,'intro');
+  assert.ok(lessons.some(l=>l.lang)&&lessons.some(l=>l.id==='nagrania'));
+  await openLesson(lessons[0]);
+  assert.equal(await $('#toc a').count(),lessons.length);
+  assert.equal(await $('#progress').evaluate(p=>p.max),lessons.length);
+  await progress(0);
+  let executed=0;
+  for(const [i,l] of lessons.entries()){
+    try{
+      if(i%10===0)console.log(gecko?'Firefox':'Chromium','·',i+1,'/',lessons.length,l.id);
+      if(i)await $('#lower a:last-child').click();
+      await openLesson(l);
+      assert.ok(references.has(l.ref),l.ref);
+      assert.equal(await $('#syntax').textContent(),l.code);
+      assert.equal(await $('#options input').count(),l.quiz.options.length);
+      assert.equal(await $('#run').isVisible(),!l.lang);
+      assert.equal(await $('#terminal').isVisible(),!!l.lang);
+      assert.equal(await $('#answer').isVisible(),false);
+      if(!l.lang){
+        assert.equal(await $('#bytes').inputValue(),l.input.join(' '));
+        await run(l.expected);
+        executed++;
+      }
+      if(i===0){
+        assert.equal(l.expected,'hello world');
+        await $('#code').fill('print "Witaj, świecie!"');
+        assert.ok(await $('#answer').isHidden()&&await $('#weights').isHidden());
+        await run('Witaj, świecie!',true);
+        const onnx=await download('onnx','onnx'), safe=await download('safe','safetensors');
+        assert.equal(onnx[0],8); // ModelProto.ir_version
+        const end=8+Number(safe.readBigUInt64LE(0));
+        assert.ok(end<safe.length);
+        assert.ok(Object.keys(JSON.parse(safe.subarray(8,end))).length);
+        await $('#bytes').fill('256');
+        await $('#run').click();
+        await $('#state[data-kind=error]').waitFor();
+        assert.match(await $('#state').textContent(),/255/);
+        assert.ok(await $('#weights').isHidden());
+        await $('#reset').click();
+        assert.equal(await $('#code').inputValue(),l.code);
+        assert.ok(await $('#preview').isVisible()&&await $('#editor').isHidden());
+        await $('#check').click();
+        assert.match(await $('#feedback').textContent(),/wybierz/i);
+        await $('#options input').nth((l.quiz.correct+1)%l.quiz.options.length).check();
+        await $('#check').click();
+        assert.equal(await $('#feedback').getAttribute('data-kind'),'error');
+        await progress(0);
+      }
+      await $('#options input').nth(l.quiz.correct).check();
+      await $('#check').click();
+      assert.equal(await $('#feedback').getAttribute('data-kind'),'ok');
+      if(!i)await $('#check').click();
+      await progress(i+1);
+      await fit();
+    }catch(error){throw new Error('Lekcja '+l.id+' · '+error.message,{cause:error});}
+  }
+  for(const worker of ['compiler-worker.mjs','catalog-worker.mjs'])assert.ok(workers.has(worker),worker);
+  await page.reload({timeout:60000});
+  await openLesson(lessons.at(-1));
+  await progress(lessons.length);
+  await $('#query').fill('xxxbezrezultatowxxx');
+  assert.equal(await $('#toc a').count(),0);
+  await $('#query').fill('ODCZYT WEJSCIA');
+  await $('#toc a[href="#wejscie"]').click();
+  await openLesson(lessons.find(l=>l.id==='wejscie'));
+  assert.equal(await $('#query').inputValue(),'');
+  await $('#ref').click();
+  await $('#manual h1').first().waitFor();
+  assert.ok(await $('#lesson').isHidden());
+  assert.equal(await $('#manual .meta a:last-child').getAttribute('href'),
+    'https://github.com/grzegorz2047/aim-language/blob/main/docs/playground.md');
+  await $('#manual a[href="#poradniki"]').first().click();
+  await $('#manual input').waitFor();
+  assert.equal(await $('#manual li').count(),articles.length);
+  await $('#manual input').fill('demos/lab17/README.md');
+  assert.ok(await $('#manual li').count()<articles.length);
+  await $('#manual a[href="#czytaj/demos/lab17/README.md"]').click();
+  await $('#manual h1').first().waitFor();
+  await page.setViewportSize({width:320,height:680});
+  await fit();
+  await $('#menu').click();
+  assert.equal(await $('#menu').getAttribute('aria-expanded'),'true');
+  await page.keyboard.press('Escape');
+  assert.ok(await $('#panel').isHidden());
+  await $('#menu').click();
+  await $('#query').fill('Wyszukiwanie dzwieku');
+  await $('#toc a[href="#nagrania"]').click();
+  const audio=lessons.find(l=>l.id==='nagrania');
+  await openLesson(audio);
+  assert.ok(await $('#panel').isHidden());
+  assert.equal(await $('#open').getAttribute('href'),'./nagrania.html');
+  await fit();
+  await run(audio.expected);
+  await fit();
+  await $('#library').click();
+  await $('#manual input').waitFor();
+  await fit();
+  assert.deepEqual(errors,[]);
+  console.log(gecko?'Firefox':'Chromium',url,executed,'WASM/ONNX,',lessons.length,
+    'quizzes,',articles.length,'articles, edit, downloads, progress, search and mobile OK');
+}finally{
+  await browser.close();
+  local?.server.close();
+}

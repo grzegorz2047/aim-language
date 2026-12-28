@@ -22,7 +22,7 @@ _JSON = re.compile(r'application/(?:[a-z0-9][a-z0-9!#$&^_.+-]{0,100}\+)?json'
                    r'(?:\s*;\s*charset\s*=\s*(?:"utf-?8"|utf-?8))?\s*;?', re.I | re.ASCII)
 _RESERVED = {"localhost", "local", "lan", "localdomain", "internal", "intranet", "home", "corp", "onion", "arpa"}
 _SECRET = {"key", "apikey", "xapikey", "authorization", "password", "passwd", "pwd", "cookie",
-           "appid", "jwt", "bearer", "accesskeyid", "appkey", "authkey", "subscriptionkey", "licensekey",
+           "appid", "apikeyid", "passcode", "jwt", "bearer", "accesskeyid", "appkey", "authkey", "subscriptionkey", "licensekey",
            "secret", "auth", "signature", "sig", "credential", "token", "accesskey", "session", "sessionid"}
 # Older ipaddress versions differ for some special-use and transition blocks.
 _SPECIAL4 = tuple(map(ip_network, ("192.0.0.0/24", "192.88.99.0/24")))

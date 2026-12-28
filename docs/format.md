@@ -1,5 +1,7 @@
 # Format i wykonanie modelu AIM
 
+**Rozszerzenie eksperymentalne 15.1.0.dev0** · Pole `aim.action` w formacie 15 dla [odczytu](../demos/spacer/README.md) ma dodatkowy atrybut `"effect":"reads"`. Czytnik 15.0 odrzuci ten wariant z powodu dodatkowego pola. Rekordy z `changes` zachowują dotychczasowe metadane bez `effect`. Kod propozycji nie upoważnia do połączenia.
+
 **Format 15** · [Rekord z działaniem](schemat.md) ma `aim.kind=record`, `aim.format=15` i pole `aim.action` z nazwą oraz uporządkowanymi parametrami i zakresami. Starszy czytnik odrzuci ten format. Wyjście o długości jednego bajtu z kodem 1 oznacza propozycję, a kody od 2 wskazują kolejne parametry do uzupełnienia. Model sam niczego nie wykonuje. Zgodę na lokalny wpis obsługuje `aim action`. Rekord bez działania zachowuje format 6. Skalar `u24le` zajmuje trzy bajty, najmniej znaczący pierwszy.
 
 **Format 7** · W [pipeline](aim-7.0.md) siedem portów obejmuje raport, tekst i obraz. [Generator](generowanie.md) ma osobne porty dla bajtów, długości, statusu i ścieżki. [Raster](raster.md) przyjmuje `uint8[N]` i zwraca `uint8[H,W]`. Wybór wykonawcy zależy od rozszerzenia pliku, wybór rodzaju od `aim.kind`.

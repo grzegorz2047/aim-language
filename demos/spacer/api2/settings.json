@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "tool": "zegar",
+  "request": "zapytaj.aim",
+  "response": "rozmowa.aim",
+  "output": "utf8",
+  "method": "GET",
+  "endpoint": "https://www.timeapi.io/api/Time/current/zone",
+  "source": "TimeAPI.io · https://timeapi.io/ · https://timeapi.io/swagger/",
+  "timeout": 10,
+  "max_bytes": 4096,
+  "query": {},
+  "variants": [
+    {"args": {"miasto": 1}, "label": "Tokio", "query": {"timeZone": "Asia/Tokyo"},
+     "phrases": ["Czy mogę teraz zadzwonić do Tokio?", "Czy mam kwadrans na rozmowę z Tokio?", "Rozmowa z Tokio"]}
+  ],
+  "expect": {"/timeZone": "Asia/Tokyo"},
+  "fields": {
+    "godzina": {"path": "/hour", "min": 0, "max": 23},
+    "minuta": {"path": "/minute", "min": 0, "max": 59}
+  }
+}

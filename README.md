@@ -1,5 +1,9 @@
 # AIM Language 15.0
 
+**Wypróbuj nowe prototypy** · [Spacer i rozmowa z Tokio](https://grzegorz2047.pl/aim-language/spacer.html) · [Docinka • rozplanuj listwy](https://grzegorz2047.pl/aim-language/docinka.html) · [Nauka z cytatów i korekt](demos/uczenie17/README.md)
+
+Na `main` trwa rozwój 15.1.0.dev0. [Klient REST i plik ustawień](demos/spacer/README.md) są już dostępne z kodu źródłowego. [Plan do 16.0](docs/plan-16.0.md) i [plan do 17.0](docs/plan-17.0.md) opisują proponowane wydania. [Wyniki 124 nowych prób](demos/uczenie17/WYNIKI.md) wyjaśniają, dlaczego rozpoznawanie wystawcy pozostaje w obserwacji.
+
 **[Okruch · zaplanuj dwa posiłki](https://grzegorz2047.pl/aim-language/okruch.html)** · [Porównaj tabelę](https://grzegorz2047.pl/aim-language/tabela.html) · [Przejdź od N0 do N2](https://grzegorz2047.pl/aim-language/pokolenia.html) · [Sprawdź 10 błędnych propozycji](https://grzegorz2047.pl/aim-language/lekcje15.html)
 
 **[Przewodnik 15.0](docs/aim-15.md)** · [Własny HTML z CSV](docs/tabela.md) · [Formularze i jednostki](docs/schemat.md) · [Korekty, ocena i cofnięcie](docs/ewolucja.md)

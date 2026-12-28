@@ -1,0 +1,10 @@
+{
+  "latitude": 52.23, "longitude": 21.01,
+  "utc_offset_seconds": 0,
+  "hourly_units": {"time": "iso8601", "precipitation_probability": "%"},
+  "hourly": {
+    "time": ["2026-06-08T08:00", "2026-06-08T09:00", "2026-06-08T10:00", "2026-06-08T11:00",
+             "2026-06-08T12:00", "2026-06-08T13:00", "2026-06-08T14:00", "2026-06-08T15:00"],
+    "precipitation_probability": [30, 50, 80, 60, 10, 15, 50, 20]
+  }
+}

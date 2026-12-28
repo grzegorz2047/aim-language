@@ -67,7 +67,8 @@ def frame_spec(meta):
     if action:
         desc = json.loads(meta["aim.action"])
         layout = json.loads(meta["aim.layout"])
-        if (not isinstance(desc, dict) or set(desc) != {"name", "params"}
+        if (not isinstance(desc, dict) or set(desc) not in ({"name", "params"}, {"name", "params", "effect"})
+                or desc.get("effect", "reads") != "reads"
                 or not isinstance(desc["name"], str) or not desc["name"].isidentifier()
                 or not isinstance(desc["params"], dict) or not 1 <= len(desc["params"]) <= 32
                 or not isinstance(layout, dict)):

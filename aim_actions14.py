@@ -62,6 +62,8 @@ class Action:
 
     def submit(self, state, values, *, confirm=None):
         """Jeden plik = jedna kolejka operatora. Potwierdzenie i wpis w tej samej transakcji."""
+        if self.spec.get("effect") == "reads":
+            raise ValueError("Odczyt reads nie jest wpisem do dziennika. Użyj aim tool.")
         if confirm is not None and (not isinstance(confirm, str) or not confirm):
             raise ValueError("Podaj identyfikator próby.")
         path = Path(state)

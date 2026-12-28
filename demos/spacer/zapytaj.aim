@@ -1,0 +1,7 @@
+# Miasto spoza katalogu wymaga doprecyzowania.
+record Miejsce { miasto: u8 }
+action prognoza(miasto: 1..=3) reads
+frame m: Miejsce output 1 {
+    if m.miasto == 0 { ask miasto }
+    else { propose prognoza(m.miasto) }
+}

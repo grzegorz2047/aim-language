@@ -1,0 +1,16 @@
+[
+  {
+    "code": 1,
+    "phrase": "alfa druk",
+    "votes": {
+      "ALFA": 10
+    }
+  },
+  {
+    "code": 2,
+    "phrase": "beta papier",
+    "votes": {
+      "BETA": 10
+    }
+  }
+]

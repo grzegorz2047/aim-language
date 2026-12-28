@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "tool": "prognoza",
+  "request": "zapytaj.aim",
+  "response": "spacer.aim",
+  "method": "GET",
+  "endpoint": "https://api.open-meteo.com/v1/forecast",
+  "source": "Open-Meteo · https://open-meteo.com/ · CC BY 4.0",
+  "timeout": 10,
+  "max_bytes": 16384,
+  "query": {"hourly": "precipitation_probability", "forecast_hours": "8", "timezone": "UTC"},
+  "variants": [
+    {"args": {"miasto": 1}, "label": "Warszawa", "query": {"latitude": "52.23", "longitude": "21.01"},
+     "expect": {"/latitude": {"min":52.08,"max":52.38}, "/longitude":{"min":20.86,"max":21.16}},
+     "phrases": ["Kiedy na spacer w Warszawie?", "Spacer w Warszawie"]},
+    {"args": {"miasto": 2}, "label": "Kraków", "query": {"latitude": "50.06", "longitude": "19.94"},
+     "expect": {"/latitude": {"min":49.91,"max":50.21}, "/longitude":{"min":19.79,"max":20.09}},
+     "phrases": ["Kiedy na spacer w Krakowie?", "Spacer w Krakowie"]},
+    {"args": {"miasto": 3}, "label": "Gdańsk", "query": {"latitude": "54.35", "longitude": "18.65"},
+     "expect": {"/latitude": {"min":54.20,"max":54.50}, "/longitude":{"min":18.50,"max":18.80}},
+     "phrases": ["Kiedy na spacer w Gdańsku?", "Spacer w Gdańsku"]}
+  ],
+  "expect": {"/hourly_units/precipitation_probability": "%", "/hourly_units/time": "iso8601", "/utc_offset_seconds": 0},
+  "fields": {"opad": {"path": "/hourly/precipitation_probability", "min": 0, "max": 100}},
+  "timeline": {"path": "/hourly/time", "field": "opad", "utc_offset_path": "/utc_offset_seconds", "points": 8, "window_hours": 2},
+  "output": ["Indeks początku w prognozie", "Większe z dwóch godzinowych prawdopodobieństw opadu (%)"]
+}

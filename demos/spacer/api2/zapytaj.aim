@@ -1,0 +1,7 @@
+# W katalogu mamy jedną konkretną strefę czasową.
+record Cel { miasto: u8 }
+action zegar(miasto: 1..=1) reads
+frame cel: Cel output 1 {
+    if cel.miasto == 1 { propose zegar(cel.miasto) }
+    else { ask miasto }
+}

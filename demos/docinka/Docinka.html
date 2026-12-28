@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172d34">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wt2mQYadKUOG8ArPsuxYhRzh58eorx16IVK31UqbPFI=' 'wasm-unsafe-eval'; style-src 'sha256-1DCwYwEg88leExbMBwWhLg/tUWWcucIdTXf0jy+/Rrc='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Docinka · Plan cięcia listew · AIM Lab</title>
+<style>:root {
+  --paper:#f1f3ee; --panel:#fff; --ink:#172d34; --muted:#52666b; --line:#d3dcd9;
+  --teal:#086956; --yellow:#ffca68; --dark:#162d34; --error:#a03320;
+  background:var(--paper);color:var(--ink);font:16px/1.48 system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p{margin:0}
+.wrap{width:min(1180px,94%);margin:auto}
+header{background:var(--ink);color:#fff}
+header .wrap{min-height:75px}
+.top,.brand,.tools,.tick,.legend div,.progress,footer,.row{display:flex;align-items:center;gap:12px}
+.top,footer{justify-content:space-between}
+.brand{gap:10px}
+.brand b{font-size:27px;font-weight:800;letter-spacing:-.05em}
+.brand span{color:#d3dedf;font-size:14px;letter-spacing:.025em;padding-left:14px;border-left:1px solid #6c7f82}
+.tools{gap:8px}
+input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid #aebebd;border-radius:8px;min-height:42px}
+input,select{font-size:16px;padding:7px 10px;width:100%;min-width:0}
+input{font-variant-numeric:tabular-nums}
+input[inputmode]{text-align:right}
+input[aria-invalid=true]{background:#ffeee7;border-color:var(--error)}
+button,select{cursor:pointer}
+button{font-size:14px;line-height:1.28;font-weight:650;padding:9px 14px;touch-action:manipulation}
+button:hover:enabled,select:hover:enabled{background:#e8f4ee;border-color:#78998f}
+button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #e28917;outline-offset:3px}
+header button{background:transparent;color:inherit;border-color:#658084}
+header button:hover:enabled{background:#30494e;border-color:#acc7bf}
+#about{border-color:transparent}
+#save{background:var(--yellow);border-color:transparent;color:#202b2f}
+#save:hover:enabled{background:#ffdd99}
+.link{background:none;color:var(--teal);border:0;padding:4px 0;text-decoration:underline;text-decoration-color:#8eb4a3;text-underline-offset:4px}
+.solid{background:var(--teal);color:white;border-color:transparent}
+.solid:hover:enabled{background:#085747}
+.extra{background:#eef6f1;color:var(--teal);border:1px solid #cae0d7;width:100%;margin-top:11px}
+.intro{margin:26px 0 23px}
+h1{font-size:clamp(31px,3.8vw,46px);line-height:1.17;letter-spacing:-.05em}
+.intro p{margin-top:6px;color:var(--muted)}
+#status{color:var(--teal);white-space:nowrap;font-size:14px;font-weight:600}
+#status::before{content:"";display:inline-block;width:8px;height:8px;background:var(--teal);border-radius:50%;margin-right:7px}
+#work{display:grid;grid-template-columns:minmax(380px, .99fr) minmax(0,1.66fr);gap:clamp(20px,3.3vw,44px);align-items:start}
+.sheet,.rail,.summary{border-radius:16px;background:var(--panel);border:1px solid var(--line);padding:17px 20px}
+.examples{margin-bottom:13px}
+.examples label{font-size:15px;font-weight:600}
+.examples select{width:auto;max-width:73%;font-size:15px}
+.sheet+.sheet{margin-top:13px}
+h2{font-size:21px;letter-spacing:-.03em;line-height:1.23}
+h3{font-size:16px;letter-spacing:-.02em;margin-top:16px}
+.note,small,.legend,#progress,details,#balance{font-size:14px;color:var(--muted)}
+.note{margin-top:6px;line-height:1.4}
+small{font-weight:500;letter-spacing:0}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.spec label{font-size:14px;font-weight:650}
+.spec input{margin-top:5px;font-weight:500}
+.tick{cursor:pointer;font-size:15px;margin-top:13px;gap:9px}
+input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:var(--teal);cursor:pointer;margin:0;flex:none}
+.stock,.piece{display:grid;align-items:center;gap:7px;margin-top:8px}
+.stock{grid-template-columns:minmax(88px,1fr) 92px 36px}
+.stock label{font-size:14px}
+.piece{grid-template-columns:24px minmax(78px,1fr) 81px 47px 34px}
+.piece.header{margin-top:14px;font-weight:600;font-size:13px;color:var(--muted)}
+.piece.header span:nth-child(n+3){text-align:right;padding-right:6px}
+.piece input,.stock input{padding:7px}
+.symbol{display:grid;place-items:center;width:24px;height:24px;background:#d9e8e1;font-weight:750;border-radius:6px;font-size:13px;flex-shrink:0;color:#132c36}
+.c0{background:#80d6bf}.c1{background:#ffc568}.c2{background:#9fc6fb}.c3{background:#f4ac9d}.c4{background:#c5b2f3}.c5{background:#afd883}
+.remove,#close{font:22px/1 system-ui;padding:0;border-color:transparent;background:transparent;color:#586965}
+#close{width:42px}
+#bad,#failure,[role=alert]{color:var(--error);font-size:15px;font-weight:600}
+#bad:not(:empty),#file-notice:not(:empty){padding:12px 0}
+#file-notice{color:var(--teal)}
+#file-notice.wrong{color:var(--error)}
+#blocked h2{color:var(--error)}
+#blocked p{margin:11px 0 15px}
+#result:focus{outline:none}
+#result{scroll-margin:20px}
+#jump,#back{display:none}
+.summary{background:var(--dark);padding:21px 24px;color:white;border:0;overflow:hidden;position:relative}
+.summary::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,transparent 0 13px,#618084 13px 15px)}
+.over{font-size:13px;letter-spacing:.105em;text-transform:uppercase;font-weight:700;color:var(--yellow)}
+.badge{font-size:14px;font-weight:600;letter-spacing:-.01em;color:#a6f1cf}
+#buy{font-size:clamp(29px,3vw,41px);margin-top:4px;line-height:1.24;font-variant-numeric:tabular-nums}
+#numbers{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;border-top:1px solid #456369;padding-top:13px;gap:10px}
+#numbers small{display:block;color:#cad7d7;font-weight:450}
+#numbers strong{display:block;font:600 clamp(17px,1.6vw,22px)/1.4 system-ui;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.labelrow{margin-top:18px}
+.outline{color:var(--teal);background:var(--panel);border-color:#aabfba}
+.legend{margin-top:9px;flex-wrap:wrap;gap:6px}
+.legend div{gap:6px}
+.dash{width:5px;height:16px;background:var(--dark);border-radius:1px}
+.sample{width:24px;height:15px;border:1px solid #acb7b8;border-radius:2px;background:repeating-linear-gradient(135deg,#d2dbdc 0 2px,#fdfdfd 2px 6px);margin-left:9px}
+#unused:empty{display:none}
+.tracking{min-height:32px;margin-top:4px}
+#progress{color:var(--teal);font-weight:600}
+.rail{margin-top:10px;padding:14px 18px}
+.rail h3{margin:0;font-size:16px;letter-spacing:0}
+.rail svg{display:block;width:100%;height:39px;margin:10px 0 3px}
+.rail .meta{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row{flex-wrap:wrap;gap:4px 20px}
+.row label{min-height:39px;font-size:14px;gap:6px;margin:0;overflow-wrap:anywhere;max-width:100%}
+.row label:has(input:checked) .name{text-decoration:line-through;color:var(--muted)}
+.name{overflow-wrap:anywhere}
+.row .size{font-size:14px;font-weight:650;white-space:nowrap}
+#balance{margin:12px 0}
+details{padding:11px 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--ink);font-weight:650}
+details p{margin-top:8px}
+footer{margin:25px 0;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:14px}
+footer span:first-child{font-weight:650;white-space:nowrap}
+dialog{max-width:min(550px,94vw);max-height:91dvh;background:var(--panel);color:inherit;border-radius:16px;padding:23px;border:1px solid var(--line)}
+dialog::backdrop{background:#122c337a}
+dialog p{margin:7px 0;color:var(--muted);font-size:15px}
+dialog .solid{margin-top:15px}
+@media(max-width:980px){
+  #work{grid-template-columns:356px minmax(0,1fr)}
+  .sheet,.summary,.rail{padding:14px}
+  .piece{gap:5px;grid-template-columns:23px minmax(65px,1fr) 76px 41px 28px}
+  .rail .top{flex-wrap:wrap;gap:3px 8px}
+  #numbers small{font-size:13px}
+}
+@media(max-width:820px){
+  .wrap{width:min(620px,93%)}
+  header .wrap{flex-wrap:wrap;gap:8px;padding:13px 0}
+  header .tools{width:100%;justify-content:space-between}
+  #work{grid-template-columns:minmax(0,1fr)}
+  #status{display:none}
+  .piece{gap:7px;grid-template-columns:24px minmax(68px,1fr) 82px 45px 32px}
+  #jump,#back{display:block;width:100%;margin-top:13px}
+  .intro{margin:18px 0}
+  .rail .top{gap:4px 8px}
+  footer{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:480px){
+  .tools button{padding:6px 7px;font-size:13px}
+  .tools{gap:4px}
+  .piece{gap:4px;grid-template-columns:22px minmax(0,1fr) 74px 40px 30px}
+  .sheet,.summary,.rail{padding:13px}
+  .spec{gap:8px}
+  .piece input{padding:6px}
+  .symbol{width:21px;height:23px}
+  .top{gap:5px}
+  .summary .top{flex-wrap:wrap;gap:2px 10px}
+  #numbers{gap:6px}
+  #numbers strong{font-size:16px}
+  #numbers small{font-size:12px}
+  .badge,.over{font-size:12px}
+  .labelrow h2{font-size:18px}
+  .labelrow .outline{padding:7px 8px;font-size:13px}
+  .row{gap:4px 13px}
+  .row label{min-height:42px}
+  .rail svg{height:31px}
+  .examples select{font-size:14px}
+}
+@media(max-width:355px){
+  .tools button{font-size:12px;padding:6px 3px}
+  .piece{grid-template-columns:20px minmax(0,1fr) 67px 34px 25px}
+  .piece input{padding:4px}
+  #numbers strong{font-size:15px}
+  .sheet,.summary,.rail{padding:12px}
+  .labelrow{flex-wrap:wrap}
+}
+@media print{
+  @page{margin:14mm}
+  :root{background:white;color:#101a1b;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  header,#status,.intro p,footer,.editor,#file-notice,button,details{display:none!important}
+  #work,.wrap{display:block;width:100%}
+  h1{font-size:26px}
+  .intro{margin:0 0 10px}
+  .summary{background:white;color:var(--ink);border:1px solid var(--ink);padding:12px}
+  .summary::before{display:none}
+  .summary .over,.badge,#numbers small{color:var(--ink)}
+  #buy{font-size:26px}
+  .rail,.summary{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42">
+        <rect width="42" height="42" rx="8" fill="#ffca68"/>
+        <path d="M7 9h28v8H7zm0 16h28v8H7z" fill="#172d34"/>
+        <path d="M28 6L14 36" stroke="#ffca68" stroke-width="4"/>
+        <path d="M32 6L18 36" stroke="#172d34" stroke-width="2"/>
+      </svg>
+      <b>Docinka</b><span>AIM Lab</span>
+    </div>
+    <div class="tools">
+      <button id="about">Jak to działa?</button>
+      <button id="open" disabled>Otwórz projekt</button>
+      <button id="save" disabled>Zapisz projekt</button>
+      <input id="upload" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="top intro">
+    <div>
+      <h1>Plan cięcia listew</h1>
+      <p>Wpisz wymiary w milimetrach. Sprawdź, ile listew dokupić i jak wykorzystać zapas.</p>
+    </div>
+    <div id="status">AIM · uruchamianie</div>
+  </div>
+  <p id="file-notice" role="status"></p>
+  <p id="failure" role="alert">Do działania potrzeba oryginalnego pliku i przeglądarki z obsługą JavaScript oraz WebAssembly.</p>
+  <div id="work" hidden>
+    <div class="editor">
+      <div class="top examples">
+        <label for="example">Przykłady</label>
+        <select id="example">
+          <option value="shelf">Domowy regał</option>
+          <option value="pair">Odcinki na styk</option>
+          <option value="fit">Jak zmieścić sześć części?</option>
+          <option value="own">Własny projekt</option>
+        </select>
+      </div>
+      <section class="sheet" aria-labelledby="stock-header">
+        <div class="top"><h2 id="stock-header">Materiał</h2><button class="link" id="clear">Wyczyść</button></div>
+        <p class="note">Jeden rodzaj listwy, proste cięcia.</p>
+        <div class="spec">
+          <label for="shop">Nowa listwa <small>mm</small>
+            <input id="shop" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+          <label for="kerf">Rzaz <small>mm</small>
+            <input id="kerf" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+        </div>
+        <p class="note">Rzaz to szerokość materiału traconego przy jednym cięciu.</p>
+        <label class="tick"><input id="home-only" type="checkbox">Użyj tylko posiadanych odcinków</label>
+        <h3 id="home-header">Odcinki, które masz <small>mm</small></h3>
+        <div id="available" aria-labelledby="home-header"></div>
+        <button id="add-stock" class="extra">＋ Dodaj odcinek</button>
+      </section>
+      <section class="sheet" aria-labelledby="need-header">
+        <div class="top"><h2 id="need-header">Potrzebne części</h2><small id="counter"></small></div>
+        <div class="piece header" aria-hidden="true"><span></span><span>Nazwa</span><span>mm</span><span>szt.</span><span></span></div>
+        <div id="parts"></div>
+        <button id="add-part" class="extra">＋ Dodaj wymiar</button>
+        <p class="note">Łącznie do 12 sztuk. Możesz użyć jednej cyfry po przecinku.</p>
+      </section>
+      <div id="bad" role="alert"></div>
+      <button id="jump" class="solid">Zobacz plan ↓</button>
+    </div>
+    <section id="result" aria-label="Wynik" tabindex="-1">
+      <div id="blocked" class="sheet" hidden>
+        <h2 id="problem"></h2>
+        <p id="advice"></p>
+        <button id="solve" class="solid"></button>
+      </div>
+      <div id="plan" hidden>
+        <section class="summary" aria-label="Zakup i bilans">
+          <div class="top">
+            <span class="over">Do kupienia</span><span class="badge" id="saving"></span>
+          </div>
+          <h2 id="buy" aria-live="polite"></h2>
+          <div id="numbers">
+            <div><small>Gotowe części</small><strong id="use"></strong></div>
+            <div><small>Strata na rzaz</small><strong id="loss"></strong></div>
+            <div><small>Pozostałości</small><strong id="rest"></strong></div>
+          </div>
+        </section>
+        <div class="top labelrow">
+          <h2>Rozkład na listwach</h2>
+          <button id="print" class="outline">Drukuj / PDF</button>
+        </div>
+        <div class="top legend">
+          <div><span class="dash"></span> Rzaz <span class="sample"></span> Pozostałość</div>
+          <span id="cut-count"></span>
+        </div>
+        <p class="note" id="unused"></p>
+        <div class="top tracking">
+          <span id="progress" role="status"></span>
+          <button id="edit" class="link" hidden>Odblokuj edycję</button>
+        </div>
+        <div id="layout"></div>
+        <div class="print-note" id="balance"></div>
+        <details>
+          <summary>Co dokładnie sprawdził AIM?</summary>
+          <p id="scope"></p>
+          <p>Każda część musi pochodzić z jednej listwy. Na końcu trzeba zostawić miejsce na pełną szerokość cięcia, chyba że ostatni element kończy się równo z listwą. Zaplanuj osobno ewentualny zapas na wykończenie.</p>
+        </details>
+        <button id="back" class="link">↑ Wróć do wymiarów</button>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span>Docinka · AIM Lab</span>
+    <span>Obliczenia w tej karcie. Przed zamknięciem zapisz potrzebne dane do pliku.</span>
+  </footer>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="top"><h2 id="help-title">Jak używać Docinki</h2><button id="close" aria-label="Zamknij pomoc">×</button></div>
+  <h3>1. Jeden projekt, jeden profil</h3>
+  <p>Podaj długość kupowanej listwy i szerokość rzazu. Dodaj do sześciu posiadanych odcinków tego samego materiału. Możesz wyłączyć zakupy.</p>
+  <h3>2. Czego potrzebujesz?</h3>
+  <p>Wpisz długości i liczbę sztuk, razem od 1 do 12 elementów. Jednostką jest milimetr. Długości wynoszą od 0,1 do 6553,5 mm, a rzaz od 0 do 25,5 mm. Użyj przecinka lub kropki.</p>
+  <h3>3. Przeczytaj plan</h3>
+  <p>Najpierw minimalizujemy liczbę nowych listew, przy remisie łączną długość wykorzystanych listew, a na końcu liczbę cięć. Wszystkie paski mają wspólną skalę. Numery Z wskazują zapas, numery N oznaczają zakup.</p>
+  <p>Plan zakłada proste odcinki bez łączenia, cięć ukośnych, wad i naddatków. Wymiary wejściowe powinny uwzględniać potrzebne zapasy. To zestawienie materiału. Przed zakupem i pracą zweryfikuj wymiary oraz rzeczywisty rzaz.</p>
+  <h3>4. Zachowaj swoje dane</h3>
+  <p>Odhacz gotowe części. Chronimy wtedy wymiary przed przypadkową zmianą. Zapisz projekt JSON, żeby wrócić z tymi samymi oznaczeniami. Wydruk obejmuje plan i stan wykonania. Żadne dane nie są wysyłane ani automatycznie utrwalane.</p>
+  <button id="understand" class="solid">Wróć do projektu</button>
+</dialog>
+<script>'use strict';
+// Wszystkie wartości długości są liczbami całkowitymi wyrażonymi w 0,1 mm.
+function makePlanner(binary) {
+  const mod=new WebAssembly.Module(Uint8Array.from(atob(binary.data),c=>c.charCodeAt(0)));
+  const {memory,run}=new WebAssembly.Instance(mod).exports;
+  const heap=new Uint8Array(memory.buffer), data=new DataView(memory.buffer), at=binary.at;
+  const word=offset=>data.getUint16(at+offset,true);
+  const valid=n=>Number.isInteger(n)&&n>=1&&n<=65535;
+  function examine(mask,length,buy) {
+    data.setUint16(24,mask,true);
+    data.setUint16(26,length,true);
+    heap[29]=Number(buy);
+    if(run()!==12)throw Error('Moduł AIM zwrócił niepoprawny wynik.');
+    return heap[at] ? data.getUint32(at+8,true) : Infinity;
+  }
+  return function plan(sizes,available,shop,kerf) {
+    if(!sizes.length||sizes.length>12||!sizes.every(valid)||available.length>6||
+      !available.every(valid)||(shop!==null&&!valid(shop))||!Number.isInteger(kerf)||kerf<0||kerf>255)
+      throw Error('Niepoprawne dane planu.');
+    const full=(1<<sizes.length)-1;
+    heap.fill(0,0,binary.input);
+    sizes.forEach((v,i)=>data.setUint16(2*i,v,true));
+    heap[28]=kerf;
+    // AIM weryfikuje grupę i nadaje koszt. W JS składamy rozłączne grupy.
+    const cache=new Map();
+    function table(stock,buy=false) {
+      const key=buy?-stock:stock;
+      if(!cache.has(key)) {
+        const cost=new Float64Array(full+1);
+        for(let mask=1;mask<=full;mask++)cost[mask]=examine(mask,stock,buy);
+        cache.set(key,cost);
+      }
+      return cache.get(key);
+    }
+
+    // Dowolna liczba nowych listew. Rozpatruj tylko grupy zawierające
+    // pierwszą pozostałą część, by nie badać permutacji identycznych listew.
+    let best=new Float64Array(full+1).fill(Infinity);
+    best[0]=0;
+    const buys=new Uint16Array(full+1);
+    if(shop!==null) {
+      const score=table(shop,true);
+      for(let mask=1;mask<=full;mask++) {
+        const first=mask&-mask;
+        for(let group=mask;group;group=(group-1)&mask) {
+          if(!(group&first))continue;
+          const value=score[group]+best[mask^group];
+          if(value<best[mask]) {
+            best[mask]=value;
+            buys[mask]=group;
+          }
+        }
+      }
+    }
+    const onlyNew=Number.isFinite(best[full])?Math.floor(best[full]/16777216):null;
+
+    // Każdy odcinek z domu można użyć co najwyżej raz. Kopia tablicy pozwala
+    // też pominąć go, jeśli poprzednie rozwiązanie jest lepsze.
+    const picked=[];
+    for(const stock of available) {
+      const score=table(stock),next=best.slice(),choice=new Uint16Array(full+1);
+      for(let mask=1;mask<=full;mask++) {
+        for(let group=mask;group;group=(group-1)&mask) {
+          const value=score[group]+best[mask^group];
+          if(value<next[mask]) {
+            next[mask]=value;
+            choice[mask]=group;
+          }
+        }
+      }
+      picked.push(choice);
+      best=next;
+    }
+    if(!Number.isFinite(best[full]))return null;
+    let remaining=full;
+    const bars=[];
+    function use(mask,stock,index) {
+      if(!mask||(mask&remaining)!==mask||!Number.isFinite(examine(mask,stock,index===null)))
+        throw Error('Nie można odtworzyć podziału.');
+      const ids=sizes.map((_,i)=>i).filter(i=>mask&(1<<i));
+      const bar={stock,index,ids,cuts:heap[at+1],made:word(2),lost:word(4),rest:word(6)};
+      if(bar.stock!==bar.made+bar.lost+bar.rest||bar.made!==ids.reduce((sum,id)=>sum+sizes[id],0)||
+         bar.cuts*kerf!==bar.lost||bar.cuts>ids.length||bar.cuts<ids.length-1)
+        throw Error('Bilans materiału nie jest zgodny. Nie pokazujemy błędnego planu.');
+      bars.push(bar);
+      remaining^=mask;
+    }
+    for(let i=available.length-1;i>=0;i--) {
+      const group=picked[i][remaining];
+      if(group)use(group,available[i],i);
+    }
+    bars.reverse();
+    while(remaining)use(buys[remaining],shop,null);
+    const sum=k=>bars.reduce((s,b)=>s+b[k],0);
+    return {bars,onlyNew,buy:bars.filter(b=>b.index===null).length,used:sum('stock'),made:sum('made'),
+      rest:sum('rest'),lost:sum('lost'),cuts:sum('cuts'),checked:cache.size*full};
+  };
+}
+
+'use strict';
+const binary={"at": 32, "data": "AGFzbQEAAAABBQFgAAF/AwIBAAUEAQEBAQcQAgZtZW1vcnkCAANydW4AAArOGwHLG6ACAX8BfwF/AX8BfwF8AX0BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/AX8BfwF/QQEhB0EAIQhBACEJQQAtABghCkEALQAZIQtBgAIhDCALIAxsIQ0gCiANaiEOQQEhDyAOIA9BASAPG24hEEECIREgECARQQEgERtwIRIgCSASaiETIA4gEUEBIBEbbiEUIBQgEUEBIBEbcCEVIBMgFWohFkEEIRcgDiAXQQEgFxtuIRggGCARQQEgERtwIRkgFiAZaiEaQQghGyAOIBtBASAbG24hHCAcIBFBASARG3AhHSAaIB1qIR5BECEfIA4gH0EBIB8bbiEgICAgEUEBIBEbcCEhIB4gIWohIkEgISMgDiAjQQEgIxtuISQgJCARQQEgERtwISUgIiAlaiEmQcAAIScgDiAnQQEgJxtuISgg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", "input": 30, "output": 12};
+const $=id=>document.getElementById(id);
+const make=(tag,text='',cls='')=>{
+  const el=document.createElement(tag);
+  el.className=cls;
+  el.textContent=text;
+  return el;
+};
+const presets={
+  shelf:{shop:'2400',kerf:'3,2',only:false,stock:['910'],
+    parts:[['Bok','1450','2'],['Półka','820','2'],['Łącznik','450','2']]},
+  pair:{shop:'1000',kerf:'2',only:false,stock:[],parts:[['Poprzeczka','499','2']]},
+  fit:{shop:'1000',kerf:'0',only:false,stock:[],
+    parts:[['Bok','600','1'],['Podstawa','500','1'],['Góra','300','1'],['Podział','200','3']]},
+  own:{shop:'2400',kerf:'3',only:false,stock:[],parts:[['','','1']]}
+};
+const palette=['#80d6bf','#ffc568','#9fc6fb','#f4ac9d','#c5b2f3','#afd883'];
+const letter=i=>String.fromCharCode(65+i);
+const number=n=>String(n/10).replace('.',',');
+const mm=n=>number(n)+' mm';
+const symbol=i=>make('span',letter(i),'symbol c'+i%palette.length);
+const buttons=['add-part','add-stock','clear','example','home-only','kerf'];
+let plan,spec,output=null,done=new Set(),dirty=false;
+
+function problem(message,id) {
+  const error=new Error(message);
+  error.field=id;
+  throw error;
+}
+function length(value,id,name,isKerf=false) {
+  if(typeof value==='string'&&value.length<=12&&/^\d{1,4}([.,]\d)?$/.test(value.trim())) {
+    const [whole,fraction='0']=value.trim().split(/[.,]/);
+    const n=Number(whole)*10+Number(fraction);
+    if(isKerf?n<=255:n>=1&&n<=65535)return n;
+  }
+  problem(name+' wymaga wartości '+(isKerf?'0–25,5':'0,1–6553,5')+' mm z maksymalnie jedną cyfrą po przecinku.',id);
+}
+function evaluate(s) {
+  if(!s||typeof s.only!=='boolean'||!Array.isArray(s.parts)||!Array.isArray(s.stock)||
+     s.parts.length<1||s.parts.length>12||s.stock.length>6||typeof s.shop!=='string'||s.shop.length>12)
+    problem('Sprawdź dane projektu.');
+  if(s.only&&s.shop!=='')length(s.shop,'shop','Nowa listwa');
+  const shop=s.only?null:length(s.shop,'shop','Nowa listwa');
+  const kerf=length(s.kerf,'kerf','Rzaz',true);
+  const stock=Array.from(s.stock,(n,i)=>length(n,'s'+i,'Zapas Z'+(i+1)));
+  const parts=[];
+  s.parts.forEach((row,i)=>{
+    if(!Array.isArray(row)||row.length!==3)problem('Niepoprawny wiersz projektu.');
+    const [title,raw,count]=row;
+    if(typeof title!=='string'||title.length>28||/[\p{Cc}\p{Cf}]/u.test(title))
+      problem('Nazwa '+letter(i)+' może mieć do 28 znaków, bez znaków sterujących.','name'+i);
+    const size=length(raw,'length'+i,'Część '+letter(i));
+    if(typeof count!=='string'||!/^([1-9]|1[0-2])$/.test(count))
+      problem('Wpisz liczbę sztuk od 1 do 12 w wierszu '+letter(i)+'.','qty'+i);
+    if(parts.length+Number(count)>12)problem('Ten projekt przekracza 12 sztuk. Zmniejsz liczbę elementów.','qty'+i);
+    for(let n=1;n<=Number(count);n++)parts.push({name:title.trim()||'Część '+letter(i),size,row:i,n,qty:Number(count)});
+  });
+  const result=plan(parts.map(p=>p.size),stock,shop,kerf);
+  return {shop,kerf,stock,parts,result};
+}
+function input(id,label,value,onChange,mode='decimal') {
+  const el=make('input');
+  el.id=id;
+  el.autocomplete='off';
+  el.setAttribute('aria-label',label);
+  el.inputMode=mode;
+  el.value=value;
+  if(mode==='text') {
+    el.removeAttribute('inputmode');
+    el.maxLength=28;
+    el.placeholder='Część';
+  }
+  el.oninput=()=>{onChange(el.value);change();};
+  return el;
+}
+function removeButton(title,fn) {
+  const el=make('button','×','remove');
+  el.setAttribute('aria-label',title);
+  el.onclick=fn;
+  return el;
+}
+function fields() {
+  $('shop').value=spec.shop;
+  $('kerf').value=spec.kerf;
+  $('home-only').checked=spec.only;
+  $('available').replaceChildren();
+  spec.stock.forEach((n,i)=>{
+    const el=make('div','','stock'),label=make('label','Z'+(i+1)+' · zapas');
+    label.htmlFor='s'+i;
+    el.append(label,input('s'+i,'Długość zapasu Z'+(i+1)+' w mm',n,v=>spec.stock[i]=v),
+      removeButton('Usuń zapas Z'+(i+1),()=>{
+        spec.stock.splice(i,1);fields();change();$('add-stock').focus();
+      }));
+    $('available').append(el);
+  });
+  $('parts').replaceChildren();
+  spec.parts.forEach((row,i)=>{
+    const el=make('div','','piece'),key=letter(i);
+    const remove=removeButton('Usuń część '+key,()=>{
+      spec.parts.splice(i,1);fields();change();$('add-part').focus();
+    });
+    el.append(symbol(i),input('name'+i,'Nazwa '+key,row[0],v=>row[0]=v,'text'),
+      input('length'+i,'Długość '+key+' w mm',row[1],v=>row[1]=v),
+      input('qty'+i,'Liczba sztuk '+key,row[2],v=>row[2]=v,'numeric'),remove);
+    $('parts').append(el);
+  });
+}
+function lock() {
+  const frozen=!!done.size;
+  for(const id of buttons)$(id).disabled=frozen;
+  for(const el of document.querySelectorAll('#parts input,#parts button,#available input,#available button'))
+    el.disabled=frozen;
+  $('shop').disabled=spec.only||frozen;
+  $('edit').hidden=!frozen;
+  $('add-part').disabled=frozen||spec.parts.length===12;
+  $('add-stock').disabled=frozen||spec.stock.length===6;
+  if(spec.parts.length===1)$('parts').querySelector('.remove').disabled=true;
+  $('progress').textContent=frozen?'Gotowe · '+done.size+' z '+output.parts.length+'. Edycja zablokowana.':
+    'Zaznaczaj gotowe części.';
+}
+function svg(tag,props,text='') {
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(props))el.setAttribute(key,value);
+  el.textContent=text;
+  return el;
+}
+function drawing(bar,index,largest) {
+  const x=n=>(100*n/largest)+'%';
+  const paint='hatch'+index;
+  const pic=svg('svg',{'aria-hidden':'true','focusable':'false'});
+  const pattern=svg('pattern',{id:paint,patternUnits:'userSpaceOnUse',width:7,height:7});
+  pattern.append(svg('rect',{width:7,height:7,fill:'#f1f3f1'}),svg('path',{d:'M-1 1L1 -1M0 7L7 0M6 8L8 6',stroke:'#9baaaa','stroke-width':1.4}));
+  const defs=svg('defs',{});
+  defs.append(pattern);
+  pic.append(defs);
+  const box=(start,len,fill)=>svg('rect',{x:x(start),y:1,width:x(len),height:'94%',fill});
+  let at=0;
+  bar.ids.forEach((id,j)=>{
+    const p=output.parts[id];
+    pic.append(box(at,p.size,palette[p.row%palette.length]));
+    const share=p.size/largest;
+    if(share>.09) {
+      const label=letter(p.row)+(share>.26?' · '+number(p.size):'');
+      pic.append(svg('text',{x:x(at+p.size/2),y:'52%','text-anchor':'middle','dominant-baseline':'central',
+        fill:'#173337','font-weight':700,'font-size':13},label));
+    }
+    at+=p.size;
+    if(j<bar.cuts) {
+      pic.append(box(at,output.kerf,'#172d34'));
+      // Linia pomocnicza pozwala zobaczyć również rzaz węższy od piksela.
+      pic.append(svg('line',{x1:x(at),x2:x(at),y1:1,y2:'96%',stroke:output.kerf?'#172d34':'#fff','stroke-width':1.25}));
+      at+=output.kerf;
+    }
+  });
+  if(bar.rest)pic.append(box(at,bar.rest,'url(#'+paint+')'));
+  pic.append(svg('rect',{x:0,y:1,width:x(bar.stock),height:'94%',fill:'none',stroke:'#284240','stroke-opacity':'.35'}));
+  return pic;
+}
+function rail(bar,index,tag,largest) {
+  const el=make('article','','rail'),head=make('div','','top');
+  const cut=bar.cuts?'Cięcia · '+bar.cuts:'Bez cięcia';
+  head.append(make('h3',tag+' · '+mm(bar.stock)),make('span',cut+'   /   Zostaje '+mm(bar.rest),'meta'));
+  const row=make('div','','row');
+  for(const id of bar.ids) {
+    const part=output.parts[id];
+    const label=make('label','','tick'),box=make('input');
+    box.type='checkbox';
+    box.checked=done.has(id);
+    box.id='made'+id;
+    box.onchange=()=>{
+      if(box.checked)done.add(id);else done.delete(id);
+      dirty=true;
+      $('file-notice').textContent='';
+      lock();
+    };
+    const name=part.name+(part.qty>1?' '+part.n+'/'+part.qty:'');
+    label.append(box,symbol(part.row),make('span',name,'name'),make('span',mm(part.size),'size'));
+    row.append(label);
+  }
+  el.append(head,drawing(bar,index,largest),row);
+  return el;
+}
+function draw() {
+  const {result:p,shop,stock,kerf,parts}=output;
+  $('buy').textContent=p.buy?p.buy+' × '+mm(shop):'Nic nie dokupujesz';
+  $('saving').textContent=p.onlyNew!==null&&p.onlyNew>p.buy?
+    'Dzięki zapasom kupisz o '+(p.onlyNew-p.buy)+' szt. mniej':shop===null?'Tylko z zapasów':'Minimalna liczba sztuk';
+  $('use').textContent=mm(p.made);
+  $('loss').textContent=mm(p.lost);
+  $('rest').textContent=mm(p.rest);
+  $('cut-count').textContent='Liczba cięć · '+p.cuts;
+  const largest=Math.max(...p.bars.map(b=>b.stock));
+  const unused=stock.map((n,i)=>p.bars.some(b=>b.index===i)?'':'Z'+(i+1)+' ('+mm(n)+')').filter(Boolean);
+  $('unused').textContent=unused.length?'Niewykorzystany zapas · '+unused.join(', '):'';
+  let numberNew=0;
+  $('layout').replaceChildren(...p.bars.map((bar,i)=>{
+    const tag=bar.index===null?'N'+(++numberNew)+' · zakup':'Z'+(bar.index+1)+' · zapas';
+    return rail(bar,i,tag,largest);
+  }));
+  $('scope').textContent='Liczba układów sprawdzonych przez listwa.aim na pojedynczych listwach wynosi '+p.checked+'. Dla każdej grupy AIM policzył, czy się mieści, ile wymaga cięć i ile materiału pozostanie. Ze zgodnych grup powstał plan o najmniejszej liczbie nowych listew, następnie najmniejszej łącznej długości użytych listew i najmniejszej liczbie cięć.';
+  $('balance').textContent='Rzaz '+mm(kerf)+' · '+parts.length+' szt. · Bilans użytych listew '+mm(p.used)+' = '+mm(p.made)+' + '+mm(p.lost)+' + '+mm(p.rest)+'.';
+  $('plan').hidden=false;
+}
+function block(title,advice,action,fn) {
+  $('problem').textContent=title;
+  $('advice').textContent=advice;
+  $('solve').textContent=action;
+  $('solve').onclick=fn;
+  $('blocked').hidden=false;
+}
+function refresh() {
+  $('plan').hidden=$('blocked').hidden=true;
+  $('layout').replaceChildren();
+  $('bad').textContent=$('file-notice').textContent='';
+  $('save').disabled=true;
+  $('counter').textContent='';
+  output=null;
+  for(const node of document.querySelectorAll('[aria-invalid]'))node.removeAttribute('aria-invalid');
+  try {
+    output=evaluate(spec);
+  } catch(err) {
+    if(err.field)$(err.field).setAttribute('aria-invalid','true');
+    $('bad').textContent=err.message;
+    block('Sprawdź wymiary',err.message,'Wróć do danych',()=>$(err.field||'kerf').focus());
+    lock();
+    return;
+  }
+  $('save').disabled=false;
+  $('counter').textContent=output.parts.length+' / 12 szt.';
+  if(output.result)draw();
+  else if(spec.only) {
+    block('Zapas nie wystarcza','Dla tych długości i rzazu nie ma kompletnego planu z samych zapasów. Możesz dołożyć odcinek lub sprawdzić, ile brakuje.',
+      'Dopuść dokupienie listew',()=>{spec.only=false;$('home-only').checked=false;change();});
+  } else {
+    const max=Math.max(output.shop,...output.stock);
+    const long=output.parts.find(p=>p.size>max);
+    const advice=long?letter(long.row)+' · '+mm(long.size)+' przekracza najdłuższą listwę ('+mm(max)+'). Części są niepodzielne.':
+      'Jeśli koniec nie wypada dokładnie na krawędzi, potrzeba miejsca na pełny rzaz. Sprawdź też, czy masz dość długich odcinków dla wszystkich części.';
+    block('Potrzeba innego materiału',advice,'Zmień długość listwy',()=>$('shop').focus());
+  }
+  lock();
+}
+function change() {
+  dirty=true;
+  $('example').value='own';
+  refresh();
+}
+function replaceOK() {
+  return !dirty||confirm('Zastąpić bieżący projekt? Niezapisane zmiany i oznaczenia gotowych części zostaną utracone.');
+}
+function preset(key) {
+  spec=JSON.parse(JSON.stringify(presets[key]));
+  done=new Set();
+  dirty=false;
+  $('example').value=key;
+  fields();
+  refresh();
+}
+function snapshot(value) {
+  // Nie przywracaj odhaczonych części na inną listwę ani po zmianie długości.
+  return (value.result?.bars||[]).map(b=>[b.index,b.stock,value.kerf,
+    ...b.ids.map(id=>[id,value.parts[id].size])]);
+}
+function encode() {
+  return JSON.stringify({format:'docinka/1',spec,layout:snapshot(output),done:[...done].sort((a,b)=>a-b)},null,2);
+}
+function decode(raw) {
+  const data=JSON.parse(raw);
+  if(data?.format!=='docinka/1'||!Array.isArray(data.done)||!data.spec||
+    Object.keys(data.spec).sort().join(',')!=='kerf,only,parts,shop,stock')throw Error('Zły format');
+  const value=evaluate(data.spec);
+  const completed=new Set(data.done);
+  if(completed.size!==data.done.length||data.done.some(i=>!Number.isInteger(i)||i<0||i>=value.parts.length)||
+    (completed.size&&!value.result)||JSON.stringify(snapshot(value))!==JSON.stringify(data.layout))
+    throw Error('Układ lub oznaczenia nie pasują do danych');
+  return {spec:data.spec,done:completed};
+}
+function notice(text,error=false) {
+  $('file-notice').textContent=text;
+  $('file-notice').classList.toggle('wrong',error);
+}
+$('edit').onclick=()=>{
+  if(!confirm('Usunąć oznaczenia gotowych części i odblokować edycję? Przed zmianą możesz zapisać projekt.'))return;
+  done.clear();
+  for(const el of document.querySelectorAll('.rail input'))el.checked=false;
+  dirty=true;
+  lock();
+};
+$('add-stock').onclick=()=>{
+  spec.stock.push('');fields();change();$('s'+(spec.stock.length-1)).focus();
+};
+$('add-part').onclick=()=>{
+  spec.parts.push(['','','1']);fields();change();$('name'+(spec.parts.length-1)).focus();
+};
+$('shop').oninput=()=>{spec.shop=$('shop').value;change();};
+$('kerf').oninput=()=>{spec.kerf=$('kerf').value;change();};
+$('home-only').onchange=()=>{
+  spec.only=$('home-only').checked;
+  if(spec.only) {
+    try {length(spec.shop,'shop','Nowa listwa');}
+    catch {spec.shop='';$('shop').value='';}
+  }
+  change();
+};
+$('example').onchange=()=>{
+  if(!replaceOK()){$('example').value='own';return;}
+  preset($('example').value);
+};
+$('clear').onclick=()=>{if(replaceOK()){preset('own');$('length0').focus();}};
+$('about').onclick=()=>$('help').showModal();
+$('close').onclick=$('understand').onclick=()=>$('help').close();
+$('jump').onclick=()=>{$('result').focus();$('result').scrollIntoView();};
+$('back').onclick=()=>{(done.size?$('save'):$('home-only')).focus();document.querySelector('.editor').scrollIntoView();};
+$('print').onclick=()=>window.print();
+$('save').onclick=()=>{
+  if(!output)return;
+  const a=make('a');
+  a.download='docinka.json';
+  a.href=URL.createObjectURL(new Blob([encode()],{type:'application/json;charset=utf-8'}));
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  notice('Projekt docinka.json znajdziesz wśród pobranych plików.');
+};
+$('open').onclick=()=>$('upload').click();
+$('upload').onchange=async()=>{
+  const file=$('upload').files[0];
+  if(!file)return;
+  $('upload').value='';
+  $('open').disabled=true;
+  try {
+    if(file.size>16384)throw Error();
+    const next=decode(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+    if(!replaceOK())return;
+    spec=next.spec;
+    done=next.done;
+    dirty=false;
+    $('example').value='own';
+    fields();
+    refresh();
+    notice('Wczytano projekt. Gotowe części · '+done.size+'.');
+  } catch {
+    notice('Nie można otworzyć projektu. Wybierz poprawny plik JSON z Docinki do 16 KiB. Zachowano bieżące dane.',true);
+  } finally {$('open').disabled=false;}
+};
+try {
+  plan=makePlanner(binary);
+  preset('shelf');
+  if(!output?.result)throw Error();
+  $('status').textContent='AIM · działa lokalnie';
+  $('work').hidden=false;
+  $('failure').hidden=true;
+  $('open').disabled=false;
+} catch {
+  $('status').textContent='AIM niedostępny';
+  $('save').disabled=true;
+}
+</script>
+</body>
+</html>

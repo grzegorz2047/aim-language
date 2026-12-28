@@ -1,0 +1,5 @@
+record Evidence { phrase: u8, role: u8, risk: u8, hits: u8 }
+frame x: Evidence output 1 {
+    let ok = x.role >= 1 && x.role <= 4 && x.risk == 0 && x.hits == 1
+    if ok && x.phrase == 2 { emit 2 } else { if ok && x.phrase == 1 { emit 1 } else { emit 0 } }
+}

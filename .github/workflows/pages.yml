@@ -12,6 +12,8 @@ on:
       - "examples/**"
       - "demos/polka/**"
       - "demos/okruch/**"
+      - "demos/docinka/**"
+      - "demos/spacer/**"
       - "demos/tabela/**"
       - "demos/lekcje/**"
       - "demos/grocy/**"
@@ -58,8 +60,10 @@ jobs:
       - run: python -W error -m unittest discover -s demos/shadow
       - run: python -m unittest discover -s demos/polka
       - run: python -m unittest discover -s demos/okruch
+      - run: python -m unittest discover -s demos/docinka
       - run: python -m unittest discover -s demos/ewolucja
       - run: node --test demos/czytnik14/test.mjs
+      - run: node --test demos/spacer/decode.test.mjs
       - name: Build the static site
         working-directory: site
         run: |
@@ -85,6 +89,10 @@ jobs:
           node ../demos/polka/check.mjs ../dist/site/polka.html --firefox
           node ../demos/okruch/check.mjs ../dist/site/okruch.html
           node ../demos/okruch/check.mjs ../dist/site/okruch.html --firefox
+          node ../demos/docinka/check.mjs ../dist/site/docinka.html
+          node ../demos/docinka/check.mjs ../dist/site/docinka.html --firefox
+          node ../demos/spacer/check.mjs ../dist/site/spacer.html
+          node ../demos/spacer/check.mjs ../dist/site/spacer.html --firefox
           node ../tools/pages_15.mjs
       - name: Check project path and final artifact
         run: |

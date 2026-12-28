@@ -1,0 +1,17 @@
+# Okno rozmów 09:00–18:00 w Tokio, codziennie.
+# Minuta jest niepełna. Najpóźniej o 17:44 z pewnością zostaje kwadrans.
+record Zegar { godzina: u8, minuta: u8 }
+frame z: Zegar output 96 {
+    if z.godzina < 24 && z.minuta < 60 {
+        print "Tokio "
+        if z.godzina < 10 { print "0" }
+        print z.godzina
+        print ":"
+        if z.minuta < 10 { print "0" }
+        print z.minuta
+        if z.godzina < 9 { print " · Poczekaj do 09:00." }
+        else if z.godzina >= 18 { print " · Następne okno jutro o 09:00." }
+        else if z.godzina == 17 && z.minuta >= 45 { print " · Pełny kwadrans może się nie zmieścić." }
+        else { print " · Jest czas na 15 minut rozmowy." }
+    }
+}

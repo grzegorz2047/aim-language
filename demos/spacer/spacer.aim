@@ -1,0 +1,17 @@
+# Prawdopodobieństwo przy godzinie t dotyczy godziny poprzedzającej t.
+# Dwa pełne przedziały od t[1] do t[3] mają więc wartości opad[2] i opad[3].
+record Prognoza { opad: [u8; 8] }
+frame p: Prognoza output 2 {
+    if max(p.opad) <= 100 {
+        let a = max(p.opad[2:4])
+        let b = max(p.opad[3:5])
+        let c = max(p.opad[4:6])
+        let d = max(p.opad[5:7])
+        let e = max(p.opad[6:8])
+        if a <= b && a <= c && a <= d && a <= e { emit 1 emit a }
+        else if b <= c && b <= d && b <= e { emit 2 emit b }
+        else if c <= d && c <= e { emit 3 emit c }
+        else if d <= e { emit 4 emit d }
+        else { emit 5 emit e }
+    }
+}

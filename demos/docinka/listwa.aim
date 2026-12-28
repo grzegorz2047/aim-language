@@ -1,0 +1,46 @@
+# Jedna próba rozmieszczenia na jednej listwie. Jednostka = 0,1 mm.
+# Bity maski oznaczają wybrane, niepodzielne części.
+record Trial {
+    size: [u16le; 12],
+    mask: u16le, stock: u16le, kerf: u8, purchase: u8
+}
+
+frame t: Trial output 12 {
+    let n = sum(i in 0..12, bit(t.mask, i))
+    let total = sum(i in 0..12, t.size[i] * bit(t.mask, i))
+    let zeros = sum(i in 0..12, bit(t.mask, i) / (t.size[i] + 1))
+    let middle = (n + 255) % 256
+    let exact = total + middle * t.kerf == t.stock
+    let required = total + n * t.kerf
+    let legal = n > 0 && t.mask < 4096 && zeros == 0 && t.purchase <= 1
+    if legal && (exact || required <= t.stock) {
+        # 1 = bez cięcia na końcu. 2 = ostatnia część wymaga oddzielenia.
+        if exact { emit 1 emit middle } else { emit 2 emit n }
+        emit total % 256
+        emit (total / 256) % 256
+        if exact {
+            let dust = middle * t.kerf
+            emit dust % 256
+            emit dust / 256
+            emit 0 emit 0
+        } else {
+            let dust = n * t.kerf
+            let rest = 1048576 + t.stock - required
+            emit dust % 256
+            emit dust / 256
+            emit rest % 256
+            emit (rest / 256) % 256
+        }
+        # Sumowalny klucz: zakup, długość materiału, liczba cięć.
+        if exact {
+            emit (t.stock * 16 + middle) % 256
+        } else {
+            emit (t.stock * 16 + n) % 256
+        }
+        emit (t.stock / 16) % 256
+        emit t.stock / 4096
+        emit t.purchase
+    } else {
+        for i in 0..12 { emit 0 }
+    }
+}

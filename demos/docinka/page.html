@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172d34">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__' 'wasm-unsafe-eval'; style-src 'sha256-__STYLE_HASH__'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Docinka · Plan cięcia listew · AIM Lab</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42">
+        <rect width="42" height="42" rx="8" fill="#ffca68"/>
+        <path d="M7 9h28v8H7zm0 16h28v8H7z" fill="#172d34"/>
+        <path d="M28 6L14 36" stroke="#ffca68" stroke-width="4"/>
+        <path d="M32 6L18 36" stroke="#172d34" stroke-width="2"/>
+      </svg>
+      <b>Docinka</b><span>AIM Lab</span>
+    </div>
+    <div class="tools">
+      <button id="about">Jak to działa?</button>
+      <button id="open" disabled>Otwórz projekt</button>
+      <button id="save" disabled>Zapisz projekt</button>
+      <input id="upload" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="top intro">
+    <div>
+      <h1>Plan cięcia listew</h1>
+      <p>Wpisz wymiary w milimetrach. Sprawdź, ile listew dokupić i jak wykorzystać zapas.</p>
+    </div>
+    <div id="status">AIM · uruchamianie</div>
+  </div>
+  <p id="file-notice" role="status"></p>
+  <p id="failure" role="alert">Do działania potrzeba oryginalnego pliku i przeglądarki z obsługą JavaScript oraz WebAssembly.</p>
+  <div id="work" hidden>
+    <div class="editor">
+      <div class="top examples">
+        <label for="example">Przykłady</label>
+        <select id="example">
+          <option value="shelf">Domowy regał</option>
+          <option value="pair">Odcinki na styk</option>
+          <option value="fit">Jak zmieścić sześć części?</option>
+          <option value="own">Własny projekt</option>
+        </select>
+      </div>
+      <section class="sheet" aria-labelledby="stock-header">
+        <div class="top"><h2 id="stock-header">Materiał</h2><button class="link" id="clear">Wyczyść</button></div>
+        <p class="note">Jeden rodzaj listwy, proste cięcia.</p>
+        <div class="spec">
+          <label for="shop">Nowa listwa <small>mm</small>
+            <input id="shop" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+          <label for="kerf">Rzaz <small>mm</small>
+            <input id="kerf" type="text" inputmode="decimal" autocomplete="off">
+          </label>
+        </div>
+        <p class="note">Rzaz to szerokość materiału traconego przy jednym cięciu.</p>
+        <label class="tick"><input id="home-only" type="checkbox">Użyj tylko posiadanych odcinków</label>
+        <h3 id="home-header">Odcinki, które masz <small>mm</small></h3>
+        <div id="available" aria-labelledby="home-header"></div>
+        <button id="add-stock" class="extra">＋ Dodaj odcinek</button>
+      </section>
+      <section class="sheet" aria-labelledby="need-header">
+        <div class="top"><h2 id="need-header">Potrzebne części</h2><small id="counter"></small></div>
+        <div class="piece header" aria-hidden="true"><span></span><span>Nazwa</span><span>mm</span><span>szt.</span><span></span></div>
+        <div id="parts"></div>
+        <button id="add-part" class="extra">＋ Dodaj wymiar</button>
+        <p class="note">Łącznie do 12 sztuk. Możesz użyć jednej cyfry po przecinku.</p>
+      </section>
+      <div id="bad" role="alert"></div>
+      <button id="jump" class="solid">Zobacz plan ↓</button>
+    </div>
+    <section id="result" aria-label="Wynik" tabindex="-1">
+      <div id="blocked" class="sheet" hidden>
+        <h2 id="problem"></h2>
+        <p id="advice"></p>
+        <button id="solve" class="solid"></button>
+      </div>
+      <div id="plan" hidden>
+        <section class="summary" aria-label="Zakup i bilans">
+          <div class="top">
+            <span class="over">Do kupienia</span><span class="badge" id="saving"></span>
+          </div>
+          <h2 id="buy" aria-live="polite"></h2>
+          <div id="numbers">
+            <div><small>Gotowe części</small><strong id="use"></strong></div>
+            <div><small>Strata na rzaz</small><strong id="loss"></strong></div>
+            <div><small>Pozostałości</small><strong id="rest"></strong></div>
+          </div>
+        </section>
+        <div class="top labelrow">
+          <h2>Rozkład na listwach</h2>
+          <button id="print" class="outline">Drukuj / PDF</button>
+        </div>
+        <div class="top legend">
+          <div><span class="dash"></span> Rzaz <span class="sample"></span> Pozostałość</div>
+          <span id="cut-count"></span>
+        </div>
+        <p class="note" id="unused"></p>
+        <div class="top tracking">
+          <span id="progress" role="status"></span>
+          <button id="edit" class="link" hidden>Odblokuj edycję</button>
+        </div>
+        <div id="layout"></div>
+        <div class="print-note" id="balance"></div>
+        <details>
+          <summary>Co dokładnie sprawdził AIM?</summary>
+          <p id="scope"></p>
+          <p>Każda część musi pochodzić z jednej listwy. Na końcu trzeba zostawić miejsce na pełną szerokość cięcia, chyba że ostatni element kończy się równo z listwą. Zaplanuj osobno ewentualny zapas na wykończenie.</p>
+        </details>
+        <button id="back" class="link">↑ Wróć do wymiarów</button>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span>Docinka · AIM Lab</span>
+    <span>Obliczenia w tej karcie. Przed zamknięciem zapisz potrzebne dane do pliku.</span>
+  </footer>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="top"><h2 id="help-title">Jak używać Docinki</h2><button id="close" aria-label="Zamknij pomoc">×</button></div>
+  <h3>1. Jeden projekt, jeden profil</h3>
+  <p>Podaj długość kupowanej listwy i szerokość rzazu. Dodaj do sześciu posiadanych odcinków tego samego materiału. Możesz wyłączyć zakupy.</p>
+  <h3>2. Czego potrzebujesz?</h3>
+  <p>Wpisz długości i liczbę sztuk, razem od 1 do 12 elementów. Jednostką jest milimetr. Długości wynoszą od 0,1 do 6553,5 mm, a rzaz od 0 do 25,5 mm. Użyj przecinka lub kropki.</p>
+  <h3>3. Przeczytaj plan</h3>
+  <p>Najpierw minimalizujemy liczbę nowych listew, przy remisie łączną długość wykorzystanych listew, a na końcu liczbę cięć. Wszystkie paski mają wspólną skalę. Numery Z wskazują zapas, numery N oznaczają zakup.</p>
+  <p>Plan zakłada proste odcinki bez łączenia, cięć ukośnych, wad i naddatków. Wymiary wejściowe powinny uwzględniać potrzebne zapasy. To zestawienie materiału. Przed zakupem i pracą zweryfikuj wymiary oraz rzeczywisty rzaz.</p>
+  <h3>4. Zachowaj swoje dane</h3>
+  <p>Odhacz gotowe części. Chronimy wtedy wymiary przed przypadkową zmianą. Zapisz projekt JSON, żeby wrócić z tymi samymi oznaczeniami. Wydruk obejmuje plan i stan wykonania. Żadne dane nie są wysyłane ani automatycznie utrwalane.</p>
+  <button id="understand" class="solid">Wróć do projektu</button>
+</dialog>
+<script>__SCRIPT__</script>
+</body>
+</html>

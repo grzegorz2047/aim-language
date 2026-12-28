@@ -1,5 +1,7 @@
 # AIM Language 15.0 od instalacji do uruchomienia
 
+**Gałąź rozwojowa 15.1.0.dev0** · [aim tool](../demos/spacer/README.md) pobiera odpowiedź JSON po zgodzie na konkretny odczyt. W bieżących źródłach uruchom `python aim.py tool --settings demos/spacer/settings.json --ask "Kiedy na spacer w Warszawie?"`. Samo polecenie pokazuje propozycję bez kontaktu z siecią. Dodaj `--fixture demos/spacer/przyklad.json` do próby offline albo `--live` do jednego odczytu po potwierdzeniu.
+
 **AIM 15.0** · [Przewodnik i przykłady](aim-15.md) · [aim evolve oraz aim diff --project](ewolucja.md)
 
 **AIM 14.0** · [aim pack --from-csv](tabela.md) · [aim schema i aim action](schemat.md) · [aim csv-check](kolumny.md)

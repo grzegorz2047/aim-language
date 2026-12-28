@@ -16,6 +16,8 @@ function expectedFiles() {
     ['index.html', 'site/index.html'],
     ['polka.html', 'dist/pages-catalog/polka.html'],
     ['okruch.html', 'dist/pages-catalog/okruch.html'],
+    ['docinka.html', 'dist/pages-catalog/docinka.html'],
+    ['spacer.html', 'dist/pages-catalog/spacer.html'],
     ['pokolenia.html', 'dist/pages-catalog/pokolenia.html'],
     ['lekcje15.html', 'dist/pages-catalog/lekcje15.html'],
     ['tabela.html', 'dist/pages-catalog/tabela.html'],

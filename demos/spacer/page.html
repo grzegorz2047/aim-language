@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__JS_HASH__' 'wasm-unsafe-eval'; style-src 'sha256-__CSS_HASH__'; connect-src https://api.open-meteo.com https://www.timeapi.io; base-uri 'none'; form-action 'none'">
+<title>Kiedy na spacer? · AIM</title>
+<style>__CSS__</style>
+</head>
+<body>
+<main>
+<header><b><span>◩</span> AIM</b><div role="group" aria-label="Wybierz zadanie">
+<button id="walk" aria-pressed="true">Spacer</button><button id="call" aria-pressed="false">Rozmowa</button>
+</div></header>
+<section class="hero">
+<svg aria-hidden="true" viewBox="0 0 360 200" preserveAspectRatio="xMaxYMax meet">
+ <circle cx="238" cy="68" r="44" fill="#ffb965"/>
+ <g fill="#fffdf3"><path d="M75 64a19 19 0 0 1 19-17 27 27 0 0 1 51 3 17 17 0 0 1 20 14Z"/><path d="M264 92a14 14 0 0 1 13-13 22 22 0 0 1 42 3 11 11 0 0 1 11 10Z"/></g>
+ <path fill="#79b5a0" d="M0 200Q90 166 171 122T360 110V200Z"/>
+ <path fill="#338375" d="M95 200Q209 164 360 118V200Z"/>
+ <path fill="#13504a" d="M10 200Q70 147 190 170T360 148V200Z"/>
+ <g fill="#114841"><path d="M295 163l18-40h-10l13-27 13 27h-9l16 40Z"/><path d="M262 173l13-30h-6l10-25 12 25h-7l13 30Z"/></g>
+ <path fill="#ffde9c" d="M85 200Q98 178 199 161T220 133Q294 145 213 161T159 200Z"/>
+</svg>
+<div><h1 id="title">Kiedy na spacer?</h1>
+<p id="lead">Porównaj pięć pór wyjścia na dwie godziny. AIM wybierze tę z najmniejszym ryzykiem opadu w gorszej godzinie.</p></div>
+</section>
+<section class="controls">
+<div class="row"><label for="city">Miasto</label><select id="city"></select>
+<button class="primary" id="live" disabled>Pobierz prognozę</button>
+<button id="demo">Przykład offline</button></div>
+<p id="notice"></p>
+<details><summary>Co dokładnie wyślę?</summary><code id="url"></code>
+<p>Usługa pozna także Twój adres IP i standardowe dane przeglądarki. Aplikacja nie używa lokalizacji urządzenia. Każde kliknięcie „Pobierz” oznacza zgodę na jeden odczyt.</p></details>
+</section>
+<noscript>Włącz JavaScript i WebAssembly, aby uruchomić program AIM.</noscript>
+<section id="results" aria-live="polite" aria-atomic="true">
+<p id="status"></p><h2 id="answer"></h2><p id="context"></p>
+<div id="bars"></div>
+<p id="rule"></p>
+</section>
+<details id="how">
+<summary>Jak AIM obliczył wynik?</summary>
+<p>Program <code>zapytaj.aim</code> proponuje odczyt dla miasta. Przeglądarka pobiera JSON po zgodzie i sprawdza jego pola. Drugi program AIM przetwarza wybrane liczby jako bajty. Oba programy działają lokalnie w WebAssembly.</p>
+<code id="trace"></code>
+<p><a href="https://github.com/grzegorz2047/aim-language/tree/main/demos/spacer">Zobacz ustawienia i oba przykłady w AIM</a></p>
+</details>
+<footer>
+<span id="meteo">Prognozy <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Wybór godzin i wykres opracowane w AIM. Darmowe API do użytku niekomercyjnego.</span>
+<span id="tokyo" hidden>Źródło czasu <a href="https://timeapi.io/">TimeAPI.io</a>. Pora rozmowy zależy od umowy z rozmówcą.</span>
+</footer>
+</main>
+<script>__JS__</script>
+</body></html>

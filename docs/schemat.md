@@ -66,6 +66,8 @@ aim action demos/grocy/dostawa.aim --units demos/grocy/units.json --values "@dem
 
 ## Co sprawdzają wagi i co sprawdza aplikacja
 
+**Eksperyment od 15.1.0.dev0.** [Program proponujący odczyt](../demos/spacer/zapytaj.aim) może użyć `reads` zamiast `changes`. Taki rekord obsługuje [aim tool](../demos/spacer/README.md). Polecenie `aim action` odrzuci go przed utworzeniem dziennika. Poniższe zasady dotyczą wpisów lokalnych w 15.0.
+
 `action` występuje po deklaracji rekordu, przed ewentualnymi modelami i funkcjami. Wymaga `changes` i `frame … output 1`. Dopuszczalna jest jedna czynność z 1–32 różnymi polami skalarnymi rekordu, z obustronnie domkniętymi granicami `min..=max`. W `propose` podaj te same pola we wskazanej kolejności. Zamiana parametrów lub próba podstawienia stałej jest błędem kompilacji. `ask` wymaga nazwy jednego z parametrów. `print` i `emit` są w takiej ramce niedostępne.
 
 Model sprawdza zakresy także przy bezpośrednim `propose`. Kod `1` oznacza propozycję, `2` pytanie o pierwszy parametr, `3` o drugi itd. Przy kilku błędach pierwszeństwo ma pierwszy parametr poza zakresem. Brak wyniku lub błąd ramki kończy się `REFUSE`. Aplikacja porównuje porty ONNX i SafeTensors, ponownie sprawdza zakresy, odczytuje dokładne argumenty z rekordu, a zgodę i wpis wiąże w jednej transakcji.

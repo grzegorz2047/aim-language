@@ -132,9 +132,14 @@ class Record(Parser):
             if not self.accept(","):
                 break
         self.expect(")")
-        self.expect("changes")
+        reads = self.accept("reads")
+        if not reads:
+            self.expect("changes")
         self.accept(";")
-        return dict(name=name, params=params)
+        action = dict(name=name, params=params)
+        if reads:
+            action["effect"] = "reads"
+        return action
 
     def display(self, active):
         if self.action:

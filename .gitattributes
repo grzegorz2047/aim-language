@@ -5,6 +5,11 @@ demos/lekcje/*.jsonl text eol=lf
 demos/czytnik14/*.tsv text eol=lf
 demos/okruch/*.wasm binary
 demos/okruch/*.html text eol=lf
+demos/docinka/*.wasm binary
+demos/docinka/*.html text eol=lf
+demos/uczenie17/**/*.jsonl text eol=lf
+demos/uczenie17/**/*.json text eol=lf
+demos/uczenie17/*.json text eol=lf
 demos/ewolucja/*.html text eol=lf
 *.cmd text eol=crlf
 *.onnx binary

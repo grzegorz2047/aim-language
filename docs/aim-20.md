@@ -11,6 +11,8 @@ aim assistant init MojKurs
 aim assistant chat MojKurs
 ```
 
+W menu możesz wpisać nazwę, etykietę lub numer z `#`. Nazwa ma pierwszeństwo. Jeśli grupy nazywają się `2` oraz `3`, wpisz `2` dla grupy 2 lub `#2` dla drugiej pozycji. Pusty wiersz pomija wybór. W potoku używaj UTF-8.
+
 1. Wpisz **Gdzie mamy warsztaty?**. Wybierz grupę **B** i cel **Sala**. Przy nowym sformułowaniu program proponuje wybór, zanim pokaże fakt. Odpowiedź zależy od aktualnej wersji źródeł.
 2. Aby zapisać dokładne pytanie, wybierz `t` i sprawdź podgląd. Porównaj cel, zakres, datę, odpowiedź i źródło. Przepisz kod z pola `confirm`. Sam wybór sali nie daje zgody na naukę.
 3. Zadaj to samo pytanie ponownie. W grupie B program rozpozna je bez wybierania celu. Wpisz `/zakres`, powtórz pytanie i wybierz **A**. W tej grupie trzeba ponownie podać cel.
@@ -45,8 +47,8 @@ aim assistant history MojKurs
 ```
 
 - Możesz podać od 1 do 5 nowych sformułowań jednego celu dla tej samej grupy, daty i warunku. `--omit 2` usuwa drugą propozycję przed przeliczeniem. Powtórz ten sam wybór przy zatwierdzeniu. Po dwóch kolejnych zapisach z ponad 20% pominiętych propozycji dostępne są pojedyncze lekcje. Przyjęcie pojedynczej bez pominięć przywraca możliwość zapisu grupowego.
-- Sprawdź wartości `before`, `after`, `answer` i `guards`. Program porównuje zatwierdzone pytania i zdefiniowane pułapki. Podczas zapisu generuje wagi i weryfikuje import obu formatów. Niezgodność, wycofane źródło albo zmiana wersji między podglądem i zatwierdzeniem zatrzymuje zapis.
-- Błędne przypisanie znanego zdania poprawiaj osobno, z flagą `--replace`. Wtedy zobaczysz również poprzednią odpowiedź. Program odrzuca zdefiniowane kontrprzykłady oraz wybrane zwroty z negacją, liczbami, grupą i czasem. Ta kontrola nie rozumie całej polszczyzny. Dbaj o zgodność celu z pytaniem. Grupę, datę i warunki podawaj osobno w `--scope`, `--day` i `--condition`.
+- Sprawdź wartości `before`, `after`, `answer` i `guards`. Program porównuje zatwierdzone pytania i zdefiniowane pułapki. Pytania kontrolne są także przykładami odmowy w treningu. Ta kontrola wykrywa regresje na znanych zdaniach. Jakość rozpoznawania nowych pytań oceniaj osobno. Podczas zapisu generuje wagi i weryfikuje import obu formatów. Niezgodność, wycofane źródło albo zmiana wersji między podglądem i zatwierdzeniem zatrzymuje zapis.
+- Błędne przypisanie znanego zdania poprawiaj osobno, z flagą `--replace`. Wtedy zobaczysz również poprzednią odpowiedź lub prośbę o doprecyzowanie poprzedniego celu. Nowy cel musi dać potwierdzony wynik. Program odrzuca zdefiniowane kontrprzykłady oraz wybrane zwroty z negacją, liczbami, grupą i czasem. Ta kontrola nie rozumie całej polszczyzny. Dbaj o zgodność celu z pytaniem. Grupę, datę i warunki podawaj osobno w `--scope`, `--day` i `--condition`.
 - Zatwierdzenie wiąże sformułowanie z celem w danym zakresie. Nie utrwala sali, ceny ani daty. Te wartości AIM przy każdym zapytaniu pobiera z aktualnego zestawu dokumentów.
 
 ### Cofnięcie i usunięcie
@@ -56,7 +58,7 @@ aim assistant undo MojKurs
 aim assistant forget MojKurs "Która sala?" --scope A
 ```
 
-Każde polecenie najpierw wyświetla podgląd. Wybierz jedną operację i powtórz ją z `--confirm KOD`. `undo` usuwa ostatnią grupę lekcji. `forget` usuwa wskazane pytanie także z historii zmian oraz kolejki w wybranym zakresie i odbudowuje wagi. Jeśli pytanie było w początkowym słowniku, pole `restored_default` pokaże przywrócony cel. Żadna operacja nie cofa aktualizacji dokumentów. Oddzielne kopie i wcześniejsze eksporty pozostają u ich właściciela.
+Każde polecenie najpierw wyświetla podgląd. Wybierz jedną operację i powtórz ją z `--confirm KOD`. `undo` usuwa ostatnią grupę lekcji również wtedy, gdy nie można odczytać dokumentów. W takim przypadku `current_source` wskazuje błąd lub brak odpowiedzi. `forget` usuwa wskazane pytanie także z historii zmian oraz kolejki w wybranym zakresie i odbudowuje wagi. Jeśli pytanie było w początkowym słowniku, pole `restored_default` pokaże przywrócony cel. Żadna operacja nie cofa aktualizacji dokumentów. Oddzielne kopie i wcześniejsze eksporty pozostają u ich właściciela.
 
 ### Uczenie z powtarzających się trudności
 
@@ -85,4 +87,4 @@ Nowy lub pusty katalog eksportu zawiera `intencje.safetensors`, `intencje.onnx` 
 
 ### Własny projekt
 
-Skopiuj `assistant.json`, `sources.json` i wskazane dokumenty do nowego folderu, bez `memory.aimzip`. Przygotuj [źródła w formacie 19](zrodla-19.md) i dopasuj ustawienia. W `scopes` podaj od 1 do 16 zakresów. W `routes` nazwij maksymalnie 32 cele. Każdy ma etykietę `label`, typ faktu `intent` i przedmiot `subject`. Dodaj początkowe pytania w `lessons`. Wartość `intent: null` oznacza odmowę. W `guards` wpisz przynajmniej trzy pułapki. Sprawdź aktualność `day` i dokumentów. Uruchom `aim assistant start MojProjekt`. Zmiana mapy celów, zakresów lub wzorców po uruchomieniu projektu wymaga nowej pamięci. Zmianę źródeł przeprowadzaj osobno. Każdy zakres może mieć do 128 wzorców łącznie z pułapkami.
+Skopiuj `assistant.json`, `sources.json` i wskazane dokumenty do nowego folderu, bez `memory.aimzip`. Przygotuj [źródła w formacie 19](zrodla-19.md) i dopasuj ustawienia. W `scopes` podaj od 1 do 16 zakresów. W `routes` nazwij maksymalnie 32 cele. Każdy ma etykietę `label`, typ faktu `intent` i przedmiot `subject`. Dodaj początkowe pytania w `lessons`. Wartość `intent: null` oznacza odmowę. W `guards` wpisz przynajmniej trzy pułapki. Sprawdź aktualność `day` i dokumentów. Uruchom `aim assistant start MojProjekt`. Wynik `start` zawiera `warnings` dla dokumentów wymagających sprawdzenia. Możesz zmienić samą etykietę `label`. Gdy zmieniasz przypisanie celu do faktu, zakresy, wzorce lub pytania kontrolne, uruchom `start` w osobnej kopii projektu bez `memory.aimzip`. Zachowaj oryginał. Nowy projekt nie odziedziczy zapisanych lekcji. Historia może zawierać do 256 grup lekcji. Zmianę źródeł przeprowadzaj osobno. Każdy zakres może mieć do 128 wzorców łącznie z pułapkami.

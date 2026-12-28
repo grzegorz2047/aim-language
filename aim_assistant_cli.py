@@ -39,48 +39,89 @@ def mentor(text, device):
     return {"suggestions": replies, "saved": False, "device": device}
 
 
+def _input(prompt):
+    text = input(prompt).strip()
+    if text == "/koniec":
+        raise EOFError
+    return text
+
+
 def _choose(options, question, labels=None):
     labels = labels or {}
     print(question)
-    for i, key in enumerate(options[:3], 1):
-        print(f"  {i}. {labels.get(key, key)}")
-    selected = input("> ").strip()
-    if selected in ("1","2","3") and int(selected) <= len(options):
-        return options[int(selected)-1]
-    if selected in options:
-        return selected
-    return None
+    indices = {str(i): key for i, key in enumerate(options, 1)}
+    for number, key in indices.items():
+        print(f"  #{number}  {labels.get(key, key)}")
+    while True:
+        selected = _input("> ")
+        if not selected:
+            return None
+        if selected in options:
+            return selected
+        if selected.startswith("#") and selected[1:] in indices:
+            return indices[selected[1:]]
+        matches = [k for k in options if labels.get(k, k).casefold() == selected.casefold()]
+        if len(matches) == 1:
+            return matches[0]
+        if selected in indices and not matches:
+            return indices[selected]
+        print("Wybierz nazwę lub numer z #, np. #1. Enter pomija.")
 
 
 def _condition(project, answer, route, scope, day):
     if answer.get("missing_field") == "condition":
         condition = _choose(answer["options"], "Jaki warunek ma zastosowanie? none oznacza brak wyjątku.")
         if condition:
-            return project.fact(route, scope, day, condition), condition
+            current = Project(project.root)
+            check(current.revision == project.revision, "Projekt się zmienił. Powtórz pytanie.")
+            return current.fact(route, scope, day, condition), condition
     return answer, "?"
 
 
+def _offer_lesson(project, text, route, scope, day, condition, answer):
+    if _input("Wpisać to pytanie do podglądu lekcji? [t/N] ").lower() != "t":
+        return
+    params = dict(scope=scope, texts=[text], intent=route, day=day, condition=condition)
+    current = Project(project.root)
+    check(current.revision == project.revision, "Projekt się zmienił. Powtórz pytanie.")
+    preview = current.update("learn", **params)
+    check(preview["answer"] == answer, "Źródło się zmieniło. Powtórz pytanie.")
+    print(f"Zapamiętać „{text}” jako {current.routes[route]['label']} ({route})?")
+    print(f"Teraz · {preview['preview']}")
+    for proof in answer["evidence"]:
+        print(f"  {proof['source_id']} / {proof['claim_id']} · sprawdzono {proof['checked']}")
+    print(f"confirm = {preview['confirm']}")
+    code = _input("Aby zapamiętać, przepisz kod confirm. Enter anuluje. > ")
+    if code:
+        with locked(project.root):
+            Project(project.root).update("learn", **params, confirm=code)
+        print("Zapisano lekcję.")
+
+
 def chat(path, scope, day, shadow):
+    if sys.stdin is not None and not sys.stdin.isatty() and hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8-sig", errors="strict")
+    initial = Project(path)
+    check(not scope or scope in initial.scopes, "Nieznany zakres rozmowy.")
     print("Zakończ przez /koniec. Zmień zakres przez /zakres. Rozmowa nie jest zapisywana.")
     while True:
         try:
-            project = Project(path)
-            text = input("Ty > ").strip()
-            if text == "/koniec":
-                return 0
+            text = _input("Ty > ")
             if text == "/zakres":
                 scope = None
                 continue
             if not text:
                 continue
-            if not scope and project.ask(text)["decision"] == "ASK":
-                print(describe(project.ask(text)))
-                continue
+            project = Project(path)
             if not scope:
+                first = project.ask(text)
+                if first["decision"] == "ASK":
+                    print(describe(first))
+                    continue
                 scope = _choose(project.scopes, "Który zakres lub grupa?")
                 if not scope:
-                    print("Wybierz jedną z dostępnych opcji.")
                     continue
+                project = Project(path)
             answer = project.ask(text, scope, day=day, shadow=shadow)
             if answer["reason"] == "UNKNOWN_QUESTION":
                 labels = {key: route["label"] for key, route in project.routes.items()}
@@ -90,25 +131,19 @@ def chat(path, scope, day, shadow):
                 if route is None:
                     print("Brak rozpoznanego celu.")
                     continue
-                answer, condition = _condition(project, project.fact(route, scope, day), route, scope, day)
+                current = Project(path)
+                if current.revision != project.revision:
+                    print("Projekt się zmienił. Powtórz pytanie.")
+                    continue
+                answer, condition = _condition(current, current.fact(route, scope, day), route, scope, day)
                 print(describe(answer))
                 if answer["decision"] == "HIT":
-                    if input("Wpisać to pytanie do podglądu lekcji? [t/N] ").strip().lower() == "t":
-                        params = dict(scope=scope, texts=[text], intent=route, day=day, condition=condition)
-                        preview = project.update("learn", **params)
-                        print(json.dumps(preview, ensure_ascii=False, indent=2))
-                        code = input("Aby zapamiętać, przepisz kod confirm. Enter anuluje. > ").strip()
-                        if code:
-                            with locked(path):
-                                Project(path).update("learn", **params, confirm=code)
-                            print("Zapisano lekcję.")
+                    _offer_lesson(current, text, route, scope, day, condition, answer)
             else:
                 answer, _ = _condition(project, answer, answer.get("intent_id"), scope, day)
                 print(describe(answer))
         except (EOFError, KeyboardInterrupt):
             return 0
-        except ValueError as exc:
-            print(f"AIM · {exc}")
 
 
 def parser():

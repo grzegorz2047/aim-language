@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import time
 import zlib
 from contextlib import contextmanager
 from pathlib import Path
@@ -85,7 +86,15 @@ def atomic(path, data):
                 file.write(data)
                 file.flush()
                 os.fsync(file.fileno())
-            os.replace(tmp, path)
+            # Short-lived readers on Windows may temporarily deny replacement.
+            for attempt in range(7):
+                try:
+                    os.replace(tmp, path)
+                    break
+                except OSError as exc:
+                    if getattr(exc, "winerror", None) != 5 or attempt == 6:
+                        raise
+                    time.sleep(0.005 * 2**attempt)
         finally:
             tmp.unlink(missing_ok=True)
 
@@ -188,9 +197,11 @@ def start(path):
     with locked(path):
         check(not (path / MEMORY).exists(), "Projekt ma już pamięć.")
         project = Project(path, creating=True)
-        facts.review(project.manifest)
+        reviewed = facts.review(project.manifest)
+        warnings = [f"{entry['source_id']}: {entry['state']}" for entry in reviewed["sources"]
+                    if entry["state"] != "READ"]
         project.save(initial())
-    return {"project": str(path), "scopes": project.scopes}
+    return {"project": str(path), "scopes": project.scopes, "warnings": warnings}
 
 
 def _records(config, state, scope):
@@ -212,6 +223,7 @@ class Project:
         cfg = self.config = decode(read(self.root / SETTINGS))
         check(set(cfg) == {"version", "routes", "day", "scopes", "guards", "lessons", "feeds"}
               and cfg["version"] == 20, "Wymagany assistant.json w wersji 20.")
+        facts._day(cfg["day"])
         self.routes = cfg["routes"]
         self.scopes = cfg["scopes"]
         check(isinstance(self.scopes, list) and 1 <= len(self.scopes) <= 16 and
@@ -228,7 +240,10 @@ class Project:
               all(row["intent"] is None or row["intent"] in self.routes for row in cfg["lessons"]),
               "Niepoprawny cel początkowej lekcji.")
         SemanticStudent(cfg["lessons"])
-        self.binding = digest(encode({k:cfg[k] for k in ("routes", "lessons", "scopes", "guards")}))
+        mapping = {k: cfg[k] for k in ("lessons", "scopes", "guards")}
+        mapping["routes"] = {name: {"intent": route["intent"], "subject": route["subject"]}
+                             for name, route in self.routes.items()}
+        self.binding = digest(encode(mapping))
         self.guard_keys = {_guard_key(t) for t in cfg["guards"]} | {
             _guard_key(r["text"]) for r in cfg["lessons"] if r["intent"] is None}
         check(not any(r["intent"] and _guard_key(r["text"]) in self.guard_keys for r in cfg["lessons"]),
@@ -249,7 +264,9 @@ class Project:
             check(self.state["version"] == 20 and len(self.state["batches"]) <= 256,
                   "Niewłaściwa wersja pamięci.")
             check(self.state.get("binding") == self.binding,
-                  "Zmieniła się mapa celów, pytań lub zakresów. Utwórz nowy projekt poleceniem start.")
+                  "Zmieniła się mapa celów, pytań lub zakresów. Skopiuj ustawienia i źródła do "
+                  "nowego katalogu bez memory.aimzip i uruchom aim assistant start. "
+                  "Zapisane lekcje pozostaną w starym projekcie i nie przeniosą się automatycznie.")
         else:
             check(creating, "W projekcie brakuje pamięci. Skorzystaj z assistant start.")
         self.revision = digest(self.raw + encode(cfg))
@@ -313,13 +330,21 @@ class Project:
         return facts.query(manifest or self.manifest, intent=r["intent"], subject=r["subject"],
                            day=day or self.config["day"], scope=scope, condition=condition)
 
+    def _prior_fact(self, intent, scope, day, condition):
+        # A previous answer is context for the user, never proof of a new fact.
+        try:
+            return self.fact(intent, scope, day, condition)
+        except (ValueError, OSError) as exc:
+            return dict(decision="ASK", reason="SOURCE_ERROR", value=None, evidence=[],
+                        message="".join(c if c.isprintable() else " " for c in str(exc))[:512])
+
     def ask(self, text, scope=None, *, day=None, condition="?", shadow=False):
         normalize(text)
         if _guard_key(text) in self.guard_keys:
             return dict(decision="ASK", reason="CONTROL", options=[], evidence=[], intent_id=None)
         if not scope:
             return dict(decision="CLARIFY", reason="MISSING_SCOPE", missing_field="scope",
-                        options=self.scopes[:3], evidence=[])
+                        options=list(self.scopes), evidence=[])
         model = self.student(scope)
         route = model.exact(text)
         # Any untested new wording can only cause a question, never a factual reply.
@@ -331,7 +356,7 @@ class Project:
                 normalize(row["text"]) == normalize(text) for row in _records(self.config, self.state, scope))
             result = dict(decision="ASK" if negative else "CLARIFY",
                           reason="CONTROL" if negative else "UNKNOWN_QUESTION", evidence=[],
-                          options=[] if negative else list(self.routes)[:3], missing_field="intent")
+                          options=[] if negative else list(self.routes), missing_field="intent")
             if shadow and not negative:
                 result["suggestion"] = model.predict(text)
         else:
@@ -360,6 +385,7 @@ class Project:
                 keys = {normalize(t) for t in texts}
             info["texts"] = texts
         if mode == "learn":
+            check(len(state["batches"]) < 256, "Historia pełna. Usuń niepotrzebne lekcje.")
             check(intent in self.routes, "Nieznany cel lekcji.")
             check(len(texts) == 1 or state["rejected"] < 2, "Wstrzymano pakiety. Zatwierdź jedną lekcję.")
             before = self.student(scope)
@@ -377,8 +403,7 @@ class Project:
             check(fact["decision"] == "HIT", "Potrzebna jest potwierdzona odpowiedź dla tego zakresu. " + fact["reason"])
             old = before.exact(texts[0]) if known else None
             if known:
-                info["previous"] = self.fact(old, scope, day, condition)
-                check(info["previous"]["decision"] == "HIT", "Najpierw wyjaśnij stan poprzedniego źródła.")
+                info["previous"] = self._prior_fact(old, scope, day, condition)
             batch = {"texts": texts, "intent": intent, "scope": scope,
                      "proof": digest(encode(fact)), "day": fact["query"]["day"],
                      "condition": condition, "revision": state["revision"]+1}
@@ -400,7 +425,8 @@ class Project:
             check(state["batches"], "Brak lekcji do cofnięcia.")
             last = state["batches"].pop()
             info["batch"] = last
-            info["current_source"] = self.fact(last["intent"], last["scope"], last["day"], last["condition"])
+            info["current_source"] = self._prior_fact(last["intent"], last["scope"],
+                                                     last["day"], last["condition"])
         elif mode == "forget":
             count = 0
             for batch in state["batches"]:

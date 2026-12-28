@@ -1,4 +1,6 @@
-# AIM Language 18.0 — specyfikacja języka
+# AIM Language 21.0 — specyfikacja języka
+
+[Asystent i cele fact](fakty-21.md) · [Stan rozmowy i daty](rozmowa-21.md) · [Test rozmów oraz eksport](aim-21.md)
 
 [Zakresy, skale i raw](miary-18.md) · [Import klasyfikatora i nauczyciela](nauka-18.md) · [Etapy 17.3–18.0](aim-18.md)
 

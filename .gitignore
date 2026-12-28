@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 build/
 *.egg-info/
+*.lessons.json
+.aim-migrated.json
+.aim-*.lock
+*.plan.json

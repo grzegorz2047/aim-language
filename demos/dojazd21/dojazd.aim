@@ -1,0 +1,8 @@
+# Fikcyjny kurs ceramiki. Sala może się zmienić w wybranym dniu.
+assistant Dojazd {
+    scope grupa: [A, B]
+    field numer_sali: [7, 12]
+
+    goal sala: numer_sali "W której sali jest kurs?" = fact("sala", "ceramika")
+    goal przystanek: text "Na którym przystanku wysiąść?" = fact("przystanek", sala)
+}

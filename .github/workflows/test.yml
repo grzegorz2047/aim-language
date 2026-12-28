@@ -33,6 +33,9 @@ jobs:
       - run: python -W error::RuntimeWarning -m unittest tests.test_cost tests.test_axes tests.test_hard_cases
       - run: python tools/package_aim.py
       - run: python -I dist/aim.pyz verify examples/hello.aim
+      - run: python -I dist/aim.pyz check demos/zwroty21/zwroty.aim
+      - run: python -I dist/aim.pyz test demos/zwroty21/zwroty.aim demos/zwroty21/rozmowy.json
+      - run: python -I dist/aim.pyz pack demos/zwroty21/zwroty.aim --include reguly --include instrukcje -o dist/zwroty21.html
       - run: python -I dist/aim.pyz assistant init dist/Kurs20
       - run: python -I dist/aim.pyz assistant ask dist/Kurs20 "Gdzie jest pracownia?" --scope B --json
       - run: python -I dist/aim.pyz test demos/kurs20/wybor.aim demos/kurs20/wybor.test.csv

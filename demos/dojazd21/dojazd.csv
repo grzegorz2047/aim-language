@@ -1,0 +1,5 @@
+id,scope,intent,subject,condition,start,end,value,unit,replaces
+SA12,A,przystanek,12,*,,,Ratusz,text,
+SA7,A,przystanek,7,*,,,Stawowa,text,
+SB12,B,przystanek,12,*,,,Ratusz,text,
+SB7,B,przystanek,7,*,,,Stawowa,text,

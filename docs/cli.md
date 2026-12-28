@@ -1,4 +1,6 @@
-# AIM Language 20.0 od instalacji do uruchomienia
+# AIM Language 21.0 od instalacji do uruchomienia
+
+**AIM 21.0** · [Asystent w pliku .aim, testy i paczka HTML](aim-21.md) · [Dodaj źródło lub przenieś projekt z 20.0](fakty-21.md) · [Rozmowa krok po kroku](rozmowa-21.md)
 
 **AIM 20.0** · [Czat i nauka](aim-20.md) · [Wiele źródeł](aim-19.md) · [Biblioteka tekstowa](std-text.md) · [Wypróbuj filtr w przeglądarce](https://grzegorz2047.pl/aim-language/kurs.html#filtr)
 

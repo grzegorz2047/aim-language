@@ -168,7 +168,8 @@ def chat(path, scope, day, shadow):
 
 
 def parser():
-    top = argparse.ArgumentParser(prog="aim assistant", description="Asystent z dowodami i cofaniem lekcji.")
+    top = argparse.ArgumentParser(prog="aim assistant", description="Asystent z dowodami i cofaniem lekcji.",
+                                  epilog="Dla plików .aim także add-source, migrate, form, guard. Zobacz aim assistant project --help.")
     sub = top.add_subparsers(dest="action", required=True)
     for name, help_text in (
         ("start", "Zbuduj pierwsze wagi z własnego projektu"),
@@ -246,6 +247,10 @@ def run(args):
 
 
 def main(argv):
+    if (argv and argv[0] in ("project", "add-source", "migrate", "form", "guard")
+            or len(argv) > 1 and argv[1].lower().endswith(".aim") and not Path(argv[1]).is_dir()):
+        from aim_project_cli import main as project_main
+        return project_main(argv[1:] if argv[0] == "project" else argv)
     args = parser().parse_args(argv)
     try:
         if args.action == "chat":

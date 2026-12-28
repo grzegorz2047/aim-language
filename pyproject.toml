@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "20.0.0"
+version = "21.0.0"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = ["numpy>=1.26,<3", "safetensors>=0.5,<1", "onnx>=1.17,<2", "onnxruntime>=1.20,<2"]
+dependencies = ["numpy>=1.26,<3", "safetensors>=0.5,<1", "onnx>=1.17,<2", "onnxruntime>=1.20,<2", "tzdata>=2024.1"]
 
 [project.scripts]
 aim = "aim:main"
@@ -22,6 +22,12 @@ aim_library = ["uczen.aim"]
 packages = ["aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
+  "aim_facts21",
+  "aim_dialog21",
+  "aim_dialog21_js",
+  "aim_project21",
+  "aim_project_cli",
+  "aim_pack21",
   "aim_assistant_cli",
   "aim_assistant20",
   "aim_semantic20",

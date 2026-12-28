@@ -1,0 +1,47 @@
+{
+  "forms": {
+    "rzecz": {
+      "ksiazka": [
+        "książka"
+      ],
+      "gra": [
+        "grę",
+        "grę planszową",
+        "gra planszowa"
+      ]
+    },
+    "pora": {
+      "po_zamknieciu": [
+        "po zamknięciu"
+      ],
+      "w_godzinach": [
+        "w godzinach pracy",
+        "w dzień"
+      ]
+    }
+  },
+  "candidates": {
+    "rzecz": {
+      "ksiazka": [
+        "książkę"
+      ]
+    }
+  },
+  "goals": {
+    "gdzie": [
+      "gdzie oddać",
+      "gdzie zwrócić",
+      "czy mogę oddać"
+    ],
+    "kanal": [
+      "jak oddać",
+      "jak zwrócić"
+    ]
+  },
+  "guards": [
+    "po terminie"
+  ],
+  "unknown_goals": [
+    "czy mogę przedłużyć"
+  ]
+}

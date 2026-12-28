@@ -10,6 +10,12 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
         "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
 
 MODULES = (
+    "aim_facts21.py",
+    "aim_dialog21.py",
+    "aim_dialog21_js.py",
+    "aim_project21.py",
+    "aim_project_cli.py",
+    "aim_pack21.py",
     "aim_assistant_cli.py",
     "aim_assistant20.py",
     "aim_semantic20.py",

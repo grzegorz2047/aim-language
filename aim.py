@@ -390,7 +390,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 20.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 21.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("assistant", help="Czat, lekcje i odświeżanie wiedzy z wielu źródeł")
     if sys.argv[1:2] == ["assistant"]:
@@ -577,6 +577,13 @@ def main():
     args = parser.parse_args()
     token = None
     try:
+        if args.command in ("check", "test", "pack", "build"):
+            from aim_project21 import is_assistant
+            if is_assistant(args.source):
+                from aim_project_cli import command
+                raise SystemExit(command(args, write_outputs))
+            if args.command == "pack" and args.include:
+                raise ValueError("--include dotyczy tylko asystenta.")
         if args.command == "agree":
             raise SystemExit(aim_agreement.command(args))
         if args.command == "devices":
@@ -759,7 +766,7 @@ def main():
         else:
             run(args)
     except (OSError, ValueError, KeyError) as error:
-        if getattr(args, "json", False) and args.command in ("verify", "run", "tool", "serve", "learn"):
+        if getattr(args, "json", False) and args.command in ("verify", "run", "tool", "serve", "learn", "pack", "test"):
             import json
             print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
             parser.exit(1)

@@ -1,5 +1,33 @@
 [
   {
+    "id": "zwroty21",
+    "group": "Wiedza i uczenie",
+    "title": "AIM 21 · Dwa źródła w rozmowie",
+    "lead": "Czy po zamknięciu biblioteki możesz oddać grę tam, gdzie książkę? Sprawdź to w fikcyjnej filii Rynek.",
+    "body": [
+      "Otwórz Zwroty. Zapytaj „Gdzie oddać grę po zamknięciu?”, a następnie wpisz „Rynek”. Po odpowiedzi dopytaj „A książkę?” i potwierdź przedmiot słowem „Książka”. Sprawdź, które pola asystent zachował z rozmowy.",
+      "W pliku `zwroty.aim` pierwszy odczyt `fact` ustala sposób zwrotu. Dla książki otrzymasz klucz `wrzutnia`. Drugi odczyt używa tego klucza, aby znaleźć instrukcję dla wybranej filii i pory.",
+      "Wagi AIM zawierają reguły wyboru spośród wpisów. Środowisko wykonawcze pamięta pola rozmowy, przygotowuje dane do obu odczytów i pokazuje cytaty. W przeglądarce ten sam program wyboru działa w WebAssembly na kopii dokumentów.",
+      "W katalogu repozytorium sprawdź projekt, uruchom test rozmów i zadaj pojedyncze pytanie. Porównaj identyfikatory dowodów w terminalu i na stronie."
+    ],
+    "app": "zwroty21.html",
+    "cta": "Porozmawiaj o zwrotach →",
+    "code": "aim check demos/zwroty21/zwroty.aim\naim test demos/zwroty21/zwroty.aim demos/zwroty21/rozmowy.json\naim assistant ask demos/zwroty21/zwroty.aim \"Gdzie oddać grę po zamknięciu?\" --scope rynek",
+    "lang": "pwsh",
+    "task": "Po odpowiedzi o książce wpisz „A w filii Park?”. Odszukaj nową instrukcję. Potem wpisz `/nowy` i sprawdź, czy asystent zachował filię.",
+    "quiz": {
+      "question": "Po zmianie gry na książkę skąd asystent wie, jaką instrukcję odczytać?",
+      "options": [
+        "Zawsze wybiera pierwszą instrukcję filii",
+        "Powtarza sposób zwrotu gry",
+        "Ponownie ustala sposób zwrotu i przekazuje go do drugiego odczytu"
+      ],
+      "correct": 2,
+      "why": "Pierwszy odczyt wskazuje dla książki wrzutnię. Drugi znajduje właściwą instrukcję. Zmiana przedmiotu wymaga ponownego sprawdzenia obu dokumentów."
+    },
+    "ref": "docs/rozmowa-21.md"
+  },
+  {
     "id": "asystent-kursu",
     "group": "Wiedza i uczenie",
     "title": "Naucz asystenta nowego pytania",

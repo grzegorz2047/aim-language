@@ -1,0 +1,74 @@
+[
+  {
+    "id": "I1",
+    "scope": "rynek",
+    "intent": "instrukcja",
+    "subject": "pracownik",
+    "condition": "w_godzinach",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie.",
+    "replaces": ""
+  },
+  {
+    "id": "I2",
+    "scope": "rynek",
+    "intent": "instrukcja",
+    "subject": "pracownik",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy.",
+    "replaces": ""
+  },
+  {
+    "id": "I3",
+    "scope": "rynek",
+    "intent": "instrukcja",
+    "subject": "wrzutnia",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu.",
+    "replaces": ""
+  },
+  {
+    "id": "I4",
+    "scope": "park",
+    "intent": "instrukcja",
+    "subject": "pracownik",
+    "condition": "w_godzinach",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie.",
+    "replaces": ""
+  },
+  {
+    "id": "I5",
+    "scope": "park",
+    "intent": "instrukcja",
+    "subject": "pracownik",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy.",
+    "replaces": ""
+  },
+  {
+    "id": "I6",
+    "scope": "park",
+    "intent": "instrukcja",
+    "subject": "wrzutnia",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "W filii Park po zamknięciu skorzystaj z wrzutni od strony ogrodu.",
+    "replaces": ""
+  }
+]

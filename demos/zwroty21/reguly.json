@@ -1,0 +1,98 @@
+[
+  {
+    "id": "R1",
+    "scope": "rynek",
+    "intent": "zwrot",
+    "subject": "ksiazka",
+    "condition": "w_godzinach",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "pracownik",
+    "replaces": ""
+  },
+  {
+    "id": "R2",
+    "scope": "rynek",
+    "intent": "zwrot",
+    "subject": "gra",
+    "condition": "w_godzinach",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "pracownik",
+    "replaces": ""
+  },
+  {
+    "id": "R3",
+    "scope": "rynek",
+    "intent": "zwrot",
+    "subject": "ksiazka",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "wrzutnia",
+    "replaces": ""
+  },
+  {
+    "id": "R4",
+    "scope": "rynek",
+    "intent": "zwrot",
+    "subject": "gra",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "pracownik",
+    "replaces": ""
+  },
+  {
+    "id": "R5",
+    "scope": "park",
+    "intent": "zwrot",
+    "subject": "ksiazka",
+    "condition": "w_godzinach",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "pracownik",
+    "replaces": ""
+  },
+  {
+    "id": "R6",
+    "scope": "park",
+    "intent": "zwrot",
+    "subject": "gra",
+    "condition": "w_godzinach",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "pracownik",
+    "replaces": ""
+  },
+  {
+    "id": "R7",
+    "scope": "park",
+    "intent": "zwrot",
+    "subject": "ksiazka",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "wrzutnia",
+    "replaces": ""
+  },
+  {
+    "id": "R8",
+    "scope": "park",
+    "intent": "zwrot",
+    "subject": "gra",
+    "condition": "po_zamknieciu",
+    "start": "",
+    "end": "",
+    "unit": "text",
+    "value": "pracownik",
+    "replaces": ""
+  }
+]

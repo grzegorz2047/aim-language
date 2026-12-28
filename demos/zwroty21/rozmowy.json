@@ -1,0 +1,1896 @@
+{
+  "today": "2027-01-11",
+  "conversations": [
+    {
+      "name": "A książkę?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "Rynek.",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy.",
+            "inherited": [
+              "pora",
+              "rzecz"
+            ]
+          }
+        },
+        {
+          "say": "A książkę?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz",
+            "reason": "CONFIRM_FORM"
+          }
+        },
+        {
+          "say": "Książka.",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu.",
+            "inherited": [
+              "filia",
+              "pora"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jutro względem którego dnia?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A 15 stycznia?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-15",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "day",
+            "options": [
+              "2027-01-12",
+              "2027-01-16"
+            ]
+          }
+        },
+        {
+          "say": "/dzien 2027-01-16",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-16",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "A dla brata?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A dla brata?",
+          "expect": {
+            "decision": "ASK",
+            "reason": "PERSON_CHANGE",
+            "fields": {}
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "A nie grę?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A nie grę?",
+          "expect": {
+            "decision": "ASK",
+            "reason": "NEGATION",
+            "fields": {}
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "A jutro po terminie?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A jutro po terminie?",
+          "expect": {
+            "decision": "ASK",
+            "reason": "GUARD",
+            "fields": {}
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "A dzisiaj w południe?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A dzisiaj w południe?",
+          "expect": {
+            "decision": "ASK",
+            "reason": "UNKNOWN",
+            "fields": {}
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "A 31 lutego?",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A 31 lutego?",
+          "expect": {
+            "decision": "ASK",
+            "reason": "INVALID_DAY",
+            "fields": {}
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reset",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "/nowy",
+          "expect": {
+            "decision": "RESET",
+            "fields": {}
+          }
+        },
+        {
+          "say": "Rynek",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Różne cele",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "Jak oddać i gdzie oddać?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal"
+          }
+        },
+        {
+          "say": "/cel kanal",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4"
+            ],
+            "value": "pracownik"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dwa przedmioty",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "Grę i książkę?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz ksiazka",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dwie filie",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "Rynek lub Park?",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "/pole filia park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R8",
+              "I5"
+            ],
+            "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuń porę",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "/usun pora",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "W dzień",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R2",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kolejny dzień",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "Dziś",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel po polach",
+      "turns": [
+        {
+          "say": "Rynek gra po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "goal"
+          }
+        },
+        {
+          "say": "Jak oddać?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "Gdzie oddać?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nieprawidłowa komenda",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "/pole filia centrum",
+          "expect": {
+            "decision": "ASK",
+            "reason": "INVALID_COMMAND"
+          }
+        },
+        {
+          "say": "/nowy",
+          "expect": {
+            "decision": "RESET"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nieprawidłowa data",
+      "turns": [
+        {
+          "say": "Gdzie oddać grę po zamknięciu w filii Rynek?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "/dzien 2027-02-29",
+          "expect": {
+            "decision": "ASK",
+            "reason": "INVALID_DAY"
+          }
+        },
+        {
+          "say": "/dzien 2027-02-28",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-02-28",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia rynek gra w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić grę w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R2",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R6",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel rynek gra w_godzinach",
+      "turns": [
+        {
+          "say": "Jak zwrócić grę rynek",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "w godzinach pracy",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R2"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R2",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole rynek gra w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie oddać rynek w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz gra",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R2",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R2",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia rynek gra po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić grę po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R8",
+              "I5"
+            ],
+            "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel rynek gra po_zamknieciu",
+      "turns": [
+        {
+          "say": "Jak zwrócić grę rynek",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "po zamknięciu",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole rynek gra po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie oddać rynek po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz gra",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia rynek ksiazka w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić książka w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R1",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R5",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel rynek ksiazka w_godzinach",
+      "turns": [
+        {
+          "say": "Jak zwrócić książka rynek",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "w godzinach pracy",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R1"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R1",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole rynek ksiazka w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie oddać rynek w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz ksiazka",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R1",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R1",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia rynek ksiazka po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić książka po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu."
+          }
+        },
+        {
+          "say": "A park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R7",
+              "I6"
+            ],
+            "value": "W filii Park po zamknięciu skorzystaj z wrzutni od strony ogrodu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel rynek ksiazka po_zamknieciu",
+      "turns": [
+        {
+          "say": "Jak zwrócić książka rynek",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "po zamknięciu",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3"
+            ],
+            "value": "wrzutnia"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole rynek ksiazka po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie oddać rynek po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz ksiazka",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia park gra w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić grę w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R6",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R2",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel park gra w_godzinach",
+      "turns": [
+        {
+          "say": "Jak zwrócić grę park",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "w godzinach pracy",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R6"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R6",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole park gra w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie oddać park w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz gra",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R6",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R6",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia park gra po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić grę po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R8",
+              "I5"
+            ],
+            "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R4",
+              "I2"
+            ],
+            "value": "Filia Rynek. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel park gra po_zamknieciu",
+      "turns": [
+        {
+          "say": "Jak zwrócić grę park",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "po zamknięciu",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R8"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R8",
+              "I5"
+            ],
+            "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole park gra po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie oddać park po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz gra",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R8",
+              "I5"
+            ],
+            "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "gra",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R8",
+              "I5"
+            ],
+            "value": "Filia Park. Zwrot przyjmuje pracownik. Wróć w godzinach pracy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia park ksiazka w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić książka w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R5",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R1",
+              "I1"
+            ],
+            "value": "Filia Rynek. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel park ksiazka w_godzinach",
+      "turns": [
+        {
+          "say": "Jak zwrócić książka park",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "w godzinach pracy",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R5"
+            ],
+            "value": "pracownik"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R5",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole park ksiazka w_godzinach",
+      "turns": [
+        {
+          "say": "Gdzie oddać park w godzinach pracy",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz ksiazka",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R5",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "w_godzinach"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R5",
+              "I4"
+            ],
+            "value": "Filia Park. Oddaj przedmiot pracownikowi przy ladzie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filia park ksiazka po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie zwrócić książka po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "filia"
+          }
+        },
+        {
+          "say": "park",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R7",
+              "I6"
+            ],
+            "value": "W filii Park po zamknięciu skorzystaj z wrzutni od strony ogrodu."
+          }
+        },
+        {
+          "say": "A rynek",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "rynek",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R3",
+              "I3"
+            ],
+            "value": "W filii Rynek po zamknięciu skorzystaj z wrzutni przy wejściu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cel park ksiazka po_zamknieciu",
+      "turns": [
+        {
+          "say": "Jak zwrócić książka park",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "pora"
+          }
+        },
+        {
+          "say": "po zamknięciu",
+          "expect": {
+            "decision": "HIT",
+            "goal": "kanal",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R7"
+            ],
+            "value": "wrzutnia"
+          }
+        },
+        {
+          "say": "/cel gdzie",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R7",
+              "I6"
+            ],
+            "value": "W filii Park po zamknięciu skorzystaj z wrzutni od strony ogrodu."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pole park ksiazka po_zamknieciu",
+      "turns": [
+        {
+          "say": "Gdzie oddać park po zamknięciu",
+          "expect": {
+            "decision": "CLARIFY",
+            "missing_field": "rzecz"
+          }
+        },
+        {
+          "say": "/pole rzecz ksiazka",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-11",
+            "claims": [
+              "R7",
+              "I6"
+            ],
+            "value": "W filii Park po zamknięciu skorzystaj z wrzutni od strony ogrodu."
+          }
+        },
+        {
+          "say": "A jutro?",
+          "expect": {
+            "decision": "HIT",
+            "goal": "gdzie",
+            "fields": {
+              "filia": "park",
+              "rzecz": "ksiazka",
+              "pora": "po_zamknieciu"
+            },
+            "day": "2027-01-12",
+            "claims": [
+              "R7",
+              "I6"
+            ],
+            "value": "W filii Park po zamknięciu skorzystaj z wrzutni od strony ogrodu."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "forms": {},
+  "goals": {
+    "sala": [
+      "gdzie są zajęcia"
+    ],
+    "przystanek": [
+      "na którym przystanku wysiąść"
+    ]
+  },
+  "guards": []
+}

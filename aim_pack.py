@@ -187,6 +187,7 @@ def register(commands):
     parser.add_argument("--after", help="Kolumna ze zmienioną wartością")
     parser.add_argument("--delimiter", choices=(",", ";"), help="Separator CSV, domyślnie przecinek")
     parser.add_argument("--wizard", action="store_true", help="Wybierz kolumny w terminalu")
+    parser.add_argument("--include", action="append", metavar="ID", help="Źródło asystenta do publikacji, powtórz dla każdego ID")
     parser.add_argument("--preview", action="store_true", help="Sprawdź zakres danych przed zapisem")
     parser.add_argument("--tolerance", type=int, help="Próg drugiej wersji reguły w trybie obserwacji")
     parser.add_argument("--html", action="store_true", help="Format wyniku. Na razie jedyny, więc domyślny")

@@ -1,0 +1,43 @@
+{
+  "version": 19,
+  "units": {
+    "zwrot": "text",
+    "instrukcja": "text"
+  },
+  "conditions": {
+    "zwrot": [
+      "w_godzinach",
+      "po_zamknieciu"
+    ],
+    "instrukcja": [
+      "w_godzinach",
+      "po_zamknieciu"
+    ]
+  },
+  "sources": [
+    {
+      "id": "reguly",
+      "scopes": [
+        "rynek",
+        "park"
+      ],
+      "rank": 5,
+      "path": "reguly.json",
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "05597d68bc2d4941478e64deb15ff5599c06f6795d6d32cbb5754d9c8453d6e5"
+    },
+    {
+      "id": "instrukcje",
+      "scopes": [
+        "rynek",
+        "park"
+      ],
+      "rank": 5,
+      "path": "instrukcje.json",
+      "checked": "2025-01-01",
+      "expires": "2099-12-31",
+      "sha256": "a343c3684603456d7ff824fedf22effbcd461fd66b308f347bd8d2fa1395cb35"
+    }
+  ]
+}

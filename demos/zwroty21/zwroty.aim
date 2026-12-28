@@ -1,0 +1,9 @@
+assistant Zwroty {
+    scope filia: [rynek, park]
+    field rzecz: [ksiazka, gra]
+    field pora: [w_godzinach, po_zamknieciu]
+    field kanal_zwrotu: [wrzutnia, pracownik]
+
+    goal kanal: kanal_zwrotu "Sposób zwrotu" = fact("zwrot", rzecz, pora)
+    goal gdzie: text "Gdzie oddać" = fact("instrukcja", kanal, pora)
+}

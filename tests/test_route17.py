@@ -97,6 +97,41 @@ class Routes(unittest.TestCase):
         self.enroll("mój dzień", "Warszawa")
         self.assertIsNone(self.catalog.resolve("mój dzień",self.path))
 
+    def test_original_utf8_quote_preserved_despite_normalization_and_punctuation(self):
+        import unicodedata
+        self.enroll("kiedy wyjść?", "Kraków")
+        for form in ("NFC","NFD"):
+            for phrase in ("Kiedy wyjść?", "Kiedy wyjść dziś w Warszawie?", "Kiedy wyjść, dziś w Warszawie?"):
+                text = unicodedata.normalize(form, phrase)
+                chosen = self.catalog.execute(text=text,project=self.path)
+                routing = chosen["routing"]
+                proof = routing["evidence"]
+                lo, hi = proof["span"]
+                self.assertEqual(text.encode()[lo:hi].decode(), proof["quote"])
+                self.assertEqual(proof["quote"], text.split(" dz")[0].removesuffix(","))
+                self.assertEqual(routing["lesson_evidence"]["quote"], "kiedy wyjść?")
+                self.assertEqual(chosen["label"], "Warszawa" if "Warszawie" in text else "Kraków")
+        self.fetch.assert_not_called()
+
+    def test_competing_question_mark_lessons_prevent_network(self):
+        for i, labels in enumerate((("Kraków","ASK"), ("ASK","Kraków"), ("Gdańsk","Kraków"))):
+            for reverse in (False, True):
+                self.path = self.root / f"Projekt{i}{reverse}"
+                self.project = Project.create(self.path)
+                items = list(zip(("kiedy wyjść", "kiedy wyjść?"), labels))
+                for text, value in (items[::-1] if reverse else items):
+                    c = self.project.correct(text, text, value, role="city",
+                                             feedback="tu zapytaj" if value=="ASK" else "popraw")
+                    sid = self.project.learn(c,confirm=c["token"])["id"]
+                    self.project.activate(sid,confirm=self.project.compare(sid)["token"])
+                import unicodedata
+                for form in ("NFC","NFD"):
+                    request = unicodedata.normalize(form, "kiedy wyjść dziś w Warszawie?")
+                    preview = self.catalog.execute(text=request, project=self.path,
+                                                   confirm=lambda p: self.fail("Niejednoznaczna propozycja"))
+                    self.assertEqual(preview["status"],"ASK")
+        self.fetch.assert_not_called()
+
     def test_third_party_manifest_scales_two_fields(self):
         r = self.catalog.execute(text="Mycie auta w Suwałkach",fixture=ROOT/"demos/mycie/przyklad.json")
         self.assertEqual(r["input_bytes"],[182,255,180,0])

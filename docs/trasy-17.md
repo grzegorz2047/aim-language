@@ -23,6 +23,8 @@ python aim.py tool --catalog demos/catalog.json --project MojeMiasta --ask "nasz
 
 W pierwszym poleceniu oczekuj `PROPOSE` i Krakowa. W drugim model zwróci bajty `3 15`. Parametr `--live` w miejsce `--fixture` i ścieżki otwiera etap zatwierdzenia pojedynczego odczytu. Przed zgodą sprawdź nazwę usługi, miasto i adres. Po cofnięciu lekcji w drugim terminalu oczekująca zgoda traci ważność.
 
+Od 17.1 przy zmianie miasta AIM uwzględnia obie formy zwrotu „kiedy wyjść” i „kiedy wyjść?”, gdy znak zapytania mógł przejść na koniec całego zdania. Sprzeczne lekcje, w tym prośba „tu zapytaj”, powodują `ASK`. W trybie `--json` pole `routing.evidence` obejmuje cytat i granice bajtów UTF-8 w bieżącym pytaniu. Pole `routing.lesson_evidence` opisuje pierwotną lekcję. Tylko w niej może występować pytajnik, którego nie było przy zwrocie w pytaniu.
+
 ## Jak dodać zwrot
 
 W [katalogu](../demos/catalog.json) lista `tools` wskazuje pliki ustawień. W `intents` klucz to identyfikator narzędzia, a lista zawiera słowa kojarzone z jego przeznaczeniem. Osobisty zwrot musi odpowiadać lekcji, wskazywać jedno narzędzie i prowadzić do miasta z jego listy. Przykładowo „kiedy wyjść?” pasuje do prognozy dzięki słowu „wyjść”. „Mój dzień” bez rozpoznanego zadania daje `ASK`. Wtedy wybierz jedno z pytań zapisanych wprost w ustawieniach.

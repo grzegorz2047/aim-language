@@ -56,14 +56,16 @@ class Catalog:
     def resolve(self, text, project=None, *, source="user"):
         if source != "user" or not printable(text):
             return None
-        text = unicodedata.normalize("NFC", text)
         normalized = phrase(text)
         if normalized in self.by_phrase:
             return (*self.by_phrase[normalized], dict(method="explicit", authorized=False))
         if not project:
             return None
         match = _OVERRIDE.fullmatch(normalized)
-        learned = text[:match.end(1)] if match else text
+        # The suffix has exactly three words. Extract the prefix before NFC
+        # normalization, which can change both character and UTF-8 lengths.
+        original = text.rsplit(" ", 3)[0].removesuffix(",") if match else text
+        learned = unicodedata.normalize("NFC", original)
         if not safe(learned):
             return None
         from aim_learn17 import route
@@ -72,11 +74,20 @@ class Catalog:
             return None
         name = names.pop()
         evidence = route(project, learned, source=source)
-        if match and evidence["value"] == "ASK" and not learned.endswith("?"):
-            # Only restore a question mark omitted before a city override
-            # when no negative lesson blocked the original wording.
-            if evidence.get("lesson") is None:
-                evidence = route(project, learned+"?", source=source)
+        if match and not learned.endswith("?"):
+            alternative = route(project, learned+"?", source=source)
+            # Do not combine lessons from different project states. A final
+            # question mark can belong to the shortcut or the whole sentence.
+            if (evidence["profile"], evidence["revision"]) != (alternative["profile"], alternative["revision"]):
+                return None
+            if evidence["lesson"] is None:
+                evidence = alternative
+            elif alternative["lesson"] is not None and alternative["value"] != evidence["value"]:
+                return None
+        if evidence["lesson"] is not None:
+            # Offsets refer to exactly what was typed, including decomposed
+            # Unicode. The stored form remains available as lesson_evidence.
+            evidence["evidence"] = dict(quote=original, span=[0, len(original.encode("utf-8"))])
         city = evidence["value"]
         if (name,city) not in self.destinations:
             return None

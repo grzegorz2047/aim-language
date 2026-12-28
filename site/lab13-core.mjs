@@ -47,6 +47,26 @@ export function warnings(note,tasks) {
     notices.push('Czasy różnią się od zapisu w minutach. Sprawdź, czy nie brakuje zadania.');
   if (new Set(tasks.map(t=>t.name.toLowerCase())).size!==tasks.length)
     notices.push('Niektóre nazwy się powtarzają.');
+  // Match a whole fragment once. A sorted list of numbers alone cannot
+  // detect a swap of two durations or an invented task with a real duration.
+  const normalize=s=>s.normalize('NFC').trim().toLowerCase().replace(/\s+/gu,' ');
+  const pairs=[];
+  for (const part of note.split(/[,;.\r\n]+/u)) {
+    const text=normalize(part.slice(part.lastIndexOf(':')+1));
+    const after=text.match(/^(.+?) (\d{1,5}) *min(?:ut(?:a|y|ę)?)?$/u);
+    const before=text.match(/^(\d{1,5}) *min(?:ut(?:a|y|ę)?)? na (.+)$/u);
+    if (after) pairs.push([after[1],Number(after[2])]);
+    else if (before) pairs.push([before[2],Number(before[1])]);
+  }
+  const uncertain=[];
+  for (const [i,t] of tasks.entries()) {
+    if (!t.minutes) continue;
+    const index=pairs.findIndex(([name,minutes])=>name===normalize(t.name) && minutes===t.minutes);
+    if (index<0) uncertain.push(i+1);
+    else pairs.splice(index,1);
+  }
+  if (uncertain.length)
+    notices.push('Nie potwierdzono nazwy i czasu razem w notatce. Sprawdź pozycje '+uncertain.join(', ')+'.');
   return notices;
 }
 

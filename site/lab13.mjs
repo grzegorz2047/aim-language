@@ -273,6 +273,7 @@ function resetDraft() {
 }
 function changedNote() {
   resetDraft();
+  $('raw').value='';
   $('command').value='';
   $('prompt-view').hidden=true;
   say('ask-state','');
@@ -345,6 +346,7 @@ $('ask').onclick=async()=>{
   const controls=['ask','raw','review','note','provider','device','sample-note','prompt'];
   for (const id of controls) $(id).disabled=true;
   resetDraft();
+  $('raw').value='';
   $('cancel').hidden=false;
   active=new AbortController();
   const timer=setTimeout(()=>active?.abort('timeout'),60000);
@@ -362,6 +364,7 @@ $('ask').onclick=async()=>{
     if (mode==='cpu' && (!response.ok || used!=='CPU' || layers!=='0'))
       throw Error('Nie udało się potwierdzić pracy na CPU. Sprawdź plik GGUF i wersję llama.cpp.');
     const result=assistantText(key,JSON.parse(await receiveText(response)));
+    if (active.signal.aborted) throw Error('Przerwano odczyt.');
     if (result.length>8192) throw Error('Za długa odpowiedź. Skróć notatkę.');
     $('raw').value=result;
     const device=managed?(mode==='gpu'?used+' · warstwy na GPU '+layers:'CPU'):'Lokalny serwer';

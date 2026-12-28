@@ -1,6 +1,6 @@
 # AIM Language 13.0 • Od pytania do kolejnej wersji
 
-[Uruchom pracownię](https://grzegorz2047.pl/aim-language/nauka.html) · [Duet z Qwen](https://grzegorz2047.pl/aim-language/lab13.html) · [Instalacja](cli.md) · [Historia](postepy.md)
+[Uruchom pracownię](https://grzegorz2047.pl/aim-language/nauka.html) · [Duet z Qwen](https://grzegorz2047.pl/aim-language/lab13.html) · [Instalacja](cli.md) · [Historia](postepy.md) · [Co po 13.0?](po-13.md)
 
 ## Pierwsze pięć minut
 

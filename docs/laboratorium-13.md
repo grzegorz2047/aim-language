@@ -27,7 +27,9 @@ Przykład odpowiedzi, którą można wkleić samodzielnie
 {"tasks":[{"name":"Kanapki","minutes":20},{"name":"Napoje","minutes":5},{"name":"Pakowanie","minutes":10}]}
 ```
 
-Porównaj każdy wpis z notatką, także gdy nie ma ostrzeżenia. Model może zgubić zadanie lub zmienić czas. Wybierz **Zastąp listę tymi zadaniami**. Popraw nazwy i liczby. Zero oznacza brak czasu i pozostawi puste pole. Po zatwierdzeniu przez **Podziel pracę** plan dla podanego przykładu trwa 20 minut.
+Porównaj każdy wpis z notatką, także gdy nie ma ostrzeżenia. Model może zgubić zadanie lub zmienić czas. Duet sprawdza, czy nazwa i czas występują razem w prostym zapisie „Kanapki 20 min” albo „20 min na kanapki”. Oddzielaj zadania przecinkiem, średnikiem, kropką lub nowym wierszem. Inne sformułowanie może wywołać ostrzeżenie mimo poprawnego odczytu. Zmiana notatki lub nowe zapytanie usuwa poprzednią odpowiedź z pola JSON.
+
+Wybierz **Zastąp listę tymi zadaniami**. Popraw nazwy i liczby. Zero oznacza brak czasu i pozostawi puste pole. Po zatwierdzeniu przez **Podziel pracę** plan dla podanego przykładu trwa 20 minut.
 
 ## Komputer z własnym Qwen na CPU lub GPU
 

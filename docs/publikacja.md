@@ -2,7 +2,7 @@
 
 Strona [AIM Studio](https://grzegorz2047.pl/aim-language/) działa w katalogu projektu `/aim-language/`. Zasoby strony są lokalne względem tego katalogu. Strona główna wczytuje pięć modeli. [Katalog](katalog.md) pobiera na żądanie wybrany z 92 grafów ONNX. [Playground](playground.md) pozwala skompilować własny program i zawiera 42 samodzielne szablony. Po publikacji wystarczy statyczny serwer plików. Kompilację i wykonanie obsługuje urządzenie użytkownika.
 
-W lokalnej budowie z 92 przykładami naliczono **182 pliki, 37 967 500 bajtów** z manifestem, czyli około 36 MiB. To rozmiar plików przed ewentualną kompresją HTTP. Kolejne rewizje, wersje zależności i zakończenia wierszy mogą go zmienić. Budowa, walidator i instalacja offline mają wspólny limit **48 MiB**.
+W lokalnej budowie z 92 przykładami naliczono **182 pliki, 37 968 647 bajtów** z manifestem, czyli około 36 MiB. To rozmiar plików przed ewentualną kompresją HTTP. Kolejne rewizje, wersje zależności i zakończenia wierszy mogą go zmienić. Budowa, walidator i instalacja offline mają wspólny limit **48 MiB**.
 
 ## Uruchomienie lokalne
 

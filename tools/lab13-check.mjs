@@ -33,6 +33,29 @@ for (const bad of [[],[task,{}],[{name:' ',minutes:1}],[{...task,minutes:256}],
                    [{...task,minutes:1.5}],[{...task,url:'x'}],Array(25).fill(task)])
   assert.throws(()=>parseDraft(JSON.stringify({tasks:bad})));
 assert.ok(warnings('Napoje 5 min, woda 5 min',[task]).length);
+const references=JSON.parse(await readFile(new URL('../examples/lab13/notes.json',import.meta.url)));
+let swaps=0,renames=0;
+for (const {note,expected} of references) {
+  const list=expected.map(([name,minutes])=>({name,minutes}));
+  const uncertain=tasks=>warnings(note,tasks).some(s=>s.includes('nazwy i czasu razem'));
+  assert.ok(!uncertain(list));
+  assert.ok(!uncertain([...list].reverse()));
+  for (const [i,a] of list.entries()) {
+    if (!a.minutes) continue;
+    const renamed=structuredClone(list);
+    renamed[i].name='wymyślone zadanie';
+    assert.ok(uncertain(renamed));
+    renames++;
+    for (let j=0;j<i;j++) {
+      if (!list[j].minutes || list[j].minutes===a.minutes) continue;
+      const swapped=structuredClone(list);
+      [swapped[i].minutes,swapped[j].minutes]=[list[j].minutes,a.minutes];
+      assert.ok(uncertain(swapped));
+      swaps++;
+    }
+  }
+}
+assert.deepEqual([swaps,renames],[20,25]);
 assert.throws(()=>decode([task],null,[{name:'output',values:[1,1,1,0,1]},
   {name:'status',values:[0]},{name:'path',values:[3]}]));
 await assert.rejects(()=>longest([task],0,18,async()=>({verdict:0})));
@@ -150,6 +173,16 @@ try {
   assert.equal(await q('#draft-list img').count(),0);
   assert.match(await text('#draft-note'),/Brakuje czasu/);
   assert.equal(posts.length,0);
+  await q('#note').fill('Napoje 20 min. Kanapki 5 min. Pakowanie 10 min.');
+  assert.equal(await q('#raw').inputValue(),'');
+  await click('#review');
+  assert.ok(await q('#use-draft').isHidden());
+  await q('#raw').fill(fake);
+  await click('#review');
+  assert.match(await text('#draft-note'),/Sprawdź pozycje 1, 2/);
+  await click('#sample-note');
+  assert.equal(await q('#raw').inputValue(),'');
+  assert.ok(await q('#use-draft').isHidden());
   await q('#raw').fill('{"tasks":[{"name":"woda","minutes":700}]}');
   await click('#review');
   assert.ok(await q('#use-draft').isHidden());

@@ -20,7 +20,7 @@ W [pięciu testach](../demos/jezyk181/wysylka.test.csv) sprawdzamy m.in. oba lim
 
 Zapisz w [taryfy.aim](../demos/jezyk181/taryfy.aim) funkcję, która przyjmuje masę i limity w gramach oraz ceny w groszach. Kwoty w rekordzie są dodatnie, więc zero może oznaczać brak oferty.
 
-```aim
+```aim-module
 immutable fn najtansza(gramy:u16, limit_a:u16, limit_b:u16, cena_a:u16, cena_b:u16) -> u16 {
     let obie = gramy <= min(limit_a, limit_b)
     let jedna = if gramy <= limit_a { cena_a } else { cena_b }
@@ -32,7 +32,7 @@ immutable fn najtansza(gramy:u16, limit_a:u16, limit_b:u16, cena_a:u16, cena_b:u
 
 W pliku [wysylka.aim](../demos/jezyk181/wysylka.aim) nadaj modułowi nazwę `taryfy`. Użyj jej przed kropką przy każdym wywołaniu.
 
-```aim
+```aim-module
 import "taryfy.aim" as taryfy
 
 record Paczka {

@@ -41,10 +41,19 @@ class RecordLanguage(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        self.root = Path(d.name)
+        self.root = Path(d.name).resolve()
         self.lib = self.root / "lib.aim"
         self.lib.write_text("immutable fn id(x:u8)->u8 { return x }", "utf8")
         self.source = 'import "lib.aim" as reg record R { x:u8 } frame p:R output 1 { emit reg.id(p.x) }'
+
+    def test_shipping_module_guide(self):
+        guide = (DEMO.parents[1] / "docs/jezyk-18-1.md").read_text("utf8")
+        library, main = re.findall(r"```aim-module\n(.*?)\n```", guide, re.S)
+        (self.root / "taryfy.aim").write_text(library, "utf8")
+        source = self.root / "wysylka.aim"
+        source.write_text(main, "utf8")
+        passed, total, errors = run_program(source, DEMO / "wysylka.test.csv")
+        self.assertEqual((passed, total), (5, 5), errors)
 
     def test_example_with_named_inputs(self):
         passed, total, errors = run_program(DEMO/"wysylka.aim", DEMO/"wysylka.test.csv")

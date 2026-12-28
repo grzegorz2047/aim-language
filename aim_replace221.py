@@ -165,7 +165,8 @@ def _reference_errors(data, files):
 def _validate(data, proposal, files, plan, selected):
     """Validate only the final graph. Rows can move between documents in one change."""
     with TemporaryDirectory() as tmp:
-        folder = Path(tmp)
+        # _spec compares resolved paths. TEMP can contain a Windows short name.
+        folder = Path(tmp).resolve(strict=True)
         for spec in data["sources"]:
             target = facts._spec(spec, folder)
             target.parent.mkdir(parents=True, exist_ok=True)

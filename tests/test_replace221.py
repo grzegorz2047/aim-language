@@ -1,5 +1,5 @@
 """Atomic source updates and coherent previews for AIM 22.1."""
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from datetime import date, timedelta
 import errno
 from hashlib import sha256
@@ -69,6 +69,16 @@ class ReplaceTests(unittest.TestCase):
         with self.assertRaisesRegex((ValueError, OSError), pattern):
             attempt()
         self.assertEqual(tree(self.root), before)
+
+    def test_temp_directory_with_noncanonical_path(self):
+        # Windows runners may expose the short name of the temp directory.
+        # An equivalent alias exercises the same check without requiring 8.3 support.
+        expected = self.update()
+        folder = self.root / "stage"
+        (folder / "sub").mkdir(parents=True)
+        alias = folder / "sub" / ".."
+        with patch.object(updater, "TemporaryDirectory", return_value=nullcontext(str(alias))):
+            self.assertEqual(self.update(), expected)
 
     def test_preview_commit_and_replay(self):
         before = tree(self.root)

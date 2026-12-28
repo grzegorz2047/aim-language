@@ -69,6 +69,25 @@ def _describe(value):
         return f"bajty {list(value)}"
 
 
+def _text_difference(expected, actual):
+    """Wskaż niewidoczną różnicę w tekście, licząc punkty kodowe od jednego."""
+    if not isinstance(expected, bytes) or not isinstance(actual, bytes):
+        return ""
+    try:
+        left, right = expected.decode("utf-8"), actual.decode("utf-8")
+    except UnicodeDecodeError:
+        return ""
+
+    def describe(char):
+        return f"U+{ord(char):04X}" if char else "koniec tekstu"
+
+    for i in range(max(len(left), len(right))):
+        a, b = left[i:i+1], right[i:i+1]
+        if a != b:
+            return f" (pozycja {i+1}, oczekiwano {describe(a)}, otrzymano {describe(b)})"
+    return ""
+
+
 def _frame_runner(program):
     def run(data):
         batch = np.frombuffer(data, np.uint8).reshape(1, program.width)
@@ -150,7 +169,8 @@ def _compare(safe, onnx, data, expected, label, *, scalar=False):
                 if not marker:
                     raise ValueError("Brak wartości funkcji.")
             if actual != expected:
-                mismatches.append(f"{name} otrzymano {describe(actual)}")
+                detail = "" if scalar else _text_difference(expected, actual)
+                mismatches.append(f"{name} otrzymano {describe(actual)}{detail}")
         except Exception as error:
             # Awaria jednego wykonawcy nie może ukryć wyniku drugiego.
             mismatches.append(f"Błąd wykonania {name}: {error}")

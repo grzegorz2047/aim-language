@@ -46,6 +46,25 @@ class ParameterizedTests(unittest.TestCase):
         self.assertIn("kod(input)", compile_case.call_args.args[0].source)
         self.assertEqual(set(self.root.iterdir()), {self.path, self.module})
 
+    def test_first_different_unicode_position_and_missing_characters(self):
+        passed, total, errors = self.run_cases(r"""
+            test "odstępy" {
+                assert kod("Ł🙂\u00a0Z") == "Ł🙂 Z"
+                assert kod("1\r\n") == "1\n"
+                assert kod("A ") == "A "
+                assert kod("\ufeff") == ""
+            }
+        """)
+        self.assertEqual((passed, total, len(errors)), (0, 4, 4))
+        for error, difference in zip(errors, [
+            "pozycja 3, oczekiwano U+0020, otrzymano U+00A0",
+            "pozycja 2, oczekiwano U+000A, otrzymano U+000D",
+            "pozycja 2, oczekiwano U+0020, otrzymano koniec tekstu",
+            "pozycja 1, oczekiwano koniec tekstu, otrzymano U+FEFF",
+        ], strict=True):
+            self.assertEqual(error.count(difference), 2)
+        self.assertEqual(runner._text_difference(b"1", b"\xff"), "")
+
     def test_multiple_text_arguments_escaped_and_composed(self):
         self.assertEqual(self.run_cases(r'''
             test "zachowaj drugi" (a, b) in [

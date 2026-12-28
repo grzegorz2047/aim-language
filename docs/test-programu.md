@@ -22,6 +22,8 @@ aim test demos/tekst172/numer-zamowienia.aim demos/tekst172/numer-zamowienia.tes
 
 Aby zobaczyć raport po błędzie, skopiuj katalog `demos/tekst172` do nowego katalogu `proba`. W kopii `numery.test.aim` zmień pierwszy oczekiwany wynik z `"ZAM-0073/Ł"` na `"BŁĄD"`. Uruchom `aim test proba`. W raporcie znajdziesz nazwę testu, pozycję asercji, numer wiersza danych oraz oczekiwaną i otrzymaną wartość. Pozostałe asercje także się wykonają. Sprawdź przez `aim test proba --json`, czy `passed` wynosi 11, a `failed` wynosi 1.
 
+Gdy dwa wyniki wyglądają identycznie, sprawdź pozycję pierwszej różnicy. Komunikat `pozycja 3, oczekiwano U+0020, otrzymano U+00A0` oznacza, że zamiast zwykłej spacji pojawiła się twarda spacja. AIM liczy punkty kodowe Unicode od jednego. `koniec tekstu` wskazuje, że jeden napis skończył się wcześniej.
+
 ## Testy jednostkowe funkcji
 
 W nowym pliku `kod.test.aim` zaimportuj [bibliotekę filtrów](std-text.md). W bloku `test` opisz zachowanie, którego oczekujesz. Każdy `assert` to osobne sprawdzenie, czyli asercja.

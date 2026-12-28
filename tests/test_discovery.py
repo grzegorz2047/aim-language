@@ -40,7 +40,11 @@ class DiscoveryTests(unittest.TestCase):
 
     def report(self, *args, code=0):
         result = self.cli(*args, "--json", code=code)
-        self.assertEqual(result.stderr, "")
+        # Na maszynach wirtualnych ONNX Runtime może zgłosić brak identyfikatora PCI.
+        # Tylko ten komunikat biblioteki jest niezależny od raportu AIM.
+        for line in result.stderr.splitlines():
+            self.assertRegex(line, r"\[W:onnxruntime:Default, device_discovery\.cc:\d+ "
+                                   r"GetPciBusId\] Skipping pci_bus_id for PCI path")
         report = json.loads(result.stdout)
         self.assertEqual(report["ok"], code == 0)
         self.assertEqual(report["passed"] + report["failed"], report["total"])

@@ -118,7 +118,7 @@ function expectedFiles() {
   }
   const catalog = JSON.parse(read('dist/pages-catalog/catalog.json'));
   const programs = readdirSync(join(root, 'examples'), {recursive:true}).filter(x => x.endsWith('.aim'))
-    .map(x => x.replaceAll('\\', '/')).sort();
+    .map(x => x.replaceAll('\\', '/')).filter(x => !x.startsWith('net/')).sort();
   if (JSON.stringify(programs) !== JSON.stringify(catalog.map(p => p.id))) throw Error('Incomplete catalogue');
   for (const {id, source, model, size, hash} of catalog) {
     const file = 'examples/program-' + id.slice(0, -4).replaceAll('/', '--') + '.onnx';

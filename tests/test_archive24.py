@@ -254,6 +254,35 @@ class ArchiveTests(unittest.TestCase):
             encode.assert_not_called()
         self.assertEqual(list(self.folder.glob(".aim-gguf-*")), [])
 
+    @unittest.skipUnless(os.name == "nt", "Usuwanie przy zamknięciu w Windows")
+    def test_windows_denied_rename_leaves_no_temporary_file(self):
+        before = set(self.folder.iterdir())
+        with patch.object(archive.os, "rename", side_effect=PermissionError("rename")), \
+                patch.object(archive.os, "unlink", side_effect=PermissionError("unlink")), \
+                patch.object(archive, "_encode") as encode:
+            with self.assertRaisesRegex(ValueError, "uprawnienia"):
+                archive.pack(self.source, self.packed)
+            encode.assert_not_called()
+        self.assertEqual(set(self.folder.iterdir()), before)
+
+    @unittest.skipUnless(os.name == "nt", "Limit długości ścieżki w Windows")
+    def test_windows_staging_does_not_repeat_long_output_name(self):
+        rename = os.rename
+
+        def limited_rename(src, dst):
+            if max(len(os.fsdecode(p).encode("utf-16-le")) for p in (src, dst)) >= 260 * 2:
+                raise OSError("MAX_PATH")
+            return rename(src, dst)
+
+        with patch.object(archive.os, "rename", side_effect=limited_rename):
+            for length in (240, 241, 259):
+                with self.subTest(length=length):
+                    target = self.folder / ("x" * (length - len(str(self.folder)) - 1))
+                    report = archive.pack(self.source, target)
+                    self.assertTrue(report["identical"])
+                    self.assertTrue(archive.verify(target, self.source)["identical"])
+        self.assert_clean()
+
     def test_posix_link_probe_before_encoding(self):
         with tempfile.TemporaryDirectory(dir=self.folder) as stage:
             staged = Path(stage) / "plik"

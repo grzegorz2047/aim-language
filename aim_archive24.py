@@ -49,19 +49,37 @@ def _snapshot(f):
     return stat_.st_size, stat_.st_mtime_ns
 
 
-def _stage_windows(path, staged):
-    # Pusty plik powstaje w katalogu docelowym, żeby odziedziczyć jego ACL.
-    # Dopiero w katalogu tymczasowym zapisujemy dane pod sprawdzaną nazwą.
+def _check_windows_output(path):
     name = path.name
     reserved = os.path.isreserved(name) if hasattr(os.path, "isreserved") else path.is_reserved()
-    _check(not reserved and not name.endswith((" ", ".")) and ":" not in name,
+    _check(name and not reserved and not name.endswith((" ", "."))
+           and not any(c < " " or c in '<>:"|?*' for c in name)
+           and len(name.encode("utf-16-le", "surrogatepass")) <= 510,
            "Niedozwolona nazwa pliku wyjściowego w Windows.")
+    # Samo utworzenie pliku nie dowodzi, że wolno zmienić jego nazwę.
+    # Windows usuwa próbkę przy zamknięciu uchwytu także po odmowie rename.
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".aim-gguf-") as probe:
+            os.rename(probe.name, probe.name + ".tmp")
+    except OSError as exc:
+        raise ValueError("Nie można przygotować pliku. Sprawdź uprawnienia do tworzenia "
+                         "plików i zmiany ich nazw w katalogu docelowym.") from exc
+
+
+def _stage_windows(path, staged):
+    # Pusty plik dziedziczy ACL folderu docelowego. Dane zapisujemy w prywatnym katalogu.
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".aim-gguf-", delete=False) as empty:
         original = os.fstat(empty.fileno())
     try:
         os.rename(empty.name, staged)
     except OSError as exc:
-        os.unlink(empty.name)
+        try:
+            if os.path.samestat(original, os.lstat(empty.name)):
+                os.unlink(empty.name)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            raise ValueError(f"Nie można zmienić nazwy ani usunąć pliku roboczego „{empty.name}”.") from exc
         raise ValueError("Nie można przygotować pliku. Sprawdź nazwę i uprawnienia katalogu.") from exc
     _check(os.path.samestat(original, staged.lstat()), "Podmieniono plik tymczasowy.")
 
@@ -83,12 +101,16 @@ def output_file(path):
     path = Path(path)
     _check(not os.path.lexists(path), "Plik wyjściowy już istnieje. Podaj inną nazwę.")
     _check(path.parent.is_dir(), "Katalog wyjściowy nie istnieje.")
+    if os.name == "nt":
+        _check_windows_output(path)
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-gguf-",
                                      ignore_cleanup_errors=True) as directory:
-        staged = Path(directory) / path.name
         if os.name == "nt":
+            # Nie powtarzaj długiej nazwy celu pod dodatkowym składnikiem ścieżki.
+            staged = Path(directory) / "dane"
             _stage_windows(path, staged)
         else:
+            staged = Path(directory) / path.name
             _stage_posix(staged)
         with staged.open("r+b") as output:
             yield output

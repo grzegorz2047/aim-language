@@ -15,6 +15,15 @@ Po otwarciu pierwszej strony zobaczysz `hello world`. W drugiej wpisz swoje imi�
 
 ## Formularz dla ramki w WebAssembly
 
+W Dev6.7 formularz `decide` przyjmuje te same [nazwane rekordy JSON](../examples/decisions/delivery-index.test.csv) co `aim test`, także dla pól tablicowych. Układ jest odczytywany z programu albo z gotowych wag SafeTensors. Kolejność kluczy w obiekcie JSON nie zmienia kolejności bajtów.
+
+```sh
+aim test examples/decisions/delivery-index.aim examples/decisions/delivery-index.test.csv
+aim pack examples/decisions/delivery-index.aim --examples examples/decisions/delivery-index.test.csv -o dostawa.html
+```
+
+Wybierz pierwszy przykład, potem drugi. Po wydłużeniu terminu z dwóch do pięciu dni powinna wygrać tańsza oferta o indeksie 1. Ostatni przykład pokazuje brak rozwiązania.
+
 ```sh
 aim pack examples/use11/pranie.aim --html -o pranie.html --title "Pranie gotowe" --examples examples/use11/pranie.test.csv
 ```
@@ -26,7 +35,7 @@ Otwórz `pranie.html` w przeglądarce, wybierz gotowy przykład albo zmień licz
 | `--html` | Format wyniku. Na razie jedyny, więc można pominąć. |
 | `-o PLIK.html` | Nazwa pliku. Domyślnie nazwa programu z rozszerzeniem `.html`, obok programu. Istniejący plik nie zostanie nadpisany. |
 | `--title` | Nagłówek strony |
-| `--examples TESTY.csv` | Tylko ramka. Do 100 wejść z pierwszej kolumny [pliku testów](test-programu.md). AIM porównuje odpowiedzi modelu z drugą kolumną i przy różnicy nie zapisuje strony. **Te dane trafią do strony**, więc nie dodawaj prywatnych. |
+| `--examples TESTY.csv` | Dla ramki i `decide`. Do 100 wejść z pierwszej kolumny [pliku testów](test-programu.md). AIM porównuje odpowiedzi modelu z drugą kolumną i przy różnicy nie zapisuje strony. **Te dane trafią do strony**, więc nie dodawaj prywatnych. |
 | `--json` | Rozmiar oraz liczba stanów i neuronów dla sekwencji. Dla ramki także skrót wag, liczba prób i liczba różnych wyników |
 
 ## Formularz z jednostkami i zakresem

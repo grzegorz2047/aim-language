@@ -72,6 +72,28 @@ Zapisz jako `oferty.aim` i uruchom `python aim.py verify oferty.aim --bytes 20 8
 | `r.picks limit 2` | Pierwsze dwie wartości z osobnej tablicy `picks: [u8; 2]`. Limit 1…8. Powtórzenie nie daje dowodu kompletności. |
 | `top(net(r.data), 3)` | Trzy klasy o największych surowych ocenach modelu zadeklarowanego po rekordzie przez `model net from "net.safetensors"`. Pole bajtowe ma długość wejścia sieci. Remis wygrywa mniejszy indeks klasy. |
 
+### Wybór oferty po indeksie
+
+Od Dev6.7 kandydat z `propose i from 0..K` może wskazywać element jednowymiarowej tablicy rekordu. Każda indeksowana tablica musi mieć co najmniej K elementów. W [przykładzie dostawy](../examples/decisions/delivery-index.aim) sprawdzamy trzy możliwości i wybieramy najtańszą z tych, które dotrą na czas.
+
+```text
+record Delivery { price: [u8; 3] days: [u8; 3] deadline: u8 }
+decide d: Delivery {
+    propose i from 0..3
+    check d.days[i] <= d.deadline
+    maximize 255 - d.price[i]
+    else infeasible
+}
+```
+
+Dla cen 40, 20, 30 i terminów 1, 4, 2 dni przy limicie dwóch dni odpada oferta za 20. Wynik `OPTIMAL 2 225` oznacza indeks 2 i 255 − 30 punktów. Przy remisie wygrywa najmniejszy indeks. Przy zmianie programu z maski na indeks dostosuj też odbiorcę wyniku. Trzecia oferta ma indeks 2 i maskę 4.
+
+Jeśli odbiorca potrzebuje ceny, użyj `minimize d.price[i]`. Wtedy ten sam wybór daje `OPTIMAL 2 30`. Zmienna `i` jest dostępna w `check` i w celu, od 0 do K − 1. K może wynosić od 1 do 256. Gdy tablica jest dłuższa, w wyborze biorą udział tylko pierwsze K elementów. W `require` sprawdzamy całe wejście przed wyborem kandydata.
+
+Bezpośredni zapis wymaga samej zmiennej `i` w nawiasach. Limit na liczbę propozycji z listy albo z `top` nie ogranicza wartości ich identyfikatorów. W takich przypadkach sprawdź zakres w `check`, a element wybierz np. przez `sum(j in 0..3, if i == j { d.price[j] } else { 0 })`. Kompilator szacuje zakres całej sumy, więc przy nagradzaniu niskiej ceny przenieś odejmowanie do wybranej gałęzi. Dla maski wybierającej dokładnie jedną ofertę działa też `sum(j in 0..3, (255 - d.price[j]) * bit(m, j))`.
+
+### Warunki i wynik decyzji
+
 `require` po `propose` to opcjonalny warunek poprawności wejścia. Fałsz sygnalizuje status 1. `check` sprawdza każdą propozycję. `maximize` albo `minimize` oblicza całkowity, nieujemny cel na podstawie faktów z wejścia i identyfikatora propozycji. W remisie wybieramy najmniejszy identyfikator. Klasyfikator nie może podać kosztu ani limitu, wywołać się w regule lub przekazać wyniku przez argument funkcji niezmiennej. Pole z listą sugestii jest niedostępne dla reguły. W zwykłym programie `frame` gwarancja jest węższa. Model nie może podać argumentu funkcji `immutable`, ale warunek zależny od modelu może wybrać, którą regułę wywołać, albo ją pominąć. Jeśli decyzja musi zawsze przejść kontrolę, użyj `decide`. Dane podstawowe, np. masa, muszą pochodzić z wiarygodnego źródła w aplikacji.
 
 Drugi rodzaj zadania, [odczyt numerów](odczyt.md), używa `recognize`. Tam wiele pól ma własne rankingi i sprawdzamy łączny wynik. Zmiana odczytu trafia do osobnego pola sugestii. Nawet zgodny numer może być pomyłką.

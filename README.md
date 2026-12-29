@@ -4,6 +4,8 @@ AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz 
 
 **Wersja rozwojowa 25.0** · [Odkryj powtarzalne funkcje podczas konwersji ONNX](docs/funkcje-net-25.md) i [zobacz, jak AIM odtwarza macierze wag](docs/macierz-net-25.md). Polecenie `aim convert` wydziela lokalne funkcje `fn`, szuka krótszego zapisu wag FP32 i porównuje wynik z oryginałem. Opcja `--flat` zachowuje osobne kroki i oryginalne tablice.
 
+**Dev6.7** · [Jak odróżnić podobne fragmenty modelu](docs/funkcje-aimonnx-25.md) i [jak sprawdzić SmolLM2 na GPU](docs/tekst-smol-25.md). Domyślnie działa oryginalny ONNX. W języku AIM możesz [wybrać ofertę po indeksie](docs/aim-6.0.md#wybór-oferty-po-indeksie) i [spakować formularz z przykładami JSON](docs/pakowanie-html.md).
+
 **Eksperyment 25.0.dev6** · [Wspólna baza i odwracalny zapis wag](docs/grupy-25.md). Porównujemy siedem sposobów zapisu projekcji ekspertów Q4_K, Q5_K i Q6_K. [Dopasowanie neuronów SwiGLU](docs/neurony-25.md) sprawdza, czy dwaj eksperci realizują podobne obliczenia mimo innej kolejności neuronów.
 
 [Podprzestrzenie FFN w pięciu modelach](docs/podprzestrzenie-25.md) pokazują, ile informacji o wagach powtarza się w sąsiednich warstwach i między ekspertami. [Pełny SmolLM2 na Intel Arc](docs/smol-25.md) sprawdza odwracalne archiwum ONNX i generację ze wspólnym buforem KV.

@@ -1,0 +1,12 @@
+record Delivery {
+    price: [u8; 3]
+    days: [u8; 3]
+    deadline: u8
+}
+
+decide d: Delivery {
+    propose i from 0..3
+    check d.days[i] <= d.deadline
+    maximize 255 - d.price[i]
+    else infeasible
+}

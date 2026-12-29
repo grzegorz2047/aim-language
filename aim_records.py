@@ -391,6 +391,8 @@ class Record(Parser):
         self.false = self.node("false")
         self.failure = self.false
         self.locals = {}
+        self.proposal = None
+        self.proposal_fields = {}
 
     def node(self, op, *args):
         ref = super().node(op, *args)
@@ -427,6 +429,51 @@ class Record(Parser):
             return n
         return self.bounded_literal("Indeks", 0, limit)
 
+    def proposal_field(self, name, field):
+        variable, source, count = self.proposal
+        access = f"{self.row}.{name}[{variable}]"
+        if variable not in self.locals:
+            self.error(f"W require kandydat {variable} z propose nie jest jeszcze dostępny. "
+                       f"Przenieś odczyt {access} do check lub celu maximize/minimize.")
+        if len(field.shape) != 1 or self.peek() != "]":
+            self.error(f"Indeks z propose musi sam wskazywać element jednowymiarowej tablicy, np. {access}. "
+                       "Dla innych odczytów użyj stałej lub stałego iteratora.")
+        length, = field.shape
+        if source != "range":
+            # A shortlist limits the number of proposals, not the IDs in it.
+            j = "j"
+            while (j == self.row or j in self.locals or j in self.iterators or j in self.functions
+                   or j in self.modules or j in self.adapters or j in self.sizes):
+                j += "_"
+            stop = min(length, 256)
+            hint = (f"Użyj stałego iteratora w sum i warunku if, np. "
+                    f"sum({j} in 0..{stop}, if {variable} == {j} {{ {self.row}.{name}[{j}] }} else {{ 0 }}).")
+            if field.element == "u24le" and stop > 128:
+                hint = "Użyj if ze stałymi indeksami. Dla u24le sum ze stałym iteratorem obejmuje do 128 składników."
+            origin = "top" if source == "top" else "listy"
+            self.error(f"{access} wymaga propose {variable} from 0..K. Liczba propozycji z {origin} "
+                       f"nie ogranicza ich wartości. Dodaj do check warunek {variable} < {length}. {hint}")
+        if count > length:
+            self.error(f"Indeks poza zakresem pola {access}. Zakres propose {variable} from 0..{count} obejmuje indeksy "
+                       f"0…{count-1}, a pole dopuszcza 0…{length-1}. Zmniejsz zakres do 0..{length}.")
+        self.advance()
+        self.expect("]")
+        if name not in self.proposal_fields:
+            # Only a full range supplies the proof 0 <= candidate < count.
+            # A balanced tree keeps the element interval and has depth <= 8.
+            candidate = self.locals[variable]
+            stride = FIELD_BYTES[field.element]
+
+            def choose(lo, hi):
+                if hi == lo + 1:
+                    return self.scalar(field.offset + lo * stride, stride, field.element)
+                mid = (lo + hi) // 2
+                condition = self.node("<", candidate, self.const(mid))
+                return self.node("select", condition, choose(lo, mid), choose(mid, hi))
+
+            self.proposal_fields[name] = choose(0, count)
+        return self.proposal_fields[name]
+
     def field(self):
         pos = self.pos
         self.expect(self.row)
@@ -438,6 +485,8 @@ class Record(Parser):
         offset, size, shape = f.offset, f.size, f.shape
         while shape and self.accept("["):
             n, *shape = shape
+            if self.proposal and self.token == self.proposal[0] and self.token not in self.iterators:
+                return self.proposal_field(name, f)
             i = self.index(n)
             if self.accept(":"):
                 if shape or f.element != "u8":

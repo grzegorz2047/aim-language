@@ -6,7 +6,7 @@ from safetensors.numpy import load
 from contracts import KEY, save_tensors as save, write_onnx_contract
 
 from axes import CANDIDATE, NUMBER, ROW, check_grid, cost_source, dependencies, evaluate, schedule
-from frame_ir import decode_plan, logits, require
+from frame_ir import LIMIT, decode_plan, logits, require
 
 
 CONFIG = "decision.policy"
@@ -55,6 +55,7 @@ def compile_decision(p, *, domains=None, safe_only=False):
     variable = p.local()
     p.expect("from")
     config = _proposals(p)
+    p.proposal = variable, config["source"], config["count"]
     p.accept(";")
     ready = p.true
     if domains is not None:
@@ -81,8 +82,20 @@ def compile_decision(p, *, domains=None, safe_only=False):
     value = p.expression(p.both(ready, passes))
     p.objective_span = (start, p.pos)
     kind = p.plan.type(value)
-    if kind.kind != "int" or kind.low < 0:
-        p.error("Koszt musi być nieujemną liczbą całkowitą.")
+    if kind.kind != "int":
+        p.error("Koszt musi być nieujemną liczbą całkowitą.", start)
+    if kind.low < 0:
+        objective = config["objective"]
+        opposite = "minimize" if objective == "maximize" else "maximize"
+        if kind.high - kind.low <= LIMIT:
+            tip = (f"Dodanie stałej {-kind.low} do całego wyrażenia zachowa wybór "
+                   "i przesunie zwracany koszt.")
+        else:
+            tip = f"Zawęź zakres wyrażenia. Samo przesunięcie przekroczy limit {LIMIT}."
+        p.error(f"Koszt w {objective} musi być nieujemną liczbą całkowitą. "
+                f"Wyznaczony zakres ma low={kind.low}, high={kind.high}. "
+                f"{tip} Gdy odwracasz znak nieujemnej wartości x, "
+                f"zamiast {objective} 0 - x użyj {opposite} x.", start)
     p.accept(";")
     p.expect("else")
     p.expect("infeasible" if config["source"] == "range" else "unknown")

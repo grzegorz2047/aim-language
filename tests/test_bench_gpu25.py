@@ -48,7 +48,7 @@ def cpu_session(blob, device=0, profile=None):
     if profile is not None:
         opt.enable_profiling = True
         opt.profile_file_prefix = str(profile)
-    return ort.InferenceSession(blob, opt, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(blob, opt, providers=["CPUExecutionProvider"], read_config_from_model=False)
 
 
 class SequenceTests(unittest.TestCase):
@@ -163,6 +163,57 @@ class SequenceTests(unittest.TestCase):
 
 
 class TimingTests(unittest.TestCase):
+    def test_profile_and_timing_sessions_disable_model_config(self):
+        with patch.object(ort, "get_available_providers", return_value=[bench.PROVIDER]), \
+                patch.object(ort, "InferenceSession") as create:
+            create.return_value.get_providers.return_value = [bench.PROVIDER]
+            for profile in (None, "trace"):
+                bench.session(b"", 0, profile)
+                self.assertIs(create.call_args.kwargs["read_config_from_model"], False)
+
+    def test_static_measure_hashes_after_each_interval_and_checks_shape_and_dtype(self):
+        value = np.zeros(2, dtype=np.float32)
+        expected = bench._fingerprint(value)
+        calls = []
+        ticks = iter([1, 11, 80, 84])
+        def clock():
+            calls.append("clock")
+            return next(ticks)
+        def run(_, feed):
+            calls.append("run")
+            return [value]
+        def fingerprint(y):
+            calls.append("hash")
+            self.assertIs(y, value)
+            return expected
+        s = SimpleNamespace(run=run)
+        with patch.object(bench, "perf_counter_ns", clock), patch.object(bench, "_fingerprint", fingerprint):
+            self.assertEqual(bench.measure(s, [{}, {}], [expected, expected]), 7)
+        self.assertEqual(calls, ["clock", "run", "clock", "hash"] * 2)
+        for wrong in (value.view(np.int32), value.reshape(1, 2)):
+            s.run = Mock(return_value=[wrong])
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, "Próbka 0"):
+                bench.measure(s, [{}], [expected])
+
+    def test_static_detects_single_bit_flip_after_warmup_and_first_measured_batch(self):
+        value = np.ones(1, dtype=np.float32)
+        changed = value.copy()
+        changed.view(np.uint32)[0] ^= 1
+        def checked(blob, device, inputs):
+            if not inputs:
+                inputs.extend([value] * 16)
+            return "x", [bench._fingerprint(value)] * len(inputs), ["test"]
+        stable = Mock()
+        stable.run.return_value = [value]
+        unstable = Mock()
+        unstable.run.side_effect = [[value]] * 33 + [[changed]]
+        with patch.object(bench, "_models", return_value=[b"", b""]), \
+                patch.object(bench, "checked", checked), \
+                patch.object(bench, "session", side_effect=[stable, unstable]), \
+                self.assertRaisesRegex(ValueError, "Próbka 1, niezgodne bity"):
+            bench.benchmark([None, None], 0)
+        self.assertEqual(unstable.run.call_count, 34)
+
     def test_constructor_traceback_releases_profile_before_directory_cleanup(self):
         events = []
 
@@ -304,10 +355,15 @@ class BenchmarkCliTests(unittest.TestCase):
             onnx.save(m, self.candidate)
             with self.subTest(same=same), patch.object(bench, "session", cpu_session), \
                     patch.object(bench, "_gpu_kernels", return_value=["test"]), \
-                    patch.object(bench, "measure", return_value=10) as measure, redirect_stdout(StringIO()):
+                    patch.object(bench, "perf_counter_ns", count(0, 100).__next__), \
+                    patch.object(bench, "_fingerprint", wraps=bench._fingerprint) as fingerprint, \
+                    redirect_stdout(StringIO()):
                 self.assertEqual(bench.main(self.argv), 1 if same else 0)
-                self.assertEqual(measure.call_count, 4 * (2 + 16 * 2))
+                # Dwa profile, potem dla obu sesji każda rozgrzewka i każde wywołanie.
+                self.assertEqual(fingerprint.call_count, 16 * (2 + 4 * (2 + 16 * 2)))
                 data = json.loads(self.report.read_text("utf8"))
+                for series in data["series"]:
+                    self.assertEqual(series["pairs_ns"], [[100, 100]] * 16)
                 self.assertEqual(data["status"], "identical" if same else "pass")
                 self.assertEqual(data["timing_status"], "pass")
                 self.assertIs(data["enable_mem_pattern"], False)
@@ -315,6 +371,12 @@ class BenchmarkCliTests(unittest.TestCase):
 
     def test_producer_and_nested_docs_only_are_identical(self):
         model = onnx.load(self.source)
+        model.domain = "example.new"
+        model.graph.name = "renamed"
+        model.graph.node[0].name = "sum"
+        model.metadata_props.add(key="author", value="AIM")
+        model.graph.metadata_props.add(key="version", value="1.2")
+        model.graph.node[0].metadata_props.add(key="description", value="other")
         model.producer_name = "other"
         model.producer_version = "999"
         model.model_version = 12
@@ -330,12 +392,74 @@ class BenchmarkCliTests(unittest.TestCase):
             code = bench.main(self.argv + self.sequence)
         data = json.loads(self.report.read_text("utf8"))
         self.assertEqual((code, data["status"], data["timing_status"]), (1, "identical", "pass"))
+        self.assertIs(data["read_config_from_model"], False)
         a, b = data["files"]
         self.assertNotEqual(a["sha256"], b["sha256"])
         key = "model_sha256_without_descriptions"
         self.assertEqual(a[key], b[key])
         model.opset_import[0].version += 1
         self.assertNotEqual(bench._model_digest(model.SerializeToString()), a[key])
+
+    def test_metadata_only_never_passes_or_counts_as_identical(self):
+        model = onnx.load(self.source)
+        model.metadata_props.add(key="future_runtime_hint", value="1")
+        onnx.save(model, self.candidate)
+        with patch.object(bench, "session", cpu_session), patch.object(bench, "_gpu_kernels",
+                return_value=["test"]), patch.object(bench, "perf_counter_ns", count(0, 100).__next__), \
+                redirect_stdout(StringIO()):
+            code = bench.main(self.argv + self.sequence)
+        data = json.loads(self.report.read_text("utf8"))
+        self.assertEqual((code, data["status"], data["timing_status"]), (1, "inconclusive", "pass"))
+        self.assertEqual(data["status_reason"], "metadata_only")
+        a, b = data["files"]
+        self.assertNotEqual(a["model_sha256_without_descriptions"], b["model_sha256_without_descriptions"])
+        self.assertEqual(a["model_sha256_without_metadata"], b["model_sha256_without_metadata"])
+
+    def test_runtime_keys_preserved_even_next_to_descriptions_and_inside_subgraphs(self):
+        for key in ("ort_config", "tuning_results", "unknown"):
+            model = onnx.load(self.source)
+            nested = model.graph.node[0].attribute.add(name="body").g
+            nested.name = "first"
+            node = nested.node.add(name="node", op_type="Identity")
+            owner = node if key == "unknown" else model
+            owner.metadata_props.add(key="description", value="note")
+            prop = owner.metadata_props.add(key=key, value="a")
+            original = model.SerializeToString()
+            nested.name = "second"
+            node.name = "renamed"
+            del owner.metadata_props[0]
+            self.assertEqual(bench._model_digest(original), bench._model_digest(model.SerializeToString()))
+            prop.value = "b"
+            candidate = model.SerializeToString()
+            with self.subTest(key=key):
+                self.assertNotEqual(bench._model_digest(original), bench._model_digest(candidate))
+                result = bench._report([self.source, self.candidate], [original, candidate], 0, [[], []], [], "pass")
+                self.assertEqual(result["status"], "inconclusive")
+                self.assertEqual(result["status_reason"], "metadata_only")
+
+    def test_digest_keeps_operator_domain_ports_attributes_functions_and_tensor_bits(self):
+        model = onnx.load(self.source)
+        model.graph.initializer.add(name="w", data_type=T.FLOAT, dims=[1], raw_data=bytes(4))
+        model.functions.add(name="example", domain="local")
+        original = model.SerializeToString()
+        expected = bench._model_digest(original)
+        for name, obj, field, value in (
+                ("domain", model.graph.node[0], "domain", "custom"),
+                ("port", model.graph.input[0], "name", "renamed"),
+                ("attribute", model.graph.node[1].attribute[0], "name", "other"),
+                ("function", model.functions[0], "name", "renamed"),
+                ("function domain", model.functions[0], "domain", "other"),
+                ("tensor", model.graph.initializer[0], "name", "renamed"),
+                ("signed zero", model.graph.initializer[0], "raw_data", bytes.fromhex("00000080"))):
+            with self.subTest(name=name):
+                before = getattr(obj, field)
+                present = obj.HasField(field)
+                setattr(obj, field, value)
+                self.assertNotEqual(expected, bench._model_digest(model.SerializeToString()))
+                if present:
+                    setattr(obj, field, before)
+                else:
+                    obj.ClearField(field)
 
     def test_missing_dependencies_exit_two_only_as_cli(self):
         command = [sys.executable, "-B", "-I", "-S"]

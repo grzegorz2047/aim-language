@@ -51,21 +51,26 @@ _dll.piece.argtypes = [_i, _p, _i]
 _dll.is_eog.argtypes = [_i]
 _dll.run.argtypes = [_p, _i, _obs, _p, _i]
 _dll.stage.argtypes = [C.c_int64, _b, _s]
-_lock = threading.Lock()
+_open = {}  # 0: token of the single open model
 
 
 def _exclusive(operation):
     """Reject concurrent or reentrant calls even while ctypes releases the GIL."""
     @wraps(operation)
     def guarded(self, *args, **kwargs):
-        with self._state:
-            if self._busy:
-                raise RuntimeError("CPU context busy")
-            self._busy = True
+        token = object()
         try:
+            # One atomic C call claims ownership. An interrupt right after it is
+            # already inside try, so finally can recognize and drop the claim.
+            if self._owner.setdefault(0, token) is not token:
+                raise RuntimeError("CPU context busy")
             return operation(self, *args, **kwargs)
         finally:
-            self._finish()
+            try:
+                self._finish(token)
+            except KeyboardInterrupt:
+                self._finish(token)
+                raise
     return guarded
 
 
@@ -114,39 +119,43 @@ class CPU:
         self.n_ctx, self.threads = int(n_ctx), int(threads)
         self.hook, self.enable = hook, bool(enable)
         self.v = self.used = 0
-        self._state = threading.Lock()
-        self._busy = self._close_pending = False
+        self._owner = {}
+        self._close_pending = False
 
-    def _finish(self):
-        with self._state:
-            if not self._close_pending or not self.v:
-                self._busy = self._close_pending = False
-                return
-        # Keep ownership, but let concurrent calls fail fast during native stop.
-        try:
-            self._stop()
-        finally:
-            with self._state:
-                self._busy = self._close_pending = False
+    def _finish(self, token):
+        """Idempotent. Honor a close requested by __exit__, then drop ownership."""
+        while self._owner.get(0) is token:
+            if self._close_pending:
+                if self.v:
+                    self._stop()
+                self._close_pending = False
+            self._owner.pop(0, None)
+            if self._close_pending:  # Requested after the check above.
+                self._owner.setdefault(0, token)
 
     @_exclusive
     def __enter__(self):
-        if not _lock.acquire(False):
+        if self.v:
             raise RuntimeError("CPU model already open")
-        v = None
+        # Prepare arguments before claiming the process-wide model slot.
+        args = (str(DLLDIR).encode(), str(self.path).encode(),
+                self.threads, self.n_ctx, int(self.enable))
+        v, token = None, object()
         try:
-            v = _dll.start(str(DLLDIR).encode(), str(self.path).encode(),
-                           self.threads, self.n_ctx, int(self.enable))
+            if _open.setdefault(0, token) is not token:
+                raise RuntimeError("CPU model already open")
+            v = _dll.start(*args)
             if v <= 0:
                 raise RuntimeError(f"llama initialization failed {v}")
             self.v, self.used = v, 0
             return self
         except BaseException:
-            # A signal may arrive after native start succeeded, before v was stored.
-            if v is None or v > 0:
-                self._stop()
-            else:
-                _lock.release()
+            if _open.get(0) is token:
+                # A signal may arrive after native start succeeded, before v was stored.
+                if v is None or v > 0:
+                    self._stop()
+                else:
+                    _open.pop(0, None)
             raise
 
     def _stop(self):
@@ -154,7 +163,7 @@ class CPU:
             _dll.stop()
         finally:
             self.v = self.used = 0
-            _lock.release()
+            _open.pop(0, None)
 
     @_exclusive
     def close(self):
@@ -163,12 +172,21 @@ class CPU:
 
     def __exit__(self, *exc):
         # A worker or callback can still own the model. Never wait for it here.
-        with self._state:
+        token = object()
+        try:
             self._close_pending = True
-            if self._busy:
-                return
-            self._busy = True
-        self._finish()
+            self._owner.setdefault(0, token)
+        finally:
+            try:
+                self._finish(token)
+            except KeyboardInterrupt:
+                self._finish(token)
+                raise
+
+    def __del__(self):
+        # Ctrl+C between __enter__ and the with body skips __exit__.
+        if getattr(self, "v", 0):
+            self._stop()
 
     @_exclusive
     def tokens(self, s):
@@ -233,6 +251,10 @@ class CPU:
             rc = _dll.run(ids.ctypes.data, ids.size, cb, logits.ctypes.data, int(reset))
             if errors:
                 raise errors[0]
+            if rc == -5 and self.enable and threading.current_thread() is threading.main_thread():
+                # The bridge reports a failed observer as -5. ctypes can swallow
+                # Ctrl+C at callback entry before our try can record the exception.
+                raise KeyboardInterrupt
             if rc:
                 raise RuntimeError(f"llama decode rc={rc}")
             self.used = used + ids.size

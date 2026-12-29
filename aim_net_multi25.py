@@ -438,15 +438,13 @@ def _summary(model, ranges, pins):
                 inference_verified=False, optimization_enabled=False)
 
 
-def _check_simplified(graph, positions):
+def _check_simplified(graph, positions, inferred):
     """Schemat ORT SimplifiedLayerNormalization v1 w domenie domyślnej."""
     specs = {w.name: (w.data_type, tuple(w.dims)) for w in graph.initializer}
     for port in (*graph.input, *graph.value_info, *graph.output):
         t = port.type.tensor_type
-        shape = None
-        if t.HasField("shape"):
-            shape = tuple(d.dim_value if d.HasField("dim_value") else None for d in t.shape.dim)
-        specs[port.name] = (t.elem_type, shape)
+        specs[port.name] = (t.elem_type, _shape(t))
+    specs.update(inferred)
     kinds = {"axis": A.INT, "epsilon": A.FLOAT, "stash_type": A.INT}
     floats = (T.FLOAT16, T.FLOAT, T.DOUBLE, T.BFLOAT16)
     for i in positions:
@@ -497,20 +495,129 @@ def _check_inline(t):
 
 def _shape(t):
     if t.HasField("shape"):
-        return tuple(d.dim_value if d.HasField("dim_value") else None for d in t.shape.dim)
+        return tuple(d.dim_value if d.HasField("dim_value") and d.dim_value >= 0 else None
+                     for d in t.shape.dim)
     return None
 
 
-def _check_inferred(original, checked):
-    # Porty wyjściowe i value_info są deklaracjami, nie podpowiedziami dla
-    # inferencji. Wszystkie wyniki pojawią się w value_info kopii grafu.
-    checked.graph.ClearField("value_info")
-    checked.graph.ClearField("output")
+def _uncertain_axes(node, version, values):
+    """Osie, dla których inferencja ONNX może podać inny rozmiar niż ORT."""
+    if node.op_type not in ("Resize", "MaxPool", "AveragePool", "LpPool", "ConvTranspose"):
+        return ()
+    attrs = {a.name: a for a in node.attribute}
+    if node.op_type == "Resize":
+        pos = 1 if version == 10 else 2
+        scales = values.get(node.input[pos]) if len(node.input) > pos else None
+        if scales is not None and scales.data_type == T.FLOAT and len(scales.dims) == 1:
+            # ONNX mnoży w double, a ORT w float. Np. 10 * float(1.3) po
+            # zaokrągleniu w dół daje odpowiednio 12 i 13.
+            if scales.dims[0] > 64:
+                raise ValueError("Zbyt wiele osi Resize.")
+            data = (struct.unpack(f"<{scales.dims[0]}f", scales.raw_data)
+                    if scales.HasField("raw_data") else scales.float_data)
+            axes = attrs["axes"].ints if "axes" in attrs else range(len(data))
+            return [axis for axis, scale in zip(axes, data) if not scale.is_integer()]
+    elif node.op_type in ("MaxPool", "AveragePool", "LpPool") and version < 22:
+        # Starsze schematy nie odejmują ostatniego okna zaczynającego się w paddingu.
+        if "ceil_mode" in attrs and attrs["ceil_mode"].i and "strides" in attrs:
+            return (i + 2 for i, stride in enumerate(attrs["strides"].ints) if stride > 1)
+    elif (node.op_type == "ConvTranspose" and "auto_pad" in attrs
+          and attrs["auto_pad"].s in (b"SAME_UPPER", b"SAME_LOWER")
+          and "output_padding" in attrs and "output_shape" not in attrs):
+        return (i + 2 for i, pad in enumerate(attrs["output_padding"].ints) if pad)
+    return ()
+
+
+def _inference_graph(original, checked):
+    """Wyodrębnij podgrafy ONNX na kopii bez podpowiedzi dla zwykłych węzłów."""
+    g = checked.graph
+    version = next(i.version for i in checked.opset_import if not i.domain)
+    declared = {p.name: p for p in (*original.value_info, *original.output)}
+    g.ClearField("value_info")
+    g.ClearField("output")
+    values = {w.name: w for w in g.initializer}
+    used = set(values) | set(declared) | {v.name for v in g.input} | {k for n in g.node for k in n.output}
+    counter = 0
+
+    def fresh():
+        nonlocal counter
+        while True:
+            counter += 1
+            name = f"__aim_check_{counter}"
+            if name not in used:
+                return name
+
+    # Nieznany schemat wycisza w ONNX kolejne błędy nawet w niezależnej
+    # gałęzi. Tylko dla wyjść bez schematu wolno użyć deklaracji jako granicy.
+    missing, nodes = set(), []
+    index = None
+    added = 0
+    for node in g.node:
+        if node.domain:
+            outputs = node.output
+            if (node.domain == "aim.ort" and version >= 15 and len(node.input) == 2
+                    and all(node.input) and outputs and outputs[0]):
+                # SimplifiedLayerNormalization ma kształt X i typ Scale.
+                nodes.append(helper.make_node("CastLike", node.input, [outputs[0]]))
+                outputs = outputs[1:]
+            for name in outputs:
+                if name and name in declared and declared[name].type.tensor_type.elem_type:
+                    g.input.append(declared[name])
+                elif name:
+                    missing.add(name)
+            continue
+        if node.op_type == "Constant":
+            for a in node.attribute:
+                if a.name == "value" and a.type == A.TENSOR:
+                    values[node.output[0]] = a.t
+        for axis in _uncertain_axes(node, version, values):
+            # Gather po wektorze nieznanej długości usuwa tylko jeden wymiar
+            # liczbowy. Ranga, typ i pozostałe osie są nadal sprawdzane także
+            # w kolejnych operacjach. Taki węzeł nie trafia do wyniku.
+            added += 1
+            if added > MAX_NODES:
+                raise ValueError("Zbyt duży graf kontrolny ONNX.")
+            if index is None:
+                index = fresh()
+                g.input.append(helper.make_tensor_value_info(index, T.INT64, [None]))
+            output = fresh()
+            nodes.append(helper.make_node("Gather", [node.input[0], index], [output], axis=axis))
+            node.input[0] = output
+        nodes.append(node)
+    del g.node[:]
+    g.node.extend(nodes)
+    for v in g.input:
+        for d in v.type.tensor_type.shape.dim:
+            if d.HasField("dim_value") and d.dim_value < 0:
+                d.ClearField("dim_value")
+    if missing:
+        # Brak typu na granicy (np. tlwu bez value_info). Odzyskaj niezależnie
+        # wyznaczalne typy, np. po Cast. Właściwa kontrola poniżej jest ścisła.
+        partial = onnx.shape_inference.infer_shapes(checked, check_type=True)
+        inferred = {v.name: v for v in partial.graph.value_info if v.type.tensor_type.elem_type}
+        keep = []
+        for node in g.node:
+            if missing.isdisjoint(node.input):
+                keep.append(node)
+                continue
+            for name in node.output:
+                if name in inferred:
+                    g.input.append(inferred[name])
+                elif name:
+                    missing.add(name)
+        del g.node[:]
+        g.node.extend(keep)
+
+
+def _check_inferred(original, checked, special):
+    _inference_graph(original, checked)
     derived = onnx.shape_inference.infer_shapes(checked, check_type=True, strict_mode=True)
     actual = {v.name: (v.type.tensor_type.elem_type, _shape(v.type.tensor_type))
               for v in (*derived.graph.input, *derived.graph.value_info)}
     for w in derived.graph.initializer:
         actual[w.name] = (w.data_type, tuple(w.dims))
+    if special:
+        _check_simplified(original, special, actual)
     constants = {n.output[0] for n in original.node if not n.domain and n.op_type == "Constant"}
     outputs = {v.name for v in original.output}
     annotations = []
@@ -559,7 +666,6 @@ def _check_graph(model, ranges):
     special = [i for i, n in enumerate(model.graph.node)
                if not n.domain and n.op_type == "SimplifiedLayerNormalization"]
     if special:
-        _check_simplified(model.graph, special)
         checked.opset_import.append(helper.make_opsetid("aim.ort", 1))
         for i in special:
             g.node[i].domain = "aim.ort"
@@ -574,7 +680,7 @@ def _check_graph(model, ranges):
         onnx.checker.check_model(checked)
         for t in unranked:
             t.ClearField("shape")
-        return _check_inferred(model.graph, checked)
+        return _check_inferred(model.graph, checked, special)
     except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError) as exc:
         raise ValueError(f"Błąd struktury ONNX: {exc}") from exc
 

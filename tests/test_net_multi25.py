@@ -240,6 +240,114 @@ class MultiTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "kształt.*'z'"):
                     self.convert(m)
 
+    def test_unknown_schema_does_not_hide_matmul_errors_in_another_branch(self):
+        branches = [
+            helper.make_node("Gelu", ["x"], ["side"], domain="com.microsoft"),
+            helper.make_node("SimplifiedLayerNormalization", ["x", "s"], ["side"]),
+        ]
+        inputs = [port("x", T.FLOAT, [2, 3]), port("s", T.FLOAT, [3]), port("w", T.FLOAT, [2, 4])]
+        for branch in branches:
+            for connected in (False, True):
+                nodes = [branch, helper.make_node("Transpose", ["side" if connected else "x"],
+                                                  ["t"], perm=[1, 0]),
+                         helper.make_node("MatMul", ["t", "w"], ["y"])]
+                m = graph(nodes, inputs, [port("y", T.FLOAT, [3, 4])], ms=True)
+                if connected:
+                    m.graph.value_info.append(port("side", T.FLOAT, [2, 3]))
+                with self.subTest(op=branch.op_type, connected=connected):
+                    text, _ = self.convert(m)
+                    with self.assertRaisesRegex(ValueError, "MatMul"):
+                        read_multi(text.replace("perm=[1, 0]", "perm=[0, 1]"), self.src)
+
+    def test_simplified_checks_inferred_input_type_without_value_info(self):
+        for cast_input in ("x", "w", "untyped"):
+            nodes = [helper.make_node("Gelu", ["x"], ["untyped"], domain="com.microsoft"),
+                     helper.make_node("Cast", [cast_input], ["v"], to=T.FLOAT),
+                     helper.make_node("SimplifiedLayerNormalization",
+                                      ["x", "v"] if cast_input == "w" else ["v", "w"], ["y"])]
+            m = graph(nodes, [port("x", T.FLOAT, [2, 3]), port("w", T.FLOAT, [3])],
+                      [port("y", T.FLOAT, [2, 3])], ms=True)
+            with self.subTest(cast_input=cast_input):
+                text, _ = self.convert(m)
+                with self.assertRaisesRegex(ValueError, "SimplifiedLayerNormalization"):
+                    read_multi(text.replace("to=1", "to=6"), self.src)
+
+    def test_negative_value_info_dimension_is_unknown_and_preserved(self):
+        m = graph([helper.make_node("Relu", ["x"], ["tmp"]),
+                   helper.make_node("Identity", ["tmp"], ["y"])],
+                  [port("x", T.FLOAT, [3, 4])], [port("y", T.FLOAT, [3, 4])])
+        m.graph.value_info.append(port("tmp", T.FLOAT, [-1, 4]))
+        text, report = self.convert(m)
+        self.assertTrue(report["source_bytes_exact"])
+        self.assertEqual(read_multi(text, self.src)[0], m)
+        m.graph.value_info[0].type.tensor_type.shape.dim[1].dim_value = 5
+        with self.assertRaisesRegex(ValueError, "kształt.*tmp"):
+            self.convert(m)
+
+    def test_fractional_resize_axis_remains_unknown_through_its_consumers(self):
+        # ONNX 1.24 podaje 12, 13 i 27. ORT 1.32 liczy odpowiednio 13, 14 i 28.
+        for width, scale, result in ((10, 1.3, 13), (20, 0.7, 14), (40, 0.7, 28)):
+            nodes, weights = [], []
+            if width == 10:
+                weights.append(helper.make_tensor("s", T.FLOAT, [3], [1., 1., scale]))
+                attrs = {}
+            else:
+                t = helper.make_tensor("", T.FLOAT, [1], [scale])
+                nodes.append(helper.make_node("Constant", [], ["s"], value=t))
+                attrs = {"axes": [-1]}
+            nodes += [helper.make_node("Resize", ["x", "", "s"], ["z"], **attrs),
+                      helper.make_node("Identity", ["z"], ["out"]),
+                      helper.make_node("MatMul", ["out", "w"], ["y"])]
+            m = graph(nodes, [port("x", T.FLOAT, [1, 2, width]), port("w", T.FLOAT, [result, 4])],
+                      [port("out", T.FLOAT, [1, 2, result]), port("y", T.FLOAT, [1, 2, 4])], weights)
+            m.opset_import[0].version = 18
+            with self.subTest(width=width):
+                text, report = self.convert(m)
+                self.assertTrue(report["source_bytes_exact"])
+                self.assertEqual(read_multi(text, self.src)[0], m)
+                for bad in ([1, 3, result], [1, 2]):
+                    m.graph.output[0].CopyFrom(port("out", T.FLOAT, bad))
+                    with self.assertRaisesRegex(ValueError, "kształt.*out"):
+                        self.convert(m)
+
+    def test_integer_resize_keeps_strict_shape_checks(self):
+        m = graph([helper.make_node("Resize", ["x", "", "s"], ["y"])],
+                  [port("x", T.FLOAT, [1, 2, 7])], [port("y", T.FLOAT, [1, 2, 15])],
+                  [helper.make_tensor("s", T.FLOAT, [3], [1., 1., 2.])])
+        with self.assertRaisesRegex(ValueError, "kształt.*y"):
+            self.convert(m)
+
+    def test_pool_with_corrected_schema_keeps_spatial_checks(self):
+        m = graph([helper.make_node("MaxPool", ["x"], ["y"], kernel_shape=[2],
+                                    strides=[2], pads=[1, 1], ceil_mode=1)],
+                  [port("x", T.FLOAT, [1, 1, 7])], [port("y", T.FLOAT, [1, 1, 5])])
+        m.opset_import[0].version = 22
+        with self.assertRaisesRegex(ValueError, "kształt.*y"):
+            self.convert(m)
+
+    def test_pool_and_transposed_convolution_keep_batch_and_channel_checks(self):
+        for op in ("AveragePool", "MaxPool", "LpPool", "ConvTranspose"):
+            weights = []
+            if op == "ConvTranspose":
+                weights.append(helper.make_tensor("w", T.FLOAT, [1, 1, 2], [1., 1.]))
+                node = helper.make_node(op, ["x", "w"], ["z"], strides=[2],
+                                        auto_pad="SAME_UPPER", output_padding=[1])
+                width = 14
+            else:
+                node = helper.make_node(op, ["x"], ["z"], kernel_shape=[2], strides=[2],
+                                        pads=[1, 1], ceil_mode=1)
+                width = 4
+            m = graph([node, helper.make_node("Relu", ["z"], ["y"])],
+                      [port("x", T.FLOAT, [1, 1, 7])], [port("y", T.FLOAT, [1, 1, width])], weights)
+            m.opset_import[0].version = 18
+            with self.subTest(op=op):
+                text, report = self.convert(m)
+                self.assertTrue(report["source_bytes_exact"])
+                self.assertEqual(read_multi(text, self.src)[0], m)
+                m.graph.output[0].type.tensor_type.shape.dim[1].dim_value = 2
+                with self.assertRaisesRegex(ValueError, "kształt.*y"):
+                    self.convert(m)
+
     def test_only_intermediate_integer_constant_vector_may_have_scalar_annotation(self):
         def case(dtype, dims, public):
             t = helper.make_tensor("", dtype, dims, [1, 2])

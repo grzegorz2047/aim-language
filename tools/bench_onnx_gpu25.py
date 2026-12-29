@@ -26,6 +26,8 @@ except (ImportError, OSError) as exc:
 
 PROVIDER = "DmlExecutionProvider"
 ENABLE_MEM_PATTERN = False
+READ_CONFIG_FROM_MODEL = False
+DESCRIPTION_KEYS = frozenset({"author", "version", "description", "license", "license_url"})
 
 
 def _require_inline(message):
@@ -51,13 +53,48 @@ def _models(paths):
     return blobs
 
 
-def _model_digest(blob):
-    """Ignoruj opisy i wersje wydania. IR, opsety, atrybuty i bity wag pozostają istotne."""
+def _messages(message):
+    """Odwiedź też podgrafy i funkcje bez kopiowania raw_data tensorów do Pythona."""
+    yield message
+    for field in message.DESCRIPTOR.fields:
+        if field.message_type is None or field.name == "metadata_props":
+            continue
+        if field.is_repeated:
+            for child in getattr(message, field.name):
+                yield from _messages(child)
+        elif message.HasField(field.name):
+            yield from _messages(getattr(message, field.name))
+
+
+def _model_digests(blob):
+    """Drugi skrót służy wyłącznie do zablokowania zmian ograniczonych do metadanych."""
     model = onnx.ModelProto.FromString(blob)
-    for field in ("producer_name", "producer_version", "model_version"):
+    for field in ("producer_name", "producer_version", "model_version", "domain"):
         model.ClearField(field)
-    onnx.helper.strip_doc_string(model)
-    return sha256(model.SerializeToString(deterministic=True)).hexdigest()
+    retained = []
+    for message in _messages(model):
+        if isinstance(message, (onnx.GraphProto, onnx.NodeProto)):
+            message.ClearField("name")
+        if "doc_string" in message.DESCRIPTOR.fields_by_name:
+            message.ClearField("doc_string")
+        props = getattr(message, "metadata_props", None)
+        if props:
+            for i in reversed(range(len(props))):
+                if props[i].key in DESCRIPTION_KEYS:
+                    del props[i]
+            if props:
+                retained.append(message)
+    digest = sha256(model.SerializeToString(deterministic=True)).hexdigest()
+    if not retained:
+        return digest, digest
+    # Np. tuning_results może zmienić wykonanie mimo wyłączenia ort_config.
+    for message in retained:
+        message.ClearField("metadata_props")
+    return digest, sha256(model.SerializeToString(deterministic=True)).hexdigest()
+
+
+def _model_digest(blob):
+    return _model_digests(blob)[0]
 
 
 @contextmanager
@@ -95,7 +132,8 @@ def session(blob, device, profile=None, *, disable_optimizations=False):
     if profile is not None:
         opt.enable_profiling = True
         opt.profile_file_prefix = str(profile)
-    s = ort.InferenceSession(blob, sess_options=opt, providers=[(PROVIDER, {"device_id": str(device)})])
+    s = ort.InferenceSession(blob, sess_options=opt, providers=[(PROVIDER, {"device_id": str(device)})],
+                             enable_fallback=False, read_config_from_model=READ_CONFIG_FROM_MODEL)
     s.disable_fallback()
     if s.get_providers()[0] != PROVIDER:
         raise RuntimeError("Sesja nie korzysta z DirectML.")
@@ -116,9 +154,9 @@ def checked(blob, device, inputs):
             outputs = []
             for sample in inputs:
                 y, = s.run(None, {x.name: sample})
-                if y.dtype != np.float32 or not np.isfinite(y).all():
+                if not isinstance(y, np.ndarray) or y.dtype != np.float32:
                     raise ValueError("Oczekiwano jednego skończonego wyniku FP32.")
-                outputs.append((y.shape, sha256(y.tobytes()).hexdigest()))
+                outputs.append(_fingerprint(y))
         finally:
             try:
                 profile = s.end_profiling()
@@ -141,22 +179,34 @@ def _gpu_kernels(events, steps=None):
     return sorted({e["name"] for e in nodes})
 
 
-def measure(s, feeds):
-    start = perf_counter_ns()
-    for feed in feeds:
-        s.run(None, feed)  # wynik wraca do pamięci hosta
-    return (perf_counter_ns() - start) / len(feeds)
+def measure(s, feeds, expected):
+    elapsed = 0
+    for i, (feed, signature) in enumerate(zip(feeds, expected, strict=True)):
+        start = perf_counter_ns()
+        outputs = s.run(None, feed)  # wynik wraca do pamięci hosta
+        elapsed += perf_counter_ns() - start
+        y, = outputs
+        if _fingerprint(y) != signature:
+            raise ValueError(f"Próbka {i}, niezgodne bity, kształt lub typ wyniku pomiaru.")
+        del outputs, y
+    return elapsed / len(feeds)
 
 
 def _report(paths, blobs, device, kernels, series, timing_status, **fields):
     # Próba A/A mierzy zmienność urządzenia. Nie potwierdza optymalizacji.
-    digests = [_model_digest(blob) for blob in blobs]
-    status = "identical" if digests[0] == digests[1] else timing_status
+    digests, structures = zip(*(_model_digests(blob) for blob in blobs))
+    status = timing_status
+    if digests[0] == digests[1]:
+        status = "identical"
+    elif structures[0] == structures[1]:
+        status = "inconclusive"
+        fields["status_reason"] = "metadata_only"
     return dict(ort=ort.__version__, provider=PROVIDER, device=device,
                 enable_mem_pattern=ENABLE_MEM_PATTERN,
+                read_config_from_model=READ_CONFIG_FROM_MODEL,
                 files=[dict(path=str(p), sha256=sha256(b).hexdigest(), kernels=k,
-                            model_sha256_without_descriptions=d)
-                       for p, b, k, d in zip(paths, blobs, kernels, digests, strict=True)],
+                            model_sha256_without_descriptions=d, model_sha256_without_metadata=m)
+                       for p, b, k, d, m in zip(paths, blobs, kernels, digests, structures, strict=True)],
                 outputs_bitwise_equal=True, series=series, status=status,
                 timing_status=timing_status, **fields)
 
@@ -173,12 +223,12 @@ def benchmark(paths, device):
     for order in ((0, 1), (1, 0), (0, 1), (1, 0)):
         sessions = {i: session(blobs[i], device) for i in order}
         for i in order:
-            measure(sessions[i], feeds[i])
+            measure(sessions[i], feeds[i], checks[i][1])
         pairs = []
         for j in range(16):
             times = [0, 0]
             for i in (order if j % 2 == 0 else order[::-1]):
-                times[i] = measure(sessions[i], feeds[i])
+                times[i] = measure(sessions[i], feeds[i], checks[i][1])
             pairs.append(times)
         del sessions
         a, b = map(median, zip(*pairs))

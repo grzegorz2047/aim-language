@@ -14,6 +14,7 @@ MODULES = (
     "aim_net.py", "aim_net_build.py", "aim_net_convert.py", "aim_net_verify.py", "aim_net_cli.py",
     "aim_net_discover.py", "aim_net_memory.py",
     "aim_matrix25.py", "aim_outer25.py",
+    "aim_experts25.py", "aim_moe25.py",
     "aim_facts21.py",
     "aim_dialog21.py",
     "aim_dialog21_js.py",

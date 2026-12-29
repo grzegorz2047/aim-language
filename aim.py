@@ -441,8 +441,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 23.0.0")
+    parser.add_argument("--version", action="version", version="AIM Language 24.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("gguf", help="Odkrywaj reguły wag, wydobywaj filtry i pakuj modele GGUF bezstratnie")
+    if sys.argv[1:2] == ["gguf"]:
+        from aim_gguf_cli import main as gguf_main
+        raise SystemExit(gguf_main(sys.argv[2:]))
     commands.add_parser("bind", help="Wypełnij rekord potwierdzonymi danymi i oblicz wynik AIM")
     if sys.argv[1:2] == ["bind"]:
         from aim_binding22 import main as bind_main

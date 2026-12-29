@@ -27,6 +27,21 @@ class PackageTests(unittest.TestCase):
             [sys.executable, *args], cwd=self.directory, timeout=30
         )
 
+    def test_240_gguf_and_standalone_filter_in_isolation(self):
+        from tools.gguf_demo24 import demo_bytes
+
+        model = self.directory / "demo.gguf"
+        model.write_bytes(demo_bytes())
+        self.python("-I", self.archive, "gguf", "pack", model, "-o", "demo.aimgg")
+        self.python("-I", self.archive, "gguf", "extract", model, "--channel", "0",
+                    "--tensor", "blk.0.ssm_conv1d.weight", "-o", "filter.aim")
+        model.unlink()
+        report = self.python("-I", self.archive, "run", "filter.aim", "--tensor",
+                             "[[4,2,6,12]]", "--json")
+        self.assertEqual(json.loads(report)["output"], [3.03125])
+        self.python("-I", self.archive, "gguf", "unpack", "demo.aimgg", "-o", model)
+        self.assertEqual(model.read_bytes(), demo_bytes())
+
     def test_60_copied_models_and_csv_in_isolation(self):
         decisions = ROOT / "examples/decisions"
         for ext in (".safetensors", ".onnx"):
@@ -69,6 +84,7 @@ class PackageTests(unittest.TestCase):
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
+            "aim_gguf24.py", "aim_rules24.py", "aim_quant24.py", "aim_archive24.py", "aim_filters24.py", "aim_gguf_cli.py",
             "aim_net.py", "aim_net_build.py", "aim_net_convert.py", "aim_net_verify.py", "aim_net_cli.py",
             "aim_facts21.py",
             "aim_dialog21.py",

@@ -1,8 +1,10 @@
-# AIM Language 23.0
+# AIM Language 24.0
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz też spakować program jako formularz działający w przeglądarce bez internetu.
 
-**Nowość w 23.0** · [Przetłumacz ONNX na edytowalny kod AIM i sprawdź każdą warstwę](docs/onnx-net-23.md). Polecenie `aim convert` generuje program `net`, zapisuje wagi i wskazuje ewentualne fragmenty `graph`. [Przykładowy program napisany ręcznie](examples/net/energia.aim) oblicza sumę kwadratów trzech próbek.
+**AIM 24.0** · [Spakuj model GGUF bezstratnie albo wyodrębnij pojedynczy filtr jako kod AIM](docs/gguf-24.md). Polecenie `aim gguf pack` porównuje odtworzone bajty z oryginałem. Polecenie `aim gguf extract` tworzy program `net` z wektorami `vector_f32` i testuje go na CPU. W przykładzie wystarcza plik utworzony przez [generator danych](tools/gguf_demo24.py).
+
+**AIM 23.0** · [Przetłumacz ONNX na edytowalny kod AIM i sprawdź każdą warstwę](docs/onnx-net-23.md). Polecenie `aim convert` generuje program `net`, zapisuje wagi i wskazuje ewentualne fragmenty `graph`. [Przykładowy program napisany ręcznie](examples/net/energia.aim) oblicza sumę kwadratów trzech próbek.
 
 ## Pierwszy program · ile kosztuje dostawa?
 

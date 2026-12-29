@@ -8,7 +8,7 @@ import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
-from aim_net import Net, Port
+from aim_net import MAX_VECTOR_F32, Net, Port
 
 
 DTYPES = {
@@ -263,6 +263,25 @@ def _value(p):
     return helper.make_tensor_value_info(p.name, DTYPES[p.dtype], p.shape)
 
 
+def _constant(step, weights):
+    if step.op == "constant":
+        if step.attrs or len(step.args) != 1 or step.args[0] not in weights:
+            raise ValueError("constant wymaga dokładnie jednej zadeklarowanej wagi.")
+        return weights[step.args[0]]
+    values = step.attrs.get("values")
+    if (step.args or step.attrs.keys() != {"values"} or not isinstance(values, list)
+            or not 1 <= len(values) <= MAX_VECTOR_F32 or any(type(v) not in (int, float) for v in values)):
+        raise ValueError(f"vector_f32 wymaga wyłącznie values z listą od 1 do {MAX_VECTOR_F32} liczb.")
+    try:
+        with np.errstate(over="ignore"):
+            array = np.asarray(values, dtype=np.float32)
+    except OverflowError as exc:
+        raise ValueError("Wartość vector_f32 poza zakresem f32.") from exc
+    if not np.isfinite(array).all():
+        raise ValueError("Wartości vector_f32 muszą być skończone po rzutowaniu na f32.")
+    return numpy_helper.from_array(array)
+
+
 def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     """Wstaw zachowane operacje wprost w graf. Nie zmieniaj kolejności obliczeń."""
     if not 13 <= net.opset <= onnx.defs.onnx_opset_version() or not 7 <= net.ir_version <= onnx.IR_VERSION:
@@ -284,10 +303,9 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     initializers = set()
     remaining = MAX_BYTES
     for step in net.steps:
-        if step.op == "constant":
-            if step.attrs or len(step.args) != 1 or step.args[0] not in weights:
-                raise ValueError("constant wymaga dokładnie jednej zadeklarowanej wagi.")
-            value = weights[step.args[0]]
+        # W programach 23.0 vector_f32 mogło nazywać jawnie zadeklarowany graph.
+        if step.op in ("constant", "vector_f32") and step.op not in fragments:
+            value = _constant(step, weights)
             remaining -= value.ByteSize()
             if remaining < 0:
                 raise ValueError("Za duży łączny rozmiar stałych ONNX.")

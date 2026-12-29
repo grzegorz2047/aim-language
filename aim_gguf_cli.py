@@ -1,0 +1,115 @@
+"""Polecenia AIM 24 do pracy z pojedynczym GGUF."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+
+class _Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, allow_abbrev=False, **kwargs)
+
+    def error(self, message):
+        raise ValueError(message)
+
+
+def _parser():
+    from aim_filters24 import PATTERNS
+
+    parser = _Parser(prog="aim gguf", description="Analiza i bezstratna kompresja GGUF v3 LE.")
+    sub = parser.add_subparsers(dest="action", required=True)
+    for action, help_text in (
+            ("discover", "Dopasuj reguły wag FP32 i wzorce czteroelementowych filtrów"),
+            ("extract", "Zapisz i sprawdź samodzielny program AIM dla jednego kanału"),
+            ("pack", "Utwórz archiwum .aimgg i sprawdź je bajt po bajcie"),
+            ("verify", "Sprawdź archiwum, opcjonalnie porównaj z oryginalnym GGUF"),
+            ("unpack", "Odtwórz plik .gguf i sprawdź sumy kontrolne")):
+        cmd = sub.add_parser(action, help=help_text, description=help_text)
+        cmd.add_argument("source", type=Path, metavar="ARCHIWUM" if action in ("unpack", "verify") else "MODEL")
+        cmd.add_argument("--json", action="store_true", help="Wynik w formacie JSON")
+        if action in ("pack", "unpack", "extract"):
+            cmd.add_argument("-o", "--output", type=Path, required=True, metavar="NOWY_PLIK")
+        if action in ("verify", "unpack"):
+            cmd.add_argument("--against", type=Path, metavar="MODEL", help="Porównaj każdy bajt z tym plikiem")
+        if action in ("pack", "unpack", "verify"):
+            cmd.add_argument("--max-mib", type=int, default=32768, help="Limit odtworzonego GGUF w MiB (domyślnie 32768)")
+        if action == "extract":
+            cmd.add_argument("--tensor", required=True, help="Nazwa tensora F32 [4, N] w GGUF")
+            cmd.add_argument("--channel", type=int, required=True, help="Numer kanału od zera")
+            cmd.add_argument("--pattern", choices=["best", *PATTERNS], default="best",
+                             help="Wzorzec lub best dla najmniejszego błędu współczynników")
+    return parser
+
+
+def _run(args):
+    from aim_archive24 import pack, unpack, verify
+    from aim_filters24 import discover, extract
+
+    if args.action == "discover":
+        return discover(args.source)
+    if args.action == "extract":
+        return extract(args.source, args.tensor, args.channel, args.pattern, args.output)
+    if not 0 < args.max_mib < 1 << 43:
+        raise ValueError("Podaj dodatni limit --max-mib mieszczący się w 63 bitach po przeliczeniu na bajty.")
+    limit = args.max_mib << 20
+    if args.action == "verify":
+        return verify(args.source, args.against, limit=limit)
+    suffix = ".aimgg" if args.action == "pack" else ".gguf"
+    if args.output.suffix.lower() != suffix:
+        raise ValueError(f"Wymagany plik wyjściowy {suffix}.")
+    if args.action == "pack":
+        info = pack(args.source, args.output, limit=limit)
+    else:
+        info = unpack(args.source, args.output, reference=args.against, limit=limit)
+    return dict(info, output=str(args.output))
+
+
+def _text(data):
+    action = data["action"]
+    if action == "discover":
+        lines = [f'Tensory GGUF: {data["tensors"]}. Wartości FP32: {data["fp32_values"]}.']
+        for rule, n in data["best_rule_values"].items():
+            lines.append(f"  {rule}  {n} wartości")
+        if data["fp32_tensors"]:
+            lines.append(f'Wyjątki w najlepiej dopasowanych regułach: {data["best_rule_exceptions"]}.')
+        stats = data["filters"]
+        lines.append(f'Filtry ssm_conv1d w granicy 10% błędu wag: {stats["within_10pct"]}/{stats["tested"]}.')
+        for name, row in stats["patterns"].items():
+            if row["within_10pct"]:
+                best = row["best"]
+                lines.append(f'  {name}  {row["within_10pct"]}, najlepszy {best["tensor"]}, '
+                             f'kanał {best["channel"]} (błąd {best["relative_l2"]:.3%})')
+        return "\n".join(lines)
+    if action == "extract":
+        mode = data["pattern"] + " z poprawką" if data["used_pattern"] else "oryginalny wektor"
+        return (f'{data["output"]} — {mode}. Wagi zgodne bitowo, '
+                f'próby na CPU: {data["probes_passed"]}/6.')
+    if data["identical"] is False:
+        return f'Różnica względem wzorca na pozycji bajtowej {data["first_mismatch_byte"]} (od zera).'
+    checked = "Zgodność ze wzorcem bajt po bajcie." if data["identical"] else "Integralność potwierdzona."
+    return (f'{checked} GGUF: {data["original_bytes"]} B, archiwum: {data["archive_bytes"]} B.\n'
+            f'SHA-256 GGUF: {data["sha256"]}')
+
+
+def _safe(value):
+    return "".join(c if c.isprintable() or c == "\n" else ascii(c)[1:-1] for c in value)
+
+
+def main(argv):
+    try:
+        args = _parser().parse_args(argv)
+        data = _run(args)
+        data.update(action=args.action, ok=data.get("identical") is not False)
+        code = 0 if data["ok"] else 1
+    except (OSError, ValueError, OverflowError, ImportError, MemoryError) as exc:
+        data = {"ok": False, "error": str(exc) or "Brak pamięci."}
+        if isinstance(exc, ModuleNotFoundError) and exc.name in ("backports", "backports.zstd"):
+            data["error"] = "Dla Pythona poniżej 3.14 zainstaluj backports.zstd lub zależności AIM 24."
+        code = 2
+    if "--json" in argv:
+        print(json.dumps(data, ensure_ascii=True, indent=2, allow_nan=False))
+    elif code == 2:
+        print("aim gguf: " + _safe(data["error"].replace("\n", " ")), file=sys.stderr)
+    else:
+        print(_safe(_text(data)))
+    return code

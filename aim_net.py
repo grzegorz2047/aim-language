@@ -44,6 +44,7 @@ class Net:
     steps: tuple[Step, ...]
 
 
+MAX_VECTOR_F32 = 4096
 _TYPES = {"f32", "f64", "f16", "i64", "i32", "i16", "i8", "u8", "u16", "u32", "u64", "bool"}
 _RESERVED = {"opset", "ir", "weights", "weight", "sha256", "graph", "from", "net", "let", "return"}
 _BINARY = {"@": "matmul", "+": "add", "-": "sub", "*": "mul", "/": "div"}
@@ -121,11 +122,11 @@ class _Parser:
             self.error("Skrót SHA-256 wymaga 64 znaków z zakresu 0–9 i a–f.")
         return file, digest
 
-    def number(self, integer=False, positive=False):
+    def number(self, integer=False, positive=False, *, floating=False):
         sign = -1 if self.accept("-") else 1
         if not re.fullmatch(_NUMBER, self.token):
             self.error("Oczekiwano liczby.")
-        if self.token.isdigit():
+        if self.token.isdigit() and not floating:
             if len(self.token) > 19:
                 self.error("Liczba poza zakresem i64.")
             value = sign * int(self.token)
@@ -186,6 +187,21 @@ class _Parser:
             return values
         return self.number()
 
+    def vector_values(self):
+        self.expect("[")
+        values = []
+        if self.token == "]":
+            self.error("vector_f32 wymaga niepustej listy liczb.")
+        while True:
+            if len(values) >= MAX_VECTOR_F32:
+                self.error(f"vector_f32 przyjmuje do {MAX_VECTOR_F32} liczb.")
+            # Również zapis -0 powinien zachować bit znaku.
+            values.append(self.number(floating=True))
+            if not self.accept(","):
+                break
+        self.expect("]")
+        return values
+
     def step(self, values):
         output = self.name(fresh=values)
         self.expect("=")
@@ -204,7 +220,10 @@ class _Parser:
             if self.accept("="):
                 if name in attrs:
                     self.error(f"Powtórzony atrybut {name!r}.")
-                attrs[name] = self.attribute()
+                if first == "vector_f32" and name == "values":
+                    attrs[name] = self.vector_values()
+                else:
+                    attrs[name] = self.attribute()
             elif attrs:
                 self.error("Podaj wszystkie argumenty przed atrybutami.")
             elif name not in values:

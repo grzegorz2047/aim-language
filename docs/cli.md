@@ -1,4 +1,6 @@
-# AIM Language 23.0 od instalacji do uruchomienia
+# AIM Language 24.0 od instalacji do uruchomienia
+
+**AIM 24.0** · [Archiwa GGUF, odkrywanie wzorów i filtry z wektorami `vector_f32`](gguf-24.md)
 
 **AIM 23.0** · [Konwersja ONNX do kodu net, zapis hybrydowy i porównanie warstw](onnx-net-23.md)
 

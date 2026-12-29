@@ -142,15 +142,15 @@ def page(source, *, title=None, cases=None):
         return seq_page(Path(source), title)
     raw, program = load(source)
     built = Path(source).suffix.lower() != ".aim"
-    if getattr(program, "kind", None) == "decide":
-        from aim_pack_decide import decision_page
-        return decision_page(raw, program, title or Path(source).stem, cases, built=built)
-    module, spec = compile_plan(program.plan, program.networks)
     meta = metadata(raw, ".safetensors")
     layout = None
-    if cases is not None and meta.get("aim.kind") == "record":
+    if cases is not None and meta.get("aim.kind") in ("record", "decide"):
         from aim_values import record_layout
         layout = record_layout(meta)
+    if getattr(program, "kind", None) == "decide":
+        from aim_pack_decide import decision_page
+        return decision_page(raw, program, title or Path(source).stem, cases, built=built, layout=layout)
+    module, spec = compile_plan(program.plan, program.networks)
     shown = (np.zeros((0, program.width), np.uint8) if cases is None else
              examples(cases, program.width, layout, run=_frame_runner(program), built=built))
     rows = np.concatenate([shown, samples(program.width)])

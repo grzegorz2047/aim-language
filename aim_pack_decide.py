@@ -13,7 +13,7 @@ from decisions import CONFIG
 from frame_ir import decode_plan
 
 
-def decision_page(raw, program, title, cases=None, *, built=False):
+def decision_page(raw, program, title, cases=None, *, built=False, layout=None):
     desc = fields(raw, program.width)
     domains = program.spec.get("domains", {})
     if not isinstance(domains, dict) or domains.keys() - {d["name"] for d in desc}:
@@ -36,7 +36,7 @@ def decision_page(raw, program, title, cases=None, *, built=False):
         raise ValueError("Przekroczono limity resolve.")
     plan, nets, _ = decode_plan(tensors)
     module, spec = compile_plan(plan, nets, ranker=policy if policy["source"] == "top" else None)
-    shown = (examples(cases, program.width, run=program.test, built=built)
+    shown = (examples(cases, program.width, layout, run=program.test, built=built)
              if cases else np.empty((0, program.width), np.uint8))
     rows = np.concatenate([shown, samples(program.width)])
     batches = [program.run(rows[k:k+program.limit]) for k in range(0, len(rows), program.limit)]

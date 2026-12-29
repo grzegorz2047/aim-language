@@ -1,3 +1,4 @@
+import argparse
 import contextlib
 import io
 import json
@@ -212,6 +213,86 @@ class Pack(unittest.TestCase):
             stream.flush()
             self.assertEqual(end.exception.code, 0)
             self.assertEqual(json.loads(stream.buffer.getvalue())["output"], str(d / "r.html"))
+
+
+class DecideExamples(unittest.TestCase):
+    source = """record Offer { selected: u8, costs: [[u16le; 2]; 2] }
+decide r: Offer {
+    propose i from 0..2
+    check i == r.selected
+    minimize r.costs[1][0]
+    else infeasible
+}
+"""
+    row = '{"costs":[[17,257],[300,65535]],"selected":1}'
+    raw = '1 17 0 1 1 44 1 255 255'
+    answer = ',"OPTIMAL 1 300\\n"\n'
+
+    def setUp(self):
+        self.root = self.enterContext(folder())
+        self.program = self.root / "offer.aim"
+        self.program.write_text(self.source, "utf-8")
+        self.weights = self.program.with_suffix(".safetensors")
+        self.weights.write_bytes(aim_pack.load(self.program)[0])
+        self.cases = self.root / "offer.test.csv"
+
+    def test_cli_json_and_bytes_produce_identical_html_from_source_and_weights(self):
+        parser = argparse.ArgumentParser()
+        aim_pack.register(parser.add_subparsers())
+        pages = []
+        for program in (self.program, self.weights):
+            if program == self.weights:
+                self.program.unlink()  # The weights must carry the complete field layout.
+            for case in (self.row, self.raw):
+                self.cases.write_text(case + self.answer, "utf-8-sig")
+                output = self.root / f"{len(pages)}.html"
+                args = parser.parse_args(["pack", str(program), "--examples", str(self.cases),
+                                          "-o", str(output), "--json"])
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(aim_pack.command(args), 0)
+                report = json.loads(out.getvalue())
+                self.assertEqual((report["kind"], report["checks"]), ("decide", aim_pack.CHECKS + 1))
+                pages.append(output.read_bytes())
+        self.assertIn(b'"examples":[[1,17,0,1,1,44,1,255,255]]', pages[0])
+        self.assertEqual(len(set(pages)), 1)
+
+    def test_decide_rejects_bad_json_arrays_and_wrong_answers_at_original_line(self):
+        output = self.root / "bad.html"
+        bad = [(self.row[:-1] + self.answer, "Niepoprawne wejście JSON"),
+               (self.row.replace("[300,65535]", "[300]") + self.answer, "tablicy"),
+               (self.row.replace("65535", "65536") + self.answer, "zakresie"),
+               (self.row.replace("selected", "other") + self.answer, "Nieznane pole"),
+               (self.row + ',"INFEASIBLE\\n"\n', "Niezgodne odpowiedzi")]
+        for program in (self.program, self.weights):
+            for case, message in bad:
+                self.cases.write_text(self.raw + self.answer + "\n" + case, "utf-8")
+                with self.subTest(program=program.name, case=case):
+                    with self.assertRaisesRegex(ValueError, "wiersz 3: .*" + message) as error:
+                        create(program, output, cases=self.cases)
+                    self.assertIn(str(self.cases), str(error.exception))
+                    self.assertFalse(output.exists())
+
+    def test_resolve_examples_use_declared_domain(self):
+        self.program.write_text(self.source.replace("selected: u8", "selected: u8? in 0..3"), "utf-8")
+        self.cases.write_text(self.row + self.answer, "utf-8")
+        text, _ = aim_pack.page(self.program, cases=self.cases)
+        self.assertIn('"resolve":true', text)
+        self.assertIn('"domain":[0,3]', text)
+        self.cases.write_text('\n' + self.row.replace('"selected":1', '"selected":3') + ',"INFEASIBLE\\n"\n',
+                              "utf-8")
+        with self.assertRaisesRegex(ValueError, "wiersz 2: .*selected.*0…2"):
+            aim_pack.page(self.program, cases=self.cases)
+
+    def test_missing_record_layout_does_not_fall_back_to_bytes(self):
+        from safetensors.numpy import load, save
+        self.program.write_text(ECHO, "utf-8")
+        raw = aim_pack.load(self.program)[0]
+        meta = aim_pack.metadata(raw, ".safetensors")
+        del meta["aim.layout"]
+        self.weights.write_bytes(save(load(raw), metadata=meta))
+        self.cases.write_text("1 2 3 4 5 6,[1,2,3,4,5,6]\n", "utf-8")
+        with self.assertRaisesRegex(ValueError, "aim.layout"):
+            aim_pack.page(self.weights, cases=self.cases)
 
 
 @unittest.skipUnless(shutil.which("node"), "Wykonanie strony wymaga Node.js")

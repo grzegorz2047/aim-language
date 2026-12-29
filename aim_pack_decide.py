@@ -127,8 +127,11 @@ function resolveRows(row,missing){
     for(const v of used){left=common(left,byValue[v]);prefix.push(left);}
     for(let i=used.length-1;i>0;i--){
       right=common(right,byValue[used[i]]);
-      if(right.length&&prefix[i-1].length)
+      if(right.length&&prefix[i-1].length){
+        // Sam próg sugerowałby wybór także dla wartości odrzuconych przez require.
+        if(used.length!==d)return {status:'ASK',field:f.name};
         return {status:'SPLIT',field:f.name,threshold:lo+used[i],left:prefix[i-1],right};
+      }
     }
     let direct=false,linked=false;
     for(let block=0;block<size;block+=stride*d)for(let k=0;k<stride;k++){

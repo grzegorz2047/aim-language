@@ -97,6 +97,21 @@ class Table(unittest.TestCase):
             self.assertEqual(open_pages(output)[0]["head"], "Potrzebna informacja")
 
     @unittest.skipUnless(shutil.which("node"), "Wymaga Node.js")
+    def test_split_does_not_recommend_values_excluded_by_require(self):
+        source = self.root / "termin.aim"
+        paths = []
+        for name, guard in (("full", ""), ("gaps", "require p.termin == 1 || p.termin == 3")):
+            source.write_text("record R { termin:u8? in 0..5 } "
+                              "decide p:R { propose i from 0..2 " + guard +
+                              " check i == p.termin / 3 minimize i else infeasible }", "utf-8")
+            paths.append(self.root / f"{name}.html")
+            create(source, paths[-1])
+        full, gaps = open_pages(*paths)
+        self.assertEqual(full["text"], "Poniżej 3 → wybór 0\nOd 3 → wybór 1")
+        self.assertEqual(gaps["head"], "Potrzebna informacja")
+        self.assertEqual(gaps["text"], "Uzupełnij pole „termin”.")
+
+    @unittest.skipUnless(shutil.which("node"), "Wymaga Node.js")
     def test_range_list_top_resolve_and_u24(self):
         weights(self.root)
         (self.root/"top.aim").write_text('record Item {data:u8} model net from "p.safetensors" '

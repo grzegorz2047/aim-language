@@ -393,7 +393,8 @@ const inputs=data.fields.map((f,i)=>{
     return b.concat(Array(f.count-b.length).fill(0));   // reszta pola to zera
   }
   const read=()=>mode&&mode.value==='t'?text():numbers();
-  const describe=()=>{hint.textContent=mode&&mode.value==='t'?' · tekst, bajtów UTF-8 do '+f.count:
+  // setupUnknowns pokazuje dziedzinę pola opcjonalnego pod kontrolką.
+  const describe=()=>{hint.textContent=f.domain?'':mode&&mode.value==='t'?' · tekst, bajtów UTF-8 do '+f.count:
     !many?' · '+min+'–'+max:' · '+(f.count===1?'liczba':'liczby: '+f.shape+',')+' '+min+'–'+max;};
   const write=b=>{
     if(mode)mode.value='n';

@@ -1,5 +1,7 @@
 # Dev6 · Jedna tabela BF16 dla wejścia i wyjścia SmolLM2
 
+**Po generacji współdzielona pamięć GPU spadła o około 23,4%, ale kryterium prędkości pozostaje niespełnione.** Przy trzech kontrolach naprzemiennych i czterech wejściach każda tylko 2 z 12 porównań osiągnęły co najmniej szybkość oryginału dla obu miar. Pozostawiamy oryginalną ścieżkę jako domyślną. Podczas ładowania wariant eksperymentalny wymagał większego szczytowego zestawu roboczego.
+
 [Model źródłowy](smol-25.md) to SmolLM2-135M-Instruct, rewizja `12fd25f`. Mierzymy generację na laptopie z Intel Arc 130V, sterownikiem 32.0.101.8860 i ONNX Runtime DirectML 1.24.4. Próbnik działa niezależnie od domyślnego wykonania AIM.
 
 ## Jak odtwarzamy wagi
@@ -66,7 +68,7 @@ W pomiarach wydajności z archiwum wróciliśmy do domyślnych ustawień optymal
 |---|---:|---:|---:|---:|
 | 1 | 47,59 | 45,96 | −3,43% | −3,23% |
 | 2 | 44,25 | 44,08 | −0,38% | −0,44% |
-| 3 | 45,32 | 47,99 | +5,89% | +5,86% |
+| 3 | 45,32 | 47,98 | +5,89% | +5,86% |
 
 Mediana trzech zmian prędkości w parach wyniosła −0,38%. Tylko jeden blok osiągnął co najmniej prędkość oryginału dla obu miar. Równolegle z seriami 32 i 64 kroków na CPU trwały inne prace. Kierunek niewielkich różnic czasu wymaga ponownego sprawdzenia. Serie różniły się też długością generacji. Nie można z nich wywnioskować, że za różnicę w czasie jednego tokenu odpowiada archiwum. Dekompresję kończymy przed pomiarem generacji.
 
@@ -85,7 +87,20 @@ Po 64 krokach mediana pamięci GPU wyniosła 526,18 MB wobec 686,81 MB (−23,39
 
 Wszystkie 40 przebiegów dało identyczne tokeny i skróty logitów w obrębie każdego wejścia. Mediana zmian względem poszczególnych oryginałów wyniosła −4,56%. W czasie 42 przebiegów łączne wykorzystanie procesora odczytane przez `GetSystemTimes` mieściło się w zakresie 20,31–75,11% z medianą 37,47%. Pomiar obejmuje również sam test. Cztery pojedyncze tokeny są kontrolą techniczną. Nie reprezentują całej różnorodności rozmów.
 
-Dodatkowo dla każdej pozycji od 2 do 64 wybraliśmy najkrótszy czas z czterech mierzonych przebiegów danego wariantu. Dzieląc 63 przez sumę tych czasów w sekundach, otrzymaliśmy dla B względem A odpowiednio −1,02%, −8,14%, −5,13% i −3,53%. Ta metoda składa najkrótsze zaobserwowane czasy z różnych przebiegów. Nie opisuje rzeczywistej szybkości jednego przebiegu.
+W powtórzeniu przy medianie obciążenia CPU 39,93% wszystkie 40 przebiegów ponownie dało zgodne wyniki. Zmiany prędkości w tej samej kolejności wejść wyniosły +0,90%, −7,71%, −4,03% i −3,18%. Mediana wyniosła −3,61%. W obu seriach najmniej korzystne było wejście 28. Nie rozstrzygamy przyczyny na podstawie dwóch prób.
+
+Trzecią kontrolę rozpoczęliśmy po trzech kolejnych pomiarach CPU poniżej 15%, każdy po dwie sekundy. W trakcie kontroli obciążenie całego systemu wyniosło od 19,93% do 55,12% z medianą 32,15%. Część prac innych procesów nadal trwała. Wszystkie 40 przebiegów zachowało zgodność wyników. Mediana zmian prędkości w tej serii wyniosła −1,07%.
+
+| Początkowy identyfikator | ONNX, tok/s | AIMON i Direct3D, tok/s | Zmiana | Mediana obciążenia CPU przy ONNX i wariancie |
+|---|---:|---:|---:|---:|
+| 19556 | 46,45 | 46,60 | +0,33% | 32,4% i 29,5% |
+| 28 | 46,14 | 45,90 | −0,52% | 35,0% i 28,2% |
+| 198 | 45,44 | 44,70 | −1,62% | 34,7% i 31,8% |
+| 2316 | 43,84 | 42,46 | −3,14% | 31,9% i 27,2% |
+
+Przy różnych warunkach pracy laptopa trzy serie pokazały ten sam problem. Oszczędność pamięci po generacji jest powtarzalna w osobnych procesach, natomiast porównanie czterech wejść nie potwierdziło braku spowolnienia. Nie przypisujemy różnic wyłącznie obciążeniu CPU.
+
+Dodatkowo dla każdej pozycji od 2 do 64 w pierwszej serii wybraliśmy najkrótszy czas z czterech mierzonych przebiegów danego wariantu. Dzieląc 63 przez sumę tych czasów w sekundach, otrzymaliśmy dla B względem A odpowiednio −1,02%, −8,14%, −5,13% i −3,53%. Ta metoda składa najkrótsze zaobserwowane czasy z różnych przebiegów. Nie opisuje rzeczywistej szybkości jednego przebiegu.
 
 W osobnej próbie na tabeli samych jedynek mediana synchronicznego wywołania GPU z Pythona wyniosła 281 µs dla odczytu tokenu (500 pomiarów) oraz 710 µs dla projekcji (200 pomiarów). Każdą funkcję wcześniej wywołaliśmy 10 razy. Pomiary obejmują walidację, pracę urządzenia i odczyt wyników. Nie rozdzielają czasu samego mnożenia od czekania na GPU. Nie mierzą też kosztu przejścia przez DirectML.
 

@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from tests import test_bench_smol_pilot25 as fixture
 from tests.test_compare_smol_reference25 import report as profile
+from tools.qwen4 import audit_smol_quick as position
 from tools.qwen4 import bench_smol_quick as quick
 
 
@@ -89,6 +90,38 @@ class QuickTest(unittest.TestCase):
         result = self.simulate(smoke=True)
         self.assertNotIn("analysis", result)
         self.assertEqual((result["generation_count"], result["measured_count"]), (9, 3))
+        with self.assertRaisesRegex(ValueError, "complete"):
+            position.audit(self.dest, quick._hash(self.dest/"result.json"))
+
+    def test_position_requires_replay_and_original_hash(self):
+        self.simulate()
+        digest = quick._hash(self.dest/"result.json")
+        audit = position.audit(self.dest, digest)
+        self.assertEqual(len(audit["processes"]), 6)
+        self.assertTrue(audit["diagnostic_only"])
+        self.assertFalse(audit["optimization_accepted"])
+        with self.assertRaisesRegex(ValueError, "digest"):
+            position.audit(self.dest, "a"*64)
+        (self.dest/"002.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "complete"):
+            position.audit(self.dest, digest)
+
+    def test_creation_does_not_conflate_execution_or_include_warmups(self):
+        rows = []
+        for job in quick.stats.schedule():
+            born = job["creation"]
+            measured = [dict(arm=a, step_ns=[100_000]+[10_000_000*(1+born.index(a))]*55)
+                        for order in job["rounds"] for a in order]
+            rows.append(dict(creation=born, runs=[{}]*6+measured))
+        data = position._describe(rows)
+        self.assertAlmostEqual(data["by_creation"][0], 100)
+        self.assertAlmostEqual(data["by_creation"][1], 50)
+        self.assertAlmostEqual(data["third_vs_first_percent"], -200/3)
+        self.assertEqual(data["decreasing_by_creation"], 6)
+        for rate in data["by_execution"]:
+            self.assertAlmostEqual(rate, 100/6**(1/3))
+        for rates in data["by_arm_and_creation"].values():
+            self.assertAlmostEqual(rates[2], 100/3)
 
     def test_warmup_drift_survives_resource_failure(self):
         def drift(data, entry):

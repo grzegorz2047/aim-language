@@ -21,7 +21,8 @@ def reports():
         size = 100 if native else 60
         gpu = {"MatMul": 2, "Transpose": 2} if native else {"MatMul": 2}
         block.append(dict(
-            mode=mode, archive=False, feed=False, post=False, run_id=f"{i:032x}", started_ns=100+i,
+            mode=mode, archive=False, feed=False, post=False, run_id=f"{i:032x}", started_ns=100+i*10,
+            finished_ns=105+i*10,
             steps=2, repeats=2, provider=audit.gpu.PROVIDER, device=0, prompt_id=19556, ort="1.24.4",
             settings={"fp32": True}, layout=dict(sha256=audit.MODEL if native else "c"*64),
             complete=True, same_logits=True, same_tokens=True, tokens_s=999,
@@ -35,7 +36,91 @@ def reports():
     return block
 
 
+def bf16_reports(archive=False):
+    block = reports()
+    for q in block[1:3]:
+        source = dict(sha256=audit.MODEL)
+        if archive:
+            source.update(exact=True, archive_sha256="e"*64, restored_sha256=audit.MODEL)
+        cl = dict(device="Arc", driver="1.2", platform="Intel", device_type="GPU",
+                  kernel_sha256="f"*64)
+        q.update(mode="bf16-head", archive=archive, opencl_calls=dict(lookup=8, project=8),
+                 layout=dict(graph_sha256="c"*64, source=source, table_shape=[576, 49152],
+                             table_bytes=56623104, table_sha256="d"*64, external_count=210, opencl=cl))
+    return block
+
+
 class CompareRam(unittest.TestCase):
+    def test_require_separate_intervals_and_distinct_shared_graph(self):
+        for end in (None, 99, 100, 110, 115, True):
+            block = reports()
+            block[0]["finished_ns"] = end
+            with self.subTest(end=end), self.assertRaises(ValueError):
+                audit.compare(block)
+        block = reports()
+        for run in block[1:3]:
+            run["layout"]["sha256"] = audit.MODEL
+        with self.assertRaises(ValueError):
+            audit.compare(block)
+
+    def test_d3d11_head_needs_its_own_gpu_evidence(self):
+        block = bf16_reports()
+        for run in block[1:3]:
+            run["mode"] = "d3d11-head"
+            run["d3d11_calls"] = run.pop("opencl_calls")
+            run["layout"].pop("opencl")
+            run["layout"]["d3d11"] = dict(device_type="GPU", device="Intel Arc", platform="Direct3D 11",
+                                             dll_sha256="7"*64)
+        self.assertEqual(audit.compare(block)["B"]["d3d11_calls_per_report"]["project"], 8)
+        for run in block[1:3]:
+            run["layout"]["d3d11"]["dll_sha256"] = "x"
+        with self.assertRaises(ValueError):
+            audit.compare(block)
+
+    def test_bf16_head_with_and_without_archive_requires_both_calls_for_every_step(self):
+        for archive in (False, True):
+            block = bf16_reports(archive)
+            arm = audit.compare(block)["B"]
+            self.assertEqual(arm["mode"], "bf16-head")
+            self.assertEqual(arm["opencl_calls_per_report"], {"lookup": 8, "project": 8})
+        for bad in (None, {}, {"lookup": 8}, {"lookup": 8, "project": 4},
+                    {"lookup": 6, "project": 8}, {"lookup": 8, "project": 9},
+                    {"lookup": 8., "project": 8}, {"lookup": 8, "project": 8, "extra": 1}):
+            block = bf16_reports()
+            block[2]["opencl_calls"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                audit.compare(block)
+        block = bf16_reports()
+        del block[1]["opencl_calls"]
+        with self.assertRaises(ValueError):
+            audit.compare(block)
+
+    def test_bf16_head_validates_even_identically_bad_metadata_in_both_reports(self):
+        for path, value in (("post", True), ("feed", True), ("layout.table_shape", [49152, 576]),
+                            ("layout.table_bytes", 113246208), ("layout.table_sha256", "z"*64),
+                            ("layout.external_count", 211), ("layout.graph_sha256", "none"),
+                            ("layout.opencl", None), ("layout.opencl.kernel_sha256", ""),
+                            ("layout.opencl.device_type", "CPU"), ("layout.opencl.device", " "),
+                            ("layout.opencl.driver", 1), ("layout.opencl.platform", None),
+                            ("layout.source.sha256", "d"*64), ("layout.source.exact", False)):
+            block = bf16_reports(archive=True)
+            *keys, field = path.split(".")
+            for q in block[1:3]:
+                for k in keys:
+                    q = q[k]
+                q[field] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                audit.compare(block)
+        block = bf16_reports()
+        block[2]["layout"]["opencl"]["device"] = "Other GPU"
+        with self.assertRaises(ValueError):
+            audit.compare(block)
+        block = bf16_reports()
+        for q in block:
+            q["device"] = 1
+        with self.assertRaises(ValueError):
+            audit.compare(block)
+
     def test_priority_execution_order_must_match_across_both_arms(self):
         block = reports()
         for q in block[1:3]:

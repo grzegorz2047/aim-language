@@ -34,7 +34,7 @@ def _initializers(f, message, start, end, depth=0):
     functions and training graphs. Large byte fields stay on disk.
     """
     if depth > 64:
-        raise ValueError("ONNX nesting limit exceeded")
+        raise ValueError("ONNX nesting limit exceeded (maximum depth 64)")
     graphs = 0
     for n, wire, _, payload, stop in _fields(f, start, end):
         field = message.fields_by_number.get(n)
@@ -56,10 +56,30 @@ def _initializers(f, message, start, end, depth=0):
         raise ValueError("Expected one ONNX graph")
 
 
+def _checked_initializers(f, size):
+    # dense_hf bounds each metadata segment and walks fewer than 65536
+    # protobuf fields per message. Large typed values count towards those
+    # limits even for Constant nodes retained as literal bytes.
+    try:
+        yield from _initializers(f, ModelProto.DESCRIPTOR, 0, size)
+    except ValueError as exc:
+        if str(exc) == "Oversized ONNX metadata":
+            raise ValueError(
+                "Oversized ONNX metadata (1 MiB / 1048576 bytes per tensor segment outside raw_data). "
+                "Large numeric Constant tensors and initializers can use raw_data instead of typed lists."
+            ) from exc
+        if str(exc) == "Too many ONNX fields":
+            raise ValueError(
+                "Too many ONNX fields (maximum 65535 protobuf fields per message). "
+                "Long Constant value_floats or value_ints lists can use a tensor with raw_data."
+            ) from exc
+        raise
+
+
 def _spans(f, size):
     cursor = 0
     names = set()
-    for t, raw in _initializers(f, ModelProto.DESCRIPTOR, 0, size):
+    for t, raw in _checked_initializers(f, size):
         if not t.name or t.name in names:
             raise ValueError("Expected unique named inline initializers")
         names.add(t.name)

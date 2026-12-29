@@ -1,6 +1,6 @@
 # Dev6 · Ile RAM zajmują wagi podczas generacji?
 
-**Jedna kopia tabeli słownika wystarczyła do odtworzenia logitów SmolLM2 na Intel Arc.** W obu seriach współdzielona pamięć GPU spadła o 113,62 MB. Przy 32 krokach generacja zwolniła o 6,32%, przy 64 krokach o 0,47%. Składowanie macierzy w 16 bitach z inną kolejnością obliczeń pozwoliło zaoszczędzić 242,72 MB w osobnym teście, ale kosztowało 44,13% prędkości. Oba warianty pozostają eksperymentalne.
+**Jedna kopia tabeli słownika wystarczyła do odtworzenia logitów SmolLM2 na Intel Arc.** W obu seriach współdzielona pamięć GPU spadła o 113,62 MB. Mediana prędkości przy 32 krokach była niższa o 6,32%, przy 64 krokach o 0,47%. Pojedyncze serie nie rozstrzygają, czy te różnice są powtarzalne. Przy wyłączonych optymalizacjach ORT i fuzji DML składowanie macierzy w 16 bitach z inną kolejnością obliczeń pozwoliło zaoszczędzić 242,72 MB względem oryginału z takimi samymi ustawieniami. Mediana prędkości była wtedy niższa o 44,13%. Oba warianty pozostają eksperymentalne. W [kolejnym doświadczeniu](glowica-smol-25.md) czytamy 16-bitową tabelę bezpośrednio w mnożeniu na GPU.
 
 ## Jak usuwamy kopię
 
@@ -38,7 +38,7 @@ Jedna seria obejmuje cztery procesy w kolejności oryginał, wariant, wariant, o
 
 W tabelach używamy MB dziesiętnych. W każdej serii mediana pamięci obejmuje dwa procesy na wariant. Do median prędkości wchodzi odpowiednio dziesięć i osiem przebiegów po rozgrzewce na wariant. [Liczniki Windows](../tools/qwen4/ram_windows.py) odczytują `PrivateUsage`, `PeakPagefileUsage`, `PeakWorkingSetSize` oraz PDH `GPU Process Memory` dla bieżącego PID. Pamięć GPU i pamięć procesu częściowo się pokrywają na tym laptopie. Ich oszczędności nie sumujemy. Pamięć GPU próbkujemy w wybranych momentach. Te próbki nie dają ciągłego pomiaru szczytu GPU. Rezerwacje sterownika i bufory robocze również wchodzą do pomiaru. Nie przypisujemy wszystkich różnic wprost do wag.
 
-Wszystkie 28 przebiegów po 32 kroki oraz 24 przebiegi po 64 kroki dały w obrębie swoich serii identyczne tokeny i skróty logitów. Nie porównujemy bezpośrednio prędkości między seriami. Zmieniały się pojemność KV oraz warunki na laptopie. Różnica 0,47% jest zbyt mała, aby z jednego bloku czterech procesów wnioskować o powtarzalnym spowolnieniu lub potwierdzić brak regresji.
+Wszystkie 28 przebiegów po 32 kroki oraz 24 przebiegi po 64 kroki dały w obrębie swoich serii identyczne tokeny i skróty logitów. Nie porównujemy bezpośrednio prędkości między seriami. Zmieniały się pojemność KV oraz warunki na laptopie. Dwa procesy samego oryginału w serii 32 kroków osiągnęły około 49,8 i 44,9 tok/s. Przy takim rozrzucie ani 6,32%, ani 0,47% z pojedynczego bloku czterech procesów nie wystarcza do stwierdzenia powtarzalnego spowolnienia lub potwierdzenia braku regresji.
 
 [Osobny test kontekstu](../tools/qwen4/probe_smol_context.py) podaje z góry ustalony cykl identyfikatorów. Obejmuje 200 kolejnych wywołań po jednym tokenie i pięć przypadków z początkowym wejściem o długości 5, 64 lub 200 tokenów. Dla każdej pary porównujemy ostatnią pozycję wyjścia GPU przy identycznej pojemności KV. Wszystkie 215 porównań z oryginalnym grafem dało zgodne skróty logitów dla wspólnej tabeli. Tutaj wyłączamy optymalizacje ORT i fuzję DML. Osobno sprawdzamy najlepszy token względem CPU. Nie wymagamy identycznych bitów między różnymi pojemnościami KV.
 
@@ -113,4 +113,4 @@ python tools/qwen4/probe_smol_context.py --model $onnx --half-post --priority --
 
 Dla serii 64 kroków w pierwszej pętli ustawiamy `--steps 64 --repeats 4` i wybieramy nowe nazwy plików obu wariantów oraz raportu.
 
-[Próbnik](../tools/qwen4/probe_smol_ram.py) odrzuca m.in. niestabilność powtórzeń i obliczenia głównych operacji na CPU. [Porównanie](../tools/qwen4/compare_smol_ram.py) wymaga czterech różnych uruchomień w kolejności czasowej. Weryfikuje tożsamość grafu i profilu w obrębie każdego wariantu oraz zgodność tokenów i skrótów logitów między wariantami. Wynik pozostaje eksperymentalny.
+[Próbnik](../tools/qwen4/probe_smol_ram.py) odrzuca m.in. niestabilność powtórzeń i obliczenia głównych operacji na CPU. [Porównanie](../tools/qwen4/compare_smol_ram.py) wymaga czterech różnych uruchomień w kolejności czasowej. Weryfikuje tożsamość grafu i profilu w obrębie każdego wariantu oraz zgodność tokenów i skrótów logitów między wariantami. Od następnego przyrostu sprawdza też, czy pomiary nie nakładają się. Starsze raporty bez czasu zakończenia trzeba wygenerować ponownie. Wynik pozostaje eksperymentalny.

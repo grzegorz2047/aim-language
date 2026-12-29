@@ -1,7 +1,12 @@
+from contextlib import redirect_stderr
 from copy import deepcopy
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from tools.qwen4.compare_smol import compare, MODEL, TOKENIZER, gpu
+from tools.qwen4.compare_smol import compare, main, MODEL, TOKENIZER, gpu
 
 
 def reports():
@@ -22,6 +27,23 @@ def reports():
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_cli_rejects_malformed_placement_and_unrepresentable_timings(self):
+        with TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / f"report{i}.json" for i in range(4)]
+            output = Path(tmp) / "comparison.json"
+            for case in ("placement", "overflow"):
+                block = reports()
+                if case == "placement":
+                    block[1]["placement"] = None
+                else:
+                    block[1]["runs"][0]["step_ns"][0] = 10**400
+                for path, report in zip(paths, block, strict=True):
+                    path.write_text(json.dumps(report), encoding="utf-8")
+                with self.subTest(case=case), redirect_stderr(StringIO()) as errors:
+                    self.assertEqual(main([*map(str, paths), "--output", str(output)]), 2)
+                    self.assertIn("Invalid comparison", errors.getvalue())
+                    self.assertFalse(output.exists())
+
     def test_requires_distinct_ids_and_strictly_increasing_wall_clock_times(self):
         for key, value in (("run_id", reports()[1]["run_id"]), ("run_id", "not-an-id"),
                            ("started_ns", 10001), ("started_ns", 9999), ("started_ns", 10002.0)):

@@ -96,24 +96,29 @@ def _invalid(label, pos, a):
                       f"min_finite={lo} max_finite={hi}")
 
 
-def _shared_step(session, feed, cache, *, binding=None):
+def _shared_step(session, feed, cache, *, binding=None, head=None):
     # GQA must see the *same* DML allocation on both ports. Binding a new
     # output of the same size did not preserve the old keys on Arc 130V.
     if binding is None:
         binding = session.io_binding()
+    if head is not None:
+        feed = dict(feed)
+        feed["inputs_embeds"] = head.lookup(feed.pop("input_ids"))
     for key, value in feed.items():
         binding.bind_cpu_input(key, value)
-    binding.bind_output("logits", "cpu")
+    binding.bind_output("logits" if head is None else "hidden", "cpu")
     for name, value in zip(STATE, cache, strict=True):
         binding.bind_ortvalue_input("past_key_values." + name, value)
         binding.bind_ortvalue_output("present." + name, value)
     session.run_with_iobinding(binding)
-    return binding.get_outputs()[0].numpy()
+    out = binding.get_outputs()[0].numpy()
+    return out if head is None else head.project(out)
 
 
-def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared_device=None, weights=None):
+def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared_device=None, weights=None,
+              head=None):
     shared = shared_device is not None
-    if weights is not None and not shared:
+    if (weights is not None or head is not None) and not shared:
         raise ValueError("Resident inputs require DirectML binding")
     binding = None
     if shared:
@@ -137,7 +142,7 @@ def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared
                 binding = session.io_binding()
                 for key, value in weights.items():
                     binding.bind_ortvalue_input(key, value)
-            scores = _shared_step(session, feed, cache, binding=binding)
+            scores = _shared_step(session, feed, cache, binding=binding, head=head)
             present = []
         else:
             feed.update(("past_key_values." + name, v) for name, v in zip(STATE, cache, strict=True))

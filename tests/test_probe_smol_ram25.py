@@ -154,7 +154,9 @@ class SmolRamTests(unittest.TestCase):
 
     def test_invalid_cli_combinations_and_existing_report_stop_before_probe(self):
         path = self.root / "new.json"
-        cases = [("shared",), ("native", "--sha256", self.digest), ("bound", "--sha256", self.digest),
+        cases = [("shared",), ("shared", "--sha256", ram.smol.MODEL), ("native", "--sha256", self.digest),
+                 ("bound", "--sha256", self.digest), ("bf16-head", "--feed"), ("bf16-head", "--post"),
+                 ("d3d11-head",), ("d3d11-head", "--dll", "file.dll"), ("native", "--dll", "file.dll"),
                  ("half", "--steps", "1"), ("half", "--steps", "65"), ("mlp", "--repeats", "0"),
                  ("half", "--repeats", "11"), ("projections", "--device", "-1")]
         for flag in (("--post",), ("--feed",), ("--archive", "example")):

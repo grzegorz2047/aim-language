@@ -236,6 +236,19 @@ class InlinePackTests(unittest.TestCase):
         self.assertEqual(report["literal_bytes"], len(raw))
         self.assertEqual(out.getvalue(), raw)
 
+    def test_large_typed_constants_explain_limits_before_any_write(self):
+        large = T(name="large", data_type=T.FLOAT, dims=[262144], float_data=[1.] * 262144)
+        for field, values, message in (("value", large, "1 MiB.*Constant.*raw_data"),
+                                       ("value_floats", [1.] * 65536, "65535.*value_floats.*raw_data"),
+                                       ("value_ints", [1] * 65536, "65535.*value_ints.*raw_data")):
+            model = ModelProto.FromString(serialize())
+            model.graph.node.append(helper.make_node("Constant", [], ["out"], **{field: values}))
+            self.path.write_bytes(model.SerializeToString())
+            out, archive = BytesIO(), BytesIO()
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, message):
+                pack.measure(self.path, out, archive=archive)
+            self.assertEqual((out.getvalue(), archive.getvalue()), (b"", b""))
+
     def test_distinct_pipes_can_have_the_same_device_and_inode(self):
         class Pipe(BytesIO):
             def fileno(self):

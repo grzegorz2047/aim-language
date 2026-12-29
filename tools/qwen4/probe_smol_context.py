@@ -1,7 +1,8 @@
 """Compare shared DirectML KV with a dynamic CPU cache at fixed token positions.
 
 Every case starts with fresh buffers in the same two sessions. Inputs never
-depend on predicted IDs. Only the last position of each call is compared.
+depend on predicted IDs. CPU comparisons use the final position. Paired GPU
+comparisons also hash every position including the entire prefill.
 """
 
 import argparse
@@ -40,7 +41,7 @@ def _compare(a, b):
     return dict(different=diff, max_abs=float(np.abs(a.astype("f8") - b).max()) if finite else None)
 
 
-def _case(cpu, gpu, device, prefill, decode, capacity):
+def _case(cpu, gpu, device, prefill, decode, capacity, *, head=None):
     if prefill + decode > capacity:
         raise BufferError("KV capacity is smaller than the requested context")
     shared = [ort.OrtValue.ortvalue_from_numpy(np.zeros((1, 3, capacity, 64), "f4"), "dml", device)
@@ -61,10 +62,14 @@ def _case(cpu, gpu, device, prefill, decode, capacity):
         expected, ref = _describe(logits, length)
         del logits, feed
         shared_feed = dict(common, attention_mask=(np.arange(capacity) < end).astype("i8")[None, :])
-        actual, result = _describe(smol._shared_step(gpu, shared_feed, shared), length)
+        scores = smol._shared_step(gpu, shared_feed, shared, head=head)
+        actual, result = _describe(scores, length)
         rows.append(dict(position=end-1, input_length=length, cpu=ref, gpu=result,
+                         gpu_all_sha256=sha256(np.ascontiguousarray(scores)).hexdigest(),
+                         gpu_all_finite=bool(np.isfinite(scores).all()),
                          same_top1=ref["top1"] is not None and ref["top1"] == result["top1"],
                          **_compare(expected, actual)))
+        del scores
         if prefill == 5:
             saved.append(actual)
         start = end
@@ -73,7 +78,7 @@ def _case(cpu, gpu, device, prefill, decode, capacity):
                 max_abs=max((r["max_abs"] for r in rows if r["max_abs"] is not None), default=None)), saved
 
 
-def _probe(blob, device, report, *, variant=None, priority=False, external=None):
+def _probe(blob, device, report, *, variant=None, priority=False, external=None, head=None):
     options = ort.SessionOptions()
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
@@ -92,7 +97,7 @@ def _probe(blob, device, report, *, variant=None, priority=False, external=None)
         raise RuntimeError("Insufficient KV capacity was accepted")
     reference = None
     for prefill, decode, capacity in CASES:
-        case, saved = _case(cpu, gpu, device, prefill, decode, capacity)
+        case, saved = _case(cpu, gpu, device, prefill, decode, capacity, head=head)
         report["cases"].append(case)
         if not saved:
             continue
@@ -107,8 +112,9 @@ def _probe(blob, device, report, *, variant=None, priority=False, external=None)
 
 
 def compare_cases(original, changed):
-    """Compare final-position GPU logits only at identical KV capacities."""
-    checks = []
+    """Compare final positions and all GPU logits at identical KV capacities."""
+    checks, complete = [], []
+    positions = 0
     for spec, a, b in zip(CASES, original, changed, strict=True):
         size = spec[1] + int(bool(spec[0]))
         for case in (a, b):
@@ -118,7 +124,11 @@ def compare_cases(original, changed):
             if any(left[k] != right[k] for k in ("position", "input_length", "cpu")):
                 raise ValueError("Different context or CPU reference")
             checks.append(left["gpu"]["sha256"] == right["gpu"]["sha256"])
-    return dict(checked=len(checks), identical=sum(checks), same_bits=all(checks))
+            complete.append(left["gpu_all_finite"] and right["gpu_all_finite"] and
+                            left["gpu_all_sha256"] == right["gpu_all_sha256"])
+            positions += left["input_length"]
+    return dict(checked=len(checks), identical=sum(checks), positions=positions,
+                full_calls_identical=sum(complete), same_bits=all(checks) and all(complete))
 
 
 def main(argv=None):
@@ -127,12 +137,17 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--shared", type=Path, help="Also test the prebuilt FP32 table-sharing graph")
     group.add_argument("--half-post", action="store_true", help="Also test scaled FP16 with post-MatMul scales")
+    group.add_argument("--bf16-head", action="store_true", help="Also test the tied OpenCL high-16 table")
+    group.add_argument("--d3d11-head", type=Path, help="Local D3D11 library for the tied high-16 table")
+    parser.add_argument("--archive", type=Path, help="Read the high-16 variant from a verified AIMON archive")
     parser.add_argument("--priority", action="store_true", help="Use ORT priority order for both GPU sessions")
-    parser.add_argument("--sha256", help="Digest of the prebuilt graph")
+    parser.add_argument("--sha256", help="Digest of the prebuilt graph or D3D11 library")
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
-    if (bool(args.shared) != bool(args.sha256) or args.device < 0 or args.output.exists()
+    if (bool(args.shared or args.d3d11_head) != bool(args.sha256) or args.device < 0 or args.output.exists()
+            or args.shared and args.sha256 == smol.MODEL
+            or args.archive and not (args.bf16_head or args.d3d11_head)
             or args.output.is_symlink() or not args.output.parent.is_dir()):
         parser.error("Use a nonnegative device and a new report in an existing directory")
     report = dict(complete=False, model_sha256=smol.MODEL, provider=smol.gpu.PROVIDER, device=args.device,
@@ -159,8 +174,29 @@ def main(argv=None):
             variant = dict(layout=layout, cases=[], capacity_checks=[])
             _probe(blob, args.device, variant, variant=graph, priority=args.priority, external=matrices)
             report["half_post"] = variant
-        if args.shared or args.half_post:
+        elif args.bf16_head or args.d3d11_head:
+            from tools.qwen4.smol_body import build
+            graph, matrices, table, layout = build(args.model, archive=args.archive)
+            if args.d3d11_head:
+                from tools.qwen4.smol_d3d11 import Head
+                head = Head(table, args.device, args.d3d11_head, args.sha256)
+                api, key = "d3d11", "d3d11_head"
+            else:
+                from tools.qwen4.smol_bf16 import Head
+                head = Head(table, args.device)
+                api, key = "opencl", "bf16_head"
+            del table
+            layout[api] = head.info
+            variant = dict(layout=layout, cases=[], capacity_checks=[])
+            variant[api + "_calls"] = head.calls
+            _probe(blob, args.device, variant, variant=graph, priority=args.priority, external=matrices, head=head)
+            report[key] = variant
+        if args.shared or args.half_post or args.bf16_head or args.d3d11_head:
             report["paired"] = compare_cases(report["cases"], variant["cases"])
+            if args.bf16_head or args.d3d11_head:
+                n = report["paired"]["checked"]
+                if head.calls != dict(lookup=n, project=n):
+                    raise ValueError("Incomplete GPU lookup or projection")
         report["complete"] = True
         # Cross-capacity drift is a separate control from same-context parity.
         code = int(not (report["same_top1"] and (

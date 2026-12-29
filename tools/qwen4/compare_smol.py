@@ -81,7 +81,7 @@ def main(argv=None):
             raise ValueError("Expected four separate reports")
         result = compare([json.loads(f.read_text("utf8")) for f in args.reports])
         write_report(args.output, result)
-    except (ValueError, KeyError, TypeError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError) as exc:
         print(f"Invalid comparison: {exc}", file=sys.stderr)
         return 2
     return 0

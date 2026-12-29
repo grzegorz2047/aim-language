@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qwen4.atomic import write_report
 from tools.qwen4 import probe_smol_generation as smol
 from tools.qwen4.ram_windows import snapshot
+from tools.qwen4.smol_dispatch import summarize
 from tools.qwen4.smol_resident import MODES, build, pin
 
 
@@ -28,7 +29,7 @@ def prepare(args):
         with args.model.open("rb") as f:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 h.update(chunk)
-        if h.hexdigest() != args.sha256:
+        if h.hexdigest() != args.sha256 or args.sha256 == smol.MODEL:
             raise ValueError("Unexpected shared-table ONNX SHA-256")
         return str(args.model), {}, dict(sha256=h.hexdigest())
     return build(args.model, args.mode, args.device, archive=args.archive,
@@ -62,7 +63,23 @@ def probe(args, report):
     snapshot()  # Initialize Windows counters before measuring.
     memory = report["memory"] = {"start": snapshot()}
     start = clocks()
-    source, matrices, report["layout"] = prepare(args)
+    head = None
+    if args.mode in ("bf16-head", "d3d11-head"):
+        from tools.qwen4.smol_body import build as build_body
+        source, matrices, table, report["layout"] = build_body(args.model, archive=args.archive)
+        if args.mode == "d3d11-head":
+            from tools.qwen4.smol_d3d11 import Head
+            api = "d3d11"
+            head = Head(table, args.device, args.dll, args.sha256)
+        else:
+            from tools.qwen4.smol_bf16 import Head
+            api = "opencl"
+            head = Head(table, args.device)
+        del table
+        report["layout"][api] = head.info
+        report[api + "_calls"] = head.calls
+    else:
+        source, matrices, report["layout"] = prepare(args)
     report["prepare_ns"] = clocks() - start
     memory["prepared"] = snapshot()
     with smol.gpu._profile_directory(args.output.parent) as tmp:
@@ -76,7 +93,8 @@ def probe(args, report):
         report["session_ns"] = clocks() - start
         memory["session"] = snapshot()
         def run():
-            return smol._generate(session, 19556, args.steps, shared_device=args.device, weights=matrices)
+            return smol._generate(session, 19556, args.steps, shared_device=args.device, weights=matrices,
+                                  head=head)
         try:
             report["profiled"] = run()
             memory["first"] = snapshot()
@@ -84,6 +102,7 @@ def probe(args, report):
             trace = session.end_profiling()
         events = json.loads(Path(trace).read_text("utf8"))
         report["placement"] = smol._placement(events, args.steps)
+        report["dispatch"] = summarize(events, args.steps)
         report["first_step_order"] = order(events)
         del events
         gc.collect()
@@ -102,9 +121,10 @@ def probe(args, report):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=("native", "shared", *MODES))
+    p.add_argument("mode", choices=("native", "shared", "bf16-head", "d3d11-head", *MODES))
     p.add_argument("--model", type=Path, required=True, help="Pinned model or prebuilt shared-table graph")
-    p.add_argument("--sha256", help="Expected digest for the prebuilt shared-table graph")
+    p.add_argument("--dll", type=Path, help="Local D3D11 projection library for d3d11-head")
+    p.add_argument("--sha256", help="Expected digest for the prebuilt shared-table graph or D3D11 library")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--archive", type=Path, help="Read verified AIMON blocks in place of original ONNX")
     p.add_argument("--post", action="store_true", help="Move eligible power-of-two scales after MatMul")
@@ -116,7 +136,10 @@ def main(argv=None):
     p.add_argument("--repeats", type=int, default=3)
     args = p.parse_args(argv)
     if (args.mode in ("native", "shared") and (args.feed or args.archive or args.post)
-            or (args.mode == "shared") != bool(args.sha256)
+            or args.mode in ("bf16-head", "d3d11-head") and (args.feed or args.post)
+            or (args.mode == "d3d11-head") != bool(args.dll)
+            or (args.mode in ("shared", "d3d11-head")) != bool(args.sha256)
+            or args.mode == "shared" and args.sha256 == smol.MODEL
             or not 2 <= args.steps <= 64 or not 1 <= args.repeats <= 10 or args.device < 0
             or args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir()):
         p.error("Invalid graph options, measurement bounds or destination")
@@ -131,11 +154,17 @@ def main(argv=None):
         report["settings"]["execution_order"] = "PRIORITY_BASED"
     try:
         probe(args, report)
+        if args.mode in ("bf16-head", "d3d11-head"):
+            expected = (args.repeats + 2) * args.steps
+            api = "opencl" if args.mode == "bf16-head" else "d3d11"
+            if report[api + "_calls"] != dict(lookup=expected, project=expected):
+                raise ValueError("Incomplete GPU lookup or projection")
         code = int(not (report["placement"]["heavy_on_gpu"] and report["same_tokens"] and report["same_logits"]))
     except Exception as exc:
         report["error"] = dict(type=type(exc).__name__, message=str(exc))
         print(f"Probe failed: {exc}", file=sys.stderr)
         code = 2
+    report["finished_ns"] = time.time_ns()
     try:
         write_report(args.output, report)
     except (OSError, ValueError) as exc:

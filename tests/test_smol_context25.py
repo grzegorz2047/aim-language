@@ -60,7 +60,8 @@ class ContextTests(unittest.TestCase):
             logits, end = output(feed, start)
             return [logits] + [np.zeros((1, 3, end, 64), "f4")] * len(probe.smol.STATE)
 
-        def shared(session, feed, states):
+        def shared(session, feed, states, *, head=None):
+            self.assertIsNone(head)
             self.assertIs(session, sentinel)
             self.assertEqual(len({id(state) for state in states}), 60)
             capacity, start = states[0]
@@ -126,12 +127,41 @@ class ContextTests(unittest.TestCase):
             self.assertEqual(report["paired"]["identical"], 215)
             self.assertIn("half_post", report)
 
+    def test_archive_head_includes_all_prefill_outputs_and_counts(self):
+        _, reference, _ = self.invoke()
+        def fake_probe(blob, device, report, **kwargs):
+            report.update(cases=reference["cases"], same_top1=True, capacity_same_bits=False)
+        head = Mock(info={"device": "Arc"}, calls=dict(lookup=215, project=215))
+        with (TemporaryDirectory() as tmp,
+              patch.object(probe.smol, "_read", return_value=b"native"),
+              patch.object(probe, "_probe", side_effect=fake_probe),
+              patch("tools.qwen4.smol_d3d11.Head", return_value=head),
+              patch("tools.qwen4.smol_body.build", return_value=(b"body", {}, b"table", {})) as build):
+            p = Path(tmp) / "context.json"
+            args = ["--model", "native", "--archive", "packed", "--d3d11-head", "local.dll",
+                    "--sha256", "a"*64, "--output"]
+            self.assertEqual(probe.main([*args, str(p)]), 0)
+            build.assert_called_once_with(Path("native"), archive=Path("packed"))
+            report = json.loads(p.read_text("utf8"))
+            self.assertEqual(report["paired"]["positions"], 489)
+            self.assertEqual(report["d3d11_head"]["d3d11_calls"]["lookup"], 215)
+            head.calls["project"] = 214
+            with redirect_stderr(StringIO()):
+                self.assertEqual(probe.main([*args, str(p.with_name("incomplete.json"))]), 2)
+
     def test_equal_capacity_comparison_checks_bits_and_rejects_mismatched_cases(self):
         from copy import deepcopy
         _, reference, _ = self.invoke()
         original = reference["cases"]
         other = deepcopy(original)
-        self.assertEqual(probe.compare_cases(original, other)["identical"], 215)
+        result = probe.compare_cases(original, other)
+        self.assertEqual(result["identical"], 215)
+        self.assertEqual(result["positions"], 489)
+        other[-1]["steps"][0]["gpu_all_sha256"] = "0"*64
+        result = probe.compare_cases(original, other)
+        self.assertEqual((result["identical"], result["full_calls_identical"], result["same_bits"]),
+                         (215, 214, False))
+        other = deepcopy(original)
         other[0]["steps"][-1]["gpu"]["sha256"] = "0"*64
         self.assertFalse(probe.compare_cases(original, other)["same_bits"])
         other[-1]["capacity"] -= 1

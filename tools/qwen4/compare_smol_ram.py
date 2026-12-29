@@ -26,21 +26,45 @@ def _positive(value):
     return type(value) is int and value > 0
 
 
+def _check_bf16_head(q, steps):
+    layout = q["layout"]
+    api = "d3d11" if q["mode"] == "d3d11-head" else "opencl"
+    shape, backend = layout.get("table_shape"), layout.get(api)
+    if (q["post"] or q["feed"] or shape != [576, VOCAB] or not all(map(_positive, shape))
+            or not _positive(layout.get("table_bytes")) or layout["table_bytes"] != 576 * VOCAB * 2
+            or not _hex(layout.get("table_sha256"))
+            or not _positive(layout.get("external_count")) or layout["external_count"] != 210):
+        raise ValueError("Invalid BF16 table or graph options")
+    fields = ("device", "driver", "platform") if api == "opencl" else ("device", "platform")
+    digest = "kernel_sha256" if api == "opencl" else "dll_sha256"
+    if (q["device"] != 0 or not isinstance(backend, dict) or backend.get("device_type") != "GPU"
+            or not _hex(backend.get(digest))
+            or any(not isinstance(backend.get(k), str) or not backend[k].strip() for k in fields)):
+        raise ValueError("Missing GPU or projection identity")
+    calls = q.get(api + "_calls")
+    expected = (q["repeats"] + 2) * steps
+    if (not isinstance(calls, dict) or set(calls) != {"lookup", "project"}
+            or any(not _positive(n) or n != expected for n in calls.values())):
+        raise ValueError("Incomplete GPU lookup or projection count")
+
+
 def _check_arm(q, steps):
     mode, layout, p = q["mode"], q["layout"], q["placement"]
     if any(type(q[k]) is not bool for k in ("archive", "feed", "post")):
         raise ValueError("Invalid graph options")
     if mode in ("native", "shared"):
         if (q["archive"] or q["post"] or q["feed"] or not _hex(layout["sha256"])
-                or (mode == "native" and layout["sha256"] != MODEL)):
+                or (mode == "native") != (layout["sha256"] == MODEL)):
             raise ValueError("Invalid original or shared-table graph")
     else:
-        source = layout["source"]
-        if (mode not in MODES or not _hex(layout["graph_sha256"])
-                or source["sha256"] != MODEL or (q["archive"] and (
-                    source["exact"] is not True or source["restored_sha256"] != MODEL
-                    or not _hex(source["archive_sha256"])))):
+        source = layout.get("source")
+        if (mode not in (*MODES, "bf16-head", "d3d11-head") or not _hex(layout.get("graph_sha256"))
+                or not isinstance(source, dict) or source.get("sha256") != MODEL or (q["archive"] and (
+                    source.get("exact") is not True or source.get("restored_sha256") != MODEL
+                    or not _hex(source.get("archive_sha256"))))):
             raise ValueError("Invalid resident graph or source digest")
+        if mode in ("bf16-head", "d3d11-head"):
+            _check_bf16_head(q, steps)
     for key in ("gpu_ops", "cpu_shape", "cpu_copies", "cpu_compute", "cpu_heavy"):
         if not isinstance(p[key], dict) or not all(_positive(n) for n in p[key].values()):
             raise ValueError(f"Invalid operator counts for {key}")
@@ -75,6 +99,10 @@ def compare(block):
     if (not all(_hex(i, 32) for i in ids) or len(set(ids)) != 4 or not all(map(_positive, starts))
             or any(t >= u for t, u in zip(starts, starts[1:]))):
         raise ValueError("Expected four distinct runs in strict chronological order")
+    ends = [q.get("finished_ns") for q in block]
+    if (not all(map(_positive, ends)) or any(s >= e for s, e in zip(starts, ends))
+            or any(e >= s for e, s in zip(ends, starts[1:]))):
+        raise ValueError("Missing end time or overlapping measurements")
     ref = block[0]
     common = {k: ref[k] for k in _COMMON}
     steps, repeats = ref["steps"], ref["repeats"]
@@ -104,10 +132,15 @@ def compare(block):
     a, b = _metrics((block[0], block[3]), steps), _metrics(block[1:3], steps)
     delta = {k: b[k] - a[k] if None not in (a[k], b[k]) else None for k in a}
     percent = {k: 100 * d / a[k] if d is not None and a[k] else None for k, d in delta.items()}
-    return dict(**common, run_ids=ids, started_ns=starts, tokens=first["tokens"],
+    variant = {k: block[1][k] for k in _ARM}
+    if variant["mode"] in ("bf16-head", "d3d11-head"):
+        api = "opencl" if variant["mode"] == "bf16-head" else "d3d11"
+        variant[api + "_calls_per_report"] = block[1][api + "_calls"]
+        variant["device_note"] = "Matching physical adapters across APIs requires independent evidence."
+    return dict(**common, run_ids=ids, started_ns=starts, finished_ns=ends, tokens=first["tokens"],
                 logits_sha256=first["logits_sha256"], checked_runs=4 * (2 + repeats),
                 same_tokens=True, same_logits=True, optimization_accepted=False,
-                A={**{k: ref[k] for k in _ARM}, **a}, B={**{k: block[1][k] for k in _ARM}, **b},
+                A={**{k: ref[k] for k in _ARM}, **a}, B={**variant, **b},
                 delta_b_minus_a=delta, change_percent=percent,
                 scope="One ABBA block. Speed medians pool timed runs only. Setup and final process "
                       "gauges use two samples per arm. Memory counters overlap. Missing gauges stay "

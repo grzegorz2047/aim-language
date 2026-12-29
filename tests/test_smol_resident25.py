@@ -1,5 +1,9 @@
 """CPU-only controls for the shared token table and resident SmolLM2 matrices."""
 
+from hashlib import sha256
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -62,6 +66,58 @@ def run_cpu(model, data=None, external=False):
 
 
 class Resident(unittest.TestCase):
+    def test_split_rechecks_digest_even_with_restored_size_and_mtime(self):
+        raw = graph(weights()).SerializeToString()
+        with TemporaryDirectory() as tmp, patch.object(resident, "MODEL", sha256(raw).hexdigest()):
+            path = Path(tmp) / "tiny.onnx"
+            path.write_bytes(raw)
+            before = path.stat()
+            _, spans = resident.split_model(path)
+            _, proof = resident.split_file(path, lambda name, array: None)
+            self.assertEqual(proof["sha256"], resident.MODEL)
+
+            def replace_byte(name, array):
+                if name == DOWN:
+                    offset = spans[TABLE][1]
+                    with path.open("r+b") as f:
+                        f.seek(offset)
+                        f.write(bytes([raw[offset] ^ 1]))
+                    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                resident.split_file(path, replace_byte)
+            self.assertEqual(resident._snapshot(path.stat()), resident._snapshot(before))
+
+    def test_validate_token_table_axis_permutation_and_indices_before_rewrite(self):
+        layout = {key: resident.payload(key, a, "bound")[1] for key, a in weights().items()}
+        for axis in (None, -2):
+            model = graph()
+            del model.graph.node[4].attribute[:]
+            if axis is None:
+                del model.graph.node[0].attribute[:]
+            else:
+                model.graph.node[0].attribute[0].i = axis
+            resident.rewrite(model, layout)
+        for index, key, value in ((0, "axis", 1), (0, "axis", -1), (0, "axis", 0.),
+                                  (4, "perm", [0, 1]), (4, "perm", [1])):
+            model = graph()
+            model.graph.node[index].attribute[0].CopyFrom(helper.make_attribute(key, value))
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                resident.rewrite(model, layout)
+        for shape in (None, [], [3], [1, 2, 1]):
+            model = graph()
+            model.graph.input[0].CopyFrom(helper.make_tensor_value_info("input_ids", T.INT64, shape))
+            with self.subTest(shape=shape), self.assertRaisesRegex(ValueError, "rank-2"):
+                resident.rewrite(model, layout)
+
+    def test_reject_untransposed_table_even_with_one_valid_head(self):
+        layout = {key: resident.payload(key, a, "half")[1] for key, a in weights().items()}
+        for inputs in ([TABLE, "embedding"], ["up", TABLE]):
+            model = graph()
+            model.graph.node.append(helper.make_node("MatMul", inputs, ["bad"]))
+            with self.subTest(inputs=inputs), self.assertRaisesRegex(ValueError, "MatMul"):
+                resident.rewrite(model, layout, post=True)
+
     def test_payload_modes_bitwise_including_negative_zero_and_fallback(self):
         scales = {TABLE: (), ATTN: (), UP: (1, 4), DOWN: (4, 1)}
         for mode in ("bound", "half", "mlp"):

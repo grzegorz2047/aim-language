@@ -51,7 +51,7 @@ def split_file(path, sink):
             a = np.fromfile(f, dtype="<f4", count=length // 4).reshape(shape)
             sink(name, a)
             del a
-    if before != _snapshot(path.stat()):
+    if before != _snapshot(path.stat()) or pin(path) != before:
         raise ValueError("ONNX file changed during upload")
     return model, {"sha256": MODEL}
 
@@ -84,6 +84,8 @@ def payload(name, matrix, mode):
 def rewrite(model, layout, *, post=False, external=False):
     """Place explicit reconstruction before each use, retaining FP32 MatMul."""
     graph = model.graph
+    if TABLE not in layout or len(layout[TABLE].shape) != 2:
+        raise ValueError("Expected a rank-2 token table")
     nodes = []
     used = set()
     for name, spec in layout.items():
@@ -113,9 +115,17 @@ def rewrite(model, layout, *, post=False, external=False):
 
     lookups = heads = transposes = 0
     for node in graph.node:
-        if node.op_type == "Gather" and node.input[0] == TABLE:
+        if node.op_type == "Gather" and node.input and node.input[0] == TABLE:
+            if (node.domain not in ("", "ai.onnx") or len(node.input) != 2 or len(node.output) != 1
+                    or len(node.attribute) > 1 or any(a.name != "axis" or a.type != onnx.AttributeProto.INT
+                                                     or a.i not in (0, -2) for a in node.attribute)):
+                raise ValueError("Expected Gather on the vocabulary axis of the token table")
             lookups += 1
             ids, out = node.input[1], node.output[0]
+            ports = [v.type.tensor_type for v in graph.input if v.name == ids]
+            if (len(ports) != 1 or ports[0].elem_type not in (T.INT32, T.INT64)
+                    or len(ports[0].shape.dim) != 2):
+                raise ValueError("Expected rank-2 INT32 or INT64 token indices")
             col = op("Gather", [TABLE + ".resident", ids], TABLE + ".columns", axis=1)
             scale = layout[TABLE].scale
             factor = TABLE + ".scale"
@@ -129,13 +139,22 @@ def rewrite(model, layout, *, post=False, external=False):
             rows = decode(TABLE, col, factor, TABLE + ".rows")
             op("Transpose", [rows], out, perm=[1, 2, 0])
             continue
-        if node.op_type == "Transpose" and node.input[0] == TABLE and node.output[0] == HEAD:
+        if node.op_type == "Transpose" and node.input and node.input[0] == TABLE:
+            if (node.domain not in ("", "ai.onnx") or len(node.input) != 1 or list(node.output) != [HEAD]
+                    or len(node.attribute) > 1 or any(a.name != "perm" or a.type != onnx.AttributeProto.INTS
+                                                     or list(a.ints) != [1, 0] for a in node.attribute)):
+                raise ValueError("Expected a transposed token table for the language-model head")
             transposes += 1
             continue
         if node.op_type == "MatMul":
+            if (len(node.input) != 2 or len(node.output) != 1 or TABLE in node.input
+                    or node.input[0] in layout or node.input[0] == HEAD):
+                raise ValueError("Unexpected MatMul operand for a resident matrix")
             rhs = node.input[1]
             name = TABLE if rhs == HEAD else rhs
             if name in layout:
+                if node.domain not in ("", "ai.onnx") or node.attribute:
+                    raise ValueError("Expected a standard MatMul for resident weights")
                 if rhs == HEAD:
                     heads += 1
                 scale = layout[name].scale

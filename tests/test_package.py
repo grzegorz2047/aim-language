@@ -89,7 +89,6 @@ class PackageTests(unittest.TestCase):
             "aim_net_discover.py", "aim_net_memory.py",
             "aim_net_multi25.py", "aim_net_external25.py", "aim_net_ops25.py",
             "aim_matrix25.py", "aim_outer25.py",
-            "aim_experts25.py", "aim_moe25.py", "aim_shared25.py", "aim_align25.py", "aim_rowdelta25.py", "aim_subspace25.py",
             "aim_facts21.py",
             "aim_dialog21.py",
             "aim_dialog21_js.py",

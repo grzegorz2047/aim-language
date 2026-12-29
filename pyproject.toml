@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "25.0.0.dev6"
+version = "25.0.0rc1"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -27,7 +27,6 @@ py-modules = [
   "aim_net_discover", "aim_net_memory",
   "aim_net_multi25", "aim_net_external25", "aim_net_ops25",
   "aim_matrix25", "aim_outer25",
-  "aim_experts25", "aim_moe25", "aim_shared25", "aim_align25", "aim_rowdelta25", "aim_subspace25",
   "aim_facts21",
   "aim_dialog21",
   "aim_dialog21_js",

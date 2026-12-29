@@ -1,5 +1,7 @@
 # Funkcje w programach net
 
+W [Dev6.7](funkcje-aimonnx-25.md) konwerter podpowiada nazwy funkcji na podstawie ich struktury. Pokazujemy też, jak porównać powtarzalne fragmenty SmolLM2 i Qwen4.
+
 W wersji rozwojowej 25.0 konwerter sam znajduje powtarzające się obliczenia. Możesz przeczytać jedną funkcję, zobaczyć, z jakimi wagami jest wywoływana, i sprawdzić, co zmieni edycja jednego działania.
 
 ## Od grafu do funkcji

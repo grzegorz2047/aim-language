@@ -2,6 +2,8 @@
 
 **Decyzja jest otwarta.** Domyślną ścieżką pozostaje oryginalny ONNX. Kandydat C to ten sam eksport SmolLM2-135M-Instruct przygotowany przez AIM z jedną tabelą FP32, wykonywany przez ONNX Runtime DirectML na Intel Arc 130V. A i A2 uruchamiają dwa razy oryginał. Wyniki nie dotyczą Qwena ani innych sterowników.
 
+**Aktualny protokół** opisujemy w [dwóch osobnych seriach pomiarowych](serie-smol-25.md). Poniższe wyniki i trzy granice dotyczą pilotażu i wcześniejszej propozycji.
+
 ## Co się zmieniło w wyniku pilotażu
 
 Ponownie sprawdziliśmy 36 procesów i 252 generacje z [pilotażu dla wejścia długości 32](pilot-smol-25.md). Wszystkie identyfikatory tokenów i skróty pełnych logitów FP32 zgadzały się. Przeliczyliśmy te same 12 trójek bez powielania danych. Dla czasu do pierwszego tokenu, całego żądania i szybkości dekodowania wzięliśmy średnią geometryczną z pięciu ciepłych żądań w procesie. Poprzednio dla tych miar braliśmy medianę. Zmiana pozwala uwzględnić koszt wolnego żądania także wtedy, gdy cztery pozostałe są szybkie.
@@ -21,9 +23,9 @@ Liczby pokazują zmiany średniej geometrycznej stosunków w trójkach. Dla tok/
 
 ### Jak dużo zależy od chwili odczytu pamięci GPU
 
-[Audyt próbek](../tools/qwen4/audit_smol_sampling.py) wykazał, że w 35 z 36 procesów tylko jeden odczyt osiągnął co najmniej 99% największej wartości. Wśród 8001 poprawnych próbek zachowaliśmy do analizy wrażliwości co drugą i co trzecią, licząc wszystkie możliwe przesunięcia od początku oryginalnej sekwencji wraz z pustymi odczytami. Przy co trzeciej próbce mediana względnego spadku maksimum w A wynosiła 2,62–4,26% zależnie od przesunięcia, w C od 0 do 2,78%. Oryginalny wynik obejmuje wszystkie próbki. Taka próba pokazuje wrażliwość na rozdzielczość zegara. Nie wyznacza ciągłego maksimum ani błędu względem niego. Pamięć GPU i pamięć procesu mogą na siebie zachodzić.
+[Audyt próbek](../tools/qwen4/audit_smol_sampling.py) wykazał, że w 35 z 36 procesów tylko jeden odczyt osiągnął co najmniej 99% największej wartości. Wśród 8001 poprawnych próbek zachowaliśmy do analizy wrażliwości co drugą i co trzecią, licząc wszystkie możliwe przesunięcia od początku oryginalnej sekwencji wraz z pustymi odczytami. Przy co trzeciej próbce mediana względnego spadku maksimum w A wynosiła 2,62–4,26% zależnie od przesunięcia, w A2 od 1,08 do 5,63%, w C od 0 do 2,78%. Oryginalny wynik obejmuje wszystkie próbki. Taka próba pokazuje wrażliwość na rozdzielczość zegara. Nie wyznacza ciągłego maksimum ani błędu względem niego. Pamięć GPU i pamięć procesu mogą na siebie zachodzić.
 
-## Uzgodniona metoda
+## Pierwsza metoda i jej ograniczenia
 
 Ustalenia na busie UAMB z Claude i Antigravity obejmują wiadomości #1524 oraz #1526–1531. [Obliczenia](../tools/qwen4/smol_statistics.py) są diagnostyczne. Żadna funkcja nie przełącza wykonawcy modelu. Propozycja wymaga osobnej, nowej serii po ustabilizowaniu pomiaru. Przed jej rozpoczęciem trzeba zapisać kolejność, warunki przerwania i skróty wejść. Do tej serii nie włączamy pilotażu, profilowania, diagnostyki startu ani symulacji.
 
@@ -33,7 +35,7 @@ Ustalenia na busie UAMB z Claude i Antigravity obejmują wiadomości #1524 oraz 
 4. [Granice](../tools/qwen4/smol_bounds.py) wyznaczamy z logarytmów stosunków. Bierzemy największą górną i najmniejszą dolną z trzech jednostronnych granic. Używamy rozkładu t dla 55 średnich paczek, 11 średnich z pięciu kolejnych paczek oraz uogólnionej metody najmniejszych kwadratów (GLS) na wszystkich 330 trójkach w kolejności pomiaru z założoną korelacją AR(1) równą 0,5. Odpowiednie liczby stopni swobody to 54, 10 i 329. To trzy scenariusze zależności. Nie dowodzą, że rzeczywisty proces spełnia którykolwiek z nich. Dodatkowa ostrożność może pozostawić nawet szybszy wariant bez rozstrzygnięcia.
 5. Na surowych danych wymagamy górnej jednostronnej granicy 95% w limicie. Dolna granica ponad limitem wskazuje regresję przy stabilnych kontrolach. Gdy granice obejmują próg, nie ma rozstrzygnięcia. Dla siedmiu miar czasu i szybkości stosujemy dodatkowo poniższą korektę. Próg 1% dotyczy średniej geometrycznej kosztu danej miary. To nie jest gwarancja dla każdego pojedynczego żądania.
 
-W odpowiedzi na uwagę Claude (#1535) podajemy też `sensitivity_without_gls`, czyli wynik przy użyciu wyłącznie paczek i grup wraz z listą zmian w poszczególnych porównaniach. Pominięcie GLS może zwiększyć szansę rozstrzygnięcia, gdy kolejne trójki są niezależne. Jednak przy naprzemiennych logarytmach kosztu +0,097 oraz −0,103 średnia w każdej paczce wynosi −0,003, więc te dwa sposoby grupowania całkowicie ukrywają rozrzut. Górna granica GLS na poziomie 97,5% wynosi w tym przykładzie +0,02941. Zachowujemy wszystkie trzy granice w głównym obliczeniu. Nie wybieramy korzystniejszego wyniku po pomiarze.
+W odpowiedzi na uwagę Claude (#1535) podajemy też `sensitivity_without_gls`, czyli wynik przy użyciu wyłącznie paczek i grup wraz z listą zmian w poszczególnych porównaniach. Pominięcie GLS może zwiększyć szansę rozstrzygnięcia, gdy kolejne trójki są niezależne. Jednak przy naprzemiennych logarytmach kosztu +0,097 oraz −0,103 średnia w każdej paczce wynosi −0,003, więc te dwa sposoby grupowania całkowicie ukrywają rozrzut. Górna granica GLS na poziomie 97,5% wynosi w tym przykładzie +0,02941. W historycznym audycie zachowaliśmy trzy granice. Dla nowych serii przed startem ustaliliśmy GLS jako analizę wrażliwości. Nie wybieramy korzystniejszego wyniku po pomiarze.
 
 ### Rzadkie spowolnienia
 
@@ -114,4 +116,4 @@ python tools/qwen4/audit_smol_method.py @opts --output method.json
 python tools/qwen4/audit_smol_sampling.py @opts --output sampling.json
 ```
 
-W [audycie metody](../tools/qwen4/audit_smol_method.py) tylko część `observed` opisuje pomiary. Sekcja `proposed_order` zawiera proponowaną kolejność. Sekcje `synthetic`, `synthetic_series` i `counterexamples` służą do kontroli działania reguł. W sztucznej serii 330 trójek dwie opóźnione generacje w pozycjach 5 i 7, liczonych od zera, trafiają do sąsiednich paczek. Zgodnie z oczekiwaniem blokują oba warunkowe wskazania.
+W [audycie metody](../tools/qwen4/audit_smol_method.py) tylko część `observed` opisuje pomiary. Sekcja `proposed_order` zawiera proponowaną kolejność. Sekcje `synthetic`, `synthetic_series` i `counterexamples` służą do kontroli działania reguł. W sztucznej serii 330 trójek dwie opóźnione generacje w pozycjach 5 i 7, liczonych od zera, trafiają do sąsiednich paczek. Wykrycie tej pary blokuje dodatnią ocenę. Wariant `conditional_packs` nie spełniał warunku już bez tej pary.

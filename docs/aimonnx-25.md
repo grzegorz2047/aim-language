@@ -1,5 +1,7 @@
 # AIMONNX · SmolLM2 na Intel Arc, Dev6.1–6.3
 
+Kolejne etapy obejmują [dwie serie pomiarów Dev6.6](serie-smol-25.md) i [odkrywanie funkcji w Dev6.7](funkcje-aimonnx-25.md).
+
 W [Dev6.4 i Dev6.5](warstwa-smol-25.md) porównaliśmy też odtwarzanie grafu oryginalnego ONNX, wykonanie jednej warstwy na GPU i dwa sposoby ładowania wag do DirectML.
 
 **Eksperymentalne uruchomienie tekstu działa bez źródłowego pliku ONNX.** [Program AIMONNX](../tools/qwen4/aimonnx.py) odczytuje sprawdzone archiwum AIMON lub przygotowany obraz AIMMAP. ONNX Runtime DirectML wykonuje nadal 30 warstw transformera. Nasza biblioteka Direct3D 11 obsługuje wspólną tabelę wejścia i wyjścia. Osobna próba MLP opisana poniżej nie zmienia generacji.

@@ -63,14 +63,20 @@ def _run(r, length, steps, seen):
     return metrics
 
 
-def _screen(q, base, seen, original):
+def _screen(q, base, seen, original, *, external_sha256=None):
     mode, steps, repeats = q["mode"], q["steps"], q["repeats"]
     capture = mode.endswith("capture")
     settings = _settings(0, False)
     if capture:
         settings["session_config"]["ep.dml.enable_graph_capture"] = "1"
+    if external_sha256 is not None:
+        if (original or not capture or q.get("source_kind") != "external"
+                or q["layout"]["sha256"] != external_sha256):
+            raise ValueError("Wrong external control")
+    elif q.get("source_kind", "native") != "native" or "layout" in q:
+        raise ValueError("Expected the original ONNX model")
     if (q["complete"] is not True or "error" in q or "memory_stages" in q or q["optimization_accepted"] is not False
-            or q.get("source_kind", "native") != "native" or "layout" in q or q.get("no_replay", False) is not False
+            or q.get("no_replay", False) is not False
             or q["model_sha256"] != MODEL or q["tokenizer_sha256"] != TOKENIZER
             or q["provider"] != gpu.PROVIDER or type(q["device"]) is not int or q["device"] != 0
             or not isinstance(q["ort"], str) or not q["ort"] or q["ort"] != base["ort"]
@@ -79,7 +85,7 @@ def _screen(q, base, seen, original):
             or q["capture_requested"] is not capture or q["capture_verified"] is not capture
             or type(steps) is not int or not 2 <= steps <= 56 or type(repeats) is not int or not 1 <= repeats <= 10
             or type(q["first"]) is not int or q["first"] not in probe.LENGTHS
-            or original and (mode != "default" or steps < base["steps"])
+            or original and (mode != "default" or steps < base["steps"] or q.get("stable_io", False) is not False)
             or not original and (q.get("stable_io") is not True
                                  or (steps, repeats, q["first"]) != (base["steps"], base["repeats"], base["first"]))):
         raise ValueError("Inconsistent or incomplete reference configuration")

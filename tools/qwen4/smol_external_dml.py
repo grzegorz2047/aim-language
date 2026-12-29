@@ -6,10 +6,12 @@ Windows handles deny writes and deletion while ORT opens the verified paths.
 
 import argparse
 from contextlib import contextmanager, ExitStack
+import errno
 from hashlib import sha256
 import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import onnx
@@ -87,12 +89,45 @@ def _files(directory):
         yield dict(sha256=digest.hexdigest(), sizes=sizes)
 
 
+def _publish(source, target):
+    """Atomically rename a directory without replacing even an empty directory."""
+    if os.name == "nt":
+        source.rename(target)  # Windows rename fails when the destination exists.
+        return
+    # Plain POSIX rename can remove a concurrently created empty destination.
+    import ctypes as c
+    libc = c.CDLL(None, use_errno=True)
+    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        rename = libc.renameat2
+        rename.argtypes = [c.c_int, c.c_char_p, c.c_int, c.c_char_p, c.c_uint]
+        # AT_FDCWD, RENAME_NOREPLACE
+        status = rename(-100, os.fsencode(source), -100, os.fsencode(target), 1)
+    elif sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        rename = libc.renamex_np
+        rename.argtypes = [c.c_char_p, c.c_char_p, c.c_uint]
+        status = rename(os.fsencode(source), os.fsencode(target), 4)  # RENAME_EXCL
+    else:
+        raise OSError(errno.ENOTSUP, "No atomic no-replace directory rename", target)
+    if status:
+        code = c.get_errno()
+        raise OSError(code, os.strerror(code), target)
+
+
 def pack(path, digest, directory):
+    directory = Path(directory)
+    if directory.exists() or directory.is_symlink():
+        raise FileExistsError(directory)
     blob, bindings, layout = dml.build(path, digest)
-    directory.mkdir()
-    expected = _write(directory, blob, bindings)
-    with verified(directory, expected) as (_, actual):
-        return dict(**actual, mapped_sha256=digest, source=layout["source"])
+    # Keep cleanup scoped to the private wrapper. A successful rename moves
+    # only its contents out, and a failed rename never touches the destination.
+    with TemporaryDirectory(prefix=".aim-onnx-", dir=directory.parent) as tmp:
+        staged = Path(tmp) / "bundle"
+        staged.mkdir()
+        expected = _write(staged, blob, bindings)
+        with verified(staged, expected) as (_, actual):
+            report = dict(**actual, mapped_sha256=digest, source=layout["source"])
+        _publish(staged, directory)
+    return report
 
 
 @contextmanager

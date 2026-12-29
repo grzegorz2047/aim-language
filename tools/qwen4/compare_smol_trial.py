@@ -155,8 +155,8 @@ def _bounds(data, seed):
     return summary
 
 
-def evaluate(blocks, *, planned_blocks, seed):
-    """Return descriptive evidence and a fail-closed verdict for just this stratum."""
+def _estimate(blocks, *, planned_blocks, seed):
+    """Numerical test only. Assumes caller has checked provenance and independence."""
     report = dict(decision="inconclusive", optimization_accepted=False, same_bits=None,
                   blocks=len(blocks) if isinstance(blocks, list) else 0,
                   planned_blocks=planned_blocks if type(planned_blocks) is int else None,
@@ -186,6 +186,15 @@ def evaluate(blocks, *, planned_blocks, seed):
     if verdicts != {"pass"}:
         return dict(report, reason="At least one candidate bound crosses the margin")
     return dict(report, decision="pass", reason="Every endpoint passed for this workload only")
+
+
+def evaluate(blocks, *, planned_blocks, seed):
+    """Raw triples alone cannot establish source identity, order or independence."""
+    result = _estimate(blocks, planned_blocks=planned_blocks, seed=seed)
+    if result["decision"] == "pass":
+        result.update(decision="inconclusive",
+                      reason="Raw triplets lack a verified plan, process and GPU evidence")
+    return result
 
 
 def main(argv=None):

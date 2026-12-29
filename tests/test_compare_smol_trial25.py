@@ -22,10 +22,16 @@ def blocks(n=30):
 
 
 def assess(rows, n=30, seed=945):
-    return trial.evaluate(rows, planned_blocks=n, seed=seed)
+    return trial._estimate(rows, planned_blocks=n, seed=seed)
 
 
 class CompareTrialTests(unittest.TestCase):
+    def test_raw_triplets_with_new_names_cannot_prove_independence_or_provenance(self):
+        result = trial.evaluate(blocks(), planned_blocks=30, seed=945)
+        self.assertEqual(result["decision"], "inconclusive")
+        self.assertIn("verified plan", result["reason"])
+        self.assertFalse(result["optimization_accepted"])
+
     def test_exact_cost_and_speed_limits_are_inclusive_without_activation(self):
         rows = blocks()
         for row in rows:

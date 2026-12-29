@@ -152,6 +152,61 @@ class MappedDirectML(unittest.TestCase):
         with self.assertRaises(ValueError), external.verified(directory, ""):
             self.fail("Missing digest")
 
+    def test_partial_or_unverified_bundle_never_becomes_visible(self):
+        directory = self.path.parent / "staged"
+        before = set(directory.parent.iterdir())
+        write = external._write
+
+        def partial(tmp, blob, bindings):
+            self.assertFalse(directory.exists())
+            self.assertEqual(tmp.parent.parent, directory.parent)
+            (tmp / "model.onnx").write_bytes(b"partial")
+            raise OSError("disk full")
+
+        def incorrect_digest(tmp, blob, bindings):
+            write(tmp, blob, bindings)
+            self.assertFalse(directory.exists())
+            return "0" * 64
+
+        for fault, error in ((partial, OSError), (incorrect_digest, ValueError)):
+            with (self.subTest(fault=fault.__name__), patch.object(external, "_write", fault),
+                  self.assertRaises(error)):
+                external.pack(self.path, self.digest, directory)
+            self.assertEqual(set(directory.parent.iterdir()), before)
+        report = external.pack(self.path, self.digest, directory)
+        self.assertEqual(set(directory.parent.iterdir()), before | {directory})
+        self.assertEqual(set(report["sizes"]), {"model.onnx", "weights.bin"})
+
+    def test_destination_created_during_publication_is_preserved(self):
+        publish = external._publish
+        before = set(self.path.parent.iterdir())
+        for kind in ("empty", "populated", "file"):
+            directory = self.path.parent / kind
+
+            def race(staged, destination):
+                self.assertEqual(destination, directory)
+                self.assertFalse(destination.exists())
+                if kind == "file":
+                    destination.write_bytes(b"other")
+                else:
+                    destination.mkdir()
+                    if kind == "populated":
+                        (destination / "model.onnx").write_bytes(b"other")
+                publish(staged, destination)
+
+            with (self.subTest(kind=kind), patch.object(external, "_publish", race),
+                  self.assertRaises(OSError)):
+                external.pack(self.path, self.digest, directory)
+            before.add(directory)
+            self.assertEqual(set(directory.parent.iterdir()), before)
+            if kind == "file":
+                self.assertEqual(directory.read_bytes(), b"other")
+            elif kind == "empty":
+                self.assertEqual(list(directory.iterdir()), [])
+            else:
+                self.assertEqual(list(directory.iterdir()), [directory / "model.onnx"])
+                self.assertEqual((directory / "model.onnx").read_bytes(), b"other")
+
     def test_bad_image_or_ambiguous_graph_never_yields_bindings(self):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             dml.build(self.path, "0"*64)

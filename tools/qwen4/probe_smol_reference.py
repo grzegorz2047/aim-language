@@ -84,6 +84,15 @@ class StableIO:
         return binding, inputs, out
 
     def step(self, feed):
+        # update_inplace must refresh every captured input, even on a reused binding.
+        if self.cache is None or feed.keys() != {"input_ids", "position_ids", "attention_mask"}:
+            raise ValueError("Reset KV and supply every DML input before a step")
+        n = feed["input_ids"].size
+        if not 1 <= n <= self.capacity or any(
+                v.dtype != np.int64 or not v.flags.c_contiguous
+                or v.shape != (1, self.capacity if k == "attention_mask" else n)
+                for k, v in feed.items()):
+            raise ValueError("Unexpected DML input shape, layout or type")
         single = feed["input_ids"].size == 1
         if single and self.decode is not None:
             binding, inputs, out = self.decode
@@ -364,9 +373,9 @@ def main(argv=None):
                   no_replay=args.no_replay,
                   device=0, model_sha256=smol.MODEL, tokenizer_sha256=smol.TOKENIZER, capacity=CAPACITY,
                   steps=args.steps, repeats=args.repeats, first=args.first, optimization_accepted=False,
-                  scope="Screen only. First request includes tokenizer construction and model load after "
-                        "file verification. All runs include encoding, fresh KV, native prefill and text "
-                        "decoding. No process startup, file hashing, console output or promotion.")
+                  scope="Screen only. First request includes tokenizer construction and model load. "
+                        "All runs include encoding, fresh KV, native prefill and text decoding. "
+                        "No process startup, console output or promotion.")
     try:
         measure(args, report)
         report["complete"] = True

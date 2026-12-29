@@ -57,6 +57,15 @@ def suite():
 
 
 class CompareReferenceTests(unittest.TestCase):
+    def test_external_profile_and_native_cpu_io_cannot_be_substituted(self):
+        baseline = report("capture")
+        candidate = dict(report("capture"), source_kind="external", layout={"sha256": "a"*64})
+        audit._screen(candidate, baseline, set(), False, external_sha256="a"*64)
+        with self.assertRaises(ValueError):
+            audit._screen(candidate, baseline, set(), False, external_sha256="b"*64)
+        with self.assertRaises(ValueError):
+            audit.compare(suite(), original=report("default"))
+
     def test_resident_candidate_requires_a_distinct_native_control(self):
         baseline = report("capture")
         candidate = dict(report("capture"), source_kind="resident-archive")

@@ -163,6 +163,17 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(self.io.cache, cache)
         self.assertTrue(all(not entry.data.any() for entry in cache))
 
+    def test_missing_or_changed_input_never_reuses_captured_data(self):
+        ref.generate(self.session, self.tokenizer, "1 5", 2, 3, io=self.io)
+        feed = {k: v.data.copy() for k, v in self.io.decode[1].items()}
+        bad = dict(feed)
+        del bad["position_ids"]
+        for case in (bad, dict(feed, input_ids=feed["input_ids"].astype("i4")),
+                     dict(feed, attention_mask=feed["attention_mask"].T)):
+            with self.assertRaises(ValueError):
+                self.io.step(case)
+        self.assertEqual(len(self.session.history), 3)
+
     def test_unstable_host_output_prefill_nan_and_bad_shapes_are_rejected(self):
         single = np.zeros((1, 1, 17), "f4")
         single[0, 0, 3] = 2.

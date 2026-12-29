@@ -1,6 +1,6 @@
 # AIMONNX · Dev6.4 i Dev6.5 na Intel Arc
 
-**Oryginalny ONNX pozostaje domyślny.** W próbie na SmolLM2 wariant AIMMAP z samym DirectML zachował wynik i zmniejszył zużycie pamięci GPU po generacji. Stracił jednak 1,83–6,34% szybkości i zwiększył szczyt pamięci procesu. Własna warstwa Direct3D 11 zmienia bity wyniku uwagi przy niepustej historii.
+**Oryginalny ONNX pozostaje domyślny.** W próbie na SmolLM2 wariant AIMMAP z samym DirectML zachował wynik i zmniejszył zużycie pamięci współdzielonej GPU po generacji. Wzrósł jednak szczyt zestawu roboczego procesu. Przy dynamicznych wymiarach KV w pierwszej parze procesów AIMMAP dekodował o 1,83–6,34% wolniej. W dodatkowej parze diagnostycznej różnice wyniosły od −0,68% do +1,28%. Tak krótkie serie nie pozwalają ustalić trwałej zmiany szybkości. Własna warstwa Direct3D 11 zmienia bity wyniku uwagi przy niepustej historii.
 
 Badaliśmy [SmolLM2-135M-Instruct](smol-25.md), rewizję `12fd25f`, na Intel Arc 130V, sterowniku 32.0.101.8860, Windows x64, Pythonie 3.14, ORT DirectML 1.24.4 i tokenizers 0.22.1. Wyniki dotyczą tego eksportu i urządzenia. Brakuje analogicznego pomiaru dla Qwen4. [Generator tekstu z Dev6.1–6.3](aimonnx-25.md) wciąż ma osobną głowicę D3D11. Poniższe próby są oddzielnymi narzędziami.
 
@@ -10,21 +10,26 @@ Badaliśmy [SmolLM2-135M-Instruct](smol-25.md), rewizję `12fd25f`, na Intel Arc
 
 W oddzielnej sesji profilującej sprawdzamy wykonanie obliczeń na GPU, obecność węzłów w wywołaniach kontrolnych i przy nagrywaniu oraz późniejsze wywołania bez zdarzeń węzłów. To pośredni dowód odtwarzania grafu. Każdy profilowany przebieg musi też zachować wynik. ORT ostrzega o operacjach kształtu na CPU.
 
-[Porównanie](../tools/qwen4/compare_smol_reference.py) czterech konfiguracji oraz oryginału z wejściem i wyjściem na CPU potwierdziło zgodność identyfikatorów i skrótów wszystkich logitów w 65 generacjach, łącznie z rozgrzewką. Jeden proces na konfigurację, pierwsze wejście 32 tokeny, następnie dla każdej długości rozgrzewka i trzy mierzone generacje po 16 kroków. W tabeli są mediany po rozgrzewce. Kolumny odpowiadają długościom promptu.
+[Porównanie](../tools/qwen4/compare_smol_reference.py) czterech konfiguracji oraz oryginału z wejściem i wyjściem na CPU potwierdziło zgodność identyfikatorów i skrótów wszystkich logitów w 65 generacjach, łącznie z rozgrzewką. Na każdą konfigurację przypadał jeden proces. Po pierwszym żądaniu z 32 tokenami badaliśmy kolejno długości 1, 32 i 200. Dla każdej wykonaliśmy rozgrzewkę i trzy mierzone generacje po 16 kroków. Kolumny odpowiadają długościom promptu. Wiersz po zmianie długości pokazuje pojedynczą rozgrzewkę, pozostałe wiersze pokazują mediany z trzech powtórzeń.
 
 | Wariant | 1 tok. | 32 tok. | 200 tok. |
 |---|---:|---:|---:|
 | ONNX, odtwarzanie, tok/s | 104,29 | 101,30 | 97,00 |
 | ONNX, odtwarzanie, stałe KV, tok/s | 99,84 | 99,73 | 98,75 |
 | ONNX, opcja przechwytywania włączona, zawsze ID −1, tok/s | 94,54 | 54,60 | 52,58 |
-| ONNX, odtwarzanie, pierwszy token w ms | 10,43 | 19,71 | 66,76 |
+| ONNX, odtwarzanie, pierwszy token po zmianie długości, ms | 13,61 | 125,25 | 230,15 |
+| ONNX, odtwarzanie, pierwszy token przy powtórzeniu, ms | 10,43 | 19,71 | 66,76 |
+| ONNX, odtwarzanie, p50 kroku w ms | 9,56 | 9,84 | 10,12 |
+| ONNX, zawsze ID −1, p50 kroku w ms | 10,57 | 10,42 | 10,80 |
 | ONNX, odtwarzanie, p95 kroku w ms | 9,99 | 10,29 | 12,79 |
 | AIMON, odtwarzanie, tok/s | 92,19 | 89,82 | 89,23 |
 | AIMMAP, odtwarzanie, tok/s | 97,68 | 98,98 | 95,22 |
 | AIMMAP, odtwarzanie, stałe KV, tok/s | 96,97 | 96,74 | 96,39 |
-| AIMMAP, odtwarzanie, pierwszy token w ms | 11,71 | 20,97 | 84,97 |
+| AIMMAP, odtwarzanie, pierwszy token przy powtórzeniu, ms | 11,71 | 20,97 | 84,97 |
 
-Szybkość dekodowania obejmuje 15 kolejnych tokenów. Czas pierwszego tokenu obejmuje kodowanie tekstu, przygotowanie KV, obliczenia oraz odkodowanie tekstu. Pierwsze żądanie w procesie uwzględnia dodatkowo budowę tokenizera i ładowanie modelu po wstępnej kontroli plików. Pomijamy start Pythona i konsolę. Sprawdzanie skrótów wykonujemy po pomiarze. Krótkie serie słabo szacują p95.
+Szybkość dekodowania i percentyle dotyczą 15 kroków po przetworzeniu promptu. Po 32 tokenach pierwszy z tych kroków trwał przy ID −1 od 125,84 do 128,94 ms, a przy odtwarzaniu od 9,84 do 10,29 ms. Ten krok wyjaśnia większość różnicy między 54,60 a 101,30 tok/s. Dla samych 14 dalszych kroków mediany wyniosły odpowiednio 95,73 i 101,28 tok/s (+5,80% przy odtwarzaniu). Po 200 tokenach było to 93,34 i 98,47 tok/s (+5,50%). To obliczenie pomocnicze. W głównym porównaniu zachowujemy wszystkie kroki. Przy 15 krokach p95 odpowiada najdłuższemu z nich.
+
+Czas pierwszego tokenu obejmuje kodowanie tekstu, przygotowanie KV, obliczenia i odkodowanie tekstu. Pierwsze żądanie w procesie uwzględnia też budowę tokenizera i ładowanie modelu. Pomijamy start Pythona i konsolę. Skróty logitów liczymy po pomiarze. Czas kontroli plików modelu zależy od wariantu, co opisujemy przy wynikach startu poniżej.
 
 W trybach bez przechwytywania obserwowaliśmy około 4 tok/s po pierwszym wejściu 32. W krótszej serii zaczynającej od jednego tokenu było około 40–50 tok/s. Zmieniono też liczbę kroków i powtórzeń. Nie ustaliliśmy przyczyny. Do porównania wybieramy całą, szybką konfigurację ONNX dla danego obciążenia. Nie składamy jej z najlepszych fragmentów różnych przebiegów.
 
@@ -43,17 +48,30 @@ W trybach bez przechwytywania obserwowaliśmy około 4 tok/s po pierwszym wejśc
 | 200 | 485,75 | 645,05 | GQA |
 | 512 | 591,90 | 778,65 | GQA |
 
-Klucze i wartości były zgodne bitowo we wszystkich przypadkach. Przy niepustym prefiksie żaden z 256 wariantów arytmetyki GQA nie odtworzył pełnego wyniku w żadnym z 10 przypadków. Testy z syntetycznym KV obejmowały również granice 63/64/65. Wstrzymujemy rozszerzenie D3D11 na wszystkie warstwy.
+Klucze i wartości były zgodne bitowo we wszystkich przypadkach. W raporcie `dx65-block4` z KV uzyskanym z tokenów pierwsza różnica przy niepustym prefiksie wystąpiła w GQA we wszystkich 10 przypadkach. Dla domyślnego trybu GQA 0 różniło się od 306 do 529 z 576 wartości. Największa różnica bezwzględna wyniosła 2,682209 × 10⁻⁷ (historia 512, token 19556). **Tylko dla pierwszej różniącej się wartości** każdego przypadku zapisano oba wzorce bitowe. Dzieliło je od 1 do 7 jednostek ostatniego miejsca FP32 (ULP). Raport nie pozwala obliczyć maksymalnej odległości w ULP dla całego wektora ani wskazać operacji odpowiedzialnej za zmianę.
+
+[Skan GQA](../tools/qwen4/probe_smol_layer.py) sprawdził 256 ustawień. W każdym przypadku ustawienia `i` i `i XOR 2` dały tę samą liczbę różniących się wartości. Bit o masce 2 wybiera w shaderze dzielenie lub mnożenie przez odwrotność. Po zgrupowaniu pozostaje 128 par i 120 różnych sekwencji liczników dla 10 przypadków. Same liczniki nie rozstrzygają, czy pełne wektory w parach były identyczne. Żadne ustawienie nie uzyskało zgodności bitowej przy niepustym prefiksie. Testy z syntetycznym KV obejmowały również granice 63/64/65. Wstrzymujemy rozszerzenie D3D11 na wszystkie warstwy.
 
 ## Dev6.5 · Pełny graf w DirectML
 
-AIMON odtwarza wagi z archiwum. [AIMMAP](../tools/qwen4/smol_mapped_dml.py) mapuje 210 projekcji i odtwarza jedną tabelę FP32 wspólną dla wejścia i wyjścia. Oba warianty uruchamiają wszystkie warstwy w jednej sesji DirectML, bez własnej głowicy. Każdy zachował bity pełnych logitów i identyfikatory w 26 z 26 generacji w dwóch trybach odtwarzania. W obu trybach szybkość AIMMAP była poniżej 99% odpowiadającego mu oryginału dla każdej długości.
+AIMON odtwarza wagi z archiwum. [AIMMAP](../tools/qwen4/smol_mapped_dml.py) mapuje 210 projekcji i odtwarza jedną tabelę FP32 wspólną dla wejścia i wyjścia. Oba warianty uruchamiają wszystkie warstwy w jednej sesji DirectML, bez własnej głowicy. Każdy zachował bity pełnych logitów i identyfikatory w 26 z 26 generacji w dwóch trybach odtwarzania.
 
-Wyniki przy dynamicznych wymiarach KV w osobnych procesach. Pierwsze żądanie podajemy do pierwszego tokenu, pamięć w milionach bajtów. Liczniki zachodzą na siebie.
+Zmiana mediany szybkości dekodowania AIMMAP względem ONNX dla tej samej długości i konfiguracji KV wyniosła `100 × (tok/s AIMMAP ÷ tok/s ONNX − 1)`. Każdy wiersz pochodzi z oddzielnej pary procesów.
+
+| Porównanie | 1 tok. | 32 tok. | 200 tok. |
+|---|---:|---:|---:|
+| Dynamiczne KV, `screen3` i `map1` | −6,34% | −2,29% | −1,83% |
+| Stałe KV, `screen3` i `map1` | −2,88% | −3,00% | −2,39% |
+| Dynamiczne KV, diagnostyka `stages1` | −0,68% | −0,09% | +1,28% |
+
+W pierwszych dwóch parach szybkość AIMMAP była poniżej 99% oryginału dla każdej długości. W dodatkowej parze `stages1` przy dynamicznych KV ONNX osiągnął kolejno 99,90, 99,72 i 99,20 tok/s, a AIMMAP 99,23, 99,62 i 100,47 tok/s. Pokazujemy rozrzut, bez łączenia serii diagnostycznej z główną.
+
+Poniżej wyniki przy dynamicznych wymiarach KV z `screen3`, `archive1` i `map1`. Pierwsze żądanie miało 32 tokeny. **Czasy startu obejmują różny zakres pracy.** Dla ONNX sprawdzenie SHA-256 zakończono przed uruchomieniem zegara. Dla AIMON i AIMMAP weryfikacja odbywała się podczas ładowania, w mierzonym czasie. Pole `scope` w tych historycznych raportach błędnie wyłączało kontrolę pliku z pomiaru dla wszystkich wariantów. Bez osobnych czasów weryfikacji nie da się na tej podstawie ustalić, który wariant startował szybciej. Pamięć podajemy w milionach bajtów. Liczniki zachodzą na siebie.
 
 | Miara | ONNX | AIMON | AIMMAP |
 |---|---:|---:|---:|
-| Pierwsze żądanie, ms | 1640 | 3735 | 1592 |
+| Kontrola SHA-256 modelu w czasie startu | poza pomiarem | w pomiarze | w pomiarze |
+| Start do pierwszego tokenu, ms | 1639,80 | 3734,58 | 1592,00 |
 | Pamięć współdzielona GPU po żądaniach, MB | 929,1 | 815,4 | 815,4 |
 | Prywatna pamięć procesu po żądaniach, MB | 1167,1 | 1063,4 | 1062,6 |
 | Szczyt zestawu roboczego procesu, MB | 1241,1 | 1506,9 | 1544,7 |
@@ -140,6 +158,6 @@ foreach ($id in @('a1','b1','b2','a2')) {
 
 Przyjmujemy identyczne tokeny i pełne logity, co najmniej 99% szybkości oraz najwyżej 101% każdej miary czasu i pamięci. Mniejsza pamięć po generacji nie równoważy wyższego szczytu. Żaden wynik pilota nie włącza optymalizacji.
 
-[Analizator](../tools/qwen4/compare_smol_trial.py) ocenia osobno jeden z góry ustalony prompt, model, GPU, liczbę kroków i sposób startu. Wejście do `python tools/qwen4/compare_smol_trial.py trial.json --output decision.json` zawiera `planned_blocks`, `seed` i listę `blocks`. Każdy blok ma dwa niezależne uruchomienia oryginału `A`, `A2` i kandydata `C`. Każde wymaga unikalnego `run_id`, list `tokens`, `logits_sha256` i kompletu 11 pól `metrics` z `METRICS`. Zalecamy również surowe `prompt_ids` i `step_ns`.
+Od Dev6.6 [analizator surowych trójek](../tools/qwen4/compare_smol_trial.py) nie przyznaje `pass` na podstawie samych wyników dwóch kontroli ONNX (`A`, `A2`) i kandydata (`C`). Takie dane nie potwierdzają tożsamości wariantów, kolejności i niezależności procesów ani pokrycia pomiaru pamięci GPU. Nawet przy spełnieniu granic statystycznych wynik pozostaje `inconclusive`.
 
-Minimum to 30 niezależnych trójek. Analizator wylicza jednostronne granice 95% dla średnich geometrycznych ilorazów, losując całe trójki 10 000 razy. Sprawdza powtarzalność obu kontroli i każdą miarę względem obu oryginałów. Braki lub niepewność oznaczają brak zgody na zmianę. Pilota nie można traktować jako takiej serii. Nie zmierzyliśmy ciągłego szczytu współdzielonej pamięci GPU i nie wykonaliśmy pełnej serii trójek. Kolejny test powinien porównać odczyt wag przez ORT z oryginałem przy kontrolowanym obciążeniu laptopa. Każda długość promptu powinna być też pierwszym żądaniem w osobnym procesie.
+W opisanych próbach Dev6.4 i Dev6.5 dysponujemy punktowymi odczytami pamięci GPU. Nie mierzyliśmy jej ciągłego szczytu ani nie wykonaliśmy pełnej serii niezależnych trójek. Metodykę Dev6.6 przedstawia [opis pilotażu](pilot-smol-25.md).

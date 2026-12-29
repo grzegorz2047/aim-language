@@ -72,7 +72,7 @@ function sidebar(){
 }
 function navigate(where,i){
   const back=lessons[i-1],next=lessons[i+1];
-  $(where).replaceChildren(link(back?'‹  Poprzednia':'‹  AIM Studio',back?'#'+back.id:'./'),
+  $(where).replaceChildren(link(back?'‹  Poprzednia':'‹  Strona główna',back?'#'+back.id:'./'),
     link(next?'Następna  ›':'Podręcznik  ›',next?'#'+next.id:'#poradniki'));
 }
 function state(text='',kind=''){$('state').textContent=text;$('state').dataset.kind=kind}
@@ -141,6 +141,7 @@ function reset(){
   $('entry').hidden=!!l.lang||!l.input.length;
   showInput(describe(l.id)?'fields':'text',l.input||[]);
   $('reset').hidden=true;
+  $('firstRun').hidden=!!l.lang||!!compiler;
   $('run').textContent='▶  Wypróbuj kod';$('copy').textContent='Kopiuj kod';
   paint(l.code);
 }
@@ -236,6 +237,7 @@ async function execute(testing=false){
     const code=$('code').value, values=testing?[]:inputData();
     if(values.length>4096||values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj maksymalnie 4096 bajtów od 0 do 255.');
     if(new TextEncoder().encode(code).length>65536)throw Error('Limit kodu wynosi 64 KiB.');
+    $('firstRun').hidden=true;
     state(compiler?'Kompiluję…':'Pobieram lokalny kompilator WebAssembly…');
     const result=await compile(code,[],signal);
     signal.throwIfAborted();

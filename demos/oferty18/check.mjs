@@ -11,7 +11,10 @@ for (const [name,engine] of [['chrome',chromium],['firefox',firefox]]){
  const errors=[];pg.on('pageerror',e=>errors.push(String(e)));pg.on("request",r=>{if(!r.url().startsWith("file:"))errors.push(r.url())});
  const t=id=>pg.locator('#'+id).textContent(),inp=async(id,value)=>await pg.locator('#'+id).fill(value),unit=async(id,v)=>await pg.locator('#'+id+'-unit').selectOption(v);
  await pg.context().setOffline(true);await pg.goto(url);
- strict.ok((await t('winner')).endsWith(' A'),await t('winner'));
+ strict.ok((await t('winner')).endsWith(' B'),await t('winner'));
+ strict.equal(await pg.locator('a.home').getAttribute('href'),'https://grzegorz2047.pl/aim-language/');
+ await pg.locator('button').first().click();
+ strict.ok((await t('winner')).endsWith(' A'));
  strict.ok((await t('why')).includes('1 gr/kg'));strict.equal(await t('a-out'),await t('b-out'));
  for(let w of [1080,768,390,320]){
   await pg.setViewportSize({width:w,height:920});

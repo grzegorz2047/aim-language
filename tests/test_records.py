@@ -139,6 +139,27 @@ class RecordTests(unittest.TestCase):
 
 
 class DecisionTests(unittest.TestCase):
+    def test_large_batched_keys_and_rejected_candidates(self):
+        # A single row misses the CPU ReduceMax(INT64) failure in ORT 1.24.4.
+        values = [[1, 1, 1, 8388609], [0, 0, 0, 0], [0, 0, 0, 16777215],
+                  [8388609, 8388609, 0, 1], [1, 0, 0, 1], [8388607, 8388608, 8388609, 0],
+                  [0, 16777215, 16777215, 0], [0, 1, 0, 0]]
+        rows = np.array([list(b"".join(v.to_bytes(3, "little") for v in row)) for row in values], np.uint8)
+        value = "sum(j in 0..4, if i == j { p.v[j] } else { 0 })"
+        for objective, best in (("maximize", max), ("minimize", min)):
+            for suffix in ("", " % 8388608"):
+                with self.subTest(objective=objective, suffix=suffix):
+                    source = (f"record P {{ v: [u24le; 4] }}\ndecide p: P {{ propose i from 0..4 "
+                              f"check {value} > 0 {objective} {value}{suffix} else infeasible }}")
+                    out, status = compare(source, rows)
+                    expected = []
+                    for row in values:
+                        costs = {i: v % 8388608 if suffix else v for i, v in enumerate(row) if v}
+                        winner = best(costs, key=costs.get, default=None)
+                        expected.append([3, 0, 0] if winner is None else [2, winner, costs[winner]])
+                    self.assertEqual(out.tolist(), expected)
+                    self.assertFalse(status.any())
+
     def test_53_top_with_ties_and_forbidden_model_sources(self):
         src = """record Item { data:u8 }
         model net from "p.safetensors"

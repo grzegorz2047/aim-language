@@ -104,17 +104,17 @@ function preview(){
     set('url','GET '+item.url);
     set('notice',which?'Pobranie wyśle do TimeAPI nazwę strefy Asia/Tokyo.':'Pobranie wyśle do Open-Meteo współrzędne centrum miasta ('+item.label+') i zakres prognozy.');
     $('live').disabled=false;
-    reset('preview','Wybierz pobranie danych lub zobacz przykład offline.');
+    reset('preview','Wybierz pobranie danych lub zobacz przykład.');
   }catch{reset('error','Nie udało się uruchomić programu AIM w WebAssembly.')}
 }
-function draw(times,input,answer){
+function draw(times,input,answer,live){
   const [k,worst]=answer;
   check(answer.length===2 && k>=1 && k<=5 && worst<=100);
   const span=i=>clock.format(times[i])+'–'+clock.format(times[i+2]);
   const date=day.format(times[k]);
   const until=day.format(times[k+2]);
   set('answer',span(k)+' · '+worst+'%');
-  set('context',(date===until?date:date+' → '+until)+' · czas w Polsce. W kolejnych godzinach '+input[k+1]+'% i '+input[k+2]+'%.');
+  set('context',(!live?'Przykładowy dzień':date===until?date:date+' → '+until)+' · czas w Polsce. W kolejnych godzinach '+input[k+1]+'% i '+input[k+2]+'%.');
   for(let i=1;i<=5;i++){
     const row=document.createElement('div'), label=document.createElement('span');
     const bar=document.createElement('progress'), n=document.createElement('b');
@@ -137,8 +137,8 @@ async function calculate(live){
     const {input,times}=validate(app,item,data,live);
     const answer=run(app.response,input);
     if(!live)check(String(answer)===String(app.example));
-    reset(live?'live':'demo',(live?'Pobrano o '+clock.format(Date.now())+' czasu polskiego':'Przykład offline · dane fikcyjne')+' · '+item.label);
-    if(app.timeline)draw(times,input,answer);
+    reset(live?'live':'demo',(live?'Pobrano o '+clock.format(Date.now())+' czasu polskiego':'Przykład na wymyślonych danych')+' · '+item.label);
+    if(app.timeline)draw(times,input,answer,live);
     else{
       set('answer',new TextDecoder('utf-8',{fatal:true}).decode(answer));
       set('context','Zakładamy codzienną dostępność od 09:00 do 18:00 w Tokio. Ostatnia pełna minuta na rozpoczęcie rozmowy to 17:44.');
@@ -146,7 +146,7 @@ async function calculate(live){
     set('trace','miasto = '+item.city+' → PROPOSE → ['+input.join(', ')+'] → ['+answer.join(', ')+']'+
       (times.length?' · początek UTC '+new Date(times[answer[0]]).toISOString().slice(0,16):' · UTF-8'));
   }catch{
-    reset('error',live?'Brak sprawdzonych danych. Sprawdź połączenie i zegar lub użyj przykładu offline.':'Nie udało się uruchomić przykładu w WebAssembly.');
+    reset('error',live?'Brak sprawdzonych danych. Sprawdź połączenie i zegar lub zobacz przykład.':'Nie udało się uruchomić przykładu w WebAssembly.');
   }finally{
     for(const id of controls)$(id).disabled=false;
     $('city').disabled=apps[which].items.length===1;

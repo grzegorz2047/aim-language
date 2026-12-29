@@ -1,4 +1,4 @@
-# Sortowanie przez wstawianie. Maksymalnie osiem bajtów.
+# Sortowanie przez wstawianie. Każda nowa liczba trafia na swoje miejsce. Najwyżej osiem liczb.
 let values: [u8; 8] = [0; 8]
 let count: u4 = 0
 let j: u4 = 0

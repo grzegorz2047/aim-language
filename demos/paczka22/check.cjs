@@ -38,7 +38,8 @@ async function check(browser) {
     await page.goto(file);
     const text = id=>page.locator("#"+id).innerText();
     assert.equal(await text("verdict"), "Tak, zdążysz");
-    assert.match(await text("simulation"),/Symulacja.*day.*2027-01-15.*today.*2027-01-15/);
+    assert.match(await text("simulation"),/wymyślonych danych/);
+    assert.match(await text("day"),/^2027-01-15/);
     const results=await page.evaluate(()=>{
       // Blokada danych ma zatrzymać wykonanie jeszcze przed odczytem pamięci Wasm.
       const saved = vm;

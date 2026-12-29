@@ -13,6 +13,7 @@ main{max-width:1080px;padding:24px clamp(14px,4vw,48px) 48px;margin:auto}
 header,.top,.downloads{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{border-bottom:1px solid #c9d1c8;padding-bottom:18px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.03em}
+.home{color:#175545;font-weight:650;letter-spacing:0;text-decoration:none;white-space:nowrap;padding:8px 0;margin-right:4px}.home:hover{text-decoration:underline}
 .badge{font-size:.84rem;padding:5px 12px;border:1px solid #abc8bd;border-radius:22px;color:#175545}
 h1,h2,p{margin:0}h1{font-size:clamp(2rem,4.7vw,3.8rem);line-height:1.04;letter-spacing:-.052em;margin:28px 0 12px}
 h2{font-size:1.27rem;letter-spacing:-.025em}
@@ -50,14 +51,14 @@ footer,details p{margin-top:12px}footer{padding:0 4px}
 <body>
 <main>
 <header>
- <div class="brand"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none">
+ <div class="brand"><a class="home" href="https://grzegorz2047.pl/aim-language/" aria-label="AIM, strona główna">← AIM</a><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none">
   <rect width="36" height="36" rx="10" fill="#1b5045"/>
   <path d="M7 12l11-6 11 6v12l-11 6-11-6zM7 12l11 6 11-6M18 18v12M13 9l10 6v5" stroke="#f4e3a8" stroke-width="1.8" stroke-linejoin="round"/>
- </svg>AIM Lab / Paczka</div>
- <span class="badge">Offline · WebAssembly</span>
+ </svg>Paczka</div>
+ <span class="badge">Działa bez internetu</span>
 </header>
 <h1>Czy zdążę odebrać paczkę?</h1>
-<p id="simulation" class="minor"></p>
+<p id="simulation" class="minor">Przykład na wymyślonych danych.</p>
 <p>Podaj godzinę przyjazdu. Potem wybierz zmianę i zobacz, który dokument wpłynął na decyzję.</p>
 <div class="grid">
  <section class="panel" aria-label="Dane do obliczeń">
@@ -182,9 +183,6 @@ function reset(i){
 try{
  vm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(data.wasm),c=>c.charCodeAt(0)))).exports;
  el("day").textContent=data.day+" · "+data.zone;
- const now=new Intl.DateTimeFormat("sv-SE",{timeZone:data.zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- el("simulation").textContent=(data.day<now?"Symulacja historyczna":"Symulacja na fikcyjnych danych")+
-  " · odbiór (day) "+data.day+" · weryfikacja (today) "+data.today+" · "+data.zone;
  el("program").textContent=data.source;
  for(const [ext,raw] of Object.entries(data.weights)){
   const a=add(el("downloads"),"a","odbior"+ext);

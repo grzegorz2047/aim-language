@@ -15,7 +15,7 @@ h2{font-size:18px;letter-spacing:-.02em;margin-right:auto}
 #blank{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 #hint,#note,.picker p,details,.export{font-size:14px}
 .answer{display:flex;flex-direction:column;margin:0;color:var(--fg);font-weight:500}
-#code,.pixels{font:13px var(--mono);color:var(--mint)}
+.pixels{font:13px var(--mono);color:var(--mint)}
 .pipeline{flex:1;justify-content:center;gap:clamp(12px,2vw,28px);margin:18px 0}
 .pixels{display:grid;justify-items:center;gap:9px;color:var(--soft)}
 #grid{background:#0b121a;image-rendering:pixelated;width:clamp(80px,8vw,112px);box-shadow:0 0 0 1px #394854;border-radius:5px}

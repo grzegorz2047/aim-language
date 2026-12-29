@@ -16,7 +16,11 @@
 <body>
   <header><div class="wrap bar">
     <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
-    <nav aria-label="Główna"><a href="./pracownia.html">Pracownia</a><a href="./katalog.html">Katalog</a></nav>
+    <nav aria-label="Główna">
+        <a href="./katalog.html">Przykłady</a>
+        <a href="./kurs.html">Kurs</a>
+        <a href="./playground.html">Edytor</a>
+      </nav>
     <a class="outline" href="./katalog.html#lab10/rysik.aim">Kod AIM <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
   </div></header>
   <main class="wrap">
@@ -39,7 +43,7 @@
         <p id="hint">Rysuj myszą, rysikiem lub palcem. Możesz dołożyć kilka kresek.</p>
       </section>
       <section class="answer" aria-labelledby="out">
-        <div class="tools"><h2 id="out">Propozycja AIM</h2><span id="code"></span></div>
+        <div class="tools"><h2 id="out">Propozycja AIM</h2></div>
         <div class="pipeline">
           <div class="pixels">
             <canvas id="grid" width="16" height="16" aria-label="Piksele wejściowe"></canvas>

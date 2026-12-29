@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101622">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BRuhdrDp57BsNBeLJIRvcggi+N8yYr7Ht1DBM00ZK78=' 'wasm-unsafe-eval'; style-src 'sha256-zLetFnBdPa5m8gtYkBjTO+uy/y/JgsUKFulxYlBVAUs='; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BRuhdrDp57BsNBeLJIRvcggi+N8yYr7Ht1DBM00ZK78=' 'wasm-unsafe-eval'; style-src 'sha256-qfMrxCQEaJ+O55rOcJeKUZJpzzI73BlADF/K8nW32QQ='; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Długie nagrania · AIM Lab</title>
 <style>:root {
   color-scheme:dark;--bg:#101622;--panel:#192231;--line:#344155;--fg:#f0f4fc;
@@ -18,9 +18,10 @@ p,h1,h2,h3,fieldset{margin:0}
 .between,.brand,.tools,.play,.hit,.times{display:flex;align-items:center;gap:12px}
 .between{justify-content:space-between}
 .tools{gap:9px}
-header{padding:16px 0;border-bottom:1px solid var(--line)}
+header{flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line)}
+.home{color:var(--mint);font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;padding:9px 0;margin-right:6px}
+.home:hover{text-decoration:underline;text-underline-offset:4px}
 .brand b{font-size:23px;letter-spacing:-.05em}
-.brand span{color:var(--soft);border-left:1px solid #53677c;padding-left:13px;font-size:15px}
 #local{font-size:14px;color:var(--soft);margin-right:15px}
 #local::before,.dot::before{content:"";display:inline-block;background:var(--mint);width:8px;height:8px;border-radius:50%;margin-right:7px}
 h1{font-size:clamp(34px,4.2vw,52px);line-height:1.15;letter-spacing:-.055em}
@@ -140,7 +141,7 @@ dialog p{margin-top:8px;font-size:15px}
 }
 @media(max-width:510px){
   .brand{gap:8px}
-  .brand span{display:none}
+  .home{margin-right:0}
   .brand b{font-size:21px}
   .box{padding:13px}
   .monitor>.between{flex-wrap:wrap;gap:2px}
@@ -160,6 +161,8 @@ dialog p{margin-top:8px;font-size:15px}
   #pages button{font-size:13px;padding:7px}
 }
 @media(max-width:375px){
+  header .brand svg{display:none}
+  .brand b{font-size:19px}
   .times{font-size:12px;gap:3px}
   .times{flex-direction:column;align-items:start}
   .times span:first-of-type{display:none}
@@ -173,11 +176,12 @@ dialog p{margin-top:8px;font-size:15px}
 <body>
 <header class="between">
   <div class="brand">
+    <a class="home" href="https://grzegorz2047.pl/aim-language/" aria-label="AIM, strona główna">← AIM</a>
     <svg aria-hidden="true" viewBox="0 0 42 42" width="38" height="38">
       <rect width="42" height="42" rx="11" fill="#79edcd"/>
       <path d="M8 19v4m5-12v20m5-16v12m5-21v30m5-21v12m5-9v6" stroke="#132631" stroke-width="3" stroke-linecap="round"/>
     </svg>
-    <b>AIM Lab</b><span>Audio</span>
+    <b>Nagrania</b>
   </div>
   <div class="tools"><span id="local">Pliki pozostają na urządzeniu</span><button id="about">Jak to działa?</button></div>
 </header>

@@ -1,8 +1,11 @@
-# Suma kwadratów trzech próbek. Jawna zamiana u8 na f32 bez skalowania.
+# Suma kwadratów trzech liczb, np. 3, 4, 0 daje 9 + 16 + 0 = 25. Tak liczy się energię sygnału.
+# Uruchom: aim run examples/net/energia.aim --tensor "[[3,4,0]]" --json
+# Zamiana u8 na f32 jest jawna i nie skaluje wartości.
 opset 17 ir 8
 net energia(pomiar: [u8; 1, 3]) -> [f32; 1, 1] {
     let v = f32(pomiar)
     let kolumna = transpose(v, perm=[1, 0])
+    # Mnożenie wiersza przez kolumnę daje sumę kwadratów.
     let wynik = v @ kolumna
     return wynik
 }

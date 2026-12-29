@@ -12,6 +12,8 @@ header .wrap{min-height:75px}
 .top,.brand,.tools,.tick,.legend div,.progress,footer,.row{display:flex;align-items:center;gap:12px}
 .top,footer{justify-content:space-between}
 .brand{gap:10px}
+.home{color:var(--yellow);font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;padding:9px 0;margin-right:6px}
+.home:hover{text-decoration:underline;text-underline-offset:4px}
 .brand b{font-size:27px;font-weight:800;letter-spacing:-.05em}
 .brand span{color:#d3dedf;font-size:14px;letter-spacing:.025em;padding-left:14px;border-left:1px solid #6c7f82}
 .tools{gap:8px}
@@ -131,6 +133,7 @@ dialog .solid{margin-top:15px}
   footer{align-items:flex-start;flex-direction:column}
 }
 @media(max-width:480px){
+  .brand span{display:none}
   .tools button{padding:6px 7px;font-size:13px}
   .tools{gap:4px}
   .piece{gap:4px;grid-template-columns:22px minmax(0,1fr) 74px 40px 30px}

@@ -46,7 +46,7 @@ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%
 <div class="bar"><label><input id="all" type="checkbox">Zaznacz wszystkie</label><span id="counter"></span></div>
 <table><thead><tr id="labels"></tr></thead><tbody id="rows"></tbody></table>
 <div id="pages" class="bar"><button id="prev">Wstecz</button><button id="next">Dalej</button></div>
-<div class="bar"><small>Eksport obejmuje zaznaczone wiersze na wszystkich stronach i wynik N0.</small>
+<div class="bar"><small>Eksport obejmuje zaznaczone wiersze na wszystkich stronach i kolumnę z wynikiem.</small>
 <button class="primary" id="export" disabled>Pobierz raport CSV</button></div>
 </section>
 <details><summary>Co zawiera ten plik? Pobierz model, program i testy</summary>
@@ -117,7 +117,7 @@ function refresh(){
   $('selected').textContent=n;$('all').checked=n===items.length;$('all').indeterminate=n>0&&n<items.length;
   $('export').disabled=!n;
 }
-const names=[...spec.columns,'N0 · wynik','N1 · obserwacja'];
+const names=[...spec.columns,'Wynik','Większa różnica'];
 function draw(){
   const root=$('rows');root.replaceChildren();
   for(const item of items.slice(page*perPage,(page+1)*perPage)){
@@ -125,7 +125,7 @@ function draw(){
     const label=document.createElement('label'),check=document.createElement('input');
     check.type='checkbox';check.checked=item.keep;label.append(check,item.id);
     check.onchange=()=>{item.keep=check.checked;tr.classList.toggle('skip',!item.keep);refresh();};
-    [label,item.a,item.b,item.result,item.watch?'sprawdź':'pomiń'].forEach((value,i)=>{
+    [label,item.a,item.b,item.result,item.watch?'tak':'nie'].forEach((value,i)=>{
       const td=document.createElement('td');td.dataset.label=names[i];td.append(i===0?value:String(value));
       tr.append(td);
     });
@@ -142,9 +142,8 @@ function reset(){
 function openRows(rows,label){
   items=compute(rows);$('total').textContent=items.length;
   $('diff').textContent=items.filter(x=>x.diff).length;
-  const changes=items.filter(x=>!!x.diff!==!!x.watch).length;
-  $('why').textContent='N0 pokazuje każdą różnicę. N1 oznacza do sprawdzenia różnice powyżej '+spec.tolerance+
-    '. Zmieniłoby się wskazań: '+changes+'. Obserwacja nie zmienia raportu.';
+  $('why').textContent='„Większa różnica” oznacza różnicę powyżej '+spec.tolerance+'. Takich wierszy: '+
+    items.filter(x=>x.watch).length+'. To wskazówka, która nie zmienia raportu.';
   $('results').hidden=false;draw();message(label+' · poprzedni wybór został wyczyszczony.');
 }
 $('all').onchange=()=>{for(const r of items)r.keep=$('all').checked;draw();};

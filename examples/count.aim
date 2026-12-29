@@ -1,4 +1,4 @@
-# Liczba liter A z zawijaniem po 255.
+# Policz wielkie litery A. Licznik u8 mieści liczby od 0 do 255, po 255 wraca do zera.
 let count: u8 = 0
 for b in input {
     if b == "A" {

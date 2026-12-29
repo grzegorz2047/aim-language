@@ -2,7 +2,7 @@
 :root{color:#102f2c;background:#f5f6ef;font:16px/1.48 system-ui,sans-serif;--deep:#11574b;--green:#10705c;--sub:#435f59}
 body{margin:0}main{max-width:870px;margin:auto;padding:16px 24px 44px}
 header,.row,header div{display:flex;align-items:center;gap:12px}
-header{justify-content:space-between;margin-bottom:16px}header b{font-size:21px;letter-spacing:1px}header span{color:var(--green)}
+header{justify-content:space-between;margin-bottom:16px}header b{font-size:21px;letter-spacing:1px}.home{display:block;text-decoration:none;padding:7px 0}.home:hover{text-decoration:underline;text-underline-offset:4px}
 header div{background:#e2e8de;border-radius:26px;padding:4px;gap:0}
 button,select{cursor:pointer;border:1px solid #aac2b9;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;background:white;color:var(--deep);min-height:44px}
 select{flex:1;min-width:120px}header button{background:transparent;border:0;border-radius:24px;padding:6px 16px;font-size:15px}

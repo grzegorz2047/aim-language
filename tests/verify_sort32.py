@@ -1,4 +1,4 @@
-"""Weryfikacja dwóch sposobów wykonania sort32.aim dla 1000 losowych wejść."""
+"""Weryfikacja dwóch sposobów wykonania sort.aim z tablicą na 32 bajty dla 1000 losowych wejść."""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -41,7 +41,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.jobs <= 32 or args.samples <= 0:
         parser.error("Podaj liczbę procesów 1…32 i dodatnią liczbę próbek.")
-    source = (ROOT / "examples/large/sort32.aim").read_text("utf8")
+    source = ((ROOT / "examples/sort.aim").read_text("utf8")
+              .replace("[u8; 8] = [0; 8]", "[u8; 32] = [0; 32]").replace("u4", "u8").replace("limit 8", "limit 32"))
     safe, graph = output_pair(compile_source(source, optimize=True))
     rng = random.Random(2026)
     data = [rng.randbytes(rng.randrange(33)) for _ in range(args.samples)]

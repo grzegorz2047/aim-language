@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091015">
-  <meta name="description" content="Wypróbuj AIM w przeglądarce. Zobacz, jak programy skompilowane do ONNX tworzą obraz, wybierają ładunek i piszą po polsku.">
+  <meta name="description" content="Napisz regułę w kilku linijkach i dostań gotowy program, który działa w przeglądarce bez internetu. Zobacz przykłady i napisz własny.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>AIM — kod, który staje się modelem</title>
+  <title>AIM · napisz regułę, dostań gotowy program</title>
   <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="modulepreload" href="./vendor/ort.wasm.min.mjs">
   <script type="module" src="./app.mjs"></script>
 </head>
-<body>
+<body class="home">
   <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-outer" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
@@ -24,8 +24,8 @@
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
     <symbol id="i-north" viewBox="0 0 24 24"><path d="M2 19h20L15 7l-4 7-3-5-6 10Z"/><circle cx="7" cy="5" r="2"/></symbol>
     <symbol id="i-crate" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm9 5-9 5-9-5m9 5v10M7 5l9 5"/></symbol>
+    <symbol id="i-parcel" viewBox="0 0 24 24"><path d="M2 6h12v11H2zm12 4h4l4 4v3h-8Z"/><circle cx="7" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></symbol>
     <symbol id="i-hello" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
-    <symbol id="i-notice" viewBox="0 0 24 24"><path d="M5 21V3h14v18l-3.5-2-3.5 2-3.5-2ZM9 8h6m-6 5h4"/></symbol>
     <symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 3h14v18H5zm4 5h6m-6 4h6m-6 4h3"/></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M12 12h.1M16 16h.1" stroke-width="3"/></symbol>
     <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
@@ -35,53 +35,36 @@
     <div class="wrap bar">
       <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
       <nav aria-label="Główna">
-        <a href="./playground.html">Playground</a>
-        <a href="./katalog.html">Katalog</a>
-        <a href="./mozaika.html">Mozaika</a>
-        <a href="./kurs.html">Dokumentacja</a>
+        <a href="./katalog.html">Przykłady</a>
+        <a href="./kurs.html">Kurs</a>
+        <a href="./playground.html">Edytor</a>
       </nav>
       <a class="outline" href="https://github.com/grzegorz2047/aim-language"><svg><use href="#i-git"/></svg>GitHub</a>
     </div>
   </header>
   <main class="wrap">
     <section class="intro">
-      <h1>Kod, który staje się <em>modelem.</em></h1>
-      <p>AIM kompiluje programy do modeli z otwartymi wagami.<br class="intro-break"> Wypróbuj działające przykłady w przeglądarce.</p>
-      <a class="explore" href="./katalog.html">Katalog programów <svg><use href="#i-arrow"/></svg></a>
-      <a class="explore" href="./playground.html">Napisz własny program <svg><use href="#i-arrow"/></svg></a>
-      <div class="next-apps">
-        <a href="./kurs.html"><strong>Kurs AIM</strong>Ucz się po kolei, uruchamiaj kod i rozwiązuj ćwiczenia →</a>
-        <a href="./nagrania.html"><strong>Długie nagrania · AIM Lab</strong>Odszukaj i odsłuchaj krótkie dźwięki w pliku WAV →</a>
-        <a href="./spacer.html"><strong>Kiedy na spacer?</strong>Sprawdź prognozę lub porę na rozmowę z Tokio →</a>
-        <a href="./dojazd221.html"><strong>Kiedy wyjść po przesyłkę? · AIM 22.1</strong>Wpisz 17:40 i 35 minut. Przesuń wyjście o kwadrans i sprawdź, który termin decyduje o odbiorze.</a>
-        <a href="./paczka22.html"><strong>Czy zdążę po paczkę? · AIM 22.0</strong>Podaj godzinę przyjazdu. Sprawdź, co zmieni przekierowanie do innego punktu.</a>
-        <a href="./zwroty21.html"><strong>Zwroty w bibliotece · AIM 21.0</strong>Zapytaj o grę, zmień ją na książkę i zobacz, skąd pochodzi odpowiedź.</a>
-        <a href="./kurs20.html"><strong>Asystent kursu · AIM 20.0</strong>Zapytaj o salę, pokaż asystentowi nowe sformułowanie i sprawdź, co zapamiętał.</a>
-        <a href="./odbior19.html"><strong>Kiedy odbiorą odpady? · AIM 19.0</strong>Sprawdź, co się zmieni, gdy pojawi się nowy termin albo sprzeczne ogłoszenie.</a>
-        <a href="./cena-za-kilogram.html"><strong>Cena za kilogram · AIM 18.0</strong>Porównaj paczki w gramach i kilogramach →</a>
-        <a href="./docinka.html"><strong>Docinka · AIM Lab</strong>Rozplanuj cięcia listew i wykorzystaj resztki →</a>
-        <a href="./okruch.html"><strong>Okruch · AIM Lab</strong>Zaplanuj dwa dania z tego, co masz →</a>
-        <a href="./tabela.html"><strong>Porównaj tabelę</strong>Sprawdź różnice i zapisz raport CSV →</a>
-        <a href="./lekcje15.html"><strong>20 poprawek, 95 prób</strong>Sprawdź, czemu AIM zatrzymał zmianę →</a>
-        <a href="./wybor.html"><strong>Porównaj oferty</strong>Zobacz, kiedy koszt dostawy zmienia wybór →</a>
-        <a href="./polka.html"><strong>Półka · AIM Lab</strong>Porównaj stan magazynu ze spisem →</a>
-        <a href="./pokolenia.html"><strong>Od N0 do N2</strong>Włącz i cofnij poprawki decyzji →</a>
-        <a href="./lab13.html"><strong>Duet z Qwen</strong>Podziel zadania między dwie osoby →</a>
-        <a href="./nauka.html"><strong>Jak uczy się AIM?</strong>Sprawdź, co zmieni jedna poprawka →</a>
+      <h1>Napisz regułę. <em>Dostań gotowy program.</em></h1>
+      <p>AIM to mały język programowania. Kilka linijek zamienia się w kalkulator,<br class="intro-break"> który działa bez internetu i nie wysyła Twoich danych.</p>
+      <div class="start">
+        <a class="primary" href="./playground.html">Napisz własny program <svg><use href="#i-arrow"/></svg></a>
+        <a class="outline" href="./kurs.html">Zacznij kurs</a>
+        <a class="outline" href="./katalog.html">Zobacz wszystkie przykłady</a>
       </div>
     </section>
-    <section id="pracownia" aria-label="Interaktywne przykłady AIM">
+    <section id="pracownia" aria-labelledby="wyprobuj">
+      <p class="lead" id="wyprobuj">Tu widzisz cały kod programu i jego wynik. Zmień dane i zobacz, co się stanie.</p>
       <div class="tabs" role="tablist" aria-label="Wybierz przykład">
-        <button id="tab-north_raster" role="tab" data-key="north_raster" aria-selected="true" aria-controls="panel"><svg><use href="#i-north"/></svg>Północ</button>
-        <button id="tab-crate" role="tab" data-key="crate" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-crate"/></svg>Skrzynia</button>
-        <button id="tab-notice" role="tab" data-key="notice" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-notice"/></svg>Drukarnia</button>
+        <button id="tab-dostawa" role="tab" data-key="dostawa" aria-selected="true" aria-controls="panel"><svg><use href="#i-parcel"/></svg>Dostawa</button>
+        <button id="tab-north_raster" role="tab" data-key="north_raster" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-north"/></svg>Zorza</button>
+        <button id="tab-crate" role="tab" data-key="crate" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-crate"/></svg>Pakowanie</button>
         <button id="tab-notes" role="tab" data-key="notes" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-notes"/></svg>Notatki</button>
-        <button id="tab-hello" role="tab" data-key="hello" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-hello"/></svg>Hello world</button>
+        <button id="tab-hello" role="tab" data-key="hello" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-hello"/></svg>Pierwszy program</button>
       </div>
-      <div id="panel" class="panel" role="tabpanel" aria-labelledby="tab-north_raster">
+      <div id="panel" class="panel" role="tabpanel" aria-labelledby="tab-dostawa">
         <div class="source pane">
           <div class="top">
-            <h2><svg><use href="#i-code"/></svg><span id="filename">north_raster.aim</span></h2>
+            <h2><svg><use href="#i-code"/></svg><span id="filename">dostawa.aim</span></h2>
             <button type="button" class="icon" id="copy" aria-label="Kopiuj kod" title="Kopiuj kod"><svg><use href="#i-copy"/></svg></button>
           </div>
           <pre tabindex="0" aria-label="Kod źródłowy w AIM"><code id="source"></code></pre>
@@ -89,10 +72,25 @@
         <div class="preview pane">
           <div class="top">
             <h2><svg><use href="#i-play"/></svg>Wynik</h2>
-            <div class="runtime" role="status" id="runtime">Wczytuję ONNX…</div>
+            <div class="runtime" role="status" id="runtime">Wczytuję program…</div>
           </div>
           <div id="error" role="alert" hidden></div>
-          <div class="view" id="north_raster">
+          <div class="view lesson" id="dostawa">
+            <h3>Ile kosztuje dostawa?</h3>
+            <p>Do 500 g włącznie 9 zł, powyżej 15 zł. Wpisz masę paczki, a program poda cenę.</p>
+            <label for="masa">Masa paczki w gramach</label>
+            <input id="masa" type="number" inputmode="numeric" min="1" max="5000" step="1" value="499" aria-describedby="masa-hint">
+            <small id="masa-hint">Od 1 do 5000 g</small>
+            <div class="tries" role="group" aria-label="Sprawdź granicę ceny">
+              <span>Sprawdź granicę</span>
+              <button type="button" class="outline" data-mass="499">499 g</button>
+              <button type="button" class="outline" data-mass="500">500 g</button>
+              <button type="button" class="outline" data-mass="501">501 g</button>
+            </div>
+            <output class="answer price" id="dostawa-answer" for="masa"></output>
+            <a class="more" href="./playground.html#dostawa.aim">Zmień cennik w edytorze <svg><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="view" id="north_raster" hidden>
             <div class="stage">
               <img src="./preview.png" width="768" height="432" alt="Podgląd zorzy nad jeziorem" id="poster">
               <canvas aria-label="Animowana zorza i jej odbicie w jeziorze" width="192" height="108" hidden></canvas>
@@ -100,36 +98,23 @@
             <div class="controls player">
               <button id="toggle" type="button" class="primary icon" aria-label="Wstrzymaj animację"><svg><use href="#i-pause"/></svg></button>
               <input type="range" id="phase" min="0" max="255" value="0" aria-label="Faza animacji">
-              <button id="landscape" type="button" class="outline" title="Zmień ziarno krajobrazu"><svg><use href="#i-dice"/></svg><span id="place">Ziarno 41</span></button>
+              <button id="landscape" type="button" class="outline" title="Pokaż inny krajobraz"><svg><use href="#i-dice"/></svg>Inny krajobraz</button>
               <button id="capture" type="button" class="outline icon" aria-label="Zapisz klatkę PNG" title="Zapisz klatkę PNG"><svg><use href="#i-photo"/></svg></button>
             </div>
           </div>
           <div class="view lesson" id="crate" hidden>
-            <h3>Co zmieści się w skrzyni?</h3>
-            <p>Ustaw limity. Model sprawdzi 256 kombinacji i wybierze ładunek o największej wartości punktowej.</p>
+            <h3>Co zabrać na wyjazd?</h3>
+            <p>Ustaw, ile kilogramów i litrów się zmieści. Program wybierze najlepszy zestaw rzeczy.</p>
             <div class="fields">
-              <label>Masa <output id="kg-value" for="kg">4 kg</output><input id="kg" type="range" min="1" max="12" value="4"></label>
-              <label>Objętość <output id="litres-value" for="litres">3 l</output><input id="litres" type="range" min="1" max="12" value="3"></label>
+              <label>Masa <output id="kg-value" for="kg">6 kg</output><input id="kg" type="range" min="1" max="12" value="6"></label>
+              <label>Objętość <output id="litres-value" for="litres">5 l</output><input id="litres" type="range" min="1" max="12" value="5"></label>
             </div>
             <ul id="items" aria-label="Przedmioty"></ul>
             <output class="answer" id="crate-answer" for="kg litres"></output>
           </div>
-          <div class="view lesson" id="notice" hidden>
-            <h3>Potwierdzenie zlecenia</h3>
-            <p>Model dobiera słowa. Reguła zachowuje numer, czas i jednostkę.</p>
-            <form id="notice-form">
-              <div class="fields">
-                <label>Numer zlecenia<input id="job" name="job" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6" value="003124" title="Sześć cyfr ASCII"></label>
-                <label>Czas w minutach<input id="minutes" name="minutes" type="number" step="1" min="0" max="65535" required value="240"></label>
-              </div>
-              <label>Ziarno <output id="seed-value" for="seed">9</output><input type="range" id="seed" min="0" max="255" value="9"></label>
-              <button type="submit" class="primary"><svg><use href="#i-play"/></svg>Generuj tekst</button>
-            </form>
-            <output class="answer" id="notice-answer" for="job minutes seed"></output>
-          </div>
           <div class="view lesson" id="notes" hidden>
             <h3>Po spotkaniu</h3>
-            <p>Wpisz po jednym zdaniu w wierszu. Model oszacuje, które notatki są zadaniami, pytaniami lub decyzjami.</p>
+            <p>Wpisz kilka zdań, każde w osobnym wierszu. Mała sieć oznaczy zadania, pytania i decyzje. Czasem się myli.</p>
             <form id="notes-form">
               <label>Notatki ze spotkania<textarea id="sentence" rows="3" maxlength="1600" required>Zamów wodę do piątku.
 Kto odbierze klucze?
@@ -140,14 +125,14 @@ Wybieramy polanę przy stawie.</textarea></label>
           </div>
           <div class="view lesson" id="hello" hidden>
             <h3>Pierwszy program w AIM</h3>
-            <p>Jedna instrukcja wystarczy. Skompilowany model nie potrzebuje danych wejściowych i sam zwraca napis.</p>
+            <p>Jeden wiersz kodu to już gotowy program. Kliknij Uruchom.</p>
             <button class="primary" type="button" id="say"><svg><use href="#i-play"/></svg>Uruchom</button>
             <output class="answer hello" id="hello-answer"></output>
-            <span id="run-count"></span>
+            <a class="more" href="./playground.html#hello.aim">Zmień ten kod <svg><use href="#i-arrow"/></svg></a>
           </div>
         </div>
         <div class="files">
-          <span id="caption">Północ · 192 × 108 pikseli</span>
+          <span id="caption">Dostawa · Pierwszy program</span>
           <div class="actions">
             <a download id="source-download"><svg><use href="#i-down"/></svg>Kod .aim</a>
             <a download id="model-download"><svg><use href="#i-down"/></svg>Model .onnx</a>
@@ -158,26 +143,37 @@ Wybieramy polanę przy stawie.</textarea></label>
       <span class="sr" id="announce" role="status"></span>
       <noscript>Włącz JavaScript, aby uruchomić przykłady. <a href="https://github.com/grzegorz2047/aim-language/tree/main/examples">Zobacz kod na GitHubie</a>.</noscript>
     </section>
-    <nav class="lab-links" aria-label="Pracownie">
-      <span>Pracownie</span>
-      <a href="./mozaika.html">Mozaika <svg><use href="#i-arrow"/></svg></a>
-      <a href="./rysik.html">Rysik <svg><use href="#i-arrow"/></svg></a>
-      <a href="./oferty.html">Porównaj oferty <svg><use href="#i-arrow"/></svg></a>
-      <a href="./pracownia.html#pauza">Pauza <svg><use href="#i-arrow"/></svg></a>
-      <a href="./pracownia.html#dublety">Dublety <svg><use href="#i-arrow"/></svg></a>
-      <a href="./pracownia.html#czat">Czat z planem podróży <svg><use href="#i-arrow"/></svg></a>
-    </nav>
+    <section id="nowosci" class="block">
+      <h2>Nowości w AIM 24.0</h2>
+      <div class="cards">
+        <a href="https://github.com/grzegorz2047/aim-language/blob/main/README.md#pierwszy-program--ile-kosztuje-dostawa"><strong>Kalkulator w jednym pliku</strong>Zapisz regułę i trzy testy. AIM utworzy formularz HTML, który możesz komuś wysłać. Gdy test się nie zgadza, plik nie powstanie.</a>
+        <a href="./kurs.html#czytaj/docs/onnx-net-23.md"><strong>Zajrzyj do środka modelu</strong>AIM zamienia małą sieć z pliku ONNX na kod. Możesz go przeczytać, zmienić jedną warstwę i porównać wynik z oryginałem.</a>
+        <a href="./kurs.html#czytaj/docs/gguf-24.md"><strong>Mniejszy plik modelu GGUF</strong>Spakuj model językowy bez utraty danych. Przed użyciem odtworzysz identyczny plik.</a>
+      </div>
+      <a class="more" href="https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1">Zmiany i pliki do pobrania <svg><use href="#i-outer"/></svg></a>
+    </section>
+    <section id="aplikacje" class="block">
+      <h2>Zobacz, co można zbudować</h2>
+      <div class="cards">
+        <a href="./mozaika.html"><strong>Mozaika ze zdjęcia</strong>Wczytaj zdjęcie, a dostaniesz wzór z koralików i listę potrzebnych kolorów.</a>
+        <a href="./rysik.html"><strong>Rysik</strong>Narysuj prosty znak, a program go rozpozna i zamieni w gładką ikonę.</a>
+        <a href="./okruch.html"><strong>Co dziś ugotować?</strong>Wpisz, co masz w kuchni. Okruch zaplanuje dwa posiłki i pokaże przepisy.</a>
+        <a href="./docinka.html"><strong>Docinka</strong>Wpisz wymiary części. Zobaczysz, ile listew kupić i jak je pociąć.</a>
+        <a href="./spacer.html"><strong>Kiedy na spacer?</strong>Wybierz Warszawę, Kraków lub Gdańsk i pobierz prognozę. Zobaczysz, kiedy najmniej grozi deszcz. Potrzebny jest internet.</a>
+        <a href="./nagrania.html"><strong>Znajdź dźwięk w nagraniu</strong>Otwórz długi plik WAV i przejdź od razu do miejsc, w których coś słychać.</a>
+      </div>
+      <a class="more" href="./katalog.html#aplikacje">Więcej aplikacji i programów z kodem <svg><use href="#i-arrow"/></svg></a>
+    </section>
     <section id="jak">
       <h2>Jak działa AIM?</h2>
       <div class="steps">
-        <article><span>01 / Kod</span><h3>Napisz program</h3><p>W pliku <code>.aim</code> określasz dane wejściowe, reguły i wynik. Możesz dołączyć wyuczone wagi.</p></article>
-        <article><span>02 / Kompilacja</span><h3>Zbuduj model</h3><p>Kompilator tworzy graf ONNX lub plik SafeTensors. Na stronie uruchamiasz już skompilowane modele ONNX.</p></article>
-        <article><span>03 / Wykonanie</span><h3>Użyj lokalnie</h3><p>Przykłady działają na Twoim urządzeniu. Po wczytaniu modeli możesz zmieniać dane bez połączenia z siecią.</p></article>
+        <article><span>1</span><h3>Zapisz regułę</h3><p>W pliku <code>.aim</code> podajesz dane, warunki i odpowiedź. Obok zapisujesz kilka przykładów z poprawnymi wynikami.</p></article>
+        <article><span>2</span><h3>Sprawdź i zbuduj</h3><p>Polecenie <code>aim test</code> porówna odpowiedzi z Twoimi przykładami. Potem <code>aim build</code> zapisze model ONNX, czyli plik, który uruchomisz w innym programie.</p></article>
+        <article><span>3</span><h3>Użyj, gdzie chcesz</h3><p>Po zainstalowaniu AIM zapiszesz program jako stronę HTML, którą możesz komuś wysłać. Model pobrany z edytora uruchomisz we własnej aplikacji.</p></article>
       </div>
       <div class="cta">
-        <a class="outline" href="./mozaika.html">Otwórz Pracownię mozaiki <svg><use href="#i-arrow"/></svg></a>
-        <a class="primary" href="https://github.com/grzegorz2047/aim-language/releases">Pobierz AIM <svg><use href="#i-down"/></svg></a>
-        <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">Instrukcja instalacji <svg><use href="#i-outer"/></svg></a>
+        <a class="primary" href="https://github.com/grzegorz2047/aim-language/releases/latest">Pobierz AIM <svg><use href="#i-down"/></svg></a>
+        <a href="./kurs.html#czytaj/docs/cli.md">Instrukcja instalacji <svg><use href="#i-arrow"/></svg></a>
       </div>
     </section>
   </main>

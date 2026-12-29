@@ -10,7 +10,7 @@ import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.pages_compile import EXAMPLES, READERS, compile_example, iter_examples
+from tools.pages_compile import EXAMPLES, compile_example, iter_examples
 
 STAGE = ROOT / "dist/pages-catalog"
 APPS = {
@@ -22,113 +22,125 @@ APPS = {
     "lab9/gap": "./pracownia.html#pauza",
     "lab8/pairs": "./pracownia.html#dublety",
     "roadmap10/pytanie": "./pracownia.html#czat",
-    "raster/north_raster": "./index.html#pracownia",
+    "raster/north_raster": "./index.html#tab-north_raster",
+    "lab6/notes": "./index.html#tab-notes",
+    "planning/shop": "./lab13.html",
 }
-TEXT = {"greet": "Świecie", "count": "AIM AAA", "parity": "1011", "spaces": "Ala    ma  kota"}
+TEXT = {"hello", "greet", "count", "parity", "spaces"}
+DIGITS = "Wagi wytrenowane na zbiorze Optical Recognition of Handwritten Digits (UCI). Źródło i licencja w licenses.txt."
 NOTES = {
-    "hello": "Ten program zwraca stały tekst. Zmiana danych nie wpływa na wynik.",
-    "quality/evaluate": "W źródle wpisano na stałe RGB (230, 32, 55). Inne kolory sprawdzisz w train.aim.",
-    "symbols/improve": "Po treningu uruchamiamy symbols/reader.aim z nowymi wagami symboli.",
-    "tuning/signal": "Do deklaracji treningu dołączamy pętlę odczytującą klasę każdego pomiaru.",
-    "tuning/read": "Czytnik używa wag wybranych spośród konfiguracji z 0, 4 i 8 neuronami ukrytymi.",
-    "text9/context": "Uruchamiasz sieć kontekstową, jeden z etapów korekty tekstu. Dane to identyfikatory słów ze słownika w examples/text9/model/lexicon.json.",
-    "lab2/fields": "Używamy gotowych wag z fields.batch4.onnx i czytamy pola po kolei.",
+    "digits/reader": DIGITS,
+    "frames/review": DIGITS,
+    "digits/adaptive": DIGITS + " Poprawka działa do końca jednego uruchomienia.",
+    "adaptive/calibrate": "Czujnik pamięta poprawkę tylko do końca tego uruchomienia.",
+    "adaptive/policy": "Nauka działa do końca tego uruchomienia.",
+    "adaptive/transfer": "Nauka działa do końca tego uruchomienia.",
+    "tuning/read": "AIM wypróbował trzy wielkości sieci i wybrał najlepszą.",
+    "text9/context": "To jeden z etapów korekty tekstu. Numery słów pochodzą ze słownika examples/text9/model/lexicon.json.",
+    "lab6/notes": "Całe zdania wpiszesz na stronie głównej w zakładce Notatki.",
+    "batch/marks": "Całe teksty poprawia program Ogonek z katalogu examples/lab7.",
+    "use10/gdzie": 'Cały plik przeszukasz poleceniem: python examples/use10/uzyj.py gdzie examples/use10/regulamin.txt "zwrot towaru"',
+    "indicator/indicator": "To pokaz. Nie używaj go w systemach bezpieczeństwa.",
 }
-HINTS = {
-    "adaptive/policy": "Wpisz dwukrotnie tę samą wartość. Porównaj wzorzec z lokalną oceną przed i po nauce.",
-    "adaptive/transfer": "Trzy cyfry oznaczają ocenę ucznia, wzorca i ucznia po ewentualnej korekcie.",
-    "arithmetic/byte_ops": "Pierwsza liczba to dzielna, druga to dzielnik. Spróbuj 27 5 oraz 27 0.",
-    "batch/marks": "9 numerów liter. 0–25 oznacza a–z, a 26 to granica wyrazu.",
-    "decisions/crate": "Zmień dwa pierwsze limity (kg, litry). Po progu punktów są masy, objętości i wartości.",
-    "decisions/short": "Najpierw dwie maski proponowanych zestawów, potem limity masy i objętości.",
-    "decisions/order": "Sześć cyfr ASCII i czas w minutach. 45 1 oznacza 45 + 256 = 301 minut.",
-    "frames/ratio": "Dopisz parę 8 0 i porównaj statusy obu wierszy.",
-    "histogram": "Spróbuj wpisać 1 1 1 2. Kolejne wyniki liczą zera, jedynki, dwójki i trójki.",
-    "lab4/north": "Podaj X, Y, fazę i ziarno. Pełny obraz znajdziesz w raster/north_raster.aim.",
-    "lab6/notes": "Flagi 0 lub 1. Na stronie głównej w zakładce Notatki możesz wprowadzać całe zdania.",
-    "lab7/marks": "Dziewięć grup po 27 flag określa litery a–z lub granicę wyrazu.",
-    "lab8/pairs": "Dwie siatki 8 × 8 różnic między miniaturami. W pracowni możesz wybrać własne zdjęcia.",
-    "lab9/gap": "Długość, próg i pozostała pauza w ms, częstotliwość w Hz, pozycja i maska. W pracowni otworzysz WAV.",
-    "pipeline/copy": "Pierwsza para podaje liczbę bajtów do wypisania. Zmień 2 na 1.",
-    "pipeline/scale": "Cztery liczby po dwa bajty. Zmień czas jednej z drukarek albo termin.",
-    "pipeline/read": "Sześć cyfr po 64 piksele, następnie minuty (dwa bajty) i ziarno.",
-    "roadmap/crate": "Limity masy i objętości, trzy grupy cech oraz osiem flag wyboru produktów.",
-    "roadmap/dispatch": "Werdykt, liczba zleceń i cztery czasy w minutach po dwa bajty.",
-    "calc": "Podaj pary liczb. Na przykład 7 3 daje sumę 10 i różnicę 4.",
-    "adaptive/calibrate": "Kolejne pary to pomiar i kod. 255 pyta o klasę, 0 lub 1 uczy w tym przebiegu.",
-    "frames/loads": "24 czasy w minutach, potem 24 oznaczenia drukarki (1 dla A, 0 dla B).",
-    "generation/notice": "Sześć cyfr ASCII, minuty w dwóch bajtach (młodszy pierwszy) i ziarno.",
-    "batch/palette": "RGB, pozycja X i Y oraz poziom. Druga tablica określa dostępność 24 kolorów.",
-    "raster/load_chart": "Praca A, praca B, termin, ocena (0, 1 lub 2).",
-    "raster/north_raster": "Zmień pierwszą liczbę, by przesunąć zorzę, a drugą, by zmienić krajobraz.",
-    "roadmap10/zmiana/zmiana": "Ostatnia liczba oznacza przerwę. Zmień 1 na 0 lub 2 i porównaj wynik.",
-    "roadmap10/pytanie": "Temat, flaga obcego słowa i 64 pozycje słownika. W pracowni możesz pisać zdaniami.",
-}
-DIGIT = "64 piksele wierszami po 8, wartości od 0 do 16."
 
 
-def first_line(relative):
-    with (EXAMPLES / relative).open(encoding="utf-8-sig") as file:
-        return file.readline().strip()
+def symbols():
+    """Plus, minus i razy 5 × 5. Najpierw na środku, potem przesunięte."""
+    shapes = [lambda y, x: x == 2 or y == 2, lambda y, x: y == 2, lambda y, x: x == y or x + y == 4]
+    pixels = []
+    for shift in (1, 3):
+        for shape in shapes:
+            pixels += [255 if 0 <= y - shift < 5 and 0 <= x - shift < 5 and shape(y - shift, x - shift) else 0
+                       for y in range(8) for x in range(8)]
+    return pixels
+
+
+def first_line(name):
+    return (EXAMPLES / name).read_text("utf-8-sig").splitlines()[0]
 
 
 def samples():
-    data = {n: [int(x) for x in first_line(n + ".test.csv").split(",")[0].split()]
-            for n in ("decisions/crate", "decisions/order", "frames/ratio", "lab4/north",
-                      "lab5/mosaic", "lab7/marks", "lab8/pairs", "lab9/gap", "pipeline/ticket",
-                      "recognition/review", "roadmap10/zmiana/zmiana")}
-    digits, ticket = data["recognition/review"], data["pipeline/ticket"]
-    data.update({k: list(v.encode()) for k, v in TEXT.items()})
-    data.update({
-        "adaptive/calibrate": [30, 255, 90, 255], "adaptive/policy": [80, 80],
-        "adaptive/transfer": [27, 5], "arithmetic/byte_ops": [27, 5],
-        "batch/marks": list(range(1, 10)), "batch/palette": [21, 33, 57, 0, 0, 0],
-        "calc": [7, 3], "decisions/short": list(map(int, first_line("decisions/short.csv").split(","))),
-        "digits/adaptive": digits[:64] + [255], "frames/loads": [5, 4, 3] + [0]*21 + [1] + [0]*23,
-        "generation/notice": [48, 48, 51, 49, 50, 52, 240, 0, 9], "hello": [],
-        "histogram": [0, 1, 3, 3, 3, 2], "lab5/ascii": data["lab5/mosaic"],
-        "lab6/notes": [0, 0, 1] + [0]*13, "pipeline/copy": [2, 0, 65, 66],
-        "pipeline/letter": [2], "pipeline/named": ticket, "pipeline/read": digits + [45, 0, 9],
-        "pipeline/scale": [4, 0, 5, 0, 5, 0, 6, 0], "pipeline/variable": [2],
-        "raster/load_chart": [220, 100, 170, 2], "raster/north_raster": [157, 41],
-        "recognition/number": digits, "roadmap/crate": [4, 3] + data["decisions/crate"][4:] + [0, 1, 1] + [0]*5,
-        "roadmap/dispatch": [1, 3, 4, 0, 5, 0, 5, 0, 6, 0],
-        "roadmap10/pytanie": [1, 0, 1] + [0]*63,
-    })
+    """Dane startowe i wskazówka każdego programu."""
+    rows = [list(map(int, line.split(",")[0].split()))
+            for line in (EXAMPLES / "recognition/review.test.csv").read_text("utf-8-sig").splitlines()]
+    digits, wrong = rows[0], rows[1]
+    six = digits[192:256]
+    rgb = [230, 32, 55, 30, 60, 220]
+    queue = [45, 30, 25, 60, 20, 15] + [0]*18
     lexicon = json.loads((EXAMPLES / "text9/model/lexicon.json").read_text("utf8"))
     ids = {w: i for i, (w, _) in enumerate(lexicon["forms"], 1)}
-    data["text9/context"] = [ids[w] for w in "wzgórzu rośnie pełen czereśni sad sąd".split()] + [-1]*6
-    HINTS["text9/context"] = (f'Cztery słowa kontekstu, potem do ośmiu wariantów. {ids["sad"]} to „sad”, '
-                              f'{ids["sąd"]} to „sąd”. Uzupełnij wolne miejsca wartością −1.')
-    for names, values, hint in [
-        ("digits/reader frames/digits frames/review lab2/fields", digits[:64], DIGIT),
-        ("digits/adaptive", data["digits/adaptive"], DIGIT + " Na końcu 255 pyta o cyfrę, 0–9 uczy."),
-        ("color hybrid train indicator/indicator modules/decision modules/frame modules/reader quality/replace",
-         [230, 32, 55], "Kolejne trójki to czerwony, zielony i niebieski (RGB)."),
-        ("frames/press lab/press", [100, 5], "Liczba zleceń i poziom ryzyka od 0 do 15."),
-        ("frames/signal tuning/read tuning/signal", [80], "Jeden bajt na pomiar."),
-        ("functions sort large/sort32", [7, 2, 8, 1, 6], "Wpisz liczby oddzielone spacjami."),
-        ("lab3/shoal lab3/shoal.frame", [128]*8, "Osiem składowych ruchu."),
-        ("planning/direct planning/fast planning/fit planning/rules planning/shop planning/starter", ticket[7:],
-         "Liczba zleceń, 24 czasy w minutach i dwubajtowy termin (młodszy bajt pierwszy)."),
-        ("quality/evaluate", [], "Kolor jest wpisany w kodzie."),
-        ("symbols/reader symbols/decision symbols/improve",
-         [255 if x in (3, 4) or y in (3, 4) else 0 for y in range(8) for x in range(8)],
-         "Znak w siatce 8 × 8. Zero to tło, 255 to kreska."),
-    ]:
-        for name in names.split():
-            data[name], HINTS[name] = values, hint
-    for pair, hint in [
-        ("lab5/ascii lab5/mosaic", "RGB, X, Y, tryb 0–2 i 24 flagi dostępności kolorów."),
-        ("pipeline/ticket pipeline/named", "Sześć cyfr ASCII, ziarno, liczba zleceń, 24 czasy i dwubajtowy termin w minutach."),
-        ("recognition/number recognition/review", "Sześć pól 8 × 8. Liczby 0–16 określają intensywność pikseli."),
-        ("pipeline/letter pipeline/variable", "Spróbuj 1 dla A lub 2 dla ł."),
-    ]:
-        for name in pair.split():
-            HINTS[name] = hint
-    data["indicator/indicator"] *= 3
-    HINTS["indicator/indicator"] = "Stan pojawia się po trzech zgodnych odczytach RGB."
-    return data
+    context = [ids[w] for w in "wzgórzu rośnie pełen czereśni sąd sad".split()]
+
+    def flags(*on, n=16):
+        return [int(i in on) for i in range(n)]
+
+    return {
+        "dostawa": ([243, 1], "Masa paczki w gramach, od 1 do 5000. Sprawdź 500 i 501."),
+        "hello": ([], "Ten program nie potrzebuje danych. Kliknij „Uruchom”."),
+        "greet": (list("Świecie".encode()), "Wpisz imię lub nazwę grupy."),
+        "count": (list(b"BANANA"), "Dopisz kilka wielkich liter A."),
+        "spaces": (list(b"Ala    ma  kota"), "Dodaj kilka spacji między słowami."),
+        "parity": (list(b"10110100"), "Zmień dowolne 0 na 1 albo 1 na 0. Odpowiedź się odwróci."),
+        "calc": ([7, 3], "Podaj pary liczb. Na przykład 7 3 daje sumę 10 i różnicę 4."),
+        "functions": ([18, 21, 25, 19], "Liczby od 0 do 255, oddzielone spacjami."),
+        "sort": ([42, 7, 19, 7, 3], "Od 1 do 8 liczb z zakresu 0–255. Przy dziewiątej program zgłosi błąd."),
+        "histogram": ([1, 0, 3, 2, 3, 3], "Liczby od 0 do 3, oddzielone spacjami. Wpisz 4, a program zgłosi błąd, bo tablica ma tylko cztery miejsca."),
+        "frames/ratio": ([8, 2, 6, 3, 8, 0], "Pary liczb: dzielna i dzielnik. Zmień ostatnie 0 na 4, a błąd zniknie."),
+        "decisions/order": (list(b"001234") + [150, 0] + list(b"001235") + [45, 1],
+                            "Zmień pole „Czas (min)”. Numer zapisano jako kody znaków: 48 to 0, a 57 to 9."),
+        "hybrid": (rgb + [128]*3, "Każde trzy liczby to jeden kolor RGB. Ostatnia trójka to szary. Zmień ją i szukaj barw, których program nie jest pewny."),
+        "color": (rgb + [250, 220, 20], "Każde trzy liczby od 0 do 255 to jeden kolor RGB. Wpisz szary 128 128 128. Ta sieć i tak wybierze kolor, bo nie umie powiedzieć „nie wiem”."),
+        "train": (rgb + [250, 220, 20], "Każde trzy liczby to jeden kolor RGB. Wynik: 0 czarny, 1 biały, 2 czerwony, 3 zielony, 4 niebieski, 5 żółty."),
+        "indicator/indicator": ([30, 210, 50]*3 + [230, 32, 55] + [30, 210, 50] + [230, 32, 55]*3,
+                                "Każde trzy liczby to jeden odczyt koloru. Czwarty odczyt to krótki czerwony błysk. Usuń ostatnie trzy liczby, a zmiana na czerwony zniknie."),
+        "modules/reader": (rgb + [128]*3, "Każde trzy liczby to kolor RGB. Znak ? oznacza zbyt niepewną odpowiedź."),
+        "lab5/mosaic": ([223, 64, 65, 0, 0, 0] + [1]*24, "Kolor RGB, miejsce X i Y, przejścia oraz 24 koraliki: 1 mam, 0 nie mam. Zmień dziesiątą jedynkę na 0."),
+        "batch/palette": ([223, 64, 65, 0, 0, 0, 230, 60, 60, 1, 0, 0, 250, 170, 40, 2, 0, 0,
+                           36, 100, 157, 3, 0, 0, 40, 95, 150, 4, 0, 0, 220, 70, 70, 5, 0, 0],
+                          "Każde sześć liczb to jedno pole: kolor RGB, miejsce X i Y oraz przejścia od 0 do 2."),
+        "digits/reader": (digits[:64] + six + [0]*64, "Każda cyfra to 64 liczby od 0 (tło) do 16 (kreska), wierszami po 8."),
+        "digits/adaptive": (six + [255] + six + [6] + six + [255],
+                            "Każde pole to 64 piksele i jedna liczba na końcu. 255 znaczy „odczytaj”, a 0–9 znaczy „naucz się, że to ta cyfra”."),
+        "frames/review": (digits[:64] + six + [0]*64, "Każdy wiersz to 64 liczby od 0 (tło) do 16 (kreska). Zmień jedną liczbę na 17, a program odrzuci tylko ten obrazek."),
+        "recognition/review": (wrong, "Sześć obrazków po 64 liczby od 0 do 16. Druga cyfra to zero z dorysowaną kreską, które model wziął za 9."),
+        "symbols/reader": (symbols(), "Każdy znak to 64 liczby, 0 to tło, 255 to kreska. Pierwsze trzy znaki są na środku, następne trzy przesunięte."),
+        "symbols/improve": (symbols(), "Te same sześć znaków co w przykładzie „Plus, minus czy razy?”."),
+        "pipeline/read": (digits + [45, 0, 9], "Trzy ostatnie liczby to czas w minutach (dwie) i dobór słów. Zmień 45 na 90. Zamień ostatni obrazek na same zera, a program zatrzyma wiadomość."),
+        "text9/context": (context + [-1]*6, f'Cztery numery słów z otoczenia, potem słowo oryginalne i możliwe zamiany. {ids["sąd"]} to „sąd”, {ids["sad"]} to „sad”. Puste miejsca mają wartość −1.'),
+        "lab6/notes": (flags(3, 10) + flags(6) + flags(0, 1) + flags(14),
+                       "Pozycje od 0: znak zapytania, słowo pytające, zadanie, polecenie, obietnica, konieczność, decyzja, wybór, zrobione, przeczenie, dzień, godzina lub data, bezokolicznik, prośba, informacja, odwołane."),
+        "batch/marks": ([26, 26, 26, 26, 25, 17, 14, 3, 11, 26, 26, 25, 17, 14, 3, 11, 14, 26,
+                         25, 17, 14, 3, 11, 14, 26, 26, 26, 17, 14, 3, 11, 14, 26, 26, 26, 26],
+                        "Każdy wiersz ma 9 numerów: 4 litery przed, badana litera i 4 po niej. 0 to a, 25 to z, 26 to brak litery."),
+        "generation/notice": (list(b"003124") + [240, 0, 9], "Sześć cyfr numeru jako kody znaków (48 to 0, 57 to 9), czas w minutach w dwóch bajtach i liczba, która zmienia słowa. Zmień ostatnią liczbę z 9 na 2."),
+        "roadmap10/pytanie": (sum(([1, 0] + flags(word, n=64) for word in (0, 8, 14, 24)), []),
+                              "Jedynka w słowniku oznacza jedno słowo. Pozycje 0–7 to wyjazd, 8–13 powrót, 14–21 nocleg, 22–29 miejsce zbiórki. Ustaw „Obce słowo” na Tak, a model poprosi o wyjaśnienie."),
+        "adaptive/calibrate": ([100, 255, 100, 1, 100, 255], "Pary liczb: odczyt i polecenie. 255 pyta o wynik, 1 uczy, że to ruch, 0 uczy, że to spoczynek."),
+        "adaptive/policy": ([80, 80, 250], "Podaj odczyty od 0 do 255. Odczyty od 250 program zawsze odrzuca i niczego się z nich nie uczy."),
+        "adaptive/transfer": ([60, 100, 100], "Podaj odczyty. Przy 60 nauczyciele nie są dość pewni, więc uczeń się nie zmienia. Przy 100 już tak."),
+        "frames/signal": ([20, 60, 110, 150, 200], "Odczyty od 0 do 255. Sprawdź 128 i 129, bo tu model zmienia zdanie."),
+        "tuning/read": ([4, 56, 94, 116, 140, 162, 200, 252], "Wpisz odczyty od 0 do 255. Każda cyfra wyniku odpowiada kolejnemu odczytowi: 1 to w normie, 0 to poza normą."),
+        "raster/north_raster": ([157, 41], "Pierwsza liczba porusza zorzą, druga zmienia krajobraz. Wpisz 20 zamiast 157."),
+        "raster/load_chart": ([220, 100, 170, 2], "Czas A, czas B, termin i kolor cienkiego paska na samym dole: 0 szary, 1 zielony, 2 czerwony. Program go nie wylicza. Zmień 220 na 120 i 2 na 1."),
+        "lab10/rysik": (list(map(int, first_line("lab10/rysik.test.csv").split(",")[0].split())),
+                        "Obrazek 16 × 16: 0 to tło, 255 to kreska. Na start jest strzałka w prawo. Wygodniej narysujesz w pracowni."),
+        "lab3/shoal.frame": ([218, 128, 128, 128, 255, 255, 255, 255, 38, 128, 128, 128, 255, 255, 255, 255,
+                              128, 218, 128, 128, 255, 255, 255, 255, 128, 38, 128, 128, 255, 255, 255, 255,
+                              218, 128, 128, 128, 177, 128, 255, 255],
+                             "Osiem liczb na rybę, parami X i Y: światło, prędkość, meduza, sąsiad. 128 to środek, więcej to w prawo lub w dół, 255 255 to nikogo w pobliżu."),
+        "lab8/pairs": ([5]*128, "128 liczb to różnice między zdjęciami: 0 brak różnicy, 63 bardzo duża. Najwygodniej otworzyć pracownię i wybrać zdjęcia."),
+        "lab9/gap": ([176, 4, 32, 3, 144, 1, 68, 172, 1, 7], "Pauzy krótsze niż próg program zostawia. Maska 7 znaczy, że skracamy pauzy na początku, w środku i na końcu."),
+        "offers/porownaj": ([220, 30, 244, 26, 24, 36, 19, 27, 3, 1], "Kwoty są w groszach. Zmień cenę routera z 795 na 796, a taniej wyjdzie obecna oferta. W surowych bajtach to ósma liczba, 27 na 28."),
+        "decisions/crate": (list(map(int, first_line("decisions/crate.test.csv").split(",")[0].split())),
+                            "Zmień limit masy na 2 kg. Potem podnieś minimum punktów do 300."),
+        "roadmap10/zmiana/zmiana": (list(map(int, first_line("roadmap10/zmiana/zmiana.test.csv").split(",")[0].split())),
+                                    "Godziny podajesz w minutach od północy. Obok pola widać zwykły zapis."),
+        "frames/press": ([100, 0, 100, 5, 100, 7], "Pary: liczba zleceń (0–255) i ryzyko przestojów (0–15)."),
+        "planning/shop": ([6] + queue + [120, 0], "Najpierw liczba zleceń, potem 24 czasy w minutach (0 = puste) i termin w dwóch bajtach. Zmień 120 na 90, a program odmówi."),
+        "planning/direct": ([6] + queue + [120, 0], "Najpierw liczba zleceń, potem 24 czasy w minutach (0 = puste) i termin w dwóch bajtach. Zmień 120 na 90, a program odmówi."),
+        "frames/loads": (queue + [1, 0]*3 + [0]*18, "24 czasy, potem 24 oznaczenia: 1 = drukarka A, 0 = drukarka B. Spróbuj zejść do 100 minut."),
+        "pipeline/ticket": (list(b"003124") + [9, 6] + queue + [120, 0], "Zmień termin ze 120 na 90 (przedostatnia liczba), a program odmówi. Zmień 9 na inną liczbę, aby dostać inne słowa."),
+    }
 
 
 def port_info(port):
@@ -137,30 +149,22 @@ def port_info(port):
                 shape=[d.dim_value if d.HasField("dim_value") else d.dim_param or "?" for d in tensor.shape.dim])
 
 
-def entry(path, labels, samples, raw):
+def entry(path, label, sample, raw):
     name = path[:-4]
-    title, description, group = labels
+    title, description, group = label
+    values, hint = sample
     model = onnx.load_model_from_string(raw)
     metadata = {p.key: p.value for p in model.metadata_props}
     ports = [port_info(p) for p in model.graph.input]
     for port in ports:
         shared = port["name"] == "shared"
         assert shared or port["name"] == "input"
-        port.update(flex=isinstance(port["shape"][0], str), values=[1]*24 if shared else samples[name],
-                    utf8=name in TEXT, hint="1 włącza dany kolor, 0 go wyłącza." if shared else HINTS.get(name, ""))
+        port.update(flex=isinstance(port["shape"][0], str), values=[1]*24 if shared else values,
+                    utf8=name in TEXT, hint="24 koraliki: 1 mam, 0 nie mam." if shared else hint)
         if name == "text9/context":
             port["paddingFrom"] = 4
             port["maxId"] = len(json.loads((EXAMPLES / "text9/model/lexicon.json").read_text("utf8"))["forms"])
-    note = NOTES.get(name, "")
-    if name == "large/sort32":
-        note = "Przy 32 liczbach w odwrotnej kolejności obliczenia mogą potrwać kilka sekund."
-    if path in READERS:
-        note = f"To moduł. Uruchamiasz program {READERS[path]}, który z niego korzysta."
-    if name.startswith("digits/"):
-        note = "Wagi wytrenowane na zbiorze Optical Recognition of Handwritten Digits (UCI). Źródło i licencja w licenses.txt."
-    if name.startswith("adaptive/") or name == "digits/adaptive":
-        note = (note + " Korekty działają w obrębie jednego uruchomienia.").strip()
-    return dict(id=path, title=title, description=description, group=group, note=note,
+    return dict(id=path, title=title, description=description, group=group, note=NOTES.get(name, ""),
                 source=(EXAMPLES / path).read_text("utf-8-sig"), app=APPS.get(name, ""),
                 inputs=ports, outputs=[port_info(p) for p in model.graph.output],
                 kind=metadata.get("aim.kind", "sequential"), size=len(raw),
@@ -202,11 +206,7 @@ def main():
             if key in labels or not key.startswith(folder + "/"):
                 raise ValueError(f"Incorrect example metadata {key}")
             labels[key] = [title, description, group]
-            data[key[:-4]], HINTS[key[:-4]] = sample, hint
-    data["lab10/rysik"] = list(map(int, first_line("lab10/rysik.test.csv").split(",")[0].split()))
-    HINTS["lab10/rysik"] = "16 × 16 pikseli, od 0 dla tła do 255 dla tuszu. Otwórz pracownię i naszkicuj kształt."
-    data["offers/porownaj"] = [220,30,244,26,24,36,19,27,3,1]
-    HINTS["offers/porownaj"] = "Kwoty w groszach. 795 gr za router miesięcznie. Zmień 27 na 28, aby przekroczyć próg. Pracownia obsługuje niewiadome."
+            data[key[:-4]] = sample, hint
     if sorted(labels) != paths or sorted(n + ".aim" for n in data) != paths:
         raise ValueError(f"Check catalogue labels {set(paths) ^ labels.keys()} or inputs "
                          f"{set(paths) ^ {k + '.aim' for k in data}}")
@@ -215,7 +215,7 @@ def main():
     for path in paths:
         try:
             raw = compile_example(path)
-            item = entry(path, labels[path], data, raw)
+            item = entry(path, labels[path], data[path[:-4]], raw)
             cases[path] = references(item, raw)
             (STAGE / item["model"]).write_bytes(raw)
             items.append(item)

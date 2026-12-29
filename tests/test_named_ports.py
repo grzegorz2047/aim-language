@@ -10,7 +10,7 @@ from tests.test_pipeline import BASE, models, row
 
 class NamedPorts(unittest.TestCase):
     def test_71_match(self):
-        pair = models((BASE / "named.aim").read_text("utf8"))
+        pair = models((BASE / "ticket.aim").read_text("utf8"))
         for model in pair:
             ok = model.run(np.frombuffer(row(), np.uint8))
             self.assertEqual((ok[2], ok[4][4]), (0, 6))
@@ -20,7 +20,7 @@ class NamedPorts(unittest.TestCase):
             self.assertFalse(denied[5].any())
 
     def test_71_match_total_and_typed(self):
-        text = (BASE / "named.aim").read_text("utf8")
+        text = (BASE / "ticket.aim").read_text("utf8")
         for old, new in [("UNKNOWN => review", ""), ("UNKNOWN", "FEASIBLE"),
                          ("UNKNOWN", "OPTIMAL"), ("UNKNOWN => review", "UNKNOWN => continue"),
                          ("schedule.finish", "schedule.cost"), ("continue", "bogus")]:

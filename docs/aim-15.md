@@ -1,11 +1,11 @@
 # AIM Language 15.0 • Co zmieni się po korekcie?
 
-[Zamówienia od N0 do N2](https://grzegorz2047.pl/aim-language/pokolenia.html) · [Okruch](https://grzegorz2047.pl/aim-language/okruch.html) · [Tabela](https://grzegorz2047.pl/aim-language/tabela.html) · [Instalacja](cli.md) · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/tag/v15.0)
+[Program, który uczy się na błędach](https://grzegorz2047.pl/aim-language/pokolenia.html) · [Okruch](https://grzegorz2047.pl/aim-language/okruch.html) · [Tabela](https://grzegorz2047.pl/aim-language/tabela.html) · [Instalacja](cli.md) · [Pobierz wydanie](https://github.com/grzegorz2047/aim-language/releases/tag/v15.0)
 
 ## Pierwsze trzy minuty
 
-1. **[Wybierz zamówienie](https://grzegorz2047.pl/aim-language/pokolenia.html)**. Cztery kruche paczki i dwie prezentowe wymagają 20 minut. Przy limicie 15 minut N0 się myli, N1 i N2 odpowiadają poprawnie. Dodaj jedną prezentową. Zestaw jest już przygotowany i wymaga tylko 14 minut. Zobacz, dlaczego jego wcześniejsza odpowiedź została zachowana.
-2. **Cofnij N1**. Ponownie wybierz pierwszy przykład. Wraz z N1 przestaje działać N2. Strona symuluje zmianę wyłącznie w bieżącej karcie. Modele AIM pracują w WebAssembly. Do własnych pomiarów i trwałej zgody służy [CLI](ewolucja.md).
+1. **[Wybierz zamówienie](https://grzegorz2047.pl/aim-language/pokolenia.html)**. Cztery kruche paczki i dwie prezentowe wymagają 20 minut. Przy limicie 15 minut program bez poprawek się myli, a obie poprawione wersje odpowiadają dobrze. Dodaj jedną prezentową. Zestaw jest już przygotowany i wymaga tylko 14 minut. Zobacz, dlaczego jego wcześniejsza odpowiedź została zachowana.
+2. **Cofnij obie poprawki**. Ponownie wybierz pierwszy przykład. Program znów się pomyli. Strona symuluje zmianę wyłącznie w bieżącej karcie. Modele AIM pracują w WebAssembly. Do własnych pomiarów i trwałej zgody służy [CLI](ewolucja.md).
 3. **[Obejrzyj próbę, która się nie powiodła](https://grzegorz2047.pl/aim-language/lekcje15.html)**. Po 20 korektach reguła wystawcy zadała mniej pytań, ale 10 błędnych propozycji zablokowało jej zastosowanie. Podświetlony tekst pokazuje, na czym oparła się reguła.
 
 ## Co działa w kolejnych etapach
@@ -13,8 +13,8 @@
 | Etap | Ćwiczenie i instrukcja | Co sprawdzamy |
 |---|---|---|
 | 13.1 | [Rozróżnij zmianę ceny lub stanu od poprawki pola tylko do odczytu](kolumny.md) | [Składnia else if, u24le, granice i klucze CSV](../tests/test_records14.py) |
-| 13.2 | [Przelicz opakowanie na gramy](schemat.md) · [formularz](https://grzegorz2047.pl/aim-language/dostawa.html) | [Schemat, gramatyka, zgodność bajtów i powtórzenie zgody](../tests/test_schema14.py) |
-| 14.0 | [Stwórz HTML z własnej tabeli](tabela.md) · [porównaj dwie oferty](https://grzegorz2047.pl/aim-language/wybor.html) | [Trzy tabele, prywatność, decide i resolve](../tests/test_pack14.py) · [przeglądarki](../tools/pages_15.mjs) |
+| 13.2 | [Przelicz opakowanie na gramy](schemat.md) | [Schemat, gramatyka, zgodność bajtów i powtórzenie zgody](../tests/test_schema14.py) |
+| 14.0 | [Stwórz HTML z własnej tabeli](tabela.md) · [porównaj dwie oferty](https://grzegorz2047.pl/aim-language/oferty.html) | [Trzy tabele, prywatność, decide i resolve](../tests/test_pack14.py) · [przeglądarki](../tools/pages_15.mjs) |
 | 14.1 | [Oddziel korektę od zgody na naukę](ewolucja.md) · [przejmij sterowanie roletą](../demos/lekcje/README.md) | [Izolacja profili, pauza, symulator](../tests/test_evolve.py) |
 | 14.2 | [Porównaj decyzje i prognozy czasu](ewolucja.md) · [dokumenty dwóch firm](../demos/lekcje/README.md) | [Odmowy, błędy, cytaty i reguły](../tests/test_exercises15.py) · [próba czasu i kontroli](../tests/test_evolve.py) |
 | 15.0 | [Włącz N1 i N2, wycofaj zgodę, sprawdź eksport](ewolucja.md) · [słownik](../demos/lekcje/README.md) | [Odtworzenie raportu, stare sesje i przerwanie zapisu](../tests/test_evolve.py) |

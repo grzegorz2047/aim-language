@@ -1,4 +1,5 @@
-# Jedna ramka zawiera liczbę zleceń i poziom ryzyka.
+# Ile stanowisk włączyć? Podaj liczbę zleceń i ryzyko przestojów od 0 do 15.
+# Wynik 1-4 to potrzebna liczba stanowisk, 0 oznacza, że nawet cztery nie wystarczą.
 immutable model presses from "../lab/capacity.safetensors"
 
 frame job: [u8; 2] output 2 {

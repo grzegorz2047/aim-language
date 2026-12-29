@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d34">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wt2mQYadKUOG8ArPsuxYhRzh58eorx16IVK31UqbPFI=' 'wasm-unsafe-eval'; style-src 'sha256-1DCwYwEg88leExbMBwWhLg/tUWWcucIdTXf0jy+/Rrc='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Wt2mQYadKUOG8ArPsuxYhRzh58eorx16IVK31UqbPFI=' 'wasm-unsafe-eval'; style-src 'sha256-pJn+7wDyZs2fZkIGj1eFULFqRtL1W8uDo8T7zgMZWJo='; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Docinka · Plan cięcia listew · AIM Lab</title>
 <style>:root {
   --paper:#f1f3ee; --panel:#fff; --ink:#172d34; --muted:#52666b; --line:#d3dcd9;
@@ -20,6 +20,8 @@ header .wrap{min-height:75px}
 .top,.brand,.tools,.tick,.legend div,.progress,footer,.row{display:flex;align-items:center;gap:12px}
 .top,footer{justify-content:space-between}
 .brand{gap:10px}
+.home{color:var(--yellow);font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;padding:9px 0;margin-right:6px}
+.home:hover{text-decoration:underline;text-underline-offset:4px}
 .brand b{font-size:27px;font-weight:800;letter-spacing:-.05em}
 .brand span{color:#d3dedf;font-size:14px;letter-spacing:.025em;padding-left:14px;border-left:1px solid #6c7f82}
 .tools{gap:8px}
@@ -139,6 +141,7 @@ dialog .solid{margin-top:15px}
   footer{align-items:flex-start;flex-direction:column}
 }
 @media(max-width:480px){
+  .brand span{display:none}
   .tools button{padding:6px 7px;font-size:13px}
   .tools{gap:4px}
   .piece{gap:4px;grid-template-columns:22px minmax(0,1fr) 74px 40px 30px}
@@ -186,6 +189,7 @@ dialog .solid{margin-top:15px}
 <header>
   <div class="wrap top">
     <div class="brand">
+      <a class="home" href="https://grzegorz2047.pl/aim-language/" aria-label="AIM, strona główna">← AIM</a>
       <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42">
         <rect width="42" height="42" rx="8" fill="#ffca68"/>
         <path d="M7 9h28v8H7zm0 16h28v8H7z" fill="#172d34"/>

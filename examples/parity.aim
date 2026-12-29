@@ -1,4 +1,4 @@
-# Czy w tekście wystąpiła nieparzysta liczba jedynek?
+# Czy liczba jedynek jest parzysta? Zmiana jednego bitu zawsze zmienia odpowiedź.
 let odd = false
 for b in input {
     if b == "1" {

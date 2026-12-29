@@ -1,3 +1,5 @@
+# Każdy wiersz to jedno pole mozaiki. Lista dostępnych koralików jest wspólna.
+# histogram liczy zużycie, top podaje pięć najczęstszych.
 batch Palette limit 25600 {
     map "../lab5/mosaic.aim" shared available
     histogram 24 top 5

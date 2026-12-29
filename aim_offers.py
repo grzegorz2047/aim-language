@@ -159,7 +159,7 @@ def _winner(part):
 def _summary(report, monthly=None):
     if report["status"] == "SURE":
         selection = _winner(report)
-        return "Obie oferty są równorzędne." if selection == "remis" else f"Optymalny wybór to {selection} oferta."
+        return "Obie oferty są równorzędne." if selection == "remis" else f"Taniej wyjdzie {selection} oferta."
     if report["status"] == "ASK":
         return QUESTIONS[report["field"]]
     if report["status"] == "SPLIT":

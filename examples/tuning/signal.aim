@@ -1,4 +1,4 @@
-# Sprawdź, jaki model rozpoznaje środkowy zakres wartości.
+# Uczy model rozpoznawać środek skali. Wielkość sieci dobiera polecenie tune, wynik czyta read.aim.
 model signal { input 1 output 2 }
 train signal from "train.csv" {
     validate "validate.csv"

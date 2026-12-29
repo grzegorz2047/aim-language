@@ -1,4 +1,5 @@
-# Osiem bajtów na rybę, jedna cyfra ASCII z kierunkiem ruchu.
+# Osiem liczb opisuje, co widzi ryba. Wynik 0-7 to kierunek,
+# od prawej zgodnie z ruchem wskazówek zegara.
 immutable model rudder from "rudder.safetensors"
 
 frame fish: [u8; 8] output 1 {

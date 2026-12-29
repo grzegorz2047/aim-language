@@ -1,3 +1,4 @@
+# Przywitaj osobę, której imię wpiszesz.
 print "Cześć, "
 for b in input {
     print b

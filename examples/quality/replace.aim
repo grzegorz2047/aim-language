@@ -1,4 +1,4 @@
-# Krótki trening daje punkt odniesienia do wymiany wag.
+# Sieć celowo uczy się za krótko i się myli. W docs/wymiana.md podmienisz jej wagi na lepsze.
 model rgb { input 3 hidden 12 relu output 6 }
 train rgb from "../data/colors.csv" {
     classes ["czarny", "biały", "czerwony", "zielony", "niebieski", "żółty"]

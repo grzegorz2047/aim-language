@@ -1,4 +1,6 @@
 # Jeden rekord oznacza jedno zdanie lub wiersz polskiej notatki.
+# Cechy od 0: znak zapytania, słowo pytające, zadanie, polecenie, obietnica, konieczność,
+# decyzja, wybór, zrobione, przeczenie, dzień, godzina lub data, bezokolicznik, prośba, informacja, odwołane.
 record Line { flags: [u8; 16] }
 model intent from "intent.safetensors"
 

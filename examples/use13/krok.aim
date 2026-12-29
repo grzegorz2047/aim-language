@@ -1,3 +1,5 @@
+# Kolejny krok instrukcji pokazujemy tylko na wyraźną prośbę.
+# Wynik: ASK zapytaj o zgodę, END to był ostatni krok, liczba to numer kroku do pokazania.
 # scope 1 = w tym projekcie, 2 = tylko teraz. 0 oznacza brak zgody.
 record Tutorial { scope:u8, exact:u8, quoted:u8, negated:u8, current:u8, total:u8, next:u8 }
 frame x: Tutorial output 12 {

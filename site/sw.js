@@ -56,7 +56,7 @@ async function verifyManifest(manifest,bytes) {
                       'oferty.html','oferty.mjs','rysik.html','rysik.mjs','rysik.css',
                       'vendor/pyodide.mjs','vendor/pyodide.asm.mjs','vendor/pyodide.asm.wasm','vendor/pyodide-lock.json','vendor/python_stdlib.zip',
                       'vendor/aim-compiler.zip','catalog.json','katalog.html','katalog.mjs','catalog-engine.mjs','catalog-worker.mjs',
-                      'katalog.css','record-fields.mjs','palette.mjs','pracownia.html','pracownia.mjs','pracownia.css',
+                      'katalog.css','record-fields.mjs','wyniki.mjs','palette.mjs','pracownia.html','pracownia.mjs','pracownia.css',
                       'pracownia-czat.mjs','pracownia-pauza.mjs','pracownia-dublety.mjs','examples/harbor.png',
                       'examples/wyjazdy.tsv','examples/pytanie.onnx','examples/pairs.onnx','examples/gap.onnx',
                       'index.html','app.mjs','style.css','mozaika.html','mozaika.mjs','mozaika.css',

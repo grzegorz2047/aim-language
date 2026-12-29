@@ -22,7 +22,7 @@
 
 ## Uruchomienie testów
 
-Po [instalacji zależności](../README.md#pierwszy-program) otwórz PowerShell w głównym katalogu repozytorium i uruchom poniższe polecenie.
+Po [instalacji zależności](../docs/cli.md#windows-i-powershell) otwórz PowerShell w głównym katalogu repozytorium i uruchom poniższe polecenie.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_conformance.py -v

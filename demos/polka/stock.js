@@ -135,7 +135,10 @@ function classify(item) {
   item.usual=priority(item,3,20);
 }
 
-function value(list) {return list.length===1?String(list[0].n):list.length?list.length+' wpisów':'—';}
+function many(n,one,few,rest) {
+  return n+' '+(n===1?one:n%10>1&&n%10<5&&(n%100<12||n%100>14)?few:rest);
+}
+function value(list) {return list.length===1?String(list[0].n):list.length?many(list.length,'wpis','wpisy','wpisów'):'—';}
 function delta(item) {
   return item.delta===null?'—':(item.delta>0?'+':'')+item.delta;
 }
@@ -211,7 +214,7 @@ function update() {
     el.append(make('small',label),make('strong',n.toLocaleString('pl-PL')));
     return el;
   }));
-  $('scope').textContent='W sumach sztuk pominięto '+skipped+' nieporównywalnych pozycji. Ponowne liczenia: '+edited+'.';
+  $('scope').textContent='W sumach sztuk pominięto '+many(skipped,'nieporównywalną pozycję','nieporównywalne pozycje','nieporównywalnych pozycji')+'. Ponowne liczenia: '+edited+'.';
   $('recount').disabled=!rows.some(recountable);
   changed=edited>0;
   $('unlock').hidden=!changed;
@@ -243,7 +246,7 @@ function compare(demo=false) {
     $('filter').value='issues';
     $('find').value='';
     page=0;
-    label=(demo?'Przykład · ':'')+rows.length+' pozycji · AIM WebAssembly';
+    label=(demo?'Przykład · ':'')+many(rows.length,'pozycja','pozycje','pozycji')+' · AIM WebAssembly';
     update();
   } catch (e) {
     $('notice').textContent=e.message;

@@ -40,6 +40,15 @@ class AttributeTests(unittest.TestCase):
         nodes[0].attribute[0].i = 0
         self.assertNotEqual(self.read(*nodes)[0], result[0])
 
+    def test_missing_scalar_is_distinct_from_explicit_zero(self):
+        node = h.make_node("Extension", [], ["x"], integer=0, real=0.0)
+        node.attribute.add(name="absent_int", type=A.INT)
+        node.attribute.add(name="absent_float", type=A.FLOAT)
+        (numeric, omitted), = self.read(node)
+        self.assertEqual(omitted, ("absent_float", "absent_int"))
+        self.assertEqual(numeric, patterns._label(h.make_node(
+            "Extension", [], ["x"], integer=0, real=0.0))[4])
+
     def test_attention_metadata_float_lists_empty_lists_and_ordered_values(self):
         node = h.make_node("GroupQueryAttention", ["q", "k", "v"], ["o"],
                            domain="com.microsoft", num_heads=9, kv_num_heads=3, scale=.125,

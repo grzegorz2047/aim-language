@@ -26,9 +26,17 @@ for(const file of process.argv.slice(2)){
  const all={},make=tag=>{const e={tag,children:[],dataset:{},style:{},value:'',append(...x){e.children.push(...x);for(const c of x)if(c&&c.id)all[c.id]=c;},setAttribute(){},removeAttribute(){}};return e;};
  const document={getElementById:i=>all[i]??=make(),createElement:make,documentElement:make()};
  new Function('document','Option','globalThis',js)(document,function(t,v){this.text=t;this.value=v;},{});
- out.push(new Promise(r=>setTimeout(()=>r({head:all.head.textContent,text:all.text.textContent,raw:all.raw.textContent,fields:Object.keys(all).filter(k=>/^f\d+$/.test(k)).map(k=>all[k].tag),ready:document.documentElement.dataset.ready??null,steps:steps.map(([value,mode])=>{
+ out.push((async()=>{
+  // show() ustawia nagłówek także przy błędzie ładowania, gdy nie będzie data-ready.
+  const deadline=Date.now()+10000;
+  while(document.documentElement.dataset.ready===undefined&&!all.head?.textContent){
+   if(Date.now()>=deadline)throw Error('Brak wyniku uruchomienia strony '+file);
+   await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  return {head:all.head.textContent,text:all.text.textContent,raw:all.raw.textContent,fields:Object.keys(all).filter(k=>/^f\d+$/.test(k)).map(k=>all[k].tag),ready:document.documentElement.dataset.ready??null,steps:steps.map(([value,mode])=>{
   const f=all.f0,m=all.m0;m.value='n';m.onchange();f.value=value;m.value=mode;m.onchange();
-  const text=m.value===mode?f.value:null;m.value='n';m.onchange();return {text,back:f.value};})}),300)));
+  const text=m.value===mode?f.value:null;m.value='n';m.onchange();return {text,back:f.value};})};
+ })());
 }
 Promise.all(out).then(x=>console.log(JSON.stringify(x)));"""
 
@@ -297,6 +305,17 @@ decide r: Offer {
 
 @unittest.skipUnless(shutil.which("node"), "Wykonanie strony wymaga Node.js")
 class PackedPage(unittest.TestCase):
+    def test_wait_for_slow_wasm_startup(self):
+        with folder() as d:
+            path = d / "slow.html"
+            create(EX / "frames/ratio.aim", path)
+            text = path.read_text("utf-8")
+            start = "engine=(await WebAssembly.instantiate(code))"
+            self.assertIn(start, text)
+            delayed = "await new Promise(r=>setTimeout(r,400));" + start
+            path.write_text(text.replace(start, delayed, 1), "utf-8")
+            self.assertIsNotNone(open_pages(path)[0]["ready"])
+
     def test_examples_match_the_original_program(self):
         with folder() as d:
             paths = []

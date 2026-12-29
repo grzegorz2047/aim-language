@@ -55,6 +55,13 @@ python tools/qwen4/verify.py D:\modele\UD-Q4_K_XL --cache dist\experts --mode zs
 
 Opcja `--sample` jest przeznaczona wyłącznie dla lokalnej próby `Hello` z częściowymi plikami. Sprawdza nagłówki i znane skróty wyników obu kroków, pomija sumy całych plików. Nigdy nie używaj takiego wycinka jako kompletnego modelu do innych zapytań. Odczyt niezapełnionego obszaru może zwrócić same zera.
 
-## Następny pomiar
+## Plan kolejnych przyrostów
 
-Warto zmierzyć na dłuższym tekście, ile kosztuje zachowanie ostatnio używanych ekspertów w ograniczonym buforze RAM. Liczmy osobno trafienia dla każdej warstwy, odczytane bajty, czas na token, pamięć procesu i zgodność wszystkich logitów. Dwa kroki nie wystarczają do wyboru rozmiaru bufora.
+Na tym laptopie domyślną konfiguracją kolejnych testów wydajności modeli jest Intel Arc 130V przez Vulkan. Lokalny `llama-server --list-devices` wykrywa kartę jako `Vulkan0`. Wyniki powyżej dotyczą wyłącznie CPU. Most z dev3 nadal jawnie wyłącza GPU. Pomiar GPU wymaga potwierdzenia w logach, które warstwy silnik faktycznie wykonał na karcie. Gdy część pracy wykonuje CPU, raportujemy podział obliczeń. Osobny przebieg na CPU służy do kontroli.
+
+1. **Uruchomienie na GPU.** Zmierzyć natywne llama.cpp i AIM z tym samym podziałem warstw, kontekstem i wejściem. Zacząć od warstw wspólnych na GPU i ekspertów na CPU. Sprawdzić dostęp do indeksów routera oraz synchronizację buforów. Porównać wszystkie bity logitów po każdym kroku między AIM a natywnym wykonaniem w tej samej konfiguracji. Oddzielnie opisać ewentualne różnice CPU i GPU.
+2. **Bufor ekspertów.** Porównać bezpośredni odczyt oryginalnych zakresów z buforem o ograniczonym rozmiarze i z kompresją. Wyeliminować powtórne dekodowanie właśnie zweryfikowanego wpisu. Zmierzyć trafienia dla każdej warstwy, odczytane bajty i czas oczekiwania na wagi.
+3. **Dłuższa generacja.** Przygotować potrzebne dane przed pomiarem offline. Najpierw sprawdzić pełny lokalny Qwen3.5, a dla Qwen4 zebrać dodatkowe zakresy dla dłuższych prób. Obecny wycinek Qwen4 wystarcza jedynie do dwóch kroków dla `Hello`. Porównać kilka powtórzeń tych samych promptów. Oddzielić czas do pierwszego tokenu, szybkość dalszej generacji i czas pobierania danych.
+4. **Dalsze odkrywanie funkcji.** Uogólnić obsługę wymiarów ekspertów na inne modele. Dla filtrów 4223 i 5657 porównać aktywacje na tych samych tekstach i wpływ wyłączenia kanału na logity.
+
+W raportach podawać równocześnie szczyt zestawu roboczego, szczyt pamięci zadeklarowanej, dostępną pamięć systemową oraz wykorzystanie pamięci współdzielonej przez GPU. Nie sumować liczników, które mogą obejmować te same strony. W próbie dev3 z Zstandard szczyt pamięci zadeklarowanej był o 35,06 MiB wyższy niż w natywnym wykonaniu mimo niższego zestawu roboczego.

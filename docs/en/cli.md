@@ -1,4 +1,4 @@
-# AIM Language 25.0 from installation to running a program
+# AIM Language 25.0.1 from installation to running a program
 
 **English** · [Polski](../cli.md)
 
@@ -174,9 +174,9 @@ Give full option names. Abbreviations, for example `--rows-j`, end with an error
 [The packaging script](../../tools/package_aim.py) creates a portable `.pyz` archive of the Python code. Run the following commands in the repository folder.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-25.0.pyz
-.\.venv\Scripts\python.exe .\dist\aim-25.0.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-25.0.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-25.0.1.pyz
+.\.venv\Scripts\python.exe .\dist\aim-25.0.1.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-25.0.1.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 The last command returns `2`. To move the tool, copy the `.pyz` file and `requirements.txt`. On the other machine, install the dependencies in a Python environment. To compile your own program, include its source, the imported models and any CSV files. To run a finished program, choose just one [output file](format.md).

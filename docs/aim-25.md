@@ -4,6 +4,14 @@
 
 Programy z AIM 24.0.1 działają bez zmian. Nowa wersja pomaga czytać modele ONNX jako kod i wybierać najlepszą pozycję z listy. Przejście na 25.0 nie wymaga wymiany działającego silnika ONNX. Zachowaj oryginalne modele i dane.
 
+## Poprawki w 25.0.1
+
+- **Eksport ONNX.** W programach `frame` i `record` z ramką zewnętrzny ONNX Runtime mógł zmienić wynik dzielenia całkowitego przy ustaleniu wymiaru `B=1` podczas tworzenia sesji. Dla `x=2` wyrażenie `1 / x * 6` mogło dać 3 zamiast 0. Jeśli używasz takich obliczeń, zachowaj kopię wcześniejszego modelu, ponów `aim build` w 25.0.1 i sprawdź nowy plik w swojej aplikacji. Samo podanie jednego wiersza przy dynamicznym `B` nie wymusza stałego wymiaru.
+- **Wynik sieci.** `aim run --tensor` sprawdza typ i wymiary wyniku przed jego wypisaniem. Przy rozbieżności kończy się kodem 1. Z opcją `--json` zwraca `ok=false` i opis błędu bez pola `output`.
+- **Formularze HTML.** Jeśli pojedynczy próg sugerowałby wybór dla wartości wykluczonych przez `require`, formularz prosi o uzupełnienie pola. Ponów `aim pack` z nową nazwą pliku, aby zaktualizować formularz.
+- **Duże pliki CSV.** Dla programów `frame` polecenie `aim verify --rows` porównuje modele partiami. Po przekroczeniu 1 MiB bufor odpowiedzi korzysta z pliku tymczasowego. Błędny wiersz CSV nadal wstrzymuje publikację całego wyniku.
+- **Testy HTML.** Testy czekają na wynik uruchomienia WebAssembly, również przy wolniejszym starcie.
+
 ## Pierwsza próba
 
 Uruchom polecenia w katalogu repozytorium, w aktywnym środowisku Pythona 3.10 lub nowszego. Użyj nowego katalogu na wyniki. Polecenia konwersji i budowy odmawiają nadpisania plików.
@@ -17,7 +25,7 @@ aim build proba-25/pola.aim
 aim verify proba-25/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
 ```
 
-Wersja to `AIM Language 25.0.0`. Otwórz `pola.aim`. Cztery warstwy wywołują jedną funkcję `gemm_relu`, każda z własnymi wagami. W pliku `pola.report.json` sprawdź `discovery.functions`, `weight_encoding`, `structure.exact` i `verification.exact`.
+Wersja to `AIM Language 25.0.1`. Otwórz `pola.aim`. Cztery warstwy wywołują jedną funkcję `gemm_relu`, każda z własnymi wagami. W pliku `pola.report.json` sprawdź `discovery.functions`, `weight_encoding`, `structure.exact` i `verification.exact`.
 
 Na CPU z ONNX Runtime 1.32.0 ten przykład przeszedł 16 automatycznych prób bit po bicie dla 11 operacji i wyniku końcowego. Kod z plikiem wag zajmował 272 824 B, przy `--flat` 304 953 B. Rozmiar zależy m.in. od nazwy programu. Są to rozmiary plików. Rzeczywiste użycie pamięci wymaga osobnego pomiaru.
 

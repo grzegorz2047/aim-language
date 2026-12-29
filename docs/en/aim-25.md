@@ -4,6 +4,14 @@
 
 Programs from AIM 24.0.1 work without changes. The new version helps you read ONNX models as code and choose the best item from a list. Moving to 25.0 does not require replacing a working ONNX engine. Keep your original models and data.
 
+## Fixes in 25.0.1
+
+- **ONNX export.** For a `frame` or a `record` with a frame, external ONNX Runtime sessions that fixed dimension `B=1` at startup could change the result of integer division. With `x=2`, the expression `1 / x * 6` could produce 3 instead of 0. If you use such calculations, keep a copy of the previous model, repeat `aim build` with 25.0.1 and check the new file in your application. Passing a single row with dynamic `B` leaves the dimension dynamic.
+- **Network output.** `aim run --tensor` checks the type and dimensions of the result before printing it. A mismatch causes exit code 1. With `--json` the response contains `ok=false` and an error message without the `output` field.
+- **HTML forms.** If a single threshold would suggest a choice for values excluded by `require`, the form asks you to fill in the field. Repeat `aim pack` with a new file name to update the form.
+- **Large CSV files.** For `frame` programs, `aim verify --rows` compares models in batches. The output buffer spills to a temporary file above 1 MiB. An invalid CSV row still prevents any output from being published.
+- **HTML tests.** Tests wait for the outcome of WebAssembly initialization, including slower startups.
+
 ## First try
 
 Run the commands in the repository folder, in an active environment with Python 3.10 or newer. Use a new folder for the results. The convert and build commands refuse to overwrite files.
@@ -17,7 +25,7 @@ aim build proba-25/pola.aim
 aim verify proba-25/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
 ```
 
-The version is `AIM Language 25.0.0`. Open `pola.aim`. Four layers call one function, `gemm_relu`, each with its own weights. In the file `pola.report.json`, check `discovery.functions`, `weight_encoding`, `structure.exact` and `verification.exact`.
+The version is `AIM Language 25.0.1`. Open `pola.aim`. Four layers call one function, `gemm_relu`, each with its own weights. In the file `pola.report.json`, check `discovery.functions`, `weight_encoding`, `structure.exact` and `verification.exact`.
 
 On a CPU with ONNX Runtime 1.32.0, this example passed 16 automatic checks bit for bit, for 11 operations and the final result. The code with the weights file took 272,824 B, and with `--flat` 304,953 B. The size depends on the program name, among other things. These are file sizes. Actual memory use has to be measured separately.
 

@@ -132,6 +132,10 @@ print scal_numer(input)
 
 `ZAM-00` followed by ` 73/Ł` on the next line becomes `ZAM-0073/Ł`. [Run it in the course](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
 
+## Fixes in 25.0.1
+
+If a frame multiplies the result of integer division, [check when to rebuild your ONNX file](docs/en/aim-25.md#fixes-in-2501). Also regenerate decision forms with optional fields if a `require` condition excludes some of their values.
+
 ## What's new in 25.0
 
 - **Choosing the best offer.** Put prices and delivery times in arrays, and the program [returns the number of the best offer](docs/en/aim-6.0.md#choosing-an-offer-by-index). You can [turn it into an HTML form](docs/en/pakowanie-html.md) checked against your examples.

@@ -128,6 +128,10 @@ print scal_numer(input)
 
 Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w kursie](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
 
+## Poprawki w 25.0.1
+
+Jeśli ramka dzieli liczby całkowite, a potem mnoży wynik, [sprawdź, kiedy ponownie zbudować ONNX](docs/aim-25.md#poprawki-w-2501). Wygeneruj też ponownie formularze decyzyjne z opcjonalnymi polami, jeśli warunek `require` wyklucza część ich wartości.
+
 ## Nowości w 25.0
 
 - **Wybór najlepszej oferty.** Podaj ceny i terminy w tablicach, a program [wskaże numer najlepszej oferty](docs/aim-6.0.md#wybór-oferty-po-indeksie). Możesz [zrobić z niego formularz HTML](docs/pakowanie-html.md) sprawdzony na przykładach.

@@ -15,6 +15,7 @@ import onnxruntime as ort
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qwen4 import probe_smol_generation as smol
+from tools.qwen4 import smol_direct
 from tools.qwen4.atomic import write_report
 
 
@@ -44,6 +45,8 @@ def _compare(a, b):
 def _case(cpu, gpu, device, prefill, decode, capacity, *, head=None):
     if prefill + decode > capacity:
         raise BufferError("KV capacity is smaller than the requested context")
+    if hasattr(head, "reset_sequence"):
+        head.reset_sequence()
     shared = [ort.OrtValue.ortvalue_from_numpy(np.zeros((1, 3, capacity, 64), "f4"), "dml", device)
               for _ in smol.STATE]
     past = [np.empty((1, 3, 0, 64), "f4") for _ in smol.STATE]
@@ -144,7 +147,9 @@ def main(argv=None):
     parser.add_argument("--sha256", help="Digest of the prebuilt graph or D3D11 library")
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
+    smol_direct.add_options(parser)
     args = parser.parse_args(argv)
+    smol_direct.validate(parser, args, d3d11=args.d3d11_head)
     if (bool(args.shared or args.d3d11_head) != bool(args.sha256) or args.device < 0 or args.output.exists()
             or args.shared and args.sha256 == smol.MODEL
             or args.archive and not (args.bf16_head or args.d3d11_head)
@@ -175,11 +180,9 @@ def main(argv=None):
             _probe(blob, args.device, variant, variant=graph, priority=args.priority, external=matrices)
             report["half_post"] = variant
         elif args.bf16_head or args.d3d11_head:
-            from tools.qwen4.smol_body import build
-            graph, matrices, table, layout = build(args.model, archive=args.archive)
+            graph, matrices, table, layout = smol_direct.body(args)
             if args.d3d11_head:
-                from tools.qwen4.smol_d3d11 import Head
-                head = Head(table, args.device, args.d3d11_head, args.sha256)
+                head = smol_direct.head(args, table, args.device, args.d3d11_head, report)
                 api, key = "d3d11", "d3d11_head"
             else:
                 from tools.qwen4.smol_bf16 import Head
@@ -197,6 +200,12 @@ def main(argv=None):
                 n = report["paired"]["checked"]
                 if head.calls != dict(lookup=n, project=n):
                     raise ValueError("Incomplete GPU lookup or projection")
+                if args.prefetch:
+                    singles = sum(decode + int(prefill == 1) for prefill, decode, _ in CASES)
+                    if (head.stats["combined"] != singles or head.stats["mismatches"]
+                            or head.stats["hits"] + head.stats["misses"] != n
+                            or head.stats["misses"] < len(CASES)):
+                        raise ValueError("Forced-context GPU top-1 error")
         report["complete"] = True
         # Cross-capacity drift is a separate control from same-context parity.
         code = int(not (report["same_top1"] and (

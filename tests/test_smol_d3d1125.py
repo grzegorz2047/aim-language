@@ -22,25 +22,63 @@ class DirectHeadTests(unittest.TestCase):
                 dx.measure_device("local.dll", "f"*64)
         dll.aim_destroy.assert_called_once_with(81)
 
-    def test_self_test_rejects_an_intermediate_rounding(self):
+    def _diagnostic(self, fault=None, prefetch=False):
         def fake(table, device, library, digest):
+            # Tiny exact oracle. The diagnostic's products and sums fit in FP64.
+            weights = (table.astype("u4") << 16).view("f4")
+            self.assertTrue(np.all(weights))
+            if fault == "first_tile_only":
+                weights[11:] = 0
+            stats = dict(combined=0, hits=0, misses=0, mismatches=0)
+            pending = None
+
             def lookup(ids):
+                nonlocal pending
                 if ids.shape[1] > 256:
                     raise ValueError("Too many rows")
-                return (table[:, ids[0]].T.astype("u4") << 16).view("f4")[None, :]
+                hit = pending is not None and ids.size == 1 and ids.item() == pending
+                stats["hits" if hit else "misses"] += 1
+                pending = None
+                cols = ids[0] & 1 if fault == "token_parity" else ids[0]
+                return weights[:, cols].T[None, :]
 
             def project(x):
-                self.assertEqual(x.shape, (1, 5, 576))
-                # Deliberately round after multiplication, before addition.
-                a = x[0, :, :1]
-                b = x[0, :, 1:2]
-                w = (table[1].astype("u4") << 16).view("f4")
-                return (a + b * w)[None, :]
-            return Mock(info=dict(device="Arc"), lookup=lookup, project=project)
+                nonlocal pending
+                n = {"short": 2, "last_missing": len(weights)-1}.get(fault, len(weights))
+                out = (x[..., :n].astype("f8") @ weights[:n]).astype("f4")
+                if fault in ("round_even", "round_odd"):
+                    parity = int(fault == "round_odd")
+                    k = 5 if parity else 1
+                    # Lose the low bit on just one half of each packed pair.
+                    out[0, parity, parity::2] = x[0, parity, 0] + x[0, parity, k] * weights[k, parity::2]
+                if prefetch and x.shape[1] == 1:
+                    pending = int(out.argmax())
+                    stats["combined"] += 1
+                return out
+            return Mock(info=dict(device="Arc"), lookup=lookup, project=project, stats=stats)
+
         with (patch.object(dx, "measure_device", return_value={"device": "Arc"}),
-              patch.object(dx, "Head", fake), patch.object(dx, "VOCAB", 256)):
-            with self.assertRaisesRegex(ValueError, "multiply-add"):
-                dx.self_test("local.dll", "a"*64)
+              patch.object(dx, "PrefetchHead" if prefetch else "Head", fake),
+              patch.object(dx, "WIDTH", 32), patch.object(dx, "VOCAB", 512)):
+            return dx.self_test("local.dll", "a"*64, prefetch=prefetch)
+
+    def test_self_test_full_reduction_rounding_and_prefetch_controls(self):
+        for prefetch in (False, True):
+            result = self._diagnostic(prefetch=prefetch)
+            self.assertEqual(result["residual"], 2**-30)
+            self.assertEqual(result["odd_residual"], 2**-30)
+            if prefetch:
+                self.assertEqual(result["prefetch"]["hits"], 5)
+
+    def test_self_test_rejects_partial_upload_and_token_aliasing(self):
+        for fault in ("first_tile_only", "token_parity"):
+            with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, "Lookup bits"):
+                self._diagnostic(fault)
+
+    def test_self_test_rejects_an_intermediate_rounding_or_short_reduction(self):
+        for fault in ("round_even", "round_odd", "short", "last_missing"):
+            with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, "multiply-add"):
+                self._diagnostic(fault)
 
     def test_dll_digest_before_execution(self):
         with TemporaryDirectory() as tmp, patch.object(dx.c, "CDLL") as loader:

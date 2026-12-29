@@ -48,6 +48,40 @@ def _check_bf16_head(q, steps):
         raise ValueError("Incomplete GPU lookup or projection count")
 
 
+def _check_d3d11(q, steps):
+    layout, p = q["layout"], q["placement"]
+    if "mapped" in layout:
+        mapped = layout["mapped"]
+        if (q["archive"] or not isinstance(mapped, dict) or not _hex(mapped.get("sha256"))
+                or not _positive(mapped.get("bytes"))):
+            raise ValueError("Invalid mapped D3D11 weights")
+    enabled = layout["d3d11"].get("prefetch", False)
+    if type(enabled) is not bool or enabled != ("prefetch" in q):
+        raise ValueError("Inconsistent D3D11 prefetch configuration")
+    if enabled:
+        runs = q["repeats"] + 2
+        counters = q["prefetch"]
+        expected = dict(combined=runs * steps, hits=runs * (steps - 1), misses=runs, mismatches=0)
+        if counters != expected or any(type(n) is not int for n in counters.values()):
+            raise ValueError("Expected one cold lookup and all remaining prefetch hits per run")
+
+    # Placement totals alone can hide a missing projection in one step
+    # compensated by an extra projection in another. Check each ORT step.
+    dispatch = q.get("dispatch")
+    if (not isinstance(dispatch, dict) or p["gpu_compute_or_fused_per_step"] != [240] * steps
+            or p["gpu_ops"].get("MatMul") != 210 * steps
+            or p["gpu_ops"].get("GroupQueryAttention") != 30 * steps):
+        raise ValueError("Unexpected D3D11 body placement")
+    for section, key, count in (("dml_ops", "MatMul", 210), ("dml_ops", "GroupQueryAttention", 30),
+                                ("dml_groups", "head_matmul", 0)):
+        group = dispatch.get(section)
+        item = group.get(key) if isinstance(group, dict) else None
+        if (not isinstance(item, dict) or item.get("first_calls") != count
+                or item.get("calls") != count * (steps - 1) or item.get("calls_per_step") != [count] * (steps - 1)
+                or any(type(n) is not int for n in (item["first_calls"], item["calls"], *item["calls_per_step"]))):
+            raise ValueError(f"Unexpected DML dispatch count for {key}")
+
+
 def _check_arm(q, steps):
     mode, layout, p = q["mode"], q["layout"], q["placement"]
     if any(type(q[k]) is not bool for k in ("archive", "feed", "post")):
@@ -76,6 +110,8 @@ def _check_arm(q, steps):
             or any(not _positive(c) or not _positive(k) or c > k for c, k in zip(compute, kernels))
             or sum(kernels) != sum(p["gpu_ops"].values()) or sum(compute) != heavy):
         raise ValueError("Incomplete or inconsistent GPU placement")
+    if mode == "d3d11-head":
+        _check_d3d11(q, steps)
 
 
 def _metrics(pair, steps):
@@ -136,6 +172,8 @@ def compare(block):
     if variant["mode"] in ("bf16-head", "d3d11-head"):
         api = "opencl" if variant["mode"] == "bf16-head" else "d3d11"
         variant[api + "_calls_per_report"] = block[1][api + "_calls"]
+        if api == "d3d11" and "prefetch" in block[1]:
+            variant["prefetch_per_report"] = block[1]["prefetch"]
         variant["device_note"] = "Matching physical adapters across APIs requires independent evidence."
     return dict(**common, run_ids=ids, started_ns=starts, finished_ns=ends, tokens=first["tokens"],
                 logits_sha256=first["logits_sha256"], checked_runs=4 * (2 + repeats),

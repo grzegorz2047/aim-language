@@ -24,6 +24,43 @@ def blocks(factory=reports):
 
 
 class CompareBlocks(unittest.TestCase):
+    def test_pool_six_processes_and_sum_start_components_before_median(self):
+        source = blocks()
+        for i, index in enumerate((0, 3, 4, 7, 8, 11)):
+            q = source[index]
+            q["prepare_ns"] = 11 if i >= 4 else 2
+            q["session_ns"] = 14 if 2 <= i < 4 else 3
+            q["profiled"]["step_ns"][0] = 17 if i < 2 else 5
+            q["memory"]["final"].update(private_bytes=[1, 100, 2, 200, 3, 300][i],
+                                        gpu_local_bytes=10+i, gpu_nonlocal_bytes=0,
+                                        working_set_bytes=1000+i)
+        result = audit.compare(source)
+        a, b = (result["per_process_medians"][arm] for arm in "AB")
+        self.assertEqual((a["prepare_ns"], a["session_ns"], a["first_step_ns"]), (2, 3, 5))
+        self.assertEqual(a["measured_start_ns"], 21)
+        self.assertEqual(a["private_bytes"], 51.5)
+        self.assertEqual(result["summary"]["private_bytes"]["A"]["median"], 101)
+        self.assertEqual((a["gpu_local_bytes"], a["gpu_nonlocal_bytes"]), (12.5, 0))
+        self.assertEqual((a["working_set_bytes"], b["gpu_shared_bytes"]), (1002.5, 120))
+        self.assertEqual((b["private_bytes"], b["peak_pagefile_bytes"], b["peak_working_set_bytes"]),
+                         (60, 70, 110))
+
+    def test_process_medians_require_each_sample_in_the_arm(self):
+        source = blocks()
+        for q in source:
+            q["memory"]["final"]["gpu_local_bytes"] = 100
+        del source[7]["memory"]["final"]["gpu_local_bytes"]
+        source[10]["memory"]["final"]["gpu_shared_bytes"] = None
+        medians = audit.compare(source)["per_process_medians"]
+        self.assertIsNone(medians["A"]["gpu_local_bytes"])
+        self.assertIsNone(medians["B"]["gpu_shared_bytes"])
+        self.assertEqual(medians["B"]["gpu_local_bytes"], 100)
+        self.assertEqual(medians["A"]["gpu_shared_bytes"], 200)
+        for bad in (-1, 1.5, False):
+            source[2]["memory"]["final"]["gpu_nonlocal_bytes"] = bad
+            with self.assertRaisesRegex(ValueError, "gpu_nonlocal_bytes"):
+                audit.compare(source)
+
     def test_paired_percentages_and_both_speeds_required(self):
         result = audit.compare(blocks())
         self.assertEqual((result["blocks"], result["checked_runs"]), (3, 48))

@@ -12,12 +12,28 @@ from tools.qwen4 import compare_smol_ram as single
 
 
 _SPEED = ("tokens_s", "decode_tokens_s")
+_MEMORY = ("gpu_shared_bytes", "gpu_local_bytes", "gpu_nonlocal_bytes", "private_bytes",
+           "peak_pagefile_bytes", "peak_working_set_bytes", "working_set_bytes")
 
 
 def _range(values):
     observed = [v for v in values if v is not None]
     return dict(n=len(observed), median=median(observed) if observed else None,
                 min=min(observed, default=None), max=max(observed, default=None))
+
+
+def _process_medians(processes):
+    prepare = [q["prepare_ns"] for q in processes]
+    session = [q["session_ns"] for q in processes]
+    first = [q["profiled"]["step_ns"][0] for q in processes]
+    result = dict(prepare_ns=median(prepare), session_ns=median(session), first_step_ns=median(first),
+                  measured_start_ns=median(a + b + c for a, b, c in zip(prepare, session, first)))
+    for key in _MEMORY:
+        values = [q["memory"]["final"].get(key) for q in processes]
+        if any(v is not None and (type(v) is not int or v < 0) for v in values):
+            raise ValueError(f"Invalid memory gauge {key}")
+        result[key] = None if None in values else median(values)
+    return result
 
 
 def compare(reports):
@@ -51,11 +67,15 @@ def compare(reports):
         stats["non_regressing_blocks"] = sum(d >= 0 if key in _SPEED else d <= 0
                                               for d in deltas if d is not None)
         summary[key] = stats
+    per_process = {arm: _process_medians([q for i, q in enumerate(reports) if "ABBA"[i % 4] == arm])
+                   for arm in "AB"}
     return dict(**reference, blocks=len(rows), checked_runs=checked, same_tokens=True, same_logits=True,
                 blocks_without_slowdown=sum(all(r["delta_b_minus_a"][k] >= 0 for k in _SPEED) for r in rows),
-                summary=summary, per_block=rows, optimization_accepted=False,
+                summary=summary, per_block=rows, per_process_medians=per_process, optimization_accepted=False,
                 scope="Descriptive ABBA results. Each block has equal weight. Percent changes use "
-                      "that block's native baseline. Missing values are excluded and counts shown. "
+                      "that block's native baseline. Block summaries count available samples. "
+                      "Process medians require every sample. Measured start sums preparation, "
+                      "session creation and the first profiled step within each process. "
                       "Higher speed and lower time or memory count as improvements. Both speeds must "
                       "match or improve to count a block without slowdown. No performance guarantee.")
 

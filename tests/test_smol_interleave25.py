@@ -1,6 +1,7 @@
 """Deterministic timing and per-prompt correctness controls. No model or GPU."""
 
 from hashlib import sha256
+from itertools import permutations
 import unittest
 
 from tools.qwen4.probe_smol_interleave import benchmark
@@ -25,6 +26,55 @@ def _run(prompt, i):
 
 
 class InterleaveTests(unittest.TestCase):
+    def test_three_balances_permutations_and_excludes_all_three_warmups(self):
+        calls = []
+
+        def run(arm, prompt, steps):
+            i = len(calls) % 21
+            calls.append((arm, prompt, steps))
+            sample = _run(prompt, 0)
+            # C ties A on decode for the first prompt. On the second it
+            # improves total throughput but loses decode throughput.
+            times = {"A": (6, 2, 2), "B": (2, 1, 1), "C": (4, 2, 2) if prompt == 7 else (1, 3, 3)}
+            factor = 9000 if i < 3 else i // 3
+            sample["step_ns"] = [t * factor * 1_000_000 for t in times[arm]]
+            return sample
+
+        result = benchmark(run, _PROMPTS, 3, three=True)
+        order = result["order"]
+        self.assertEqual(order[:3], "ABC")
+        self.assertCountEqual([order[i:i+3] for i in range(3, len(order), 3)],
+                              ["".join(p) for p in permutations("ABC")])
+        self.assertEqual(calls, [(arm, p, 3) for p in _PROMPTS for arm in order])
+        self.assertEqual((result["warmup_runs_per_prompt"], result["checked_runs"]), (3, 42))
+        self.assertEqual((result["without_slowdown"], result["C_without_slowdown"]), (2, 1))
+        self.assertFalse(result["optimization_accepted"])
+        # Median of the rates for six rounds with time multipliers 1..6.
+        rate = 1000 * (1/3 + 1/4) / 2
+        for row, total, decode in zip(result["rows"], (8, 7), (4, 6), strict=True):
+            self.assertEqual(len(row["step_ns"]), 21)
+            for key, n, a, b, c in (("tokens_s", 3, 10, 4, total),
+                                    ("decode_tokens_s", 2, 4, 2, decode)):
+                self.assertAlmostEqual(row["C"][key], n * rate / c)
+                self.assertAlmostEqual(row["C_vs_A"][key], 100 * (a/c - 1))
+                self.assertAlmostEqual(row["C_vs_B"][key], 100 * (b/c - 1))
+
+    def test_three_rejects_logit_drift_in_every_c_run_including_warmup(self):
+        for drift in range(7):
+            seen = 0
+
+            def run(arm, prompt, steps):
+                nonlocal seen
+                sample = _run(prompt, 0)
+                if arm == "C":
+                    if seen == drift:
+                        sample["logits_sha256"][-1] = sha256(b"changed C logits").hexdigest()
+                    seen += 1
+                return sample
+
+            with self.subTest(c_run=drift), self.assertRaisesRegex(ValueError, "logit bits"):
+                benchmark(run, [7], 3, three=True)
+
     def test_order_per_prompt_oracle_and_median_of_four_warm_throughputs(self):
         calls = []
 

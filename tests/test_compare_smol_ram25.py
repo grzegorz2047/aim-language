@@ -50,6 +50,30 @@ def bf16_reports(archive=False):
     return block
 
 
+def d3d11_reports(*, archive=False, mapped=False, prefetch=False):
+    def series(n):
+        return dict(first_calls=n, calls=n, calls_per_step=[n])
+
+    block = bf16_reports(archive)
+    for q in block[1:3]:
+        q["mode"] = "d3d11-head"
+        q["d3d11_calls"] = q.pop("opencl_calls")
+        layout = q["layout"]
+        layout.pop("opencl")
+        layout["d3d11"] = dict(device_type="GPU", device="Intel Arc", platform="Direct3D 11",
+                               dll_sha256="7"*64)
+        q["placement"].update(gpu_ops={"MatMul": 420, "GroupQueryAttention": 60},
+                              gpu_kernels_per_step=[240, 240], gpu_compute_or_fused_per_step=[240, 240])
+        q["dispatch"] = dict(dml_ops=dict(MatMul=series(210), GroupQueryAttention=series(30)),
+                             dml_groups=dict(head_matmul=series(0)))
+        if mapped:
+            layout["mapped"] = dict(sha256="8"*64, bytes=12345, extra="allowed")
+        if prefetch:
+            layout["d3d11"]["prefetch"] = True
+            q["prefetch"] = dict(combined=8, hits=4, misses=4, mismatches=0)
+    return block
+
+
 class CompareRam(unittest.TestCase):
     def test_require_separate_intervals_and_distinct_shared_graph(self):
         for end in (None, 99, 100, 110, 115, True):
@@ -64,17 +88,63 @@ class CompareRam(unittest.TestCase):
             audit.compare(block)
 
     def test_d3d11_head_needs_its_own_gpu_evidence(self):
-        block = bf16_reports()
-        for run in block[1:3]:
-            run["mode"] = "d3d11-head"
-            run["d3d11_calls"] = run.pop("opencl_calls")
-            run["layout"].pop("opencl")
-            run["layout"]["d3d11"] = dict(device_type="GPU", device="Intel Arc", platform="Direct3D 11",
-                                             dll_sha256="7"*64)
+        block = d3d11_reports()
         self.assertEqual(audit.compare(block)["B"]["d3d11_calls_per_report"]["project"], 8)
         for run in block[1:3]:
             run["layout"]["d3d11"]["dll_sha256"] = "x"
         with self.assertRaises(ValueError):
+            audit.compare(block)
+
+    def test_prefetch_counts_all_runs_including_profile_and_warmup(self):
+        for mapped in (False, True):
+            block = d3d11_reports(mapped=mapped, prefetch=True)
+            arm = audit.compare(block)["B"]
+            self.assertEqual(arm["prefetch_per_report"], block[1]["prefetch"])
+            self.assertEqual(arm["d3d11_calls_per_report"], dict(lookup=8, project=8))
+        for bad in (dict(combined=7), dict(hits=5, misses=3), dict(hits=3, misses=5),
+                    dict(misses=3), dict(mismatches=1), dict(mismatches=False), dict(hits=4.)):
+            block = d3d11_reports(prefetch=True)
+            block[2]["prefetch"].update(bad)
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "prefetch"):
+                audit.compare(block)
+        for enabled in (False, True):
+            block = d3d11_reports(prefetch=enabled)
+            if enabled:
+                del block[1]["prefetch"]
+            else:
+                block[1]["prefetch"] = dict(combined=8, hits=4, misses=4, mismatches=0)
+            with self.assertRaisesRegex(ValueError, "prefetch"):
+                audit.compare(block)
+
+    def test_mapped_d3d11_needs_digest_and_size_and_excludes_archive(self):
+        self.assertIn("mapped", audit.compare(d3d11_reports(mapped=True))["B"]["layout"])
+        self.assertTrue(audit.compare(d3d11_reports(archive=True, prefetch=True))["B"]["archive"])
+        with self.assertRaisesRegex(ValueError, "mapped"):
+            audit.compare(d3d11_reports(archive=True, mapped=True))
+        for bad in (None, {}, dict(sha256="?", bytes=1), dict(sha256="1"*64, bytes=0),
+                    dict(sha256="1"*64, bytes=True)):
+            block = d3d11_reports()
+            for q in block[1:3]:
+                q["layout"]["mapped"] = bad
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "mapped"):
+                audit.compare(block)
+
+    def test_d3d11_uses_only_transformer_body_in_directml_at_every_step(self):
+        for key in ("MatMul", "GroupQueryAttention", "head_matmul"):
+            block = d3d11_reports()
+            section = "dml_ops" if key != "head_matmul" else "dml_groups"
+            sample = block[1]["dispatch"][section][key]
+            sample["first_calls"] += 1
+            if key != "head_matmul":
+                sample["calls"] -= 1
+                sample["calls_per_step"][0] -= 1
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                audit.compare(block)
+        block = d3d11_reports()
+        for q in block[1:3]:
+            q["placement"].update(gpu_ops={"MatMul": 422, "GroupQueryAttention": 60},
+                                  gpu_kernels_per_step=[241, 241], gpu_compute_or_fused_per_step=[241, 241])
+        with self.assertRaisesRegex(ValueError, "placement"):
             audit.compare(block)
 
     def test_bf16_head_with_and_without_archive_requires_both_calls_for_every_step(self):

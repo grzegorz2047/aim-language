@@ -17,6 +17,7 @@ using Microsoft::WRL::ComPtr;
 constexpr UINT width = 576, vocab = 49152, chunk = 4;
 constexpr int max_rows = 256;
 static_assert(max_rows * width <= chunk * vocab && max_rows <= chunk * width);
+static_assert(vocab + width + 1 <= chunk * vocab);
 thread_local char error[1024];
 
 const char shader[] = R"HLSL(
@@ -24,11 +25,15 @@ ByteAddressBuffer table : register(t0);
 ByteAddressBuffer src : register(t1);
 RWByteAddressBuffer dst : register(u0);
 
+uint embedding_bits(uint token, uint k) {
+    uint bits = table.Load(4 * (k * 24576 + (token >> 1)));
+    return (token & 1) ? (bits & 0xffff0000u) : (bits << 16);
+}
+
 [numthreads(64, 1, 1)]
 void lookup(uint3 id : SV_DispatchThreadID) {
     uint token = src.Load(4 * id.y);
-    uint bits = table.Load(4 * (id.x * 24576 + (token >> 1)));
-    dst.Store(4 * (id.y * 576 + id.x), (token & 1) ? (bits & 0xffff0000u) : (bits << 16));
+    dst.Store(4 * (id.y * 576 + id.x), embedding_bits(token, id.x));
 }
 
 [numthreads(64, 1, 1)]
@@ -46,6 +51,42 @@ void project(uint3 id : SV_DispatchThreadID) {
     }
     dst.Store2(8 * (id.y * 24576 + id.x), asuint(acc));
 }
+
+// Monotonic FP32 key, preserving subnormal order and tying -0 with +0.
+// Nonfinite scores remain in the output for independent CPU validation.
+uint score_key(uint col) {
+    uint bits = dst.Load(4 * col);
+    uint mag = bits & 0x7fffffffu;
+    if (mag > 0x7f800000u) return 0xffffffffu;
+    return (bits >> 31) ? 0x80000000u - mag : 0x80000000u + mag;
+}
+
+groupshared uint2 winners[256];
+
+[numthreads(256, 1, 1)]
+void next_token(uint lane : SV_GroupIndex) {
+    // Columns per lane are visited in increasing order, retaining the first tie.
+    uint2 best = uint2(score_key(lane), lane);
+    [loop] for (uint col = lane + 256; col < 49152; col += 256) {
+        uint key = score_key(col);
+        if (key > best.x) best = uint2(key, col);
+    }
+    winners[lane] = best;
+    [unroll] for (uint stride = 128; stride; stride >>= 1) {
+        GroupMemoryBarrierWithGroupSync();
+        if (lane < stride) {
+            uint2 other = winners[lane + stride];
+            if (other.x > best.x || (other.x == best.x && other.y < best.y)) best = other;
+            winners[lane] = best;
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+    uint token = winners[0].y;
+    // Append 576 FP32 values and the chosen id to the untouched 49152 scores.
+    for (uint k = lane; k < 576; k += 256)
+        dst.Store(4 * (49152 + k), embedding_bits(token, k));
+    if (lane == 0) dst.Store(4 * (49152 + 576), token);
+}
 )HLSL";
 
 bool fail(const char* where, HRESULT hr = E_INVALIDARG) {
@@ -59,8 +100,24 @@ struct Head {
     char adapter[512]{};
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> ctx;
-    ComPtr<ID3D11ComputeShader> lookup, project;
+    ComPtr<ID3D11ComputeShader> lookup, project, next;
     ComPtr<ID3D11Buffer> input, output, staging;
+    HRESULT failure = S_OK;
+
+    bool ready() const {
+        if (FAILED(failure)) return fail("D3D11 head disabled, recreate handle", failure);
+        return input || fail("Device-only handle");
+    }
+
+    // Never return stale staging contents or retry a handle after a map failure.
+    bool map(ID3D11Buffer* buffer, D3D11_MAP mode, D3D11_MAPPED_SUBRESOURCE& mapped) {
+        HRESULT hr = ctx->Map(buffer, 0, mode, 0, &mapped);
+        HRESULT reason = device->GetDeviceRemovedReason();
+        if (SUCCEEDED(hr) && SUCCEEDED(reason) && mapped.pData) return true;
+        if (SUCCEEDED(hr)) ctx->Unmap(buffer, 0);
+        failure = FAILED(reason) ? reason : FAILED(hr) ? hr : E_POINTER;
+        return fail(FAILED(reason) ? "D3D11 device removed" : "D3D11 Map failed", failure);
+    }
 
     bool compile(const char* entry, ID3D11ComputeShader** out) {
         ComPtr<ID3DBlob> code, log;
@@ -92,7 +149,7 @@ struct Head {
             for (UINT pos = 0; pos < bytes; pos += tile) {
                 UINT n = bytes - pos < tile ? bytes - pos : tile;
                 D3D11_MAPPED_SUBRESOURCE mapped{};
-                CHECK(ctx->Map(upload.Get(), 0, D3D11_MAP_WRITE, 0, &mapped));
+                if (!map(upload.Get(), D3D11_MAP_WRITE, mapped)) return false;
                 std::memcpy(mapped.pData, static_cast<const uint8_t*>(data) + pos, n);
                 ctx->Unmap(upload.Get(), 0);
                 D3D11_BOX box{0, 0, 0, n, 1, 1};
@@ -122,7 +179,8 @@ struct Head {
         const D3D_FEATURE_LEVEL level = D3D_FEATURE_LEVEL_11_0;
         CHECK(D3D11CreateDevice(gpu.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, &level, 1,
                                 D3D11_SDK_VERSION, &device, nullptr, &ctx));
-        if (!compile("lookup", &lookup) || !compile("project", &project)) return false;
+        if (!compile("lookup", &lookup) || !compile("project", &project) ||
+            !compile("next_token", &next)) return false;
         if (!table) return true; // Device-only diagnostic, no data buffers.
 
         ComPtr<ID3D11Buffer> weights;
@@ -152,16 +210,28 @@ struct Head {
         return true;
     }
 
-    bool run(bool linear, const void* src, UINT rows, float* dst) {
+    bool run(bool linear, const void* src, UINT rows, float* dst,
+             int32_t* token = nullptr, float* embedding = nullptr) {
         D3D11_BOX box{0, 0, 0, 4 * rows * (linear ? width : 1), 1, 1};
         ctx->UpdateSubresource(input.Get(), 0, &box, src, 0, 0);
         ctx->CSSetShader(linear ? project.Get() : lookup.Get(), nullptr, 0);
         ctx->Dispatch((linear ? vocab / 2 : width) / 64, rows, 1);
-        box.right = 4 * rows * (linear ? vocab : width);
+        const UINT bytes = 4 * rows * (linear ? vocab : width);
+        box.right = bytes;
+        if (token) {
+            ctx->CSSetShader(next.Get(), nullptr, 0);
+            ctx->Dispatch(1, 1, 1);
+            box.right += 4 * (width + 1);
+        }
         ctx->CopySubresourceRegion(staging.Get(), 0, 0, 0, 0, output.Get(), 0, &box);
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        CHECK(ctx->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped));
-        std::memcpy(dst, mapped.pData, box.right);
+        if (!map(staging.Get(), D3D11_MAP_READ, mapped)) return false;
+        std::memcpy(dst, mapped.pData, bytes);
+        if (token) {
+            const auto* extra = static_cast<const uint8_t*>(mapped.pData) + bytes;
+            std::memcpy(embedding, extra, 4 * width);
+            std::memcpy(token, extra + 4 * width, sizeof(*token));
+        }
         ctx->Unmap(staging.Get(), 0);
         return true;
     }
@@ -191,7 +261,7 @@ API void* aim_create(const uint16_t* table) {
 API int aim_lookup(void* h, const int32_t* ids, int rows, float* out) {
     error[0] = 0;
     if (!h || !ids || !out || rows < 1 || rows > max_rows) { fail("Invalid lookup arguments"); return 1; }
-    if (!static_cast<Head*>(h)->input) { fail("Device-only handle"); return 1; }
+    if (!static_cast<Head*>(h)->ready()) return 1;
     for (int i = 0; i < rows; ++i)
         if (static_cast<UINT>(ids[i]) >= vocab) { fail("Invalid token ID"); return 1; }
     return static_cast<Head*>(h)->run(false, ids, rows, out) ? 0 : 1;
@@ -200,11 +270,18 @@ API int aim_lookup(void* h, const int32_t* ids, int rows, float* out) {
 API int aim_project(void* h, const float* x, int rows, float* out) {
     error[0] = 0;
     if (!h || !x || !out || rows < 1 || rows > max_rows) { fail("Invalid project arguments"); return 1; }
-    if (!static_cast<Head*>(h)->input) { fail("Device-only handle"); return 1; }
+    if (!static_cast<Head*>(h)->ready()) return 1;
     for (UINT i = 0; i < static_cast<UINT>(rows); i += chunk) {
         UINT n = static_cast<UINT>(rows) - i;
         if (!static_cast<Head*>(h)->run(true, x + width * i, n < chunk ? n : chunk, out + vocab * i))
             return 1;
     }
     return 0;
+}
+
+API int aim_project_next(void* h, const float* x, float* scores, int32_t* token, float* embedding) {
+    error[0] = 0;
+    if (!h || !x || !scores || !token || !embedding) { fail("Invalid project_next arguments"); return 1; }
+    auto* head = static_cast<Head*>(h);
+    return head->ready() && head->run(true, x, 1, scores, token, embedding) ? 0 : 1;
 }

@@ -116,10 +116,15 @@ def _shared_step(session, feed, cache, *, binding=None, head=None):
 
 
 def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared_device=None, weights=None,
-              head=None):
+              head=None, prompt_tail=()):
     shared = shared_device is not None
+    if prompt_tail and (not shared or len(prompt_tail) >= steps
+                        or any(type(t) is not int or not 0 <= t < VOCAB for t in prompt_tail)):
+        raise ValueError("Invalid forced prompt or missing shared KV")
     if (weights is not None or head is not None) and not shared:
         raise ValueError("Resident inputs require DirectML binding")
+    if hasattr(head, "reset_sequence"):
+        head.reset_sequence()
     binding = None
     if shared:
         if full_prefix:
@@ -168,6 +173,9 @@ def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared
             capture.append(last.copy())
         tokens.append(token)
         logits.append(sha256(scores.tobytes()).hexdigest())
+        # Keep each prediction in the trace, even while feeding prompt text.
+        if pos < len(prompt_tail):
+            token = prompt_tail[pos]
     return dict(tokens=tokens, logits_sha256=logits, step_ns=step_ns,
                 tokens_s=1e9 * steps / sum(step_ns),
                 decode_tokens_s=1e9 * (steps - 1) / sum(step_ns[1:]) if steps > 1 else None)

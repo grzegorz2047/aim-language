@@ -199,5 +199,10 @@ def export(plan, tensors, info, metadata):
         model.metadata_props.add(key=k, value=v)
     if KEY in tensors:
         write_onnx_contract(model, tensors[KEY])
+    # Zewnętrzny odbiorca może ustalić B=1 przed optymalizacją grafu.
+    # Wtedy DivMulFusion zmienia wynik dzielenia całkowitego (1 / x) * y.
+    if any(node.op_type == "Div" for node in graph.nodes):
+        from onnx_safety import protect_division
+        protect_division(model)
     onnx.checker.check_model(model, full_check=True)
     return model.SerializeToString()

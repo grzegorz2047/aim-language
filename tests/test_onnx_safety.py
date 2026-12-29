@@ -35,6 +35,30 @@ def quotient(dtype=np.int32, one=1, outer=False):
 
 
 class DivisionTests(unittest.TestCase):
+    def test_frame_division_with_fixed_batch_outside_aim(self):
+        from frame_compiler import compile_frames
+        from frame_io import FrameProgram
+
+        for compile_source, source in (
+            (compile_frames, "frame p:[u8;1] output 8 { print 1 / p[0] * 6 }"),
+            (compile_pair, "record R { x:u8 } frame p:R output 8 { print 1 / p.x * 6 }"),
+        ):
+            safe, graph = compile_source(source)
+            program = FrameProgram(safe, ".safetensors")
+            for batch in (None, 1, 2):
+                with self.subTest(source=source, batch=batch):
+                    options = ort.SessionOptions()
+                    options.intra_op_num_threads = 1
+                    if batch is not None:
+                        options.add_free_dimension_override_by_name("B", batch)
+                    session = ort.InferenceSession(graph, options, providers=["CPUExecutionProvider"])
+                    for x in (0, 1, 2, 3, 6, 7, 255):
+                        data = np.full((batch or 1, 1), x, np.uint8)
+                        wanted = program.run(data)
+                        actual = session.run(None, {"input": data})
+                        for got, expected in zip(actual, wanted, strict=True):
+                            np.testing.assert_array_equal(got, expected, err_msg=f"x={x}")
+
     def test_graph_is_protected_for_every_consumer(self):
         x, y = np.array([[1], [2], [3], [9]]), np.array([[6], [6], [9], [9]])
         for dtype in (np.int32, np.int64):

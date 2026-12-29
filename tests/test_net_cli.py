@@ -194,6 +194,16 @@ class NetCommands(unittest.TestCase):
         for invalid in ("[[3,4,0.5]]", "[[3,4,256]]", "[[3,4,-1]]"):
             self.cli("run", decompiled, "--tensor", invalid, "--json", code=1)
 
+    def test_run_rejects_output_inconsistent_with_port(self):
+        source = Path(__file__).resolve().parents[1] / "examples/net/energia.aim"
+        for result in (np.zeros((1, 2), np.float32), np.zeros((1, 1), np.float64)):
+            with self.subTest(shape=result.shape, dtype=result.dtype), patch("aim_net_cli.make_session") as make:
+                make.return_value.run.return_value = [result]
+                report = self.cli("run", source, "--tensor", "[[3,4,0]]", "--json", code=1)
+                self.assertFalse(report["ok"])
+                self.assertNotIn("output", report)
+                self.assertIn("wynik", report["error"].lower())
+
     def test_hybrid_detached_from_source_and_dependencies(self):
         def tensor(name):
             return helper.make_tensor_value_info(name, TensorProto.FLOAT, [1, 1, 1, 2])

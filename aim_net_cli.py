@@ -264,10 +264,15 @@ def _run(args):
         y, = session.run(None, {expected.name: x})
     except Exception as exc:
         raise ValueError(f"Błąd wykonania sieci: {exc}") from exc
+    output = port(model.graph.output[0])
+    output_dtype = np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[output.dtype]))
+    if y.shape != output.shape or y.dtype != output_dtype:
+        raise ValueError(f"Niezgodny wynik {output.name!r}. Oczekiwano {output_dtype} {output.shape}, "
+                         f"otrzymano {y.dtype} {y.shape}.")
     if not np.isfinite(y).all():
         raise ValueError("Wynik sieci zawiera NaN lub nieskończoność.")
     if args.json:
-        print(_json({"ok": True, "output": y.tolist(), **asdict(port(model.graph.output[0]))}), end="")
+        print(_json({"ok": True, "output": y.tolist(), **asdict(output)}), end="")
     else:
         print(json.dumps(y.tolist(), allow_nan=False))
 

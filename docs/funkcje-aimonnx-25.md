@@ -85,7 +85,7 @@ python tools/qwen4/aimonnx_regions.py model.onnx --depth 2 --output dwa.json
 python tools/qwen4/aimonnx_regions.py model.onnx --depth 3 --output trzy.json
 ```
 
-W trybie `--depth 2` każdą pokazaną grupę powtórzeń rozszerzamy do trzech kroków. W `depth3` podajemy liczbę porównanych wystąpień, wariantów i przykładowe różnice. Wliczamy tu także warianty występujące tylko raz. `all_same` wymaga pełnego pokrycia. Samodzielny raport dla trzech kroków pokazuje grupy, które na tej głębokości nadal się powtarzają.
+W trybie `--depth 2` każdą pokazaną grupę powtórzeń rozszerzamy do trzech kroków. W `depth3` podajemy liczbę porównanych wystąpień, wariantów i przykładowe różnice. Wliczamy tu także warianty występujące tylko raz. Samodzielny raport dla trzech kroków pokazuje grupy, które na tej głębokości nadal się powtarzają.
 
 | Graf | Grupy po 2 krokach | Grupy podzielone przy 3. kroku | Grupy powtarzalne po 3 krokach | Rozłączne wystąpienia po 2 krokach |
 |---|---:|---:|---:|---:|
@@ -99,6 +99,24 @@ W tlwu w jednej grupie 16 węzłów kończących się na `GatedAdd` dodatkowy kr
 
 Rozłączne wystąpienia wybieramy zachłannie, otrzymując dolne oszacowanie liczby możliwych rozłącznych fragmentów. Dobór zależy od kolejności rozpatrywania. Ograniczenia na jeden fragment to 64 węzły, 256 portów oraz limit metadanych. W obu pełnych przebiegach dla tlwu dwa fragmenty przekroczyły limity. Dla pozostałych grafów żaden. Raport szczegółowy pokazuje najwyżej 100 grup i trzy przykłady w grupie. W powyższych grafach żadnej grupy nie pominięto z powodu limitu 100.
 
+### Jak sprawdzić, czy podobne operacje mają te same parametry
+
+Raport `aimonnx-regions-v2` zachowuje dotychczasowe podpisy strukturalne. Porównaliśmy wszystkie 308 grup w dziesięciu raportach z powyższych pięciu grafów. Każda zachowała podpis, liczebność, kroki, wejścia i liczbę rozłącznych wystąpień.
+
+Nowe pole `attribute_check` porównuje parametry na odpowiadających sobie pozycjach we **wszystkich wystąpieniach** pokazywanej grupy. Tak samo działa dla każdego pokazanego wariantu po rozszerzeniu do trzech kroków. Pole `differences` pokazuje do ośmiu różnic i po trzy przykłady wartości z liczebnościami. Na przykład w eksporcie AMD 20 wystąpień operacji `MRotaryEmbedding` ma wspólną strukturę. Dziesięć używa `num_heads = 2`, a dziesięć `num_heads = 16`. Rozpoznanie jednego schematu pozwala szukać funkcji z parametrem. Zastąpienie wszystkich jej wystąpień jedną stałą zmieniłoby obliczenia.
+
+W sekcji `depth3` dawne `all_same` nosi teraz nazwę `same_structure`. Nowe `all_same` łączy wynik strukturalny i kontrolę parametrów.
+
+| Wynik | Znaczenie |
+|---|---|
+| `true` | Jeden wariant obejmuje wszystkie wystąpienia i zgadzają się wszystkie jawne sprawdzane atrybuty. |
+| `false` | Wystąpił podział, brakuje pokrycia albo wykryto różnicę liczbową. |
+| `null` | Struktura jest zgodna, ale brakuje podstaw do potwierdzenia parametrów. |
+
+[Czytnik](../tools/qwen4/aimonnx_attrs.py) porównuje jawne liczby całkowite, liczby FP32 po bitach i ich listy do 64 elementów oraz 1024 B na wartość. Wpis `presence` oznacza, że w części wystąpień pominięto jawny parametr. Nie zgadujemy wartości domyślnej. W `omitted` pokazujemy nazwy pominiętych pól, w tym tekstów, tensorów, stałych i podgrafów. W Qwen4 tlwu wśród 45 grup po dwóch krokach wynik `all_same` po rozszerzeniu był prawdziwy dla 11 grup, fałszywy dla 28 i nieustalony dla 6. W AMD wśród 63 grup było to odpowiednio 14, 13 i 36. Nawet `true` nie potwierdza równości wag ani wyniku numerycznego.
+
+[Analiza podgrafów](../tools/qwen4/aimonnx_captures.py) liczy statyczne odczyty wartości z grafu głównego, także bezpośrednie zwroty z gałęzi. W przykładach `outside_uses` uwzględnia odczyty przez podgrafy spoza fragmentu. Pola `subgraph_uses` i `captured_by` przy wyjściu pokazują ich liczbę i liczbę węzłów głównych, do których należą. Jeśli podgraf znajduje się **wewnątrz** fragmentu, jego przechwycenia pojawiają się w `hidden_inputs`. Jawnych argumentów pętli nie liczymy drugi raz. Statystyki obejmują obie gałęzie warunku, niezależnie od wykonania.
+
 ## Współużycie i kompresja
 
 Tryb `--metadata-only` działa również bez zewnętrznych plików wag. Odczytuje z grafu typy, kształty, deklaracje zakresów danych i połączenia. `reuse` pokazuje użycie tej samej wartości przez różne wejścia, także wewnątrz podgrafów. Dwie rozłączne gałęzie `If` mogą korzystać ze wspólnej wagi, choć podczas jednego wywołania wykona się tylko jedna. `declared_external_aliases` grupuje różne nazwy odwołujące się do tego samego pliku, przesunięcia i długości. Sam wspólny kształt i typ nie wystarczają do stwierdzenia równości wag. Raport ma `payloads_checked = false` i nie tworzy planu kompresji ani szacunku oszczędności.
@@ -106,6 +124,24 @@ Tryb `--metadata-only` działa również bez zewnętrznych plików wag. Odczytuj
 Pole `excluded_from_plan` podaje powód wyłączenia tensora. Chronimy m.in. wejścia operatorów pakowanych, takich jak `MatMulPacked`, `MoEPacked` i `GatherPacked`, oraz stan przekazywany przez pętlę. Ochrona obejmuje również łańcuchy nakładających się zakresów w pliku zewnętrznym. Sąsiednie zakresy bez wspólnego bajtu pozostają niezależne. Podczas analizy metadanych rozróżniamy pliki według zadeklarowanych ścieżek, a przy pełnym odczycie uwzględniamy także dostępne identyfikatory plików. W obu grafach Qwen4 wyłączone zostały wszystkie zindeksowane tensory `UINT8` — 244 w tlwu i 505 w AMD. Lokalne wagi podgrafów pozostają poza zakresem porównania danych. Jeśli są zapisane zewnętrznie, narzędzie odmawia analizy.
 
 [Audyt danych](../tools/qwen4/aimonnx_sharing.py) porównuje dostępne stałe głównego grafu z kontrolą typu, wymiarów i bajtów, również po transpozycji macierzy. Zakresy już współdzielone nie generują dodatkowych oszczędności. W obu układach SmolLM2 sprawdziliśmy po 276 tensorów o ładunku 540 157 200 B. **Dodatkowe usuwalne kopie i transpozycje zajmowały 0 B.** Tabela 49 152 × 576 w FP32 zajmuje 113 246 208 B. W oryginale odczytujemy wiersze i transponujemy tabelę dla projekcji. C przechowuje ją w odwrotnym układzie i zmienia kolejność osi pobranych wektorów. Zmiana pracy wykonawcy może zmniejszyć użycie RAM mimo braku drugiej kopii w źródłowych wagach. Nie przeprowadziliśmy porównania bajtów pełnych wag Qwen4.
+
+### Próba ciaśniejszego zapisu tabeli SmolLM2
+
+Po sprawdzeniu duplikatów porównaliśmy [eksperymentalny koder rANS](../tools/qwen4/bf16_ans.py) z rzeczywistymi rekordami istniejącego archiwum AIMON z Zstd na poziomie 1. Wybraliśmy wspólną tabelę wejścia i wyjścia `model.embed_tokens.weight`. Każda liczba FP32 miała 16 zerowych młodszych bitów. Koder odmawia zapisu bloku, jeśli choć jeden z tych bitów jest ustawiony. Dwa starsze bajty zapisuje z uwzględnieniem tego, jak często drugi bajt występuje przy danym pierwszym. Każdy blok można odtworzyć samodzielnie.
+
+| Reprezentacja tej samej tabeli | Bajty |
+|---|---:|
+| Oryginalne FP32 | 113 246 208 |
+| Rekordy AIMON | 38 892 802 |
+| Rekordy eksperymentalne rANS | 37 662 073 |
+
+Wszystkie 27 bloków po 4 MiB odtworzyliśmy bajt po bajcie i porównaliśmy również z oryginalnym ONNX. Oba rozmiary obejmują nagłówki rekordów i całą zawartość bloków, w tym tablice i sumy kontrolne kodera. Wspólny początek i koniec archiwum pominięto po obu stronach. Oszczędność 1 230 729 B wynosi **3,16% względem AIMON**. Ustalony przed próbą próg dla tej jednej tabeli wynosił 4%. Zostawiliśmy dotychczasowy format. Wynik dotyczy rozmiaru zapisu na dysku. Nie mierzyliśmy użycia RAM ani prędkości generowania.
+
+[Próbę](../tools/qwen4/probe_bf16_ans.py) można odtworzyć na przypiętym archiwum SmolLM2 bez ładowania sesji modelu. Plik wynikowy musi być nowy.
+
+```powershell
+python tools/qwen4/probe_bf16_ans.py E:/AIM/models/SmolLM2-135M-Instruct-dev6-z1.aimon --output tabela.json
+```
 
 ## Kiedy warto trenować sieć
 

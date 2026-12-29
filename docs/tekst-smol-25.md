@@ -9,11 +9,14 @@ Przykład zakłada katalog źródłowy AIM i środowisko Pythona z ONNX Runtime 
 ```powershell
 $hf = 'E:/AIM/models/HuggingFaceTB/SmolLM2-135M-Instruct/12fd25f77366fa6b3b4b768ec3050bf629380bac'
 $bundle = 'E:/AIM/work/dev6/SmolLM2-dev65-fp32'
-$opts = @('--model', "$hf/onnx/model.onnx", '--tokenizer', "$hf/tokenizer.json",
-          '--prompt', 'The capital of France is', '--steps', '8')
-python tools/qwen4/generate_smol.py @opts
+$native = "$hf/onnx/model.onnx"
+$opts = @('--tokenizer', "$hf/tokenizer.json", '--prompt', 'The capital of France is', '--steps', '8')
+python tools/qwen4/generate_smol.py @opts --model $native
 python tools/qwen4/generate_smol.py @opts --memory-saving $bundle
+python tools/qwen4/generate_smol.py @opts --memory-saving $bundle --model $native --check-original
 ```
+
+Każde polecenie działa niezależnie. Wybierz pierwsze dla oryginalnego ONNX, drugie dla jednej sesji C, a trzecie do porównania obu wariantów. **W drugim poleceniu plik oryginału jest zbędny.** Jeśli mimo to dodasz `--model`, program ostrzeże, że odczyta cały wskazany plik do sprawdzenia jego sumy. W raporcie oznaczy to przez `original_file_checked`. Porównanie wygenerowanych odpowiedzi wymaga `--check-original`.
 
 Powtórz `--prompt`, aby obsłużyć kilka niezależnych wejść w tej samej sesji. Każde żądanie zeruje pamięć KV. Model wybiera największy logit w każdym z 2–64 kroków. Obowiązuje limit 256 pozycji łącznie, liczonych jako długość wejścia + liczba kroków − 1. Tekst kończy się przed pierwszym tokenem EOS. Tryb pojawia się na strumieniu błędów, a tekst na standardowym wyjściu. Opcja `--report nowy.json` zapisuje lokalnie m.in. identyfikatory wejść i odpowiedzi, tekst oraz skróty logitów. Raport może zawierać dane prywatne.
 
@@ -21,8 +24,10 @@ Powtórz `--prompt`, aby obsłużyć kilka niezależnych wejść w tej samej ses
 
 Tryb oszczędny ograniczyliśmy do używanego w próbach zestawu Intel Arc 130V (8 GB), sterownik 32.0.101.8860, ONNX Runtime 1.24.4 oraz przypiętych skrótów modelu, tokenizera i pakietu. Brak pliku, inny skrót, nieobsługiwane środowisko lub różnica bitów w kontroli przerywa polecenie. Aby wrócić do oryginału, pomiń opcję `--memory-saving`.
 
-Przed pierwszym zapytaniem w każdym procesie trybu oszczędnego program otwiera oryginał, generuje trzy kroki dla ustalonego wejścia 32-tokenowego i zwalnia sesję. Następnie wykonuje tę samą próbę w C. Porównuje identyfikatory tokenów i skróty pełnych logitów FP32, w tym dla całego wejścia. Po zgodnej kontroli obsługuje podane zapytania już tylko w C. Taka kontrola dotyczy próbki. Nie weryfikuje z góry odpowiedzi dla każdego możliwego tekstu.
+Przed pierwszym zapytaniem w trybie oszczędnym sesja C generuje trzy kroki dla ustalonego wejścia 32-tokenowego. Porównuje identyfikatory wejścia, trzy kolejne tokeny oraz skróty SHA-256 pełnych logitów FP32 z zapisanym wzorcem oryginalnego ONNX. Pierwszy skrót obejmuje wszystkie 32 pozycje, kolejne po jednej. Raport `preflight` wskazuje też sumę profilu źródłowego. Po zgodnej próbie ta sama sesja obsługuje zapytania. Kontrola dotyczy tylko próbki.
 
-Na tym laptopie obie ścieżki zwróciły identyczne tokeny, skróty logitów i tekst dla dwóch dodatkowych wejść po pięć tokenów i ośmiu kroków na wejście. Były to `The capital of France is` i `The blue car crossed the`. ONNX Runtime zgłosił, że część operacji na kształtach wykonuje CPU. Do obliczeń modelu wybrano DirectML.
+Przy `--check-original` program po zwolnieniu sesji C otwiera oryginał i powtarza próbę kontrolną oraz wszystkie zapytania. Porównuje identyfikatory wejścia, tokeny, skróty logitów z każdego kroku i wynikowy tekst. Dopiero zgodność całego zestawu ustawia `verified_against_original` i pozwala wypisać odpowiedzi. Przy rozbieżności program kończy pracę bez odpowiedzi i bez raportu.
 
-W [osobnym pomiarze układu C](serie-smol-25.md) największa próbkowana wartość pamięci współdzielonej GPU spadła średnio o około 15% dla wejścia 32-tokenowego. Próbne załadowanie oryginału w tym narzędziu kosztuje czas i pamięć. **Nie potwierdziliśmy obniżenia szczytu dla całego polecenia z kontrolą wstępną** ani zgodności czasu z tolerancją 1%. [Krótki test szybkości](szybki-smol-25.md) opisuje osobny układ trzech aktywnych sesji.
+Na tym laptopie potwierdziliśmy otwarcie jednej sesji w drugim wariancie i dwóch kolejnych w trzecim. Dla pięciu wejść o długości 5, 5, 1, 32 i 200 tokenów uzyskaliśmy zgodność wszystkich 40 kroków, łącznie ze skrótami logitów i tekstem. Pierwsze dwa wejścia to `The capital of France is` i `The blue car crossed the`. Wyniki porównaliśmy też z wcześniejszymi wynikami samego ONNX. ONNX Runtime zgłosił, że część operacji na kształtach wykonuje CPU. Do obliczeń modelu wybrano DirectML.
+
+W [osobnym pomiarze układu C](serie-smol-25.md) największa próbkowana wartość pamięci współdzielonej GPU spadła średnio o około 15% dla wejścia 32-tokenowego. **Nie potwierdziliśmy obniżenia szczytu dla całego polecenia z kontrolą wstępną** ani zgodności czasu z tolerancją 1%. [Krótki test szybkości](szybki-smol-25.md) opisuje osobny układ trzech aktywnych sesji.

@@ -1,5 +1,7 @@
 # AIMONNX · SmolLM2 na Intel Arc, Dev6.1–6.3
 
+W [Dev6.4 i Dev6.5](warstwa-smol-25.md) porównaliśmy też odtwarzanie grafu oryginalnego ONNX, wykonanie jednej warstwy na GPU i dwa sposoby ładowania wag do DirectML.
+
 **Eksperymentalne uruchomienie tekstu działa bez źródłowego pliku ONNX.** [Program AIMONNX](../tools/qwen4/aimonnx.py) odczytuje sprawdzone archiwum AIMON lub przygotowany obraz AIMMAP. ONNX Runtime DirectML wykonuje nadal 30 warstw transformera. Nasza biblioteka Direct3D 11 obsługuje wspólną tabelę wejścia i wyjścia. Osobna próba MLP opisana poniżej nie zmienia generacji.
 
 Oryginalny ONNX pozostaje domyślną ścieżką. W porównaniu trzech wariantów AIMONNX oszczędzał czas względem poprzedniej głowicy, ale przegrywał z oryginałem na każdym z czterech promptów. Dotyczy to jednego eksportu [SmolLM2-135M-Instruct](smol-25.md), rewizji `12fd25f`, na Intel Arc 130V, sterowniku 32.0.101.8860, Windows x64 i ORT DirectML 1.24.4. Brakuje analogicznego testu na Qwen4.
@@ -24,6 +26,8 @@ python tools/qwen4/aimonnx.py --archive $archive @text
 Otrzymana kontynuacja to ` 2, 3, 5, 7, and 11.`. Program przyjmuje surowy tekst bez szablonu czatu, podaje kolejne tokeny promptu i wybiera największy logit. Liczy stałą liczbę kroków i pokazuje tekst do pierwszego EOS. Obsługuje 1–64 nowe tokeny i do 256 wywołań łącznie. Nie wysyła tekstu do sieci. Opcjonalny raport zawiera identyfikatory promptu i wygenerowany tekst.
 
 W celu weryfikacji można dodać `--verify-onnx $onnx --output "$dir/text.json"`. Różnica tokenu lub skrótu pełnego wektora logitów na dowolnej pozycji, również w obrębie promptu, wstrzymuje wyświetlenie tekstu. Zbadaliśmy dwie kontynuacje po 24 tokeny. Dla „The capital of France is” ścieżka z AIMON zgodziła się z oryginałem w 28 krokach, a oddzielne uruchomienie z AIMMAP zwróciło te same wyniki. Dla „The first five prime numbers are” obraz zgodził się z oryginałem w 29 krokach. Zgodność modelu nie weryfikuje prawdziwości wypowiedzi.
+
+Program sprawdza istnienie i rozmiar pliku wskazanego przez `--verify-onnx` przed generacją. Tekst na standardowym wyjściu jest kodowany w UTF-8. Tokenizer może pominąć znaki sterujące. W razie zmiany tekstu przy odkodowaniu wejścia lub obecności tokenów specjalnych (ID 0–16) program wypisuje ostrzeżenie na wyjściu diagnostycznym. Pola `prompt_roundtrip`, `prompt_special_ids` i `skipped_special_ids` w raporcie pozwalają sprawdzić, co trafiło do modelu i które specjalne ID pominięto w wyświetlanej kontynuacji.
 
 ## Dev6.1 · Wcześniejsze pobieranie wektora
 

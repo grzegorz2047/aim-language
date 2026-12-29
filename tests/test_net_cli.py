@@ -28,7 +28,7 @@ class NetCommands(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.file = self.root / "kolory.aim"
         self.model = self.root / "źródło.onnx"
         self.model.write_bytes((Path(__file__).resolve().parents[1] / "examples/models/color.onnx").read_bytes())

@@ -160,15 +160,52 @@ class ExpertProbeTests(unittest.TestCase):
                 y, = session.run(None, feed)
                 np.testing.assert_allclose(y, expected, rtol=2e-6)
 
+    def test_fp64_reference_matches_per_sample_swiglu(self):
+        weights = {"gate": np.array([[1, 2, 3], [4, 1, 1]], "f4"),
+                   "up": np.array([[3, 1, 4], [1, 2, 1]], "f4"),
+                   "down": np.array([[1, 2], [3, 4], [1, -2]], "f4")}
+        samples = np.array([[.5, 2, -1], [-.3, .1, -.4]], "f4")[:, :, None]
+        expected = []
+        for x in samples.astype("f8"):
+            gate = weights["gate"] @ x
+            expected.append(weights["down"] @ (gate / (1 + np.exp(-gate)) * (weights["up"] @ x)))
+        result = probe.fp64_reference(weights, samples)
+        self.assertEqual(result.shape, (2, 3, 1))
+        self.assertEqual(result.dtype, np.float64)
+        np.testing.assert_allclose(result, expected, rtol=1e-14)
+
+    def test_fp64_errors_and_zero_reference(self):
+        ref = np.array([3, 4], "f8").reshape(2, 1, 1)
+        out = np.array([0, 0], "f4").reshape(ref.shape)
+        errors = probe.fp64_errors(ref, out)
+        self.assertEqual(errors, dict(max_abs=4., rms_error=np.sqrt(12.5),
+                                      rms_reference=np.sqrt(12.5), relative_rms=1.))
+        errors = probe.fp64_errors(np.zeros_like(ref), ref.astype("f4"))
+        self.assertEqual(errors, dict(max_abs=4., rms_error=np.sqrt(12.5),
+                                      rms_reference=0., relative_rms=None))
+
     def test_hybrid_report_counts_independent_inputs_once(self):
         rng = np.random.default_rng(2505)
         weights = {k: rng.normal(size=(4, 4)).astype("f4") for k in probe.ROLES}
         samples = rng.uniform(-0.25, 0.25, (16, 4, 1)).astype("f4")
-        variants = probe.hybrid_checks(weights, samples, None, None)
+        with patch.object(probe, "_session", wraps=probe._session) as new_session:
+            variants = probe.hybrid_checks(weights, samples, None, None)
+        self.assertEqual(new_session.call_count, 10)
+        self.assertEqual(len(variants), 8)
         self.assertEqual(len({v["graph_sha256"] for v in variants}), 8)
         self.assertEqual(variants[0]["different"], 0)
         self.assertEqual(variants[-1]["dynamic"], list(probe.ROLES))
-        for variant in variants:
+        rms = np.sqrt(np.mean(probe.fp64_reference(weights, samples) ** 2))
+        for i, variant in enumerate(variants):
+            errors = variant["vs_fp64"]
+            self.assertEqual(set(errors), {"max_abs", "rms_error", "rms_reference", "relative_rms"})
+            self.assertAlmostEqual(errors["rms_reference"], rms)
+            self.assertAlmostEqual(errors["relative_rms"], errors["rms_error"] / rms)
+            self.assertLessEqual(errors["rms_error"], errors["max_abs"])
+            if i in (0, 7):
+                self.assertEqual(variant["repeat"], dict(different=0, output_sha256=variant["output_sha256"]))
+            else:
+                self.assertNotIn("repeat", variant)
             self.assertEqual(variant["compared"], samples.size)
             self.assertEqual(variant["fixed_weight_bytes"] + variant["input_weight_bytes"], 192)
             self.assertEqual(variant["different"] == 0,

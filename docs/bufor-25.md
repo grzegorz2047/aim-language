@@ -26,6 +26,8 @@ Wyniki poniżej dotyczą bezpośredniego odczytu GGUF przez cztery wątki. Każd
 | 704 MiB LRU | 543 | 704 | 912,05 | 122,4 / 131,3 | 784,5–785,0 |
 | 704 MiB według warstw | 543 | 637,5 | 912,05 | 127,8 / 129,4 | 703,6–704,2 |
 
+Sam czas drugiego odczytu bez bufora różnił się o 31 ms między seriami. Zysk dla 128 MiB według warstw wyniósł około 34 i 10 ms. Dwie serie nie wystarczają do potwierdzenia trwałej przewagi.
+
 Przy 128 MiB teoretyczne maksimum wynosi **223 trafienia**. W tej próbce każda projekcja występuje najwyżej raz w kroku. Wystarczy wybrać najmniejsze z tych, które występują w obu krokach, i zachować je aż do użycia. To dokładna granica dla liczby trafień przy znajomości obu tras. Nie jest to granica zaoszczędzonych bajtów ani metoda dla dłuższych sekwencji. Przy 704 MiB mieści się cały pierwszy krok.
 
 Raport rejestruje czasy, trafienia i odczyty poszczególnych warstw w `steps[].blocks`. Czas `load_ns` obejmuje sprawdzanie danych w strumieniu. Dla `direct` osobno podajemy czas liczenia SHA-256 przy odczycie. Dla `zstd` weryfikacja wchodzi do czasu dekodowania. Czasy pracowników nakładają się. Dodatkowe porównanie skrótów wszystkich zwróconych projekcji wlicza się do `wall_with_checks_ns`. Na Windows mierzymy szczyt zestawu roboczego i pamięci zadeklarowanej. Nie sumujemy tych wartości.
@@ -46,16 +48,20 @@ Kolejność wszystkich 240 wywołań, rozmiary i indeksy ekspertów zgodziły si
 
 W dodatkowej próbie `--hybrid` sprawdziliśmy wszystkie osiem sposobów podziału projekcji między wejścia i stałe. Ten sam graf SwiGLU zachował jedno wyjście. Każdy z 16 wektorów liczymy raz, łącznie 32 768 wyników na wariant. Nawet podanie jednej macierzy jako wejścia wystarczyło, aby zmienić wynik bitowy na tym GPU.
 
-| Macierze podane jako wejścia | Liczba zmienionych wartości FP32 |
-|---|---:|
-| Żadna, wzorzec | 0 |
-| `gate` | 30 122 |
-| `up` | 30 019 |
-| `down` | 30 391 |
-| `gate`, `up` | 30 798 |
-| `gate`, `down` | 31 219 |
-| `up`, `down` | 31 240 |
-| Wszystkie trzy | 31 528 |
+Osobno obliczyliśmy ten sam wzór na CPU z wagami i wejściami rozszerzonymi z FP32 do FP64. Wektory wejściowe wylosowaliśmy jednostajnie z przedziału od −0,25 do 0,25, z ziarnem 2505. RMS wyniku FP64 wyniósł 0,012326. Kolumna względna podaje RMS różnicy podzielony przez RMS wyniku FP64. Warianty ze wszystkimi wagami stałymi i wszystkimi dynamicznymi powtórzyliśmy w oddzielnych sesjach DirectML. Oba powtórzyły własne wyniki bitowo.
+
+| Macierze podane jako wejścia | Zmienione wartości względem stałych | Względny błąd RMS wobec FP64 | Maks. błąd bezwzględny wobec FP64 |
+|---|---:|---:|---:|
+| Żadna, wzorzec | 0 | 1,83 × 10⁻⁷ | 1,28 × 10⁻⁸ |
+| `gate` | 30 122 | 3,83 × 10⁻⁷ | 2,87 × 10⁻⁸ |
+| `up` | 30 019 | 3,85 × 10⁻⁷ | 2,66 × 10⁻⁸ |
+| `down` | 30 391 | 4,25 × 10⁻⁷ | 4,80 × 10⁻⁸ |
+| `gate`, `up` | 30 798 | 5,12 × 10⁻⁷ | 3,63 × 10⁻⁸ |
+| `gate`, `down` | 31 219 | 5,41 × 10⁻⁷ | 5,29 × 10⁻⁸ |
+| `up`, `down` | 31 240 | 5,42 × 10⁻⁷ | 5,35 × 10⁻⁸ |
+| Wszystkie trzy | 31 528 | 6,39 × 10⁻⁷ | 5,38 × 10⁻⁸ |
+
+W tej próbce wszystkie warianty dynamiczne miały większy błąd RMS niż stałe. Porównanie pojedynczego eksperta nie mierzy jakości generowanego tekstu.
 
 Żaden wariant nie kwalifikuje się do automatycznego użycia. Wciąż potrzebujemy dłuższych tras na różnych tekstach i porównania pełnego ONNX na tym samym GPU, z identycznymi wynikami i bez pogorszenia czasu pierwszego tokenu ani tempa dalszej generacji.
 
@@ -75,5 +81,5 @@ Pomiary poniżej uruchom w środowisku ONNX Runtime z DirectML. Kod wyjścia 1 o
 ```powershell
 python tools/qwen4/probe_expert_gpu.py $proba --report gpu-ulp.json
 python tools/qwen4/probe_expert_gpu.py $proba --disable-optimizations --report gpu-ulp-noopt.json
-python tools/qwen4/probe_expert_gpu.py $proba --hybrid --report gpu-subsets.json
+python tools/qwen4/probe_expert_gpu.py $proba --hybrid --report gpu-hybrid-fp64.json
 ```

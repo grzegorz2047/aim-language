@@ -270,8 +270,38 @@ def trial(session, x, mode, streams, parts, reference, original):
                      ort_host_io_ns=end-ready, total_ns=end-start, check_ns=perf_counter_ns()-end)
 
 
+def fp64_reference(weights, samples):
+    """Evaluate the same finite inputs and decoded FP32 weights in double precision."""
+    x = samples[:, :, 0].astype(np.float64).T
+    gate = weights["gate"].astype(np.float64) @ x
+    up = weights["up"].astype(np.float64) @ x
+    # Stable sigmoid for large negative activations.
+    e = np.exp(-np.abs(gate))
+    sigmoid = np.where(gate >= 0, 1 / (1 + e), e / (1 + e))
+    return (weights["down"].astype(np.float64) @ (gate * sigmoid * up)).T[:, :, None]
+
+
+def fp64_errors(ref, out):
+    delta = ref - out
+    rms_reference = float(np.sqrt(np.mean(ref ** 2)))
+    rms_error = float(np.sqrt(np.mean(delta ** 2)))
+    return dict(max_abs=float(np.max(np.abs(delta))), rms_reference=rms_reference,
+                rms_error=rms_error, relative_rms=rms_error / rms_reference if rms_reference else None)
+
+
 def hybrid_checks(weights, samples, directory, device, *, disable_optimizations=False):
     """Vary only which projections are constants. Do not expose intermediate outputs."""
+    def run(blob, feed):
+        session = _session(blob, device, disable_optimizations=disable_optimizations)
+        try:
+            values = np.stack([session.run(None, dict(x=x, **feed))[0] for x in samples])
+        finally:
+            del session
+        if values.shape != samples.shape or values.dtype != np.float32 or not np.isfinite(values).all():
+            raise ValueError("Invalid hybrid output")
+        return values
+
+    reference64 = fp64_reference(weights, samples)
     results = []
     all_fixed = (1 << len(ROLES)) - 1
     for mask in range(all_fixed, -1, -1):
@@ -282,23 +312,22 @@ def hybrid_checks(weights, samples, directory, device, *, disable_optimizations=
         if device is not None:
             kernels = _profile(blob, device, dict(x=samples[0], **feed), directory,
                                disable_optimizations=disable_optimizations)
-        session = _session(blob, device, disable_optimizations=disable_optimizations)
-        try:
-            values = np.stack([session.run(None, dict(x=x, **feed))[0] for x in samples])
-        finally:
-            del session
-        if values.shape != samples.shape or values.dtype != np.float32 or not np.isfinite(values).all():
-            raise ValueError("Invalid hybrid output")
+        values = run(blob, feed)
         if mask == all_fixed:
             reference = values
         errors = {}
         update_errors(errors, reference, values)
         different = np.count_nonzero(values.view("u4") != reference.view("u4"))
         results.append(dict(fixed=fixed, dynamic=list(feed), kernels=kernels,
+                            vs_fp64=fp64_errors(reference64, values),
                             fixed_weight_bytes=sum(weights[k].nbytes for k in fixed),
                             input_weight_bytes=sum(w.nbytes for w in feed.values()),
                             graph_sha256=sha256(blob).hexdigest(), output_sha256=sha256(values).hexdigest(),
                             compared=values.size, different=int(different), errors=errors))
+        if mask in (all_fixed, 0):
+            repeated = run(blob, feed)
+            changed = np.count_nonzero(repeated.view("u4") != values.view("u4"))
+            results[-1]["repeat"] = dict(different=int(changed), output_sha256=sha256(repeated).hexdigest())
     return results
 
 
@@ -421,7 +450,7 @@ def evaluate(file, tensors, info, directory, device, *, disable_optimizations=Fa
         variants = hybrid_checks(weights, samples, directory, device,
                                  disable_optimizations=disable_optimizations)
         report["hybrid_per_unique_input"] = variants
-        if any(v["different"] for v in variants):
+        if any(v["different"] or v.get("repeat", {}).get("different") for v in variants):
             report["status"] = "mismatch"
     return report
 

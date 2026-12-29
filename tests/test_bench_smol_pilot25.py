@@ -36,37 +36,89 @@ def child(args, index, arm, digest):
     t = (index+1)*1_000_000_000
     memory = dict(private_bytes=100, peak_pagefile_bytes=130, working_set_bytes=90,
                   peak_working_set_bytes=120)
-    row = dict(complete=True, index=index, pid=pid, runtime=RUNTIME, plan_sha256=digest,
+    row = dict(complete=True, index=index, pid=pid, created=t, runtime=RUNTIME, plan_sha256=digest,
                source="external" if arm == "C" else "native", source_sha256=pilot.ARMS[arm],
                started_ns=t+1_000_000, finished_ns=t+99_000_000, verification_ns=111,
                runs=[generation(index, j) for j in range(7)], memory=memory)
     path = args.directory / f"{index:03d}.json"
     path.write_text(json.dumps(row), encoding="utf-8")
-    samples = [dict(perf_counter_ns=t+i*25_000_000, bytes=b)
-               for i, b in enumerate((None, 0, 100, 210, 170))]
+    samples = [dict(perf_counter_ns=t+i*1_000_000, bytes=b)
+               for i, b in zip((0, 1, 2, 50, 100), (None, 0, 100, 210, 170), strict=True)]
     gpu = pilot.gpu._report(pid, 25, t+1, t+99_999_999, samples, [])
     # A2 simulates a Windows venv launcher that starts a separate interpreter.
     return dict(index=index, arm=arm, pid=pid, launcher_pid=2000+index if arm == "A2" else pid,
                 worker_ppid=2000+index if arm == "A2" else 123, launched_ns=t-1, exited_ns=t+100_000_001,
-                cpu_before=[10, 20, 10], cpu_after=[55, 100, 20], power_before=POWER, power_after=POWER,
+                cpu_after=[135, 175, 15], power_before=POWER, power_after=POWER,
+                worker_created=t,
                 gpu=gpu, report_sha256=pilot._hash(path))
 
 
 class SyntheticPilot(unittest.TestCase):
-    def simulate(self, *args):
+    def simulate(self, *args, worker=child, counts=None, expected=0):
         with (patch.object(pilot, "_controller", return_value=CONTROLLER),
               patch.object(pilot, "_power", return_value=POWER),
-              patch.object(pilot, "_quiet", return_value=[[0, 0, 0], [90, 95, 5]]),
+              patch.object(pilot, "clock", side_effect=[i*1_000_000_000-2 for i in range(1, 37)]),
+              patch.object(pilot, "_quiet", side_effect=counts, return_value=[[0, 0, 0], [90, 95, 5]]),
               patch.object(pilot.ref, "pin"), patch.object(pilot.external, "verified"),
               patch.object(pilot, "_prompt", return_value=(None, None, [19556])),
-              patch.object(pilot, "_child", side_effect=child), redirect_stdout(StringIO())):
+              patch.object(pilot, "_child", side_effect=worker), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
             self.assertEqual(pilot.main(["--directory", str(self.directory), "--length", "1",
-                                         "--model", "a", "--external", "c", "--tokenizer", "t", *args]), 0)
+                                         "--model", "a", "--external", "c", "--tokenizer", "t", *args]), expected)
         self.digest = pilot._hash(self.directory / "plan.json")
 
     def setUp(self):
         self.directory = Path(self.enterContext(TemporaryDirectory())) / "trial"
         self.enterContext(patch.object(pilot, "_runtime", return_value=RUNTIME))
+
+
+class PilotStopTests(SyntheticPilot):
+    def stopped(self, code, **options):
+        self.simulate(expected=code, **options)
+        result = json.loads((self.directory / "result.json").read_bytes())
+        self.assertEqual(result, pilot.review(self.directory, self.digest))
+        self.assertFalse(result["complete"] or result["optimization_accepted"])
+        self.assertEqual(result["decision"], "fail" if code == 1 else "inconclusive")
+        self.assertNotIn("metrics", result)
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(pilot.main(["--directory", str(self.directory), "--review", self.digest]), code)
+        return result
+
+    @staticmethod
+    def changed(args, index, arm, digest):
+        entry = child(args, index, arm, digest)
+        path = args.directory / f"{index:03d}.json"
+        row = json.loads(path.read_bytes())
+        row["runs"][1]["logits_sha256"][-1] = "f"*64
+        path.write_text(json.dumps(row), encoding="utf-8")
+        entry["report_sha256"] = pilot._hash(path)
+        return entry
+
+    def test_cpu_stop_without_final_controller_preserves_drift(self):
+        result = self.stopped(1, worker=self.changed, counts=[[[0, 0, 0], [90, 95, 5]], [[0, 0, 0], [75, 80, 20]]])
+        self.assertFalse((self.directory / "controller-end.json").exists())
+        self.assertTrue((self.directory / "cpu-stop.json").exists())
+        self.assertFalse(result["same_bits"])
+        self.assertEqual(result["process_count"], 1)
+
+    def test_worker_crash_keeps_completed_receipts_and_ignores_unpaired_output(self):
+        def crash(args, index, arm, digest):
+            if index == 1:
+                self.changed(args, index, arm, digest)
+                raise RuntimeError("child exited")
+            return child(args, index, arm, digest)
+        result = self.stopped(2, worker=crash)
+        self.assertEqual(result["process_count"], 1)
+        self.assertIn("child exited", result["reason"])
+        self.assertNotIn("same_bits", result)
+
+    def test_worker_crash_does_not_mask_an_earlier_mismatch(self):
+        def crash(*args):
+            if args[1] == 1:
+                raise BrokenPipeError()
+            return self.changed(*args)
+        result = self.stopped(1, worker=crash)
+        self.assertFalse(result["same_bits"])
+        self.assertTrue((self.directory / "worker-stop.json").exists())
 
 
 class PilotReviewTests(SyntheticPilot):
@@ -126,9 +178,48 @@ class PilotReviewTests(SyntheticPilot):
         (self.directory / "controller-end.json").write_text(json.dumps(dict(CONTROLLER, DriverVersion="2")))
         self.invalid()
 
+    def test_v2_archive_requires_both_digests_and_full_reproduction(self):
+        source = self.directory / "plan.json"
+        result = self.directory / "result.json"
+        plan = json.loads(source.read_bytes())
+        report = json.loads(result.read_bytes())
+        self.assertFalse(pilot.review(self.directory, self.digest, archived_result=pilot._hash(result))["complete"])
+        files = dict.fromkeys(pilot.V2_FILES, "a"*64)
+        old = dict(RUNTIME, files=files)
+        plan.update(runtime=old)
+        plan["protocol"]["schema"] = "smol-pilot-v2"
+        source.write_text(json.dumps(plan))
+        digest = report["plan_sha256"] = pilot._hash(source)
+        for i in range(3):
+            worker = self.directory / f"{i:03d}.json"
+            receipt = self.directory / f"{i:03d}.record.json"
+            row, entry = json.loads(worker.read_bytes()), json.loads(receipt.read_bytes())
+            row.update(runtime=old, plan_sha256=digest)
+            row.pop("created")
+            entry.pop("worker_created")
+            worker.write_text(json.dumps(row))
+            entry.update(report_sha256=pilot._hash(worker))
+            receipt.write_text(json.dumps(entry))
+            report["record_sha256"][i] = pilot._hash(receipt)
+        result.write_text(json.dumps(report))
+        current = dict(RUNTIME, files=dict(files, **{"bench_smol_pilot.py": "b"*64}), numpy="2", onnx="1")
+        with patch.object(pilot, "_runtime", return_value=current):
+            self.assertFalse(pilot.review(self.directory, digest)["complete"])
+            self.assertFalse(pilot.review(self.directory, digest, archived_result="c"*64)["complete"])
+            self.assertEqual(pilot.review(self.directory, digest, archived_result=pilot._hash(result)), report)
+            report["metrics"][0]["C"]["startup_ns"] += 1
+            result.write_text(json.dumps(report))
+            self.assertFalse(pilot.review(self.directory, digest, archived_result=pilot._hash(result))["complete"])
+
     def test_order_provenance_process_and_timing_checks(self):
         changes = {
             "wrong arm": lambda r, e: e.update(arm="A"),
+            "wrong worker creation time": lambda r, e: e.update(worker_created=123),
+            "late preflight": lambda r, e: e.update(preflight_cpu=[[0, 0, 0], [101, 105, 5]]),
+            "late preflight clock": lambda r, e: e.update(preflight_end_ns=e["launched_ns"]+1),
+            "old preflight": lambda r, e: e.update(preflight_end_ns=1),
+            "late GPU counter": lambda r, e: e["gpu"]["samples"][2].update(
+                perf_counter_ns=r["started_ns"] + r["runs"][0]["metrics"]["elapsed_ns"]),
             "wrong slot": lambda r, e: e.update(index=1),
             "float index": lambda r, e: e.update(index=2.0),
             "float worker index": lambda r, e: r.update(index=2.0),
@@ -185,6 +276,29 @@ class PilotReviewTests(SyntheticPilot):
                 self.assertFalse(result["complete"] or result["same_bits"] or result["optimization_accepted"])
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
             self.assertEqual(pilot.main(["--directory", str(self.directory), "--review", self.digest]), 1)
+
+    def test_drift_precedes_bad_gpu_power_timing_and_missing_earlier_receipts(self):
+        for error in (lambda r, e: e["gpu"].update(complete=False),
+                      lambda r, e: e["power_after"].update(ac=0),
+                      lambda r, e: r["runs"][0].update(step_ns=[]),
+                      lambda r, e: (self.directory / "001.record.json").unlink()):
+            def change(row, entry):
+                error(row, entry)
+                for run in row["runs"]:
+                    run["tokens"][-1] = 123
+            self.rewrite(change)
+            self.assertEqual(pilot.review(self.directory, self.digest)["decision"], "fail")
+
+    def test_untrusted_or_malformed_values_are_not_evidence_of_drift(self):
+        for error in (lambda r, e: r.update(plan_sha256="b"*64),
+                      lambda r, e: e.update(arm="A"),
+                      lambda r, e: r["runs"][1].update(prompt_ids=[28]),
+                      lambda r, e: r["runs"][1]["tokens"].__setitem__(0, True)):
+            def change(row, entry):
+                row["runs"][1]["tokens"][0] = 123
+                error(row, entry)
+            self.rewrite(change)
+            self.invalid()
 
     def test_corruption_missing_or_extra_receipts_are_inconclusive(self):
         extra = self.directory / "003.record.json"

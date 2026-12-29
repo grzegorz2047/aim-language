@@ -18,13 +18,12 @@ import re
 from statistics import median, stdev
 import subprocess
 import sys
-import threading
 from time import perf_counter_ns as clock, sleep
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qwen4 import probe_smol_reference as ref, smol_external_dml as external
-from tools.qwen4 import smol_gpu_sample as gpu
+from tools.qwen4 import smol_gpu_sample as gpu, smol_worker as workers
 from tools.qwen4.atomic import publish, write_report
 from tools.qwen4.compare_smol_reference import _run, _screen
 from tools.qwen4.compare_smol_trial import METRICS
@@ -39,9 +38,11 @@ QUIET_BELOW = 25
 WAIT_LIMIT = 30
 SEED = 250606
 MEMORY = METRICS[5:9]
-FILES = ("bench_smol_pilot.py", "probe_smol_reference.py", "probe_smol_generation.py",
+V2_FILES = ("bench_smol_pilot.py", "probe_smol_reference.py", "probe_smol_generation.py",
          "smol_external_dml.py", "smol_gpu_sample.py", "ram_windows.py",
          "compare_smol_trial.py", "compare_smol_reference.py", "smol_resident.py")
+FILES = (*V2_FILES, "smol_mapped.py", "dense_hf.py", "dml_options.py", "../bench_onnx_gpu25.py",
+         "atomic.py", "smol_worker.py")
 
 
 def _hash(path):
@@ -58,12 +59,15 @@ def _require(test, why):
 
 
 def _runtime():
+    import numpy
+    import onnx
     import tokenizers
     settings = ref.smol._settings(0, False)
     settings["session_config"]["ep.dml.enable_graph_capture"] = "1"
     return dict(python=sys.version.split()[0], ort=ref.smol.ort.__version__, tokenizers=tokenizers.__version__,
                 provider=ref.smol.gpu.PROVIDER, device=0, settings=settings,
-                files={name: _hash(Path(__file__).with_name(name)) for name in FILES})
+                numpy=numpy.__version__, onnx=onnx.__version__,
+                files={name: _hash(Path(__file__).parent / name) for name in FILES})
 
 
 def _controller():
@@ -135,7 +139,7 @@ def _schedule(purpose):
 
 def _protocol(purpose, length):
     _require(type(length) is int and length in ref.LENGTHS, "Invalid prompt length")
-    return dict(schema="smol-pilot-v2", purpose=purpose, order=_schedule(purpose), seed=SEED,
+    return dict(schema="smol-pilot-v3", purpose=purpose, order=_schedule(purpose), seed=SEED,
                 cpu_before_percent_below=QUIET_BELOW, cpu_checks_max=WAIT_LIMIT, cpu_check_seconds=1,
                 arm_sha256=ARMS, tokenizer_sha256=ref.smol.TOKENIZER, interval_ms=INTERVAL,
                 margin_percent=1, mode="capture", capacity=ref.CAPACITY, length=length,
@@ -161,7 +165,8 @@ def _worker(args):
     _require(ids == plan["prompt_ids"] and _same(runtime, plan["runtime"]), "Runtime or prompt changed")
     _require(_hash(args.directory / "plan.json") == args.worker, "Plan changed")
     source = "native" if args.model else "external"
-    print(json.dumps(dict(pid=os.getpid(), ppid=os.getppid())), flush=True)
+    created = workers.process_created(os.getpid())
+    print(json.dumps(dict(pid=os.getpid(), ppid=os.getppid(), created=created)), flush=True)
     _require(input() == "start", "Parent did not start the trial")
     with ExitStack() as stack:
         start = clock()
@@ -185,7 +190,7 @@ def _worker(args):
         _require(input() == "finish", "Missing end-of-sampling signal")
         if args.model:
             ref.pin(args.model)
-        report = dict(complete=True, pid=os.getpid(), plan_sha256=args.worker, index=args.index,
+        report = dict(complete=True, pid=os.getpid(), created=created, plan_sha256=args.worker, index=args.index,
                       source=source, source_sha256=checked, started_ns=start, finished_ns=finish,
                       verification_ns=verified-start, runs=runs, memory=memory, runtime=runtime)
         write_report(args.directory / f"{args.index:03d}.json", report)
@@ -197,38 +202,26 @@ def _child(args, index, arm, digest):
     cmd = [sys.executable, "-B", __file__, "--worker", digest, "--index", str(index),
            "--directory", directory, "--tokenizer", args.tokenizer, *source]
     before = _power()
-    cpu = _cpu()
     launched = clock()
-    with (directory / f"{index:03d}.stderr").open("xb") as err, subprocess.Popen(
-            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True,
-            creationflags=subprocess.CREATE_NO_WINDOW) as child:
-        timer = threading.Timer(120, child.kill)
-        timer.start()
-        try:
-            # A Windows venv launcher can spawn the interpreter in a second process.
-            ready = json.loads(child.stdout.readline())
-            pid = ready["pid"]
-            _require(pid == child.pid or ready["ppid"] == child.pid, "Unexpected worker process")
-            with gpu.SharedGpuSampler(pid, interval_ms=INTERVAL) as sampler:
-                child.stdin.write("start\n")
-                child.stdin.flush()
-                _require(child.stdout.readline().strip() == "sample", f"Worker {index} failed during inference")
-            child.stdin.write("finish\n")
+    with (directory / f"{index:03d}.stderr").open("xb") as err, workers.supervised(cmd, err) as child:
+        ready = json.loads(child.stdout.readline())
+        pid = ready["pid"]
+        created = workers.verify_worker(child, pid, ready["ppid"], ready["created"])
+        with gpu.SharedGpuSampler(pid, interval_ms=INTERVAL) as sampler:
+            child.stdin.write("start\n")
             child.stdin.flush()
-            _require(child.wait(timeout=45) == 0, f"Worker {index} did not complete")
-        finally:
-            timer.cancel()
-            if child.poll() is None:
-                child.kill()
+            _require(child.stdout.readline().strip() == "sample", f"Worker {index} failed during inference")
+        child.stdin.write("finish\n")
+        child.stdin.flush()
+        _require(child.wait(timeout=45) == 0, f"Worker {index} did not complete")
     end = clock()
     return dict(index=index, arm=arm, pid=pid, launcher_pid=child.pid, worker_ppid=ready["ppid"],
-                launched_ns=launched, exited_ns=end,
-                power_before=before, power_after=_power(), cpu_before=cpu, cpu_after=_cpu(),
+                worker_created=created, launched_ns=launched, exited_ns=end,
+                power_before=before, power_after=_power(), cpu_after=_cpu(),
                 report_sha256=_hash(directory / f"{index:03d}.json"), gpu=sampler.result())
 
 
-def _metrics(row, entry, plan, digest, used):
-    p = plan["protocol"]
+def _provenance(row, entry, plan, digest):
     arm, pid = entry["arm"], entry["pid"]
     _require(row.get("complete") is True and "error" not in row and row["plan_sha256"] == digest
              and all(type(v) is int and 0 < v <= 0xffffffff
@@ -240,9 +233,21 @@ def _metrics(row, entry, plan, digest, used):
              and _same(row["runtime"], plan["runtime"])
              and row["source"] == ("external" if arm == "C" else "native")
              and row["source_sha256"] == ARMS[arm], "Wrong arm, report, process or runtime")
+    if plan["protocol"]["schema"] == "smol-pilot-v3":
+        _require(type(row["created"]) is int and type(entry["worker_created"]) is int
+                 and 0 < row["created"] == entry["worker_created"] < 1 << 64, "Wrong worker creation time")
+
+
+def _metrics(row, entry, plan, digest, used):
+    _provenance(row, entry, plan, digest)
+    p, pid = plan["protocol"], entry["pid"]
     _require(_same(entry["power_before"], plan["power"]) and _same(entry["power_after"], plan["power"]),
              "Power source or scheme changed")
     _require(_ready(entry["preflight_cpu"]), "CPU not ready before worker")
+    if p["schema"] == "smol-pilot-v3":
+        _require(_same(entry["preflight_cpu"][-1], entry["cpu_before"])
+                 and type(entry["preflight_end_ns"]) is int
+                 and 0 < entry["preflight_end_ns"] <= entry["launched_ns"], "Invalid CPU preflight boundary")
     start, end = row["started_ns"], row["finished_ns"]
     _require(all(type(v) is int for v in (start, end, entry["launched_ns"], entry["exited_ns"]))
              and 0 < entry["launched_ns"] <= start < end <= entry["exited_ns"], "Bad process boundaries")
@@ -255,6 +260,8 @@ def _metrics(row, entry, plan, digest, used):
     runs = row["runs"]
     _require(len(runs) == 1 + p["warmups"] + p["repeats"], "Missing generations")
     timing = [_run(r, p["length"], p["steps"], used) for r in runs]
+    _require(any(s["bytes"] and s["perf_counter_ns"] < start + timing[0]["elapsed_ns"]
+                 for s in sampling["samples"]), "Missing positive GPU sample before first request ended")
     _require(sum(t["elapsed_ns"] for t in timing) <= end-start, "Inconsistent process duration")
     _require(all(r["prompt_ids"] == plan["prompt_ids"] for r in runs), "Wrong prompt")
     if any(ref.identity(r) != ref.identity(runs[0]) for r in runs[1:]):
@@ -276,6 +283,7 @@ def _metrics(row, entry, plan, digest, used):
 
 class Drift(ValueError):
     """Bitwise output mismatch, distinct from an incomplete measurement."""
+
 
 def _summary(rows):
     ratios = {}
@@ -299,14 +307,27 @@ def _summary(rows):
     return result
 
 
-def _validate_plan(plan, end_controller):
+def _validate_plan(plan, end_controller, *, archive=False):
     protocol = plan["protocol"]
-    _require(_same(protocol, _protocol(protocol["purpose"], protocol["length"]))
+    expected = _protocol(protocol["purpose"], protocol["length"])
+    runtime = _runtime()
+    if archive:
+        # v2 did not record the extra files or package versions. The former
+        # driver is pinned by the caller's plan digest. Require the original
+        # result digest AND a full recomputation from raw records in review().
+        expected["schema"] = "smol-pilot-v2"
+        files = {name: runtime["files"][name] for name in V2_FILES}
+        driver = "bench_smol_pilot.py"
+        files[driver] = plan["runtime"]["files"][driver]
+        _require(re.fullmatch("[0-9a-f]{64}", files[driver]), "Missing archived driver hash")
+        runtime = {k: v for k, v in runtime.items() if k not in ("numpy", "onnx")}
+        runtime["files"] = files
+    _require(_same(protocol, expected)
              and _same(end_controller, plan["controller"]) and end_controller["DriverVersion"]
              and end_controller["Name"] and end_controller["PNPDeviceID"]
              and plan["power"]["ac"] == 1 and plan["power"]["scheme"]
              and re.fullmatch("[0-9a-f]{32}", plan["trial_id"])
-             and _same(plan["runtime"], _runtime()), "Pilot plan or environment changed")
+             and _same(plan["runtime"], runtime), "Pilot plan or environment changed")
     ids = plan["prompt_ids"]
     _require(isinstance(ids, list) and len(ids) == protocol["length"] and ids[0] == 19556
              and all(type(t) is int and 0 <= t < ref.smol.VOCAB for t in ids), "Invalid pinned prompt")
@@ -339,42 +360,102 @@ def _profiles(directory, plan):
     return expected[p["length"]]
 
 
-def review(directory, digest):
+_INVALID = (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, ArithmeticError)
+
+
+def _check_outputs(row, plan, reference):
+    """Compare every usable prediction, even when another step or a timing is invalid."""
+    runs = row.get("runs")
+    if not isinstance(runs, list):
+        return
+    for j, run in enumerate(runs):
+        if not isinstance(run, dict) or run.get("prompt_ids") != plan["prompt_ids"]:
+            continue
+        if not all(type(v) is int for v in run["prompt_ids"]):
+            continue
+        for field in ("tokens", "logits_sha256"):
+            values = run.get(field)
+            if not isinstance(values, list):
+                continue
+            for step, value in enumerate(values[:plan["protocol"]["steps"]]):
+                valid = (type(value) is int and 0 <= value < ref.smol.VOCAB if field == "tokens"
+                         else isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value))
+                if valid and reference.setdefault((field, step), value) != value:
+                    raise Drift(f"{field} mismatch at slot {row['index']}, generation {j}, step {step}")
+
+
+def _records(directory, plan, digest, report):
+    """Check bits before applying stop conditions. Never trust an unpaired worker file."""
+    reference, records = {}, []
+    first_error = None
+    try:
+        baseline = _profiles(directory, plan)
+        if baseline is not None:
+            _require(baseline[0] == plan["prompt_ids"], "Profile prompt does not match plan")
+            for field, values in zip(("tokens", "logits_sha256"), baseline[1:], strict=True):
+                reference.update(((field, step), v) for step, v in enumerate(values))
+    except Drift:
+        raise
+    except _INVALID as exc:
+        first_error = exc
+    order = (arm for block in plan["protocol"]["order"] for arm in block)
+    for index, arm in enumerate(order):
+        try:
+            receipt = (directory / f"{index:03d}.record.json").read_bytes()
+            entry = json.loads(receipt)
+            raw = (directory / f"{index:03d}.json").read_bytes()
+            _require(entry["arm"] == arm and entry["index"] == index
+                     and entry["report_sha256"] == sha256(raw).hexdigest(),
+                     "Report hash, arm or slot does not match the predeclared order")
+            row = json.loads(raw)
+            _provenance(row, entry, plan, digest)
+        except _INVALID as exc:
+            first_error = first_error or exc
+            continue
+        records.append((row, entry, sha256(receipt).hexdigest()))
+    report["process_count"] = len(records)
+    for row, _, _ in records:
+        _check_outputs(row, plan, reference)
+    if (directory / "worker-stop.json").exists():
+        raise ValueError(json.loads((directory / "worker-stop.json").read_bytes())["reason"])
+    if (directory / "cpu-stop.json").exists():
+        stop = json.loads((directory / "cpu-stop.json").read_bytes())
+        raise ValueError(f"No quiet interval before slot {stop['index']}")
+    if first_error is not None:
+        raise first_error
+    return records
+
+
+def review(directory, digest, *, archived_result=None):
     report = dict(complete=False, decision="inconclusive", optimization_accepted=False,
                   scope="Pilot only. Never combine with a decision series.", plan_sha256=digest)
     try:
-        plan_file = directory / "plan.json"
-        _require(_hash(plan_file) == digest, "Unexpected plan digest")
-        plan = json.loads(plan_file.read_bytes())
-        _validate_plan(plan, json.loads((directory / "controller-end.json").read_bytes()))
+        raw = (directory / "plan.json").read_bytes()
+        _require(sha256(raw).hexdigest() == digest, "Unexpected plan digest")
+        plan = json.loads(raw)
+        _validate_plan(plan, plan["controller"], archive=archived_result is not None)
+        records = _records(directory, plan, digest, report)
+        _require(_same(plan["controller"], json.loads((directory / "controller-end.json").read_bytes())),
+                 "Pilot controller changed")
         rows, used, traces = [], set(), set()
         entry_hashes = []
         stamps = set()
         prior = index = 0
-        baseline = _profiles(directory, plan)
         diagnostics = []
         for order in plan["protocol"]["order"]:
             block = {}
             pids = set()
             for arm in order:
-                path = directory / f"{index:03d}.record.json"
-                entry_hashes.append(_hash(path))
-                entry = json.loads(path.read_bytes())
-                raw = (directory / f"{index:03d}.json").read_bytes()
-                _require(entry["arm"] == arm and entry["index"] == index
-                         and entry["report_sha256"] == sha256(raw).hexdigest(),
-                         "Report hash, arm or slot does not match the predeclared order")
-                stamp = (entry["pid"], entry["launched_ns"])
+                row, entry, receipt_hash = records[index]
+                entry_hashes.append(receipt_hash)
+                stamp = (entry["pid"], entry.get("worker_created", entry["launched_ns"]))
+                if plan["protocol"]["schema"] == "smol-pilot-v3":
+                    _require(entry["preflight_end_ns"] > prior, "Stale preflight clock")
                 _require(entry["launched_ns"] > prior and stamp not in stamps and entry["pid"] not in pids,
                          "Overlapping or repeated worker")
                 stamps.add(stamp)
                 pids.add(entry["pid"])
-                row = json.loads(raw)
-                metrics, identity, extra = _metrics(row, entry, plan, digest, used)
-                if baseline is None:
-                    baseline = identity
-                if identity != baseline:
-                    raise Drift(f"Output changed at slot {index}")
+                metrics, _, extra = _metrics(row, entry, plan, digest, used)
                 trace = tuple(tuple(r["step_ns"]) for r in row["runs"])
                 _require(trace not in traces, "Repeated timing traces")
                 traces.add(trace)
@@ -384,11 +465,16 @@ def review(directory, digest):
                 index += 1
             rows.append(block)
         _require(len(list(directory.glob("*.record.json"))) == index, "Unexpected process records")
-        report.update(complete=True, same_bits=True, process_count=index, generation_count=len(used),
-                      record_sha256=entry_hashes, metrics=rows, diagnostics=diagnostics, **_summary(rows))
+        rebuilt = dict(report, complete=True, same_bits=True, process_count=index, generation_count=len(used),
+                       record_sha256=entry_hashes, metrics=rows, diagnostics=diagnostics, **_summary(rows))
+        if archived_result is not None:
+            original = (directory / "result.json").read_bytes()
+            _require(sha256(original).hexdigest() == archived_result
+                     and _same(json.loads(original), rebuilt), "Archived result not reproduced")
+        return rebuilt
     except Drift as exc:
         report.update(same_bits=False, decision="fail", reason=str(exc))
-    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, ArithmeticError) as exc:
+    except _INVALID as exc:
         report["reason"] = str(exc)
     return report
 
@@ -420,13 +506,22 @@ def run(args):
     digest = _hash(directory / "plan.json")
     print(f"plan {digest}", flush=True)
     for i, arm in enumerate(a for order in protocol["order"] for a in order):
-        counts = _quiet()
-        if not _ready(counts):
+        try:
+            counts = _quiet()
+            boundary = clock()
+            ready = _ready(counts)
+            if ready:
+                entry = _child(args, i, arm, digest)
+        except Exception as exc:
+            reason = f"Worker stopped at slot {i} ({arm}): {type(exc).__name__}: {exc}"
+            write_report(directory / "worker-stop.json", dict(index=i, arm=arm, reason=reason))
+            return review(directory, digest)
+        if not ready:
             write_report(directory / "cpu-stop.json", dict(index=i, preflight_cpu=counts))
-            return dict(complete=False, decision="inconclusive", optimization_accepted=False,
-                        plan_sha256=digest, reason=f"No quiet interval before slot {i}")
-        entry = _child(args, i, arm, digest)
-        entry["preflight_cpu"] = counts
+            return review(directory, digest)
+        # Reuse the last system snapshot as the exact CPU interval boundary.
+        # Back-to-back GetSystemTimes samples can disagree at sub-tick intervals.
+        entry.update(preflight_cpu=counts, preflight_end_ns=boundary, cpu_before=counts[-1])
         write_report(directory / f"{i:03d}.record.json", entry)
         print(f"{i+1} {arm} samples={entry['gpu']['valid_samples']} "
               f"max_gap_ms={entry['gpu']['max_gap_ns']/1e6:.2f}", flush=True)
@@ -447,18 +542,22 @@ def main(argv=None):
     p.add_argument("--length", type=int, choices=ref.LENGTHS, default=32)
     p.add_argument("--directory", type=Path, required=True)
     p.add_argument("--review", help="Recompute with a previously recorded plan SHA-256")
+    p.add_argument("--archived-result-sha256", help="Only for replaying a pinned v2 result with --review")
     p.add_argument("--worker", help=argparse.SUPPRESS)
     p.add_argument("--index", type=int, help=argparse.SUPPRESS)
     args = p.parse_args(argv)
+    if args.archived_result_sha256 is not None and not args.review:
+        p.error("--archived-result-sha256 requires --review")
     if args.worker:
         _worker(args)
         return 0
     if args.review:
-        result = review(args.directory, args.review)
+        result = review(args.directory, args.review, archived_result=args.archived_result_sha256)
         print(json.dumps(result, indent=2, allow_nan=False))
     else:
         result = run(args)
         write_report(args.directory / "result.json", result)
+        print("result", _hash(args.directory / "result.json"), flush=True)
     if not result["complete"]:
         print(result["reason"], file=sys.stderr)
         return 1 if result["decision"] == "fail" else 2

@@ -1,3 +1,4 @@
+import { show, t } from './strona.mjs';
 import { palette } from './palette.mjs';
 import * as ort from './vendor/ort.wasm.min.mjs';
 
@@ -8,9 +9,9 @@ ort.env.logLevel = 'error';
 const $ = id => document.getElementById(id);
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const captions = {
-  dostawa:'Dostawa · cena według masy',
-  north_raster:'Zorza · obraz 192 × 108 pikseli', hello:'Pierwszy program · jeden wiersz',
-  crate:'Pakowanie · najlepszy zestaw', notes:'Notatki · co z tego wynika'
+  dostawa:'Delivery · price by mass',
+  north_raster:'Aurora · a 192 × 108 pixel image', hello:'First program · one line',
+  crate:'Packing · the best set', notes:'Notes · what follows from them'
 };
 const weights = {notes:'intent.safetensors'};
 const sources = {}, sessions = {}, files = new Map(), decoder = new TextDecoder();
@@ -19,22 +20,22 @@ const num = id => Number($(id).value);
 
 async function fetchFile(name) {
   const response = await fetch('./examples/' + name);
-  if (!response.ok) throw Error('Nie udało się pobrać ' + name);
+  if (!response.ok) throw Error(t('Could not download {0}',name));
   const bytes = new Uint8Array(await response.arrayBuffer());
   files.set(name, {bytes, url: URL.createObjectURL(new Blob([bytes]))});
   return bytes;
 }
 
-function status(text, cls) {
-  $('runtime').textContent = text;
+function status(key, cls) {
+  show($('runtime'),()=>t(key));
   $('runtime').className = 'runtime ' + cls;
 }
 
 function error(reason) {
   console.error(reason);
-  status('Błąd wykonania', 'failed');
+  status('The run failed', 'failed');
   $('error').hidden = false;
-  $('error').textContent = 'Nie udało się uruchomić programu. Odśwież stronę w aktualnej przeglądarce z obsługą WebAssembly.';
+  show($('error'),()=>t('Could not run the program. Reload the page in an up-to-date browser with WebAssembly.'));
   playing = false;
 }
 
@@ -74,7 +75,7 @@ function highlight(key) {
 
 function showFiles(key) {
   $('filename').textContent = key + '.aim';
-  $('caption').textContent = captions[key];
+  show($('caption'),()=>t(captions[key]));
   for (const [id,name] of [['source',key+'.aim'],['model',key+'.onnx'],['weight',weights[key]]]) {
     const a = $(id+'-download');
     a.hidden = !name;
@@ -91,7 +92,7 @@ $('copy').addEventListener('click',async () => {
   if (!before) return;
   try {
     await navigator.clipboard.writeText(sources[current]);
-    $('announce').textContent = 'Skopiowano kod.';
+    show($('announce'),()=>t('The code has been copied.'));
     button.textContent = '✓';
     setTimeout(()=> {button.replaceChildren(before);},1400);
   } catch {
@@ -99,7 +100,7 @@ $('copy').addEventListener('click',async () => {
     range.selectNodeContents($('source'));
     selection.removeAllRanges();
     selection.addRange(range);
-    $('announce').textContent = 'Zaznaczono kod. Użyj polecenia Kopiuj.';
+    show($('announce'),()=>t('The code is selected. Use the Copy command.'));
   }
 });
 
@@ -126,7 +127,7 @@ async function paint() {
 
 function pause(state) {
   playing=!state;
-  $('toggle').setAttribute('aria-label',playing?'Wstrzymaj animację':'Odtwórz animację');
+  show($('toggle'),()=>t(playing?'Pause the animation':'Play the animation'),'aria-label');
   $('toggle').querySelector('use').setAttribute('href',playing?'#i-pause':'#i-play');
 }
 pause(!playing);
@@ -171,7 +172,7 @@ function delivery() {
     if ($('masa').value!==text) return;
     $('masa').setAttribute('aria-invalid',String(!price));
     $('dostawa-answer').classList.toggle('invalid',!price);
-    $('dostawa-answer').value=price || 'Wpisz liczbę całkowitą od 1 do 5000.';
+    show($('dostawa-answer'),()=>price || t('Enter a whole number from 1 to 5000.'));
   });
   return pricing;
 }
@@ -179,25 +180,25 @@ $('masa').oninput=()=>delivery().catch(error);
 document.querySelectorAll('[data-mass]').forEach(button=>{
   button.onclick=()=>{$('masa').value=button.dataset.mass;delivery().catch(error);};
 });
-const goods=[['Namiot',4,3,7],['Śpiwór',2,2,4],['Kuchenka',2,1,4],['Zapas wody',3,4,5]];
+const goods=[['Tent',4,3,7],['Sleeping bag',2,2,4],['Camping stove',2,1,4],['Water supply',3,4,5]];
 async function crate() {
   const kg=num('kg'), litres=num('litres');
   $('kg-value').value=kg+' kg'; $('litres-value').value=litres+' l';
   const fields=[kg,litres,0,0];
   for(let i=1;i<=3;i++) fields.push(...goods.map(row=>row[i]),0,0,0,0);
   const {output,status}=await infer('crate',fields,[1,28]);
-  if (Number(status[0]) || Number(output[0])!==2) throw Error('Nieprawidłowy wynik skrzyni');
+  if (Number(status[0]) || Number(output[0])!==2) throw Error('Invalid crate result');
   const mask=Number(output[1]);
   $('items').replaceChildren(...goods.map(([item,m,v,p],i)=>{
     const li=document.createElement('li'), selected=Boolean(mask & (1<<i));
     const label=document.createElement('b'), values=document.createElement('small');
-    label.textContent=item;
-    values.textContent=m+' kg · '+v+' l · '+p+' pkt';
+    show(label,()=>t(item));
+    show(values,()=>t('{0} kg · {1} l · {2} pts',m,v,p));
     li.classList.toggle('taken',selected);
     li.append(span('',selected?'✓':'–'),label,values);
     return li;
   }));
-  $('crate-answer').value=mask ? 'Najlepszy zestaw · '+Number(output[2])+' pkt' : 'Nic się nie zmieści';
+  show($('crate-answer'),()=>mask ? t('The best set · {0} pts',Number(output[2])) : t('Nothing fits'));
 }
 function features(s) {
   s=s.normalize('NFC').toLowerCase();
@@ -212,14 +213,14 @@ function features(s) {
 async function notes() {
   const lines=$('sentence').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if (!lines.length || lines.length>32) {
-    $('notes-answer').value='Podaj od 1 do 32 wierszy.'; return;
+    show($('notes-answer'),()=>t('Enter from 1 to 32 lines.')); return;
   }
   const {output,length,status}=await infer('notes',lines.flatMap(features),[lines.length,16]);
-  const labels=['Informacja','Zadanie','Decyzja','Pytanie'];
-  $('notes-answer').value=lines.map((s,i)=>{
-    const label=Number(status[i]) || Number(length[i])!==2 ? 'Brak wyniku':labels[output[2*i]];
-    return label+(output[2*i+1]?' · termin':'')+' — '+s;
-  }).join('\n');
+  const labels=['Information','Task','Decision','Question'];
+  show($('notes-answer'),()=>lines.map((s,i)=>{
+    const label=Number(status[i]) || Number(length[i])!==2 ? 'No result':labels[output[2*i]];
+    return t(label)+(output[2*i+1]?' · '+t('deadline'):'')+' — '+s;
+  }).join('\n'));
 }
 async function hello() {
   const {output}=await infer('hello',[],[0]);
@@ -227,7 +228,7 @@ async function hello() {
 }
 for (const id of ['kg','litres']) $(id).oninput=()=>crate().catch(error);
 $('say').onclick=()=>hello().catch(error);
-$('notes-form').oninput=()=>{$('notes-answer').value='';};
+$('notes-form').oninput=()=>show($('notes-answer'),()=>'');
 $('notes-form').onsubmit=event=>{event.preventDefault();notes().catch(error);};
 async function select(tab) {
   current=tab.dataset.key;
@@ -267,7 +268,7 @@ async function boot() {
   ready=true;
   controls.forEach(el=>{el.disabled=false;});
   await select(tabs.find(tab=>tab.dataset.key===current));
-  status('Działa na Twoim urządzeniu','ready');
+  status('Runs on your device','ready');
   requestAnimationFrame(tick);
 }
 boot().catch(error);

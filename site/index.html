@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091015">
-  <meta name="description" content="Napisz regułę w kilku linijkach i dostań gotowy program, który działa w przeglądarce bez internetu. Zobacz przykłady i napisz własny.">
+  <meta name="description" content="Write a rule in a few lines and get a working program that runs in the browser without the internet. See the examples and write your own.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>AIM · napisz regułę, dostań gotowy program</title>
+  <title>AIM · write a rule, get a working program</title>
   <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css">
+  <link rel="modulepreload" href="./teksty.mjs">
+  <script type="module" src="./strona.mjs"></script>
   <link rel="modulepreload" href="./vendor/ort.wasm.min.mjs">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -30,158 +32,161 @@
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M12 12h.1M16 16h.1" stroke-width="3"/></symbol>
     <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
   </svg>
-  <a class="skip" href="#pracownia">Przejdź do przykładów</a>
+  <a class="skip" href="#pracownia">Skip to the examples</a>
   <header>
     <div class="wrap bar">
-      <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
-      <nav aria-label="Główna">
-        <a href="./katalog.html">Przykłady</a>
-        <a href="./kurs.html">Kurs</a>
-        <a href="./playground.html">Edytor</a>
+      <a class="logo" href="./" aria-label="AIM – home page"><img src="./icon.svg" width="36" height="33" alt=""><span translate="no">AIM</span></a>
+      <nav aria-label="Main">
+        <a href="./katalog.html">Examples</a>
+        <a href="./kurs.html">Course</a>
+        <a href="./playground.html">Editor</a>
       </nav>
+      <select id="language" aria-label="Language"></select>
       <a class="outline" href="https://github.com/grzegorz2047/aim-language"><svg><use href="#i-git"/></svg>GitHub</a>
     </div>
   </header>
   <main class="wrap">
     <section class="intro">
-      <h1>Napisz regułę. <em>Dostań gotowy program.</em></h1>
-      <p>AIM to mały język programowania. Kilka linijek zamienia się w kalkulator,<br class="intro-break"> który działa bez internetu i nie wysyła Twoich danych.</p>
+      <h1>Write a rule. <em>Get a working program.</em></h1>
+      <p>AIM is a small programming language. A few lines become a calculator<br class="intro-break"> that works without the internet and does not send your data anywhere.</p>
       <div class="start">
-        <a class="primary" href="./playground.html">Napisz własny program <svg><use href="#i-arrow"/></svg></a>
-        <a class="outline" href="./kurs.html">Zacznij kurs</a>
-        <a class="outline" href="./katalog.html">Zobacz wszystkie przykłady</a>
+        <a class="primary" href="./playground.html">Write your own program <svg><use href="#i-arrow"/></svg></a>
+        <a class="outline" href="./kurs.html">Start the course</a>
+        <a class="outline" href="./katalog.html">See all examples</a>
       </div>
     </section>
     <section id="pracownia" aria-labelledby="wyprobuj">
-      <p class="lead" id="wyprobuj">Tu widzisz cały kod programu i jego wynik. Zmień dane i zobacz, co się stanie.</p>
-      <div class="tabs" role="tablist" aria-label="Wybierz przykład">
-        <button id="tab-dostawa" role="tab" data-key="dostawa" aria-selected="true" aria-controls="panel"><svg><use href="#i-parcel"/></svg>Dostawa</button>
-        <button id="tab-north_raster" role="tab" data-key="north_raster" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-north"/></svg>Zorza</button>
-        <button id="tab-crate" role="tab" data-key="crate" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-crate"/></svg>Pakowanie</button>
-        <button id="tab-notes" role="tab" data-key="notes" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-notes"/></svg>Notatki</button>
-        <button id="tab-hello" role="tab" data-key="hello" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-hello"/></svg>Pierwszy program</button>
+      <p class="lead" id="wyprobuj">This is the whole program and its result. Change the data and see what happens.</p>
+      <div class="tabs" role="tablist" aria-label="Choose an example">
+        <button id="tab-dostawa" role="tab" data-key="dostawa" aria-selected="true" aria-controls="panel"><svg><use href="#i-parcel"/></svg>Delivery</button>
+        <button id="tab-north_raster" role="tab" data-key="north_raster" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-north"/></svg>Aurora</button>
+        <button id="tab-crate" role="tab" data-key="crate" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-crate"/></svg>Packing</button>
+        <button id="tab-notes" role="tab" data-key="notes" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-notes"/></svg>Notes</button>
+        <button id="tab-hello" role="tab" data-key="hello" aria-selected="false" aria-controls="panel" tabindex="-1"><svg><use href="#i-hello"/></svg>First program</button>
       </div>
       <div id="panel" class="panel" role="tabpanel" aria-labelledby="tab-dostawa">
         <div class="source pane">
           <div class="top">
-            <h2><svg><use href="#i-code"/></svg><span id="filename">dostawa.aim</span></h2>
-            <button type="button" class="icon" id="copy" aria-label="Kopiuj kod" title="Kopiuj kod"><svg><use href="#i-copy"/></svg></button>
+            <h2><svg><use href="#i-code"/></svg><span id="filename" translate="no">dostawa.aim</span></h2>
+            <button type="button" class="icon" id="copy" aria-label="Copy code" title="Copy code"><svg><use href="#i-copy"/></svg></button>
           </div>
-          <pre tabindex="0" aria-label="Kod źródłowy w AIM"><code id="source"></code></pre>
+          <pre tabindex="0" aria-label="AIM source code"><code id="source" translate="no"></code></pre>
         </div>
         <div class="preview pane">
           <div class="top">
-            <h2><svg><use href="#i-play"/></svg>Wynik</h2>
-            <div class="runtime" role="status" id="runtime">Wczytuję program…</div>
+            <h2><svg><use href="#i-play"/></svg>Result</h2>
+            <div class="runtime" role="status" id="runtime">Loading the program…</div>
           </div>
           <div id="error" role="alert" hidden></div>
           <div class="view lesson" id="dostawa">
-            <h3>Ile kosztuje dostawa?</h3>
-            <p>Do 500 g włącznie 9 zł, powyżej 15 zł. Wpisz masę paczki, a program poda cenę.</p>
-            <label for="masa">Masa paczki w gramach</label>
+            <h3>How much does delivery cost?</h3>
+            <p>Up to and including 500 g it costs 9 zł (Polish złoty), above that 15 zł. Enter the mass of the package and the program gives the price.</p>
+            <label for="masa">Package mass in grams</label>
             <input id="masa" type="number" inputmode="numeric" min="1" max="5000" step="1" value="499" aria-describedby="masa-hint">
-            <small id="masa-hint">Od 1 do 5000 g</small>
-            <div class="tries" role="group" aria-label="Sprawdź granicę ceny">
-              <span>Sprawdź granicę</span>
+            <small id="masa-hint">From 1 to 5000 g</small>
+            <div class="tries" role="group" aria-label="Check where the price changes">
+              <span>Check the boundary</span>
               <button type="button" class="outline" data-mass="499">499 g</button>
               <button type="button" class="outline" data-mass="500">500 g</button>
               <button type="button" class="outline" data-mass="501">501 g</button>
             </div>
             <output class="answer price" id="dostawa-answer" for="masa"></output>
-            <a class="more" href="./playground.html#dostawa.aim">Zmień cennik w edytorze <svg><use href="#i-arrow"/></svg></a>
+            <a class="more" href="./playground.html#dostawa.aim">Change the prices in the editor <svg><use href="#i-arrow"/></svg></a>
           </div>
           <div class="view" id="north_raster" hidden>
             <div class="stage">
-              <img src="./preview.png" width="768" height="432" alt="Podgląd zorzy nad jeziorem" id="poster">
-              <canvas aria-label="Animowana zorza i jej odbicie w jeziorze" width="192" height="108" hidden></canvas>
+              <img src="./preview.png" width="768" height="432" alt="Preview of an aurora over a lake" id="poster">
+              <canvas aria-label="Animated aurora and its reflection in a lake" width="192" height="108" hidden></canvas>
             </div>
             <div class="controls player">
-              <button id="toggle" type="button" class="primary icon" aria-label="Wstrzymaj animację"><svg><use href="#i-pause"/></svg></button>
-              <input type="range" id="phase" min="0" max="255" value="0" aria-label="Faza animacji">
-              <button id="landscape" type="button" class="outline" title="Pokaż inny krajobraz"><svg><use href="#i-dice"/></svg>Inny krajobraz</button>
-              <button id="capture" type="button" class="outline icon" aria-label="Zapisz klatkę PNG" title="Zapisz klatkę PNG"><svg><use href="#i-photo"/></svg></button>
+              <button id="toggle" type="button" class="primary icon" aria-label="Pause the animation"><svg><use href="#i-pause"/></svg></button>
+              <input type="range" id="phase" min="0" max="255" value="0" aria-label="Animation phase">
+              <button id="landscape" type="button" class="outline" title="Show another landscape"><svg><use href="#i-dice"/></svg>Another landscape</button>
+              <button id="capture" type="button" class="outline icon" aria-label="Save the frame as PNG" title="Save the frame as PNG"><svg><use href="#i-photo"/></svg></button>
             </div>
           </div>
           <div class="view lesson" id="crate" hidden>
-            <h3>Co zabrać na wyjazd?</h3>
-            <p>Ustaw, ile kilogramów i litrów się zmieści. Program wybierze najlepszy zestaw rzeczy.</p>
+            <h3>What should you take on a trip?</h3>
+            <p>Set how many kilograms and litres fit. The program chooses the best set of items.</p>
             <div class="fields">
-              <label>Masa <output id="kg-value" for="kg">6 kg</output><input id="kg" type="range" min="1" max="12" value="6"></label>
-              <label>Objętość <output id="litres-value" for="litres">5 l</output><input id="litres" type="range" min="1" max="12" value="5"></label>
+              <label>Mass <output id="kg-value" for="kg">6 kg</output><input id="kg" type="range" min="1" max="12" value="6"></label>
+              <label>Volume <output id="litres-value" for="litres">5 l</output><input id="litres" type="range" min="1" max="12" value="5"></label>
             </div>
-            <ul id="items" aria-label="Przedmioty"></ul>
+            <ul id="items" aria-label="Items"></ul>
             <output class="answer" id="crate-answer" for="kg litres"></output>
           </div>
           <div class="view lesson" id="notes" hidden>
-            <h3>Po spotkaniu</h3>
-            <p>Wpisz kilka zdań, każde w osobnym wierszu. Mała sieć oznaczy zadania, pytania i decyzje. Czasem się myli.</p>
+            <h3>After a meeting</h3>
+            <p>Enter a few sentences, each on its own line. A small neural network marks tasks, questions and decisions. It sometimes makes mistakes.</p>
+            <p class="not-pl">The neural network reads only Polish. The sample says: “Order water by Friday. Who is picking up the keys? We are choosing the clearing by the pond.”</p>
             <form id="notes-form">
-              <label>Notatki ze spotkania<textarea id="sentence" rows="3" maxlength="1600" required>Zamów wodę do piątku.
+              <label>Meeting notes<textarea id="sentence" lang="pl" rows="3" maxlength="1600" required>Zamów wodę do piątku.
 Kto odbierze klucze?
 Wybieramy polanę przy stawie.</textarea></label>
-              <button class="primary" type="submit"><svg><use href="#i-play"/></svg>Uporządkuj</button>
+              <button class="primary" type="submit"><svg><use href="#i-play"/></svg>Sort the notes</button>
             </form>
             <output class="answer" id="notes-answer" for="sentence"></output>
           </div>
           <div class="view lesson" id="hello" hidden>
-            <h3>Pierwszy program w AIM</h3>
-            <p>Jeden wiersz kodu to już gotowy program. Kliknij Uruchom.</p>
-            <button class="primary" type="button" id="say"><svg><use href="#i-play"/></svg>Uruchom</button>
+            <h3>Your first program in AIM</h3>
+            <p>One line of code is already a complete program. Click Run.</p>
+            <button class="primary" type="button" id="say"><svg><use href="#i-play"/></svg>Run</button>
             <output class="answer hello" id="hello-answer"></output>
-            <a class="more" href="./playground.html#hello.aim">Zmień ten kod <svg><use href="#i-arrow"/></svg></a>
+            <a class="more" href="./playground.html#hello.aim">Change this code <svg><use href="#i-arrow"/></svg></a>
           </div>
         </div>
         <div class="files">
-          <span id="caption">Dostawa · Pierwszy program</span>
+          <span id="caption">Delivery · First program</span>
           <div class="actions">
-            <a download id="source-download"><svg><use href="#i-down"/></svg>Kod .aim</a>
-            <a download id="model-download"><svg><use href="#i-down"/></svg>Model .onnx</a>
-            <a download id="weight-download" hidden><svg><use href="#i-down"/></svg>Wagi</a>
+            <a download id="source-download"><svg><use href="#i-down"/></svg>.aim code</a>
+            <a download id="model-download"><svg><use href="#i-down"/></svg>.onnx model</a>
+            <a download id="weight-download" hidden><svg><use href="#i-down"/></svg>Weights</a>
           </div>
         </div>
       </div>
       <span class="sr" id="announce" role="status"></span>
-      <noscript>Włącz JavaScript, aby uruchomić przykłady. <a href="https://github.com/grzegorz2047/aim-language/tree/main/examples">Zobacz kod na GitHubie</a>.</noscript>
+      <noscript>Turn on JavaScript to run the examples. <a href="https://github.com/grzegorz2047/aim-language/tree/main/examples">See the code on GitHub</a>.</noscript>
     </section>
     <section id="nowosci" class="block">
-      <h2>Nowości w AIM 25.0</h2>
+      <h2>What's new in AIM 25.0</h2>
       <div class="cards">
-        <a href="https://github.com/grzegorz2047/aim-language/blob/main/README.pl.md#pierwszy-program--ile-kosztuje-dostawa"><strong>Kalkulator w jednym pliku</strong>Zapisz regułę i trzy testy. AIM utworzy formularz HTML, który możesz komuś wysłać. Gdy test się nie zgadza, plik nie powstanie.</a>
-        <a href="./katalog.html#decisions/delivery-index.aim"><strong>Najlepsza oferta z listy</strong>Podaj ceny i terminy. Program odrzuci oferty, które nie zdążą, i wskaże najtańszą z pozostałych.</a>
-        <a href="./kurs.html#czytaj/docs/funkcje-net-25.md"><strong>Zajrzyj do środka modelu</strong>AIM zamienia małą sieć z pliku ONNX na kod i zapisuje powtarzające się obliczenia jako jedną funkcję.</a>
+        <a href="https://github.com/grzegorz2047/aim-language/blob/main/README.md#your-first-program-what-does-delivery-cost" data-href-pl="https://github.com/grzegorz2047/aim-language/blob/main/README.pl.md#pierwszy-program--ile-kosztuje-dostawa"><strong>A calculator in one file</strong>Write a rule and three tests. AIM creates an HTML form that you can send to someone. If a test doesn't match, no file is created.</a>
+        <a href="./katalog.html#decisions/delivery-index.aim"><strong>The best offer from a list</strong>Give the prices and delivery times. The program rejects offers that won't arrive in time and picks the cheapest of the rest.</a>
+        <a href="./kurs.html#czytaj/docs/funkcje-net-25.md"><strong>Look inside a model</strong>AIM turns a small neural network from an ONNX file into code and writes repeated calculations as one function.</a>
       </div>
-      <a class="more" href="https://github.com/grzegorz2047/aim-language/releases/tag/v25.0">Zmiany i pliki do pobrania <svg><use href="#i-outer"/></svg></a>
+      <a class="more" href="https://github.com/grzegorz2047/aim-language/releases/tag/v25.0">Changes and downloads <svg><use href="#i-outer"/></svg></a>
     </section>
     <section id="aplikacje" class="block">
-      <h2>Zobacz, co można zbudować</h2>
+      <h2>See what you can build</h2>
+      <p class="not-pl">These apps are in Polish.</p>
       <div class="cards">
-        <a href="./mozaika.html"><strong>Mozaika ze zdjęcia</strong>Wczytaj zdjęcie, a dostaniesz wzór z koralików i listę potrzebnych kolorów.</a>
-        <a href="./rysik.html"><strong>Rysik</strong>Narysuj prosty znak, a program go rozpozna i zamieni w gładką ikonę.</a>
-        <a href="./okruch.html"><strong>Co dziś ugotować?</strong>Wpisz, co masz w kuchni. Okruch zaplanuje dwa posiłki i pokaże przepisy.</a>
-        <a href="./docinka.html"><strong>Docinka</strong>Wpisz wymiary części. Zobaczysz, ile listew kupić i jak je pociąć.</a>
-        <a href="./spacer.html"><strong>Kiedy na spacer?</strong>Wybierz Warszawę, Kraków lub Gdańsk i pobierz prognozę. Zobaczysz, kiedy najmniej grozi deszcz. Potrzebny jest internet.</a>
-        <a href="./nagrania.html"><strong>Znajdź dźwięk w nagraniu</strong>Otwórz długi plik WAV i przejdź od razu do miejsc, w których coś słychać.</a>
+        <a href="./mozaika.html"><strong>A mosaic from a photo</strong>Load a photo and you get a bead pattern and a list of the colours you need.</a>
+        <a href="./rysik.html"><strong>Rysik (stylus)</strong>Draw a simple symbol. The program recognises it and turns it into a smooth icon.</a>
+        <a href="./okruch.html"><strong>What should I cook today?</strong>Enter what you have in the kitchen. Okruch plans two meals and shows the recipes.</a>
+        <a href="./docinka.html"><strong>Docinka (cutting plan)</strong>Enter the sizes of the parts. You will see how many strips of wood to buy and how to cut them.</a>
+        <a href="./spacer.html"><strong>When should I go for a walk?</strong>Choose Warsaw, Kraków or Gdańsk and download the forecast. You will see when rain is least likely. This one needs the internet.</a>
+        <a href="./nagrania.html"><strong>Find sound in a recording</strong>Open a long WAV file and go straight to the places where something can be heard.</a>
       </div>
-      <a class="more" href="./katalog.html#aplikacje">Więcej aplikacji i programów z kodem <svg><use href="#i-arrow"/></svg></a>
+      <a class="more" href="./katalog.html#aplikacje">More apps and programs with code <svg><use href="#i-arrow"/></svg></a>
     </section>
     <section id="jak">
-      <h2>Jak działa AIM?</h2>
+      <h2>How does AIM work?</h2>
       <div class="steps">
-        <article><span>1</span><h3>Zapisz regułę</h3><p>W pliku <code>.aim</code> podajesz dane, warunki i odpowiedź. Obok zapisujesz kilka przykładów z poprawnymi wynikami.</p></article>
-        <article><span>2</span><h3>Sprawdź i zbuduj</h3><p>Polecenie <code>aim test</code> porówna odpowiedzi z Twoimi przykładami. Potem <code>aim build</code> zapisze model ONNX, czyli plik, który uruchomisz w innym programie.</p></article>
-        <article><span>3</span><h3>Użyj, gdzie chcesz</h3><p>Po zainstalowaniu AIM zapiszesz program jako stronę HTML, którą możesz komuś wysłać. Model pobrany z edytora uruchomisz we własnej aplikacji.</p></article>
+        <article><span>1</span><h3>Write a rule</h3><p>In an <code>.aim</code> file you give the data, the conditions and the answer. Next to it you write a few examples with the correct results.</p></article>
+        <article><span>2</span><h3>Check and build</h3><p>The command <code>aim test</code> compares the answers with your examples. Then <code>aim build</code> saves an ONNX model, a file that you can run in another program.</p></article>
+        <article><span>3</span><h3>Use it where you like</h3><p>With AIM installed, you can save a program as an HTML page and send it to someone. You can run a model downloaded from the editor in your own application.</p></article>
       </div>
       <div class="cta">
-        <a class="primary" href="https://github.com/grzegorz2047/aim-language/releases/latest">Pobierz AIM <svg><use href="#i-down"/></svg></a>
-        <a href="./kurs.html#czytaj/docs/cli.md">Instrukcja instalacji <svg><use href="#i-arrow"/></svg></a>
+        <a class="primary" href="https://github.com/grzegorz2047/aim-language/releases/latest">Download AIM <svg><use href="#i-down"/></svg></a>
+        <a href="./kurs.html#czytaj/docs/cli.md">Installation guide <svg><use href="#i-arrow"/></svg></a>
       </div>
     </section>
   </main>
   <footer class="wrap"><span><img src="./icon.svg" width="24" height="22" alt="">AIM Language</span>
-    <nav aria-label="Stopka">
-      <a href="./licenses.txt">Licencje</a>
-      <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">Dokumentacja</a>
-      <a href="./kurs.html#czytaj/docs/aim-222.md">Jak uruchomić testy</a>
+    <nav aria-label="Footer">
+      <a href="./licenses.txt">Licences</a>
+      <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs/en" data-href-pl="https://github.com/grzegorz2047/aim-language/tree/main/docs">Documentation</a>
+      <a href="./kurs.html#czytaj/docs/aim-222.md">How to run tests</a>
       <a href="https://github.com/grzegorz2047/aim-language">GitHub <svg><use href="#i-outer"/></svg></a>
     </nav>
   </footer>

@@ -8,7 +8,7 @@
 
 1. W przykładzie **Hello world** zastąp tekst w cudzysłowie własnym, np. `print "Dzień dobry!"`. Pozostaw puste **Dane wejściowe**.
 2. Naciśnij **Kompiluj i uruchom** albo **Ctrl + Enter** na komputerze lub **⌘ + Enter** na Macu. Pierwsza kompilacja ładuje dodatkowe pliki. W polu **Wynik** zobaczysz `Dzień dobry!`.
-3. Kliknij **Zapisz kod**. To pobierze plik `hello.aim`. W sekcji **Otwarte wagi** wybierz osobno **ONNX** i **SafeTensors**, aby zachować obie wersje programu. Każdy przycisk pobiera jeden plik.
+3. Kliknij **Zapisz kod**. To pobierze plik `hello.aim`. W sekcji **Gotowy model** wybierz osobno **ONNX** i **SafeTensors**, aby zachować obie wersje programu. Każdy przycisk pobiera jeden plik.
 
 Cudzysłowy w `print "Dzień dobry!"` oznaczają stały napis. Jeśli chcesz wypisać tekst z pola **Dane wejściowe**, użyj `print input`. Zapis `print "input"` wypisze dosłownie słowo `input`.
 
@@ -114,7 +114,7 @@ Na liście **Przykład** znajdziesz programy, które nie potrzebują dodatkowych
 
 **Przerwij** lub **Esc** zatrzymuje trwającą pracę. Jeśli zmieniły się tylko dane, użyj **Uruchom ponownie**. Po zmianie kodu lub zależności wybierz **Kompiluj i uruchom**.
 
-Kompilator AIM pracuje w osobnym wątku przeglądarki przez Pyodide. Tworzy oba modele. ONNX Runtime Web wykonuje graf ONNX na danych użytkownika. Czas przy wyniku obejmuje przygotowanie sesji i obliczenia, z pominięciem wcześniejszej kompilacji. **Otwarte wagi** pokazują nazwy, typy i wymiary wejść oraz wyjść. Rozwiń **Dane wyjściowe**, gdy potrzebujesz wszystkich liczb, w tym długości i statusów poszczególnych odpowiedzi.
+Kompilator AIM pracuje w osobnym wątku przeglądarki przez Pyodide. Tworzy oba modele. ONNX Runtime Web wykonuje graf ONNX na danych użytkownika. Czas przy wyniku obejmuje przygotowanie sesji i obliczenia, z pominięciem wcześniejszej kompilacji. Sekcja **Gotowy model** pokazuje nazwy, typy i wymiary wejść oraz wyjść. Rozwiń **Dane wyjściowe**, gdy potrzebujesz wszystkich liczb, w tym długości i statusów poszczególnych odpowiedzi.
 
 ## Bez sieci i bez utraty pracy
 

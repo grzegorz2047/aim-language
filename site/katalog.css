@@ -190,3 +190,4 @@ summary:hover{color:var(--mint)}
   .record-row{grid-template-columns:minmax(0,1fr)}
   .record-field label span{display:inline;margin-left:8px;overflow-wrap:anywhere}
 }
+.record-field label b{font-weight:inherit}

@@ -1,3 +1,4 @@
+import { fail, lang, onLanguage, reason, show, t, word } from './strona.mjs';
 import { fieldsOf, recordEditor } from './record-fields.mjs';
 import { explain } from './wyniki.mjs';
 
@@ -16,12 +17,15 @@ const symbols = new Map([
 ]);
 const featured = ['dostawa.aim','raster/north_raster.aim','greet.aim','decisions/crate.aim','use11/koszyk.aim',
                   'digits/adaptive.aim','hybrid.aim','planning/shop.aim','hello.aim'];
-const collator = new Intl.Collator('pl',{numeric:true});
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 let engine, programs = [], visible = [], current, operation;
 let sourceURL, lastScroll = 0, lastLink, editors = [];
+// Opisy programów w innych językach. Katalog bazowy jest po polsku.
+const words = {pl:{}};
+const describe = (entry,key)=>words[lang]?.[entry.id]?.[key] ?? entry[key];
 const cards = new Map();
+const heading = document.querySelector('title');
 
 function tag(name, text, cls) {
   const node = document.createElement(name);
@@ -47,7 +51,7 @@ function normalized(text) {
 function setGroup(node, entry) {
   const symbol = symbols.get(entry.group) || 'code';
   node.dataset.symbol = symbol;
-  node.replaceChildren(icon(symbol), entry.group);
+  node.replaceChildren(icon(symbol),show(tag('span'),()=>word(entry.group)));
 }
 
 function card(entry) {
@@ -56,10 +60,16 @@ function card(entry) {
   link.href = '#'+entry.id;
   const meta = tag('span',undefined,'meta');
   setGroup(meta,entry);
-  link.append(meta,icon('jump','go'),tag('h2',entry.title),tag('p',entry.description),tag('code',entry.id));
-  const terms = [entry.title, entry.description, entry.group, entry.id, aliases[entry.id]];
-  cards.set(entry.id,{link,search:normalized(terms.join(' '))});
+  link.append(meta,icon('jump','go'),show(tag('h2'),()=>describe(entry,'title')),
+    show(tag('p'),()=>describe(entry,'description')),tag('code',entry.id));
+  cards.set(entry.id,{link});
   return link;
+}
+
+// Szukanie działa w języku strony, a polska nazwa programu pasuje zawsze.
+function index() {
+  for (const entry of programs) cards.get(entry.id).search = normalized([describe(entry,'title'),
+    describe(entry,'description'),word(entry.group),entry.title,entry.id,aliases[entry.id]].join(' '));
 }
 
 function filter() {
@@ -71,8 +81,8 @@ function filter() {
     return !link.hidden;
   });
   const active = !!(group || words[0]);
-  $('count').textContent = active ? 'Wyniki · '+visible.length+' z '+programs.length :
-    'Wszystkie programy · '+programs.length;
+  show($('count'),()=>active ? t('Results · {0} of {1}',visible.length,programs.length) :
+    t('All programs · {0}',programs.length));
   $('clear').hidden = !active;
   $('no-results').hidden = visible.length!==0;
 }
@@ -83,13 +93,29 @@ function resetList() {
   $('search').focus();
 }
 
-function initialize(entries) {
+function arrange() {
+  const {compare} = new Intl.Collator(lang,{numeric:true});
   const rank = entry => featured.includes(entry.id) ? featured.indexOf(entry.id) : featured.length;
-  programs = entries.slice().sort((a,b)=>rank(a)-rank(b) || collator.compare(a.title,b.title));
-  const groups = [...new Set(entries.map(entry=>entry.group))].filter(Boolean).sort(collator.compare);
-  for (const value of groups) $('group').add(new Option(value,value));
+  programs.sort((a,b)=>rank(a)-rank(b) || compare(describe(a,'title'),describe(b,'title')));
+  $('catalog').append(...programs.map(entry=>cards.get(entry.id).link));
+  const chosen = $('group').value;
+  const groups = [...$('group').options].slice(1).sort((a,b)=>compare(word(a.value),word(b.value)));
+  $('group').append(...groups);
+  $('group').value = chosen;
+  index();
+}
+
+async function load(next) {
+  words[next] ??= await engine.descriptions(next);
+}
+
+function initialize(entries) {
+  programs = entries.slice();
+  programs.forEach(card);
+  for (const value of new Set(entries.map(entry=>entry.group).filter(Boolean)))
+    $('group').add(show(new Option('',value),()=>word(value)));
+  arrange();
   $('group').onchange = filter;
-  $('catalog').append(...programs.map(card));
   $('search').oninput = filter;
   $('clear').onclick = $('all').onclick = resetList;
   filter();
@@ -97,6 +123,25 @@ function initialize(entries) {
   history.scrollRestoration = 'manual';
   window.addEventListener('hashchange',route);
   route();
+  onLanguage(()=>{
+    arrange();
+    filter();
+    if (!current) return;
+    navigation();
+    for (const {update} of editors) update();
+  },load);
+}
+
+function navigation() {
+  const cohort = visible.includes(current) ? visible : programs;
+  const index = cohort.indexOf(current);
+  $('position').textContent = (index+1)+' / '+cohort.length;
+  document.querySelector('.paging').hidden = cohort.length < 2;
+  for (const [control,delta] of [['previous',-1],['next',1]]) {
+    const other = cohort[(index+delta+cohort.length)%cohort.length];
+    $(control).href = '#'+other.id;
+    show($(control),()=>describe(other,'title'),'title');
+  }
 }
 
 function route() {
@@ -118,7 +163,7 @@ function route() {
   $('aplikacje').hidden = !!entry;
   $('missing').hidden = !!entry || !id || apps;
   if (!entry) {
-    document.title = 'Przykłady programów · AIM';
+    show(heading,()=>t('Example programs · AIM'));
     if (lastLink && !id) {
       cards.get(lastLink)?.link.focus({preventScroll:true});
       scrollTo(0,lastScroll);
@@ -126,25 +171,16 @@ function route() {
     else scrollTo(0,0);
     return;
   }
-  const cohort = visible.includes(entry) ? visible : programs;
-  const index = cohort.indexOf(entry);
-  $('position').textContent = (index+1)+' / '+cohort.length;
-  document.querySelector('.paging').hidden = cohort.length < 2;
-  for (const [control,delta] of [['previous',-1],['next',1]]) {
-    const other = cohort[(index+delta+cohort.length)%cohort.length];
-    $(control).href = '#'+other.id;
-    $(control).title = other.title;
-  }
-  document.title = entry.title+' · Katalog AIM';
+  navigation();
+  show(heading,()=>t('{0} · AIM catalogue',describe(entry,'title')));
   setGroup($('meta'),entry);
-  $('title').textContent = entry.title;
-  $('description').textContent = entry.description;
-  $('note').textContent = entry.note || '';
+  for (const key of ['title','description','note']) show($(key),()=>describe(entry,key) || '');
   $('note').hidden = !entry.note;
   $('edit').href='./playground.html#'+entry.id;
   $('open-app').hidden = !entry.app;
   if (entry.app) $('open-app').href = entry.app;
-  feedback('');
+  $('app-language').hidden = !!entry.app?.startsWith('./index.html');
+  feedback();
   showCode(entry);
   resetInputs();
   $('title').focus({preventScroll:true});
@@ -174,16 +210,16 @@ document.addEventListener('keydown',event=>{
   }
 });
 
-function feedback(text) {
-  $('action-feedback').textContent = text;
-  $('action-feedback').hidden = !text;
+function feedback(make) {
+  show($('action-feedback'),make || (()=>''));
+  $('action-feedback').hidden = !make;
 }
 
-async function copy(text,node,message) {
+async function copy(text,node,done) {
   const owner = current;
   try {
     await navigator.clipboard.writeText(text);
-    if (owner===current) feedback(message);
+    if (owner===current) feedback(()=>t(done));
   } catch {
     if (owner!==current) return;
     if (node) {
@@ -191,17 +227,17 @@ async function copy(text,node,message) {
       range.selectNodeContents(node);
       selection.removeAllRanges();
       selection.addRange(range);
-      feedback('Zaznaczono tekst. Użyj polecenia Kopiuj.');
-    } else feedback('Skopiuj odnośnik z paska adresu przeglądarki.');
+      feedback(()=>t('The text is selected. Use the Copy command.'));
+    } else feedback(()=>t('Copy the link from the address bar of your browser.'));
   }
 }
-$('copy').onclick = ()=>copy(current.source,$('source'),'Skopiowano kod.');
-$('copy-result').onclick = ()=>copy(['meaning','result'].map(id=>$(id).textContent).filter(Boolean).join('\n'),$('result').hidden ? $('meaning') : $('result'),'Skopiowano wynik.');
-$('permalink').onclick = ()=>copy(location.href,null,'Skopiowano link do programu. Dane wejściowe pozostają w tej karcie.');
+$('copy').onclick = ()=>copy(current.source,$('source'),'The code has been copied.');
+$('copy-result').onclick = ()=>copy(['meaning','result'].map(id=>$(id).textContent).filter(Boolean).join('\n'),$('result').hidden ? $('meaning') : $('result'),'The result has been copied.');
+$('permalink').onclick = ()=>copy(location.href,null,'The link to the program has been copied. The input data stays in this tab.');
 
 function fileSize(bytes) {
   const unit = bytes >= 1048576 ? 1048576 : bytes >= 1024 ? 1024 : 1;
-  return (bytes/unit).toLocaleString('pl',{maximumFractionDigits:1})+
+  return (bytes/unit).toLocaleString(lang,{maximumFractionDigits:1})+
     (unit===1?' B':unit===1024?' KiB':' MiB');
 }
 
@@ -227,13 +263,13 @@ function showCode(entry) {
   $('source-download').href = sourceURL;
   $('source-download').download = entry.id.split('/').pop();
   $('model-download').disabled = false;
-  $('size').textContent = fileSize(entry.size);
+  show($('size'),()=>fileSize(entry.size));
 }
 
 $('model-download').onclick = async()=>{
   const entry = current;
   $('model-download').disabled = true;
-  feedback('Przygotowuję plik ONNX…');
+  feedback(()=>t('Preparing the ONNX file…'));
   try {
     const blob = await engine.download(entry);
     if (entry!==current) return;
@@ -242,9 +278,9 @@ $('model-download').onclick = async()=>{
     link.href = URL.createObjectURL(blob);
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    feedback('Przekazano plik do pobrania. Sprawdź zapis w przeglądarce.');
+    feedback(()=>t('The file has been sent to your browser. Check your downloads.'));
   } catch (error) {
-    if (entry===current) feedback('Nie udało się pobrać modelu. '+error.message);
+    if (entry===current) feedback(()=>t('Could not download the model. {0}',reason(error)));
   } finally {
     if (entry===current) $('model-download').disabled = false;
   }
@@ -267,19 +303,19 @@ function numbers(value) {
   if (!value.trim()) return [];
   return value.trim().split(/[\s,;]+/).map((token,i)=>{
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) || !Number.isFinite(Number(token))) {
-      throw Error('Nie rozpoznaję liczby na pozycji '+(i+1)+'. Oddziel liczby spacją lub przecinkiem.');
+      throw fail('Position {0} is not a number. Separate numbers with a space or a comma.',i+1);
     }
     return Number(token);
   });
 }
 
 function utf8(values) {
-  if (values.some(n=>!Number.isInteger(n) || n<0 || n>255)) throw Error('Bajt musi mieć wartość od 0 do 255.');
+  if (values.some(n=>!Number.isInteger(n) || n<0 || n>255)) throw fail('A byte must be from 0 to 255.');
   try {
     const text = decoder.decode(Uint8Array.from(values));
     if (text.includes('\r')) throw Error();
     return text;
-  } catch { throw Error('Tych bajtów nie można bez zmian wyświetlić w polu tekstowym UTF-8.'); }
+  } catch { throw fail('These bytes cannot be shown in a UTF-8 text field without changing them.'); }
 }
 
 function preview(field,values,write) {
@@ -289,13 +325,14 @@ function preview(field,values,write) {
   if (current.group==='Kolory' && values.length>=3) {
     const picker = tag('input');
     picker.type = 'color';
-    picker.setAttribute('aria-label','Zmień pierwszy kolor RGB');
+    picker.disabled = !!operation;
+    show(picker,()=>t('Change the first RGB colour'),'aria-label');
     picker.value = '#'+values.slice(0,3).map(n=>n.toString(16).padStart(2,'0')).join('');
     picker.onchange = ()=>{
       const rgb = picker.value.slice(1).match(/../g).map(component=>parseInt(component,16));
       write([...rgb,...values.slice(3)]);
     };
-    field.append(picker,tag('span','Zmień pierwszy kolor RGB'));
+    field.append(picker,show(tag('span'),()=>t('Change the first RGB colour')));
   } else if (current.group==='Cyfry i znaki' && values.length>=64) {
     const stride = current.id==='digits/adaptive.aim' ? 65 : 64;
     const maximum = current.id.startsWith('symbols/') ? 255 : 16;
@@ -303,7 +340,7 @@ function preview(field,values,write) {
     for (let i=0;i<count;i++) {
       const canvas = tag('canvas');
       canvas.width = canvas.height = 8;
-      canvas.setAttribute('aria-label','Pole '+(i+1)+' z danych wejściowych');
+      show(canvas,()=>t('Field {0} from the input data',i+1),'aria-label');
       const ctx = canvas.getContext('2d');
       for (let j=0;j<64;j++) {
         const v = Math.min(255,Math.round(values[i*stride+j]*255/maximum));
@@ -317,9 +354,10 @@ function preview(field,values,write) {
 }
 
 function editor(port,index) {
+  const owner = current;
   const root = tag('div',undefined,'field');
   const head = tag('div',undefined,'field-head');
-  const label = tag('label',port.name==='shared' ? 'Wspólne dane · shared' : port.name);
+  const label = show(tag('label'),()=>port.name==='shared' ? t('Shared data · shared') : port.name);
   const field = tag('textarea');
   label.htmlFor = field.id = 'input-'+index;
   field.spellcheck = false;
@@ -327,7 +365,8 @@ function editor(port,index) {
   field.autocapitalize = 'off';
   head.append(label,tag('span',shape(port),'shape'));
   root.append(head);
-  const hint = tag('p',port.hint || (port.utf8 ? 'Wpisz tekst.' : 'Oddziel liczby spacjami lub przecinkami.'),'hint');
+  const hint = show(tag('p',undefined,'hint'),()=>port.name==='shared' ? word(port.hint) :
+    describe(owner,'hint') || port.hint || t(port.utf8 ? 'Enter some text.' : 'Separate numbers with spaces or commas.'));
   hint.id = 'hint-'+index;
   field.setAttribute('aria-describedby',hint.id);
   const extra = tag('div',undefined,'extra');
@@ -351,12 +390,12 @@ function editor(port,index) {
     field.removeAttribute('aria-invalid');
     try {
       const values = read();
-      info.textContent = textMode ? 'UTF-8 · '+values.length+' B' :
-        (port.flex ? 'Liczba wartości · '+values.length : 'Wartości · '+values.length+' / '+port.values.length);
+      info.textContent = textMode ? 'UTF-8 · '+values.length+' B' : port.flex ? t('Number of values · {0}',values.length) :
+        t('Values · {0} / {1}',values.length,port.values.length);
       if (index===0) preview(graphic,values,next=>{ write(next); invalidate(); });
     } catch (error) {
       graphic.hidden = true;
-      info.textContent = error.message;
+      info.textContent = reason(error);
       field.setAttribute('aria-invalid','true');
     }
   }
@@ -365,7 +404,7 @@ function editor(port,index) {
     if (record?.active()) record.render(values);
     field.classList.toggle('text',textMode);
     field.rows = textMode ? 3 : Math.max(1,Math.min(7,field.value.split('\n').length));
-    toggle.textContent = textMode ? 'Edytuj bajty' : 'Edytuj tekst UTF-8';
+    show(toggle,()=>t(textMode ? 'Edit bytes' : 'Edit UTF-8 text'));
     update();
   }
   toggle.onclick = ()=>{
@@ -374,11 +413,11 @@ function editor(port,index) {
       const values = read();
       textMode = !textMode;
       write(values);
-      feedback('');
+      feedback();
       field.focus();
     } catch (error) {
       textMode = previous;
-      feedback(error.message);
+      feedback(()=>reason(error));
     }
   };
   field.oninput = ()=>{ record?.warn(); invalidate(); update(); };
@@ -391,6 +430,7 @@ function editor(port,index) {
     hint.after(host);
     record = recordEditor({
       fields, index, width, host, readBytes:()=>numbers(field.value),
+      show:(element,make)=>show(element,()=>word(make())),
       modeChanged:raw=>{
         field.hidden = head.hidden = !raw;
         if (raw) field.rows = Math.max(1,Math.min(7,field.value.split('\n').length));
@@ -404,21 +444,21 @@ function editor(port,index) {
     });
   }
   $('inputs').append(root);
-  return {port,field,read};
+  return {port,field,read,update};
 }
 
 function resetInputs() {
   cancel();
   $('inputs').replaceChildren();
   editors = current.inputs.map(editor);
-  if (!editors.length) $('inputs').append(tag('p','Ten program działa bez danych wejściowych.'));
-  feedback('');
+  if (!editors.length) $('inputs').append(show(tag('p'),()=>t('This program works without input data.')));
+  feedback();
   invalidate(false);
 }
 
-function status(state,text) {
+function status(state,key,...values) {
   $('status').dataset.state = state;
-  $('status').textContent = text;
+  show($('status'),()=>t(key,...values.map(value=>typeof value==='function' ? value() : value)));
 }
 
 function clearResult() {
@@ -431,10 +471,10 @@ function clearResult() {
 
 function invalidate(changed=true) {
   clearResult();
-  status('idle',changed?'Dane zmienione':'Gotowe do uruchomienia');
+  status('idle',changed?'Data changed':'Ready to run');
   $('guidance').hidden = false;
-  $('guidance').textContent = changed ? 'Uruchom program ponownie, aby sprawdzić nowe dane.' :
-    'Kliknij „Uruchom” albo użyj Ctrl + Enter, aby zobaczyć wynik.';
+  show($('guidance'),()=>t(changed ? 'Run the program again to check the new data.' :
+    'Click “Run” or press Ctrl + Enter to see the result.'));
 }
 
 function lock(value) {
@@ -451,20 +491,21 @@ function cancel() {
   previous.abort();
   lock(false);
   invalidate();
-  status('idle','Anulowano');
+  status('idle','Cancelled');
 }
 
 function showOutput({outputs,ms,text,image},inputs) {
-  const meaning = explain(current,outputs,{inputs,text});
+  const entry = current, spoken = text;
+  const meaning = explain(entry,outputs,{inputs,text});
   // Przerwany program zwraca pusty obraz.
   if (outputs.some(p=>p.name==='status' && p.values.some(Boolean))) image = null;
-  $('meaning').textContent = meaning;
+  show($('meaning'),()=>explain(entry,outputs,{inputs,text:spoken,lang}));
   $('meaning').hidden = !meaning;
   if (image) {
     const canvas = $('picture');
     canvas.width = image.width;
     canvas.height = image.height;
-    canvas.setAttribute('aria-label',current.title+' · wynik '+image.width+' × '+image.height+' pikseli');
+    show(canvas,()=>t('{0} · result, {1} × {2} pixels',describe(entry,'title'),image.width,image.height),'aria-label');
     canvas.getContext('2d').putImageData(new ImageData(image.rgba,image.width,image.height),0,0);
     canvas.hidden = false;
     $('save-image').href = canvas.toDataURL();
@@ -482,7 +523,7 @@ function showOutput({outputs,ms,text,image},inputs) {
     $('result').textContent = text;
     $('result').hidden = false;
   } else if (!image && !meaning) {
-    $('guidance').textContent = 'Program nie zwrócił tekstu dla tych danych.';
+    show($('guidance'),()=>t('The program returned no text for this data.'));
     $('guidance').hidden = false;
   }
   $('copy-result').hidden = !text && !meaning;
@@ -494,7 +535,7 @@ function showOutput({outputs,ms,text,image},inputs) {
     $('ports').append(name,raw);
   }
   $('raw').hidden = outputs.length===0;
-  status('done','Gotowe · '+ms.toLocaleString('pl',{maximumFractionDigits:2})+' ms');
+  status('done','Done · {0} ms',()=>ms.toLocaleString(lang,{maximumFractionDigits:2}));
 }
 
 $('reset').onclick = resetInputs;
@@ -503,7 +544,7 @@ $('cancel').onclick = cancel;
 $('form').onsubmit = async event=>{
   event.preventDefault();
   if (operation || !current) return;
-  feedback('');
+  feedback();
   clearResult();
   const controller = new AbortController();
   operation = controller;
@@ -513,14 +554,14 @@ $('form').onsubmit = async event=>{
       catch (error) { field.focus(); throw error; }
     }));
     lock(true);
-    status('running','Uruchamiam model…');
+    status('running','Running the model…');
     const result = await engine.run(current,data,{signal:controller.signal});
     if (controller===operation) showOutput(result,data);
   } catch (error) {
     if (controller===operation) {
       clearResult();
-      status('error','Przerwano');
-      $('error').textContent = error.message || 'Nie udało się wykonać programu.';
+      status('error','Interrupted');
+      show($('error'),()=>error.message ? reason(error) : t('Could not run the program.'));
       $('error').hidden = false;
     }
   } finally {
@@ -533,11 +574,13 @@ $('form').onsubmit = async event=>{
 
 try {
   engine = await import('./catalog-engine.mjs');
-  initialize(await engine.catalog());
+  // Bez opisów w danym języku katalog działa dalej z polskimi. Język mógł się zmienić podczas pobierania.
+  const [entries] = await Promise.all([engine.catalog(),load(lang).catch(console.error)]);
+  if (!words[lang]) await load(lang).catch(console.error);
+  initialize(entries);
 } catch (error) {
-  $('loading').textContent = 'Nie udało się otworzyć katalogu. Sprawdź połączenie i odśwież stronę.';
-  const refresh = tag('button','Spróbuj ponownie','outline');
+  const refresh = show(tag('button',undefined,'outline'),()=>t('Try again'));
   refresh.onclick = ()=>location.reload();
-  $('loading').append(' ',refresh);
+  $('loading').replaceChildren(show(tag('span'),()=>t('Could not open the catalogue. Check your connection and reload the page.')),' ',refresh);
   console.error(error);
 }

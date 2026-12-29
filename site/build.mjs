@@ -30,7 +30,7 @@ execFileSync(python, ['-B','-X','utf8','demos/oferty18/build.py','--output',join
 addFile('cena-za-kilogram.html', join(stage, 'cena-za-kilogram.html'));
 await import('./kurs-build.mjs');
 for (const name of ['nagrania.html','kurs.json','poradniki.json','kurs.en.json','poradniki.en.json']) addFile(name,join(stage,name));
-for (const name of ['kurs.html','kurs.mjs','kurs-liczby.mjs','teksty.mjs','kurs.css','kompilacja.mjs']) addFile(name,join(site,name));
+for (const name of ['kurs.html','kurs.mjs','kurs-liczby.mjs','teksty.mjs','strona.mjs','kurs.css','kompilacja.mjs']) addFile(name,join(site,name));
 execFileSync(python, ['-B','-X','utf8','tools/pages_15.py'], {cwd:root, stdio:'inherit'});
 execFileSync(python, ['-B','-X','utf8','demos/ewolucja/wykres.py','--output',join(stage,'pokolenia.html')], {cwd:root, stdio:'inherit'});
 addFile('pokolenia.html', join(stage, 'pokolenia.html'));
@@ -52,6 +52,7 @@ execFileSync(python, ['-X','utf8','tools/pages_lessons.py'], {cwd:root, stdio:'i
 addFile('lessons.json', join(stage, 'lessons.json'));
 for (const name of ["lab13.webmanifest","lab13.html","lab13.css","lab13.mjs","lab13-core.mjs","nauka.html","nauka.css","nauka.mjs","lekcje.mjs"]) addFile(name,join(site,name));
 addFile('catalog.json', join(stage, 'catalog.json'));
+addFile('catalog.en.json', join(stage, 'catalog.en.json'));
 for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'utf8'))) {
   if (!/^examples\/program-[\w.-]+\.onnx$/.test(model) || copies.has(model)) throw Error('Invalid model ' + model);
   addFile(model, join(stage, model));

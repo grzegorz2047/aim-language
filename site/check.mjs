@@ -12,7 +12,7 @@ const executablePath = process.env.CHROME_PATH ||
 const browser = await chromium.launch({executablePath});
 const {server,url} = await serve();
 try {
-  const page = await browser.newPage({viewport:{width:1366,height:900},reducedMotion:'reduce'});
+  const page = await browser.newPage({locale:'pl-PL',viewport:{width:1366,height:900},reducedMotion:'reduce'});
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));

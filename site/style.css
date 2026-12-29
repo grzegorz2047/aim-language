@@ -164,3 +164,11 @@ header nav [aria-current]{color:var(--mint)}
 .apps-top{color:var(--soft);font-size:15px;margin:-8px 0 20px;line-height:1.8}
 .apps-top a,.catalog-intro p a{color:var(--mint);display:inline;text-decoration:underline}
 .lead{text-align:center;color:var(--soft);font-size:15px;margin:0 0 16px}
+#language{color-scheme:dark;font:650 14px Manrope,Arial,sans-serif;color:inherit;background:#111923;border:1px solid #384451;border-radius:8px;min-height:40px;padding:0 8px}
+html[lang=pl] .not-pl{display:none}
+.block .not-pl{color:var(--soft);font-size:15px;margin:-12px 0 20px}
+@media(max-width:750px){
+ .bar #language{appearance:none;width:38px;min-height:34px;padding:0;text-align:center;text-align-last:center;font-size:13px}
+}
+@media(max-width:400px){.bar{gap:10px}.bar nav{gap:12px}.bar nav a{font-size:14px}.logo{gap:5px}.logo img{width:26px}}
+@media(max-width:340px){.bar nav{gap:9px}.bar nav a{font-size:13px}.logo{font-size:21px}}

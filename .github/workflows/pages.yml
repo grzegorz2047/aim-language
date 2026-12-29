@@ -122,6 +122,8 @@ jobs:
           node check-kurs.mjs --firefox
           node check-jezyk.mjs
           node check-jezyk.mjs --firefox
+          node check-strony.mjs
+          node check-strony.mjs --firefox
           node ../tools/pages_15.mjs
       - name: Check project path and final artifact
         run: |

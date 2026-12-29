@@ -4,21 +4,21 @@
 
 [Open the Playground](https://grzegorz2047.pl/aim-language/playground.html#hello.aim). In this tab you write a program, compile it to ONNX and SafeTensors, and check the result on your own data. All you need is an up-to-date browser that supports JavaScript modules, Web Workers and WebAssembly SIMD. The first time you open it, you need a network connection. You do not need an account or a local Python installation.
 
-The names of buttons and fields are given here in Polish, with the English meaning in brackets.
+The names of buttons and fields are the ones you see when the language of the page is English. You can change it at the top of the page.
 
 ## Your first program
 
-1. In the **Hello world** example, replace the text in quotation marks with your own, for example `print "Dzień dobry!"` (good morning). Leave **Dane wejściowe** (input data) empty.
-2. Press **Kompiluj i uruchom** (compile and run), or **Ctrl + Enter** on a PC or **⌘ + Enter** on a Mac. The first compilation loads additional files. In the **Wynik** (result) field you will see `Dzień dobry!`.
-3. Click **Zapisz kod** (save code). This downloads the file `hello.aim`. In the **Otwarte wagi** (open weights) section, choose **ONNX** and **SafeTensors** separately to keep both versions of the program. Each button downloads one file.
+1. In the **Hello world** example, replace the text in quotation marks with your own, for example `print "Dzień dobry!"` (good morning). Leave **Input data** empty.
+2. Press **Compile and run**, or **Ctrl + Enter** on a PC or **⌘ + Enter** on a Mac. The first compilation loads additional files. In the **Result** field you will see `Dzień dobry!`.
+3. Click **Save the code**. This downloads the file `hello.aim`. In the section **The finished model**, choose **ONNX** and **SafeTensors** separately to keep both versions of the program. Each button downloads one file.
 
-The quotation marks in `print "Dzień dobry!"` mean a fixed string. If you want to print the text from the **Dane wejściowe** field, use `print input`. The code `print "input"` prints the word `input` literally.
+The quotation marks in `print "Dzień dobry!"` mean a fixed string. If you want to print the text from the **Input data** field, use `print input`. The code `print "input"` prints the word `input` literally.
 
-In the [lesson about input](https://grzegorz2047.pl/aim-language/kurs.html#wejscie) you can replace `Ola` with your own name right away in the **Tekst wejściowy** (input text) field. Type `Ewa` and choose **Wypróbuj kod** (try the code). You will get `[Ewa]`. With the **Edytuj kod** (edit code) button you can also change the program itself before you run it.
+In the [lesson about input](https://grzegorz2047.pl/aim-language/kurs.html#wejscie) you can replace `Ola` with your own name right away in the **Input text** field. Type `Ewa` and choose **Try the code**. You will get `[Ewa]`. With the **Edit code** button you can also change the program itself before you run it.
 
 ## The same model, different answers
 
-Choose [Powitanie (greeting)](https://grzegorz2047.pl/aim-language/playground.html#greet.aim). In the **Dane wejściowe** field, leave the **Tekst UTF-8** (UTF-8 text) mode on. Type `Łucjo 🌍` and compile. You will get `Cześć, Łucjo 🌍!`, where `Cześć` means hello. Replace the data with the word `Anno` and choose **Uruchom ponownie** (run again). Now the same model answers `Cześć, Anno!`.
+Choose [Greeting](https://grzegorz2047.pl/aim-language/playground.html#greet.aim). In the **Input data** field, leave the **UTF-8 text** mode on. Type `Łucjo 🌍` and compile. You will get `Cześć, Łucjo 🌍!`, where `Cześć` means hello. Replace the data with the word `Anno` and choose **Run again**. Now the same model answers `Cześć, Anno!`.
 
 Change the code to the one below, and leave `Anno` in the data field.
 
@@ -32,7 +32,7 @@ print "!"
 
 Editing the code invalidates the previous models. Compile again. The result is `AIM → Anno!`. The instruction `print input` copies the whole input in one pass, and also keeps multi-byte UTF-8 characters.
 
-**Optionally**, check the encoding. Change the mode to **Bajty** (bytes). The field shows `65 110 110 111`. Replace these numbers with `197 129` and choose **Uruchom ponownie**. You will see `AIM → Ł!`. When you go back to **Tekst UTF-8**, `Ł` appears in the data field.
+**Optionally**, check the encoding. Change the mode to **Bytes**. The field shows `65 110 110 111`. Replace these numbers with `197 129` and choose **Run again**. You will see `AIM → Ł!`. When you go back to **UTF-8 text**, `Ł` appears in the data field.
 
 If you download both models after this change, you can also check them from the terminal once you have [installed AIM](cli.md). Adjust the names to the files saved by your browser.
 
@@ -45,15 +45,15 @@ Both should answer `AIM → Test!`. You can also run the ONNX graph itself with 
 
 ## How to enter data
 
-Choose **Własny program** (your own program) from the list of examples. You will get a loop that copies the input. Type `Ola` and run it. In **Tekst UTF-8** mode you type as usual. Spaces at the start and end, tabs and new lines all go to the program. The counter below the field shows the size in bytes. For `Ola` it is 3 B, for `Ł` it is 2 B.
+Choose **Your own program** from the list of examples. You will get a loop that copies the input. Type `Ola` and run it. In **UTF-8 text** mode you type as usual. Spaces at the start and end, tabs and new lines all go to the program. The counter below the field shows the size in bytes. For `Ola` it is 3 B, for `Ł` it is 2 B.
 
-The views show the same data. The text `65` is two characters, that is the bytes `54 53`. The single byte `65` is the letter `A`. Changing the view keeps even a UTF-8 BOM marker at the start. In **Bajty** mode, enter the value `255` and try to switch the view. This byte on its own is not valid UTF-8. The field keeps the value and the previous mode. The CR character (`13`) is protected in a similar way, because the browser's text field would turn it into a new line LF (`10`). Enter data with CRLF line endings as the bytes `13 10`.
+The views show the same data. The text `65` is two characters, that is the bytes `54 53`. The single byte `65` is the letter `A`. Changing the view keeps even a UTF-8 BOM marker at the start. In **Bytes** mode, enter the value `255` and try to switch the view. This byte on its own is not valid UTF-8. The field keeps the value and the previous mode. The CR character (`13`) is protected in a similar way, because the browser's text field would turn it into a new line LF (`10`). Enter data with CRLF line endings as the bytes `13 10`.
 
-Text examples and your own sequential files start in the text view. Examples with numbers, frames or records open in bytes. When you replace the code in the editor and there is already data in the field, its format is kept. For your own program that reads numbers, choose **Bajty** before you enter them.
+Text examples and your own sequential files start in the text view. Examples with numbers, frames or records open in bytes. When you replace the code in the editor and there is already data in the field, its format is kept. For your own program that reads numbers, choose **Bytes** before you enter them.
 
 ## Change text before printing it
 
-In **Tekst UTF-8** mode, type `PL-007 42`. Replace the code in the editor with the program below and choose **Kompiluj i uruchom**.
+In **UTF-8 text** mode, type `PL-007 42`. Replace the code in the editor with the program below and choose **Compile and run**.
 
 ```aim
 import "std:text"
@@ -73,9 +73,9 @@ The easiest way to compare subscription plans is [Oferty (offers)](https://grzeg
 
 The table below is useful for checking these calculations in the Playground and for getting to know the data format of the model.
 
-| Example | Data in **Bajty** mode | What to check |
+| Example | Data in **Bytes** mode | What to check |
 |---|---|---|
-| [Division row by row](https://grzegorz2047.pl/aim-language/playground.html#frames/ratio.aim) | `8 2 6 3 8 0` | The first two pairs give 4 and 2. Expand **Dane wyjściowe** (output data). The statuses `0 0 3` point to division by zero in the third row. |
+| [Division row by row](https://grzegorz2047.pl/aim-language/playground.html#frames/ratio.aim) | `8 2 6 3 8 0` | The first two pairs give 4 and 2. Expand **Output data**. The statuses `0 0 3` point to division by zero in the third row. |
 | [Chart of printer work](https://grzegorz2047.pl/aim-language/playground.html#raster/load_chart.aim) | `220 100 170 2` | The red part of the first bar goes past the deadline. Change 220 to 120. The last byte on its own sets the colour of the bottom rating bar. |
 | [Comparison of plans](https://grzegorz2047.pl/aim-language/playground.html#offers/porownaj.aim) | `220 30 244 26 24 36 19 27 3 1` | The result `2 1 189580` points to the new offer and gives the cost in grosze. Replace 27 with 28. Now `2 0 189600` points to the current offer. |
 
@@ -85,7 +85,7 @@ In [Rysik (stylus)](https://grzegorz2047.pl/aim-language/rysik.html) you prepare
 
 ## Your own file and dependencies
 
-**Otwórz .aim** (open .aim) loads one source file in UTF-8. You can also replace the whole content of the editor. When the program refers to other files, use **Dołącz pliki** (attach files). Choose the full set at once. A new choice replaces the previous one. **Usuń pliki** (remove files) detaches the dependencies from the project in the tab. The files on your device stay unchanged.
+**Open .aim** loads one source file in UTF-8. You can also replace the whole content of the editor. When the program refers to other files, use **Add files**. Choose the full set at once. A new choice replaces the previous one. **Remove the files** detaches the dependencies from the project in the tab. The files on your device stay unchanged.
 
 For example, save a file `lib.aim` with one function on your computer.
 
@@ -100,11 +100,11 @@ import "lib.aim"
 fn main() { print twice(7) }
 ```
 
-The result is `14`. When you save the code, keep the attached files too. **Zapisz kod** downloads only the text from the editor. For example, to compile [Rysik](https://grzegorz2047.pl/aim-language/playground.html#lab10/rysik.aim) on your own, you also need the [centers.safetensors classifier](../../examples/lab10/centers.safetensors).
+The result is `14`. When you save the code, keep the attached files too. **Save the code** downloads only the text from the editor. For example, to compile [Rysik](https://grzegorz2047.pl/aim-language/playground.html#lab10/rysik.aim) on your own, you also need the [centers.safetensors classifier](../../examples/lab10/centers.safetensors).
 
 ## How execution works and where the limits are
 
-In the **Przykład** (example) list you will find programs that do not need additional files. The **Edytuj kod** button in the catalogue also opens sources from outside this list, with the original starting data. It does not carry over changes from the form. Some programs need external weights, training, imports or several inputs. For such tasks you also have the [local compiler](cli.md).
+In the **Example** list you will find programs that do not need additional files. The **Edit code** button in the catalogue also opens sources from outside this list, with the original starting data. It does not carry over changes from the form. Some programs need external weights, training, imports or several inputs. For such tasks you also have the [local compiler](cli.md).
 
 | Element | Limit |
 |---|---|
@@ -114,14 +114,14 @@ In the **Przykład** (example) list you will find programs that do not need addi
 | Execution | Up to 30 seconds. The Playground form supports one input port. After a successful compilation you can download the weights even if there is a data error or there are several inputs. |
 | Data | For bytes, use whole numbers from 0 to 255 separated by spaces or commas. A stream can have up to 4096 bytes. For a variable batch `B`, give 1 to 64 full rows. A fixed shape needs the exact number of values. |
 
-**Przerwij** (stop) or **Esc** stops the work in progress. If only the data has changed, use **Uruchom ponownie**. After you change the code or the dependencies, choose **Kompiluj i uruchom**.
+**Stop** or **Esc** stops the work in progress. If only the data has changed, use **Run again**. After you change the code or the dependencies, choose **Compile and run**.
 
-The AIM compiler runs in a separate browser thread through Pyodide. It creates both models. ONNX Runtime Web runs the ONNX graph on the user's data. The time shown next to the result covers preparing the session and the calculations, without the earlier compilation. **Otwarte wagi** shows the names, types and dimensions of the inputs and outputs. Expand **Dane wyjściowe** when you need all the numbers, including the lengths and statuses of individual answers.
+The AIM compiler runs in a separate browser thread through Pyodide. It creates both models. ONNX Runtime Web runs the ONNX graph on the user's data. The time shown next to the result covers preparing the session and the calculations, without the earlier compilation. The section **The finished model** shows the names, types and dimensions of the inputs and outputs. Expand **Output data** when you need all the numbers, including the lengths and statuses of individual answers.
 
 ## Offline and without losing your work
 
-1. While you are connected, click **Pobierz offline** (download for offline use) at the bottom of the page. Allow the site to store data. The whole AIM package is about 37 MiB.
-2. Wait for **Gotowe offline** (ready offline). Save a bookmark to the Playground. Also keep the code you are editing, the dependencies and the weights on your device. The offline package contains the application and the examples. It does not save your project.
-3. Disconnect from the network and open the bookmark again in the same browser and the same profile. Change the text in Hello world and compile. When you are connected again, use **Sprawdź aktualizację** (check for an update). If you clear the site's data, download the package again.
+1. While you are connected, click **Download for offline use** at the bottom of the page. Allow the site to store data. The whole AIM package is about 37 MiB.
+2. Wait for **Ready offline**. Save a bookmark to the Playground. Also keep the code you are editing, the dependencies and the weights on your device. The offline package contains the application and the examples. It does not save your project.
+3. Disconnect from the network and open the bookmark again in the same browser and the same profile. Change the text in Hello world and compile. When you are connected again, use **Check for an update**. If you clear the site's data, download the package again.
 
 The code and data are processed locally. A downloaded model can contain literals from the program and weights learned from the attached data. Check the contents of the files before you pass them on. The downloaded package also contains the AIM course and handbook. Links to the GitHub repository and to external sites need a connection.

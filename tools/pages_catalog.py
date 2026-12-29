@@ -114,7 +114,7 @@ def samples():
                         "Każdy wiersz ma 9 numerów: 4 litery przed, badana litera i 4 po niej. 0 to a, 25 to z, 26 to brak litery."),
         "generation/notice": (list(b"003124") + [240, 0, 9], "Sześć cyfr numeru jako kody znaków (48 to 0, 57 to 9), czas w minutach w dwóch bajtach i liczba, która zmienia słowa. Zmień ostatnią liczbę z 9 na 2."),
         "roadmap10/pytanie": (sum(([1, 0] + flags(word, n=64) for word in (0, 8, 14, 24)), []),
-                              "Jedynka w słowniku oznacza jedno słowo. Pozycje 0–7 to wyjazd, 8–13 powrót, 14–21 nocleg, 22–29 miejsce zbiórki. Ustaw „Obce słowo” na Tak, a model poprosi o wyjaśnienie."),
+                              "Jedynka w słowniku oznacza jedno słowo. Pozycje 0–7 to wyjazd, 8–13 powrót, 14–21 nocleg, 22–28 miejsce zbiórki. Ustaw „Obce słowo” na Tak, a model poprosi o wyjaśnienie."),
         "adaptive/calibrate": ([100, 255, 100, 1, 100, 255], "Pary liczb: odczyt i polecenie. 255 pyta o wynik, 1 uczy, że to ruch, 0 uczy, że to spoczynek."),
         "adaptive/policy": ([80, 80, 250], "Podaj odczyty od 0 do 255. Odczyty od 250 program zawsze odrzuca i niczego się z nich nie uczy."),
         "adaptive/transfer": ([60, 100, 100], "Podaj odczyty. Przy 60 nauczyciele nie są dość pewni, więc uczeń się nie zmienia. Przy 100 już tak."),
@@ -198,6 +198,18 @@ def references(item, raw):
     return cases
 
 
+def translation(items, words, lang):
+    """Opisy katalogu w innym języku. Każdy program musi mieć komplet tekstów."""
+    if list(words) != [item["id"] for item in items]:
+        raise ValueError(f"Check program list in site/katalog-{lang}.json {set(words) ^ {i['id'] for i in items}}")
+    for item in items:
+        base = dict(title=item["title"], description=item["description"], hint=item["inputs"][0]["hint"], note=item["note"])
+        texts = words[item["id"]]
+        if texts.keys() != base.keys() or any(bool(texts[key].strip()) != bool(base[key]) for key in base):
+            raise ValueError(f"Check translation of {item['id']} in site/katalog-{lang}.json")
+    return words
+
+
 def main():
     labels = json.loads((ROOT / "site/catalog-labels.json").read_text("utf8"))
     paths = list(iter_examples())
@@ -223,7 +235,12 @@ def main():
             items.append(item)
         except Exception as exc:
             raise RuntimeError(f"Could not prepare {path}") from exc
-    for target, obj in [(STAGE / "catalog.json", items), (ROOT / "dist/pages-cases.json", cases)]:
+    outputs = [(STAGE / "catalog.json", items), (ROOT / "dist/pages-cases.json", cases)]
+    for path in sorted((ROOT / "site").glob("katalog-*.json")):
+        lang = path.stem.split("-")[1]
+        words = translation(items, json.loads(path.read_text("utf8")), lang)
+        outputs.append((STAGE / f"catalog.{lang}.json", words))
+    for target, obj in outputs:
         target.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n", "utf8", newline="\n")
     print(f"Compiled and ran {len(items)} AIM examples twice.")
 

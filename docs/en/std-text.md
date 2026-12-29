@@ -2,7 +2,7 @@
 
 **English** · [Polski](../std-text.md)
 
-In the [lesson about the filter](https://grzegorz2047.pl/aim-language/kurs.html#filtr), type `A 1 2` in the field **Tekst wejściowy** (Input text). Choose **Wypróbuj kod** (Try the code). You get `A12`.
+In the [lesson about the filter](https://grzegorz2047.pl/aim-language/kurs.html#filtr), type `A 1 2` in the field **Input text**. Choose **Try the code**. You get `A12`.
 
 ```aim
 import "std:text"
@@ -17,9 +17,9 @@ print kod
 2. `input` is the input of the program. `remove_spaces(input)` describes how to remove ordinary spaces. `let kod` gives the result a name.
 3. `print kod` reads the stream, applies the filter and prints the result. It does not add a line ending.
 
-Choose **Edytuj kod** (Edit the code) and replace the last line with the statement `print "Gotowe"`. You will see only `Gotowe` (Done). A filter that is not used does not read any data. The compiler may warn you about unused text.
+Choose **Edit code** and replace the last line with the statement `print "Gotowe"`. You will see only `Gotowe` (Done). A filter that is not used does not read any data. The compiler may warn you about unused text.
 
-Click **Sprawdź 8 przypadków** (Check 8 cases) to compare your program with the expected answers for eight inputs in ONNX. The panel also shows tabs, line breaks and empty strings. Use **Przywróć** (Restore) to go back to the original example.
+Click **Check 8 cases** to compare your program with the expected answers for eight inputs in ONNX. The panel also shows tabs, line breaks and empty strings. Use **Reset** to go back to the original example.
 
 ## Choose an operation
 
@@ -123,7 +123,7 @@ For the input `A`, the forms below give different results.
 | `for b in input { print b + 0 }` | `65` | The operation gives a number, which `print` writes in decimal. |
 | `fn f(b: u8) { print b }` called by `for b in input { f(b) }` | `65` | A function parameter is an ordinary number, even if it has the same name as the byte of the loop. |
 
-In the course, edit the field below the code. If you change the text while the program is running, the previous attempt stops. Choose **Uruchom** (Run) again. The **Bajty** (Bytes) option lets you look at the encoding. If data could be lost, the editor keeps the current format. In the examples with numbers, choose **Pola** (Fields). For example, in the [thermometer](https://grzegorz2047.pl/aim-language/kurs.html#liczby-ujemne) you enter `-2,3`. After you change the types of the record in the code, the built-in form still matches the original lesson.
+In the course, edit the field below the code. If you change the text while the program is running, the previous attempt stops. Choose **Run** again. The **Bytes** option lets you look at the encoding. If data could be lost, the editor keeps the current format. In the examples with numbers, choose **Fields**. For example, in the [thermometer](https://grzegorz2047.pl/aim-language/kurs.html#liczby-ujemne) you enter `-2,3`. After you change the types of the record in the code, the built-in form still matches the original lesson.
 
 ## Run and test locally
 

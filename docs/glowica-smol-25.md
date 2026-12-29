@@ -1,5 +1,7 @@
 # Dev6 · Jedna tabela BF16 dla wejścia i wyjścia SmolLM2
 
+W [Dev6.1–6.3](aimonnx-25.md) porównujemy trzy warianty głowicy, sprawdzamy pierwszy blok MLP i uruchamiamy tekst z AIMON.
+
 **Po generacji współdzielona pamięć GPU spadła o około 23,4%, ale kryterium prędkości pozostaje niespełnione.** Przy trzech kontrolach naprzemiennych i czterech wejściach każda tylko 2 z 12 porównań osiągnęły co najmniej szybkość oryginału dla obu miar. Pozostawiamy oryginalną ścieżkę jako domyślną. Podczas ładowania wariant eksperymentalny wymagał większego szczytowego zestawu roboczego.
 
 [Model źródłowy](smol-25.md) to SmolLM2-135M-Instruct, rewizja `12fd25f`. Mierzymy generację na laptopie z Intel Arc 130V, sterownikiem 32.0.101.8860 i ONNX Runtime DirectML 1.24.4. Próbnik działa niezależnie od domyślnego wykonania AIM.
@@ -72,7 +74,7 @@ W pomiarach wydajności z archiwum wróciliśmy do domyślnych ustawień optymal
 
 Mediana trzech zmian prędkości w parach wyniosła −0,38%. Tylko jeden blok osiągnął co najmniej prędkość oryginału dla obu miar. Równolegle z seriami 32 i 64 kroków na CPU trwały inne prace. Kierunek niewielkich różnic czasu wymaga ponownego sprawdzenia. Serie różniły się też długością generacji. Nie można z nich wywnioskować, że za różnicę w czasie jednego tokenu odpowiada archiwum. Dekompresję kończymy przed pomiarem generacji.
 
-Po 64 krokach mediana pamięci GPU wyniosła 526,18 MB wobec 686,81 MB (−23,39%). Prywatna pamięć procesu wyniosła 796,70 wobec 925,27 MB (−13,91%), a szczyt zestawu roboczego 1137,06 wobec 1065,31 MB (+6,43%). Mediany czasu przygotowania to odpowiednio 3,25 i 0,45 s, tworzenia sesji 0,67 i 1,27 s.
+Po 64 krokach mediana pamięci GPU wyniosła 526,18 MB wobec 686,81 MB (−23,39%). Prywatna pamięć procesu wyniosła 796,70 wobec 925,27 MB (−13,91%), a szczyt zestawu roboczego 1137,06 wobec 1065,31 MB (+6,43%). Procenty są medianami zmian w parach. Wartości w MB są medianami dla każdego wariantu osobno. Mediany czasu przygotowania to odpowiednio 3,25 i 0,45 s, tworzenia sesji 0,67 i 1,27 s.
 
 ### Kontrola z dwiema sesjami w jednym procesie
 

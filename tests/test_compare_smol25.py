@@ -8,9 +8,11 @@ def reports():
     block = []
     for i, restored in enumerate([False, True, True, False]):
         run = dict(tokens=[1, 2], logits_sha256=["a"*64, "b"*64], step_ns=[100, 200])
-        block.append(dict(restored=restored, model_sha256=MODEL, tokenizer_sha256=TOKENIZER,
+        block.append(dict(run_id=f"00000000000040008000{i:012x}", started_ns=10000+i,
+                          restored=restored, model_sha256=MODEL, tokenizer_sha256=TOKENIZER,
                           provider=gpu.PROVIDER, complete=True, shared_kv=True, full_prefix=False,
-                          placement=dict(heavy_on_gpu=True), ort="mock", device=0, settings={},
+                          placement=dict(heavy_on_gpu=True, gpu_ops={"MatMul": 12}, cpu_shape={"Shape": 2}),
+                          ort="mock", device=0, settings={},
                           same_tokens=True, same_logits=True, steps=2, input_id=123,
                           prompt_ids_sha256="c"*64, tokens=[1, 2], load_verified_ns=1000+i,
                           cpu_check=dict(cpu_same_tokens=True, cpu_cached_tokens=[1, 2]),
@@ -20,6 +22,34 @@ def reports():
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_requires_distinct_ids_and_strictly_increasing_wall_clock_times(self):
+        for key, value in (("run_id", reports()[1]["run_id"]), ("run_id", "not-an-id"),
+                           ("started_ns", 10001), ("started_ns", 9999), ("started_ns", 10002.0)):
+            block = reports()
+            block[2][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                compare(block)
+        for key in ("run_id", "started_ns"):
+            block = reports()
+            del block[1][key]
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                compare(block)
+
+    def test_requires_same_gpu_and_cpu_shape_operators_and_counts(self):
+        for key, counts in (("gpu_ops", {"MatMul": 13}), ("gpu_ops", {"Gemm": 12}),
+                            ("cpu_shape", {"Shape": 3}), ("cpu_shape", {"Size": 2}),
+                            ("cpu_shape", {})):
+            block = reports()
+            block[2]["placement"][key] = counts
+            with self.subTest(key=key, counts=counts), self.assertRaisesRegex(ValueError, key):
+                compare(block)
+        for key in ("gpu_ops", "cpu_shape"):
+            block = reports()
+            for report in block:
+                del report["placement"][key]
+            with self.subTest(missing=key), self.assertRaisesRegex(ValueError, key):
+                compare(block)
+
     def test_warm_runs_only_and_separate_preparation(self):
         block = reports()
         block[0]["warmup"]["step_ns"] = [900, 900]

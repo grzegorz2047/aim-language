@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from uuid import UUID
 
 import numpy as np
 
@@ -60,6 +61,35 @@ class Fake:
 
 
 class GenerationTests(unittest.TestCase):
+    def test_run_id_and_wall_clock_recorded_before_probe(self):
+        starts = [1700000000000000000, 1700000000000000001]
+        seen = []
+
+        def fake_probe(*args, diagnostics, **kwargs):
+            seen.append((diagnostics["run_id"], diagnostics["started_ns"]))
+            return dict(same_tokens=True, same_logits=True, placement={"heavy_on_gpu": True})
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(smol, "probe", fake_probe), \
+                patch.object(smol.time, "time_ns", side_effect=starts):
+            for i, start in enumerate(starts):
+                path = Path(tmp) / f"report{i}.json"
+                self.assertEqual(smol.main(["--model", "unused", "--output", str(path)]), 0)
+                report = json.loads(path.read_text("utf8"))
+                identifier = UUID(report["run_id"])
+                self.assertEqual(identifier.version, 4)
+                self.assertEqual((identifier.hex, start), seen[i])
+                self.assertEqual(report["started_ns"], start)
+        self.assertNotEqual(seen[0][0], seen[1][0])
+
+    def test_write_failure_returns_two(self):
+        data = dict(same_tokens=True, same_logits=True, placement={"heavy_on_gpu": True})
+        with tempfile.TemporaryDirectory() as tmp, patch.object(smol, "probe", return_value=data), \
+                patch.object(smol, "write_report", side_effect=FileExistsError("race")), \
+                redirect_stderr(StringIO()) as errors:
+            path = Path(tmp) / "generation.json"
+            self.assertEqual(smol.main(["--model", "unused", "--output", str(path)]), 2)
+            self.assertIn("race", errors.getvalue())
+
     def test_dml_buffers_are_distinct_per_role_and_identical_between_ports(self):
         sessions = Mock()
         bindings = [Mock() for _ in range(3)]

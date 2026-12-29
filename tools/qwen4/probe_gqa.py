@@ -238,7 +238,11 @@ def main(argv=None):
     except Exception as exc:
         report = dict(complete=False, optimization_accepted=False,
                       error=dict(type=type(exc).__name__, message=str(exc)))
-    write_report(args.output, report)
+    try:
+        write_report(args.output, report)
+    except Exception as exc:
+        print(f"Cannot write report: {exc}", file=sys.stderr)
+        return 2
     if not report["complete"]:
         return 2
     return 0 if report["all_exact_cpu_and_kv"] else 1

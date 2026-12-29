@@ -15,6 +15,17 @@ from tools.qwen4 import probe_smol_context as probe
 
 
 class ContextTests(unittest.TestCase):
+    def test_write_failure_returns_two(self):
+        def fake_probe(blob, device, report, **kwargs):
+            report.update(same_top1=True, capacity_same_bits=True)
+        with TemporaryDirectory() as tmp, patch.object(probe.smol, "_read", return_value=b""), \
+                patch.object(probe, "_probe", fake_probe), \
+                patch.object(probe, "write_report", side_effect=OSError("disk full")), \
+                redirect_stderr(StringIO()) as errors:
+            path = Path(tmp) / "context.json"
+            self.assertEqual(probe.main(["--model", "unused", "--output", str(path)]), 2)
+            self.assertIn("disk full", errors.getvalue())
+
     def invoke(self, change=None):
         allocated, positions = [], []
 
@@ -74,7 +85,7 @@ class ContextTests(unittest.TestCase):
             code = probe.main(["--model", "unused.onnx", "--device", "2", "--output", str(path)])
             cpu.assert_called_once()
             self.assertEqual(cpu.call_args.kwargs["providers"], [probe.smol.CPU])
-            gpu.assert_called_once_with(b"synthetic", 2, fp32=True)
+            gpu.assert_called_once_with(b"synthetic", 2, fp32=True, priority=False, external=None)
             self.assertEqual(len(allocated), len(probe.CASES)*60)
             return code, json.loads(path.read_text("utf8")), positions
 
@@ -95,6 +106,37 @@ class ContextTests(unittest.TestCase):
                 self.assertEqual(row["gpu"], row["cpu"])
                 self.assertEqual(row["gpu"]["top1"], 3)
                 self.assertEqual(row["gpu"]["sha256"], sha256(last).hexdigest())
+
+    def test_priority_applies_to_both_sessions_and_half_post_is_compared(self):
+        _, reference, _ = self.invoke()
+        def fake_probe(blob, device, report, **kwargs):
+            report.update(cases=reference["cases"], same_top1=True, capacity_same_bits=False)
+        with (TemporaryDirectory() as tmp,
+              patch.object(probe.smol, "_read", return_value=b"native"),
+              patch.object(probe, "_probe", side_effect=fake_probe) as run,
+              patch("tools.qwen4.smol_resident.build", return_value=(b"half", {"x": 1}, {})) as build):
+            path = Path(tmp) / "paired.json"
+            code = probe.main(["--model", "unused", "--output", str(path), "--priority", "--half-post"])
+            self.assertEqual(code, 0)
+            build.assert_called_once_with(Path("unused"), "half", 0, external=True, post=True)
+            self.assertEqual([x.kwargs for x in run.call_args_list],
+                             [dict(priority=True), dict(priority=True, variant=b"half", external={"x": 1})])
+            report = json.loads(path.read_text("utf8"))
+            self.assertEqual(report["settings"]["execution_order"], "PRIORITY_BASED")
+            self.assertEqual(report["paired"]["identical"], 215)
+            self.assertIn("half_post", report)
+
+    def test_equal_capacity_comparison_checks_bits_and_rejects_mismatched_cases(self):
+        from copy import deepcopy
+        _, reference, _ = self.invoke()
+        original = reference["cases"]
+        other = deepcopy(original)
+        self.assertEqual(probe.compare_cases(original, other)["identical"], 215)
+        other[0]["steps"][-1]["gpu"]["sha256"] = "0"*64
+        self.assertFalse(probe.compare_cases(original, other)["same_bits"])
+        other[-1]["capacity"] -= 1
+        with self.assertRaises(ValueError):
+            probe.compare_cases(original, other)
 
     def test_capacity_comparison_catches_signed_zero_despite_same_top1(self):
         def change(scores, capacity, start):

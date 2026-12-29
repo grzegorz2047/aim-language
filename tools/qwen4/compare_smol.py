@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 from statistics import median
 import sys
 
@@ -14,12 +15,26 @@ from tools.qwen4.probe_smol_generation import MODEL, TOKENIZER, gpu
 def compare(block):
     if [q["restored"] for q in block] != [False, True, True, False]:
         raise ValueError("Expected the original, two restores and the original again")
+    ids = [q.get("run_id") for q in block]
+    starts = [q.get("started_ns") for q in block]
+    if (any(not isinstance(i, str) or not re.fullmatch("[0-9a-f]{32}", i) for i in ids)
+            or len(set(ids)) != 4):
+        raise ValueError("Expected four distinct run IDs")
+    if (any(type(t) is not int or t <= 0 for t in starts)
+            or any(t <= previous for previous, t in zip(starts, starts[1:]))):
+        raise ValueError("Expected strictly chronological run starts")
     baseline = block[0]
     steps = baseline["steps"]
     if not 2 <= steps <= 64:
         raise ValueError("At least two steps are required to measure decode")
     runs = []
     for q in block:
+        for key in ("gpu_ops", "cpu_shape"):
+            counts = q["placement"].get(key)
+            if (not isinstance(counts, dict) or (key == "gpu_ops" and not counts)
+                    or any(type(n) is not int or n <= 0 for n in counts.values())
+                    or counts != baseline["placement"][key]):
+                raise ValueError(f"Missing or mismatched placement counts: {key}")
         if (q["model_sha256"] != MODEL or q["tokenizer_sha256"] != TOKENIZER
                 or q["provider"] != gpu.PROVIDER or not q["complete"] or not q["shared_kv"]
                 or q["full_prefix"] or not q["placement"]["heavy_on_gpu"]

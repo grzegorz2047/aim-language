@@ -13,7 +13,9 @@ import os
 from pathlib import Path
 from statistics import median
 import sys
+import time
 from time import perf_counter_ns
+from uuid import uuid4
 
 import numpy as np
 import onnxruntime as ort
@@ -56,13 +58,17 @@ def _settings(device, fp32, no_meta=False):
                 execution_mode="ORT_SEQUENTIAL", intra_op_num_threads=1, inter_op_num_threads=1)
 
 
-def _session(blob, device, profile=None, *, fp32=False, no_meta=False):
+def _session(blob, device, profile=None, *, fp32=False, no_meta=False, external=None, priority=False):
     if gpu.PROVIDER not in ort.get_available_providers():
         raise RuntimeError("DirectML is unavailable")
     opt = ort.SessionOptions()
     opt.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    if priority:
+        opt.execution_order = ort.ExecutionOrder.PRIORITY_BASED
     opt.enable_mem_pattern = False
     opt.intra_op_num_threads = opt.inter_op_num_threads = 1
+    if external:
+        opt.add_external_initializers(list(external), list(external.values()))
     settings = _settings(device, fp32, no_meta)
     if fp32:
         opt.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
@@ -90,10 +96,11 @@ def _invalid(label, pos, a):
                       f"min_finite={lo} max_finite={hi}")
 
 
-def _shared_step(session, feed, cache):
+def _shared_step(session, feed, cache, *, binding=None):
     # GQA must see the *same* DML allocation on both ports. Binding a new
     # output of the same size did not preserve the old keys on Arc 130V.
-    binding = session.io_binding()
+    if binding is None:
+        binding = session.io_binding()
     for key, value in feed.items():
         binding.bind_cpu_input(key, value)
     binding.bind_output("logits", "cpu")
@@ -104,8 +111,11 @@ def _shared_step(session, feed, cache):
     return binding.get_outputs()[0].numpy()
 
 
-def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared_device=None):
+def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared_device=None, weights=None):
     shared = shared_device is not None
+    if weights is not None and not shared:
+        raise ValueError("Resident inputs require DirectML binding")
+    binding = None
     if shared:
         if full_prefix:
             raise ValueError("Shared KV and full prefix are mutually exclusive")
@@ -123,7 +133,11 @@ def _generate(session, prompt, steps, *, full_prefix=False, capture=None, shared
                     attention_mask=np.ones((1, pos + 1), "i8"))
         if shared:
             feed["attention_mask"] = (np.arange(steps) <= pos).astype("i8")[None, :]
-            scores = _shared_step(session, feed, cache)
+            if weights is not None and binding is None:
+                binding = session.io_binding()
+                for key, value in weights.items():
+                    binding.bind_ortvalue_input(key, value)
+            scores = _shared_step(session, feed, cache, binding=binding)
             present = []
         else:
             feed.update(("past_key_values." + name, v) for name, v in zip(STATE, cache, strict=True))
@@ -296,7 +310,8 @@ def main(argv=None):
     if (args.device < 0 or not 1 <= args.steps <= 64 or args.output.exists()
             or args.output.is_symlink() or not args.output.parent.is_dir()):
         parser.error("Use a nonnegative device, 1..64 steps and a new report in an existing directory")
-    report = dict(complete=False, model=str(args.model), model_sha256=MODEL, tokenizer_sha256=TOKENIZER,
+    report = dict(complete=False, run_id=uuid4().hex, started_ns=time.time_ns(),
+                  model=str(args.model), model_sha256=MODEL, tokenizer_sha256=TOKENIZER,
                   ort=ort.__version__, provider=gpu.PROVIDER, device=args.device, steps=args.steps,
                   settings=_settings(args.device, args.fp32, args.no_meta),
                   restored=args.archive is not None, full_prefix=args.full_prefix, shared_kv=args.shared_kv,
@@ -316,7 +331,11 @@ def main(argv=None):
         report["error"] = dict(type=type(exc).__name__, message=str(exc))
         print(f"Generation failed: {exc}", file=sys.stderr)
         code = 2
-    write_report(args.output, report)
+    try:
+        write_report(args.output, report)
+    except Exception as exc:
+        print(f"Cannot write report: {exc}", file=sys.stderr)
+        return 2
     return code
 
 

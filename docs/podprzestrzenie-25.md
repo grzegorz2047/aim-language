@@ -6,7 +6,7 @@ To kolejna próba po [dopasowaniu pojedynczych neuronów](neurony-25.md). Teraz 
 
 ## Wyniki dla rzędu 16
 
-Każda liczba w tabeli jest procentem sumy kwadratów odłożonych wag uchwyconym przez rzut. Uśredniamy po rolach, a potem po warstwach. Zakres w nawiasie to minimum i maksimum średnich warstwowych. Kolumna „Kanały” wybiera 16 współrzędnych o największej normie części treningowej źródła. „Własna” używa innych neuronów tego samego celu.
+Każda liczba w tabeli jest procentem sumy kwadratów odłożonych wag uchwyconym przez rzut. Uśredniamy po rolach, a potem po warstwach. Zakres w nawiasie to minimum i maksimum średnich warstwowych. Kolumna „Kanały” wybiera 16 współrzędnych o największej normie części treningowej źródła. „Własna” używa innych neuronów tego samego celu. „Losowa” to wartość teoretyczna równa rzędowi podzielonemu przez szerokość. Osobna próba losowa uwzględniająca normy kanałów dała w kolejności tabeli 3,21%, 2,88%, 2,02%, 0,82% i 0,791%.
 
 | Model i liczba warstw celu | Sąsiednia lub pula ekspertów | Odległa lub jeden ekspert | Kanały | Przetasowanie | Losowa | Własna |
 |---|---:|---:|---:|---:|---:|---:|

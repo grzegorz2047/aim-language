@@ -1,7 +1,10 @@
 """Synthetic GroupQueryAttention checks on CPU and mocked DirectML profiles."""
 
+from contextlib import redirect_stderr
 from copy import deepcopy
+from io import StringIO
 import json
+from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
@@ -13,6 +16,14 @@ from tools.qwen4 import probe_gqa as p
 
 
 class GQATests(unittest.TestCase):
+    def test_write_failure_returns_two(self):
+        data = dict(complete=True, all_exact_cpu_and_kv=True)
+        with TemporaryDirectory() as tmp, patch.object(p, "probe", return_value=data), \
+                patch.object(p, "write_report", side_effect=ValueError("invalid JSON")), \
+                redirect_stderr(StringIO()) as errors:
+            self.assertEqual(p.main(["--output", str(Path(tmp) / "gqa.json")]), 2)
+            self.assertIn("invalid JSON", errors.getvalue())
+
     def test_graph_profiles_and_cpu_reference_for_all_cache_and_length_shapes(self):
         for rank in (2, 1):
             for cache in ("empty", "prefix", "omitted", "shared"):

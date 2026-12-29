@@ -3,13 +3,15 @@
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
+import stat
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 import numpy as np
-from onnx import helper, numpy_helper, TensorProto as T
+from onnx import helper, ModelProto, numpy_helper, TensorProto as T
 
 from aim_archive24 import compress
 from tools.qwen4 import inline_pack as pack
@@ -200,6 +202,70 @@ class InlinePackTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pack.measure(self.path, out)
             self.assertEqual(out.getvalue(), b"")
+
+    def test_external_tensor_in_constant_subgraph_function_or_sparse_data(self):
+        tensor = T(name="outside", data_type=T.FLOAT, dims=[1], data_location=T.EXTERNAL)
+        tensor.external_data.add(key="location", value="never-open.bin")
+        constant = helper.make_node("Constant", [], ["x"], value=tensor)
+        branch = helper.make_graph([constant], "branch", [], [])
+        nested = helper.make_node("If", ["condition"], ["x"], then_branch=branch)
+        for location in ("constant", "subgraph", "function", "sparse", "training"):
+            model = ModelProto.FromString(serialize())
+            if location == "function":
+                model.functions.add(name="function").node.append(constant)
+            elif location == "sparse":
+                model.graph.sparse_initializer.add().values.CopyFrom(tensor)
+            elif location == "training":
+                model.training_info.add().algorithm.initializer.append(tensor)
+            else:
+                model.graph.node.append(nested if location == "subgraph" else constant)
+            self.path.write_bytes(model.SerializeToString())
+            archive = BytesIO()
+            with self.subTest(location=location), self.assertRaisesRegex(ValueError, "External"):
+                pack.measure(self.path, archive=archive)
+            self.assertEqual(archive.getvalue(), b"")
+
+    def test_large_inline_constant_remains_literal(self):
+        tensor = fp32("inline", np.zeros(300000, dtype="<u4"))
+        model = ModelProto.FromString(serialize())
+        model.graph.node.append(helper.make_node("Constant", [], ["out"], value=tensor))
+        raw = model.SerializeToString()
+        self.path.write_bytes(raw)
+        out = BytesIO()
+        report = pack.measure(self.path, out)
+        self.assertEqual(report["literal_bytes"], len(raw))
+        self.assertEqual(out.getvalue(), raw)
+
+    def test_distinct_pipes_can_have_the_same_device_and_inode(self):
+        class Pipe(BytesIO):
+            def fileno(self):
+                return 1
+
+        a, b = Pipe(), Pipe()
+        info = os.stat_result((stat.S_IFIFO,) + (0,) * 9)
+        with patch.object(pack.os, "fstat", return_value=info):
+            pack._separate(a, b.write)
+            with self.assertRaises(ValueError):
+                pack._separate(a, a.write)
+
+    def test_publication_rechecks_source_despite_unchanged_size_and_mtime(self):
+        from tools.qwen4 import pack_inline_onnx as cli
+        data, _ = self.archive_pair()
+        original = self.path.stat()
+        archive = self.path.with_suffix(".aimon")
+        output = self.path.with_suffix(".json")
+
+        def mutate(*args, **kwargs):
+            report = pack.restore(*args, **kwargs)
+            with self.path.open("r+b") as f:
+                f.write(bytes([data[0] ^ 1]))
+            os.utime(self.path, ns=(original.st_atime_ns, original.st_mtime_ns))
+            self.assertEqual(cli._snapshot(original), cli._snapshot(self.path.stat()))
+            return report
+
+        with patch.object(cli, "restore", mutate), self.assertRaisesRegex(ValueError, "Source SHA-256"):
+            cli.pack(self.path, archive, output)
+        self.assertEqual(list(self.path.parent.iterdir()), [self.path])
 
     def test_corruption_and_incomplete_writes_fail_closed(self):
         data = serialize(fp32("a", np.arange(64, dtype="<u4")))

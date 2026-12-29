@@ -1,6 +1,6 @@
 # Dev6 · Pełny SmolLM2 na Intel Arc
 
-**Odtworzyliśmy cały plik ONNX z archiwum zajmującego 34,49% oryginału.** Każdy z 540 345 794 bajtów wraca bez zmian. Generację sprawdzamy na tej samej sieci ONNX, z identycznym sposobem podania stanu uwagi. Po odtworzeniu ONNX znowu zajmuje pełny rozmiar. Nie potwierdziliśmy oszczędności RAM ani braku spowolnienia. Kod działa w osobnych narzędziach badawczych.
+**Odtworzyliśmy cały plik ONNX z archiwum zajmującego 34,49% oryginału.** Każdy z 540 345 794 bajtów wraca bez zmian. Generację sprawdzamy na tej samej sieci ONNX, z identycznym sposobem podania stanu uwagi. Po odtworzeniu ONNX znowu zajmuje pełny rozmiar. Nie potwierdziliśmy oszczędności RAM ani braku spowolnienia. Kod działa w osobnych narzędziach badawczych. Kolejny eksperyment mierzy [pamięć podczas obliczeń i wpływ współdzielenia tabeli słownika](pamiec-smol-25.md).
 
 ## Co się kompresuje
 
@@ -37,13 +37,13 @@ W trybie `--shared-kv` każda z 30 warstw dostaje osobny bufor kluczy i wartośc
 
 W 52 z 80 kroków współdzielonego wariantu również wyjście uwagi było identyczne bitowo z CPU. Pozostałe kroki dały drobne różnice numeryczne. Porównanie CPU z GPU i porównanie dwóch źródeł tego samego modelu na GPU odpowiadają na różne pytania.
 
-[Próba kontekstu](../tools/qwen4/probe_smol_context.py) podaje z góry ustalony cykl 11 identyfikatorów. Obejmuje 200 kroków po jednym tokenie i osobne wczytania prefiksu 5, 64 lub 200 tokenów naraz, z dwoma następnymi krokami. Dla pięciu tokenów sprawdzamy trzy pojemności. Na ostatniej pozycji każdego z 215 wywołań GPU wybrało ten sam token co CPU. Największa różnica logitu wyniosła 0,000267 po zaokrągleniu w górę. Zmiana pojemności z 7 na 128 lub 256 zmieniała bity logitów o maksymalnie 0,0000415. Za mała pojemność została odrzucona. **Porównanie bitowe wymaga zachowania tej samej pojemności KV.**
+[Próba kontekstu](../tools/qwen4/probe_smol_context.py) podaje z góry ustalony cykl 11 identyfikatorów. Obejmuje 200 kroków po jednym tokenie i osobne wczytania prefiksu 5, 64 lub 200 tokenów naraz, z dwoma następnymi krokami. Dla pięciu tokenów sprawdzamy trzy pojemności. Na ostatniej pozycji każdego z 215 wywołań GPU wybrało ten sam token co CPU. Największa różnica logitu wyniosła 0,000267 po zaokrągleniu w górę. Zmiana pojemności z 7 na 128 lub 256 zmieniała bity logitów o maksymalnie 0,0000415. Próbnik odrzucił za małą pojemność przed uruchomieniem sesji dla tego przypadku. **Porównanie bitowe wymaga zachowania tej samej pojemności KV.**
 
 ## Pomiar generacji
 
 Prompt to surowy token `Hello` o ID 19556. Wybieramy największy logit, bez losowania i szablonu czatu. Używamy kolejności A, B, B, A. Wariant A czyta ONNX. Wariant B odtwarza w RAM dokładnie te same bajty przed utworzeniem sesji. Każde uruchomienie skryptu obejmuje osobny profil GPU i drugą sesję z rozgrzewką oraz dwoma pomiarami. Łącznie daje to 16 przebiegów, z których po cztery na wariant służą do obliczenia mediany. W profilu dla każdego kroku 211 mnożeń MatMul i 30 operacji GQA wykonano na GPU. CPU obsługiwał Gather i Cast maski.
 
-W bloku 32 kroków z domyślnymi optymalizacjami ORT i archiwum poziomu 5 wszystkie skróty logitów na GPU były zgodne w 16 przebiegach. Wybrane tokeny zgadzały się z CPU. Prędkość obejmuje utworzenie wejść kroku, przypięcie buforów, wykonanie sieci i wybór tokenu. Pomija utworzenie sesji, początkowe wyzerowanie KV, weryfikację i haszowanie wyników. Odczyt lub odtworzenie pliku z kontrolą SHA mierzymy osobno.
+W bloku 32 kroków z domyślnymi optymalizacjami ORT i archiwum poziomu 5 wszystkie skróty logitów na GPU były zgodne w 16 przebiegach. Wybrane tokeny zgadzały się z CPU. Prędkość obejmuje utworzenie wejść kroku, przypięcie buforów, wykonanie sieci, sprawdzenie skończoności i zakresu logitów oraz wybór tokenu. Pomija utworzenie sesji, początkowe wyzerowanie KV i haszowanie wyników. Odczyt lub odtworzenie pliku z kontrolą SHA mierzymy osobno.
 
 | Mediany, 32 kroki | Oryginalny ONNX | Po odtworzeniu, poziom 5 |
 |---|---:|---:|
@@ -88,4 +88,4 @@ python tools/qwen4/compare_smol.py a3.json b3.json b4.json a4.json --output abba
 
 Dla pomiaru poziomu 1 należy wskazać drugie archiwum i nowe nazwy raportów. Kontrolę przeliczenia całego tekstu uruchamia się przez `--full-prefix` w miejsce `--shared-kv`. Opcja `--fp32` wyłącza optymalizacje ORT i łączenie operacji DirectML. Nie gwarantuje precyzji wewnętrznej sterownika.
 
-Kod 1 z próbników oznacza rozbieżność. W opisanych próbach GQA oraz zmiany pojemności występują rozbieżności, więc należy zachować i przeczytać raporty. Kod 2 oznacza błąd wykonania lub nieprawidłowe dane. [Porównanie ABBA](../tools/qwen4/compare_smol.py) wymaga zgodnych ustawień, profili, tokenów i skrótów logitów. Nie włącza optymalizacji.
+Kod 1 z próbników oznacza rozbieżność. W opisanych próbach GQA oraz zmiany pojemności występują rozbieżności, więc należy zachować i przeczytać raporty. Kod 2 oznacza błąd wykonania lub nieprawidłowe dane. [Porównanie ABBA](../tools/qwen4/compare_smol.py) wymaga zgodnych ustawień, profili, tokenów i skrótów logitów. Sprawdza też cztery różne identyfikatory uruchomienia i rosnący czas startu. Starsze raporty bez tych danych wymagają powtórzenia pomiaru. Nie włącza optymalizacji.

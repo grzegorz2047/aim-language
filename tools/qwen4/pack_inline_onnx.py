@@ -40,6 +40,23 @@ def _new(path):
         raise ValueError(f"Expected a new file in an existing directory: {path}")
 
 
+def _recheck_source(path, snapshot, expected):
+    # File identity, size and timestamps can all survive an in-place rewrite.
+    digest = sha256()
+    remaining = snapshot[-1]
+    with path.open("rb") as f:
+        if _snapshot(os.fstat(f.fileno())) != snapshot:
+            raise ValueError("Source changed before final verification")
+        while remaining:
+            data = f.read(min(remaining, 4 << 20))
+            if not data:
+                raise ValueError("Truncated source during final verification")
+            digest.update(data)
+            remaining -= len(data)
+        if f.read(1) or digest.hexdigest() != expected or _snapshot(os.fstat(f.fileno())) != snapshot:
+            raise ValueError("Source SHA-256 or metadata changed before publication")
+
+
 def pack(path, archive, output, *, level=5):
     """Write the archive and verification report without replacing either path."""
     path, archive, output = map(Path, (path, archive, output))
@@ -71,6 +88,7 @@ def pack(path, archive, output, *, level=5):
         if (sink.size != size or digest != report["sha256"] or digest != report["restored_sha256"]
                 or any(checked[k] != report[k] for k in fields)):
             raise ValueError("Independent restoration differs from source or archive")
+        _recheck_source(path, source, digest)
         if _snapshot(path.stat()) != source or _snapshot(staged.lstat()) != snapshot:
             raise ValueError("Source or archive changed before publication")
         _new(output)

@@ -10,10 +10,11 @@ from io import BytesIO, IOBase, UnsupportedOperation
 import os
 from pathlib import Path
 import re
+import stat
 import struct
 
 import numpy as np
-from onnx import TensorProto as T
+from onnx import GraphProto, ModelProto, TensorProto as T
 
 from aim_archive24 import decompress, zstd
 from tools.qwen4.dense_hf import _fields, _initializer, _snapshot
@@ -26,20 +27,40 @@ _RECORD = struct.Struct("<BII")  # codec, original bytes, payload bytes
 _MODES = ("raw", "zstd", "bytelanes_zstd", "high16_bytelanes_zstd")
 
 
-def _spans(f, size):
-    graphs = [(start, stop) for n, wire, _, start, stop in _fields(f, 0, size)
-              if n == 7 and wire == 2]
-    if len(graphs) != 1:
-        raise ValueError("Expected one ONNX graph")
-    cursor = 0
-    names = set()
-    for n, wire, _, start, stop in _fields(f, *graphs[0]):
-        if n != 5:  # GraphProto.initializer
+def _initializers(f, message, start, end, depth=0):
+    """Audit every known tensor field, but transform only root graph initializers.
+
+    Walk message boundaries, including attributes, subgraphs, sparse tensors,
+    functions and training graphs. Large byte fields stay on disk.
+    """
+    if depth > 64:
+        raise ValueError("ONNX nesting limit exceeded")
+    graphs = 0
+    for n, wire, _, payload, stop in _fields(f, start, end):
+        field = message.fields_by_number.get(n)
+        if field is None or field.message_type is None:
             continue
         if wire != 2:
-            raise ValueError("Invalid ONNX initializer")
-        t, raw = _initializer(f, start, stop)
-        if not t.name or t.name in names or t.external_data or t.data_location != T.DEFAULT:
+            raise ValueError("Invalid nested ONNX message")
+        if depth == 0 and n == ModelProto.GRAPH_FIELD_NUMBER:
+            graphs += 1
+        if field.message_type == T.DESCRIPTOR:
+            t, raw = _initializer(f, payload, stop)
+            if t.external_data or t.data_location != T.DEFAULT:
+                raise ValueError("External ONNX tensor data are not supported")
+            if depth == 1 and message == GraphProto.DESCRIPTOR and n == GraphProto.INITIALIZER_FIELD_NUMBER:
+                yield t, raw
+        else:
+            yield from _initializers(f, field.message_type, payload, stop, depth+1)
+    if depth == 0 and graphs != 1:
+        raise ValueError("Expected one ONNX graph")
+
+
+def _spans(f, size):
+    cursor = 0
+    names = set()
+    for t, raw in _initializers(f, ModelProto.DESCRIPTOR, 0, size):
+        if not t.name or t.name in names:
             raise ValueError("Expected unique named inline initializers")
         names.add(t.name)
         if t.data_type != T.FLOAT:
@@ -145,6 +166,8 @@ def _separate(*streams):
                 info = os.fstat(owner.fileno())
             except UnsupportedOperation:
                 continue
+            if not stat.S_ISREG(info.st_mode):
+                continue  # Distinct pipes can share st_dev and st_ino on Windows.
             if any(os.path.samestat(info, previous) for previous in files):
                 raise ValueError("The source and output streams must be distinct")
             files.append(info)

@@ -73,13 +73,17 @@ def _case(cpu, gpu, device, prefill, decode, capacity):
                 max_abs=max((r["max_abs"] for r in rows if r["max_abs"] is not None), default=None)), saved
 
 
-def _probe(blob, device, report):
+def _probe(blob, device, report, *, variant=None, priority=False, external=None):
     options = ort.SessionOptions()
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
     cpu = ort.InferenceSession(blob, sess_options=options, providers=[smol.CPU],
                                enable_fallback=False, read_config_from_model=False)
-    gpu = smol._session(blob, device, fp32=True)
+    graph = str(variant) if isinstance(variant, Path) else variant
+    gpu = smol._session(graph if graph is not None else blob, device, fp32=True,
+                        priority=priority, external=external)
+    if external is not None:
+        external.clear()
     try:
         _case(cpu, gpu, device, 5, 2, 6)
     except BufferError:
@@ -102,26 +106,74 @@ def _probe(blob, device, report):
     report["capacity_same_bits"] = all(c["same_bits"] for c in report["capacity_checks"])
 
 
+def compare_cases(original, changed):
+    """Compare final-position GPU logits only at identical KV capacities."""
+    checks = []
+    for spec, a, b in zip(CASES, original, changed, strict=True):
+        size = spec[1] + int(bool(spec[0]))
+        for case in (a, b):
+            if tuple(case[k] for k in ("prefill", "decode", "capacity")) != spec or len(case["steps"]) != size:
+                raise ValueError("Inconsistent context comparison")
+        for left, right in zip(a["steps"], b["steps"], strict=True):
+            if any(left[k] != right[k] for k in ("position", "input_length", "cpu")):
+                raise ValueError("Different context or CPU reference")
+            checks.append(left["gpu"]["sha256"] == right["gpu"]["sha256"])
+    return dict(checked=len(checks), identical=sum(checks), same_bits=all(checks))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, required=True)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--shared", type=Path, help="Also test the prebuilt FP32 table-sharing graph")
+    group.add_argument("--half-post", action="store_true", help="Also test scaled FP16 with post-MatMul scales")
+    parser.add_argument("--priority", action="store_true", help="Use ORT priority order for both GPU sessions")
+    parser.add_argument("--sha256", help="Digest of the prebuilt graph")
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
-    if (args.device < 0 or args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir()):
+    if (bool(args.shared) != bool(args.sha256) or args.device < 0 or args.output.exists()
+            or args.output.is_symlink() or not args.output.parent.is_dir()):
         parser.error("Use a nonnegative device and a new report in an existing directory")
     report = dict(complete=False, model_sha256=smol.MODEL, provider=smol.gpu.PROVIDER, device=args.device,
                   ort=ort.__version__, settings=smol._settings(args.device, True), token_cycle=IDS,
                   cases=[], capacity_checks=[], optimization_accepted=False)
+    if args.priority:
+        report["settings"]["execution_order"] = "PRIORITY_BASED"
     try:
-        _probe(smol._read(args.model, 540345794, smol.MODEL), args.device, report)
+        blob = smol._read(args.model, 540345794, smol.MODEL)
+        _probe(blob, args.device, report, priority=args.priority)
+        if args.shared:
+            digest = sha256()
+            with args.shared.open("rb") as f:
+                for data in iter(lambda: f.read(1 << 20), b""):
+                    digest.update(data)
+            if digest.hexdigest() != args.sha256:
+                raise ValueError("Unexpected shared model SHA-256")
+            variant = dict(sha256=args.sha256, cases=[], capacity_checks=[])
+            _probe(blob, args.device, variant, variant=args.shared, priority=args.priority)
+            report["shared"] = variant
+        elif args.half_post:
+            from tools.qwen4.smol_resident import build
+            graph, matrices, layout = build(args.model, "half", args.device, external=True, post=True)
+            variant = dict(layout=layout, cases=[], capacity_checks=[])
+            _probe(blob, args.device, variant, variant=graph, priority=args.priority, external=matrices)
+            report["half_post"] = variant
+        if args.shared or args.half_post:
+            report["paired"] = compare_cases(report["cases"], variant["cases"])
         report["complete"] = True
-        code = int(not (report["same_top1"] and report["capacity_same_bits"]))
+        # Cross-capacity drift is a separate control from same-context parity.
+        code = int(not (report["same_top1"] and (
+            report["paired"]["same_bits"] if "paired" in report else report["capacity_same_bits"])))
     except Exception as exc:
         report["error"] = dict(type=type(exc).__name__, message=str(exc))
         print(f"Context probe failed: {exc}", file=sys.stderr)
         code = 2
-    write_report(args.output, report)
+    try:
+        write_report(args.output, report)
+    except Exception as exc:
+        print(f"Cannot write report: {exc}", file=sys.stderr)
+        return 2
     return code
 
 

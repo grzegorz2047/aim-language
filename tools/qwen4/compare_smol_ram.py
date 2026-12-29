@@ -1,0 +1,132 @@
+"""Audit one native / variant / variant / native block from probe_smol_ram."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+from statistics import median
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.qwen4.atomic import write_report
+from tools.qwen4.probe_smol_generation import MODEL, VOCAB, gpu
+from tools.qwen4.smol_resident import MODES
+
+
+_COMMON = ("ort", "provider", "device", "settings", "steps", "prompt_id", "repeats")
+_ARM = ("mode", "archive", "post", "feed", "layout", "placement")
+_BYTES = ("private_bytes", "peak_working_set_bytes", "peak_pagefile_bytes", "gpu_shared_bytes")
+
+
+def _hex(value, n=64):
+    return isinstance(value, str) and re.fullmatch(f"[0-9a-f]{{{n}}}", value)
+
+
+def _positive(value):
+    return type(value) is int and value > 0
+
+
+def _check_arm(q, steps):
+    mode, layout, p = q["mode"], q["layout"], q["placement"]
+    if any(type(q[k]) is not bool for k in ("archive", "feed", "post")):
+        raise ValueError("Invalid graph options")
+    if mode in ("native", "shared"):
+        if (q["archive"] or q["post"] or q["feed"] or not _hex(layout["sha256"])
+                or (mode == "native" and layout["sha256"] != MODEL)):
+            raise ValueError("Invalid original or shared-table graph")
+    else:
+        source = layout["source"]
+        if (mode not in MODES or not _hex(layout["graph_sha256"])
+                or source["sha256"] != MODEL or (q["archive"] and (
+                    source["exact"] is not True or source["restored_sha256"] != MODEL
+                    or not _hex(source["archive_sha256"])))):
+            raise ValueError("Invalid resident graph or source digest")
+    for key in ("gpu_ops", "cpu_shape", "cpu_copies", "cpu_compute", "cpu_heavy"):
+        if not isinstance(p[key], dict) or not all(_positive(n) for n in p[key].values()):
+            raise ValueError(f"Invalid operator counts for {key}")
+    kernels, compute = p["gpu_kernels_per_step"], p["gpu_compute_or_fused_per_step"]
+    heavy = sum(n for op, n in p["gpu_ops"].items()
+                if any(k in op for k in ("MatMul", "Gemm", "Attention", "DmlFusedNode")))
+    if (p["heavy_on_gpu"] is not True or p["gpu_every_step"] is not True
+            or p["cpu_compute"] or p["cpu_heavy"] or len(kernels) != steps or len(compute) != steps
+            or any(not _positive(c) or not _positive(k) or c > k for c, k in zip(compute, kernels))
+            or sum(kernels) != sum(p["gpu_ops"].values()) or sum(compute) != heavy):
+        raise ValueError("Incomplete or inconsistent GPU placement")
+
+
+def _metrics(pair, steps):
+    runs = [r["step_ns"] for q in pair for r in q["runs"]]
+    metrics = dict(prepare_ns=median(q["prepare_ns"] for q in pair),
+                   session_ns=median(q["session_ns"] for q in pair),
+                   tokens_s=median(steps * 1e9 / sum(t) for t in runs),
+                   decode_tokens_s=median((steps - 1) * 1e9 / sum(t[1:]) for t in runs))
+    for k in _BYTES:
+        values = [q["memory"]["final"][k] for q in pair]
+        if any(n is not None and (type(n) is not int or n < 0) for n in values):
+            raise ValueError(f"Invalid memory gauge {k}")
+        metrics[k] = None if None in values else median(values)
+    return metrics
+
+
+def compare(block):
+    if len(block) != 4 or block[0]["mode"] != "native" or block[1]["mode"] == "native":
+        raise ValueError("Expected native, variant, variant, native")
+    ids, starts = [q.get("run_id") for q in block], [q.get("started_ns") for q in block]
+    if (not all(_hex(i, 32) for i in ids) or len(set(ids)) != 4 or not all(map(_positive, starts))
+            or any(t >= u for t, u in zip(starts, starts[1:]))):
+        raise ValueError("Expected four distinct runs in strict chronological order")
+    ref = block[0]
+    common = {k: ref[k] for k in _COMMON}
+    steps, repeats = ref["steps"], ref["repeats"]
+    first = ref["profiled"]
+    if (ref["provider"] != gpu.PROVIDER or not isinstance(ref["ort"], str) or not ref["ort"]
+            or not isinstance(ref["settings"], dict) or not _positive(steps) or not 2 <= steps <= 64
+            or not _positive(repeats) or repeats > 10):
+        raise ValueError("Invalid settings or measurement bounds")
+    for q, peer in zip(block, (ref, block[1], block[1], ref)):
+        if (type(q["device"]) is not int or q["device"] < 0 or type(q["prompt_id"]) is not int
+                or not 0 <= q["prompt_id"] < VOCAB or type(q["steps"]) is not int
+                or type(q["repeats"]) is not int or any(q[k] != ref[k] for k in _COMMON)
+                or any(q[k] != peer[k] for k in _ARM)
+                or any(q[k] is not True for k in ("complete", "same_tokens", "same_logits"))
+                or not _positive(q["prepare_ns"]) or not _positive(q["session_ns"])
+                or not isinstance(q["runs"], list) or len(q["runs"]) != repeats):
+            raise ValueError("Mismatched variants, settings or incomplete reports")
+        _check_arm(q, steps)
+        for r in (q["profiled"], q["warmup"], *q["runs"]):
+            if (any(not isinstance(r[k], list) or len(r[k]) != steps
+                    for k in ("tokens", "logits_sha256", "step_ns"))
+                    or not all(map(_positive, r["step_ns"]))
+                    or not all(map(_hex, r["logits_sha256"]))
+                    or any(type(t) is not int or not 0 <= t < VOCAB for t in r["tokens"])
+                    or r["tokens"] != first["tokens"] or r["logits_sha256"] != first["logits_sha256"]):
+                raise ValueError("Invalid timings, token drift or different logit bits")
+    a, b = _metrics((block[0], block[3]), steps), _metrics(block[1:3], steps)
+    delta = {k: b[k] - a[k] if None not in (a[k], b[k]) else None for k in a}
+    percent = {k: 100 * d / a[k] if d is not None and a[k] else None for k, d in delta.items()}
+    return dict(**common, run_ids=ids, started_ns=starts, tokens=first["tokens"],
+                logits_sha256=first["logits_sha256"], checked_runs=4 * (2 + repeats),
+                same_tokens=True, same_logits=True, optimization_accepted=False,
+                A={**{k: ref[k] for k in _ARM}, **a}, B={**{k: block[1][k] for k in _ARM}, **b},
+                delta_b_minus_a=delta, change_percent=percent,
+                scope="One ABBA block. Speed medians pool timed runs only. Setup and final process "
+                      "gauges use two samples per arm. Memory counters overlap. Missing gauges stay "
+                      "null. Matching hashes on this prompt do not guarantee performance parity.")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("reports", type=Path, nargs=4)
+    p.add_argument("--output", type=Path, required=True)
+    args = p.parse_args(argv)
+    try:
+        result = compare([json.loads(f.read_text("utf8")) for f in args.reports])
+        write_report(args.output, result)
+    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError) as exc:
+        print(f"Invalid comparison: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

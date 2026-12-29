@@ -150,6 +150,12 @@ class DecisionTests(unittest.TestCase):
             answer, status = compare(src, rows, root)
             self.assertFalse(status.any())
             self.assertEqual(answer.tolist(), [[1, 1, 1], [1, 3, 3]])
+            empty, codes = compare(src, rows[:0], root)
+            self.assertEqual((empty.shape, codes.shape), ((0, 3), (0,)))
+            model = Artifact(compile_record(src, root)[1], ".onnx")
+            for bad in (rows[:0].ravel(), rows[:0].astype(np.int8), rows[:0, :0]):
+                with self.assertRaises(ValueError):
+                    model.run(bad)
             for text in (src.replace(", 2", ", 5"), src.replace("minimize m", "minimize net(it.data)"),
                          src.replace("m != 0", "m != net(it.data)"), src.replace("unknown", "infeasible")):
                 with self.assertRaises(ValueError):

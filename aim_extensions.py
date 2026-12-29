@@ -163,7 +163,14 @@ class Artifact:
         if shape[-1] != self.width:
             raise ValueError("Opis programu nie zgadza się z wejściem grafu.")
 
-        self.run = self._checked(lambda rows: tuple(session.run(None, {"input": rows})))
+        def execute(rows):
+            # ORT 1.24.4 CPU can abort the process in TopK on an empty batch.
+            # Only range proposals can have a third (resolve) output.
+            if self.kind == "decide" and self.spec["source"] == "top" and len(rows) == 0:
+                return np.empty((0, 3), np.int64), np.empty(0, np.int64)
+            return tuple(session.run(None, {"input": rows}))
+
+        self.run = self._checked(execute)
 
     def _checked(self, execute):
         """Te same warunki wejścia dla SafeTensors i ONNX."""

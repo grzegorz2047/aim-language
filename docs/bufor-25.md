@@ -1,5 +1,7 @@
 # AIM 25.0.dev5 · Które wagi warto zostawić w pamięci?
 
+Dalsze wyniki opisują [osiem kroków z niezależnym wykonaniem natywnym](trasy-25.md) oraz [wpływ fuzji i metakomend na powtarzalność obliczeń GPU](matmul-25.md).
+
 Dla dwóch kroków po słowie `Hello` [Qwen4 od Unsloth](eksperci-25.md) użył 960 projekcji ekspertów na krok. W drugim kroku powtórzyły się 543 projekcje. Przy limicie 128 MiB globalny bufor LRU nie miał ani jednego trafienia. Po podziale tego samego budżetu między warstwy AIM wykorzystał ponownie 157 projekcji.
 
 **Bufor jest domyślnie wyłączony.** Zmniejszył liczbę bajtów odczytanych z plików o 8%, a szczyt pamięci zadeklarowanej przez proces wzrósł o około 123 MiB. Nie potwierdziliśmy przyspieszenia generacji ani zmniejszenia całkowitego użycia RAM.

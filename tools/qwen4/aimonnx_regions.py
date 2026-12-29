@@ -1,0 +1,262 @@
+"""Find recurring bounded upstream regions in ONNX main-graph metadata."""
+
+import argparse
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sys
+
+from onnx import GraphProto as G, ModelProto as M, ValueInfoProto as V
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.qwen4.aimonnx_patterns import _label
+from tools.qwen4.aimonnx_roles import _read, _selected, _Topology
+from tools.qwen4.atomic import write_report
+from tools.qwen4.dense_hf import _fields, _snapshot
+
+
+MAX_NODES, MAX_PORTS = 64, 256
+MAX_GROUPS, MAX_EXAMPLES = 100, 3
+
+
+def _signature(key):
+    return sha256(json.dumps(key, separators=(",", ":")).encode()).hexdigest()
+
+
+def _differences(reference, variant):
+    """Categories of differences between canonical keys, not a graph edit script."""
+    left, inputs = reference
+    right, other_inputs = variant
+    changes = set()
+    if len(left) != len(right):
+        changes.add("operator")
+    if inputs != other_inputs:
+        changes.add("shape_or_alias")
+    for (a, ports), (b, other_ports) in zip(left, right):
+        if a[:3] != b[:3]:
+            changes.add("operator")
+        if a[4] != b[4]:
+            changes.add("attributes")
+        if a[3] != b[3] or len(ports) != len(other_ports):
+            changes.add("connection_or_port")
+        for x, y in zip(ports, other_ports):
+            if x != y:
+                changes.add("shape_or_alias" if x and y and x[0] == y[0] == "input"
+                            else "connection_or_port")
+    return sorted(changes)
+
+
+def _outputs(path, stamp):
+    # The role reader intentionally ignores graph ports. Read only their IDs.
+    with path.open("rb") as f:
+        if _snapshot(os.fstat(f.fileno())) != stamp:
+            raise ValueError("ONNX file changed during analysis")
+        graph, = [(a, b) for k, w, _, a, b in _fields(f, 0, stamp[-1])
+                  if k == M.GRAPH_FIELD_NUMBER and w == 2]
+        outputs = set()
+        for k, w, _, a, b in _fields(f, *graph):
+            if k == G.OUTPUT_FIELD_NUMBER and w == 2:
+                raw = _selected(f, _fields(f, a, b), (V.NAME_FIELD_NUMBER,))
+                outputs.add(V.FromString(raw).name)
+        if _snapshot(os.fstat(f.fileno())) != stamp:
+            raise ValueError("ONNX file changed during analysis")
+        return outputs
+
+
+class _Regions:
+    def __init__(self, nodes, shapes, outputs, depth):
+        self.nodes, self.shapes, self.outputs, self.depth = nodes, shapes, outputs, depth
+        topology = _Topology(nodes, shapes)
+        self.producer = topology.producer
+        self.ports = {v: p for n in nodes for p, v in enumerate(n.output) if v}
+        self.uses = Counter(v for n in nodes for v in n.input if v)
+        for i, n in enumerate(nodes):
+            if any(self.producer.get(v, -1) >= i for v in n.input):
+                raise ValueError("Graph is not in topological order")
+        self.roles = defaultdict(list)
+        for role in topology.scan():
+            self.roles[min(role["bindings"].values())].append(role)
+
+    def region(self, root, depth=None):
+        # Breadth first, breaking ties by operand position. A shared producer
+        # has one canonical slot even if reached at several different depths.
+        depth = self.depth if depth is None else depth
+        ids = {root: 0}
+        frontier = [root]
+        ports = metadata = 0
+        for distance in range(depth+1):
+            if not frontier:
+                return None  # The requested radius was not reached.
+            following = []
+            for i in frontier:
+                node = self.nodes[i]
+                ports += len(node.input) + len(node.output)
+                metadata += len(node.op_type) + len(node.domain) + len(node.overload)
+                metadata += sum(a.ByteSize() for a in node.attribute)
+                if ports > MAX_PORTS or metadata > 16384:
+                    return False
+                if distance < depth:
+                    for v in node.input:
+                        parent = self.producer.get(v)
+                        if parent is not None and parent not in ids:
+                            if len(ids) == MAX_NODES:
+                                return False
+                            ids[parent] = len(ids)
+                            following.append(parent)
+            frontier = following
+        external = {}
+
+        def edge(v):
+            if not v:
+                return None
+            src = self.producer.get(v)
+            if src in ids:
+                return ("node", ids[src], self.ports[v])
+            return ("input", external.setdefault(v, len(external)))
+
+        body = tuple((_label(self.nodes[i]), tuple(map(edge, self.nodes[i].input))) for i in ids)
+        interface = tuple(self.shapes.get(v) for v in external)
+        return (body, interface), ids
+
+    def _refine(self, roots, size):
+        """Only extend repeated pairs of hops. Keep singletons and explicit exclusions."""
+        variants = {}
+        short = oversized = 0
+        for root in roots:
+            deeper = self.region(root, 3)
+            if not deeper:
+                oversized += int(deeper is False)
+                short += int(deeper is None)
+                continue
+            key, _ = deeper
+            sig = _signature(key)
+            if sig not in variants:
+                variants[sig] = [root, 1]
+                continue
+            example = variants[sig]
+            if key != self.region(example[0], 3)[0]:
+                raise ValueError("Refinement signatures collide")
+            example[1] += 1
+        examples = []
+        reference = None
+        for sig, (root, count) in sorted(variants.items(), key=lambda item: (-item[1][1], item[0]))[:MAX_EXAMPLES]:
+            key, ids = self.region(root, 3)
+            if reference is None:
+                reference = key
+            extra = [dict(domain=self.nodes[i].domain, op=self.nodes[i].op_type)
+                     for i in list(ids)[size:]]
+            examples.append(dict(signature=sig, count=count, root=root, extra=extra,
+                                 differences=_differences(reference, key)))
+        covered = len(roots) - short - oversized
+        return dict(variants=len(variants), split=len(variants) > 1, too_short=short,
+                    covered=covered, all_same=covered == len(roots) and len(variants) == 1,
+                    oversized=oversized, omitted_variants=len(variants)-len(examples), examples=examples)
+
+    def example(self, ids):
+        local = Counter(v for i in ids for v in self.nodes[i].input if v)
+        outputs, roles = [], []
+        for i in ids:
+            for p, v in enumerate(self.nodes[i].output):
+                if not v:
+                    continue
+                outside = self.uses[v]-local[v]
+                if ids[i] == 0 or outside or v in self.outputs:
+                    outputs.append(dict(node=ids[i], port=p, outside_uses=outside, graph_output=v in self.outputs))
+            for r in self.roles.get(i, ()):
+                if all(k in ids for k in r["bindings"].values()):
+                    roles.append(dict(role=r["role"], status=r["status"],
+                                      bindings={k: ids[j] for k, j in r["bindings"].items()}))
+        return dict(root=next(iter(ids)), nodes=list(ids), outputs=outputs, roles=roles)
+
+    def report(self):
+        # Retain only root IDs in the first pass. Compare the complete keys on
+        # the second pass before counting a match, keeping few examples.
+        buckets = defaultdict(list)
+        skipped = 0
+        for i, node in enumerate(self.nodes):
+            if not any(node.output):
+                continue
+            region = self.region(i)
+            if not region:
+                skipped += int(region is False)
+                continue
+            key, ids = region
+            digest = _signature(key)
+            buckets[len(ids), digest].append(i)
+        repeated = [(size, sig, roots) for (size, sig), roots in buckets.items() if len(roots) >= 2]
+        repeated.sort(key=lambda t: (-t[0]*len(t[2]), t[1]))
+        groups, used = [], set()
+        disjoint = 0
+        for size, signature, roots in repeated:
+            seen, count, examples = set(), 0, []
+            reference = None
+            for root in roots:
+                key, ids = self.region(root)
+                if reference is None:
+                    reference = key
+                elif key != reference:
+                    raise ValueError("Region signatures collide")
+                if seen.isdisjoint(ids):
+                    count += 1
+                    seen.update(ids)
+                if used.isdisjoint(ids):
+                    disjoint += 1
+                    used.update(ids)
+                if len(groups) < MAX_GROUPS and len(examples) < MAX_EXAMPLES:
+                    examples.append(self.example(ids))
+            if len(groups) < MAX_GROUPS:
+                body, interface = reference
+                steps = [dict(domain=label[0], op=label[1], overload=label[2], outputs=list(label[3]),
+                              attributes=dict(label[4]), inputs=[list(v) if v else None for v in edges])
+                         for label, edges in body]
+                groups.append(dict(signature=signature, size=size, count=len(roots), disjoint=count,
+                                   inputs=[list(v) if v is not None else None for v in interface],
+                                   steps=steps, examples=examples))
+                if self.depth == 2:
+                    groups[-1]["depth3"] = self._refine(roots, size)
+        return dict(schema="aimonnx-regions-v1", diagnostic_only=True, optimization_accepted=False,
+                    depth=self.depth, node_count=len(self.nodes), skipped_oversize=skipped,
+                    repeated_groups=len(repeated), repeated_roots=sum(len(t[2]) for t in repeated),
+                    disjoint_occurrences=disjoint, disjoint_nodes=len(used),
+                    split_groups_shown=(sum(g["depth3"]["split"] for g in groups) if self.depth == 2 else None),
+                    omitted_groups=len(repeated)-len(groups), groups=groups,
+                    scope="Explicit main-graph edges at the requested upstream radius. Step 0 is the root. "
+                          "Depth 2 tests listed groups at depth 3, including singleton variants. "
+                          "Depth 3 differences compare each shown variant with the first example. "
+                          "All_same requires one variant covering every root. "
+                          "Input slots hold initializer shapes or null for boundary values. Attributes are "
+                          "selected ONNX fields encoded in hex. Examples list original node indices in local "
+                          "order, local outputs including side uses, and contained roles. External consumers "
+                          "and roles do not define signatures. Greedy counts per group and across groups "
+                          "are separate lower bounds. No semantic, execution or RAM savings claim.")
+
+
+def inspect(path, *, depth=3):
+    if type(depth) is not int or depth not in (2, 3):
+        raise ValueError("Expected depth 2 or 3")
+    path = Path(path)
+    stamp = _snapshot(path.stat())
+    nodes, shapes = _read(path)
+    return _Regions(nodes, shapes, _outputs(path, stamp), depth).report()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path)
+    parser.add_argument("--depth", type=int, choices=(2, 3), default=3)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        report = inspect(args.model, depth=args.depth)
+        write_report(args.output, report)
+    except Exception as exc:
+        print(f"AIMONNX region inspection failed: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({k: v for k, v in report.items() if k not in ("groups", "scope")}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

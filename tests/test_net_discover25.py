@@ -60,6 +60,44 @@ class StructureNames(unittest.TestCase):
             self.assertEqual(fn["name"], "matmul_sigmoid_mul")
             self.assertEqual(fn.get("suggested_name"), None if wrong else "matmul_silu")
 
+    def test_silu_without_projection_requires_the_same_input(self):
+        for reverse, wrong in ((False, False), (True, False), (False, True)):
+            nodes = []
+            for p in ("a", "b"):
+                pair = [p if wrong else "x", p]
+                nodes.extend([node("Sigmoid", ["x"], [p]),
+                              node("Mul", pair[::-1] if reverse else pair, [p+"f"])])
+            fn = self.report(graph(nodes + [node("Max", ["af", "bf"], ["y"])]))
+            self.assertEqual(fn.get("suggested_name"), None if wrong else "silu")
+
+    def test_swiglu_connects_the_activated_gate_to_the_other_projection(self):
+        weights = [numpy_helper.from_array(np.ones(shape, dtype="f"), w)
+                   for w, shape in (("wg", (2, 3)), ("wu", (2, 3)), ("wd", (3, 2)))]
+        for early, wrong in ((False, False), (True, False), (True, True)):
+            nodes = []
+            for p in ("a", "b"):
+                g, u, s, h, v = [p+k for k in "gushv"]
+                up = node("MatMul", ["x", "wu"], [u])
+                gate = [node("MatMul", ["x", "wg"], [g]), node("Sigmoid", [g], [s]),
+                        node("Mul", [s, u if wrong else g], [h])]
+                nodes.extend([up, *gate] if early else [*gate, up])
+                nodes.extend([node("Mul", [u, h], [v]), node("MatMul", [v, "wd"], [p+"f"])])
+            fn = self.report(graph(nodes + [node("Max", ["af", "bf"], ["y"])], weights, (1, 2, 2)))
+            self.assertEqual(fn.get("suggested_name"), None if wrong else "swiglu_mlp")
+
+    def test_stable_softmax_requires_ordered_subtraction_and_division_and_same_axis(self):
+        for error in (None, "sub", "div", "axis"):
+            axis = numpy_helper.from_array(np.array([0 if error == "axis" else -1], dtype="i8"), "axis")
+            nodes = []
+            for p in ("a", "b"):
+                m, s, e, t = [p+k for k in "mset"]
+                nodes.extend([node("ReduceMax", ["x"], [m], axes=[-1]),
+                              node("Sub", [m, "x"] if error == "sub" else ["x", m], [s]),
+                              node("Exp", [s], [e]), node("ReduceSum", [e, "axis"], [t]),
+                              node("Div", [t, e] if error == "div" else [e, t], [p+"f"])])
+            fn = self.report(graph(nodes + [node("Max", ["af", "bf"], ["y"])], [axis], (2, 3)))
+            self.assertEqual(fn.get("suggested_name"), None if error else "stable_softmax")
+
     def test_affine_requires_fixed_weight_and_channel_bias_in_every_call(self):
         def example(dynamic=False, bias=(2,), beta=1.):
             weights = [numpy_helper.from_array(np.eye(2, dtype="f"), "w"),
@@ -97,6 +135,8 @@ class StructureNames(unittest.TestCase):
         body = (Step("a", "matmul", ("x", "w"), {}), Step("b", "sigmoid", ("a",), {}),
                 Step("y", "mul", ("a", "b"), {}))
         ports = {n: Port(n, "f32", (2, 2)) for n in "xwaby"}
+        self.assertIsNone(_suggestion(body, {}, {"w"}))
+        self.assertIsNone(_suggestion(body[1:], {"a": ports["a"]}, set()))
         for port in (Port("b", "f32", (1, 2)), Port("w", "f64", (2, 2)), Port("x", "f32", (2, 3))):
             self.assertIsNone(_suggestion(body, {**ports, port.name: port}, {"w"}))
 

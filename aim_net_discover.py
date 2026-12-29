@@ -41,7 +41,8 @@ def _candidates(net, ports):
         compute = False
         for i in range(start, min(start + MAX_STEPS, len(steps))):
             step = steps[i]
-            if step.op in fragments or len(step.args) > 32:
+            if (step.op in fragments or len(step.args) > 32 or step.output not in types
+                    or any(arg not in types for arg in step.args)):
                 break
             # Ujemne indeksy oznaczają argumenty w kolejności pierwszego
             # wystąpienia, nieujemne wskazują poprzednie wyniki w funkcji.
@@ -109,21 +110,91 @@ def _function(name, steps, inputs, ports):
     return Function(name, params, replace(ports[steps[-1].output], name="wynik"), tuple(body))
 
 
+def _product(step, a, b):
+    return step.args in ((a, b), (b, a))
+
+
+def _swiglu(body, ports, fixed):
+    # Projekcja up może wystąpić przed bramką lub po niej.
+    a, b = [s for s in body[:4] if s.op == "matmul"]
+    sigmoid = next(s for s in body[:4] if s.op == "sigmoid")
+    silu = next(s for s in body[:4] if s.op == "mul")
+    product, down = body[-2:]
+    gate, up = (a, b) if sigmoid.args == (a.output,) else (b, a)
+    if (any(s.attrs for s in body) or any(len(s.args) != 2 for s in (gate, up, down))
+            or sigmoid.args != (gate.output,) or not _product(silu, gate.output, sigmoid.output)
+            or not _product(product, silu.output, up.output) or down.args[0] != product.output):
+        return False
+    x, wg = gate.args
+    wu, wd = up.args[1], down.args[1]
+    dtype, shape = _layout(ports[x])
+    weights = ports[wg].shape
+    if (x in fixed or up.args[0] != x or not {wg, wu, wd} <= fixed
+            or not shape or len(weights) != 2 or weights[0] != shape[-1]
+            or any(ports[w].dtype != dtype for w in (wg, wu, wd))
+            or ports[wu].shape != weights or ports[wd].shape != weights[::-1]):
+        return False
+    hidden = shape[:-1] + weights[1:]
+    return (_layout(ports[down.output]) == (dtype, shape)
+            and all(_layout(ports[s.output]) == (dtype, hidden) for s in body[:-1]))
+
+
+def _stable_softmax(body, ports, fixed):
+    maximum, sub, exp, total, div = body
+    if not maximum.args or sub.attrs or exp.attrs or div.attrs:
+        return False
+    x = maximum.args[0]
+    dtype, shape = _layout(ports[x])
+    if (not shape or shape[-1] <= 1 or sub.args != (x, maximum.output)
+            or exp.args != (sub.output,) or div.args != (exp.output, total.output)
+            or any(_layout(ports[s.output]) != (dtype, shape) for s in (sub, exp, div))):
+        return False
+    # W statycznym grafie skrócenie ostatniego wymiaru >1 do 1 przy
+    # pojedynczej stałej osi jednoznacznie wskazuje oś redukcji.
+    for step, arg in ((maximum, x), (total, exp.output)):
+        if (step.attrs.get("keepdims", 1) != 1
+                or _layout(ports[step.output]) != (dtype, shape[:-1] + (1,))):
+            return False
+        if step is maximum and step.args == (arg,):  # ReduceMax przed opset 18
+            if (step.attrs.keys() - {"axes", "keepdims"}
+                    or step.attrs.get("axes") not in ([-1], [len(shape) - 1])):
+                return False
+        elif (len(step.args) != 2 or step.args[0] != arg or step.args[1] not in fixed
+              or _layout(ports[step.args[1]]) != ("i64", (1,))
+              or step.attrs.keys() - {"keepdims", "noop_with_empty_axes"}
+              or step.attrs.get("noop_with_empty_axes", 0) not in (0, 1)):
+            return False
+    return True
+
+
 def _suggestion(body, ports, fixed):
     """Rozpoznaj całe wywołanie po walidacji domeny ONNX i inferencji portów."""
     ops = tuple(s.op for s in body)
+    if (not body or any(ports.get(a) is None for s in body for a in (*s.args, s.output))
+            or ports[body[0].output].dtype not in ("f16", "f32", "f64")):
+        return None
+    if ops == ("sigmoid", "mul"):
+        sigmoid, mul = body
+        if (not sigmoid.attrs and not mul.attrs and len(sigmoid.args) == 1
+                and _product(mul, sigmoid.args[0], sigmoid.output)
+                and _layout(ports[sigmoid.args[0]]) == _layout(ports[sigmoid.output])
+                == _layout(ports[mul.output])):
+            return "silu"
+        return None
+    if ops[-2:] == ("mul", "matmul") and sorted(ops[:-2]) == ["matmul", "matmul", "mul", "sigmoid"]:
+        return "swiglu_mlp" if _swiglu(body, ports, fixed) else None
+    if ops == ("reducemax", "sub", "exp", "reducesum", "div"):
+        return "stable_softmax" if _stable_softmax(body, ports, fixed) else None
     if ops not in (("matmul", "sigmoid", "mul"), ("gemm", "relu")):
         return None
     first = body[0]
     dtype, shape = _layout(ports[first.output])
-    if (dtype not in ("f16", "f32", "f64")
-            or any(ports[a].dtype != dtype for a in first.args)
+    if (any(ports[a].dtype != dtype for a in first.args)
             or any(s.attrs or _layout(ports[s.output]) != (dtype, shape) for s in body[1:])
             or body[1].args != (first.output,)):
         return None
     if first.op == "matmul":
-        if (len(first.args) != 2 or first.attrs
-                or body[2].args not in ((first.output, body[1].output), (body[1].output, first.output))):
+        if len(first.args) != 2 or first.attrs or not _product(body[2], first.output, body[1].output):
             return None
         x, w = (ports[a].shape for a in first.args)
         if not x or not w or x[-1] != (w[-2] if len(w) > 1 else w[0]):

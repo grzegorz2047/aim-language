@@ -21,6 +21,22 @@ y = Mul(a, b)
 
 Ważne jest użycie **tego samego a** w dwóch miejscach. Zastąpienie jednego wejścia mnożenia inną wartością o tym samym kształcie usuwa podstawę do nadania nazwy. Zmiana kolejności operandów w mnożeniu zachowuje rozpoznanie. Kod funkcji, sygnatura i dane wag pozostają niezależne od podpowiedzi.
 
+### Trzy kolejne sugestie
+
+Reguła `silu` rozpoznaje samą aktywację `x * Sigmoid(x)`. Oba węzły zachowują kształt i typ wejścia. Wszystkie trzy reguły obsługują dane FP16, FP32 i FP64.
+
+Reguła `swiglu_mlp` obejmuje sześć operacji. Dwie projekcje tego samego wejścia `x` używają stałych macierzy o wymiarach D × H. Trzecia macierz H × D przywraca szerokość wejścia. Znak `*` oznacza mnożenie element po elemencie.
+
+```text
+gate = MatMul(x, W_gate)
+up   = MatMul(x, W_up)
+y    = MatMul((gate * Sigmoid(gate)) * up, W_down)
+```
+
+Reguła `stable_softmax` wymaga obliczenia `e = Exp(x - ReduceMax(x))`, a następnie `e / ReduceSum(e)`. Obie redukcje zachowują liczbę wymiarów i działają wyłącznie wzdłuż ostatniej osi o długości większej niż jeden.
+
+W [testach konwersji](../tests/test_net_discover25.py) użyliśmy małych syntetycznych grafów ONNX z dwiema kopiami każdego wzorca. Sprawdziliśmy obie kolejności mnożenia w SiLU i różne położenia projekcji `up`. Błędne połączenie bramki, odwrócenie odejmowania lub dzielenia oraz zmiana osi sumowania blokowały odpowiednią sugestię. Testy dotyczyły nazw w raporcie konwersji.
+
 ## Jak odtworzyć poszukiwania
 
 Uruchom w katalogu źródłowym z nowymi nazwami wyników. Ostatnie polecenie czyta też dane tensorów. Dla modelu z zewnętrznymi wagami wymaga ich lokalnej kopii.
@@ -56,6 +72,29 @@ Pierwsze reguły znalazły w AMD 40 SiLU i 20 RMS, a w tlwu żadnego z tych wzor
 Rozpoznaliśmy miejsce połączenia wyników ekspertów z drugą projekcją. Wewnętrzny algorytm operatora dostawcy i jego zgodność numeryczna pozostają do sprawdzenia. Zbadaliśmy pliki `model_int8kv.onnx` z tlwu, rewizja `6d6475a478d7f07b6e49521d65fde45dcb771162`, oraz `text.onnx` z AMD, rewizja `ddd740721c058a6cb261f39b37251c7f224fc874`. Badanie Qwen4 dotyczy metadanych. Oba grafy posłużyły do opracowania reguł.
 
 [Audyt](../tools/qwen4/audit_aimonnx_roles.py) wykonał po cztery próby z ziarnem 250607. Zmieniał nazwy, kolejność niezależnych węzłów i obie rzeczy jednocześnie. Po powrocie do pierwotnych indeksów liczba zmienionych przypisań i lokalnych wzorców była zerowa we wszystkich czterech grafach językowych. W liniowym przykładzie fields nie było alternatywnej kolejności, więc wynik łączny to `null`.
+
+## Co daje cofnięcie się o kolejny krok
+
+[Analizator fragmentów](../tools/qwen4/aimonnx_regions.py) zaczyna od wyniku i idzie do producentów wejść. Nadaje im lokalne numery w kolejności portów. Identyczny producent użyty dwa razy dostaje ten sam numer. Przykłady zachowują oryginalne indeksy, role w pełni zawarte w danym fragmencie oraz informację, które jego wyniki są wykorzystywane poza nim.
+
+```sh
+python tools/qwen4/aimonnx_regions.py model.onnx --depth 2 --output dwa.json
+python tools/qwen4/aimonnx_regions.py model.onnx --depth 3 --output trzy.json
+```
+
+W trybie `--depth 2` każdą pokazaną grupę powtórzeń rozszerzamy do trzech kroków. W `depth3` podajemy liczbę porównanych wystąpień, wariantów i przykładowe różnice. Wliczamy tu także warianty występujące tylko raz. `all_same` wymaga pełnego pokrycia. Samodzielny raport dla trzech kroków pokazuje grupy, które na tej głębokości nadal się powtarzają.
+
+| Graf | Grupy po 2 krokach | Grupy podzielone przy 3. kroku | Grupy powtarzalne po 3 krokach | Rozłączne wystąpienia po 2 krokach |
+|---|---:|---:|---:|---:|
+| SmolLM2, oryginał | 15 | 7 | 15 | 60 |
+| SmolLM2, C | 15 | 7 | 16 | 60 |
+| Qwen4, tlwu | 45 | 28 | 68 | 121 |
+| Qwen4, AMD | 63 | 11 | 67 | 202 |
+| fields.batch4 | 2 | 1 | 2 | 2 |
+
+W tlwu w jednej grupie 16 węzłów kończących się na `GatedAdd` dodatkowy krok odsłania 12 przypadków z `Reshape` i 4 z `DynamicSparseAttention`. W innej grupie 30 wystąpień `GatedDeltaNet` dzieli się na 28 i 2. Dochodzą te same operatory, ale różnią się połączenia i opisy wejść. W AMD przykład grupy 81 operacji `Sigmoid` dzieli się na 80 z `Split` i jedną z `MatMulNBits`. To wskazówki do badania granic funkcji. Funkcja może obsługiwać oba rodzaje wejścia.
+
+Rozłączne wystąpienia wybieramy zachłannie, otrzymując dolne oszacowanie liczby możliwych rozłącznych fragmentów. Dobór zależy od kolejności rozpatrywania. Ograniczenia na jeden fragment to 64 węzły, 256 portów oraz limit metadanych. W obu pełnych przebiegach dla tlwu dwa fragmenty przekroczyły limity. Dla pozostałych grafów żaden. Raport szczegółowy pokazuje najwyżej 100 grup i trzy przykłady w grupie. W powyższych grafach żadnej grupy nie pominięto z powodu limitu 100.
 
 ## Współużycie i kompresja
 

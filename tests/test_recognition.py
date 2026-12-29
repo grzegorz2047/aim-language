@@ -178,6 +178,19 @@ class Choices55(Verify):
 
 
 class Export57(Verify):
+    def test_empty_batch_validates_and_skips_native_session(self):
+        spec, layers = simple(3), linear(None)
+        reader = Reader(spec, layers, session=object())  # No native run() on an empty batch.
+        rows = np.empty((0, spec.width), np.uint8)
+        empty = self.compare(Reader(spec, layers), reader, rows)
+        full = Reader(spec, layers).run(np.ones((1, spec.width), np.uint8))
+        for port, sample in zip(empty, full, strict=True):
+            self.assertEqual(port.shape, sample[:0].shape)
+            self.assertEqual(port.dtype, sample.dtype)
+        for bad in (rows[:, 1:], rows.astype(np.int8), rows.ravel(), []):
+            with self.assertRaises(ValueError):
+                reader.run(bad)
+
     def test_empty_batch_maximum_dimensions_order_and_offline(self):
         raw = source().replace("fields 6", "fields 8").replace("sum(", "sum(identity, identity, ")
         safe, graph = compile_recognition(raw, HERE)

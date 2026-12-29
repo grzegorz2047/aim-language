@@ -6,7 +6,7 @@ from safetensors.numpy import load
 from contracts import KEY, save_tensors as save, write_onnx_contract
 
 from axes import CANDIDATE, NUMBER, ROW, check_grid, cost_source, dependencies, evaluate, schedule
-from frame_ir import decode_plan, logits, require
+from frame_ir import LIMIT, decode_plan, logits, require
 
 
 CONFIG = "decision.policy"
@@ -292,7 +292,16 @@ def export(p, cfg, meta):
     low, best_is_max = c(-(1 << 60)), cfg["objective"] == "maximize"
     signed = op("Mul", cost, c(256 if best_is_max else -256))
     key = op("Where", op("Equal", flag, number(1)), op("Sub", signed, g.cast(ids, T.INT64)), low)
+    # ORT 1.24.4 CPU potrafi zwrócić zły ReduceMax(INT64) dla dużych kluczy.
+    # Zachowaj stary graf, gdy |±256*koszt-id| <= 256*(2^23-1)+255 = 2^31-1.
+    # Nawet koszt z czterech bajtów daje |klucz| < 2^40. DOUBLE ma 53 bity
+    # precyzji i reprezentuje też dokładnie -2^60 dla odrzuconych kandydatów.
+    wide = grid.cost is None or plan.type(grid.cost).high > LIMIT // 256
+    if wide:
+        key = g.cast(key, T.DOUBLE)
     best = op("ReduceMax", op("Expand", key, shape), axes=[1], keepdims=1)
+    if wide:
+        best = g.cast(best, T.INT64)
     found = op("Greater", best, low)
     magnitude = op("Add", best, c(255)) if best_is_max else op("Neg", best)
     chosen = op("Div", magnitude, c(256))

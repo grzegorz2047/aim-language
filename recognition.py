@@ -222,7 +222,9 @@ class Reader:
 
     def run(self, rows):
         checked_rows(self.spec, rows)
-        if self.session is None:
+        # TopK przy B=0 może przerwać proces w ORT 1.24.4 CPU. Wykonawca
+        # referencyjny zachowuje kształty i typy wszystkich pustych portów.
+        if self.session is None or len(rows) == 0:
             return execute(self.spec, self.layers, rows)
         return tuple(self.session.run(list(PORTS), {"input": rows}))
 

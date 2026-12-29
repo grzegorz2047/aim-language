@@ -38,6 +38,7 @@ raw = compile_example("decisions/crate.aim")
 print(len(paths), len(raw))
 ```
 
+Pliki pomocnicze pomijamy. Ich lista z powodami jest w [pages_hidden.json](../tools/pages_hidden.json).
 `iter_examples()` zwraca posortowane ścieżki ze znakami `/` względem `examples/`.
 `compile_example(path)` przyjmuje jedną z tych ścieżek i zwraca `bytes`.
 Wszystkie stałe grafu i parametry sieci są wewnątrz pliku. Porty zależą
@@ -52,19 +53,14 @@ całkowitego z mnożeniem, które może zmienić wynik po zaokrągleniu.
 
 | Źródło | Wykonywany program |
 |---|---|
-| `modules/decision.aim`, `modules/frame.aim` | Obie biblioteki uruchamia importujący je `modules/reader.aim`. Wejście to kolejne trójki RGB. |
-| `symbols/decision.aim` | Funkcję rozpoznawania znaku wywołuje `symbols/reader.aim`. |
-| `symbols/reader.aim`, `symbols/improve.aim` | Generator `examples/symbols/prepare.py` odtwarza dane w katalogu tymczasowym. Ulepszony klasyfikator pracuje w tym samym czytniku 64-bajtowych pól, dzięki czemu można porównać obie sieci. Samo źródło treningowe `improve.aim` wypisuje `ok`. |
-| `tuning/signal.aim` | Do samej deklaracji treningowej dodajemy `for b in input { print signal(b) }`. To klasyfikator o architekturze zadeklarowanej przez autora. |
+| `symbols/reader.aim`, `symbols/improve.aim` | Generator `examples/symbols/prepare.py` odtwarza dane treningowe w katalogu tymczasowym. Oba programy czytają pola po 64 bajty, więc można porównać obie sieci. |
 | `tuning/read.aim` | Przed kompilacją czytnika wykonujemy [dobór architektury](dobor.md) z `--hidden 0 4 8` w katalogu tymczasowym. |
-| `hello.aim`, `quality/evaluate.aim` | Pierwszy program wypisuje stały tekst. Drugi bada konkretny kolor RGB 230, 32, 55 wpisany w kod. W obu zmiana wejścia nie zmienia odpowiedzi. |
-| `lab2/fields.aim` | Warstwy sieci pochodzą z gotowego `fields.batch4.onnx`. Oryginalny program AIM przetwarza strumień bajtów, gromadzi po 64 piksele i obsługuje niepełne pole. |
+| `hello.aim` | Program wypisuje stały tekst. Zmiana wejścia nie zmienia odpowiedzi. |
 | `lab3/shoal.frame.aim` | Precyzja `f32` jak w modelu opublikowanym w [Lab 03](laboratorium-3.md). Pozostałe klasyczne ramki używają domyślnej `f64`. |
-| `large/sort32.aim` | Wszystkie programy sekwencyjne używają `-O --layout sparse`. Sortowanie wykonuje sieć AIM. Przy 32 odwrotnie uporządkowanych bajtach obliczenia są zauważalnie dłuższe niż dla krótkich próbek. |
-| `planning/fit.aim` | Wynik uczenia odpowiada gotowemu `planning/shop.onnx`. Inne źródła typu `plan` kompiluje publiczne API planisty. |
+| Programy sekwencyjne | Zawsze używają `-O --layout sparse`. |
 | `text9/context.aim` | Wynikiem jest `text9/model/language.onnx`. Graf ocenia ośmiu kandydatów przy czterech słowach kontekstu. Tokenizacja i wybór kandydatów należą do aplikacji. |
 
-Dla `planning/fit.aim` i `text9/context.aim` ponownie wykorzystujemy graf
+Dla `text9/context.aim` ponownie wykorzystujemy graf
 tylko wtedy, gdy zgadza się wspólny skrót źródła, danych treningowych,
 danych walidacyjnych i ONNX w `TRAINED`. Pliki tekstowe czytamy jako UTF-8
 z końcami wierszy LF. Obliczamy SHA-256 z połączenia czterech binarnych

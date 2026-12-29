@@ -1,4 +1,5 @@
-# Najpierw uruchom tune na pliku signal.aim w tym samym katalogu.
+# Czyta model wybrany poleceniem:
+# aim tune examples/tuning/signal.aim --model signal --hidden 0 4 8
 model signal from "signal.signal.tuned.onnx"
 for b in input {
     print signal(b)

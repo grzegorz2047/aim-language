@@ -2,11 +2,11 @@
 
 ## 7.1 • Czy można potwierdzić zamówienie?
 
-Otwórz [named.aim](../examples/pipeline/named.aim). W katalogu głównym AIM uruchom poniższe polecenia. Wersja z numerami pól pozostaje obsługiwana.
+Otwórz [ticket.aim](../examples/pipeline/ticket.aim). W katalogu głównym AIM uruchom poniższe polecenia. Wersja z numerami pól pozostaje obsługiwana.
 
 ```sh
-aim build examples/pipeline/named.aim
-aim test examples/pipeline/named.aim examples/pipeline/ticket.test.csv
+aim build examples/pipeline/ticket.aim
+aim test examples/pipeline/ticket.aim examples/pipeline/ticket.test.csv
 python -m unittest tests.test_named_ports
 ```
 

@@ -13,6 +13,8 @@ header, .between, .intro, footer, .switcher, .actions, .controls {
 }
 header {padding:20px 0 15px;border-bottom:1px solid var(--line)}
 .brand,.tools,.tick,.people,.segments,.legend,.item,.line,.tag {display:flex;align-items:center;gap:8px}
+.home {color:var(--green);font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;padding:9px 0;margin-right:6px}
+.home:hover {color:var(--orange);text-decoration:underline;text-underline-offset:4px}
 .brand strong {font:700 33px/1 Georgia,serif;letter-spacing:-1.6px}
 .brand span {font-size:13px;font-weight:650;color:var(--muted);padding:0 12px;border-left:1px solid #bec8bf;margin-left:6px}
 .tools {gap:24px}
@@ -145,7 +147,9 @@ dialog button.solid {margin-top:18px}
 }
 @media(max-width:520px) {
   body {padding:0 12px}
-  header {padding:12px 0}
+  header {padding:12px 0;flex-wrap:wrap}
+  .home {margin-right:0}
+  .brand svg {width:36px}
   .brand strong {font-size:29px}
   .brand span {display:none}
   .item {gap:3px}

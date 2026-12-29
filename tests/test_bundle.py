@@ -50,7 +50,7 @@ class Bundles(unittest.TestCase):
             inspect_bundle(self.dest)
 
     def test_77_ports_and_schema(self):
-        create(ROOT / "pipeline/named.aim", self.dest)
+        create(ROOT / "pipeline/ticket.aim", self.dest)
         path = self.dest / "manifest.json"
         original = path.read_bytes()
         for key,bad in [("dtype","uint16"), ("shape",[1,2]), ("name","bad"), ("schema","aim.bundle/2")]:

@@ -1,5 +1,5 @@
 # 24 czasy w minutach (0 = wolna pozycja) oraz 24 oznaczenia drukarki (1 = A, 0 = B).
-# Wypisz obciążenie A, obciążenie B i pozycję najdłuższej pracy, licząc od 0.
+# Wynik to czas drukarki A, czas drukarki B i pozycja najdłuższej pracy, licząc od 0.
 frame queue: [u8; 48] output 14 {
     let times: [u8; 24] = queue[0:24]
     let mask = queue[24:48]

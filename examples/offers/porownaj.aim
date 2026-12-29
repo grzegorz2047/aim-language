@@ -1,4 +1,13 @@
-record Offers { current: u16le, proposed: u16le, months: u8, activation: u16le, router: u16le? in 0..16384, monthly: u8? in 0..2 }
+# Dwie umowy, wszystkie kwoty w groszach. x = 0 to obecna oferta, x = 1 to nowa.
+# monthly = 1 znaczy, że router płacisz co miesiąc. Znak ? przy typie dopuszcza „nie wiem”.
+record Offers {
+    current: u16le
+    proposed: u16le
+    months: u8
+    activation: u16le
+    router: u16le? in 0..16384
+    monthly: u8? in 0..2
+}
 decide b: Offers {
     propose x from 0..2
     require b.months > 0

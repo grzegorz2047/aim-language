@@ -66,7 +66,7 @@ function render(entry, outputs, preserveText) {
     image = {width, height, rgba};
   }
   const textual = ['sequential','frames','generate','recognize','pipeline'].includes(entry.kind) ||
-    ['decisions/order.aim','pipeline/copy.aim','pipeline/letter.aim','roadmap10/zmiana/zmiana.aim'].includes(entry.id);
+    ['decisions/order.aim','roadmap10/zmiana/zmiana.aim'].includes(entry.id);
   const record=entry.kind==='record' && ports.length && ports.output &&
     (textual || entry.recordText || /\bprint\b/.test(entry.source || ''));
   if (record || textual) {

@@ -35,10 +35,6 @@ function expectedFiles() {
     ['pokolenia.html', 'dist/pages-catalog/pokolenia.html'],
     ['lekcje15.html', 'dist/pages-catalog/lekcje15.html'],
     ['tabela.html', 'dist/pages-catalog/tabela.html'],
-    ['klucze.html', 'dist/pages-catalog/klucze.html'],
-    ['licznik.html', 'dist/pages-catalog/licznik.html'],
-    ['wybor.html', 'dist/pages-catalog/wybor.html'],
-    ['dostawa.html', 'dist/pages-catalog/dostawa.html'],
     ['style.css', 'site/style.css'],
     ['lessons.json', 'dist/pages-catalog/lessons.json'],
     ['lab13.webmanifest', 'site/lab13.webmanifest'],
@@ -65,6 +61,7 @@ function expectedFiles() {
     ['rysik.css', 'site/rysik.css'],
     ['katalog.html', 'site/katalog.html'],
     ['record-fields.mjs', 'site/record-fields.mjs'],
+    ['wyniki.mjs', 'site/wyniki.mjs'],
     ['katalog.css', 'site/katalog.css'],
     ['katalog.mjs', 'site/katalog.mjs'],
     ['catalog-engine.mjs', 'site/catalog-engine.mjs'],
@@ -83,7 +80,6 @@ function expectedFiles() {
     ['examples/wyjazdy.tsv', 'examples/roadmap10/wyjazdy.tsv'],
     ['icon.svg', 'site/icon.svg'],
     ['preview.png', 'examples/lab4/polar.png'],
-    ['examples/writer.safetensors', 'examples/generation/writer.safetensors'],
     ['mozaika.html', 'site/mozaika.html'],
     ['mozaika.css', 'site/mozaika.css'],
     ['mozaika.mjs', 'site/mozaika.mjs'],
@@ -117,8 +113,9 @@ function expectedFiles() {
     addSource('vendor/'+file_name,pyDir+file_name);
   }
   const catalog = JSON.parse(read('dist/pages-catalog/catalog.json'));
+  const hidden = JSON.parse(read('tools/pages_hidden.json'));
   const programs = readdirSync(join(root, 'examples'), {recursive:true}).filter(x => x.endsWith('.aim'))
-    .map(x => x.replaceAll('\\', '/')).filter(x => !x.startsWith('net/')).sort();
+    .map(x => x.replaceAll('\\', '/')).filter(x => !x.startsWith('net/') && !(x in hidden)).sort();
   if (JSON.stringify(programs) !== JSON.stringify(catalog.map(p => p.id))) throw Error('Incomplete catalogue');
   for (const {id, source, model, size, hash} of catalog) {
     const file = 'examples/program-' + id.slice(0, -4).replaceAll('/', '--') + '.onnx';
@@ -128,7 +125,7 @@ function expectedFiles() {
         hash !== createHash('sha256').update(bytes).digest('hex')) throw Error('Stale catalogue entry ' + id);
     addSource(file, 'dist/pages-catalog/' + file);
   }
-  const examples = ['hello', 'generation/notice', 'decisions/crate', 'raster/north_raster', 'lab6/notes'];
+  const examples = ['dostawa', 'hello', 'decisions/crate', 'raster/north_raster', 'lab6/notes'];
   addSource('examples/intent.safetensors', 'examples/lab6/intent.safetensors');
   addSource('examples/features.json', 'examples/lab6/features.json');
   for (const key of examples) {

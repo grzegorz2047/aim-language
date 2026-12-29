@@ -1,7 +1,0 @@
-plan rules {
-    jobs 24
-    machines 2
-    minimize makespan
-    mode exact
-    workspace 3061
-}

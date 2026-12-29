@@ -1,6 +1,9 @@
 const $=id=>document.getElementById(id);
 const labels={current:'Obecna',proposed:'Nowa',months:'Miesiące',activation:'Aktywacja',router:'Router',monthly:'Częstotliwość'};
 const sample=$('query').value;
+const example=[$('status').textContent,$('summary').textContent];
+const headings={SURE:'Wynik porównania',SPLIT:'Wynik zależy od ceny routera',VARIANTS:'Oba warianty',ASK:'Potrzebna jeszcze jedna informacja',
+  INCOMPLETE:'Brakuje danych',CONFLICT:'Sprzeczne dane',REVIEW:'Sprawdź odczytane dane',REFUSE:'Nie udało się odczytać danych',CLEARED:'Rozmowa wyczyszczona'};
 const buttons=['compare','sample','ask','correct','unknown','read','confirm',...Object.keys(labels),'doc','query'];
 let worker,busy=false,timer;
 function ready() {
@@ -29,7 +32,7 @@ function show(data) {
   ready();
   if (data.error) return status('error',data.error);
   const r=data.response;
-  status('done',r.status+' · AIM · SafeTensors w WebAssembly');
+  status('done',headings[r.status]||'Odpowiedź');
   $('summary').textContent=r.message;
   bubble(r.message);
   if (!['REFUSE','CONFLICT','REVIEW'].includes(r.status)) {
@@ -87,7 +90,7 @@ $('form').onsubmit=e=>{
   } catch(error) { clear();status('error',error.message); }
 };
 $('form').oninput=()=>{clear();status('idle','Wartości się zmieniły. Porównaj ponownie.');};
-$('sample').onclick=()=>{$('form').reset();$('query').value=sample;clear();status('idle','Przykład gotowy do porównania.');};
+$('sample').onclick=()=>{$('form').reset();$('query').value=sample;clear();status('idle',example[0]);$('summary').textContent=example[1];};
 $('ask').onclick=()=>{const q=$('query').value.trim();if (q) {request('ask',q);$('query').value='';}};
 $('correct').onclick=()=>{$('query').value='Poprawka, w nowej jest 69 zł, a router płatny co miesiąc.';$('query').focus();};
 $('unknown').onclick=()=>request('ask','Nie wiem, zostaw oba warianty.');

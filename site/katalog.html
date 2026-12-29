@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1017">
   <meta name="description" content="Uruchamiaj przykłady AIM w przeglądarce. Zmień dane, sprawdź wynik, przeczytaj kod i pobierz gotowy model ONNX.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Katalog programów · AIM</title>
+  <title>Przykłady programów · AIM</title>
   <link rel="icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
@@ -37,11 +37,11 @@
     <div class="wrap bar">
       <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
       <nav aria-label="Główna">
-        <a href="./playground.html">Playground</a>
-        <a href="./mozaika.html">Mozaika</a>
-        <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">Dokumentacja <svg><use href="#jump"/></svg></a>
+        <a href="./katalog.html" aria-current="page">Przykłady</a>
+        <a href="./kurs.html">Kurs</a>
+        <a href="./playground.html">Edytor</a>
       </nav>
-      <a class="outline" href="https://github.com/grzegorz2047/aim-language/tree/main/examples">GitHub <svg><use href="#jump"/></svg></a>
+      <a class="outline" href="https://github.com/grzegorz2047/aim-language">GitHub <svg><use href="#jump"/></svg></a>
     </div>
   </header>
   <main class="wrap">
@@ -50,8 +50,8 @@
     <section id="browse" hidden>
       <div class="catalog-intro">
         <div>
-          <h1>Katalog <em>programów</em></h1>
-          <p>Wybierz przykład i zmień dane. Model ONNX wykona program na Twoim urządzeniu.</p>
+          <h1>Przykłady <em>programów</em></h1>
+          <p>Wybierz przykład, zmień dane i zobacz wynik. Wszystko działa na Twoim urządzeniu. Są tu też <a href="#aplikacje" id="to-apps">gotowe aplikacje</a>.</p>
         </div>
         <div class="journey" aria-hidden="true">
           <svg viewBox="0 0 316 110">
@@ -74,7 +74,6 @@
           <kbd>/</kbd>
         </div>
         <select id="group" aria-label="Temat"><option value="">Wszystkie tematy</option></select>
-        <select id="kind" aria-label="Rodzaj programu"><option value="">Wszystkie rodzaje</option></select>
       </div>
       <div class="toolbar">
         <strong id="count" role="status"></strong>
@@ -89,7 +88,7 @@
     </section>
     <section id="detail" hidden>
       <div class="trail">
-        <a id="back" href="./katalog.html"><svg class="flip"><use href="#arrow"/></svg> Katalog</a>
+        <a id="back" href="./katalog.html"><svg class="flip"><use href="#arrow"/></svg> Przykłady</a>
         <div class="paging">
           <a id="previous" class="icon" aria-label="Poprzedni program"><svg class="flip"><use href="#arrow"/></svg></a>
           <span id="position"></span>
@@ -139,7 +138,7 @@
               <p id="meaning" hidden></p>
               <pre id="result" tabindex="0" hidden></pre>
               <details id="raw" hidden>
-                <summary>Dane wyjściowe modelu</summary>
+                <summary>Szczegóły techniczne</summary>
                 <div id="ports"></div>
               </details>
             </div>
@@ -148,7 +147,7 @@
         <section class="sheet code-view">
           <div class="top">
             <h2><svg><use href="#code"/></svg><span id="filename"></span></h2>
-            <button type="button" id="copy" class="icon" title="Kopiuj kod" aria-label="Kopiuj kod"><svg><use href="#copy"/></svg></button>
+            <button type="button" id="copy" class="icon" title="Kopiuj kod" aria-label="Kopiuj kod"><svg><use href="#copy-glyph"/></svg></button>
           </div>
           <pre tabindex="0" aria-label="Kod źródłowy w AIM"><code id="source"></code></pre>
           <div class="actions">
@@ -158,10 +157,28 @@
         </section>
       </div>
     </section>
+    <section id="aplikacje" class="block">
+      <h2>Gotowe aplikacje</h2>
+      <p class="apps-top">Najciekawsze: <a href="./mozaika.html">Mozaika ze zdjęcia</a>, <a href="./rysik.html">Rysik</a>, <a href="./okruch.html">Co dziś ugotować?</a>, <a href="./docinka.html">Docinka</a>, <a href="./spacer.html">Kiedy na spacer?</a>, <a href="./nagrania.html">Znajdź dźwięk w nagraniu</a>.</p>
+      <div class="cards">
+        <a href="./cena-za-kilogram.html"><strong>Która paczka się opłaca?</strong>Wpisz cenę i wagę dwóch paczek. Zobaczysz, która jest tańsza za kilogram.</a>
+        <a href="./oferty.html"><strong>Czy opłaca się zmienić abonament?</strong>Wpisz obie ceny i opłaty. Program policzy, która oferta jest tańsza.</a>
+        <a href="./lab13.html"><strong>Podziel zadania na dwoje</strong>Wpisz zadania i czasy. Program podzieli je między dwie osoby tak, by całość skończyła się jak najwcześniej.</a>
+        <a href="./paczka22.html"><strong>Czy zdążę po paczkę?</strong>Zmień punkt odbioru i zobacz, dlaczego odpowiedź jest inna.</a>
+        <a href="./zwroty21.html"><strong>Gdzie oddać książkę lub grę?</strong>Zapytaj asystenta wymyślonej biblioteki i zobacz, skąd wziął odpowiedź.</a>
+        <a href="./kurs20.html"><strong>Naucz asystenta nowego pytania</strong>Zadaj pytanie po swojemu i wskaż jego sens. Asystent zapamięta je do odświeżenia strony.</a>
+        <a href="./polka.html"><strong>Sprawdź stan magazynu</strong>Porównaj listę z systemu ze spisem z półek i znajdź różnice.</a>
+        <a href="./pracownia.html#pauza"><strong>Skróć przerwy w nagraniu</strong>Program znajdzie ciszę, a Ty zdecydujesz, co wyciąć.</a>
+        <a href="./pracownia.html#dublety"><strong>Porównaj dwa zdjęcia</strong>Sprawdź, czym różnią się dwa podobne ujęcia.</a>
+        <a href="./pracownia.html#czat"><strong>Zapytaj o plan podróży</strong>Sprawdź wyjazd, powrót, nocleg i miejsce zbiórki.</a>
+        <a href="./nauka.html"><strong>O co program jeszcze zapyta?</strong>Podaj jeden pomiar i zobacz, jak znika niepewność.</a>
+        <a href="./pokolenia.html"><strong>Program, który uczy się na błędach</strong>Porównaj trzy wersje. Dwie poprawki zmniejszyły liczbę błędów z 66 do 18.</a>
+      </div>
+    </section>
     <section class="offline-box">
       <div>
         <h2>Programy bez internetu</h2>
-        <p>Pobierz pakiet AIM (około 36 MiB). Po potwierdzeniu możesz zamknąć kartę i wrócić do katalogu bez sieci.</p>
+        <p>Pobierz pakiet AIM (około 37 MiB). Po potwierdzeniu możesz zamknąć kartę i wrócić do katalogu bez sieci.</p>
         <p id="offline-status" role="status">Sprawdzam dostępność offline…</p>
       </div>
       <div>
@@ -169,13 +186,6 @@
         <button id="install" class="primary" type="button" hidden>Zainstaluj</button>
       </div>
     </section>
-    <nav class="lab-links" aria-label="Pracownie">
-      <span>Pracownie</span>
-      <a href="./mozaika.html">Mozaika <svg><use href="#arrow"/></svg></a>
-      <a href="./pracownia.html#pauza">Pauza <svg><use href="#arrow"/></svg></a>
-      <a href="./pracownia.html#dublety">Dublety <svg><use href="#arrow"/></svg></a>
-      <a href="./pracownia.html#czat">Czat z planem podróży <svg><use href="#arrow"/></svg></a>
-    </nav>
   </main>
   <footer class="wrap">
     <a href="./"><svg class="flip"><use href="#arrow"/></svg>Wróć do AIM</a>

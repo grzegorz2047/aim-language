@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#122d35">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-awoiTcKenoMW8O/Z1tEANHU4qkMt1JyvMkyhhi97hJE=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1oC6nqi42+hxs+yTZ0xPGxrIxbL34IBebOIQ9Mo4YVA=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Półka · Spis magazynowy AIM</title>
 <link rel="icon" href="data:,">
 <style>
@@ -16,6 +16,8 @@ header>div,.bar,.actions,.file{display:flex;align-items:center;gap:12px;flex-wra
 header>div{min-height:74px}
 header svg{color:#8cf1c5}
 h1{font-size:29px;letter-spacing:-.05em}
+.home{color:#8cf1c5;font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;padding:9px 0}
+.home:hover{text-decoration:underline}
 header b{font-size:13px;font-weight:600;color:#b8d2d2}
 header span{font-size:13px;color:#b8f3da;margin-left:auto}
 main{padding:24px 0 56px}
@@ -114,6 +116,7 @@ footer{margin-top:18px;color:var(--gray);font-size:13px}
 }
 </style>
 <header><div>
+  <a class="home" href="https://grzegorz2047.pl/aim-language/" aria-label="AIM, strona główna">← AIM</a>
   <svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
     <path d="M3 16h30M3 31h30M6 4h10v12H6zM20 7h10v9H20zM6 21h7v10H6zm11 0h13v10H17z"/>
   </svg>
@@ -318,7 +321,10 @@ function classify(item) {
   item.usual=priority(item,3,20);
 }
 
-function value(list) {return list.length===1?String(list[0].n):list.length?list.length+' wpisów':'—';}
+function many(n,one,few,rest) {
+  return n+' '+(n===1?one:n%10>1&&n%10<5&&(n%100<12||n%100>14)?few:rest);
+}
+function value(list) {return list.length===1?String(list[0].n):list.length?many(list.length,'wpis','wpisy','wpisów'):'—';}
 function delta(item) {
   return item.delta===null?'—':(item.delta>0?'+':'')+item.delta;
 }
@@ -394,7 +400,7 @@ function update() {
     el.append(make('small',label),make('strong',n.toLocaleString('pl-PL')));
     return el;
   }));
-  $('scope').textContent='W sumach sztuk pominięto '+skipped+' nieporównywalnych pozycji. Ponowne liczenia: '+edited+'.';
+  $('scope').textContent='W sumach sztuk pominięto '+many(skipped,'nieporównywalną pozycję','nieporównywalne pozycje','nieporównywalnych pozycji')+'. Ponowne liczenia: '+edited+'.';
   $('recount').disabled=!rows.some(recountable);
   changed=edited>0;
   $('unlock').hidden=!changed;
@@ -426,7 +432,7 @@ function compare(demo=false) {
     $('filter').value='issues';
     $('find').value='';
     page=0;
-    label=(demo?'Przykład · ':'')+rows.length+' pozycji · AIM WebAssembly';
+    label=(demo?'Przykład · ':'')+many(rows.length,'pozycja','pozycje','pozycji')+' · AIM WebAssembly';
     update();
   } catch (e) {
     $('notice').textContent=e.message;

@@ -1,4 +1,4 @@
-# Miernik z korektą operatora. Dwa bajty to pomiar i etykieta.
+# Czujnik, który uczy się na poprawkach. Każda para to odczyt i polecenie.
 # 255 oznacza odczyt bez uczenia, 0 lub 1 to potwierdzona klasa.
 adaptive model sensor { input 1 output 2 }
 train sensor from "factory.csv" {

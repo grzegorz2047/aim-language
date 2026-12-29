@@ -100,7 +100,7 @@ Wynik to `14`. Gdy zapisujesz kod, zachowaj również dołączone pliki. **Zapis
 
 ## Jak działa wykonanie i gdzie są granice
 
-Na liście **Przykład** znajdziesz 42 samodzielne szablony. Przycisk **Edytuj kod** w katalogu otwiera też źródła spoza tej listy z oryginalnymi danymi startowymi. Nie przenosi zmian z formularza. Część programów wymaga zewnętrznych wag, treningu, importów lub kilku wejść. Do takich zadań masz również [kompilator lokalny](cli.md).
+Na liście **Przykład** znajdziesz programy, które nie potrzebują dodatkowych plików. Przycisk **Edytuj kod** w katalogu otwiera też źródła spoza tej listy z oryginalnymi danymi startowymi. Nie przenosi zmian z formularza. Część programów wymaga zewnętrznych wag, treningu, importów lub kilku wejść. Do takich zadań masz również [kompilator lokalny](cli.md).
 
 | Element | Ograniczenie |
 |---|---|
@@ -116,7 +116,7 @@ Kompilator AIM pracuje w osobnym wątku przeglądarki przez Pyodide. Tworzy oba 
 
 ## Bez sieci i bez utraty pracy
 
-1. Przy działającym połączeniu na dole strony kliknij **Pobierz offline**. Zezwól na zapisywanie danych witryny. Cały pakiet AIM Studio ma około 38 MiB.
+1. Przy działającym połączeniu na dole strony kliknij **Pobierz offline**. Zezwól na zapisywanie danych witryny. Cały pakiet AIM ma około 37 MiB.
 2. Poczekaj na **Gotowe offline**. Zapisz zakładkę do Playground. Zachowaj też edytowany kod, zależności i wagi na urządzeniu. Pakiet offline zawiera aplikację i przykłady. Nie zapisuje Twojego projektu.
 3. Odłącz sieć i ponownie otwórz zakładkę w tej samej przeglądarce oraz tym samym profilu. Zmień napis w Hello world i skompiluj. Po odzyskaniu połączenia użyj **Sprawdź aktualizację**. Po usunięciu danych witryny pobierz pakiet ponownie.
 

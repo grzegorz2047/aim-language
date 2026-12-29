@@ -8,13 +8,13 @@ ort.env.logLevel = 'error';
 const $ = id => document.getElementById(id);
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const captions = {
-  north_raster:'Północ · 192 × 108 pikseli', hello:'Hello world · Pierwszy program',
-  crate:'Skrzynia · Wybór optymalnego zestawu', notice:'Drukarnia · Tekst z regułami',
-  notes:'AIM Lab · Klasyfikacja zdań'
+  dostawa:'Dostawa · cena według masy',
+  north_raster:'Zorza · obraz 192 × 108 pikseli', hello:'Pierwszy program · jeden wiersz',
+  crate:'Pakowanie · najlepszy zestaw', notes:'Notatki · co z tego wynika'
 };
-const weights = {notice:'writer.safetensors', notes:'intent.safetensors'};
+const weights = {notes:'intent.safetensors'};
 const sources = {}, sessions = {}, files = new Map(), decoder = new TextDecoder();
-let current = 'north_raster', dictionary, ready = false;
+let current = tabs.find(tab=>'#'+tab.id===location.hash)?.dataset.key || 'dostawa', dictionary, ready = false;
 const num = id => Number($(id).value);
 
 async function fetchFile(name) {
@@ -34,7 +34,7 @@ function error(reason) {
   console.error(reason);
   status('Błąd wykonania', 'failed');
   $('error').hidden = false;
-  $('error').textContent = 'Nie udało się uruchomić modelu. Odśwież stronę w aktualnej przeglądarce z obsługą WebAssembly.';
+  $('error').textContent = 'Nie udało się uruchomić programu. Odśwież stronę w aktualnej przeglądarce z obsługą WebAssembly.';
   playing = false;
 }
 
@@ -57,7 +57,7 @@ function span(cls, text) {
 function highlight(key) {
   const code = $('source');
   code.replaceChildren();
-  const pattern = /(?<comment>#.*)|(?<string>"[^"]*")|(?<kw>\b(?:let|if|else|record|choose|copy|immutable|seed|fn|model|generate|using|decide|propose|check|from|frame|grammar|literal|maximize|print|emit|end|raster|return)\b)|(?<type>\b(?:u8|u16le|u16|bool|digits|size|output|max_bytes)\b)|(?<number>\b\d+\b)/gu;
+  const pattern = /(?<comment>#.*)|(?<string>"[^"]*")|(?<kw>\b(?:let|if|else|in|record|choose|copy|immutable|seed|fn|model|generate|using|decide|propose|check|from|frame|grammar|literal|maximize|print|emit|end|raster|return)\b)|(?<type>\b(?:u8|u16le|u16|bool|digits|size|output|max_bytes)\b)|(?<number>\b\d+\b)/gu;
   sources[key].trimEnd().split(/\r?\n/).forEach((line,i) => {
     const row = span('line','');
     row.dataset.line = i+1;
@@ -106,7 +106,7 @@ $('copy').addEventListener('click',async () => {
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d',{alpha:false});
 const image = ctx.createImageData(192,108);
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-let seed=41, drawing=false, queued=false, runs=0;
+let seed=41, drawing=false, queued=false;
 
 async function paint() {
   if (drawing) { queued=true; return; }
@@ -134,7 +134,6 @@ $('toggle').onclick=()=>pause(playing);
 $('phase').oninput=()=>{pause(true);paint().catch(error);};
 $('landscape').onclick=()=>{
   seed=(seed+73)%256;
-  $('place').textContent='Ziarno '+seed;
   paint().catch(error);
 };
 $('capture').onclick=()=>{
@@ -156,6 +155,30 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+// Szybkie pisanie uruchamia obliczenia po kolei. Pokazujemy tylko ostatni wynik.
+let pricing=Promise.resolve();
+function delivery() {
+  const text=$('masa').value, grams=Number(text);
+  for (const button of document.querySelectorAll('[data-mass]'))
+    button.setAttribute('aria-pressed',String(button.dataset.mass===text));
+  pricing=pricing.then(async()=>{
+    if ($('masa').value!==text) return;
+    let price;
+    if (text && Number.isInteger(grams) && grams>=0 && grams<=65535) {
+      const {output,length,status}=await infer('dostawa',[grams%256,grams>>8],[1,2]);
+      if (!Number(status[0])) price=decoder.decode(output.slice(0,Number(length[0])));
+    }
+    if ($('masa').value!==text) return;
+    $('masa').setAttribute('aria-invalid',String(!price));
+    $('dostawa-answer').classList.toggle('invalid',!price);
+    $('dostawa-answer').value=price || 'Wpisz liczbę całkowitą od 1 do 5000.';
+  });
+  return pricing;
+}
+$('masa').oninput=()=>delivery().catch(error);
+document.querySelectorAll('[data-mass]').forEach(button=>{
+  button.onclick=()=>{$('masa').value=button.dataset.mass;delivery().catch(error);};
+});
 const goods=[['Namiot',4,3,7],['Śpiwór',2,2,4],['Kuchenka',2,1,4],['Zapas wody',3,4,5]];
 async function crate() {
   const kg=num('kg'), litres=num('litres');
@@ -174,14 +197,7 @@ async function crate() {
     li.append(span('',selected?'✓':'–'),label,values);
     return li;
   }));
-  $('crate-answer').value=mask ? 'Wybrane przedmioty · '+Number(output[2])+' pkt' : 'Brak pasujących przedmiotów · 0 pkt';
-}
-async function notice() {
-  if (!$('notice-form').reportValidity()) return;
-  const t=num('minutes');
-  const fields=[...new TextEncoder().encode($('job').value),t%256,t>>8,num('seed')];
-  const {output,length,status}=await infer('notice',fields,[1,9]);
-  $('notice-answer').value=Number(status[0])?'Sprawdź dane zlecenia.':decoder.decode(output.slice(0,Number(length[0])));
+  $('crate-answer').value=mask ? 'Najlepszy zestaw · '+Number(output[2])+' pkt' : 'Nic się nie zmieści';
 }
 function features(s) {
   s=s.normalize('NFC').toLowerCase();
@@ -208,15 +224,11 @@ async function notes() {
 async function hello() {
   const {output}=await infer('hello',[],[0]);
   $('hello-answer').value=decoder.decode(output);
-  $('run-count').textContent='Liczba uruchomień · '+(++runs);
 }
 for (const id of ['kg','litres']) $(id).oninput=()=>crate().catch(error);
-$('seed').oninput=()=>{$('seed-value').value=$('seed').value;};
 $('say').onclick=()=>hello().catch(error);
-for (const id of ['notice','notes']) {
-  $(id+'-form').oninput=()=>{$(id+'-answer').value='';};
-  $(id+'-form').onsubmit=event=>{event.preventDefault();(id==='notes'?notes():notice()).catch(error);};
-}
+$('notes-form').oninput=()=>{$('notes-answer').value='';};
+$('notes-form').onsubmit=event=>{event.preventDefault();notes().catch(error);};
 async function select(tab) {
   current=tab.dataset.key;
   for (const other of tabs) {
@@ -227,7 +239,7 @@ async function select(tab) {
   $('panel').setAttribute('aria-labelledby',tab.id);
   if (sources[current]) showFiles(current);
   if (!ready) return;
-  await ({north_raster:paint,crate,hello,notes,notice})[current]();
+  await ({dostawa:delivery,north_raster:paint,crate,hello,notes})[current]();
 }
 tabs.forEach((tab,i)=>{
   tab.onclick=()=>select(tab).catch(error);
@@ -255,7 +267,7 @@ async function boot() {
   ready=true;
   controls.forEach(el=>{el.disabled=false;});
   await select(tabs.find(tab=>tab.dataset.key===current));
-  status('ONNX · lokalnie','ready');
+  status('Działa na Twoim urządzeniu','ready');
   requestAnimationFrame(tick);
 }
 boot().catch(error);

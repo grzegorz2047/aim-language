@@ -1,3 +1,5 @@
+# Sześć obrazków 8 × 8 tworzy numer. Cyfra kontrolna liczona jest metodą Luhna.
+# propose limit 8 sprawdza do ośmiu najbardziej prawdopodobnych odczytów.
 recognize review {
     fields 6
     model reader from "../lab2/fields.batch4.onnx"

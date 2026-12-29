@@ -1,5 +1,5 @@
-# Klasy RGB w kolejności od 0 do 5
-# czarny, biały, czerwony, zielony, niebieski, żółty
+# Najpierw nauka z pliku CSV, potem rozpoznawanie.
+# Wynik to numer: 0 czarny, 1 biały, 2 czerwony, 3 zielony, 4 niebieski, 5 żółty.
 model classifier {
     input 3
     hidden 12 relu

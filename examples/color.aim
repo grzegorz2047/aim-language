@@ -1,4 +1,5 @@
-# Jedna klasa dla każdej trójki bajtów R, G, B.
+# Każde trzy bajty to jeden kolor: czerwony, zielony, niebieski.
+# Gotowa sieć zwraca numer nazwy.
 model color from "models/color.safetensors"
 
 fn show(id: u3) {

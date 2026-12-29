@@ -5,6 +5,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
+import re
 import random
 import subprocess
 import sys
@@ -25,7 +26,11 @@ class OffersTests(unittest.TestCase):
         self.session = Offers()
 
     def test_source_and_documented_conversation(self):
-        self.assertEqual(SOURCE, (ROOT / "examples/offers/porownaj.aim").read_text("utf-8-sig"))
+        # Przykład ma komentarze i pola w osobnych wierszach. Kod musi być ten sam.
+        def code(text):
+            return re.sub(r"#.*|,(?=\s*\w+:)", "", text).split()
+        example = (ROOT / "examples/offers/porownaj.aim").read_text("utf-8-sig")
+        self.assertEqual("".join(code(SOURCE)), "".join(code(example)))
         response = self.session.ask(FIRST)
         self.assertEqual((response["status"], response["report"]["choice"]), ("SURE", 0))
         self.assertEqual(response["why"]["difference_min"], 28900)

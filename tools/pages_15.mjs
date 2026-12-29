@@ -10,6 +10,9 @@ const require=createRequire(new URL('../site/package.json',import.meta.url));
 const {chromium,firefox}=require('playwright');
 const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
 const local=new URL('../dist/site/',import.meta.url);
+// Te strony nie są publikowane. Sprawdzają pliki tworzone przez aim pack i aim schema.
+const extra=new URL('../dist/pages-catalog/testowe/',import.meta.url);
+const fixtures=['klucze','licznik','wybor','dostawa'];
 const live=process.argv.includes('--live');
 const base=live?'https://grzegorz2047.pl/aim-language/':local;
 const data=name=>readFile(new URL('../demos/tabela/'+name+'.csv',import.meta.url));
@@ -25,10 +28,11 @@ for(const type of [chromium,firefox]){
     const el=id=>page.locator('#'+id);
     const open=async name=>{
       await page.context().setOffline(!live);
-      await page.goto(new URL(name+'.html',base).href);
+      await page.goto(new URL(name+'.html',fixtures.includes(name)?extra:base).href);
       await page.context().setOffline(true);
     };
     for(const [name,input] of [['tabela','spis'],['klucze','klucze'],['licznik','licznik']]){
+      if(live&&fixtures.includes(name)) continue;
       await open(name);
       await page.waitForSelector('html[data-ready]');
       assert.equal(await el('total').textContent(),'3');
@@ -59,6 +63,7 @@ for(const type of [chromium,firefox]){
         await el('prev').tap();assert(!(await el('rows').locator('input').first().isChecked()));
       }
     }
+    if(!live){
     await open('wybor');await page.waitForSelector('html[data-ready]');
     await el('f0').fill('80');
     assert.match(await el('head').textContent(),/zależy/);
@@ -70,6 +75,7 @@ for(const type of [chromium,firefox]){
     await open('dostawa');
     await el('q0').fill('001');await el('u0').selectOption('pack');
     await page.locator('#record button').tap();assert.equal(await el('result').textContent(),'244 1 0');
+    }
     await open('lekcje15');assert.equal(await el('counter').textContent(),'1 z 10');
     await el('next').tap();assert.equal(await el('counter').textContent(),'2 z 10');
     await el('group').selectOption('all');assert.equal(await el('counter').textContent(),'1 z 95');
@@ -82,9 +88,9 @@ for(const type of [chromium,firefox]){
     await el('exception').tap();
     assert.equal(await value('d2'),'Tak');
     await el('sample').tap();await el('revoke').tap();
-    assert.equal(await value('active'),'N0');assert.equal(await value('answer'),'Tak');
+    assert.equal(await value('active'),'Początek');assert.equal(await value('answer'),'Tak');
     await el('restore').tap();
-    assert.equal(await value('active'),'N2');assert.equal(await value('answer'),'Nie');
+    assert.equal(await value('active'),'Po 2. poprawce');assert.equal(await value('answer'),'Nie');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(!live){
       const source=await readFile(new URL('tabela.html',local),'utf8');

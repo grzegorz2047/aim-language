@@ -1,4 +1,5 @@
-# Eksperyment offline po zeskanowaniu sześciu pól. Wynik wymaga potwierdzenia.
+# Krok 1 czyta sześć cyfr z obrazków. Krok 2 pisze wiadomość.
+# Gdy odczyt jest niepewny, program nie zwraca tekstu.
 pipeline Read input 387 {
     step number from "../recognition/review.aim" (input[0:384])
     step words from "../generation/notice.aim" (number, input[384:387])

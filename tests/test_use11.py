@@ -6,9 +6,7 @@ import json
 from pathlib import Path
 import random
 import re
-import struct
 import sys
-import tempfile
 import unittest
 
 import numpy as np
@@ -19,9 +17,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from aim_extensions import Artifact, compile_pair
-from examples.use11 import koszyk_demo, pranie_demo, raport_demo
+from examples.use11 import koszyk_demo, pranie_demo
 
-RWIRE = struct.Struct("<HHBB4H4H4H4B")
 BWIRE = koszyk_demo.BASKET_WIRE
 
 
@@ -50,26 +47,6 @@ def oracle_pranie(run, streak, alarm, offline, persisted, event):
     return "PENDING state=1,1,0,0"
 
 
-def oracle_raport(pdoc, pver, cut, alive, docs, vers, vals, trusts):
-    if (cut > 1 or alive > 1 or any(t > 1 for t in trusts)
-            or (pdoc == 0 and (pver != 0 or alive != 0))
-            or (pdoc > 0 and pver == 0)
-            or any(d == 0 and v != 0 for d, v in zip(docs, vers))):
-        return "REFUSE"
-    if pdoc == 0:
-        return "ASK Wybierz i przypnij raport zrodlowy"
-    if alive == 0:
-        return f"ASK Usunieto przypiety raport {pdoc} v{pver}. Wskaz nowe zrodlo"
-    matches = [i for i in range(4) if docs[i] == pdoc and vers[i] == pver and trusts[i] == 1]
-    if not matches:
-        return f"ASK Brak przypietego raportu {pdoc} v{pver} w wynikach"
-    found_vals = {vals[i] for i in matches}
-    if len(found_vals) > 1:
-        return "REFUSE sprzeczne cytaty"
-    suffix = " [po skroceniu]" if cut == 1 else ""
-    return f"PINNED doc={pdoc} v{pver} val={next(iter(found_vals))}{suffix}"
-
-
 def oracle_koszyk(ua, pa, qa, sa, ub, pb, qb, sb, uc, pc, qc, sc):
     def slot_ok(u, p, q, s):
         return 1 <= u <= 3 and 1 <= p <= 30000 and 1 <= q <= 30000 and 1 <= s <= 6
@@ -77,20 +54,20 @@ def oracle_koszyk(ua, pa, qa, sa, ub, pb, qb, sb, uc, pc, qc, sc):
     c_empty = (uc, pc, qc, sc) == (0, 0, 0, 0)
     c_full = slot_ok(uc, pc, qc, sc)
     if not (slot_ok(ua, pa, qa, sa) and slot_ok(ub, pb, qb, sb) and (c_empty or c_full)):
-        return "REFUSE"
+        return "Sprawdź ceny, ilości i sklepy."
     if ua != ub or (c_full and uc != ua):
-        return "REFUSE rozne jednostki"
+        return "Nie porównam. Podaj te same jednostki."
     offers = [(pa, qa, sa), (pb, qb, sb)] + ([(pc, qc, sc)] if c_full else [])
     rates = [Fraction(p, q) for p, q, _ in offers]
     best = min(rates)
     winners = [i for i, r in enumerate(rates) if r == best]
-    prefix = "REMIS " if len(winners) > 1 else "WYBOR "
+    prefix = "REMIS " if len(winners) > 1 else "WYBÓR "
     names = " = ".join(koszyk_demo.SHOPS[offers[i][2]] for i in winners)
     p, q, _ = offers[winners[0]]
     mult = 1 if ua == 3 else 100
     per = (p * mult + q // 2) // q
     unit_text = {1: "100 g", 2: "100 ml", 3: "1 szt"}[ua]
-    return f"{prefix}{names} | {per // 100},{per % 100:02d} zl / {unit_text}"
+    return f"{prefix}{names} | {per // 100},{per % 100:02d} zł / {unit_text}"
 
 
 def _run_pair(safe, onnx, batch):
@@ -108,12 +85,12 @@ class Use11Tests(unittest.TestCase):
     def setUpClass(cls):
         cls.models = {
             name: (Artifact.open(HERE / f"{name}.safetensors"), Artifact.open(HERE / f"{name}.onnx"))
-            for name in ("pranie", "raport", "koszyk", "skrot")
+            for name in ("pranie", "koszyk", "skrot")
         }
 
     def test_artifacts_match_sources(self):
         self.assertEqual((HERE / "skroty.safetensors").read_bytes(), koszyk_demo.initial_weights())
-        for name in ("pranie", "raport", "koszyk", "skrot"):
+        for name in ("pranie", "koszyk", "skrot"):
             pair = compile_pair((HERE / f"{name}.aim").read_text("utf-8"), HERE)
             for blob, ext in zip(pair, ("safetensors", "onnx"), strict=True):
                 self.assertEqual(blob, (HERE / f"{name}.{ext}").read_bytes(), f"{name}.{ext}")
@@ -171,75 +148,6 @@ class Use11Tests(unittest.TestCase):
         self.assertTrue(out_without[-1].startswith("ALARM"))
         self.assertEqual(out_without[0], "SYNC state=1,0,0,0")
 
-    def test_raport_demo_rotation_conflict_and_bounds(self):
-        base_docs = json.loads((HERE / "raporty_demo.json").read_text("utf-8"))["documents"]
-        conflict_docs = base_docs + [
-            {"doc_id": 101, "version": 2, "title": "Kopia sprzeczna", "value": 9999, "trusted": True}
-        ]
-        with tempfile.TemporaryDirectory() as tmp:
-            p_conflict = Path(tmp) / "conflict.json"
-            p_conflict.write_text(json.dumps({"documents": conflict_docs}), "utf-8")
-            res = dict(raport_demo.run_scenarios(p_conflict, HERE / "raport.onnx"))
-            self.assertEqual(res["przed_skroceniem"], "REFUSE sprzeczne cytaty")
-            self.assertEqual(res["po_skroceniu_sasiedni_pierwszy"], "REFUSE sprzeczne cytaty")
-            self.assertEqual(
-                res["podmiana_nieufnym_kandydatem"],
-                "ASK Brak przypietego raportu 101 v2 w wynikach",
-            )
-
-            p_two = Path(tmp) / "two.json"
-            p_two.write_text(json.dumps({"documents": base_docs[:2]}), "utf-8")
-            res_two = dict(raport_demo.run_scenarios(p_two, HERE / "raport.onnx"))
-            self.assertEqual(res_two["przed_skroceniem"], "PINNED doc=101 v2 val=1840")
-            self.assertEqual(res_two["po_skroceniu_sasiedni_pierwszy"], "PINNED doc=101 v2 val=1840 [po skroceniu]")
-
-            for bad in ([], base_docs + conflict_docs[:2]):
-                p_bad = Path(tmp) / "bad.json"
-                p_bad.write_text(json.dumps({"documents": bad}), "utf-8")
-                with self.assertRaises(ValueError):
-                    raport_demo.run_scenarios(p_bad, HERE / "raport.onnx")
-
-    def test_raport_scenarios_and_random(self):
-        safe, onnx = self.models["raport"]
-        docs_path = HERE / "raporty_demo.json"
-        before = sha256(docs_path.read_bytes()).hexdigest()
-        scen_onnx = raport_demo.run_scenarios(docs_path, HERE / "raport.onnx")
-        scen_safe = raport_demo.run_scenarios(docs_path, HERE / "raport.safetensors")
-        self.assertEqual(scen_onnx, scen_safe)
-        mapped = dict(scen_onnx)
-        self.assertEqual(mapped["przed_skroceniem"], "PINNED doc=101 v2 val=1840")
-        self.assertEqual(mapped["po_skroceniu_sasiedni_pierwszy"], "PINNED doc=101 v2 val=1840 [po skroceniu]")
-        self.assertTrue(mapped["podmiana_nieufnym_kandydatem"].startswith("ASK Brak przypietego raportu 101 v2"))
-        self.assertTrue(mapped["usunieto_przypiety_raport"].startswith("ASK Usunieto przypiety raport 101 v2"))
-        self.assertTrue(mapped["brak_przypiecia"].startswith("ASK Wybierz"))
-        self.assertEqual(sha256(docs_path.read_bytes()).hexdigest(), before)
-
-        cases = [
-            (101, 2, 0, 1, (101, 101, 0, 0), (2, 2, 0, 0), (1840, 1841, 0, 0), (1, 1, 0, 0)),
-            (101, 2, 0, 1, (101, 101, 0, 0), (2, 2, 0, 0), (1840, 1840, 0, 0), (1, 1, 0, 0)),
-            (101, 2, 0, 1, (101, 101, 0, 0), (2, 2, 0, 0), (1840, 9999, 0, 0), (1, 0, 0, 0)),
-            (101, 0, 0, 1, (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)),
-            (0, 1, 0, 0, (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)),
-            (0, 0, 0, 1, (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)),
-            (65535, 65535, 1, 1, (65535, 0, 0, 0), (65535, 0, 0, 0), (65535, 0, 0, 0), (1, 0, 0, 0)),
-        ]
-        rng = random.Random(102)
-        for _ in range(512):
-            pdoc = rng.choice((0, 101, 102, 200, 65535))
-            pver = 0 if pdoc == 0 else rng.choice((0, 1, 2, 3, 65535))
-            cut = rng.randrange(3 if _ % 17 == 0 else 2)
-            alive = rng.randrange(2)
-            docs = tuple(rng.choice((0, 101, 102, 200)) for _ in range(4))
-            vers = tuple(0 if d == 0 else rng.choice((1, 2, 3)) for d in docs)
-            vals = tuple(rng.choice((0, 1840, 2100, 2490, 65535)) for _ in range(4))
-            trusts = tuple(rng.randrange(2) for _ in range(4))
-            cases.append((pdoc, pver, cut, alive, docs, vers, vals, trusts))
-        raw = b"".join(RWIRE.pack(c[0], c[1], c[2], c[3], *c[4], *c[5], *c[6], *c[7]) for c in cases)
-        batch = np.frombuffer(raw, np.uint8).reshape(len(cases), RWIRE.size)
-        texts = [b.decode("utf-8") for b in _run_pair(safe, onnx, batch)]
-        for row, text in zip(cases, texts, strict=True):
-            self.assertEqual(text, oracle_raport(*row), row)
-
     def test_koszyk_doc_ties_boundaries_and_random(self):
         safe, onnx = self.models["koszyk"]
         cases = [
@@ -279,8 +187,8 @@ class Use11Tests(unittest.TestCase):
         texts = [b.decode("utf-8") for b in _run_pair(safe, onnx, batch)]
         for row, text in zip(cases, texts, strict=True):
             self.assertEqual(text, oracle_koszyk(*row), row)
-        self.assertEqual(texts[0], "WYBOR Sklep B | 1,80 zl / 100 g")
-        self.assertEqual(texts[8], "REFUSE rozne jednostki")
+        self.assertEqual(texts[0], "WYBÓR Sklep B | 1,80 zł / 100 g")
+        self.assertEqual(texts[8], "Nie porównam. Podaj te same jednostki.")
 
     def test_skrot_orthogonal_learn_forget_rollback(self):
         basket_safe, basket_onnx = self.models["koszyk"]
@@ -344,7 +252,7 @@ class Use11Tests(unittest.TestCase):
 
     def test_catalog_manifest_and_pages_dual_run(self):
         manifest = json.loads((HERE / "catalog.json").read_text("utf-8"))
-        expected_keys = {f"use11/{n}.aim" for n in ("pranie", "raport", "koszyk", "skrot")}
+        expected_keys = {f"use11/{n}.aim" for n in ("pranie", "koszyk")}
         self.assertEqual(set(manifest), expected_keys)
         for key, entry in manifest.items():
             name = key.split("/", 1)[1][:-4]

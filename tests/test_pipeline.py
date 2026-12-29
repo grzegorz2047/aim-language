@@ -1,6 +1,7 @@
 """AIM 6.1, 6.7 and 7.0. Test all ports, including denied records."""
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -18,6 +19,10 @@ from program_tests import test_program as check_cases
 
 BASE = Path(__file__).resolve().parents[1] / "examples/pipeline"
 TICKET = (BASE / "ticket.aim").read_text("utf8")
+# Ten sam program z numerami pól zamiast nazw, jak w AIM 7.0.
+NUMBERED = re.sub(r"match schedule.*?\n    }", "require schedule[0] == 1", TICKET, flags=re.S)
+for index, port in enumerate(("load_a", "load_b", "finish"), 2):
+    NUMBERED = NUMBERED.replace(f"schedule.{port}", f"schedule[{index}]")
 
 
 def models(source=TICKET, base=BASE):
@@ -53,9 +58,16 @@ class PipelineTests(unittest.TestCase):
                          ("return words", "return schedule"), ("report schedule", "report bars"),
                          ("scale.aim", "ticket.aim"), ("input 34", "input 0")]:
             with self.subTest(case=new), self.assertRaises(ValueError):
-                models(TICKET.replace(old, new))
+                self.assertIn(old, NUMBERED)
+                models(NUMBERED.replace(old, new))
         with self.assertRaises(ValueError):
             self.pair[0].run(np.zeros((1, 34), np.uint8))
+
+    def test_numbered_ports_still_work(self):
+        old = models(NUMBERED)
+        for raw in (row(), row([3, 3, 4], 5), row([], None)):
+            for port, a, b in zip(PORTS, self.compare(raw), self.compare(raw, old), strict=True):
+                np.testing.assert_array_equal(a, b, err_msg=port)
 
     def test_61_length_and_binary_outputs(self):
         with tempfile.TemporaryDirectory() as d:
@@ -153,7 +165,7 @@ class PipelineTests(unittest.TestCase):
             ports = self.compare(raw)
             self.assertNotEqual(ports[2], 0)
             self.assertEqual(ports[-1], step)
-        fast = models(TICKET.replace("shop.aim", "fast.aim"))
+        fast = models(NUMBERED.replace("shop.aim", "fast.aim"))
         ports = self.compare(row([3,3,4], 5), fast)
         self.assertEqual((ports[2], ports[4][0]), (6, 0))
         self.assertEqual(self.compare(row([3,3,4], 5))[4][0], 2)

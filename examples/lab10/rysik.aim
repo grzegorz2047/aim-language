@@ -1,5 +1,5 @@
-# Jedna ramka to jasność tuszu na siatce 16 × 16.
-# Każdy symbol zajmuje 16 kolejnych wyjść klasyfikatora.
+# Obrazek 16 × 16 z jasnością tuszu. Model szuka najbardziej podobnego z zapamiętanych wzorów.
+# Każdy kształt ma ich 16.
 record Sketch { ink: [u8; 256] }
 model nearest from "centers.safetensors"
 

@@ -1,5 +1,5 @@
-# Koszyk na jednostke (11.0): dokladne porownanie cen za 100 g, 100 ml lub 1 szt.
-# Jednostki: 1=g, 2=ml, 3=szt. Sklepy: 1..6. Ceny w groszach (1..30000), ilosci (1..30000).
+# Która oferta jest tańsza? Dokładne porównanie cen za 100 g, 100 ml lub 1 szt.
+# Jednostki: 1 = g, 2 = ml, 3 = szt. Sklepy: 1..6. Ceny w groszach (1..30000), ilości (1..30000).
 record Basket {
     unit_a: u8,
     price_a: u16le,
@@ -32,7 +32,7 @@ frame b: Basket output 128 {
     let domain = a_ok && b_ok && (c_empty || c_full)
     let mismatch = b.unit_a != b.unit_b || (c_full && b.unit_c != b.unit_a)
 
-    # Zawezenie zakresu czynnikow zapewnia brak przepelnienia int32 przy mnozeniu na krzyz.
+    # Zawężenie zakresu czynników zapewnia brak przepełnienia int32 przy mnożeniu na krzyż.
     let pa = b.price_a % 30001
     let qa = b.qty_a % 30001
     let pb = b.price_b % 30001
@@ -41,10 +41,10 @@ frame b: Basket output 128 {
     let qc = b.qty_c % 30001
 
     if !domain {
-        print "REFUSE"
+        print "Sprawdź ceny, ilości i sklepy."
     } else {
         if mismatch {
-            print "REFUSE rozne jednostki"
+            print "Nie porównam. Podaj te same jednostki."
         } else {
             let ab = pa * qb
             let ba = pb * qa
@@ -62,7 +62,7 @@ frame b: Basket output 128 {
             if is_tie {
                 print "REMIS "
             } else {
-                print "WYBOR "
+                print "WYBÓR "
             }
 
             if a_best {
@@ -154,12 +154,12 @@ frame b: Basket output 128 {
             }
 
             if b.unit_a == 1 {
-                print " zl / 100 g"
+                print " zł / 100 g"
             } else {
                 if b.unit_a == 2 {
-                    print " zl / 100 ml"
+                    print " zł / 100 ml"
                 } else {
-                    print " zl / 1 szt"
+                    print " zł / 1 szt"
                 }
             }
         }

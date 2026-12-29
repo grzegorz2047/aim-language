@@ -1,3 +1,4 @@
+# action: 0 odczytaj, 1 wykonaj, 2 cofnij. Wynik to dzień terminu i preferencja (0 po wycofaniu).
 # Stan to pierwotny dzień miesiąca i bit ukończenia konkretnego wystąpienia.
 record Cycle { base:u8, days:u8, done:u8, action:u8, revoked:u8, preference:u8 }
 frame t: Cycle output 2 {

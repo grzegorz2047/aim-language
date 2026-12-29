@@ -1,13 +1,17 @@
-# Numer ASCII, ziarno i rekord planisty.
+# Numer zlecenia, ziarno i kolejka prac. Jeden model układa plan, rysuje wykres i pisze potwierdzenie.
 pipeline Ticket input 34 {
     step schedule from "../planning/shop.aim" (input[7:34])
-    require schedule[0] == 1
+    match schedule.verdict {
+        OPTIMAL => continue
+        UNKNOWN => review
+        INFEASIBLE => refuse
+    }
     require input[7] > 0
     step bars from "scale.aim" (
-        schedule[2] as u16le, schedule[3] as u16le,
-        schedule[4] as u16le, input[32:34]
+        schedule.load_a as u16le, schedule.load_b as u16le,
+        schedule.finish as u16le, input[32:34]
     )
     step picture from "../raster/load_chart.aim" (bars)
-    step words from "../generation/notice.aim" (input[0:6], schedule[4] as u16le, input[6:7])
+    step words from "../generation/notice.aim" (input[0:6], schedule.finish as u16le, input[6:7])
     return words image picture report schedule
 }

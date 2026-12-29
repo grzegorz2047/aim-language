@@ -1,6 +1,6 @@
-# Przykłady użytkowe AIM 10.1 / 10.2 / 11.0 (`examples/use11`)
+# Przykłady użytkowe AIM 10.1 / 11.0 (`examples/use11`)
 
-Trzy samodzielne, uruchamialne programy przygotowane na bazie aktualnych potrzeb użytkowników z [listy przykładów z sieci](przyklady-z-sieci.md) (sprawdzenie wątków: 27 grudnia 2026 r.). Wszystkie dane testowe są autorskie i działają lokalnie w obecnym AIM 9.0 bez zmian w jądrze języka.
+Dwa samodzielne, uruchamialne programy przygotowane na bazie aktualnych potrzeb użytkowników z [listy przykładów z sieci](przyklady-z-sieci.md) (sprawdzenie wątków: 27 grudnia 2026 r.). Wszystkie dane testowe są autorskie i działają lokalnie w obecnym AIM 9.0 bez zmian w jądrze języka.
 
 ## 10.1 — Pranie gotowe (`pranie.aim`)
 
@@ -35,36 +35,11 @@ Wyniki w [pranie_historia.csv](../examples/use11/pranie_historia.csv):
 
 ---
 
-## 10.2 — Tylko ten raport (`raport.aim`)
-
-- **Źródło potrzeby:** [utrata wybranego źródła po skróceniu rozmowy w odysseus](https://github.com/odysseus-dev/odysseus/issues/4005).
-- **Co liczy model AIM (`raport.safetensors` / `raport.onnx`):** sprawdza przypięcie `(pinned_doc, pinned_ver)`, obecność `pinned_alive`, zaufanie `cand_trust` oraz zgodność kandydatów. Jeśli przypięta wersja ma sprzeczne wartości, zwraca `REFUSE sprzeczne cytaty`. Po usunięciu przypiętego raportu nigdy nie sięga po sąsiedni dokument ani nowszą wersję.
-- **Co robi aplikacja (`raport_demo.py`):** wczytuje od 1 do 4 dokumentów z [raporty_demo.json](../examples/use11/raporty_demo.json) (bez nadpisywania oryginału), zachowuje wszystkich kandydatów przy rotacji po skróceniu historii i uruchamia pięć scenariuszy.
-
-### Rekord `PinnedQuery` (34 bajty)
-
-Pola: `pinned_doc: u16le`, `pinned_ver: u16le`, `history_cut: u8`, `pinned_alive: u8`, `cand_doc: [u16le; 4]`, `cand_ver: [u16le; 4]`, `cand_val: [u16le; 4]`, `cand_trust: [u8; 4]`.
-
-```sh
-python aim.py test examples/use11/raport.aim examples/use11/raport.test.csv
-python examples/use11/raport_demo.py
-```
-
-Oczekiwane wyniki dla przypiętego raportu `#101 v2` (`1840`):
-- przed skróceniem historii: `PINNED doc=101 v2 val=1840`,
-- po skróceniu z sąsiednim `#102 v2` (`2490`) i nowszym `#101 v3` (`2100`) na pierwszych pozycjach: `PINNED doc=101 v2 val=1840 [po skroceniu]`,
-- próba podmiany nieufnym kandydatem (`cand_trust=0`): `ASK Brak przypietego raportu 101 v2 w wynikach`,
-- usunięcie przypiętej wersji (`pinned_alive=0`): `ASK Usunieto przypiety raport 101 v2. Wskaz nowe zrodlo`.
-
-**Ograniczenia:** model operuje na do 4 kandydatach liczbowych `u16le` i identyfikatorach dokumentów. Wydobywanie tekstu i ocenę kanału pochodzenia wykonuje aplikacja.
-
----
-
 ## 11.0 — Koszyk na jednostkę (`koszyk.aim`) i skróty opakowań (`skrot.aim`)
 
 - **Źródło potrzeby:** [porównanie cen w sklepach z nazwą najlepszego sklepu na r/googlesheets](https://www.reddit.com/r/googlesheets/comments/1tz1ga6/grocery_price_comparison_help/).
 - **Rozdział odpowiedzialności (zgodnie z architekturą 10/11):**
-  - `koszyk.aim` (część stała `immutable`) porównuje dokładnie ceny za `100 g`, `100 ml` lub `1 szt` dla 2 lub 3 ofert metodą mnożenia na krzyż (bez utraty precyzji przy zakresie cen i ilości `1..30000`, bez przepełnienia `int32`). Blokuje mieszanie jednostek (`REFUSE rozne jednostki`).
+  - `koszyk.aim` (część stała `immutable`) porównuje dokładnie ceny za `100 g`, `100 ml` lub `1 szt` dla 2 lub 3 ofert metodą mnożenia na krzyż (bez utraty precyzji przy zakresie cen i ilości `1..30000`, bez przepełnienia `int32`). Blokuje mieszanie jednostek (`Nie porównam. Podaj te same jednostki.`).
   - `skrot.aim` + `skroty.safetensors` (osobny rekord adaptacyjny `PackAlias`) rozpoznaje pojedynczy skrót opakowania (`1 słowo → 1 kolumna wag`). `PackVersion` w [koszyk_demo.py](../examples/use11/koszyk_demo.py) umożliwia `teach(słowo, klasa)`, selektywne `forget(słowo)` i `rollback()` bez zmiany reguł `koszyk.aim` ani wcześniejszych słów.
 
 ### Rekord `Basket` (18 bajtów)
@@ -81,8 +56,8 @@ python examples/use11/koszyk_demo.py
 ```
 
 Przykładowe wyniki:
-- `6 zł za 300 g` (Sklep A) vs `9 zł za 500 g` (Sklep B) → `WYBOR Sklep B | 1,80 zl / 100 g`.
-- `300 g` vs `6 szt` → `REFUSE rozne jednostki`.
+- `6 zł za 300 g` (Sklep A) vs `9 zł za 500 g` (Sklep B) → `WYBÓR Sklep B | 1,80 zł / 100 g`.
+- `300 g` vs `6 szt` → `Nie porównam. Podaj te same jednostki.`.
 - Nauka `zgrzewka → 6 szt` i `duza → 500 g`, następnie `forget("zgrzewka")` i `rollback()`: stare porównania pozostają identyczne, a `rollback()` przywraca dokładne wagi bazowe.
 
 **Ograniczenia:** `skrot.aim` rozpoznaje pojedynczą formę słowa bez automatycznej odmiany fleksyjnej i mieści do 32 haseł (12 bazowych + 20 do nauki). Ceny i ilości są ograniczone do `1..30000` (grosze i jednostki).
@@ -91,9 +66,9 @@ Przykładowe wyniki:
 
 ## Zakres w przeglądarce (GitHub Pages) i testy
 
-Plik [catalog.json](../examples/use11/catalog.json) zawiera gotowe wpisy dla wszystkich czterech plików `.aim` (`use11/pranie.aim`, `use11/raport.aim`, `use11/koszyk.aim`, `use11/skrot.aim`) w grupie `Decyzje`, zgodne z formularzem nazwanych pól (`site/record-fields.mjs`). W przeglądarce można bezpośrednio zmieniać pola każdego rekordu oraz uruchamiać oba porty w WebAssembly; nauka trwałych skrótów między sesjami pozostaje zadaniem aplikacji.
+Plik [catalog.json](../examples/use11/catalog.json) zawiera wpisy dla `use11/pranie.aim` i `use11/koszyk.aim`, zgodne z formularzem nazwanych pól (`site/record-fields.mjs`). W przeglądarce można bezpośrednio zmieniać pola każdego rekordu oraz uruchamiać oba porty w WebAssembly; nauka trwałych skrótów między sesjami pozostaje zadaniem aplikacji.
 
-Pełna weryfikacja (zgodność źródeł z artefaktami, wyczerpujący przegląd 240 stanów prania, 512 losowych zapytań raportu, 512 losowych koszyków kontra dokładne `Fraction`, ortogonalna nauka `teach`/`forget`/`rollback`, schemat `catalog.json` i brak ścieżek lokalnych):
+Pełna weryfikacja (zgodność źródeł z artefaktami, wyczerpujący przegląd 240 stanów prania, 512 losowych koszyków kontra dokładne `Fraction`, ortogonalna nauka `teach`/`forget`/`rollback`, schemat `catalog.json` i brak ścieżek lokalnych):
 
 ```sh
 python -W error::RuntimeWarning -m unittest tests.test_use11 tests.test_documentation -v

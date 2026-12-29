@@ -8,7 +8,7 @@
     "test:playground": "node check-playground.mjs && node check-playground.mjs --firefox",
     "test:13": "node check-nauka.mjs && node ../tools/lab13-check.mjs && node ../tools/lab13-check.mjs --firefox && node ../tools/lab13-offline.mjs",
     "test:rysik": "node check-rysik.mjs",
-    "test:katalog": "node --test record-fields.test.mjs && node check-katalog.mjs && node check-katalog.mjs --firefox",
+    "test:katalog": "node --test record-fields.test.mjs wyniki.test.mjs && node check-katalog.mjs && node check-katalog.mjs --firefox",
     "test:pracownia": "node check-pracownia.mjs && node check-pracownia.mjs --firefox",
     "test:studio": "node --test project.test.mjs && node check-studio.mjs",
     "test:firefox": "node check-studio.mjs --firefox",

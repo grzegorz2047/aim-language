@@ -1,4 +1,5 @@
-# Reguła złożona z kodu AIM pozostaje niezależna od zmian modelu.
+# reference jest zablokowany, local po każdym odczycie uczy się, że to ruch.
+# Reguła valid pozostaje stała i nie zależy od nauki.
 immutable fn valid(level: u8) -> bool { return level < 250 }
 
 immutable model reference { input 1 output 2 }

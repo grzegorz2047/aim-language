@@ -1,3 +1,4 @@
+# Lista 1 to Dom, lista 2 to Wyjazd. agree sprawdza, czy reguły wskazują tę samą listę.
 # Głos 255 oznacza nieaktywną regułę. Odczyt po zapisie jest obowiązkowy.
 record Task { targets:[u8;3], confirmed:u8, target:u8, operation:u16le, readList:u8, readId:u16le, sameText:u8 }
 frame q: Task output 12 {

@@ -1,3 +1,4 @@
+# Wybierz z ośmiu przedmiotów zestaw o największej liczbie punktów, który zmieści się w skrzyni.
 record Box {
     kg: u8
     litres: u8
@@ -6,9 +7,11 @@ record Box {
     size: [u8; 8]
     points: [u8; 8]
 }
+# Suma dla wybranych rzeczy. Bit i maski mówi, czy bierzemy przedmiot i.
 immutable fn total(items: [u8; 8], mask: u8) -> u16 {
     return sum(i in 0..8, items[i] * bit(mask, i))
 }
+# Nie wolno wybrać pustego miejsca, czyli rzeczy o masie 0.
 immutable fn present(items: [u8; 8], mask: u8) -> bool {
     return sum(i in 0..8, bit(mask, i) * (1 / (items[i] + 1))) == 0
 }

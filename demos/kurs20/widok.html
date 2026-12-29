@@ -2,7 +2,7 @@
 <html lang="pl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asystent kursu · AIM 20.0</title>
+<title>Asystent kursu · AIM</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiAzOCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZD0iTTEgMzQgMTcgNGg4TDkgMzRaIiBmaWxsPSIjNkVGM0NBIi8+CiAgPHBhdGggZD0ibTE1IDM0IDEzLTI0IDQgOC04IDE2WiIgZmlsbD0iIzQxQ0FBOSIvPgogIDxwYXRoIGQ9Im0yOCAzNCA2LTExIDYgMTFaIiBmaWxsPSIjQUNGQkUxIi8+Cjwvc3ZnPgo=">
 <style>
 *{box-sizing:border-box}
@@ -14,7 +14,8 @@ header,.row,.tag,.brand,.split,.tabs,.actions,.choice,.suggestions,form,.saved{d
 .split,header{justify-content:space-between}
 header{height:72px;border-bottom:1px solid var(--line)}
 .brand{font-size:21px;font-weight:750;letter-spacing:-.6px}
-.brand small{font-weight:500;letter-spacing:0;font-size:13px;border-left:1px solid #b5c5bd;padding-left:10px}
+.home{color:var(--green);font-size:15px;font-weight:650;letter-spacing:0;text-decoration:none;white-space:nowrap;padding:8px 0;margin-right:4px}
+.home:hover{text-decoration:underline}
 .tag{color:var(--green);font-size:14px;font-weight:600;gap:7px}
 .tag::before{content:"";width:8px;height:8px;background:#15926e;border-radius:20px}
 h1{font-size:clamp(35px,5vw,53px);letter-spacing:-.052em;line-height:1.04;margin:27px 0 9px}
@@ -88,7 +89,7 @@ code{overflow-wrap:anywhere}
 </style>
 <main>
 <header>
-<div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#006852"/><path d="M5 25 14 8H20L11 25Zm9 0 7-13 8 13h-6l-2-4-2 4z" fill="#ceffc5"/></svg>AIM Lab <small>AIM 20.0</small></div>
+<div class="brand"><a class="home" href="https://grzegorz2047.pl/aim-language/" aria-label="AIM, strona główna">← AIM</a><svg aria-hidden="true" width="32" height="32" viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#006852"/><path d="M5 25 14 8H20L11 25Zm9 0 7-13 8 13h-6l-2-4-2 4z" fill="#ceffc5"/></svg>Asystent kursu</div>
 <span class="tag">Działa offline</span>
 </header>
 <h1>Asystent kursu</h1>
@@ -136,7 +137,7 @@ code{overflow-wrap:anywhere}
 </section>
 <footer>
 <details><summary>Jak działa ten przykład?</summary>
-<p>To demonstracja na fikcyjnych danych projektu AIM 20.0. Podczas tworzenia strony polecenie wyszukiwania źródeł AIM sprawdza plan, cennik i zmianę dla grupy B. W obu wersjach dokumentów zachowujemy wynik i oryginalne fragmenty JSON.</p>
+<p>To demonstracja na fikcyjnych danych. Podczas tworzenia strony polecenie wyszukiwania źródeł AIM sprawdza plan, cennik i zmianę dla grupy B. W obu wersjach dokumentów zachowujemy wynik i oryginalne fragmenty JSON.</p>
 <p>Strona dopasowuje pytania według tekstu po ujednoliceniu wielkości liter i odstępów. Program AIM uruchomiony w WebAssembly wybiera potwierdzony wpis dla grupy i celu albo prosi o doprecyzowanie. Nowa lekcja to lokalne przypisanie sformułowania do celu. W przeglądarce nie trenujemy wag ani nie pobieramy aktualizacji.</p>
 <p>Wersja modelu wyboru <code id="digest"></code></p>
 </details>

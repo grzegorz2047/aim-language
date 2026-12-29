@@ -180,21 +180,39 @@ try {
   await page.waitForFunction(()=>document.querySelector('#code').value.includes('lib.aim'));
   assert.match(await id('status').textContent(),/innych plików/);
   await load('record Pair { x: u8 }\nframe p: Pair output 8 { print "OK" }');
-  await page.waitForFunction(()=>document.querySelector('#mode').value==='bytes');
-  await field.fill('255');
+  await page.waitForFunction(()=>document.querySelector('#mode').value==='fields');
+  await field.fill('x = 255');
   await mode.selectOption('text');
+  assert.equal(await mode.inputValue(),'fields');
   assert.equal(await run(),'OK');
+  await mode.selectOption('bytes');
+  assert.equal(await field.inputValue(),'255');
+  await mode.selectOption('fields');
+  assert.equal(await field.inputValue(),'x = 255');
+  await field.fill('y = 1');
+  assert.match(await id('hint').textContent(),/nie ma pola y.*x/);
   await load('# record Pair\nprint "record Item"\nfor b in input { print b }');
   await page.waitForFunction(()=>document.querySelector('#mode').value==='text');
   await field.fill('  Ola ');
   assert.equal(await run(),'record Item  Ola ');
   const ids=await page.locator('#template option').evaluateAll(nodes=>nodes.map(el=>el.value).filter(Boolean));
   assert.ok(ids.includes('hello.aim') && ids.includes('offers/porownaj.aim') && ids.length>=30);
+  await id('template').selectOption('dostawa.aim');
+  assert.equal(await field.inputValue(),'masa_g = 499');
+  assert.equal(await run(),'9 zł');
+  await field.fill('masa_g = 501');
+  assert.equal(await run('run'),'15 zł');
+  // Zmiana cennika opisana w README.
+  await id('code').fill((await id('code').inputValue()).replace('<= 500','<= 2000').replace('9 zł','12 zł'));
+  await field.fill('masa_g = 2000');
+  assert.equal(await run(),'12 zł');
+  await field.fill('masa_g = 2001');
+  assert.equal(await run('run'),'15 zł');
   for (const name of ids) {
     await id('template').selectOption(name);
     if (['hello.aim','greet.aim','spaces.aim','count.aim','parity.aim'].includes(name))
       assert.equal(await mode.inputValue(),'text',name);
-    if (['sort.aim','frames/ratio.aim','offers/porownaj.aim','raster/load_chart.aim'].includes(name))
+    if (['sort.aim','frames/ratio.aim','raster/load_chart.aim'].includes(name))
       assert.equal(await mode.inputValue(),'bytes',name);
     try {await run();} catch(e) {throw Error(name+' · '+e.message);}
   }
@@ -203,10 +221,12 @@ try {
   assert.equal(await id('picture').getAttribute('width'),'192');
   await page.goto(url+'oferty.html');
   await fit();
+  const summary=()=>id('summary').textContent();
+  const initial=await summary();
   await id('compare').click();
   await ready();
-  const summary=()=>id('summary').textContent();
   const fromForm=await summary();
+  assert.equal(fromForm,initial);
   assert.match(fromForm,/1896.*2185.*289/);
   await id('reset').click();
   await id('sample').click();

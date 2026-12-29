@@ -1,3 +1,4 @@
+# Plik główny. frame.aim sprawdza, czy zebraliśmy trzy liczby, decision.aim wybiera kolor.
 import "frame.aim"
 import "decision.aim"
 

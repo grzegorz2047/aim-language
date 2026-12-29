@@ -10,29 +10,11 @@ Z propozycji Claude’a bierzemy małą sieć z otwartymi wagami i reguły ogran
 
 ### Potwierdzenie z jednego grafu
 
-Po [instalacji](cli.md) uruchom polecenia z katalogu repozytorium.
+Tę propozycję realizuje [karta zlecenia](../examples/pipeline/ticket.aim). Jeden model układa plan, rysuje wykres i pisze potwierdzenie albo odmawia, gdy terminu nie da się dotrzymać.
 
 ```sh
-python examples/roadmap/dispatch.py --jobs 3 3 2 2 2 --deadline 8
-python examples/roadmap/dispatch.py --mode fast --jobs 3 3 4 --deadline 5
-python examples/roadmap/dispatch.py --jobs 3 3 4 --deadline 5
-python -m unittest tests.test_roadmap_dispatch -v
+python aim.py test examples/pipeline/ticket.aim examples/pipeline/ticket.test.csv
 ```
-
-Każde z trzech wywołań dostarcza jedną odpowiedź.
-
-```text
-Liczba zleceń 5. Drukarka A pracuje 6 min, B pracuje 6 min. Koniec za 6 min. Zapas 2 min.
-Brak rozstrzygnięcia. Uruchom planowanie dokładne.
-Nie można dotrzymać terminu 5 min. Ustal późniejszy termin.
-```
-
-[Gotowy graf](../examples/roadmap/dispatch.onnx) łączy [planistę](../examples/planning/shop.aim) z [programem wypisującym komunikat](../examples/roadmap/dispatch.aim). Wagi sieci pomagają zaproponować przydział prac. Słowa są w tym prototypie zdefiniowane przez autora. To działający punkt odniesienia dla późniejszej oceny tekstu wyuczonego. Liczby i decyzja powstają w środku tego samego grafu.
-
-- Skopiuj `dispatch.onnx` i [dispatch.py](../examples/roadmap/dispatch.py) do osobnego folderu. Do pierwszego i trzeciego polecenia wystarczą NumPy i ONNX Runtime. Podaj do 24 zleceń po 1–255 minut oraz opcjonalny termin 0–65534. Pusta lista po `--jobs` jest dozwolona.
-- W repozytorium możesz dodać `--export moj-plan.onnx`, aby zbudować nowy plik ze źródeł. Wybierz wolną nazwę. `--mode fast` dopuszcza brak rozstrzygnięcia, `--mode reference` uruchamia algorytm dokładny bez sieci, domyślny `exact` korzysta z dokładnego obliczenia w razie potrzeby.
-- Wywołując ONNX bezpośrednio, przekaż [rekord planisty](aim-5.0.md) jako `input` typu `uint8[27]`. Oprócz `output`, `path` i `status` otrzymasz `message` typu `uint8[144]`, `length` oraz `message_status`. Gdy ostatni kod jest równy zero, odczytaj pierwsze `length` bajtów jako UTF-8. Błąd wejścia zeruje treść i długość. To interfejs eksperymentalny, uruchamiany przez skrypt lub ONNX Runtime.
-- [Testy](../tests/test_roadmap_dispatch.py) zestawiają każdy komunikat i decyzję z osobnym planistą SafeTensors oraz niezależnie ułożonym zdaniem. Sprawdzają też błędne dane i uruchomienie skopiowanego modelu poza projektem.
 
 ### Pocztówka z animacją
 

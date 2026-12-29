@@ -1,4 +1,5 @@
-# Objętość w ćwiartkach łyżki lub szklanki. Dwa dokładne ułamki.
+# Objętość w ćwiartkach łyżki lub szklanki. Wynik zostaje ułamkiem, żeby nic nie zaokrąglać.
+# 64/8 to 8 łyżek, 232/2 to 116 g.
 record Recipe { quarters:u16le, unit:u8, grams:u16le, before:u8, after:u8 }
 frame r: Recipe output 64 {
     if r.quarters == 0 || r.grams == 0 || r.before == 0 || r.after == 0 || r.unit < 1 || r.unit > 2 {

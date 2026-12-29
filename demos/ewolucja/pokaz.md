@@ -6,7 +6,7 @@ Pobierz [pokolenia.html](pokolenia.html) i otwórz plik w przeglądarce obsługu
 
 1. Dla zamówienia **0, 4, 2** mamy cztery paczki typu B i dwie typu C. Pakowanie w fikcyjnym magazynie trwa 20 minut, więc przekracza limit 15 minut. N0 przewiduje spakowanie na czas, a N1 i N2 poprawnie odpowiadają „Nie”.
 2. Wybierz **Wyjątek · 0, 4, 3**. Mimo dodatkowej paczki symulator wskazuje 14 minut. Każda wersja trafnie odpowiada „Tak”. Sprawdzenie proponowanej zmiany ochroniło tę decyzję.
-3. Wróć do **Poprawka · 0, 4, 2** i kliknij **Cofnij do N0**. Pozostałe modele są nadal widoczne dla porównania. Aktywna odpowiedź wraca do „Tak”. Wycofanie pierwszej zmiany usuwa również zależne drugie pokolenie. **Powtórz pokaz z N2** wznawia demonstrację.
+3. Wróć do **Poprawka · 0, 4, 2** i kliknij **Cofnij obie poprawki**. Pozostałe modele są nadal widoczne dla porównania. Aktywna odpowiedź wraca do „Tak”. Wycofanie pierwszej zmiany usuwa również zależne drugie pokolenie. **Powtórz pokaz z N2** wznawia demonstrację.
 4. Dobierz własne liczby paczek A, B i C od 0 do 6. Potrzeba przynajmniej jednej paczki. Możesz też rozwinąć listę pod wynikami i wybrać **Błąd N2**, aby sprawdzić, gdzie nadal występują pomyłki.
 
 | Wersja | Proponowane zmiany | Zatwierdzone zmiany względem poprzedniej wersji | Błędy na 342 |

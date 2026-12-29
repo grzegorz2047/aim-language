@@ -68,6 +68,21 @@ class GenerationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run(wrong)
 
+    def test_seeded_negative_scores_after_two_budget_exclusions(self):
+        source = """generate g(nonce: u8) using uniform max_bytes 1 seed nonce
+                    immutable grammar {choose("AA", "BB", "A", "B") end}"""
+        g, _ = parse_generation(source)
+        weights = {k: np.zeros(shape, np.int64) for k, shape in shapes(g).items()}
+        weights["writer.step"][0, 0] = 127
+        weights["writer.output"][0, 3:] = [-32, -1]
+        # Only A and B fit. Their scores are -4064 and -127. Treating the
+        # excluded slots as the peak would give both allowed words equal mass.
+        rows = np.arange(256, dtype=np.uint8).reshape(-1, 1)
+        out, lengths, status, path = compare(self, assemble(g, weights), rows)
+        self.assertEqual(bytes(out[0]), b"B")
+        self.assertEqual(set(map(bytes, out)), {b"A", b"B"})
+        self.assertTrue((lengths == 1).all() and (status == 0).all() and (path == 1).all())
+
     def test_remaining_minimum_must_be_reserved_before_sampling(self):
         pair = compile_generation(NOTICE, HERE)
         rows = np.array([job(seed=i) for i in range(256)], np.uint8)

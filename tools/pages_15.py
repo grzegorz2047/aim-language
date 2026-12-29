@@ -10,11 +10,11 @@ from aim_pack import page
 from aim_schema import Schema
 from aim_table14 import describe, build
 from demos.lekcje.ocena import assess, report
+from tools.pages_home import with_home
 
 
 def render():
     table = ROOT / "demos/tabela"
-    delivery = ROOT / "demos/grocy"
     teaching = ROOT / "demos/lekcje"
     data, excluded = assess()
     scores = report(data)
@@ -22,7 +22,13 @@ def render():
         raise ValueError("Zweryfikuj opis zamrożonej próby.")
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     yield "lekcje15", (teaching/"raport.html").read_text("utf8").replace("@DATA@", payload)
-    yield "tabela", build(describe(table/"spis.csv"))[0]
+    yield "tabela", with_home(build(describe(table/"spis.csv"))[0],
+                              "<header><b>AIM &nbsp; / &nbsp; ", "<header><b>{home} &nbsp; / &nbsp; ")
+
+
+def fixtures():
+    """Strony tworzone przez aim pack i aim schema. Sprawdza je pages_15.mjs, ale nie trafiają na witrynę."""
+    table, delivery = ROOT / "demos/tabela", ROOT / "demos/grocy"
     yield "klucze", build(describe(table/"klucze.csv"), "Zwrot kluczy")[0]
     yield "licznik", build(describe(table/"licznik.csv"), "Odczyty licznika")[0]
     yield "wybor", page(table/"wybor.aim", title="Która oferta jest tańsza?")[0]
@@ -32,6 +38,7 @@ def render():
 
 if __name__ == "__main__":
     out = ROOT/"dist/pages-catalog"
-    out.mkdir(exist_ok=True, parents=True)
-    for name, contents in render():
-        (out/(name+".html")).write_bytes(contents.encode())
+    for folder, pages in ((out, render()), (out/"testowe", fixtures())):
+        folder.mkdir(exist_ok=True, parents=True)
+        for name, contents in pages:
+            (folder/(name+".html")).write_bytes(contents.encode())

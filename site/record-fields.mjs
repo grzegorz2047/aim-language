@@ -1,24 +1,62 @@
 // Nazwane pola według prototypu Claude’a (claude-aim). Ten adapter dotyczy
 // opublikowanych przykładów. Przy nierozpoznanym zapisie pozostawia edycję bajtów.
 const SIZE = new Map([['u8',1],['u16le',2],['i16le',2],['u24le',3],['u32le',4]]);
+// Klucz z nazwą rekordu ma pierwszeństwo przed samą nazwą pola.
 const LABELS = {
-  kg:'Limit masy (kg)', litres:'Pojemność (l)', minimum:'Minimum punktów', proposals:'Maski dwóch zestawów',
+  masa_g:'Masa paczki (g)', kg:'Limit masy (kg)', litres:'Pojemność (l)', minimum:'Minimum punktów', proposals:'Maski dwóch zestawów',
   mass:'Masy przedmiotów (kg)', size:'Objętości (l)', points:'Punkty za przedmioty',
-  number:'Numer zlecenia · kody ASCII', minutes:'Czas (min)',
-  rgb:'Kolor RGB', xy:'Położenie X i Y', mode:'Tryb przejść', available:'Dostępne kolory',
-  flags:'Cechy zdania', context:'Kontekst litery', delta:'Różnice między obrazami',
+  number:'Numer zlecenia (kody znaków)', minutes:'Czas (min)',
+  rgb:'Kolor RGB', xy:'Położenie X i Y', mode:'Przejścia między kolorami', available:'Dostępne kolory (1 mam, 0 nie mam)',
+  flags:'Cechy zdania (0 lub 1)', context:'Kontekst litery', delta:'Różnice między obrazami',
   duration_ms:'Długość pauzy (ms)', minimum_ms:'Próg (ms)', keep_ms:'Zachowaj (ms)',
-  hz:'Częstotliwość (Hz)', part:'Położenie pauzy', enabled:'Maska pozycji',
+  hz:'Częstotliwość (Hz)', part:'Położenie pauzy', enabled:'Które pauzy skracać (maska)',
   used:'Liczba użytych bajtów', data:'Bajty tekstu', n:'Kod wyboru litery',
   a:'Drukarka A (min)', b:'Drukarka B (min)', deadline:'Termin (min)', finish:'Koniec pracy (min)',
   topic:'Ustalony temat', unknown:'Obce słowo', words:'Słownik pytania',
   start:'Początek zmiany (min)', pause_start:'Początek przerwy (min)', end_clock:'Koniec przerwy (min)',
-  end_day:'Dzień końca przerwy', taken:'Czy była przerwa?',
+  end_day:'Dzień końca przerwy', taken:'Czy była przerwa?', 'Shift.finish':'Koniec zmiany (min)',
+  ink:'Obrazek 16 × 16 (0 tło, 255 kreska)',
+  'Offers.current':'Obecna oferta (gr/mies.)', 'Offers.proposed':'Nowa oferta (gr/mies.)', 'Offers.months':'Liczba miesięcy',
+  'Offers.activation':'Aktywacja (gr)', 'Offers.router':'Router (gr)', 'Offers.monthly':'Płatność za router',
+  'Kitchen.people':'Liczba osób', 'Kitchen.minutes':'Ile masz czasu (min)', 'Kitchen.oven':'Piekarnik', 'Kitchen.stock':'Co masz w domu (6 produktów)',
+  'Kitchen.urgent':'Zużyj szybko (1 = tak)', 'Kitchen.time':'Czas każdego dania (min)', 'Kitchen.needs_oven':'Potrzebny piekarnik (1 = tak)',
+  'Cake.old':'Średnica z przepisu (200 = 20 cm)', 'Cake.new':'Twoja średnica (240 = 24 cm)',
+  'Cake.old_unit':'Jednostka z przepisu', 'Cake.new_unit':'Twoja jednostka', 'Cake.amount':'Ilości składników (0 = pomiń)',
+  'Place.page':'Strona', 'Place.line':'Wiersz', 'Place.before':'Litera przed cytatem (0 lub 1)', 'Place.after':'Litera po cytacie (0 lub 1)',
+  'Place.saved':'Skrót zapisanej wersji', 'Place.current':'Skrót obecnej wersji', 'Place.quote':'Cytat (kody znaków)', 'Place.text':'Tekst dokumentu (kody znaków)',
+  'WashStep.prev_confirmed_run':'Pralka pracowała', 'WashStep.prev_finish_streak':'Ile razy zgłosiła koniec', 'WashStep.prev_alarm_sent':'Powiadomienie już wysłane',
+  'WashStep.was_offline':'Była bez połączenia', 'WashStep.persisted_run':'Zapisano, że pracuje', 'WashStep.event':'Zdarzenie (0 brak sieci, 1 bezczynna, 2 pierze, 7 koniec, 8 restart)',
+  'Trip.now':'Teraz (min od północy)', 'Trip.departure':'Odjazd (min od północy)', 'Trip.arrival':'Przyjazd (min od północy)', 'Trip.question':'Pytanie',
+  'Recipe.quarters':'Ile ćwiartek łyżki lub szklanki', 'Recipe.unit':'Miara', 'Recipe.grams':'Masa (g)', 'Recipe.before':'Porcje w przepisie', 'Recipe.after':'Ile porcji chcesz',
+  'Tutorial.scope':'Na jak długo zgoda', 'Tutorial.exact':'Dokładne polecenie', 'Tutorial.quoted':'Cytat', 'Tutorial.negated':'Przeczenie',
+  'Tutorial.current':'Obecny krok', 'Tutorial.total':'Liczba kroków', 'Tutorial.next':'Przejdź dalej',
+  'Task.targets':'Wskazana lista (trzy reguły)', 'Task.confirmed':'Zatwierdzono', 'Task.target':'Wybrana lista', 'Task.operation':'Numer operacji',
+  'Task.readList':'Lista po odczycie', 'Task.readId':'Numer po odczycie', 'Task.sameText':'Ten sam tekst',
+  'Night.price':'Ceny kwadransów (gr)',
+  'Cycle.base':'Dzień początkowy', 'Cycle.days':'Dni w miesiącu', 'Cycle.done':'Wykonano', 'Cycle.action':'Operacja',
+  'Cycle.revoked':'Wycofano preferencję', 'Cycle.preference':'Preferencja',
+  'Card.origin':'Trzy wskazówki (1, 2 albo 255 = brak)', 'Card.correction':'Twoja decyzja (0 = jeszcze nie ma)',
+  'Intent.features':'Czy pytanie wspomina o: wyjeździe, powrocie, noclegu, godzinie',
 };
+for (let k=1;k<=6;k++) LABELS['Kitchen.dish'+k] = 'Danie '+k+', składniki na osobę';
+['a','b','c'].forEach((letter,i)=>{
+  const offer = 'Oferta '+(i+1)+', ';
+  Object.assign(LABELS,{['Basket.unit_'+letter]:offer+'jednostka',['Basket.price_'+letter]:offer+'cena (gr)',
+    ['Basket.qty_'+letter]:offer+'ilość',['Basket.shop_'+letter]:offer+'sklep'});
+});
+const yes = ['Nie','Tak'], units = ['Brak','gramy','mililitry','sztuki'], unit = ['cm','cale'];
+const shops = ['Brak','Sklep A','Sklep B','Sklep C','Dyskont','Osiedlowy','Bazarek'];
 const choices = {
   taken:['Nie','Tak','Nie wiadomo'], end_day:['Ten sam dzień','Następny dzień','Nie wiadomo'],
-  topic:['Nie','Tak'], unknown:['Nie','Tak'], mode:['Bez przejść','Łagodne','Mocne'],
+  topic:yes, unknown:yes, mode:['Bez przejść','Łagodne','Mocne'],
+  part:['Cały plik','Środek nagrania','Początek nagrania',,'Koniec nagrania'],
+  'Offers.monthly':['Jednorazowo','Co miesiąc'], 'Kitchen.oven':yes, 'Cake.old_unit':unit, 'Cake.new_unit':unit,
+  'WashStep.prev_confirmed_run':yes, 'WashStep.prev_alarm_sent':yes, 'WashStep.was_offline':yes, 'WashStep.persisted_run':yes,
+  'Trip.question':['O której odjazd?','Za ile minut?','Ile trwa podróż?'], 'Recipe.unit':[,'łyżka','szklanka'],
+  'Tutorial.scope':['Brak zgody','Na cały projekt','Tylko teraz'], 'Tutorial.exact':yes, 'Tutorial.quoted':yes, 'Tutorial.negated':yes, 'Tutorial.next':yes,
+  'Cycle.done':yes, 'Cycle.action':['Odczyt','Wykonaj','Cofnij'], 'Cycle.revoked':yes, 'Cycle.preference':yes,
 };
+for (const letter of 'abc') { choices['Basket.unit_'+letter] = units; choices['Basket.shop_'+letter] = shops; }
 
 export function fieldsOf(source,width) {
   const code = source.replace(/"(?:\\.|[^"\\])*"|#[^\n]*/g,' ');
@@ -28,23 +66,26 @@ export function fieldsOf(source,width) {
     .filter(match=>match[1]===declarations[0][1]);
   if (records.length!==1) return null;
   const body = records[0][2], fields = [];
-  const pattern = /(\w+)\s*:\s*(?:\[\s*(\w+)\s*;\s*(\d+)\s*\]|(\w+))/g;
+  const pattern = /(\w+)\s*:\s*(?:\[\s*(\w+)\s*;\s*(\d+)\s*\]|(\w+)(\?)?(?:\s+in\s+(-?\d+)\s*\.\.(=?)\s*(-?\d+))?)/g;
   if (body.replace(pattern,'').replace(/[\s,;]/g,'')) return null;
   let offset = 0;
-  for (const [,name,item,n,single] of body.matchAll(pattern)) {
+  for (const [,name,item,n,single,open,from,inclusive,to] of body.matchAll(pattern)) {
     const type = item || single, bytes = SIZE.get(type), count = n ? Number(n) : 1;
     if (!/^[a-zA-Z_]\w*$/.test(name) || !bytes || !Number.isSafeInteger(count) || count<1 || fields.some(f=>f.name===name)) return null;
-    const label = name==='finish' && records[0][1]==='Shift' ? 'Koniec zmiany (min)' : LABELS[name] || name;
-    fields.push({name,type,bytes,count,offset,max:type==='i16le'?32767:256**bytes-1,label});
+    const key = records[0][1]+'.'+name, label = LABELS[key] || LABELS[name] || name;
+    // Typ ze znakiem ? przyjmuje także wartość oznaczającą brak danych, więc nie zawężaj pola.
+    const limited = from!==undefined && !open;
+    const min = limited ? Number(from) : type==='i16le' ? -32768 : 0;
+    const max = limited ? Number(to)-(inclusive ? 0 : 1) : type==='i16le' ? 32767 : 256**bytes-1;
+    fields.push({name,type,bytes,count,offset,min,max,label,options:choices[key] || choices[name]});
     offset += count*bytes;
   }
-  return offset===width && offset>0 ? fields : null;
+  return offset>0 && (width===undefined || offset===width) ? fields : null;
 }
 
 export function encode(fields,values) {
   const row = [];
-  for (const {name,label,count,bytes,max,type} of fields) {
-    const min=type==='i16le'?-32768:0;
+  for (const {name,label,count,bytes,min=0,max} of fields) {
     const list = [values[name]].flat();
     if (list.length!==count) throw Error(label+' · podaj dokładnie '+count+' wartości.');
     for (let value of list) {
@@ -71,6 +112,25 @@ export function decode(fields,row) {
   }));
 }
 
+// Zapis dla edytora. Jedno pole w wierszu, np. masa_g = 499.
+export function asLines(fields,row) {
+  const values = decode(fields,row);
+  return fields.map(({name})=>name+' = '+[values[name]].flat().join(' ')).join('\n');
+}
+export function fromLines(fields,text) {
+  const values = {};
+  for (const line of text.split('\n').filter(line=>line.trim())) {
+    const match = /^\s*(\w+)\s*[=:]\s*(.*?)\s*$/.exec(line);
+    if (!match) throw Error('Zapisz pole jako nazwa = liczba, np. '+fields[0].name+' = '+Math.max(1,fields[0].min)+'.');
+    const [,name,list] = match;
+    if (!fields.some(f=>f.name===name)) throw Error('W programie nie ma pola '+name+'. Dostępne pola: '+fields.map(f=>f.name).join(', ')+'.');
+    if (Object.hasOwn(values,name)) throw Error('Pole '+name+' podano dwa razy.');
+    values[name] = list.split(/[\s,;]+/).filter(Boolean).map(x=>/^-?\d+$/.test(x) ? Number(x) : NaN);
+  }
+  for (const {name} of fields) if (!Object.hasOwn(values,name)) throw Error('Brakuje pola '+name+'.');
+  return encode(fields.map(f=>({...f,label:f.name})),values);
+}
+
 function node(tag,text,cls) {
   const element = document.createElement(tag);
   if (text) element.textContent = text;
@@ -91,15 +151,15 @@ function inputFor(f,value,id) {
   const type = f.count===1 ? f.type : f.count+' × '+f.type;
   label.append(node('span',f.name+' · '+type));
   let field;
-  if (choices[f.name] && f.type==='u8' && f.count===1) {
+  if (f.options && f.type==='u8' && f.count===1) {
     field = node('select');
-    choices[f.name].forEach((text,i)=>field.add(new Option(text+' ('+i+')',i)));
-    if (value>=choices[f.name].length) field.add(new Option('Inna wartość ('+value+')',value));
+    f.options.forEach((text,i)=>field.add(new Option(text+' ('+i+')',i)));
+    if (!f.options[value]) field.add(new Option('Inna wartość ('+value+')',value));
   } else if (f.count===1) {
     field = node('input');
     field.type = 'number';
     field.inputMode = 'numeric';
-    field.min = f.type==='i16le'?-32768:0;
+    field.min = f.min;
     field.max = f.max;
     field.step = 1;
   } else {

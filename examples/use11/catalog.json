@@ -1,30 +1,4 @@
 {
-  "use11/pranie.aim": [
-    "Pranie gotowe",
-    "Odsiewa fałszywy alarm końca prania po ponownym połączeniu urządzenia i obsługuje restart.",
-    "Decyzje",
-    [1, 1, 0, 0, 1, 7],
-    "Pola: praca, seria kodów 7, alarm wysłany, było offline, zapis trwały, zdarzenie (0=offline, 1=idle, 2=praca, 7=kod 7, 8=restart)."
-  ],
-  "use11/raport.aim": [
-    "Tylko ten raport",
-    "Odpowiada wyłącznie z przypiętej wersji dokumentu także po skróceniu historii rozmowy.",
-    "Decyzje",
-    [101, 0, 2, 0, 1, 1, 102, 0, 101, 0, 101, 0, 0, 0, 2, 0, 3, 0, 2, 0, 0, 0, 186, 9, 52, 8, 48, 7, 0, 0, 1, 1, 1, 0],
-    "Przypięty dokument 101 v2 daje 1840 mimo sąsiedniego 102 v2 i nowszego 101 v3. Zmień pinned_alive na 0, aby zasymulować usunięcie źródła."
-  ],
-  "use11/koszyk.aim": [
-    "Koszyk na jednostkę",
-    "Dokładnie porównuje ceny za 100 g, 100 ml lub 1 szt bez mieszania jednostek.",
-    "Decyzje",
-    [1, 88, 2, 44, 1, 1, 1, 132, 3, 244, 1, 2, 0, 0, 0, 0, 0, 0],
-    "Jednostki: 1=g, 2=ml, 3=szt. Ceny w groszach i ilości w zakresie 1..30000. Przykład: 6 zł / 300 g (Sklep A) vs 9 zł / 500 g (Sklep B)."
-  ],
-  "use11/skrot.aim": [
-    "Skróty opakowań",
-    "Rozpoznaje pojedynczy skrót opakowania na osobnej, usuwalnej kolumnie wag bez zmiany reguł koszyka.",
-    "Decyzje",
-    [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "Flaga unknown (0/1) oraz 32 flagi słów (jedna jedynka). Bit 2 to polkg (klasa 2: 500 g). Zmień unknown na 1, aby sprawdzić odmowę."
-  ]
+  "use11/pranie.aim": ["Czy pranie naprawdę się skończyło?", "Pralka po powrocie do sieci potrafi zgłosić fałszywy koniec. Program czeka na drugie potwierdzenie i dopiero wtedy powiadamia.", "Decyzje", [1, 1, 0, 0, 1, 7], "Zmień „Ile razy zgłosiła koniec” z 1 na 0. Program poczeka wtedy na drugie potwierdzenie."],
+  "use11/koszyk.aim": ["Które opakowanie jest tańsze?", "6 zł za 300 g czy 9 zł za 500 g? Program przelicza ceny na 100 g, 100 ml albo sztukę. Możesz dodać trzecią ofertę.", "Decyzje", [1, 88, 2, 44, 1, 1, 1, 132, 3, 244, 1, 2, 0, 0, 0, 0, 0, 0], "Ceny podaj w groszach. Zmień cenę oferty 2 z 900 na 1000, a będzie remis."]
 }

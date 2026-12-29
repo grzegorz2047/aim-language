@@ -14,8 +14,12 @@
 <body>
   <header><div class="wrap bar">
     <a class="logo" href="./"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
-    <nav><a href="./playground.html">Playground</a><a href="./oferty.html">Oferty</a><a href="./pracownia.html#czat">Czat</a></nav>
-    <a class="outline" href="./katalog.html">Katalog ↗</a>
+    <nav aria-label="Główna">
+        <a href="./katalog.html">Przykłady</a>
+        <a href="./kurs.html">Kurs</a>
+        <a href="./playground.html">Edytor</a>
+      </nav>
+    <a class="outline" href="https://github.com/grzegorz2047/aim-language">GitHub</a>
   </div></header>
   <main class="wrap">
     <section class="welcome"><div><h1>Porównaj <em>oferty</em></h1>
@@ -39,8 +43,8 @@
           <p>Stałe stawki przez cały okres. Aktywacja i router dotyczą nowej oferty. Zakres ceny routera to 0–163,83 zł. Puste pole oznacza niewiadomą.</p>
         </form>
         <div id="explanation" aria-live="polite">
-          <div id="status" role="status">Wypróbuj przykład lub wpisz swoje dane. Obliczenia wykonuje lokalny model AIM.</div>
-          <p id="summary"></p>
+          <div id="status" role="status">Wynik dla wpisanego przykładu. Zmień dane i kliknij „Porównaj”.</div>
+          <p id="summary">Przez 24 mies. obecna oferta kosztuje 1896 zł. Nowa kosztuje 2185 zł przed doliczeniem routera. Nowa jest droższa o co najmniej 289 zł. Taniej wyjdzie obecna oferta.</p>
           <details id="proof" hidden><summary>Pokaż źródła i obliczenia</summary><div id="evidence"></div><pre id="math"></pre></details>
         </div>
       </section>

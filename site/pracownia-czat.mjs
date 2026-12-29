@@ -378,7 +378,7 @@ class Chat {
       return undo?'Przywrócono poprzednie wagi i słownik.':'Usunięto skojarzenie. Poprzednie wiadomości pozostają widoczne.';
     }
     if(['/ucz','/przyklad','/tylko'].includes(cmd)){
-      if(!word)return 'Najpierw zapytaj o jeden nowy zwrot, np. „Kiedy zawijamy?”.';
+      if(!word)return 'Najpierw zapytaj o jeden nowy zwrot, np. „'+this.data.trips[0].title+' zawijamy?”.';
       const label=slots.indexOf(arg)+1;
       if(!this.reading.accepts(label)){this.unknown=word;return 'Wybierz pole zgodne z rodzajem pytania i kierunkiem podróży.';}
       if(cmd!=='/tylko'&&extra.some(t=>(' '+t.word+' ').includes(' '+word+' ')))return 'Zwrot pokrywa się z przyjętą lekcją.';
@@ -521,7 +521,7 @@ export async function init(api) {
     query.placeholder=chat.data.trips[0].title+' wyjazd?';
     $('c-source').textContent=name;
     message('Wybierz wyjazd lub zapytaj o niego jednym zdaniem. Spróbuj „'+
-      chat.data.trips[0].title+' wyjazd?”, a potem „A skąd?”.\nAby nauczyć mnie słowa, zapytaj „Kiedy zawijamy?”.');
+      chat.data.trips[0].title+' wyjazd?”, a potem „A skąd?”.\nAby nauczyć mnie słowa, zapytaj „'+chat.data.trips[0].title+' zawijamy?”.');
     refresh();
   }
   $('c-mode').onchange=refresh;

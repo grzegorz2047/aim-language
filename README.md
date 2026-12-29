@@ -132,6 +132,8 @@ Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w
 - **Z modelu ONNX do kodu.** [`aim convert`](docs/onnx-net-23.md) zapisuje małą sieć jako program, który przeczytasz i zmienisz.
 - **Mniejsze pliki GGUF.** [`aim gguf pack`](docs/gguf-24.md) zmniejsza plik modelu językowego bez utraty danych.
 
+**Wersja 24.0.1** naprawia błędne wyniki, które pliki ONNX z AIM mogły zwracać w ONNX Runtime 1.24.4. [Sprawdź, czy to dotyczy Twojego pliku](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
+
 [Pełna lista zmian](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
 
 ## Dokąd dalej?

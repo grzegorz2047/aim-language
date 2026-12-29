@@ -59,6 +59,37 @@ class DivisionTests(unittest.TestCase):
                         for got, expected in zip(actual, wanted, strict=True):
                             np.testing.assert_array_equal(got, expected, err_msg=f"x={x}")
 
+    def test_neutral_operation_between_division_and_product(self):
+        # Optymalizator najpierw usuwa + 0, - 0 i / 1, a dopiero potem łączy (1 / x) * y.
+        record = "record R { a:u8 b:u8 } "
+        sources = (
+            record + "frame p:R output 8 { print sum(i in 0..1, 1 / (p.a + 1)) * p.b }",
+            record + "frame p:R output 8 { print (1 / (p.a + 1) - 0) * p.b }",
+            record + "frame p:R output 8 { print (1 / (p.a + 1)) / 1 * p.b }",
+            "raster p:[u8;4] size 2 2 { emit (1 / (p[2] + 1) + 0) * p[3] }",
+            record + "decide r:R { propose i from 0..2 check i < 2 "
+                     "maximize (1 / (r.a + 1) + 0) * r.b + i else infeasible }",
+        )
+        for source in sources:
+            _, graph = compile_pair(source)
+            for batch in (None, 1):
+                sessions = []
+                for level in (ort.GraphOptimizationLevel.ORT_DISABLE_ALL, ort.GraphOptimizationLevel.ORT_ENABLE_ALL):
+                    options = ort.SessionOptions()
+                    options.intra_op_num_threads = 1
+                    options.graph_optimization_level = level
+                    if batch is not None:
+                        options.add_free_dimension_override_by_name("B", batch)
+                    sessions.append(ort.InferenceSession(graph, options, providers=["CPUExecutionProvider"]))
+                port, = sessions[0].get_inputs()
+                for row in ((1, 6), (2, 9), (0, 5), (255, 255)):
+                    with self.subTest(source=source, batch=batch, row=row):
+                        # Obraz nie ma wymiaru partii, a x i y pikseli dolicza graf.
+                        data = np.array(row, np.uint8).reshape((1, 2) if len(port.shape) == 2 else 2)
+                        wanted, actual = (session.run(None, {port.name: data}) for session in sessions)
+                        for got, expected in zip(actual, wanted, strict=True):
+                            np.testing.assert_array_equal(got, expected)
+
     def test_graph_is_protected_for_every_consumer(self):
         x, y = np.array([[1], [2], [3], [9]]), np.array([[6], [6], [9], [9]])
         for dtype in (np.int32, np.int64):

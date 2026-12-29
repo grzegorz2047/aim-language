@@ -134,7 +134,7 @@ print scal_numer(input)
 
 ## Fixes in 25.0.1
 
-If a frame multiplies the result of integer division, [check when to rebuild your ONNX file](docs/en/aim-25.md#fixes-in-2501). Also regenerate decision forms with optional fields if a `require` condition excludes some of their values.
+If a `frame`, `raster` or `decide` program multiplies the result of integer division, [check when to rebuild your ONNX file](docs/en/aim-25.md#fixes-in-2501). For `raster` and `decide`, the error could occur even without setting `B=1`. Also regenerate decision forms with optional fields if a `require` condition excludes some of their values.
 
 ## What's new in 25.0
 

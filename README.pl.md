@@ -130,7 +130,7 @@ Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w
 
 ## Poprawki w 25.0.1
 
-Jeśli ramka dzieli liczby całkowite, a potem mnoży wynik, [sprawdź, kiedy ponownie zbudować ONNX](docs/aim-25.md#poprawki-w-2501). Wygeneruj też ponownie formularze decyzyjne z opcjonalnymi polami, jeśli warunek `require` wyklucza część ich wartości.
+Jeśli program `frame`, `raster` lub `decide` mnoży wynik dzielenia całkowitego, [sprawdź, kiedy ponownie zbudować ONNX](docs/aim-25.md#poprawki-w-2501). W `raster` i `decide` błąd mógł wystąpić nawet bez ustawiania `B=1`. Wygeneruj też ponownie formularze decyzyjne z opcjonalnymi polami, jeśli warunek `require` wyklucza część ich wartości.
 
 ## Nowości w 25.0
 

@@ -6,7 +6,19 @@ Programs from AIM 24.0.1 work without changes. The new version helps you read ON
 
 ## Fixes in 25.0.1
 
-- **ONNX export.** For a `frame` or a `record` with a frame, external ONNX Runtime sessions that fixed dimension `B=1` at startup could change the result of integer division. With `x=2`, the expression `1 / x * 6` could produce 3 instead of 0. If you use such calculations, keep a copy of the previous model, repeat `aim build` with 25.0.1 and check the new file in your application. Passing a single row with dynamic `B` leaves the dimension dynamic.
+### Which ONNX files to rebuild
+
+Check programs that multiply the result of integer division, such as `1 / x * 6`. When `x=2`, integer division gives 0, so the result is 0. With default optimizations on the CPU, ONNX Runtime 1.32.0 could rewrite the expression as `6 / x` and return 3.
+
+- For `frame`, including frames with a `record` input, the error occurred when the batch dimension was fixed at `B=1` during session creation. Passing a single row to a session with dynamic `B` leaves the batch size flexible.
+- For `raster` and `decide`, the error also occurred in a default session **without setting `B=1`**. The input to a `raster` program has no batch dimension.
+
+Also check expressions with `+ 0`, `- 0`, `/ 1` or a sum with a single term between division and multiplication, such as `sum(i in 0..1, 1 / (p.a + 1)) * p.b`. The optimizer can first remove an operation that leaves the value unchanged, then combine the division and multiplication.
+
+If your program includes these calculations, keep the previous files and copy the sources to a separate folder. In that folder, run `aim build program.aim` with AIM 25.0.1, replacing `program.aim` with your file name. Check the new ONNX file in your application using its usual session settings. Updating AIM alone leaves previously exported files unchanged.
+
+### Other fixes
+
 - **Network output.** `aim run --tensor` checks the type and dimensions of the result before printing it. A mismatch causes exit code 1. With `--json` the response contains `ok=false` and an error message without the `output` field.
 - **HTML forms.** If a single threshold would suggest a choice for values excluded by `require`, the form asks you to fill in the field. Repeat `aim pack` with a new file name to update the form.
 - **Large CSV files.** For `frame` programs, `aim verify --rows` compares models in batches. The output buffer spills to a temporary file above 1 MiB. An invalid CSV row still prevents any output from being published.

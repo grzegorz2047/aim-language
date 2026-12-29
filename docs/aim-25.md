@@ -6,7 +6,19 @@ Programy z AIM 24.0.1 działają bez zmian. Nowa wersja pomaga czytać modele ON
 
 ## Poprawki w 25.0.1
 
-- **Eksport ONNX.** W programach `frame` i `record` z ramką zewnętrzny ONNX Runtime mógł zmienić wynik dzielenia całkowitego przy ustaleniu wymiaru `B=1` podczas tworzenia sesji. Dla `x=2` wyrażenie `1 / x * 6` mogło dać 3 zamiast 0. Jeśli używasz takich obliczeń, zachowaj kopię wcześniejszego modelu, ponów `aim build` w 25.0.1 i sprawdź nowy plik w swojej aplikacji. Samo podanie jednego wiersza przy dynamicznym `B` nie wymusza stałego wymiaru.
+### Które pliki ONNX zbudować ponownie
+
+Sprawdź programy, które mnożą wynik dzielenia całkowitego, np. `1 / x * 6`. Dla `x=2` dzielenie daje 0, więc wynik to 0. Przy domyślnej optymalizacji ONNX Runtime 1.32.0 na CPU mógł zamienić to wyrażenie na `6 / x` i zwrócić 3.
+
+- W `frame`, także z wejściem typu `record`, błąd występował po ustawieniu wymiaru partii `B=1` przy tworzeniu sesji. Samo podanie jednego wiersza przy dynamicznym `B` nie ustala rozmiaru partii na stałe.
+- W `raster` i `decide` błąd występował również w zwykłej sesji **bez ustawiania `B=1`**. Wejście programu `raster` nie ma wymiaru partii.
+
+Uwzględnij też wyrażenia, w których między dzieleniem a mnożeniem występuje `+ 0`, `- 0`, `/ 1` lub suma jednoelementowa, np. `sum(i in 0..1, 1 / (p.a + 1)) * p.b`. Optymalizator może najpierw usunąć działanie, które nie zmienia wartości, a potem połączyć dzielenie z mnożeniem.
+
+Jeśli Twój program zawiera takie obliczenia, zachowaj poprzednie pliki i skopiuj źródła do osobnego katalogu. W tym katalogu uruchom `aim build program.aim` w AIM 25.0.1, zastępując `program.aim` nazwą swojego pliku. Sprawdź nowy plik ONNX w aplikacji z jej zwykłymi ustawieniami sesji. Sama aktualizacja AIM nie zmienia wcześniej wyeksportowanych plików.
+
+### Pozostałe poprawki
+
 - **Wynik sieci.** `aim run --tensor` sprawdza typ i wymiary wyniku przed jego wypisaniem. Przy rozbieżności kończy się kodem 1. Z opcją `--json` zwraca `ok=false` i opis błędu bez pola `output`.
 - **Formularze HTML.** Jeśli pojedynczy próg sugerowałby wybór dla wartości wykluczonych przez `require`, formularz prosi o uzupełnienie pola. Ponów `aim pack` z nową nazwą pliku, aby zaktualizować formularz.
 - **Duże pliki CSV.** Dla programów `frame` polecenie `aim verify --rows` porównuje modele partiami. Po przekroczeniu 1 MiB bufor odpowiedzi korzysta z pliku tymczasowego. Błędny wiersz CSV nadal wstrzymuje publikację całego wyniku.

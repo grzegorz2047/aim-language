@@ -23,10 +23,11 @@ aim gguf verify kopia.aimgg --against demo.gguf --json
 aim gguf unpack kopia.aimgg -o odtworzony.gguf --against demo.gguf --json
 ```
 
-- Podawaj **nowe nazwy** plików wyjściowych w istniejącym katalogu. Zapis korzysta z katalogu tymczasowego obok wyniku i wymaga obsługi dowiązań twardych, np. na NTFS. Błąd weryfikacji zatrzymuje zapis. Przy rozpakowaniu zapewnij wolne miejsce na cały model.
+- Podawaj **nowe nazwy** plików wyjściowych w istniejącym, zaufanym katalogu. AIM zapisuje dane tymczasowo i po weryfikacji udostępnia gotowy wynik. Jeśli w międzyczasie powstanie inny plik o tej nazwie, AIM go zachowa. Przy rozpakowaniu zapewnij wolne miejsce na cały model.
+- W Windows wynik dziedziczy uprawnienia katalogu docelowego przy tworzeniu pliku. Zapis korzysta ze zmiany nazwy bez zastępowania celu. Na systemach POSIX AIM przed rozpoczęciem zapisu sprawdza obsługę dowiązań twardych w katalogu tymczasowym na tym samym nośniku.
 - `verify` bez `--against` sprawdza m.in. strukturę archiwum, indeks GGUF i skróty SHA-256. Pole `identical` ma wtedy wartość `null`. Do potwierdzenia pochodzenia użyj zaufanego oryginału lub porównaj jego znany skrót. Same sumy w archiwum nie uwierzytelniają nadawcy.
 - `--against` porównuje bajty z podanym plikiem. `verify` zwraca kod 1 przy różnicy i podaje `first_mismatch_byte` liczony od zera. `unpack` odmawia zapisu przy różnicy. Kod 0 oznacza powodzenie, 2 oznacza odmowę lub błąd. Każde polecenie `gguf` obsługuje `--json`.
-- `pack`, `verify` i `unpack` domyślnie dopuszczają GGUF do 32 GiB. Wielkość można zmienić przez `--max-mib`. Fragment ma do 8 MiB, indeks do 256 MiB, liczba tensorów i liczba kluczy do 100 000 każda. Wielkość fragmentu nie jest limitem pamięci całego procesu.
+- `pack`, `verify` i `unpack` domyślnie dopuszczają GGUF do 32 GiB. Wielkość można zmienić przez `--max-mib`. Fragment ma do 8 MiB. Indeks GGUF ma osobny limit 256 MiB, do 100 000 tensorów, do 100 000 kluczy i łącznie do 4 000 000 elementów tablic metadanych, w tym zagnieżdżonych. Dekoder czyta indeks jednokrotnie, sprawdzając rozmiar każdego pola przed jego pobraniem. Wielkość fragmentu nie jest limitem pamięci całego procesu.
 
 ## Przykład z Qwen3.5-2B-Q4_K_M
 

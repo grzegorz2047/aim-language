@@ -3,7 +3,7 @@
 from collections import Counter
 from contextlib import contextmanager, nullcontext
 from hashlib import sha256
-from io import BytesIO
+from io import BufferedReader, RawIOBase
 import os
 from pathlib import Path
 import stat
@@ -15,7 +15,7 @@ try:
 except ImportError:  # Python 3.10–3.13
     from backports import zstd
 
-from aim_gguf24 import IncompleteIndex, read_index
+from aim_gguf24 import read_index
 from aim_rules24 import encode_f32, decode_f32
 import aim_quant24
 
@@ -49,16 +49,53 @@ def _snapshot(f):
     return stat_.st_size, stat_.st_mtime_ns
 
 
+def _stage_windows(path, staged):
+    # Pusty plik powstaje w katalogu docelowym, żeby odziedziczyć jego ACL.
+    # Dopiero w katalogu tymczasowym zapisujemy dane pod sprawdzaną nazwą.
+    name = path.name
+    reserved = os.path.isreserved(name) if hasattr(os.path, "isreserved") else path.is_reserved()
+    _check(not reserved and not name.endswith((" ", ".")) and ":" not in name,
+           "Niedozwolona nazwa pliku wyjściowego w Windows.")
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".aim-gguf-", delete=False) as empty:
+        original = os.fstat(empty.fileno())
+    try:
+        os.rename(empty.name, staged)
+    except OSError as exc:
+        os.unlink(empty.name)
+        raise ValueError("Nie można przygotować pliku. Sprawdź nazwę i uprawnienia katalogu.") from exc
+    _check(os.path.samestat(original, staged.lstat()), "Podmieniono plik tymczasowy.")
+
+
+def _stage_posix(staged):
+    # rename na POSIX zastępuje istniejący cel. Sprawdź dowiązania przed pakowaniem.
+    staged.touch(exist_ok=False)
+    probe = staged.with_name("test2" if staged.name.casefold() == "test" else "test")
+    try:
+        os.link(staged, probe)
+    except OSError as exc:
+        raise ValueError("Nie można utworzyć dowiązania twardego w katalogu docelowym.") from exc
+    probe.unlink()
+
+
 @contextmanager
 def output_file(path):
-    """Publikuj tylko gotowy wynik. Dowiązanie nie zastąpi pliku utworzonego w międzyczasie."""
+    """Udostępnij tylko gotowy wynik, bez zastępowania plików innych procesów."""
     path = Path(path)
     _check(not os.path.lexists(path), "Plik wyjściowy już istnieje. Podaj inną nazwę.")
-    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-gguf-") as directory:
-        staged = Path(directory) / "dane"
-        with staged.open("x+b") as output:
+    _check(path.parent.is_dir(), "Katalog wyjściowy nie istnieje.")
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-gguf-",
+                                     ignore_cleanup_errors=True) as directory:
+        staged = Path(directory) / path.name
+        if os.name == "nt":
+            _stage_windows(path, staged)
+        else:
+            _stage_posix(staged)
+        with staged.open("r+b") as output:
             yield output
-        os.link(staged, path)
+        if os.name == "nt":
+            os.rename(staged, path)  # W Windows odmawia, gdy cel już istnieje.
+        else:
+            os.link(staged, path)
 
 
 def compress(raw):
@@ -132,6 +169,25 @@ def _decode(tag, n, a, b):
     return decode_f32(a, n, decompress)
 
 
+class _IndexStream(RawIOBase):
+    """Udostępnia parserowi indeksu co najwyżej jeden odtworzony fragment naraz."""
+
+    def __init__(self, next_chunk):
+        self.next_chunk = next_chunk
+        self.pending = memoryview(b"")
+
+    def readable(self):
+        return True
+
+    def readinto(self, buf):
+        if not self.pending:
+            self.pending = memoryview(self.next_chunk())
+        n = min(len(buf), len(self.pending))
+        buf[:n] = self.pending[:n]
+        self.pending = self.pending[n:]
+        return n
+
+
 def _restore(f, *, reference=None, dest=None, limit=DEFAULT_LIMIT):
     size, stamp = _snapshot(f)
     f.seek(0)
@@ -146,11 +202,11 @@ def _restore(f, *, reference=None, dest=None, limit=DEFAULT_LIMIT):
         reference.seek(0)
     mismatch = None
     pos = count = 0
-    # Odczytujemy tylko początek GGUF. Sprawdzamy indeks również w verify,
-    # gdy nie zapisujemy modelu. Odstępy między próbami rosną geometrycznie.
-    prefix = BytesIO()
-    retry = 0
-    while pos < total:
+
+    def next_chunk():
+        nonlocal pos, count, mismatch
+        if pos == total:
+            return b""
         count += 1
         head = _read(f, ITEM.size)
         tag, n, la, lb = ITEM.unpack(head)
@@ -161,19 +217,6 @@ def _restore(f, *, reference=None, dest=None, limit=DEFAULT_LIMIT):
         archive.update(b)
         raw = _decode(tag, n, a, b)
         _check(len(raw) == n)
-        if prefix is not None:
-            prefix.write(raw)
-            if pos + n >= retry or pos + n == total:
-                try:
-                    _check(read_index(prefix, file_size=total), "Model GGUF nie zawiera tensorów.")
-                except IncompleteIndex:
-                    if pos + n == total:
-                        raise
-                    prefix.seek(0, 2)
-                    retry = min(max((pos + n) * 2, 4096), 256 << 20)
-                else:
-                    prefix.close()
-                    prefix = None
         if reference is not None and mismatch is None:
             expected = reference.read(n)
             if raw != expected:
@@ -183,6 +226,15 @@ def _restore(f, *, reference=None, dest=None, limit=DEFAULT_LIMIT):
             dest.write(raw)
         source.update(raw)
         pos += n
+        return raw
+
+    # Parser czyta indeks tylko raz. Cały ostatni pobrany fragment, łącznie
+    # z danymi po indeksie, został już zapisany i uwzględniony w SHA-256.
+    with BufferedReader(_IndexStream(next_chunk), buffer_size=65536) as stream:
+        _check(read_index(stream, file_size=total), "Model GGUF nie zawiera tensorów.")
+    while pos < total:
+        next_chunk()
+
     digest = _read(f, 32)
     archive.update(digest)
     trailer = _read(f, 32)

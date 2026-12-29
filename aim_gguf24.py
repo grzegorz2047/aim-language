@@ -26,30 +26,28 @@ class Tensor:
     size: int
 
 
-class IncompleteIndex(ValueError):
-    """Potrzebna kolejna część indeksu w strumieniu dekodera."""
-
-
 class _Index:
     def __init__(self, stream, file_size):
         self.stream = stream
         self.end = stream.seek(0, 2) if file_size is None else file_size
-        stream.seek(0)
+        self.seekable = stream.seekable()
+        if self.seekable:
+            stream.seek(0)
         self.pos = 0
         self.remaining_items = _MAX_ITEMS
 
     def advance(self, n):
-        if n > self.end - self.pos:
-            raise IncompleteIndex("Urwany indeks GGUF.")
         if n > _MAX_INDEX - self.pos:
             raise ValueError("Indeks GGUF przekracza 256 MiB.")
+        if n > self.end - self.pos:
+            raise ValueError("Urwany indeks GGUF.")
         self.pos += n
 
     def read(self, n):
         self.advance(n)
         raw = self.stream.read(n)
         if len(raw) != n:
-            raise IncompleteIndex("Urwany indeks GGUF.")
+            raise ValueError("Urwany indeks GGUF.")
         return raw
 
     def number(self, n):
@@ -69,11 +67,16 @@ class _Index:
 
     def skip(self, n):
         # Krótkie napisy w słowniku najtaniej pominąć w buforze strumienia.
-        if n <= 4096:
-            self.read(n)
-        else:
-            self.advance(n)
+        self.advance(n)
+        if n > 4096 and self.seekable:
             self.stream.seek(self.pos)
+            return
+        # W archiwum pomijamy duży napis małymi porcjami, po kontroli całej długości.
+        while n:
+            step = min(n, 65536)
+            if len(self.stream.read(step)) != step:
+                raise ValueError("Urwany indeks GGUF.")
+            n -= step
 
     def metadata(self, typ, count=1, depth=0):
         if typ in _WIDTH:
@@ -116,7 +119,7 @@ class _Index:
 
 
 def read_index(f: BinaryIO, *, file_size=None) -> list[Tensor]:
-    """Przy file_size strumień może zawierać tylko początek odtwarzanego pliku."""
+    """Podaj file_size dla strumienia bez przewijania, ustawionego na początku GGUF."""
     reader = _Index(f, file_size)
     magic, version, count, keys = struct.unpack("<4sIQQ", reader.read(24))
     if magic != b"GGUF" or version != 3:
@@ -159,5 +162,6 @@ def read_index(f: BinaryIO, *, file_size=None) -> list[Tensor]:
             if size > end - offset:
                 raise ValueError("Ucięte lub nakładające się tensory GGUF.")
         tensors.append(Tensor(name, typ, shape, offset, size))
-    f.seek(0)
+    if reader.seekable:
+        f.seek(0)
     return tensors

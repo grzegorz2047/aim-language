@@ -1,6 +1,7 @@
 """Sprawdzenie całego archiwum AIMGG24 na małych GGUF bez pobierania modeli."""
 
 from hashlib import sha256
+import os
 from pathlib import Path
 import struct
 import tempfile
@@ -10,6 +11,7 @@ from unittest.mock import patch
 import numpy as np
 
 import aim_archive24 as archive
+import aim_gguf24 as gguf_index
 
 
 def gguf(*tensors):
@@ -146,9 +148,54 @@ class ArchiveTests(unittest.TestCase):
         with patch.object(archive, "CHUNK", 13):
             packed = archive.pack(self.source, self.packed)
             self.assertGreater(packed["chunks"], 6)
+            with patch.object(archive, "read_index", wraps=archive.read_index) as read:
+                self.assertTrue(archive.verify(self.packed, self.source)["identical"])
+                archive.unpack(self.packed, self.dest)
+                self.assertEqual(read.call_count, 2)
+        self.assertEqual(self.dest.read_bytes(), original)
+
+    def test_bad_metadata_length_stops_at_the_first_chunk(self):
+        # Mały limit testowy. Za długi napis trzeba odrzucić bez pobierania
+        # drugiej ramki także wtedy, gdy jednocześnie przekracza rozmiar GGUF.
+        with patch.object(gguf_index, "_MAX_INDEX", 128):
+            for length, error in [(100, "przekracza"), (500, "przekracza"), (60, "Urwany")]:
+                first = struct.pack("<4sIQQQ1sIQ", b"GGUF", 3, 1, 1, 1, b"x", 8, length)
+                second = bytes(150 if length != 60 else 20)
+                raw = first + second
+                frames = b"".join(archive.ITEM.pack(archive.RAW, len(x), len(x), 0) + x
+                                  for x in (first, second))
+                content = archive.HEADER.pack(archive.MAGIC, len(raw)) + frames + sha256(raw).digest()
+                self.packed.write_bytes(content + sha256(content).digest())
+                for fn, args in [(archive.verify, ()), (archive.unpack, (self.dest,))]:
+                    with self.subTest(length=length, function=fn.__name__):
+                        with patch.object(archive, "_decode", wraps=archive._decode) as decode:
+                            with self.assertRaisesRegex(ValueError, error):
+                                fn(self.packed, *args)
+                            self.assertEqual(decode.call_count, 1)
+                        self.assert_clean()
+
+    def test_index_exactly_at_limit_with_tensor_in_same_chunk(self):
+        raw = self.source.read_bytes()
+        # 24 B nagłówka i 40 B opisu tensora razem z nazwą tensor_0.
+        with patch.object(gguf_index, "_MAX_INDEX", 64):
+            self.packed.write_bytes(single_item(raw))
             self.assertTrue(archive.verify(self.packed, self.source)["identical"])
             archive.unpack(self.packed, self.dest)
-        self.assertEqual(self.dest.read_bytes(), original)
+        self.assertEqual(self.dest.read_bytes(), raw)
+        with patch.object(gguf_index, "_MAX_INDEX", 63):
+            with self.assertRaisesRegex(ValueError, "przekracza"):
+                archive.verify(self.packed)
+
+    def test_long_string_skipped_in_stream_across_chunk_boundaries(self):
+        value = bytes(200_001)
+        header = struct.pack("<4sIQQQ1sIQ", b"GGUF", 3, 1, 1, 1, b"x", 8, len(value))
+        index = header + value + self.source.read_bytes()[24:64]
+        raw = index + bytes(-len(index) % 32) + self.source.read_bytes()[64:]
+        self.source.write_bytes(raw)
+        with patch.object(archive, "CHUNK", 10003):
+            archive.pack(self.source, self.packed)
+            archive.unpack(self.packed, self.dest, reference=self.source)
+        self.assertEqual(self.dest.read_bytes(), raw)
 
     def test_first_mismatch_in_body_padding_and_different_lengths(self):
         archive.pack(self.source, self.packed)
@@ -192,6 +239,43 @@ class ArchiveTests(unittest.TestCase):
         with patch.object(archive, "compress", race), self.assertRaises((ValueError, FileExistsError)):
             archive.pack(self.source, self.packed)
         self.assertEqual(self.packed.read_bytes(), b"other writer")
+        self.assert_clean()
+
+    @unittest.skipUnless(os.name == "nt", "Nazwy zastrzeżone i rename w Windows")
+    def test_windows_rename_needs_no_hard_links_and_checks_names_early(self):
+        with patch.object(archive.os, "link", side_effect=AssertionError("hard link")):
+            archive.pack(self.source, self.packed)
+            archive.unpack(self.packed, self.dest)
+            self.assertEqual(self.dest.read_bytes(), self.source.read_bytes())
+        with patch.object(archive, "_encode") as encode:
+            for name in ("aux.aimgg", "plik:inne.aimgg", "zly?.aimgg", "a" * 256):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    archive.pack(self.source, self.folder / name)
+            encode.assert_not_called()
+        self.assertEqual(list(self.folder.glob(".aim-gguf-*")), [])
+
+    def test_posix_link_probe_before_encoding(self):
+        with tempfile.TemporaryDirectory(dir=self.folder) as stage:
+            staged = Path(stage) / "plik"
+            with patch.object(archive.os, "link", side_effect=OSError("unsupported")):
+                with self.assertRaisesRegex(ValueError, "dowiązania twardego"):
+                    archive._stage_posix(staged)
+            self.assertEqual(staged.stat().st_size, 0)
+        self.assert_clean()
+
+    def test_cleanup_error_after_publication_keeps_success(self):
+        import shutil
+        remove = shutil.rmtree
+
+        def cleanup(path, **kwargs):
+            remove(path)
+            if not kwargs.get("ignore_errors", False):
+                raise PermissionError("test sprzątania")
+
+        with patch.object(tempfile.TemporaryDirectory, "_rmtree", side_effect=cleanup):
+            report = archive.pack(self.source, self.packed)
+        self.assertTrue(report["identical"])
+        self.assertTrue(archive.verify(self.packed, self.source)["identical"])
         self.assert_clean()
 
     def test_limits_apply_to_pack_unpack_and_verify(self):

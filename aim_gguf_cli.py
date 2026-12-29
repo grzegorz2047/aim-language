@@ -10,6 +10,15 @@ class _Parser(argparse.ArgumentParser):
         super().__init__(*args, allow_abbrev=False, **kwargs)
 
     def error(self, message):
+        prefix, _, detail = message.partition(": ")
+        if prefix == "the following arguments are required":
+            raise ValueError(f"Brakuje wymaganych argumentów: {detail}.")
+        if prefix.startswith("argument "):
+            option = prefix.removeprefix("argument ")
+            if detail == "expected one argument":
+                raise ValueError(f"Brak wartości opcji {option}.")
+            if option in ("--max-mib", "--channel"):
+                raise ValueError(f"Opcja {option} wymaga liczby całkowitej.")
         raise ValueError(message)
 
 
@@ -103,7 +112,9 @@ def main(argv):
         code = 0 if data["ok"] else 1
     except (OSError, ValueError, OverflowError, ImportError, MemoryError) as exc:
         data = {"ok": False, "error": str(exc) or "Brak pamięci."}
-        if isinstance(exc, ModuleNotFoundError) and exc.name in ("backports", "backports.zstd"):
+        if isinstance(exc, FileNotFoundError):
+            data["error"] = f"Nie znaleziono pliku „{exc.filename}”." if exc.filename else "Nie znaleziono pliku."
+        elif isinstance(exc, ModuleNotFoundError) and exc.name in ("backports", "backports.zstd"):
             data["error"] = "Dla Pythona poniżej 3.14 zainstaluj backports.zstd lub zależności AIM 24."
         code = 2
     if "--json" in argv:

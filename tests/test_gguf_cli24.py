@@ -113,6 +113,35 @@ class GGUFCommands(unittest.TestCase):
         self.assertFalse(self.archive.exists())
         self.assertFalse(self.program.exists())
 
+    def assert_cli_error(self, argv, expected):
+        result = self.invoke(*argv, status=2)
+        self.assertEqual(result, {"ok": False, "error": expected})
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            code = main(list(map(str, argv)))
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertEqual(err.getvalue(), f"aim gguf: {expected}\n")
+
+    def test_missing_file_in_text_and_json(self):
+        missing = self.model.with_name("brak pliku.gguf")
+        self.invoke("pack", self.model, "-o", self.archive)
+        for argv in (["discover", missing], ["verify", self.archive, "--against", missing]):
+            with self.subTest(argv=argv):
+                self.assert_cli_error(argv, f"Nie znaleziono pliku „{missing}”.")
+
+    def test_integer_options_in_text_and_json(self):
+        for option, argv in (
+                ("--max-mib", ["pack", self.model, "-o", self.archive]),
+                ("--channel", ["extract", self.model, "--tensor", FILTER, "-o", self.program])):
+            with self.subTest(option=option):
+                for args in ([option, "abc"], [f"{option}=1.5"]):
+                    self.assert_cli_error(argv + args, f"Opcja {option} wymaga liczby całkowitej.")
+                self.assert_cli_error(argv + [option], f"Brak wartości opcji {option}.")
+        self.assert_cli_error(["verify", self.archive, "--against"], "Brak wartości opcji --against.")
+        self.assert_cli_error(["pack", self.model], "Brakuje wymaganych argumentów: -o/--output.")
+        self.assertFalse(self.archive.exists())
+        self.assertFalse(self.program.exists())
+
     def test_skip_nonfinite_and_zero_filters_preserving_channel_numbers(self):
         raw = bytearray(self.model.read_bytes())
         start = next(t.offset for t in read_index(BytesIO(raw)) if t.name == FILTER)

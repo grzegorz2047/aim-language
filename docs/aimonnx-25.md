@@ -1,5 +1,7 @@
 # AIMONNX · SmolLM2 na Intel Arc, Dev6.1–6.3
 
+W Dev6.7 można uruchomić [oryginał lub opcjonalny układ oszczędny](tekst-smol-25.md) oraz przeprowadzić [szybki test trzech sesji na GPU](szybki-smol-25.md).
+
 Kolejne etapy obejmują [dwie serie pomiarów Dev6.6](serie-smol-25.md) i [odkrywanie funkcji w Dev6.7](funkcje-aimonnx-25.md).
 
 W [Dev6.4 i Dev6.5](warstwa-smol-25.md) porównaliśmy też odtwarzanie grafu oryginalnego ONNX, wykonanie jednej warstwy na GPU i dwa sposoby ładowania wag do DirectML.

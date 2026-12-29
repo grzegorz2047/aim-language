@@ -1,5 +1,7 @@
 # Dev6.6 · Dwie serie SmolLM2 na Intel Arc
 
+W [Dev6.7 sprawdziliśmy szybkość w trzech aktywnych sesjach](szybki-smol-25.md). Osobne narzędzie do [generacji tekstu](tekst-smol-25.md) uruchamia domyślnie oryginalny ONNX.
+
 Oryginalny ONNX pozostaje domyślny. Sprawdzamy wyłącznie SmolLM2-135M-Instruct w FP32 na DirectML z przechwytywaniem grafu. A i A2 są niezależnymi uruchomieniami tego samego oryginału. C korzysta z przygotowanego przez AIM grafu ze współdzieloną tabelą w układzie transponowanym. [Historia pilotażu i korekta rzadkich spowolnień](statystyka-smol-25.md) wyjaśniają, dlaczego jeden pomiar czasu lub samo porównanie średnich nie wystarcza.
 
 ## Plan przed pierwszym pomiarem

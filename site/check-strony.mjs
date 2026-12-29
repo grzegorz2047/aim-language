@@ -70,7 +70,9 @@ async function home(){
   assert.equal(await text(page,'#dostawa-answer'),'9 zł');
   await page.locator('#masa').fill('0');
   await page.locator('#dostawa-answer').filter({hasText:'Enter a whole number from 1 to 5000.'}).waitFor();
-  assert.match(await page.locator('#nowosci a').first().getAttribute('href'),/README\.md#your-first-program/);
+  assert.match(await page.locator('#nowosci a[data-href-pl]').getAttribute('href'),/README\.md#your-first-program/);
+  const patchNotes=page.locator('#nowosci a[href="./kurs.html#czytaj/docs/aim-25.md"]');
+  assert.equal(await patchNotes.textContent(),'See which files to rebuild.');
   for(const tab of ['north_raster','crate','notes','hello']){
     await page.locator('#tab-'+tab).click();
     if(tab==='notes'){
@@ -80,7 +82,8 @@ async function home(){
       await page.locator('#language').selectOption('pl');
       await page.locator('#notes-answer').filter({hasText:'Zadanie · termin — Zamów wodę do piątku.'}).waitFor();
       assert.equal(await page.locator('#notes .not-pl').isVisible(),false);
-      assert.match(await page.locator('#nowosci a').first().getAttribute('href'),/README\.pl\.md/);
+      assert.match(await page.locator('#nowosci a[data-href-pl]').getAttribute('href'),/README\.pl\.md/);
+      assert.equal(await patchNotes.textContent(),'Sprawdź, które pliki wygenerować ponownie.');
       await page.locator('#language').selectOption('en');
       await page.locator('#notes-answer').evaluate(el=>{el.textContent=''});
     }

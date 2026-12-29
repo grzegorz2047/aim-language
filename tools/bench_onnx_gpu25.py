@@ -237,8 +237,12 @@ def _phase(pairs):
 
 
 def _status(series):
-    ratios = [row[key]["ratio"] for row in series for key in ("prefill", "decode")]
-    return "pass" if max(ratios) <= 1 else "slower" if min(ratios) > 1 else "inconclusive"
+    if not series:
+        raise ValueError("Brak wyników pomiaru.")
+    phases = [[row[key]["ratio"] for row in series] for key in ("prefill", "decode")]
+    if any(min(ratios) > 1 for ratios in phases):
+        return "slower"
+    return "pass" if all(max(ratios) <= 1 for ratios in phases) else "inconclusive"
 
 
 def benchmark_sequence(paths, device, steps, links):

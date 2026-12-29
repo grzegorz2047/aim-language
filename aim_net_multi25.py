@@ -193,15 +193,15 @@ class _Multi(_Parser):
         self.expect("]")
         return dtype, shape
 
-    def sequence(self, item):
-        self.expect("(")
+    def sequence(self, item, left="(", right=")"):
+        self.expect(left)
         values = []
-        if not self.accept(")"):
+        if not self.accept(right):
             while True:
                 values.append(item())
                 if not self.accept(","):
                     break
-            self.expect(")")
+            self.expect(right)
         return values
 
     def slot(self):
@@ -218,6 +218,8 @@ class _Multi(_Parser):
         self.defined.add(name)
 
     def attribute(self):
+        if self.token == "[":
+            return self.sequence(lambda: self.number(integer=True), "[", "]")
         if self.accept("tensor"):
             val = load_proto(bytes.fromhex(self.string()), T)
             if val.external_data or val.data_location == T.EXTERNAL:
@@ -268,7 +270,10 @@ class _Multi(_Parser):
                 if name in attrs:
                     self.error(f"Powtórzony atrybut {name!r}.")
                 attrs.add(name)
-                node.attribute.append(helper.make_attribute(name, self.attribute()))
+                value = self.attribute()
+                # Pusta lista nie daje helperowi przykładu do ustalenia typu.
+                kind = A.INTS if isinstance(value, list) else None
+                node.attribute.append(helper.make_attribute(name, value, attr_type=kind))
             else:
                 if attrs or name and name not in self.defined:
                     self.error(f"Nieznana lub źle umieszczona wartość {name!r}.")
@@ -401,16 +406,65 @@ def _summary(model, ranges, pins):
                 inference_verified=False, optimization_enabled=False)
 
 
+def _check_simplified(graph, positions):
+    """Schemat ORT SimplifiedLayerNormalization v1 w domenie domyślnej."""
+    specs = {w.name: (w.data_type, tuple(w.dims)) for w in graph.initializer}
+    for port in (*graph.input, *graph.value_info, *graph.output):
+        t = port.type.tensor_type
+        shape = None
+        if t.HasField("shape"):
+            shape = tuple(d.dim_value if d.HasField("dim_value") else None for d in t.shape.dim)
+        specs[port.name] = (t.elem_type, shape)
+    kinds = {"axis": A.INT, "epsilon": A.FLOAT, "stash_type": A.INT}
+    floats = (T.FLOAT16, T.FLOAT, T.DOUBLE, T.BFLOAT16)
+    for i in positions:
+        node = graph.node[i]
+        if (len(node.input) != 2 or not all(node.input)
+                or not 1 <= len(node.output) <= 2 or not node.output[0]):
+            raise ValueError("SimplifiedLayerNormalization wymaga dwóch wejść i 1–2 wyjść.")
+        attrs = {a.name: a for a in node.attribute}
+        if any(kinds.get(a.name) != a.type for a in node.attribute):
+            raise ValueError("Niewłaściwy atrybut SimplifiedLayerNormalization.")
+        axis = attrs["axis"].i if "axis" in attrs else -1
+        stash = attrs["stash_type"].i if "stash_type" in attrs else T.FLOAT
+        x, scale, y = (specs.get(name, (None, None)) for name in (*node.input, node.output[0]))
+        inv = specs.get(node.output[1], (None, None)) if len(node.output) == 2 else (None, None)
+        if (any(t is not None and t not in floats for t in (x[0], scale[0], y[0]))
+                or scale[0] and y[0] and scale[0] != y[0]
+                or stash not in (T.FLOAT, T.DOUBLE) or inv[0] not in (None, stash)):
+            raise ValueError("Niewłaściwy typ portu lub stash_type SimplifiedLayerNormalization.")
+        if x[1] is not None:
+            rank = len(x[1])
+            if not -rank <= axis < rank:
+                raise ValueError("Oś SimplifiedLayerNormalization poza rangą wejścia.")
+            if y[1] is not None and (len(y[1]) != rank or any(
+                    a != b for a, b in zip(x[1], y[1]) if a is not None and b is not None)):
+                raise ValueError("Niezgodne wymiary wyjścia SimplifiedLayerNormalization.")
+
+
 def _check_graph(model, ranges):
     # check_model na grafie z external_data sam otwiera ścieżki. Zakresy
     # sprawdzamy osobno, a schematy znanych węzłów bez dostępu do plików.
+    special = [i for i, n in enumerate(model.graph.node)
+               if not n.domain and n.op_type == "SimplifiedLayerNormalization"]
+    if special:
+        _check_simplified(model.graph, special)
     try:
         if not ranges:
+            if special:
+                # Tylko na kopii dla checkera oznacz rozszerzenie ORT jako
+                # niestandardowe. Pozostałe schematy i porty nadal sprawdza ONNX.
+                checked = onnx.ModelProto()
+                checked.CopyFrom(model)
+                checked.opset_import.append(helper.make_opsetid("aim.ort", 1))
+                for i in special:
+                    checked.graph.node[i].domain = "aim.ort"
+                model = checked
             onnx.checker.check_model(model)
             return
         context = onnx.checker.C.CheckerContext()
         context.ir_version = model.ir_version
-        context.opset_imports = imports = _imports(model)
+        context.opset_imports = _imports(model)
         for node in model.graph.node:
             # ORT rejestruje SimplifiedLayerNormalization w domenie domyślnej.
             if not node.domain and node.op_type != "SimplifiedLayerNormalization":

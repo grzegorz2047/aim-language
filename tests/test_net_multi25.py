@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from onnx import ModelProto, TensorProto as T, helper
+from onnx import AttributeProto as A, ModelProto, TensorProto as T, helper
 
 from aim_net_cli import command
 from aim_net_multi25 import read_multi, translate_multi
@@ -146,6 +146,69 @@ class MultiTests(unittest.TestCase):
         self.cli("build", rc=1)
         self.assertFalse(self.src.with_suffix(".onnx").exists())
         self.assertFalse(json.loads(self.cli("inspect"))["weights_verified"])
+
+    def test_simplified_layer_norm_inline_and_external_preserve_graph_and_check_schema(self):
+        self.shard.write_bytes(b"\x00\x00\x80\x3f" * 4)
+        shape = ["batch", 4]
+        for external in (False, True):
+            w = helper.make_tensor("w", T.FLOAT, [4], [1.] * 4)
+            if external:
+                w.ClearField("float_data")
+                w.data_location = T.EXTERNAL
+                w.external_data.add(key="location", value=self.shard.name)
+            node = helper.make_node("SimplifiedLayerNormalization", ["x", "w"], ["y"],
+                                    axis=-1, epsilon=1e-6, stash_type=T.FLOAT)
+            m = graph([node, helper.make_node("Relu", ["y"], ["z"])],
+                      [port("x", T.FLOAT, shape)], [port("y", T.FLOAT, shape),
+                                                   port("z", T.FLOAT, shape)], [w])
+            with self.subTest(external=external):
+                text, report = self.convert(m)
+                self.assertTrue(report["source_bytes_exact"])
+                self.assertEqual(read_multi(text, self.src)[0].SerializeToString(),
+                                 m.SerializeToString())
+            for old, bad in [
+                ("(x, w,", "(x,"), ("(x, w,", "(x, ?,"),
+                ("(x, w,", "(x, w, w,"), ("let y =", "let (y, a, b) ="),
+                ("let y =", "let (?, y) ="), ("axis=-1", "unknown=-1"),
+                ("axis=-1", "axis=-1.0"), ("axis=-1", "axis=2"),
+                ("stash_type=1", "stash_type=7"), ("epsilon=", "epsilon=1, old="),
+                ("Relu(y)", "Relu(y, y)"), ("Relu(y)", "Unknown(y)"),
+                ('-> (\n    [f32; "batch", 4]', '-> (\n    [f32; "batch", 8]'),
+                ('-> (\n    [f32;', '-> (\n    [f16;'),
+            ]:
+                with self.subTest(external=external, edit=bad):
+                    self.assertIn(old, text)
+                    with self.assertRaises(ValueError):
+                        read_multi(text.replace(old, bad), self.src)
+
+    def test_simplified_layer_norm_optional_output_and_defaults(self):
+        m = graph([helper.make_node("SimplifiedLayerNormalization", ["x", "w"], ["y", "inv"],
+                                    domain="")],
+                  [port("x", T.FLOAT16, [2, 4]), port("w", T.FLOAT, [4])],
+                  [port("y", T.FLOAT, [2, 4]), port("inv", T.FLOAT, [2, 1])])
+        text, _ = self.convert(m)
+        self.assertIn("onnx.SimplifiedLayerNormalization(x, w)", text)
+        self.assertEqual(read_multi(text, self.src)[0], m)
+        with self.assertRaises(ValueError):
+            read_multi(text.replace("[f32; 2, 1]", "[i32; 2, 1]"), self.src)
+
+    def test_reduce_sum_empty_ints_is_typed_and_checked_against_opset(self):
+        for axes in ([], [0, 1]):
+            node = helper.make_node("ReduceSum", ["x"], ["y"])
+            node.attribute.append(helper.make_attribute("axes", axes, attr_type=A.INTS))
+            m = graph([node], [port("x", T.FLOAT, [2, 4])], [port("y", T.FLOAT, [1, 1])])
+            m.opset_import[0].version = 11
+            with self.subTest(axes=axes):
+                text, report = self.convert(m)
+                self.assertIn(f"axes={axes}", text)
+                self.assertTrue(report["source_bytes_exact"])
+                self.assertEqual(read_multi(text, self.src)[0], m)
+                for bad in ("axes=[,]", "axes=[0,]", "axes=[1.0]", "keepdims=[]"):
+                    with self.subTest(edit=bad), self.assertRaises(ValueError):
+                        read_multi(text.replace(f"axes={axes}", bad), self.src)
+                m.opset_import[0].version = 13
+                with self.assertRaises(ValueError):
+                    self.convert(m)
 
     def test_missing_external_allows_analysis_only(self):
         text, report = self.convert(external_graph())

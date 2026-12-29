@@ -182,7 +182,23 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(bench._status([good]*4), "pass")
         self.assertEqual(bench._status([bad]*4), "slower")
         for mixed in (bad, dict(prefill=slow, decode=fast), dict(prefill=fast, decode=slow)):
+            self.assertEqual(bench._status([mixed]*4), "slower")
             self.assertEqual(bench._status([good]*3 + [mixed]), "inconclusive")
+
+    def test_multi_guide_rebuilds_the_example_graph(self):
+        from aim_net_multi25 import read_multi, translate_multi
+
+        guide = Path(__file__).resolve().parents[1] / "docs" / "multi-net-25.md"
+        body = guide.read_text("utf8").split("```aim-net\n", 1)[1].split("\n```", 1)[0]
+        with TemporaryDirectory() as folder:
+            path, _ = write_fixture(folder)
+            source = path.with_suffix(".aim")
+            files, _ = translate_multi(path, source)
+            for name, data in files.items():
+                name.write_bytes(data)
+            header = source.read_text("utf8").split("\nnet ", 1)[0]
+            model, _ = read_multi(header + "\n" + body, source)
+            self.assertEqual(model.SerializeToString(), path.read_bytes())
 
     def test_static_profile_closed_even_on_failure(self):
         x = SimpleNamespace(type="tensor(float)", shape=[4], name="x")

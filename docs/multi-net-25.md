@@ -16,7 +16,7 @@ python aim.py build dist/multi/wynik.aim
 
 W pliku `wynik.aim` po nagłówku i deklaracji danych znajdziesz taki program. W przykładzie skrócono łamanie wierszy.
 
-```aim
+```aim-net
 net state(x: [f32; "N", 4], past: [f32; 1, 4]) -> ([f32; "N", 4], [f32; 1, 4]) {
     let scores = Add(x, past)
     let present = ReduceMean(scores, axes=[0], keepdims=1)
@@ -74,7 +74,7 @@ Pierwszy NPZ musi zawierać wszystkie wejścia. Kolejne pomijają porty zasilane
 
 Mierzymy czas pierwszego wywołania rozgrzanej sesji i sumę kolejnych wywołań z transferami przez hosta. Weryfikacja skrótów jest poza pomiarem. W każdej z czterech serii po 16 par oba czasy medianowe AIM muszą być najwyżej równe czasom oryginału. Mieszany wynik `inconclusive` i spowolnienie `slower` zwracają kod 1. Pomiar nie obejmuje tworzenia sesji, tokenizacji ani wyboru tokenu. Pełny test szybkości generacji wymaga dalszej pracy.
 
-Gdy oba pliki ONNX mają te same bajty, jest to próba kontrolna A/A. Status `identical` oraz kod 1 zapobiegają zaliczeniu przypadkowej różnicy czasu jako przyspieszenia. Pole `timing_status` pokazuje rozrzut klasyfikacji czasów. Błąd danych lub wykonania ma kod 2.
+Wystarczy spowolnienie jednej fazy we wszystkich seriach, aby wynik czasowy był `slower`. Gdy oba pliki ONNX mają te same bajty, jest to próba kontrolna A/A. Status `identical` oraz kod 1 zapobiegają zaliczeniu przypadkowej różnicy czasu jako przyspieszenia. Pole `timing_status` pokazuje klasyfikację czasów. Błąd danych lub wykonania ma kod 2.
 
 ## Wyniki dev4 na Intel Arc 130V
 

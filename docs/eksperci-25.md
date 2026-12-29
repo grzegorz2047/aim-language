@@ -55,9 +55,23 @@ python tools/qwen4/verify.py D:\modele\UD-Q4_K_XL --cache dist\experts --mode zs
 
 Opcja `--sample` jest przeznaczona wyłącznie dla lokalnej próby `Hello` z częściowymi plikami. Sprawdza nagłówki i znane skróty wyników obu kroków, pomija sumy całych plików. Nigdy nie używaj takiego wycinka jako kompletnego modelu do innych zapytań. Odczyt niezapełnionego obszaru może zwrócić same zera.
 
+## Warunek przyjęcia optymalizacji
+
+**AIM musi działać co najmniej tak szybko jak oryginalny ONNX na tym samym GPU i zachować bity wyniku.** Oszczędność pamięci nie równoważy spowolnienia. W przypadku regresji, rozbieżnych pomiarów albo braku porównywalnego oryginału pozostawiamy oryginalną ścieżkę. Wynik względem llama.cpp na GGUF opisuje osobną próbę.
+
+Dla modelu językowego mierzymy osobno czas do pierwszego tokenu i szybkość dalszej generacji. Pierwszy czas nie może wzrosnąć, a liczba tokenów na sekundę nie może spaść. Porównujemy te same wagi, precyzję, tokenizację, wejścia, długość odpowiedzi, kontekst, wielkość partii, urządzenia oraz ustawienia wykonawcy. Liczymy także czas odczytu i dekompresji potrzebnych podczas generowania. Osobno raportujemy uruchomienie od zera oraz powtórzenie z rozgrzanym buforem. Nie używamy tolerancji na spowolnienie.
+
+Do wstępnej kontroli pojedynczych grafów służy [test DirectML](../tools/bench_onnx_gpu25.py). Przyjmuje oryginalny ONNX i ONNX zbudowany przez AIM. Obie sesje mają po jednym statycznym wejściu i wyjściu FP32. Test wymaga ONNX Runtime z DirectML, potwierdza wykonanie w profilu GPU i sprawdza wyniki na 16 jednakowych wejściach. Czas obejmuje wykonanie grafu i zwrot wyniku do pamięci hosta po rozgrzewce. Ładowanie plików i tworzenie sesji są poza tym pomiarem.
+
+```powershell
+python tools/bench_onnx_gpu25.py examples/lab2/fields.batch4.onnx macierze25/pola.onnx --report pomiar.json
+```
+
+W czterech seriach po 16 par test odwraca kolejność sesji i pomiarów. Każda próba w parze przetwarza te same 16 wejść. Porównujemy mediany czasów oryginału i AIM w każdej serii. Kod wyjścia 0 wymaga braku spowolnienia w każdej serii. Wynik `slower` oznacza spowolnienie we wszystkich seriach, a `inconclusive` wynik mieszany. Oba zwracają kod 1. To kryterium wstępne dla konkretnego grafu. Zaliczenie próby dla części modelu nie wystarcza do zatwierdzenia całego modelu.
+
 ## Plan kolejnych przyrostów
 
-Na tym laptopie domyślną konfiguracją kolejnych testów wydajności modeli jest Intel Arc 130V przez Vulkan. Lokalny `llama-server --list-devices` wykrywa kartę jako `Vulkan0`. Wyniki powyżej dotyczą wyłącznie CPU. Most z dev3 nadal jawnie wyłącza GPU. Pomiar GPU wymaga potwierdzenia w logach, które warstwy silnik faktycznie wykonał na karcie. Gdy część pracy wykonuje CPU, raportujemy podział obliczeń. Osobny przebieg na CPU służy do kontroli.
+Na tym laptopie domyślnym urządzeniem do testów wydajności modeli jest Intel Arc 130V. Używamy DirectML dla ONNX i Vulkan dla llama.cpp. Lokalny `llama-server --list-devices` wykrywa kartę jako `Vulkan0`. Wyniki Qwen4 powyżej dotyczą wyłącznie CPU. Most z dev3 nadal jawnie wyłącza GPU. Pomiar GPU wymaga potwierdzenia w logach, które warstwy silnik faktycznie wykonał na karcie. Gdy część pracy wykonuje CPU, raportujemy podział obliczeń. Osobny przebieg na CPU służy do kontroli.
 
 1. **Uruchomienie na GPU.** Zmierzyć natywne llama.cpp i AIM z tym samym podziałem warstw, kontekstem i wejściem. Zacząć od warstw wspólnych na GPU i ekspertów na CPU. Sprawdzić dostęp do indeksów routera oraz synchronizację buforów. Porównać wszystkie bity logitów po każdym kroku między AIM a natywnym wykonaniem w tej samej konfiguracji. Oddzielnie opisać ewentualne różnice CPU i GPU.
 2. **Bufor ekspertów.** Porównać bezpośredni odczyt oryginalnych zakresów z buforem o ograniczonym rozmiarze i z kompresją. Wyeliminować powtórne dekodowanie właśnie zweryfikowanego wpisu. Zmierzyć trafienia dla każdej warstwy, odczytane bajty i czas oczekiwania na wagi.

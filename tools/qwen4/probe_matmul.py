@@ -2,6 +2,8 @@
 
 A diagnostic only. Every configuration runs in a separate process. Each
 inference is profiled, including independent repeat sessions. No timing claims.
+Exit 1 indicates different bits. Exit 2 indicates execution failure. Completed
+workers remain in the report with complete=false if a later worker fails.
 """
 
 import argparse
@@ -20,6 +22,7 @@ import onnxruntime as ort
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qwen4 import dml_options as dml
 from tools.qwen4 import probe_expert_gpu as expert
+from tools.qwen4.atomic import write_report
 
 
 def inputs(directory):
@@ -183,7 +186,28 @@ def worker(directory, output_dir, device, mask, *, stability=False):
                 swiglu=run_swiglu(weights, run, fusion_off))
 
 
-def main():
+def _check_batches(result, first, unstable):
+    """Match fixed/input pairs locally, then compare identical configurations across workers."""
+    config = result["disable_metacommands"], result["disable_graph_fusion"]
+    batches = result["batches"]
+    pairs = {(b["role"], b["transpose"], b["fixed"]): b["digests"] for b in batches}
+    previous = {key for switches, key in first if switches == config}
+    if not pairs or len(pairs) != len(batches) or (previous and previous != pairs.keys()):
+        raise ValueError("Missing or duplicate batch configuration")
+    for batch in batches:
+        key = batch["role"], batch["transpose"], batch["fixed"]
+        digests = pairs[key]
+        if not digests or len(digests) != len(batch["changed_vs_first"]) + 1:
+            raise ValueError("Incomplete batch digests")
+        batch["matches_paired_fixed"] = digests == pairs[key[0], key[1], True]
+        baseline = first.setdefault((config, key), digests)
+        batch["matches_first_process"] = digests == baseline
+        if (not batch["matches_first_process"] or len(set(digests)) != 1
+                or any(batch["changed_vs_first"])):
+            unstable.add((config, key))
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--device", type=int, default=0)
@@ -191,43 +215,66 @@ def main():
     parser.add_argument("--stability", action="store_true",
                         help="Repeat the batch and whole expert checks in five processes per configuration.")
     parser.add_argument("--mask", type=int, choices=range(4), help=argparse.SUPPRESS)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if (args.output.exists() or not args.output.parent.is_dir()
             or args.output.resolve().is_relative_to(args.directory.resolve())):
         parser.error("Use a new report outside the source directory.")
     if args.mask is not None:
-        print(json.dumps(worker(args.directory, args.output.parent, args.device, args.mask,
-                                stability=args.stability)))
+        try:
+            print(json.dumps(worker(args.directory, args.output.parent, args.device, args.mask,
+                                    stability=args.stability), allow_nan=False))
+        except Exception as exc:
+            print(f"MatMul worker failed: {exc}", file=sys.stderr)
+            return 2
         return 0
-    runs = []
-    for i in range(20 if args.stability else 4):
-        trial, mask = divmod(i, 4)
-        if trial % 2:
-            mask = 3 - mask
-        cmd = [sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()),
-               str(args.directory), "--device", str(args.device), "--output", str(args.output),
-               "--mask", str(mask)]
-        if args.stability:
-            cmd.append("--stability")
-        runs.append(dict(trial=trial, **json.loads(subprocess.check_output(cmd))))
-    original = runs[0]["swiglu"][0]["sha256"]
-    for result in runs:
-        for s in result["swiglu"]:
-            s["matches_original"] = s["sha256"] == original
+    runs, first, unstable = [], {}, set()
     report = dict(ort=ort.__version__, provider=dml.gpu.PROVIDER, device=args.device,
-                  stability=args.stability, processes=len(runs),
+                  stability=args.stability, complete=False,
                   graph_optimization="ORT_DISABLE_ALL", synthetic_inputs=True, runs=runs,
                   scope="One GGUF expert, independent sessions, correctness only",
                   optimization_accepted=False)
-    with args.output.open("x", encoding="utf-8") as f:
-        json.dump(report, f, indent=2)
-    for result in runs:
-        print(result["disable_metacommands"], result["disable_graph_fusion"],
-              result["swiglu"][1]["changed_vs_paired_fixed"])
-    unstable = any(any(b["changed_vs_first"]) for r in runs for b in r["batches"])
-    return int(unstable or any(s["changed_vs_paired_fixed"] or s["repeat_changed"]
-                   or s.get("exact_control_mismatches") or not s.get("matches_original", True)
-                   for r in runs for s in r["projection"] + r["swiglu"]))
+    try:
+        for i in range(20 if args.stability else 4):
+            trial, mask = divmod(i, 4)
+            if trial % 2:
+                mask = 3 - mask
+            cmd = [sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()),
+                   str(args.directory), "--device", str(args.device), "--output", str(args.output),
+                   "--mask", str(mask)]
+            if args.stability:
+                cmd.append("--stability")
+            result = dict(trial=trial, **json.loads(subprocess.check_output(cmd)))
+            expected = bool(mask & 1), bool(mask & 2)
+            if (result["disable_metacommands"], result["disable_graph_fusion"]) != expected:
+                raise ValueError("Worker returned the wrong DirectML configuration")
+            _check_batches(result, first, unstable)
+            if not runs:
+                original = result["swiglu"][0]["sha256"]
+            for s in result["swiglu"]:
+                s["matches_original"] = s["sha256"] == original
+            runs.append(result)
+            print(result["disable_metacommands"], result["disable_graph_fusion"],
+                  result["swiglu"][1]["changed_vs_paired_fixed"])
+        different = any(not b["matches_paired_fixed"] for r in runs for b in r["batches"])
+        code = int(bool(unstable) or different or any(
+            s["changed_vs_paired_fixed"] or s["repeat_changed"] or s.get("changed_vs_original")
+            or s.get("exact_control_mismatches") or not s.get("matches_original", True)
+            for r in runs for s in r["projection"] + r["swiglu"]))
+        report["complete"] = True
+    except Exception as exc:
+        report["error"] = dict(trial=trial, mask=mask, type=type(exc).__name__, message=str(exc))
+        print(f"MatMul probe failed: {exc}", file=sys.stderr)
+        code = 2
+    report["processes"] = len(runs)
+    if report["complete"]:
+        report["batch_stability"] = dict(configurations=len(first), repeatable=len(first) - len(unstable),
+                                         nonrepeatable=len(unstable))
+    try:
+        write_report(args.output, report)
+    except Exception as exc:
+        print(f"Cannot save MatMul report: {exc}", file=sys.stderr)
+        return 2
+    return code
 
 
 if __name__ == "__main__":

@@ -1,9 +1,15 @@
 """CPU graphs and controlled timings for the DirectML bound-constant probe."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from itertools import count
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
+from weakref import ref
 
 import numpy as np
 import onnxruntime as ort
@@ -49,10 +55,59 @@ class BoundGraphTests(unittest.TestCase):
                 probe.step(s, x)
 
 
+class BoundCommandTests(unittest.TestCase):
+    def invoke(self, comparisons):
+        weights = {role: np.zeros((4, 3) if role == "down" else (3, 4), dtype=np.float32)
+                   for role in probe.expert.ROLES}
+        with (TemporaryDirectory() as tmp, redirect_stdout(StringIO()), redirect_stderr(StringIO()),
+              patch.object(probe, "recorded_trace"), patch.object(probe.expert, "build_engine"),
+              patch.object(probe, "ctypes"),
+              patch.object(probe, "weights", return_value=(weights, weights, 17, {})),
+              patch.object(probe, "compare", side_effect=comparisons)):
+            path = Path(tmp) / "report.json"
+            code = probe.main([str(Path(tmp) / "source"), "--output", str(path)])
+            return code, json.loads(path.read_text("utf-8"))
+
+    def test_partial_report_keeps_last_completed_layer(self):
+        code, report = self.invoke([dict(status="no_warm_regression", different=0)] * 2
+                                   + [RuntimeError("session setup")])
+        self.assertEqual(code, 2)
+        self.assertFalse(report["complete"])
+        self.assertEqual([(r["layer"], r["batch"]) for r in report["runs"]], [(0, 1), (0, 16)])
+        self.assertEqual((report["error"]["layer"], report["error"]["batch"]), (8, 1))
+
+    def test_bit_mismatch_is_a_completed_diagnostic(self):
+        code, report = self.invoke([dict(status="mismatch", different=1)] * 6)
+        self.assertEqual(code, 1)
+        self.assertTrue(report["complete"])
+        self.assertEqual(len(report["runs"]), 6)
+
+
 class BoundComparisonTests(unittest.TestCase):
     def setUp(self):
         self.samples = np.arange(12, dtype=np.float32).reshape(3, 4, 1)
         self.configs = [(b"embedded", None, 0), (b"bound", {}, 0)]
+
+    def test_first_session_released_even_when_second_setup_raises(self):
+        live = []
+
+        def create(*args):
+            if live:
+                raise RuntimeError("session setup")
+            session = np.zeros(1)
+            live.append(ref(session))
+            return session, None
+
+        with (patch.object(probe, "profile", return_value=(self.samples, ["test"])),
+              patch.object(probe, "create", create)):
+            try:
+                probe.compare(self.configs, self.samples, None)
+            except RuntimeError as exc:
+                self.assertEqual(str(exc), "session setup")
+                # The traceback still holds compare's frame. Its dictionary must be empty.
+                self.assertIsNone(live[0]())
+            else:
+                self.fail("Expected session setup failure")
 
     def test_profile_signed_zero_mismatch_prevents_all_timing(self):
         other = self.samples.copy()

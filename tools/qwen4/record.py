@@ -4,6 +4,7 @@ The pinned Hello recording is read-only. Network access is off unless
 --download-mib is positive. Timing with networking is not a benchmark.
 """
 import argparse
+from contextlib import ExitStack
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -11,6 +12,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qwen4.collect_routes import collect
+from tools.qwen4.atomic import write_report
 from tools.qwen4.route_store import RouteStore
 from tools.qwen4.trace_stats import trace_stats
 from tools.qwen4.verify import SAMPLE
@@ -49,10 +51,13 @@ def main():
     parser.add_argument("--download-mib", type=int, default=0,
                         help="New requested payloads, excluding headers and retries")
     parser.add_argument("--memory-mib", type=int, default=0)
-    parser.add_argument("--policy", choices=("lru", "layers"), default="layers")
+    parser.add_argument("--policy", choices=("lru", "layers", "adaptive"), default="layers")
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--compare", type=Path, help="Local trace to reproduce offline")
+    parser.add_argument("--pack", type=Path, help="One file of additional ranges, requires --compare")
     args = parser.parse_args()
+    if args.pack and not args.compare:
+        parser.error("--pack requires an offline reference trace")
     if (not 2 <= args.steps <= 128 or not 1 <= args.workers <= 32 or args.memory_mib < 0
             or args.download_mib < 0 or (args.compare and args.download_mib)):
         parser.error("Use 2..128 steps, 1..32 workers, nonnegative budgets and offline comparison")
@@ -75,16 +80,23 @@ def main():
     if baseline:
         store.require_ranges(baseline["store"])
     expected = HELLO if args.prompt == "Hello" else ()
-    result = collect(args.directory, args.prompt, args.steps, store, workers=args.workers,
-                     policy=args.policy, memory_bytes=args.memory_mib << 20, expected_logits=expected)
+    with ExitStack() as stack:
+        if args.pack:
+            from tools.qwen4.pack_ranges import PackedRanges
+            store.packed = stack.enter_context(PackedRanges(args.pack, store))
+        result = collect(args.directory, args.prompt, args.steps, store, workers=args.workers,
+                         policy=args.policy, memory_bytes=args.memory_mib << 20, expected_logits=expected)
+        if args.pack:
+            result["pack"] = dict(bytes=store.packed.size, count=store.packed.count)
+    from tools.qwen4.bench_experts import peak_memory
+    result["process"] = peak_memory()
     result.update(prompt=args.prompt, store=store.snapshot(), optimization_accepted=False,
                   memory_mib=args.memory_mib, policy=args.policy, workers=args.workers,
                   reuse=trace_stats(result["routes"], args.memory_mib << 20))
     if baseline:
         verify_against(result, baseline)
         result["compared_sha256"] = baseline_sha
-    with args.output.open("x", encoding="utf-8") as f:
-        json.dump(result, f, indent=2)
+    write_report(args.output, result)
     print(json.dumps(dict(tokens=result["tokens"], hits=result["stream"]["hits"],
                           requests=result["store"]["requests"], bytes=result["store"]["download_bytes"],
                           comparison=bool(baseline))))

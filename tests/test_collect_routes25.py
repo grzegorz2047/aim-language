@@ -113,14 +113,14 @@ class CollectTests(unittest.TestCase):
         self.weights.append((offset, count))
         return FAKE
 
-    def run_collect(self, prompt="Hello", steps=1, reader=None, **options):
+    def run_collect(self, prompt="Hello", steps=1, reader=None, stream_class=Stream, **options):
         def cpu(*args, **kwargs):
             self.cpu = Engine(*args, **kwargs)
             self.cpu.edit = self.edit
             return self.cpu
 
         def stream(*args, **kwargs):
-            self.stream = Stream(*args, **kwargs)
+            self.stream = stream_class(*args, **kwargs)
             return self.stream
 
         with (patch.object(capture, "_cpu", cpu),
@@ -137,6 +137,9 @@ class CollectTests(unittest.TestCase):
         self.assertEqual(result["tokens"], [11] + [353] * 7)
         self.assertFalse(result["native_verified"])
         self.assertEqual(result["stream"]["calls"], 960)
+        self.assertEqual(result["load_calls"], 960)
+        self.assertEqual([s["load_calls"] for s in result["steps"]], [120] * 8)
+        self.assertEqual(result["load_seconds"], sum(s["load_seconds"] for s in result["steps"]))
         self.assertEqual(len(result["digests"]), 960)
         self.assertEqual(result["steps"][0]["ple_indices"], FIRST)
         self.assertEqual(result["steps"][1]["ple_indices"], SECOND)
@@ -149,6 +152,52 @@ class CollectTests(unittest.TestCase):
         scores[11] = 3.25
         self.assertEqual(result["steps"][0]["sha256"], sha256(scores.tobytes()).hexdigest())
         self.assertTrue(self.cpu.closed and self.stream.closed)
+
+    def test_load_wall_time_excludes_ple_and_gaps_between_calls(self):
+        # Jeden prawdziwy blok ExpertStream, dwa wątki i kontrolowany zegar
+        # obserwatora. W drugim kroku wszystkie 24 projekcje są w pamięci.
+        elapsed_ms = 0
+        durations = iter([5, 0, 2, 1, 0, 0])
+        pending = []
+
+        class TimedStream(capture.ExpertStream):
+            def load(self, name, ids, stride):
+                nonlocal elapsed_ms
+                result = super().load(name, ids, stride)
+                pending.append(len(self.pending))
+                elapsed_ms += next(durations)
+                return result
+
+        def reader(shard, offset, count):
+            nonlocal elapsed_ms
+            if shard == 1 and offset in (192 + FIRST[0] * 72, 192 + SECOND[0] * 72):
+                elapsed_ms += 11
+            return self.read(shard, offset, count)
+
+        def one_block(key, event):
+            nonlocal elapsed_ms
+            if key == "ple":
+                return event
+            if key < 3:
+                elapsed_ms += 10  # Symulowane obliczenia GGML poza stream.load.
+                return event
+
+        self.edit = one_block
+        with (patch.object(capture, "_NAMES", NAMES[:3]),
+              patch.object(capture, "perf_counter", lambda: elapsed_ms / 1000),
+              patch.object(capture, "perf_counter_ns", lambda: elapsed_ms * 1_000_000)):
+            report = self.run_collect(steps=2, reader=reader, stream_class=TimedStream,
+                                      policy="lru", memory_bytes=24 * STRIDE)
+        self.assertEqual(pending, [16, 8, 0] * 2)
+        self.assertEqual(report["stream"]["hits"], 24)
+        self.assertEqual(len(self.weights), 24)
+        self.assertEqual(report["load_calls"], 6)
+        self.assertAlmostEqual(report["load_seconds"], .008)
+        for step, load in zip(report["steps"], (.007, .001), strict=True):
+            self.assertEqual(step["load_calls"], 3)
+            self.assertAlmostEqual(step["load_seconds"], load)
+            self.assertAlmostEqual(step["infer_seconds"], .030 + load)
+            self.assertAlmostEqual(step["ple_seconds"], .011)
 
     def test_wrong_logit_digest_stops_before_reading_the_next_step(self):
         with self.assertRaisesRegex(ValueError, "logitów"):

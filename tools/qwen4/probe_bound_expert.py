@@ -1,4 +1,8 @@
-"""DirectML control: bind verified GGUF weights once as ONNX external constants."""
+"""DirectML control: bind verified GGUF weights once as ONNX external constants.
+
+Exit 1 indicates a mismatch, instability or a slower series. Exit 2 indicates
+execution failure. Completed comparisons remain in the report with complete=false.
+"""
 
 import argparse
 import ctypes
@@ -16,6 +20,7 @@ import onnxruntime as ort
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools import bench_onnx_gpu25 as gpu
 from tools.qwen4 import external_expert, probe_expert_gpu as expert
+from tools.qwen4.atomic import write_report
 from tools.qwen4.bench_experts import recorded_trace
 from aim_moe25 import projection
 
@@ -104,24 +109,26 @@ def compare(configs, samples, directory):
         return result
     for order in ((0, 1), (1, 0), (0, 1), (1, 0)):
         sessions, setup = {}, [0, 0]
-        for i in order:
-            start = perf_counter_ns()
-            sessions[i] = create(*configs[i])
-            setup[i] = perf_counter_ns() - start
-        pairs = []
-        for j in range(-1, len(samples)):
-            index = max(0, j)
-            pair = [0, 0]
-            for i in order if j % 2 == 0 else order[::-1]:
-                y, pair[i] = step(sessions[i][0], samples[index])
-                if not expert._equal(y, ref[index]):
-                    result.update(status="unstable", first_failure=dict(session=i, run=j,
-                                  series=len(result["series"]), sample=index))
-                    return result
-            if j >= 0:
-                pairs.append(pair)
-                result["measured_runs"] += 1
-        sessions.clear()
+        try:
+            for i in order:
+                start = perf_counter_ns()
+                sessions[i] = create(*configs[i])
+                setup[i] = perf_counter_ns() - start
+            pairs = []
+            for j in range(-1, len(samples)):
+                index = max(0, j)
+                pair = [0, 0]
+                for i in order if j % 2 == 0 else order[::-1]:
+                    y, pair[i] = step(sessions[i][0], samples[index])
+                    if not expert._equal(y, ref[index]):
+                        result.update(status="unstable", first_failure=dict(session=i, run=j,
+                                      series=len(result["series"]), sample=index))
+                        return result
+                if j >= 0:
+                    pairs.append(pair)
+                    result["measured_runs"] += 1
+        finally:
+            sessions.clear()
         a, b = map(median, zip(*pairs))
         result["series"].append(dict(setup_ns=setup, pairs_ns=pairs, ratio=b/a,
                                      original_ns=a, bound_ns=b))
@@ -131,39 +138,51 @@ def compare(configs, samples, directory):
     return result
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", type=int, default=0)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if (args.output.exists() or not args.output.parent.is_dir()
             or args.output.resolve().is_relative_to(args.directory.resolve())):
         parser.error("Use a new report outside the source directory.")
-    trace = recorded_trace(args.directory)
-    libdir = expert.build_engine.library_dir()
-    expert.build_engine.verify_runtime(libdir)
-    lib = ctypes.CDLL(str(libdir / "ggml-base.dll"))
     runs = []
-    for layer in (0, 8, 15):
-        original, candidate, idx, proof = weights(trace, layer, lib)
-        for batch in (1, 16):
-            ref = columns(expert.graph(original, True), batch)
-            small = columns(external_expert.external_graph(candidate), batch)
-            samples = np.random.default_rng(expert.SEED).uniform(-.25, .25, (16, 2048, batch)).astype("f4")
-            result = compare([(ref, None, args.device), (small, candidate, args.device)],
-                             samples, args.output.parent)
-            runs.append(dict(layer=layer, expert=idx, batch=batch, proof=proof,
-                             inputs_sha256=sha256(samples).hexdigest(), embedded_bytes=len(ref),
-                             template_bytes=len(small), fp32_bytes=sum(w.nbytes for w in candidate.values()),
-                             **result))
-            print(layer, idx, batch, result["status"], result["different"], flush=True)
     report = dict(ort=ort.__version__, provider=gpu.PROVIDER, device=args.device,
-                  synthetic_inputs=True, optimization_accepted=False, runs=runs,
+                  synthetic_inputs=True, optimization_accepted=False, runs=runs, complete=False,
                   scope="Single SwiGLU. Warm run with host I/O, excludes graph build, decode and session setup.")
-    with args.output.open("x", encoding="utf-8") as f:
-        json.dump(report, f, indent=2)
-    return int(any(r["status"] != "no_warm_regression" for r in runs))
+    layer = batch = None
+    try:
+        trace = recorded_trace(args.directory)
+        libdir = expert.build_engine.library_dir()
+        expert.build_engine.verify_runtime(libdir)
+        lib = ctypes.CDLL(str(libdir / "ggml-base.dll"))
+        for layer in (0, 8, 15):
+            batch = None
+            original, candidate, idx, proof = weights(trace, layer, lib)
+            for batch in (1, 16):
+                ref = columns(expert.graph(original, True), batch)
+                small = columns(external_expert.external_graph(candidate), batch)
+                samples = np.random.default_rng(expert.SEED).uniform(-.25, .25, (16, 2048, batch)).astype("f4")
+                result = compare([(ref, None, args.device), (small, candidate, args.device)],
+                                 samples, args.output.parent)
+                runs.append(dict(layer=layer, expert=idx, batch=batch, proof=proof,
+                                 inputs_sha256=sha256(samples).hexdigest(), embedded_bytes=len(ref),
+                                 template_bytes=len(small), fp32_bytes=sum(w.nbytes for w in candidate.values()),
+                                 **result))
+                print(layer, idx, batch, result["status"], result["different"], flush=True)
+        code = int(any(r["status"] != "no_warm_regression" for r in runs))
+        report["complete"] = True
+    except Exception as exc:
+        report["error"] = dict(layer=layer, batch=batch, type=type(exc).__name__, message=str(exc))
+        print(f"Bound expert probe failed: {exc}", file=sys.stderr)
+        code = 2
+    try:
+        write_report(args.output, report)
+    except Exception as exc:
+        print(f"Cannot save bound expert report: {exc}", file=sys.stderr)
+        return 2
+    return code
 
 
 if __name__ == "__main__":

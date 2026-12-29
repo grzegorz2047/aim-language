@@ -7,7 +7,7 @@ not by an independently verified digest of the entire shard.
 
 from hashlib import sha256
 import json
-import os
+from http.client import IncompleteRead
 from pathlib import Path
 import re
 from threading import Lock
@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 
 from aim_moe25 import projection
+from tools.qwen4.atomic import publish
 from tools.qwen4.verify import MODEL, PARTS, verify_files
 
 REVISION = "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda"
@@ -42,6 +43,17 @@ def _read(path, offset, count, digest):
     return data
 
 
+class _HTTPSOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise ValueError("Range downloads require HTTPS on every redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _request(request, *, timeout):
+    return urllib.request.build_opener(_HTTPSOnly()).open(request, timeout=timeout)
+
+
 def fetch(shard, offset, count):
     if (any(type(x) is not int for x in (shard, offset, count))
             or shard not in (0, 1) or not 0 < count <= 1 << 20
@@ -53,18 +65,20 @@ def fetch(shard, offset, count):
                  "User-Agent": "AIM-local-model-test/25"})
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(request, timeout=40) as r:
+            with _request(request, timeout=40) as r:
                 if (r.status != 206 or not r.geturl().startswith("https://")
                         or r.headers.get("Content-Range") != f"bytes {interval}/{PARTS[shard][0]}"):
                     raise ValueError(f"Server did not confirm the requested range {interval}")
                 data = r.read(count+1)
+                if len(data) < count and attempt < 3:
+                    raise IncompleteRead(data, count-len(data))
                 if len(data) != count:
                     raise ValueError("Truncated or oversized range")
                 return data
         except urllib.error.HTTPError as error:
             if error.code not in (500, 502, 503, 504) or attempt == 3:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, IncompleteRead):
             if attempt == 3:
                 raise
         sleep(2 ** attempt)
@@ -104,6 +118,7 @@ class RouteStore:
         self.local = {}
         self.used = {}
         self.pins = None
+        self.packed = None
         if download_bytes:
             self.cache.mkdir(parents=True, exist_ok=True)
         if self.cache.exists():
@@ -146,7 +161,7 @@ class RouteStore:
             data = _read(self.paths[shard], offset, count, digest)
         elif existing:
             path, digest = existing
-            data = _read(path, 0, count, digest)
+            data = self.packed.read(key) if self.packed is not None else _read(path, 0, count, digest)
         else:
             with self.lock:
                 if self.reserved + count > self.limit:
@@ -158,10 +173,12 @@ class RouteStore:
             with self.lock:
                 if key not in self.local:
                     # Publish a range only after all of it was written successfully.
-                    temp = path.with_suffix(f".{os.getpid()}.tmp")
-                    with temp.open("xb") as f:
-                        f.write(data)
-                    temp.rename(path)
+                    try:
+                        publish(path, data)
+                    except FileExistsError:
+                        if path.is_symlink() or not path.is_file() or path.stat().st_size != count:
+                            raise ValueError("Invalid concurrently published range")
+                        _read(path, 0, count, digest)
                     self.local[key] = (path, digest)
                 elif self.local[key][1] != digest:
                     raise ValueError("A projection changed across reads")

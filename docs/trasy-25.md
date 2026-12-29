@@ -26,6 +26,36 @@ Przy 128 MiB globalne LRU pozbywa się początkowych warstw, zanim model znowu p
 
 Liczymy bajty przekazane z plików do strumienia projekcji. Na fizyczny ruch dysku wpływa też systemowa pamięć podręczna. Limit bufora pomija bieżącą partię, pamięć silnika, wagi wspólne i indeksy. **Nie potwierdziliśmy zmniejszenia całkowitego użycia RAM ani przyspieszenia generacji.** Próba dotyczy jednego tekstu. Bufor pozostaje wyłączony domyślnie.
 
+## Pomiar odczytu i pamięci procesu
+
+`--policy adaptive` przydziela pamięć między warstwy, które zdążyły już zgłosić zapotrzebowanie. Po pojawieniu się kolejnej warstwy przelicza podział. W każdej warstwie kolejność ustala bieżący ranking routera. Pozostałe miejsce dostają starsze projekcje od najnowszej do najdawniej użytej. Kandydatów wybieramy bez dostępu do dalszych kroków. Wyboru 26 ekspertów z całej trasy nie używamy jako podpowiedzi.
+
+W osobnych procesach powtórzyliśmy osiem kroków z tym samym skrótem zapisu. Każdy z czterech pracowników odczytu nadal sprawdzał dane. Pole `load_seconds` mierzy czas ścienny w 960 synchronicznych wywołaniach `stream.load` wewnątrz `infer_seconds`. Wlicza czekanie na pliki, SHA-256, planowanie i obsługę bufora. Pomija część pracy wykonanej równolegle z obliczeniami silnika oraz odrębne przygotowanie PLE. Nie dodajemy do niego czasów wątków. Szczyty pamięci dotyczą procesu Windows, łącznie z silnikiem.
+
+| Limit i polityka | Trafienia | Mniej bajtów | Czas w load w s | Suma infer w s | Szczyt zestawu roboczego w MiB | Szczyt pamięci zadeklarowanej w MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Bez bufora | 0 | 0% | 20,14 | 28,62 | 2759 | 966 |
+| 128 MiB layers | 998 | 12,54% | 19,95 | 27,80 | 2891 | 1097 |
+| 128 MiB adaptive | 1010 | 12,70% | 19,74 | 27,51 | 2891 | 1102 |
+| 704 MiB adaptive | 3585 | 46,34% | 19,03 | 27,40 | 3488 | 1702 |
+| 704 MiB layers | 3402 | 44,09% | 19,19 | 27,02 | 3419 | 1631 |
+
+Przy 704 MiB polityka adaptacyjna trafiła w 183 dodatkowe projekcje, ale wymagała w szczycie 703,24 MiB zachowanych wag wobec 637,5 MiB. Przy mniejszym limicie różnica wyniosła tylko 12 trafień. Obciążenie laptopa i stan systemowej pamięci plików mogą wpływać na czasy. To diagnostyka dostępu do danych GGUF na CPU.
+
+Po odwróceniu kolejności dwóch prób z 704 MiB czas w `load` wyniósł 19,59 s dla `layers` i 19,12 s dla `adaptive`. Suma `infer_seconds` wyniosła odpowiednio 27,70 i 27,08 s. Kolejność zwycięzców w całym `infer` odwróciła się względem pierwszej serii. **Żadna polityka nie wykazała trwałej przewagi czasowej.**
+
+### Jeden plik dodatkowych zakresów
+
+[Pakiet](../tools/qwen4/pack_ranges.py) zapisuje poza katalogiem danych oryginalnych i buforem plikowym 2199 dodatkowych fragmentów uporządkowanych według części, pozycji i długości. Wymaga dodatkowych 1 478 810 368 B na dysku. Nadal potrzebne są oryginalne pliki i wykaz w katalogu bufora. Przy odczycie dodatkowych danych narzędzie używa jednego uchwytu pliku i porównuje każdy zakres z jego SHA-256 w zapisie trasy. Nie zmieniamy ani zawartości wag, ani limitu RAM.
+
+| Limit i polityka | Czas w load w s | Suma infer w s | Szczyt pamięci zadeklarowanej w MiB |
+|---|---:|---:|---:|
+| Bez bufora | 18,37 | 26,63 | 966 |
+| 128 MiB adaptive | 18,07 | 26,05 | 1104 |
+| 704 MiB adaptive | 18,09 | 26,61 | 1703 |
+
+W tych trzech próbach trafienia, odczytane bajty, tokeny i skróty logitów były takie same jak dla pojedynczych plików. Różnica między 0 i 704 MiB w sumie czasu obliczeń wyniosła tylko około 0,02 s. Łączenie plików mierzyliśmy po przygotowaniu pakietu. Pojedyncza seria nie wyklucza wpływu systemowego bufora plików. Ten wariant pozostaje opcjonalny.
+
 ## Kontrola na CPU
 
 [Rejestrator](../tools/qwen4/record.py) podaje wybrane wagi do llama.cpp `fd36a77cf`. Wyznacza wiersze osadzeń PLE z historii tokenów i weryfikuje je z indeksami żądanymi przez silnik. Kolejny token wybiera przez maksimum logitów. Dla tej próby po każdym kroku sprawdza ich SHA-256 przed pobraniem danych do następnego kroku.
@@ -42,14 +72,17 @@ Użyliśmy rewizji `e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda`. [Czytnik](../tool
 
 ## Jak odtworzyć wynik bez sieci
 
-Potrzebne są [silnik i zapis dwóch kroków](eksperci-25.md), osobny katalog z brakującymi zakresami oraz katalog roboczy na NTFS. Modele i lokalne raporty pozostają poza repozytorium. Użyj nowych nazw raportów.
+Potrzebne są [silnik i zapis dwóch kroków](eksperci-25.md), osobny katalog z brakującymi zakresami oraz katalog roboczy na NTFS. Wybierz lokalny dysk z miejscem na około 5,55 GB danych, narzut alokacji i zapas 512 MiB. Weryfikator sprawdza miejsce przed odtworzeniem. Modele i lokalne raporty pozostają poza repozytorium. Użyj nowych nazw raportów.
 
 ```powershell
 $proba = "dist/qwen4/run"
 $cache = "E:\AIM\cache\dev5-routes"
+$scratch = "$env:LOCALAPPDATA\Temp"  # Można wybrać inny istniejący katalog na NTFS.
 python tools/qwen4/record.py $proba --cache $cache --steps 8 --prompt Hello --output routes-hello8.json
 python tools/qwen4/record.py $proba --cache $cache --steps 8 --prompt Hello --memory-mib 128 --policy layers --workers 4 --compare routes-hello8.json --output offline-hello8-128-layers.json
-python tools/qwen4/verify_route_native.py $proba --cache $cache --record routes-hello8.json --scratch "$env:LOCALAPPDATA\Temp" --output native-hello8.json
+python tools/qwen4/verify_route_native.py $proba --cache $cache --record routes-hello8.json --scratch $scratch --output native-hello8.json
+python tools/qwen4/pack_ranges.py $proba --cache $cache --record routes-hello8.json --output hello8.pack
+python tools/qwen4/record.py $proba --cache $cache --steps 8 --prompt Hello --memory-mib 704 --policy adaptive --workers 4 --compare routes-hello8.json --pack hello8.pack --output packed-704.json
 ```
 
 Powtórz drugie polecenie z odpowiednią parą `--memory-mib` i `--policy` dla pozostałych wierszy tabeli. Domyślny budżet sieciowy wynosi zero. Tylko przy tworzeniu pierwszego zapisu można jawnie dopuścić pobieranie brakujących danych opcją `--download-mib`. Budżet dotyczy danych żądanych zakresów, pomija nagłówki i ponowienia. Tryb `--compare` wymaga pracy offline. Weryfikator natywny również działa wyłącznie offline.

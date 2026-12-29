@@ -163,6 +163,24 @@ class RouteStore(unittest.TestCase):
         self.assertEqual(reader.snapshot()["ranges"], [])
         self.assertEqual(reader.snapshot()["download_bytes"], 0)
 
+    def test_concurrent_publication_checks_the_winner_and_rejects_bad_bytes(self):
+        self.fetch.side_effect = None
+        data = self.fetch.return_value = b"R" * 72
+        def publish_other(path, raw):
+            path.write_bytes(other)
+            raise FileExistsError
+        for other in (data, b"S" * 72, data + b"x"):
+            reader = store.RouteStore(self.root, self.cache, download_bytes=72)
+            with patch.object(store, "publish", side_effect=publish_other):
+                if data == other:
+                    self.assertEqual(reader(1, 264, 72), data)
+                else:
+                    with self.assertRaises(ValueError):
+                        reader(1, 264, 72)
+            path, = self.cache.iterdir()
+            self.assertEqual(path.read_bytes(), other)
+            path.unlink()
+
     def test_existing_cache_cannot_shadow_original_or_offer_two_versions(self):
         self.cache.mkdir()
         data = b"!" * 72
@@ -179,6 +197,12 @@ class RouteStore(unittest.TestCase):
 
 
 class HTTPRanges(unittest.TestCase):
+    def setUp(self):
+        deny = patch.object(store.urllib.request, "build_opener",
+                            side_effect=AssertionError("No network in synthetic tests"))
+        deny.start()
+        self.addCleanup(deny.stop)
+
     def response(self, status=206, interval="8-11", content=b"data", url="https://example.test/"):
         result = BytesIO(content)
         result.status = status
@@ -187,7 +211,7 @@ class HTTPRanges(unittest.TestCase):
         return result
 
     def test_requests_exact_range_on_pinned_revision(self):
-        with patch.object(store.urllib.request, "urlopen", return_value=self.response()) as open_url:
+        with patch.object(store, "_request", return_value=self.response()) as open_url:
             self.assertEqual(store.fetch(0, 8, 4), b"data")
         request = open_url.call_args.args[0]
         self.assertEqual(request.full_url, store.BASE + store.MODEL.format(1))
@@ -200,14 +224,28 @@ class HTTPRanges(unittest.TestCase):
         missing.headers.clear()
         wrong_total.headers["Content-Range"] = "bytes 8-11/12"
         for response in (missing, wrong_total, self.response(status=200), self.response(interval="9-12"),
-                         self.response(content=b"dat"), self.response(content=b"data!"),
+                         self.response(content=b"data!"),
                          self.response(url="http://example.test/")):
-            with patch.object(store.urllib.request, "urlopen", return_value=response):
+            with patch.object(store, "_request", return_value=response):
                 with self.assertRaises(ValueError):
                     store.fetch(0, 8, 4)
 
+    def test_short_reads_are_retried_with_a_limit(self):
+        with patch.object(store, "sleep"), patch.object(store, "_request") as get:
+            get.side_effect = [self.response(content=b"d"), self.response()]
+            self.assertEqual(store.fetch(0, 8, 4), b"data")
+            get.reset_mock()
+            get.side_effect = [self.response(content=b"d") for _ in range(4)]
+            with self.assertRaisesRegex(ValueError, "Truncated"):
+                store.fetch(0, 8, 4)
+            self.assertEqual(get.call_count, 4)
+
+    def test_reject_insecure_intermediate_redirect_before_following(self):
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            store._HTTPSOnly().redirect_request(None, None, 302, "", {}, "http://example.test")
+
     def test_out_of_bounds_requests_never_open_url(self):
-        with patch.object(store.urllib.request, "urlopen") as open_url:
+        with patch.object(store, "_request") as open_url:
             for key in ((-1, 0, 1), (2, 0, 1), (0, -1, 1), (0, 0, 0),
                         (False, 0, 1), (0, 0., 1), (0, 0, True),
                         (0, 0, (1 << 20) + 1), (1, store.PARTS[1][0] - 3, 4)):

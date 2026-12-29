@@ -1,8 +1,14 @@
 """CPU-only controls for the DirectML projection diagnostic, using tiny synthetic weights."""
 
+from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
+from io import StringIO
 from itertools import product
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import onnx
@@ -25,6 +31,94 @@ def cpu_run(blob, feeds, *, output_shape):
     if any(v.shape != output_shape for v in outputs):
         raise AssertionError("Unexpected ONNX output layout")
     return np.stack(outputs), ["cpu"]
+
+
+class MainTests(unittest.TestCase):
+    def invoke(self, edit=lambda i, result: None, *, stability=True):
+        calls = 0
+
+        def worker(cmd):
+            nonlocal calls
+            mask = int(cmd[cmd.index("--mask") + 1])
+            self.assertEqual("--stability" in cmd, stability)
+            batches = []
+            for role, fixed, transpose in product(probe.expert.ROLES, (True, False), (False, True)):
+                digest = sha256(f"{mask}-{role}-{transpose}".encode()).hexdigest()
+                batches.append(dict(role=role, fixed=fixed, transpose=transpose,
+                                    digests=[digest] * 8, changed_vs_first=[0] * 7))
+            stable = dict(sha256="a" * 64, changed_vs_paired_fixed=0, repeat_changed=0)
+            result = dict(disable_metacommands=bool(mask & 1), disable_graph_fusion=bool(mask & 2),
+                          batches=batches, swiglu=[dict(stable, fixed=f) for f in (True, False)],
+                          projection=[] if stability else [dict(stable, changed_vs_original=0)])
+            edit(calls, result)
+            calls += 1
+            return json.dumps(result).encode()
+
+        with (TemporaryDirectory() as tmp, redirect_stdout(StringIO()), redirect_stderr(StringIO()),
+              patch.object(probe.subprocess, "check_output", worker)):
+            output = Path(tmp) / "probe.json"
+            args = [str(Path(tmp) / "source"), "--output", str(output)]
+            code = probe.main(args + (["--stability"] if stability else []))
+            return code, json.loads(output.read_text("utf-8"))
+
+    def test_stability_keys_include_both_switches_and_ignore_process_order(self):
+        code, report = self.invoke()
+        self.assertEqual(code, 0)
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["processes"], 20)
+        self.assertEqual(report["batch_stability"], dict(configurations=48, repeatable=48, nonrepeatable=0))
+
+    def test_all_processes_repeat_locally_but_one_pair_drifts_between_processes(self):
+        def drift(i, result):
+            if i == 7:  # trial 1 reverses the order, so this repeats mask 0
+                for b in result["batches"]:
+                    if b["role"] == "gate" and not b["transpose"]:
+                        b["digests"] = ["0" * 64] * 8
+                result["batches"].reverse()
+
+        code, report = self.invoke(drift)
+        self.assertEqual(code, 1)
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["batch_stability"]["nonrepeatable"], 2)
+        rows = report["runs"][7]["batches"]
+        self.assertTrue(all(b["matches_paired_fixed"] for b in rows))
+        self.assertEqual(sum(not b["matches_first_process"] for b in rows), 2)
+
+    def test_differences_against_original_or_fixed_alone_fail(self):
+        def original(i, result):
+            result["projection"][0]["changed_vs_original"] = 1
+
+        def pair(i, result):
+            result["batches"][-1]["digests"] = ["b" * 64] * 8
+
+        self.assertEqual(self.invoke(original, stability=False)[0], 1)
+        code, report = self.invoke(pair)
+        self.assertEqual(code, 1)
+        self.assertEqual(report["batch_stability"]["nonrepeatable"], 0)
+        self.assertFalse(report["runs"][0]["batches"][-1]["matches_paired_fixed"])
+
+    def test_worker_failure_preserves_completed_results(self):
+        def fail(i, result):
+            if i == 5:
+                raise probe.subprocess.CalledProcessError(2, "worker")
+
+        code, report = self.invoke(fail)
+        self.assertEqual(code, 2)
+        self.assertFalse(report["complete"])
+        self.assertEqual(len(report["runs"]), 5)
+        self.assertEqual(report["processes"], 5)
+        self.assertEqual((report["error"]["trial"], report["error"]["mask"]), (1, 2))
+        self.assertNotIn("batch_stability", report)
+
+    def test_missing_configuration_in_repeat_is_not_stable(self):
+        def drop(i, result):
+            if i == 7:
+                result["batches"].pop()
+
+        code, report = self.invoke(drop)
+        self.assertEqual(code, 2)
+        self.assertEqual(report["processes"], 7)
+        self.assertFalse(report["complete"])
 
 
 class ProjectionTests(unittest.TestCase):

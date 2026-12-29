@@ -17,6 +17,7 @@ import onnxruntime as ort
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from aim_moe25 import ExpertStream, projection
+from tools.qwen4.atomic import write_report
 from aim_quant24 import _split
 from tools import bench_onnx_gpu25 as gpu
 from tools.qwen4 import build_engine, verify
@@ -420,7 +421,7 @@ def evaluate(file, tensors, info, directory, device, *, disable_optimizations=Fa
                 output_differences[key] += int(np.count_nonzero(
                     result[key].view("u4") != result["embedded"].view("u4")))
             if not all(_equal(result[key], result["ready_fp32"]) for key in streams):
-                raise ValueError("Dynamic graph changes output depending on source of identical weights.")
+                report["dynamic_disagreements"] = report.get("dynamic_disagreements", 0) + 1
             return dict(modes=times, output_check_ns=perf_counter_ns()-start)
 
         report["warmup"] = measure(samples[0], MODES)
@@ -474,8 +475,7 @@ def main(argv=None):
         with path.open("rb", buffering=0) as file:
             result = evaluate(file, tensors, info, args.report.parent, None if args.cpu_check else args.device,
                               disable_optimizations=args.disable_optimizations, hybrid=args.hybrid)
-        with args.report.open("x", encoding="utf-8") as file:
-            json.dump(result, file, indent=2)
+        write_report(args.report, result)
     except Exception as exc:
         parser.error(str(exc))
     print(result["provider"], result["status"], "expert", info["index"], args.report)

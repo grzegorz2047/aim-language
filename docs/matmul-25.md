@@ -66,3 +66,5 @@ python tools/qwen4/probe_bound_expert.py dist/qwen4/run --output arc-bound.json
 W `probe_matmul.py` kod 1 oznacza rozbieżności lub brak powtarzalności. Pełne wyniki pozostają w JSON. Narzędzie zapisuje osobno `changed_vs_paired_fixed` dla tej samej orientacji i partii, `changed_vs_original` względem pojedynczej kolumny ze stałą w danej konfiguracji, `repeat_changed` między sesjami oraz `batches[].changed_vs_first` wewnątrz sesji.
 
 W `probe_bound_expert.py` kod 1 oznacza różne bity, niestabilność lub choć jedną serię wolniejszą od wzorca. Mieszane wyniki mają status `inconclusive`. Oba narzędzia pozostawiają optymalizację wyłączoną.
+
+Oba narzędzia zwracają kod 2 w razie awarii. Jeśli można utworzyć raport, zachowują ukończone próby i oznaczają go jako `complete: false`. Kontrola `--stability` porównuje także skróty między procesami dla tej samej konfiguracji. W pełnym raporcie `batch_stability` podaje liczbę wariantów powtarzalnych i niepowtarzalnych. Różnice względem pierwotnego wyniku i między wagami stałymi a podawanymi na wejściu również wpływają na kod wyjścia.

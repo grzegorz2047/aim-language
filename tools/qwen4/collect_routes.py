@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 import re
-from time import perf_counter
+from time import perf_counter, perf_counter_ns
 
 import numpy as np
 
@@ -69,6 +69,7 @@ class _Capture:
 
     def prepare(self, history, pool):
         self.route = []
+        self.load_ns = 0
         self.token = history[-1]
         self.indices = _ple_indices(history)
         self.ple_seen = False
@@ -123,7 +124,11 @@ class _Capture:
                                      for k in _NAMES[pos:pos + 3] for i in ids)
         elif ids != self.route[-1][1]:
             raise ValueError("Różne indeksy ekspertów wewnątrz trójki.")
+        # Pierwsze load planuje całą trójkę. Kolejne czekają tylko na brakujące
+        # wyniki, więc czas pracy w tle podczas obliczeń GGML nie powiększa sumy.
+        started = perf_counter_ns()
         data = self.stream.load(name, ids, stride)
+        self.load_ns += perf_counter_ns() - started
         if pos % 3 == 2:
             self.allowed = frozenset()
         if data.keys() != set(ids) or any(len(row) != stride for row in data.values()):
@@ -134,7 +139,13 @@ class _Capture:
 
 def collect(directory, prompt, steps, reader, *, memory_bytes=0, policy="layers", threads=4, workers=12,
             expected_logits=()):
-    """Zwróć dane do JSON. SHA-256 obejmuje wszystkie logity FP32 każdego kroku."""
+    """Zwróć dane do JSON. SHA-256 obejmuje wszystkie logity FP32 każdego kroku.
+
+    load_seconds mierzy czas obserwatora wewnątrz stream.load, w tym oczekiwanie
+    na odczyt i sprawdzenie SHA. To część infer_seconds. Przygotowanie wierszy
+    PLE mierzymy osobno. load_calls i load_seconds dotyczą danego kroku, a na
+    najwyższym poziomie obejmują cały przebieg.
+    """
     if (type(steps) is not int or not 1 <= steps <= 128 or not isinstance(prompt, str)
             or not prompt or not callable(reader)):
         raise ValueError("Wymagany jeden token, 1–128 kroków i czytnik zakresów.")
@@ -185,9 +196,12 @@ def collect(directory, prompt, steps, reader, *, memory_bytes=0, policy="layers"
                 input=ids, token=token, text=cpu.piece(token), sha256=fingerprint,
                 top5=[[int(i), float(scores[i])] for i in np.argsort(-scores, kind="stable")[:5]],
                 ple_indices=capture.indices, ple_seconds=prepared - before, infer_seconds=end - prepared,
+                load_calls=len(capture.route), load_seconds=capture.load_ns / 1_000_000_000,
                 stream=stats))
             ids = [token]
         report["stream"] = stream.stats()
+        report["load_calls"] = report["stream"]["calls"]
+        report["load_seconds"] = sum(item["load_seconds"] for item in report["steps"])
         report["digests"] = [[k, i, h] for (k, i), h in sorted(stream.digests.items())]
         report["ple_digests"] = sorted([i, h] for i, h in capture.ple_digests.items())
     report["seconds"] = perf_counter() - start

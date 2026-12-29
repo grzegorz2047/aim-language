@@ -20,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from aim_moe25 import projection
+from tools.qwen4.atomic import write_report
 from tools.qwen4.collect_routes import _LOCAL, _NAMES, _PLE, _ROWS, _ROW_BYTES, _VOCAB, _ple_indices
 from tools.qwen4.route_store import REVISION, RouteStore, _read
 from tools.qwen4.verify import MODEL, PARTS, SAMPLE, verify_files
@@ -304,8 +305,7 @@ def main(argv=None):
             p.error("Keep scratch and output outside the original recording and cache")
     _ntfs(scratch)
     result = verify(directory, cache, record, scratch)
-    with output.open("x", encoding="utf-8") as f:
-        json.dump(result, f, indent=2, ensure_ascii=False)
+    write_report(output, result)
     print(json.dumps(result))
 
 

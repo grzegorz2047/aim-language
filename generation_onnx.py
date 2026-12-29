@@ -119,7 +119,12 @@ class Graph:
         hidden = op("Max", op("Add", hidden, op("Gather", step, "i")), 0)
         logits = op("Add", op("MatMul", hidden, projection), bias)
         scores = op("Gather", logits, options, axis=1)
-        masked = op("Where", allowed, scores, -(1 << 32))
+        # ORT 1.24.4 CPU: ReduceMax INT64 dla co najmniej czterech kolumn
+        # może wybrać −2**32 zamiast ujemnej oceny. Po Clip moduł oceny
+        # nie przekracza 12 * 3 * 127**2 + 127. Dla pozostałych grafów
+        # zachowujemy dotychczasowy zapis wymagany przez audyt writer.
+        floor = -(1 << 30) if g.seed and ids.shape[1] >= 4 else -(1 << 32)
+        masked = op("Where", allowed, scores, floor)
         if g.seed:
             state = op("Mod", op("Add", op("Mul", "state", 25173), 13849), 65536)
             peak = op("ReduceMax", masked, axes=[1], keepdims=1)

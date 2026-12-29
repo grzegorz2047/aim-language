@@ -6,6 +6,8 @@ Model wybierze sformułowania, a reguła wstawi dokładne wartości. **Uruchamia
 ten przykład po potwierdzeniu zlecenia.** Program sam nie sprawdza,
 czy przyjęto zlecenie, poprawnie odczytano numer albo uzgodniono termin.
 
+**Zgodność z wcześniejszymi plikami ONNX.** W wersji 1.24.4 ONNX Runtime na CPU odtworzyliśmy błędny wybór frazy przy losowaniu z ziarnem, ujemnych ocenach i wykluczeniu części opcji przez limit bajtów. Dev6.7 zmienia maskę wykluczonych opcji w eksporcie ONNX generatorów z ziarnem i tabelą o szerokości co najmniej cztery. Jeżeli używasz takiego pliku, wyeksportuj go ponownie z tymi samymi wagami, również przed porównaniem przez `aim writer audit`. Audyt sprawdza cały graf. Istniejące wagi SafeTensors pozostają zgodne.
+
 ## Pierwszy komunikat
 
 Po [instalacji](cli.md) wykonaj polecenia z katalogu AIM. Gotowe pliki można

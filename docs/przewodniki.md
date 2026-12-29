@@ -2,6 +2,8 @@
 
 Lista zebrana według wydań. Na początek lepsze są [README](../README.md), [kurs](https://grzegorz2047.pl/aim-language/kurs.html) i [katalog przykładów](https://grzegorz2047.pl/aim-language/katalog.html).
 
+**AIM 25.0** · [Nowości, pierwsza próba i ograniczenia](aim-25.md) · [Funkcje w kodzie z ONNX](funkcje-net-25.md) · [Krótszy zapis wag](macierz-net-25.md) · [Grafy ze stanem](multi-net-25.md) · [Wybór oferty po indeksie](aim-6.0.md#wybór-oferty-po-indeksie)
+
 **AIM 24.0** · [Spakuj model GGUF bezstratnie albo wyodrębnij pojedynczy filtr jako kod AIM](gguf-24.md). Polecenie `aim gguf pack` porównuje odtworzone bajty z oryginałem. Polecenie `aim gguf extract` tworzy program `net` z wektorami `vector_f32` i testuje go na CPU. W przykładzie wystarcza plik utworzony przez [generator danych](../tools/gguf_demo24.py).
 
 **AIM 23.0** · [Przetłumacz ONNX na edytowalny kod AIM i sprawdź każdą warstwę](onnx-net-23.md). Polecenie `aim convert` generuje program `net`, zapisuje wagi i wskazuje ewentualne fragmenty `graph`. [Przykładowy program napisany ręcznie](../examples/net/energia.aim) oblicza sumę kwadratów trzech próbek.
@@ -48,7 +50,7 @@ AIM to język programowania, w którym **program wynikowy zawiera otwarte wagi i
 
 AIM pozwala [trenować klasyfikatory na danych CSV](trening.md), [importować gotowe wagi](modele.md) oraz [łączyć wyniki kilku modeli i ustalać próg akceptacji](hybrydy.md). Wagi klasyfikatorów i kodu AIM trafiają do jednego modelu. Język obsługuje również [tablice i pętle](pamiec.md), [liczby i porównania](liczby.md) oraz [funkcje](funkcje.md).
 
-**Dokumentacja 24.0** · [Instalacja i polecenia](cli.md) · [Specyfikacja języka](specyfikacja.md) · [Format i wykonanie modelu](format.md) · [Testy zgodności](../conformance/README.md)
+**Dokumentacja 25.0** · [Instalacja i polecenia](cli.md) · [Specyfikacja języka](specyfikacja.md) · [Format i wykonanie modelu](format.md) · [Testy zgodności](../conformance/README.md)
 
 ## Porównywanie tabel i symulator magazynu
 

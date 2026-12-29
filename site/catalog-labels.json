@@ -42,6 +42,7 @@
   "lab8/pairs.aim": ["Czy to prawie to samo zdjęcie?", "Model patrzy na różnice między dwoma zmniejszonymi zdjęciami i ocenia, czy to dublety. Własne zdjęcia porównasz w pracowni.", "Obraz i dźwięk"],
   "lab9/gap.aim": ["Skróć ciszę w nagraniu", "Pauza trwa 1,2 s, a chcesz zostawić 0,4 s. Program liczy, ile próbek zachować z każdej strony. Własny plik WAV otworzysz w pracowni.", "Obraz i dźwięk"],
   "offers/porownaj.aim": ["Który abonament jest tańszy?", "Porównaj dwie umowy z aktywacją i opłatą za router. Podnieś cenę routera o 1 grosz, a wynik się odwróci.", "Decyzje"],
+  "decisions/delivery-index.aim": ["Najtańsza oferta na czas", "Podaj ceny i terminy trzech dostaw. Program odrzuci te, które się spóźnią, i wskaże najtańszą z pozostałych.", "Decyzje"],
   "decisions/crate.aim": ["Co zmieści się w skrzyni?", "Skrzynia mieści 4 kg i 3 litry. Program sprawdza wszystkie 256 zestawów i wybiera najcenniejszy. Najdroższa rzecz nie zawsze wygrywa.", "Decyzje"],
   "roadmap10/zmiana/zmiana.aim": ["Nocna zmiana", "Policz czas pracy od 22.00 do 6.00. Ustaw przerwę na „Nie wiadomo”, a program pokaże oba możliwe wyniki.", "Decyzje"],
   "frames/press.aim": ["Ile stanowisk włączyć?", "Drukarnia ma cztery stanowiska i osiem godzin. Podaj liczbę zleceń i ryzyko przestojów, a program wskaże, ile stanowisk wystarczy, by zdążyć z szansą co najmniej 95%.", "Decyzje"],

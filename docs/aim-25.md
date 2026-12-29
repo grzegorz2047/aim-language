@@ -1,6 +1,6 @@
-# AIM 25.0.0rc1 · Co sprawdzić przed wydaniem
+# AIM 25.0 · Co nowego i jak zacząć
 
-To kandydat do wydania zbudowany ze źródeł. Jeśli używasz AIM 24.0.1, sprawdź RC1 w osobnym środowisku. Zachowaj oryginalne modele i dane. Przejście na nową wersję nie wymaga wymiany działającego silnika ONNX.
+Programy z AIM 24.0.1 działają bez zmian. Nowa wersja pomaga czytać modele ONNX jako kod i wybierać najlepszą pozycję z listy. Przejście na 25.0 nie wymaga wymiany działającego silnika ONNX. Zachowaj oryginalne modele i dane.
 
 ## Pierwsza próba
 
@@ -9,19 +9,19 @@ Uruchom polecenia w katalogu repozytorium, w aktywnym środowisku Pythona 3.10 l
 ```sh
 python -m pip install .
 aim --version
-mkdir proba-rc1
-aim convert examples/lab2/fields.batch4.onnx --strict -o proba-rc1/pola.aim
-aim build proba-rc1/pola.aim
-aim verify proba-rc1/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
+mkdir proba-25
+aim convert examples/lab2/fields.batch4.onnx --strict -o proba-25/pola.aim
+aim build proba-25/pola.aim
+aim verify proba-25/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
 ```
 
-Wersja to `AIM Language 25.0.0rc1`. Otwórz `pola.aim`. Cztery warstwy wywołują jedną funkcję `gemm_relu`, każda z własnymi wagami. W pliku `pola.report.json` sprawdź `discovery.functions`, `weight_encoding`, `structure.exact` i `verification.exact`.
+Wersja to `AIM Language 25.0.0`. Otwórz `pola.aim`. Cztery warstwy wywołują jedną funkcję `gemm_relu`, każda z własnymi wagami. W pliku `pola.report.json` sprawdź `discovery.functions`, `weight_encoding`, `structure.exact` i `verification.exact`.
 
 Na CPU z ONNX Runtime 1.32.0 ten przykład przeszedł 16 automatycznych prób bit po bicie dla 11 operacji i wyniku końcowego. Kod z plikiem wag zajmował 272 824 B, przy `--flat` 304 953 B. Rozmiar zależy m.in. od nazwy programu. Są to rozmiary plików. Rzeczywiste użycie pamięci wymaga osobnego pomiaru.
 
-**Próba błędu.** W źródle `pola.aim` zmień `relu(v1)` na `identity(v1)`. Sprawdź edytowane źródło poleceniem `aim verify proba-rc1/pola.aim --against examples/lab2/fields.batch4.onnx --json`. Oczekuj kodu wyjścia 1, `structure.exact = false` i wskazania pierwszej różnicy w `verification.first_mismatch`. Wcześniejszy plik SafeTensors zachowuje poprzednią wersję funkcji.
+**Próba błędu.** W źródle `pola.aim` zmień `relu(v1)` na `identity(v1)`. Sprawdź edytowane źródło poleceniem `aim verify proba-25/pola.aim --against examples/lab2/fields.batch4.onnx --json`. Oczekuj kodu wyjścia 1, `structure.exact = false` i wskazania pierwszej różnicy w `verification.first_mismatch`. Wcześniejszy plik SafeTensors zachowuje poprzednią wersję funkcji.
 
-## Zakres RC1
+## Co robią nowe funkcje i gdzie są ich granice
 
 | Funkcja | Co sprawdzamy | Granice wyniku |
 |---|---|---|
@@ -41,13 +41,13 @@ python tools/package_aim.py
 python -I tools/check_distribution25.py
 python -m unittest tests.test_net_functions25 tests.test_matrix25 tests.test_net_multi25 tests.test_net_external25 tests.test_proposal_index25 tests.test_pack
 aim test examples/decisions/delivery-index.aim examples/decisions/delivery-index.test.csv
-aim pack examples/decisions/delivery-index.aim --examples examples/decisions/delivery-index.test.csv -o proba-rc1/oferty.html
+aim pack examples/decisions/delivery-index.aim --examples examples/decisions/delivery-index.test.csv -o proba-25/oferty.html
 ```
 
-Przed wydaniem sprawdź także oba zadania [CI](../.github/workflows/test.yml) dla gałęzi kandydata względem `main` na Windows i Linuksie. Zachowujemy testy regresji z 24.0.1 dla dużych kosztów, losowania fraz z limitem bajtów i pustych partii danych.
+Te same testy uruchamia [CI](../.github/workflows/test.yml) na Windows i Linuksie. Zachowujemy testy regresji z 24.0.1 dla dużych kosztów, losowania fraz z limitem bajtów i pustych partii danych.
 
 ## Co nadal badamy
 
 Opcja `--lower-op` pozostaje [eksperymentalna](multi-net-25.md#rozwinięcie-jednego-operatora). Wymaga jawnego wyboru przy konwersji z `--multi`. Zmiana operatorów może zmienić zaokrąglenia.
 
-Badania nad [Qwen4](eksperci-25.md), [SmolLM2 na Intel Arc](tekst-smol-25.md) i [większymi fragmentami grafów](funkcje-aimonnx-25.md) są dostępne w repozytorium. Paczki CLI pomijają skrypty `tools/` i moduły eksperymentalne `aim_experts25`, `aim_moe25`, `aim_shared25`, `aim_align25`, `aim_rowdelta25` i `aim_subspace25`. RC1 nie daje gwarancji oszczędności RAM, tempa generacji ani wykonania pełnego Qwen4 na GPU lub NPU.
+Badania nad [Qwen4](eksperci-25.md), [SmolLM2 na Intel Arc](tekst-smol-25.md) i [większymi fragmentami grafów](funkcje-aimonnx-25.md) są dostępne w repozytorium. Paczki CLI pomijają skrypty `tools/` i moduły eksperymentalne `aim_experts25`, `aim_moe25`, `aim_shared25`, `aim_align25`, `aim_rowdelta25` i `aim_subspace25`. AIM 25.0 nie daje gwarancji oszczędności RAM, tempa generacji ani wykonania pełnego Qwen4 na GPU lub NPU.

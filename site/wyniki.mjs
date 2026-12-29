@@ -95,6 +95,11 @@ export function explain(entry,outputs,{inputs={},text=''}={}) {
     case 'lab3/shoal.frame.aim': return lines(n=>DIRECTIONS[n] || '');
     case 'lab6/notes.aim': return rows(i=>o[2*i]===255 ? 'Cechy zdania to zera i jedynki.' :
       ['Informacja','Zadanie','Decyzja','Pytanie'][o[2*i]]+(o[2*i+1] ? ' · podano termin' : ' · bez terminu'));
+    case 'decisions/delivery-index.aim': return rows(i=>{
+      const [verdict,index,points] = o.slice(3*i,3*i+3);
+      if (verdict===3) return 'Żadna oferta nie dotrze na czas.';
+      return verdict===2 ? 'Najtańsza oferta na czas: nr '+(index+1)+' · '+(255-points)+' zł' : 'Brak rozstrzygnięcia.';
+    });
     case 'lab8/pairs.aim': return rows(i=>['Różne zdjęcia','Podobne zdjęcia','Takie same miniatury'][o[i]] || 'Różnice muszą być od 0 do 63.');
     case 'lab9/gap.aim': return rows(i=>{
       const position = o[7*i];

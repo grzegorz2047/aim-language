@@ -74,7 +74,7 @@ Zapisz jako `oferty.aim` i uruchom `python aim.py verify oferty.aim --bytes 20 8
 
 ### Wybór oferty po indeksie
 
-Od Dev6.7 kandydat z `propose i from 0..K` może wskazywać element jednowymiarowej tablicy rekordu. Każda indeksowana tablica musi mieć co najmniej K elementów. W [przykładzie dostawy](../examples/decisions/delivery-index.aim) sprawdzamy trzy możliwości i wybieramy najtańszą z tych, które dotrą na czas.
+Od AIM 25.0 kandydat z `propose i from 0..K` może wskazywać element jednowymiarowej tablicy rekordu. Każda indeksowana tablica musi mieć co najmniej K elementów. W [przykładzie dostawy](../examples/decisions/delivery-index.aim) sprawdzamy trzy możliwości i wybieramy najtańszą z tych, które dotrą na czas.
 
 ```text
 record Delivery { price: [u8; 3] days: [u8; 3] deadline: u8 }

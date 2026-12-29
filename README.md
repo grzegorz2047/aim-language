@@ -126,15 +126,15 @@ print scal_numer(input)
 
 Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w kursie](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
 
-## Nowości w 24.0
+## Nowości w 25.0
 
-- **Formularz tylko z poprawnymi odpowiedziami.** `aim pack --examples` nie utworzy pliku, jeśli program nie zgadza się z testami.
-- **Z modelu ONNX do kodu.** [`aim convert`](docs/onnx-net-23.md) zapisuje małą sieć jako program, który przeczytasz i zmienisz.
-- **Mniejsze pliki GGUF.** [`aim gguf pack`](docs/gguf-24.md) zmniejsza plik modelu językowego bez utraty danych.
+- **Wybór najlepszej oferty.** Podaj ceny i terminy w tablicach, a program [wskaże numer najlepszej oferty](docs/aim-6.0.md#wybór-oferty-po-indeksie). Możesz [zrobić z niego formularz HTML](docs/pakowanie-html.md) sprawdzony na przykładach.
+- **Krótszy kod z modelu ONNX.** `aim convert` [zapisuje powtarzające się obliczenia jako jedną funkcję](docs/funkcje-net-25.md). Sprawdza też, czy wagi da się zapisać krócej bez zmiany choćby jednego bitu.
+- **Większe grafy ONNX.** Opcja `--multi` pokaże [model z wieloma wejściami i pamięcią](docs/multi-net-25.md) i odtworzy ten sam plik. Nie sprawdza jeszcze jego obliczeń.
 
-**Wersja 24.0.1** naprawia błędne wyniki, które pliki ONNX z AIM mogły zwracać w ONNX Runtime 1.24.4. [Sprawdź, czy to dotyczy Twojego pliku](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
+Programy z 24.0.1 działają bez zmian. [Pierwsza próba i ograniczenia](docs/aim-25.md) · [Pełna lista zmian](https://github.com/grzegorz2047/aim-language/releases/tag/v25.0) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
 
-[Pełna lista zmian](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
+**Masz pliki ONNX zbudowane w AIM 24.0 lub wcześniej?** W ONNX Runtime 1.24.4 niektóre mogły zwracać błędne wyniki. [Sprawdź, czy to dotyczy Twojego pliku](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
 
 ## Dokąd dalej?
 
@@ -163,15 +163,7 @@ Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w
 
 ## Rozwój projektu
 
-**[AIM 25.0.0rc1](docs/rc1-25.md)** to kandydat do wydania. Przewodnik pokazuje, jak zbudować obie paczki i sprawdzić wyniki. Stabilne wydanie [24.0.1](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1) zawiera już poprawki wyboru przy dużych kosztach, losowania fraz z limitem bajtów i obsługi pustych partii danych.
-
-- `aim convert` [wydziela powtarzalne funkcje](docs/funkcje-net-25.md) i sprawdza, czy da się [krócej zapisać macierze wag FP32](docs/macierz-net-25.md). Opcja `--flat` zachowuje osobne kroki i oryginalne tablice.
-- [Grafy z wieloma wejściami i stanem generacji](docs/multi-net-25.md) można obejrzeć przez `aim convert --multi` nawet bez plików wag. Odtworzenie ONNX wymaga wszystkich wag i sprawdzenia ich skrótów. Zgodność obliczeń wymaga osobnego testu.
-- Możesz [wybrać ofertę po indeksie](docs/aim-6.0.md#wybór-oferty-po-indeksie) i [spakować formularz z przykładami JSON](docs/pakowanie-html.md).
-
-### Eksperymenty w repozytorium
-
-Poniższe narzędzia badawcze uruchomisz ze źródeł. Nie wchodzą do paczek CLI. Wyniki na GPU dotyczą opisanych prób na konkretnym urządzeniu.
+Poniższe narzędzia badawcze uruchomisz ze źródeł. Nie wchodzą do instalowanego AIM. Wyniki na GPU dotyczą opisanych prób na konkretnym urządzeniu.
 
 - [Ładowanie ekspertów Qwen4 na żądanie](docs/eksperci-25.md) odtwarza bloki GGUF wybrane przez router i korzysta z jąder CPU llama.cpp. Eksperyment wymaga osobnego mostu dla Windows.
 - Dev5 wprowadza [bufor ekspertów z limitem RAM](docs/bufor-25.md). Porównaliśmy [osiem kroków Qwen4](docs/trasy-25.md) z llama.cpp na CPU oraz [powtarzalność obliczeń na Intel Arc](docs/matmul-25.md).

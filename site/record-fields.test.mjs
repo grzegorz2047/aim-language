@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { fieldsOf, encode, decode, asLines, fromLines } from './record-fields.mjs';
 
 const records = {
-  'decisions/crate':28, 'decisions/order':8, 'lab5/mosaic':30, 'lab6/notes':16, 'lab7/marks':243, 'lab8/pairs':128,
+  'decisions/crate':28, 'decisions/delivery-index':7, 'decisions/order':8, 'lab5/mosaic':30, 'lab6/notes':16, 'lab7/marks':243, 'lab8/pairs':128,
   'lab9/gap':10, 'lab10/rysik':256, 'offers/porownaj':10, 'pipeline/copy':4, 'pipeline/letter':1, 'pipeline/scale':8,
   'roadmap10/pytanie':66, 'roadmap10/zmiana/zmiana':10, 'use10/gdzie':118, 'use10/tortownica':22, 'use10/zapasy':63,
   'use11/koszyk':18, 'use11/pranie':6, 'use13/cofnij':6, 'use13/krok':7, 'use13/lista':11, 'use13/miary':7,

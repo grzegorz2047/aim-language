@@ -35,6 +35,13 @@ test('crate names chosen items and lists bits from one',()=>{
   assert.equal(say('decisions/crate.aim',{status:[0],output:[2,1,9]},{},'decide'),'Najlepszy zestaw · 9 pkt\nZabierz przedmiot nr 1');
 });
 
+test('delivery index names the offer, not a bit mask',()=>{
+  const say3 = output=>say('decisions/delivery-index.aim',{status:[0],output},{},'decide');
+  assert.equal(say3([2,2,225]),'Najtańsza oferta na czas: nr 3 · 30 zł');
+  assert.equal(say3([2,0,243]),'Najtańsza oferta na czas: nr 1 · 12 zł');
+  assert.equal(say3([3,0,0]),'Żadna oferta nie dotrze na czas.');
+});
+
 test('text answers keep one line per row',()=>{
   assert.equal(say('train.aim',{status:[0]},{text:'2\n4\n'}),'1. czerwony\n2. niebieski');
   assert.equal(say('histogram.aim',{status:[0]},{text:'1 0 2 1\n'}),'Zera: 1, Jedynki: 0, Dwójki: 2, Trójki: 1');

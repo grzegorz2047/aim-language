@@ -16,6 +16,7 @@ const LABELS = {
   start:'Początek zmiany (min)', pause_start:'Początek przerwy (min)', end_clock:'Koniec przerwy (min)',
   end_day:'Dzień końca przerwy', taken:'Czy była przerwa?', 'Shift.finish':'Koniec zmiany (min)',
   ink:'Obrazek 16 × 16 (0 tło, 255 kreska)',
+  'Delivery.price':'Ceny trzech ofert (zł)', 'Delivery.days':'Czas dostawy (dni)', 'Delivery.deadline':'Najpóźniej za ile dni',
   'Offers.current':'Obecna oferta (gr/mies.)', 'Offers.proposed':'Nowa oferta (gr/mies.)', 'Offers.months':'Liczba miesięcy',
   'Offers.activation':'Aktywacja (gr)', 'Offers.router':'Router (gr)', 'Offers.monthly':'Płatność za router',
   'Kitchen.people':'Liczba osób', 'Kitchen.minutes':'Ile masz czasu (min)', 'Kitchen.oven':'Piekarnik', 'Kitchen.stock':'Co masz w domu (6 produktów)',

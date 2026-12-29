@@ -131,6 +131,8 @@ def samples():
         "lab8/pairs": ([5]*128, "128 liczb to różnice między zdjęciami: 0 brak różnicy, 63 bardzo duża. Najwygodniej otworzyć pracownię i wybrać zdjęcia."),
         "lab9/gap": ([176, 4, 32, 3, 144, 1, 68, 172, 1, 7], "Pauzy krótsze niż próg program zostawia. Maska 7 znaczy, że skracamy pauzy na początku, w środku i na końcu."),
         "offers/porownaj": ([220, 30, 244, 26, 24, 36, 19, 27, 3, 1], "Kwoty są w groszach. Zmień cenę routera z 795 na 796, a taniej wyjdzie obecna oferta. W surowych bajtach to ósma liczba, 27 na 28."),
+        "decisions/delivery-index": ([40, 20, 30, 1, 4, 2, 2],
+                                     "Zmień najpóźniejszy termin z 2 na 5 dni. Wygra wtedy tańsza oferta nr 2."),
         "decisions/crate": (list(map(int, first_line("decisions/crate.test.csv").split(",")[0].split())),
                             "Zmień limit masy na 2 kg. Potem podnieś minimum punktów do 300."),
         "roadmap10/zmiana/zmiana": (list(map(int, first_line("roadmap10/zmiana/zmiana.test.csv").split(",")[0].split())),

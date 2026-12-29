@@ -15,7 +15,7 @@ Po otwarciu pierwszej strony zobaczysz `hello world`. W drugiej wpisz swoje imi�
 
 ## Formularz dla ramki w WebAssembly
 
-W Dev6.7 formularz `decide` przyjmuje te same [nazwane rekordy JSON](../examples/decisions/delivery-index.test.csv) co `aim test`, także dla pól tablicowych. Układ jest odczytywany z programu albo z gotowych wag SafeTensors. Kolejność kluczy w obiekcie JSON nie zmienia kolejności bajtów.
+Od AIM 25.0 formularz `decide` przyjmuje te same [nazwane rekordy JSON](../examples/decisions/delivery-index.test.csv) co `aim test`, także dla pól tablicowych. Układ jest odczytywany z programu albo z gotowych wag SafeTensors. Kolejność kluczy w obiekcie JSON nie zmienia kolejności bajtów.
 
 ```sh
 aim test examples/decisions/delivery-index.aim examples/decisions/delivery-index.test.csv

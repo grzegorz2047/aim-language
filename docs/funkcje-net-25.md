@@ -1,8 +1,6 @@
 # Funkcje w programach net
 
-W [Dev6.7](funkcje-aimonnx-25.md) konwerter podpowiada nazwy funkcji na podstawie ich struktury. Pokazujemy też, jak porównać powtarzalne fragmenty SmolLM2 i Qwen4.
-
-W wersji rozwojowej 25.0 konwerter sam znajduje powtarzające się obliczenia. Możesz przeczytać jedną funkcję, zobaczyć, z jakimi wagami jest wywoływana, i sprawdzić, co zmieni edycja jednego działania.
+Od AIM 25.0 konwerter sam znajduje powtarzające się obliczenia i podpowiada nazwy funkcji na podstawie ich struktury. Możesz przeczytać jedną funkcję, zobaczyć, z jakimi wagami jest wywoływana, i sprawdzić, co zmieni edycja jednego działania.
 
 ## Od grafu do funkcji
 
@@ -39,7 +37,7 @@ Kontrola struktury wykrywa zmianę warstw 3, 5, 7 i 9, licząc od zera. Pierwsz�
 
 - Umieść definicje `fn` po deklaracjach wag i fragmentów `graph`, przed `net`. Podaj co najmniej jeden parametr, typy tensorów oraz typ wyniku. Każde wywołanie musi zgadzać się z nimi także wymiarami.
 - W ciele funkcji dostępne są parametry i lokalne wyniki wcześniejszych `let`. Wagi przekazuj jawnie. Funkcja musi użyć wszystkich parametrów i zwrócić wynik ostatniego działania. Wywołanie ma postać `let y = nazwa(x, w)`.
-- Funkcje wywołuje się z `net`. W tym przyroście nie ma rekurencji, wywołań innych funkcji ani `graph` wewnątrz `fn`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu.
+- Funkcje wywołuje się z `net`. Nie ma rekurencji, wywołań innych funkcji ani `graph` wewnątrz `fn`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu.
 - Każdy automatycznie wydzielony fragment ma od 2 do 16 kolejnych operacji, najwyżej 12 argumentów zewnętrznych i jeden wynik widoczny poza nim. Operacje z ponad 32 argumentami i fragmenty `graph` pozostają poza funkcjami. Krótsze części dłuższych powtórzeń też mogą zostać wydzielone.
 - Konwerter porównuje operatory, atrybuty, kolejność i współdzielenie argumentów, typy oraz wymiary. Nazwy i wartości wag mogą się różnić. Kandydaci muszą wystąpić co najmniej dwa razy bez nakładania. Pierwszeństwo mają grupy obejmujące najwięcej działań, przy remisie częściej powtarzane. Wybór jest zachłanny. Powtórzenia z przeplecionymi operacjami innych gałęzi mogą pozostać niewykryte.
 - Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji i kodowanie macierzy.

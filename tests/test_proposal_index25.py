@@ -66,6 +66,8 @@ class ProposalIndexTests(unittest.TestCase):
                 compile_record(source)
         with self.assertRaisesRegex(ValueError, r"p\.fp\[i\].*0\.\.4.*0…2"):
             compile_record(rule(k=4))
+        with self.assertRaisesRegex(ValueError, r"jednowymiarowej tablicy.*p\.fp\[i\]"):
+            compile_record(rule().replace("[i]", "[i][0]"))
         with self.assertRaisesRegex(ValueError, "4096 operacji"):
             fields = " ".join(f"{name}:[u8;256]" for name in "abcdefgh")
             total = "+".join(f"r.{name}[i]" for name in "abcdefgh")

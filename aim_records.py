@@ -435,7 +435,7 @@ class Record(Parser):
         if variable not in self.locals:
             self.error(f"W require kandydat {variable} z propose nie jest jeszcze dostępny. "
                        f"Przenieś odczyt {access} do check lub celu maximize/minimize.")
-        if len(field.shape) != 1 or self.peek() != "]":
+        if len(field.shape) != 1 or self.peek() != "]" or self.peek(2) == "[":
             self.error(f"Indeks z propose musi sam wskazywać element jednowymiarowej tablicy, np. {access}. "
                        "Dla innych odczytów użyj stałej lub stałego iteratora.")
         length, = field.shape

@@ -1,4 +1,4 @@
-# Statystyki dla bajtów podanych przez --bytes lub --stdin.
+# Najmniejsza i największa z podanych liczb. Każda czynność ma własną funkcję.
 fn minimum(a: u8, b: u8) -> u8 {
     if a < b { return a }
     return b

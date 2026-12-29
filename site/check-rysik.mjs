@@ -39,7 +39,7 @@ const page=await context.newPage();
 page.on('pageerror',e=>problems.push(e.message));
 page.setDefaultTimeout(15000);
 const q=selector=>page.locator(selector);
-const ready=code=>q('#code').filter({hasText:new RegExp('^ID '+code+'$')}).waitFor();
+const ready=code=>q('#name[data-code="'+code+'"]').waitFor();
 const click=s=>q(s).click();
 async function widthCheck() {
   const size=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
@@ -72,7 +72,7 @@ try {
   }
   const old=await grid();
   await line([.15,.85],[.85,.15]);
-  await page.waitForFunction(()=>document.getElementById('code').textContent!=='');
+  await page.waitForFunction(()=>document.getElementById('name').dataset.code!=='');
   const ownStroke=await grid();
   assert.notDeepEqual(ownStroke,old);
   await click('#undo');
@@ -82,7 +82,7 @@ try {
   assert.ok(await q('#save').isDisabled());
   assert.equal(await q('#name').textContent(),'Brak szkicu');
   await line([.15,.85],[.85,.15]);
-  await page.waitForFunction(()=>document.getElementById('code').textContent!=='');
+  await page.waitForFunction(()=>document.getElementById('name').dataset.code!=='');
   assert.deepEqual(await grid(),ownStroke);
   await click('#clear');
   await line([.2,.1],[.2,.9]);

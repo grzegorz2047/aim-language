@@ -1,5 +1,5 @@
-# Detektor zmiany barwy wskaźnika RGB (wyłącznie do testów i demonstracji;
-# nie używać w systemach bezpieczeństwa).
+# Stan lampki zmienia się dopiero po trzech zgodnych odczytach koloru.
+# To pokaz. Nie używaj go w systemach bezpieczeństwa.
 model neural from "../models/color.onnx"
 model linear from "../models/color_alt.safetensors"
 ensemble colors = [neural, linear]

@@ -1,3 +1,4 @@
+# Decyzja użytkownika ma pierwszeństwo. Bez niej wszystkie znane wskazówki muszą być zgodne.
 # 1 i 2 to talie, 255 to brak dowodu, 0 to brak decyzji użytkownika.
 record Card { origin:[u8;3], correction:u8 }
 frame c: Card output 1 {

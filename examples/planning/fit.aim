@@ -1,3 +1,5 @@
+# Ten sam planista, ale wagi podpowiedzi powstają z danych treningowych.
+# Uruchom: aim train examples/planning/fit.aim
 plan fit {
     jobs 24
     machines 2

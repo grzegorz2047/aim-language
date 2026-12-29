@@ -1,0 +1,10 @@
+record Paczka {
+    masa_g: u16le in 1..=5000
+}
+frame p: Paczka output 8 {
+    if p.masa_g <= 500 {
+        print "9 zł"
+    } else {
+        print "15 zł"
+    }
+}

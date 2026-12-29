@@ -1,3 +1,4 @@
+# Jeden wiersz to sześć znaków numeru i czas w minutach. / to dzielenie bez reszty, a % to reszta.
 record Ticket { number: [u8; 6], minutes: u16le }
 immutable fn hours(minutes: u16) -> u16 {
     return minutes / 60

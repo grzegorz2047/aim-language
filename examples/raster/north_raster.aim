@@ -1,4 +1,4 @@
-# Północ jako ogólny raster AIM 7.
+# Zorza nad jeziorem. Dla każdego piksela program wybiera kolor z palety.
 # Piksel [x, y, faza, ziarno] -> indeks palety 0…99 (zgodny piksel w piksel z examples/lab4/north.aim).
 raster pixel: [u8; 4] size 192 108 {
     let x = pixel[0]

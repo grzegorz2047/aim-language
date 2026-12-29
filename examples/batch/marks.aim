@@ -1,3 +1,5 @@
+# Każdy wiersz to litera (piąta pozycja) i po cztery znaki z obu stron.
+# Model lab7/marks.aim wybiera poprawkę, histogram liczy wybory.
 batch Letters limit 2048 {
     map "../lab7/marks.aim" indices 27
     histogram 3 top 3

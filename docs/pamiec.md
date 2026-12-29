@@ -190,6 +190,6 @@ Przy błędzie `output` jest puste. Poprawny program również może niczego nie
 
 ## Jak sieć pamięta dane
 
-Kompilator rezerwuje w [wektorze stanu](../README.md#jak-kod-staje-się-wagami) po jednym miejscu na każdy bit tablicy. Na przykład osiem komórek typu `u8` zajmuje 64 miejsca. Dla zmiennego indeksu neurony porównują bity adresu z numerami komórek. Przy zapisie sygnał dopasowania wybiera komórkę do zmiany, a inne komórki zachowują poprzednie wartości. Przy odczycie wybrane bity trafiają do kolejnego kroku obliczeń.
+Kompilator rezerwuje w [wektorze stanu](jak-dziala.md#jak-kod-staje-się-wagami) po jednym miejscu na każdy bit tablicy. Na przykład osiem komórek typu `u8` zajmuje 64 miejsca. Dla zmiennego indeksu neurony porównują bity adresu z numerami komórek. Przy zapisie sygnał dopasowania wybiera komórkę do zmiany, a inne komórki zachowują poprzednie wartości. Przy odczycie wybrane bity trafiają do kolejnego kroku obliczeń.
 
 Każda pętla `while` ma w stanie własny licznik. Po wykonaniu ciała sieć wraca do pierwszego kroku obliczania warunku. Zwiększenie limitu nie powiela w modelu instrukcji ciała. Zwiększa natomiast maksymalny czas wykonania. W pliku SafeTensors z kontrolą błędów skalar `steps_per_token` określa budżet kroków na bajt oraz na koniec wejścia. Dla wejścia o długości `N` bajtów łączny budżet wynosi `steps_per_token × (N + 1)`.

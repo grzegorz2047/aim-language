@@ -8,19 +8,23 @@
   <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./playground.css">
-  <title>AIM Playground</title>
+  <title>Edytor AIM</title>
   <script type="module" src="./playground.mjs"></script>
 </head>
 <body>
   <header><div class="wrap bar">
     <a class="logo" href="./"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
-    <nav><a href="./playground.html">Playground</a><a href="./oferty.html">Oferty</a><a href="./pracownia.html#czat">Czat</a></nav>
-    <a class="outline" href="./katalog.html">Katalog ↗</a>
+    <nav aria-label="Główna">
+        <a href="./katalog.html">Przykłady</a>
+        <a href="./kurs.html">Kurs</a>
+        <a href="./playground.html" aria-current="page">Edytor</a>
+      </nav>
+    <a class="outline" href="https://github.com/grzegorz2047/aim-language">GitHub</a>
   </div></header>
   <main class="wrap">
     <section class="welcome">
-      <div><h1>AIM <em>Playground</em></h1>
-      <p>Napisz program i pobierz jego otwarte wagi. Kod i dane zostają w tej karcie.</p></div>
+      <div><h1>Edytor <em>AIM</em></h1>
+      <p>Napisz program, uruchom go i pobierz gotowy model. Kod i dane zostają w tej karcie.</p></div>
       <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/playground.md">Instrukcja ↗</a>
     </section>
     <div class="controls">
@@ -49,7 +53,7 @@
       <div class="stack">
         <section class="pane">
           <h2><label for="input">Dane wejściowe</label>
-            <select id="mode" aria-label="Format danych" autocomplete="off"><option value="text">Tekst UTF-8</option><option value="bytes">Bajty</option></select>
+            <select id="mode" aria-label="Format danych" autocomplete="off"><option value="text">Tekst UTF-8</option><option value="fields" hidden disabled>Pola programu</option><option value="bytes">Bajty</option></select>
           </h2>
           <textarea id="input" rows="3" aria-describedby="hint" placeholder="Ten przykład nie wymaga danych" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
           <p id="hint"></p>
@@ -63,16 +67,16 @@
           <details id="ports" hidden><summary>Dane wyjściowe</summary><pre></pre></details>
         </section>
         <section class="pane" id="models" hidden>
-          <h2>Otwarte wagi <small id="graph"></small></h2>
+          <h2>Gotowy model <small id="graph"></small></h2>
           <div class="tray"><button class="outline" id="onnx">ONNX ↓</button><button class="outline" id="safe">SafeTensors ↓</button></div>
           <p id="port"></p>
         </section>
       </div>
     </div>
     <details class="pane bottom-help"><summary>Jak pisać własne programy?</summary>
-      <p>Zmień tekst między cudzysłowami albo wybierz „Powitanie” i użyj danych wejściowych. Możesz dołączyć pliki z tego samego katalogu, np. CSV do treningu. Użyj zwykłych nazw plików. Podfoldery i projekty wieloetapowe mogą wymagać <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">wersji desktopowej</a>.</p>
+      <p>Zmień tekst między cudzysłowami albo wybierz „Powitanie” i użyj danych wejściowych. Możesz dołączyć pliki z tego samego katalogu, np. CSV do treningu. Użyj zwykłych nazw plików. Podfoldery i projekty wieloetapowe mogą wymagać <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">AIM zainstalowanego na komputerze</a>.</p>
       <p>Wybierz „Własny program”, aby zacząć od kopiowania tekstu. Wpisz „Ola” i przełącz dane na „Bajty”. Zobaczysz 79 108 97. Zmiana widoku zachowuje dane. Jeśli bajty nie tworzą tekstu UTF-8, nadal możesz ich użyć w programie.</p>
-      <p>Każda zmiana kodu unieważnia wagi. Zapisz kod i potrzebne wyniki przed odświeżeniem strony. Limit obliczeń to 30 sekund na wykonanie, 90 sekund na kompilację.</p>
+      <p>Po każdej zmianie kodu zbuduj model od nowa. Zapisz kod i potrzebne wyniki przed odświeżeniem strony. Limit obliczeń to 30 sekund na wykonanie, 90 sekund na kompilację.</p>
     </details>
     <section class="pane bottom">
       <div><strong>Praca bez sieci</strong><p id="offline-status" role="status">Sprawdzam dostępność…</p></div>

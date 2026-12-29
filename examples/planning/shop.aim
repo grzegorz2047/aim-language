@@ -1,3 +1,5 @@
+# Podziel do 24 prac między dwie drukarki tak, aby skończyć jak najszybciej.
+# mode exact sprawdza do końca i zwraca pewny wynik.
 plan shop {
     jobs 24
     machines 2

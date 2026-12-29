@@ -9,6 +9,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
 from aim_pack221 import pack
+from tools.pages_home import with_home
 
 
 def build(path):
@@ -19,7 +20,9 @@ def build(path):
         target = Path(tmp) / "dojazd.html"
         pack(project, target, confirm=preview["confirm"], **options)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(target.read_bytes())
+        page = with_home(target.read_text("utf8"), "<header><small>AIM &nbsp; / &nbsp; FORMULARZ OFFLINE</small>",
+                         "<header>{home}")
+        path.write_bytes(page.encode())
     print(f"{path} · {len(preview['sources'])} źródła · {preview['zone']}")
 
 

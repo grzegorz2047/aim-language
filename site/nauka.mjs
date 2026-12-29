@@ -3,17 +3,17 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'), pick=$('pick');
 let run,modules;
 const names={
- obserwacja:['Czy wystarczy 17 pomiarów?','Próba do planu AIM 15.0 • Trzy kruche paczki zajęły 9 minut. Model proponuje zmianę z 2 do 3 minut za sztukę. Dla 26 z 342 zamówień zmienia odpowiedź na pytanie „Czy zdążę w 15 minut?”.'],
  paczki:['Czy zdążę w 15 minut?','Cztery zamówienia już zmierzono. Sprawdź prognozę dla swojego zestawu i zobacz, o jaki pomiar poprosi model. Wszystkie dane pochodzą z symulatora.'],
- wagi:['Jak zmieniają się wagi?','Przejdź od modelu N0 do N3. Zobacz, dlaczego mniejszy błąd czasu może prowadzić do gorszej decyzji. Zmiany pozostają w tej sesji.'],
- odjazd:['Za ile odjazd?','Godzina na zegarze, czas oczekiwania i czas podróży to trzy różne odpowiedzi. Porównaj je na trasie przez północ.'],
  miary:['Dwie miary','Przelicz przepis bez zgadywania, ile gramów ma uniwersalna szklanka. Jedna linia oznacza jeden składnik.'],
- krok:['Po jednym kroku','Umów się z programem na hasło „wolne tempo”. Jednorazowe użycie nie zapisuje preferencji.'],
- podpowiedz:['Dlaczego to pole?','Zmień cztery cechy i zobacz, co zdecydowało o sugestii. Pierwsze trzy oznaczają wyjazd, powrót i nocleg. Ostatnia oznacza godzinę.'],
- lista:['Dodane naprawdę?','Sprawdź, co się dzieje, gdy lista została zapisana, ale odpowiedź zaginęła. Przykład pracuje na dwóch fikcyjnych listach w pamięci.'],
+ odjazd:['Za ile odjazd?','Godzina na zegarze, czas oczekiwania i czas podróży to trzy różne odpowiedzi. Porównaj je na trasie przez północ.'],
  okno:['Nocne okno','Kiedy zacząć trzygodzinny cykl o stałym poborze? Porównaj wszystkie 13 możliwych startów między północą a trzecią.'],
+ podpowiedz:['Dlaczego to pole?','Zmień cztery cechy i zobacz, co zdecydowało o sugestii. Pierwsze trzy oznaczają wyjazd, powrót i nocleg. Ostatnia oznacza godzinę.'],
+ krok:['Po jednym kroku','Umów się z programem na hasło „wolne tempo”. Jednorazowe użycie nie zapisuje preferencji.'],
  cofnij:['Cofnij wykonanie','Zadanie powtarza się codziennie. Wykonanie przesuwa termin o jeden dzień. Cofnięcie powinno przywrócić termin, także po ponownym otwarciu.'],
- talie:['Rozdziel talie','Dwie talie o tej samej nazwie, 12 starych fiszek i 13 000 nowych. Zdecyduj, co zrobić z kartami o niejednoznacznym pochodzeniu.']
+ lista:['Dodane naprawdę?','Sprawdź, co się dzieje, gdy lista została zapisana, ale odpowiedź zaginęła. Przykład pracuje na dwóch fikcyjnych listach w pamięci.'],
+ talie:['Rozdziel talie','Dwie talie o tej samej nazwie, 12 starych fiszek i 13 000 nowych. Zdecyduj, co zrobić z kartami o niejednoznacznym pochodzeniu.'],
+ wagi:['Jak zmieniają się wagi?','Przejdź od modelu N0 do N3. Zobacz, dlaczego mniejszy błąd czasu może prowadzić do gorszej decyzji. Zmiany pozostają w tej sesji.'],
+ obserwacja:['Czy wystarczy 17 pomiarów?','Trzy kruche paczki zajęły 9 minut. Model proponuje zmianę z 2 do 3 minut za sztukę. Dla 26 z 342 zamówień zmienia odpowiedź na pytanie „Czy zdążę w 15 minut?”.']
 };
 for(const [id,[title]] of Object.entries(names))pick.add(new Option(title,id));
 const button=(id,label,primary=false)=>'<button type="button" id="'+id+'" class="'+(primary?'primary':'')+'">'+label+'</button>';

@@ -85,7 +85,7 @@ async function exercise(url, files) {
     await page.locator('#runtime.ready, #runtime.failed').waitFor({ state: 'attached', timeout: 60000 });
     assert.ok(await page.locator('#runtime.ready').count(), 'Unable to start: ' + errors.join(', '));
     assert.deepEqual(errors, []);
-    const models = ['north_raster', 'hello', 'notice', 'notes', 'crate'];
+    const models = ['dostawa', 'north_raster', 'hello', 'notes', 'crate'];
     for (const model of models) {
       for (const ext of ['aim', 'onnx']) {
         assert.ok(seen.has('examples/' + model + '.' + ext), 'Not preloaded: ' + model + '.' + ext);
@@ -104,6 +104,9 @@ async function exercise(url, files) {
                 'Mobile overflow: ' + name);
     }
 
+    await page.locator('#masa').fill('501');
+    await page.locator('#dostawa-answer').filter({ hasText: /^15 zł$/ }).waitFor();
+    await tab('north_raster');
     await page.locator('canvas').waitFor();
     await page.locator('#toggle').click();
     await page.locator('#phase').press('End');
@@ -120,12 +123,6 @@ async function exercise(url, files) {
     await page.locator('#say').click();
     await page.locator('#hello-answer').filter({ hasText: 'hello world' }).waitFor();
 
-    await tab('notice');
-    await page.locator('#job').fill('001923');
-    await page.locator('#minutes').fill('127');
-    await page.locator('#notice-form button').click();
-    await page.locator('#notice-answer').filter({ hasText: /001923.*127 min\./ }).waitFor();
-
     await tab('notes');
     await page.locator('#sentence').fill('Kto odbierze klucze?');
     await page.locator('#notes-form button').click();
@@ -133,7 +130,7 @@ async function exercise(url, files) {
 
     await tab('crate');
     const result = page.locator('#crate-answer');
-    await result.filter({ hasText: '8' }).waitFor();
+    await result.filter({ hasText: '11' }).waitFor();
     const previous = await result.innerText();
     await page.locator('#kg').press('Home');
     await page.waitForFunction(old => {
@@ -151,7 +148,7 @@ async function exercise(url, files) {
     const studio = await installed.newPage();
     studio.on('pageerror', err => errors.push(err.message));
     await studio.goto(url);
-    await studio.locator('header a[href="./mozaika.html"]').click();
+    await studio.locator('main a[href="./mozaika.html"]').click();
     assert.equal(studio.url(), url + 'mozaika.html');
     await studio.locator('#board').waitFor();
     assert.equal(await studio.locator('#total').innerText(), '2352');

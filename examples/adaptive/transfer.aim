@@ -1,4 +1,4 @@
-# Dwa modele znają warunki w miejscu instalacji, uczeń startuje z ustawieniami fabrycznymi.
+# Dwa modele znają warunki na miejscu i uczą trzeci, który zaczyna z ustawieniami fabrycznymi.
 immutable model linear { input 1 output 2 }
 train linear from "site.csv" {
     epochs 120 learning_rate 0.3 classes ["spoczynek", "ruch"]

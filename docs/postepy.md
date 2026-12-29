@@ -115,7 +115,7 @@ Weryfikacja obejmuje `tests/test_text_functions.py`, `tests/test_parameterized.p
 | [3.1–4.0](plan-4.0.md) | [Pełne rekordy w jednym grafie ONNX](proba-ramki.md) i [testy wszystkich par](../tests/test_roadmap_frames.py) |
 | [4.1–5.0](plan-5.0.md) | [Podział kolejki między dwie drukarki](../examples/roadmap/balance.py) i [niezależna kontrola przez pełny przegląd](../tests/test_roadmap_balance.py) |
 | [5.1–6.0](plan-6.0.md) | [Odczyt sześciu cyfr z kontrolą sumy](proba-numeru.md) oraz [pakowanie skrzyni z dwoma limitami](../examples/roadmap/crate.py) |
-| [6.1–7.0](plan-7.0.md) | [Plan i potwierdzenie w jednym ONNX](../examples/roadmap/dispatch.py) oraz [graf generujący cały obraz](eksperyment-raster.md) |
+| [6.1–7.0](plan-7.0.md) | [Plan i potwierdzenie w jednym ONNX](../examples/pipeline/ticket.aim) oraz [graf generujący cały obraz](eksperyment-raster.md) |
 
 ## AIM Lab
 

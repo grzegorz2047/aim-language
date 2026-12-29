@@ -1,3 +1,4 @@
+# Czyta obrazki 8 × 8 jeden po drugim. Zbiór centered.csv zawiera tylko znaki na środku.
 import "decision.aim"
 
 model symbol { input 64 hidden 24 relu output 3 }

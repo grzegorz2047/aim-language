@@ -1,50 +1,21 @@
-import { palette } from './project.mjs';
 import { fieldsOf, recordEditor } from './record-fields.mjs';
+import { explain } from './wyniki.mjs';
 
-const hints = {
-  'hello.aim':'Pozostaw puste pole. Program sam zwraca napis.',
-  'count.aim':'Zmień liczbę wielkich liter A.',
-  'greet.aim':'Wpisz imię lub nazwę grupy.',
-  'parity.aim':'Wpisz ciąg zer i jedynek.',
-  'spaces.aim':'Dodaj kilka spacji między słowami.',
-  'decisions/crate.aim':'Najpierw kg i litry, potem minimum punktów w dwóch bajtach. Dalej po osiem mas, objętości i ocen.',
-  'decisions/short.aim':'Dwie maski zestawów, limity kg i litrów, dwa bajty minimum punktów i po osiem mas, objętości i ocen.',
-  'decisions/order.aim':'Sześć znaków numeru jako kody ASCII i czas w minutach zapisany w dwóch bajtach, młodszy pierwszy.',
-  'lab4/north.aim':'Położenie X i Y piksela, faza zorzy i ziarno krajobrazu.',
-  'lab5/mosaic.aim':'Pierwsze trzy liczby to RGB, dalej X, Y, poziom przejść (0–2) i 24 flagi dostępności kolorów.',
-  'lab6/notes.aim':'Podaj 16 flag 0 lub 1. Jedynka na pozycji 1 oznacza pytanie. Flaga 11 albo 12 sygnalizuje termin.',
-  'lab7/marks.aim':'Dziewięć grup po 27 flag, jedna jedynka na grupę. Pozycje odpowiadają literom a–z i granicy słowa.',
-  'lab8/pairs.aim':'Dwie siatki po 64 różnice z zakresu 0–63. Ustaw jedną różnicę na 64, by sprawdzić odrzucenie danych.',
-  'lab9/gap.aim':'Pierwsze cztery pary bajtów oznaczają czas pauzy, próg i pozostawiony czas w ms oraz częstotliwość w Hz. Dalej pozycja i maska.',
-  'pipeline/letter.aim':'Podaj 1 dla A, 2 dla ł albo 0 dla pustego wyniku.',
-  'pipeline/variable.aim':'Podaj 1 dla A, 2 dla ł albo 0 dla pustego wyniku.',
-  'pipeline/copy.aim':'Dwa bajty długości, młodszy pierwszy, a za nimi dwa bajty wiadomości.',
-  'pipeline/scale.aim':'Cztery pary bajtów, młodszy pierwszy. Podaj obciążenie A, obciążenie B, czas zakończenia i termin.',
-  'pipeline/read.aim':'Sześć cyfr po 64 piksele, następnie minuty w dwóch bajtach i ziarno.',
-  'recognition/number.aim':'Sześć siatek 8 × 8. Każdy piksel ma wartość od 0 do 16.',
-  'recognition/review.aim':'Sześć siatek 8 × 8. Każdy piksel ma wartość od 0 do 16.',
-};
 const aliases = {
   'raster/north_raster.aim':'Północ zorza', 'generation/notice.aim':'Drukarnia',
   'decisions/crate.aim':'Skrzynia', 'lab5/mosaic.aim':'Mozaika',
   'lab9/gap.aim':'Pauza', 'lab8/pairs.aim':'Dublety', 'roadmap10/pytanie.aim':'Czat',
-  'lab7/marks.aim':'Ogonek',
+  'batch/marks.aim':'Ogonek', 'use11/koszyk.aim':'Koszyk', 'lab3/shoal.frame.aim':'Ławica',
 };
 // The list, badges and links use the same catalog as the worker.
 const $ = id => document.getElementById(id);
 const symbols = new Map([
   ['Podstawy','code'], ['Tekst','text'], ['Kolory','color'], ['Cyfry i znaki','grid'],
-  ['Czujniki','signal'], ['Obraz i ruch','image'], ['Planowanie','plan'],
-  ['Decyzje','choice'], ['Procesy','flow'],
+  ['Czujniki','signal'], ['Obraz i dźwięk','image'], ['Planowanie','plan'],
+  ['Decyzje','choice'],
 ]);
-const kinds = {
-  record:'Rekord', frame:'Ramka', frames:'Ramki', batch:'Partia danych',
-  sequential:'Sekwencja', program:'Program', text:'Tekst', decide:'Decyzja',
-  generate:'Generowanie', recognize:'Rozpoznawanie', plan:'Planowanie',
-  raster:'Obraz', pipeline:'Potok', stream:'Strumień', classifier:'Klasyfikator',
-};
-const featured = ['hello.aim','raster/north_raster.aim','decisions/crate.aim','greet.aim',
-                  'generation/notice.aim','lab5/mosaic.aim'];
+const featured = ['dostawa.aim','raster/north_raster.aim','greet.aim','decisions/crate.aim','use11/koszyk.aim',
+                  'digits/adaptive.aim','hybrid.aim','planning/shop.aim','hello.aim'];
 const collator = new Intl.Collator('pl',{numeric:true});
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
@@ -86,21 +57,20 @@ function card(entry) {
   const meta = tag('span',undefined,'meta');
   setGroup(meta,entry);
   link.append(meta,icon('jump','go'),tag('h2',entry.title),tag('p',entry.description),tag('code',entry.id));
-  const terms = [entry.title, entry.description, entry.group, entry.id, entry.kind, kinds[entry.kind], aliases[entry.id]];
+  const terms = [entry.title, entry.description, entry.group, entry.id, aliases[entry.id]];
   cards.set(entry.id,{link,search:normalized(terms.join(' '))});
   return link;
 }
 
 function filter() {
   const words = normalized($('search').value.trim()).split(/\s+/);
-  const group = $('group').value, kind = $('kind').value;
+  const group = $('group').value;
   visible = programs.filter(entry => {
     const {link, search} = cards.get(entry.id);
-    link.hidden = !!((group && entry.group !== group) || (kind && entry.kind !== kind)
-                  || !words.every(word=>search.includes(word)));
+    link.hidden = !!((group && entry.group !== group) || !words.every(word=>search.includes(word)));
     return !link.hidden;
   });
-  const active = !!(group || kind || words[0]);
+  const active = !!(group || words[0]);
   $('count').textContent = active ? 'Wyniki · '+visible.length+' z '+programs.length :
     'Wszystkie programy · '+programs.length;
   $('clear').hidden = !active;
@@ -108,7 +78,7 @@ function filter() {
 }
 
 function resetList() {
-  for (const id of ['search','kind','group']) $(id).value = '';
+  for (const id of ['search','group']) $(id).value = '';
   filter();
   $('search').focus();
 }
@@ -116,13 +86,9 @@ function resetList() {
 function initialize(entries) {
   const rank = entry => featured.includes(entry.id) ? featured.indexOf(entry.id) : featured.length;
   programs = entries.slice().sort((a,b)=>rank(a)-rank(b) || collator.compare(a.title,b.title));
-  for (const id of ['group','kind']) {
-    const choices = [...new Set(entries.map(entry=>entry[id]))].filter(Boolean);
-    const title = key => id==='kind' ? (kinds[key] || key) : key;
-    choices.sort((a,b)=>collator.compare(title(a),title(b)));
-    for (const value of choices) $(id).add(new Option(title(value),value));
-    $(id).onchange = filter;
-  }
+  const groups = [...new Set(entries.map(entry=>entry.group))].filter(Boolean).sort(collator.compare);
+  for (const value of groups) $('group').add(new Option(value,value));
+  $('group').onchange = filter;
   $('catalog').append(...programs.map(card));
   $('search').oninput = filter;
   $('clear').onclick = $('all').onclick = resetList;
@@ -148,13 +114,16 @@ function route() {
   current = entry;
   $('detail').hidden = !entry;
   $('browse').hidden = !!entry;
-  $('missing').hidden = !!entry || !id;
+  const apps = id === 'aplikacje';
+  $('aplikacje').hidden = !!entry;
+  $('missing').hidden = !!entry || !id || apps;
   if (!entry) {
-    document.title = 'Katalog programów · AIM';
+    document.title = 'Przykłady programów · AIM';
     if (lastLink && !id) {
       cards.get(lastLink)?.link.focus({preventScroll:true});
       scrollTo(0,lastScroll);
-    } else scrollTo(0,0);
+    } else if (apps) $('aplikacje').scrollIntoView();
+    else scrollTo(0,0);
     return;
   }
   const cohort = visible.includes(entry) ? visible : programs;
@@ -168,7 +137,6 @@ function route() {
   }
   document.title = entry.title+' · Katalog AIM';
   setGroup($('meta'),entry);
-  if (entry.kind) $('meta').append(tag('small',kinds[entry.kind] || entry.kind));
   $('title').textContent = entry.title;
   $('description').textContent = entry.description;
   $('note').textContent = entry.note || '';
@@ -228,7 +196,7 @@ async function copy(text,node,message) {
   }
 }
 $('copy').onclick = ()=>copy(current.source,$('source'),'Skopiowano kod.');
-$('copy-result').onclick = ()=>copy($('result').textContent,$('result'),'Skopiowano wynik.');
+$('copy-result').onclick = ()=>copy(['meaning','result'].map(id=>$(id).textContent).filter(Boolean).join('\n'),$('result').hidden ? $('meaning') : $('result'),'Skopiowano wynik.');
 $('permalink').onclick = ()=>copy(location.href,null,'Skopiowano link do programu. Dane wejściowe pozostają w tej karcie.');
 
 function fileSize(bytes) {
@@ -359,7 +327,7 @@ function editor(port,index) {
   field.autocapitalize = 'off';
   head.append(label,tag('span',shape(port),'shape'));
   root.append(head);
-  const hint = tag('p',port.hint || hints[current.id] || (port.utf8 ? 'Wpisz tekst.' : 'Oddziel liczby spacjami lub przecinkami.'),'hint');
+  const hint = tag('p',port.hint || (port.utf8 ? 'Wpisz tekst.' : 'Oddziel liczby spacjami lub przecinkami.'),'hint');
   hint.id = 'hint-'+index;
   field.setAttribute('aria-describedby',hint.id);
   const extra = tag('div',undefined,'extra');
@@ -420,11 +388,11 @@ function editor(port,index) {
   const fields = port.type==='uint8' && port.shape.length===2 && fieldsOf(current.source,width);
   if (fields) {
     const host = tag('div');
-    hint.before(host);
+    hint.after(host);
     record = recordEditor({
       fields, index, width, host, readBytes:()=>numbers(field.value),
       modeChanged:raw=>{
-        field.hidden = hint.hidden = head.hidden = !raw;
+        field.hidden = head.hidden = !raw;
         if (raw) field.rows = Math.max(1,Math.min(7,field.value.split('\n').length));
       },
       changed:next=>{
@@ -486,75 +454,10 @@ function cancel() {
   status('idle','Anulowano');
 }
 
-// Friendly explanations are computed only from model ports. The exact values
-// remain available below each answer, including nonzero row statuses.
-function explain(outputs) {
-  const values = Object.fromEntries(outputs.map(p=>[p.name,p.values]));
-  const codes = values.status || [0], id = current.id;
-  const rows = fn => codes.map((code,i)=>(codes.length>1 ? (i+1)+'. ' : '')+
-    (code ? 'Status '+code+' · sprawdź dane tego wiersza.' : fn(i))).join('\n');
-  const o = values.output || [];
-  const marked = ['Bez zmiany','Dodaj znak diakrytyczny','Wybierz ź'];
-  if (current.kind==='recognize') {
-    const labels = ['Odczyt zgodny z regułą. Zweryfikuj numer.', 'Proponowana poprawka',
-      'Brak pasującego numeru.', 'Za niska ocena.', 'Nieprawidłowe dane.', 'Niejednoznaczny wynik.', 'Błąd obliczeń.'];
-    return codes.map((code,i)=>{
-      const number = port=>String.fromCharCode(...values[port].slice(i*6,i*6+6));
-      const change = code===1 ? ' · '+number('original')+' → '+number('suggestion')+'. Wymaga potwierdzenia.' : '';
-      return (codes.length>1 ? (i+1)+'. ' : '')+(labels[code] || 'Status '+code)+change;
-    }).join('\n');
-  }
-  if (id==='offers/porownaj.aim') return rows(i=>o[3*i]===2 ?
-    (values.ties[2*i] && values.ties[2*i+1] ? 'Remis' : o[3*i+1]===0 ? 'Obecna oferta' : 'Nowa oferta')+
-      ' · '+(o[3*i+2]/100).toLocaleString('pl',{minimumFractionDigits:2})+' zł' : 'Brak rozstrzygnięcia');
-  if (id==='use11/skrot.aim') return rows(i=>['Potrzebuję wyjaśnienia','250 g','500 g','1 kg','500 ml','1 l','6 szt.','10 szt.','300 g'][o[i]] || 'Klasa opakowania '+o[i]);
-  if (current.kind==='decide' && o.length===3*codes.length) {
-    return rows(i=>{
-      const [verdict,mask,points] = o.slice(3*i,3*i+3);
-      if (verdict===0) return 'Brak rozstrzygnięcia dla podanych propozycji.';
-      if (verdict===3) return 'Żaden zestaw nie spełnia ograniczeń.';
-      const taken = Array.from({length:8},(_,k)=>mask & (1<<k) ? k+1 : 0).filter(Boolean);
-      return (verdict===2 ? 'Optymalny zestaw' : 'Dopuszczalny zestaw')+' · '+points+' pkt\n'+
-        'Pozycje od 1 · '+(taken.join(', ') || 'pusta skrzynia')+' · maska '+mask;
-    });
-  }
-  if (current.kind==='plan' && o.length===5) {
-    return rows(()=>{
-      if (o[0]===0) return 'Brak potwierdzenia optymalności. Wypróbuj plan dokładny.';
-      if (o[0]===2) return 'Nie można dotrzymać terminu.';
-      return 'Plan optymalny · koniec za '+o[4]+' min\nDrukarka A · '+o[2]+' min     B · '+o[3]+' min';
-    });
-  }
-  if (current.kind==='text' && values.decision) {
-    return rows(i=>['Zachowaj oryginał','Zaproponuj zmianę','Przekaż do sprawdzenia'][values.decision[i]]+
-      ' · indeks najlepszego wariantu '+values.best[i]);
-  }
-  if (id==='lab6/notes.aim') return rows(i=>o[2*i]===255 ? 'Nieprawidłowe cechy zdania.' :
-    ['Informacja','Zadanie','Decyzja','Pytanie'][o[2*i]]+(o[2*i+1] ? ' · termin' : ' · bez terminu'));
-  if (id==='lab7/marks.aim' || id==='batch/marks.aim') return rows(i=>marked[o[i]] || 'Nieznana klasa.');
-  if (id==='lab5/mosaic.aim' || id==='batch/palette.aim') return rows(i=>{
-    const swatch = palette[o[i]];
-    return swatch ? swatch.symbol+' · '+swatch.name+' · '+swatch.color : 'Sprawdź tryb i dostępne kolory.';
-  });
-  if (id==='lab8/pairs.aim') return rows(i=>['Pomiń parę','Podobna para','Zgodne miniatury 8 × 8'][o[i]] || 'Niepoprawna para.');
-  if (id==='roadmap10/pytanie.aim') return rows(i=>['Dopytaj o szczegóły','Wyjazd','Powrót','Nocleg','Miejsce zbiórki'][o[i]]);
-  if (id==='lab9/gap.aim') return rows(i=>{
-    const position = o[7*i];
-    if (position===255) return 'Sprawdź ustawienia pauzy.';
-    if (!position) return 'Pozostaw pauzę bez zmian.';
-    const count = j=>o[j]+256*o[j+1]+65536*o[j+2];
-    return 'Zachowaj ramki PCM · lewy brzeg '+count(7*i+1)+' · prawy brzeg '+count(7*i+4);
-  });
-  if (id==='raster/load_chart.aim') return 'Górny pasek pokazuje drukarkę A, dolny drukarkę B. Żółta linia wyznacza termin.';
-  if (values.report?.length===5 && !codes[0] && values.report[0]===1) {
-    return 'Drukarka A · '+values.report[2]+' min     B · '+values.report[3]+' min';
-  }
-  if (codes.some(Boolean)) return codes.flatMap((code,i)=>code ? ['Wiersz '+(i+1)+' · status '+code+' · sprawdź dane.'] : []).join('\n');
-  return '';
-}
-
-function showOutput({outputs,ms,text,image}) {
-  const meaning = explain(outputs);
+function showOutput({outputs,ms,text,image},inputs) {
+  const meaning = explain(current,outputs,{inputs,text});
+  // Przerwany program zwraca pusty obraz.
+  if (outputs.some(p=>p.name==='status' && p.values.some(Boolean))) image = null;
   $('meaning').textContent = meaning;
   $('meaning').hidden = !meaning;
   if (image) {
@@ -570,18 +473,19 @@ function showOutput({outputs,ms,text,image}) {
   }
   const main = outputs.find(t=>t.name==='output') || outputs[0];
   const textual = ['frames','sequential','generate','recognize','pipeline'].includes(current.kind) ||
-    ['decisions/order.aim','pipeline/copy.aim','pipeline/letter.aim','roadmap10/zmiana/zmiana.aim'].includes(current.id);
-  if (!textual && !text && !image && main?.values.length) {
+    ['decisions/order.aim','roadmap10/zmiana/zmiana.aim'].includes(current.id);
+  if (!textual && !text && !image && !meaning && main?.values.length) {
     text = format(main.values.slice(0,512),main.shape.length>1 ? main.shape.at(-1) : 16);
     if (main.values.length>512) text+='\n…';
   }
   if (text) {
     $('result').textContent = text;
-    $('result').hidden = $('copy-result').hidden = false;
+    $('result').hidden = false;
   } else if (!image && !meaning) {
     $('guidance').textContent = 'Program nie zwrócił tekstu dla tych danych.';
     $('guidance').hidden = false;
   }
+  $('copy-result').hidden = !text && !meaning;
   for (const port of outputs) {
     const name = tag('h3',port.name+' ');
     name.append(tag('span',shape(port),'shape'));
@@ -611,7 +515,7 @@ $('form').onsubmit = async event=>{
     lock(true);
     status('running','Uruchamiam model…');
     const result = await engine.run(current,data,{signal:controller.signal});
-    if (controller===operation) showOutput(result);
+    if (controller===operation) showOutput(result,data);
   } catch (error) {
     if (controller===operation) {
       clearResult();

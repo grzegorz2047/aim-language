@@ -1,3 +1,4 @@
+# Krok karty zlecenia. Zamienia minuty na długość pasków wykresu od 0 do 255.
 record Load { a: u16le, b: u16le, finish: u16le, deadline: u16le }
 immutable fn scale(value: u16, span: u16) -> u8 {
     # Zaokrąglij w górę, jeśli reszta jest dodatnia.

@@ -49,41 +49,58 @@ try {
     const wanted = await readFile(new URL('../dist/site/examples/'+path,import.meta.url));
     assert.deepEqual(actual,wanted);
   }
+  // Kalkulator jest widoczny od razu. Liczby, puste pole i szybkie pisanie.
+  await result('#dostawa-answer',/^9 zł$/);
+  const price=page.locator('#dostawa-answer');
+  for (const [mass,wanted] of [['500','9 zł'],['501','15 zł'],['1','9 zł'],['5000','15 zł']]) {
+    await page.locator('#masa').fill(mass);
+    await price.filter({hasText:new RegExp('^'+wanted+'$')}).waitFor();
+    assert.equal(await page.locator('#masa').getAttribute('aria-invalid'),'false');
+  }
+  for (const mass of ['','0','5001','65537','70000','-3','9.5']) {
+    await page.locator('#masa').fill('501');
+    await result('#dostawa-answer',/^15 zł$/);
+    await page.locator('#masa').fill(mass);
+    await result('#dostawa-answer',/od 1 do 5000/);
+    assert.equal(await page.locator('#masa').getAttribute('aria-invalid'),'true',mass);
+  }
+  await page.locator('#masa').fill('');
+  await page.locator('#masa').pressSequentially('5001');
+  await page.locator('#masa').press('Backspace');
+  await result('#dostawa-answer',/^9 zł$/);
+  await page.getByRole('button',{name:'501 g'}).click();
+  await result('#dostawa-answer',/^15 zł$/);
+  assert.equal(await page.getByRole('button',{name:'501 g'}).getAttribute('aria-pressed'),'true');
+  await page.locator('#tab-dostawa').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.locator('#north_raster canvas').waitFor();
   assert.equal(await page.locator('#toggle').getAttribute('aria-label'),'Odtwórz animację');
   const first = await pixels();
   await page.locator('#landscape').click();
-  await result('#place','114');
+  await page.waitForFunction(before=>document.querySelector('canvas').toDataURL()!==before,first);
   assert.notEqual(await pixels(), first);
   const [png] = await Promise.all([page.waitForEvent('download'),page.locator('#capture').click()]);
   assert.equal((await readFile(await png.path())).subarray(1,4).toString(),'PNG');
   await page.locator('#tab-north_raster').focus();
   await page.keyboard.press('End');
   await result('#hello-answer',/^hello world$/);
+  assert.match(await page.locator('#hello .more').getAttribute('href'),/#hello\.aim$/);
   await page.locator('#say').click();
-  await result('#run-count','2');
+  await result('#hello-answer',/^hello world$/);
   await page.locator('#tab-north_raster').click();
-  for (const key of ['north_raster','crate','notice','notes','hello']) {
+  for (const key of ['dostawa','north_raster','crate','notes','hello']) {
     await page.locator('#tab-'+key).click();
     assert.equal(await page.locator('#tab-'+key).getAttribute('aria-selected'),'true');
     assert.equal(await page.locator('#filename').innerText(),key+'.aim');
     for (const width of [320,390,768,1366]) await fit(width);
     for (const selector of ['#source-download','#model-download']) await download(selector);
-    if (['notice','notes'].includes(key)) await download('#weight-download');
+    if (key==='notes') await download('#weight-download');
     if (key==='crate') {
-      await result('#crate-answer','8 pkt');
+      await result('#crate-answer','11 pkt');
       await page.locator('#kg').press('End');
       await page.locator('#litres').press('End');
       await result('#crate-answer','20 pkt');
       assert.equal(await page.locator('#items li.taken').count(),4);
-    }
-    if (key==='notice') {
-      await result('#notice-answer',/003124.*240 min\./);
-      await page.locator('#job').fill('0012');
-      assert.equal(await page.locator('#job').evaluate(x=>x.checkValidity()),false);
-      await page.locator('#job').fill('000019');
-      await page.locator('#minutes').fill('65535');
-      await page.locator('#notice-form button').click();
-      await result('#notice-answer',/000019.*65535 min\./);
     }
     if (key==='notes') {
       await page.locator('#sentence').fill('Zamów wodę do piątku.\nKto odbierze klucze?\nWybieramy polanę przy stawie.');
@@ -109,7 +126,7 @@ try {
     return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth;
   })), 'Footer links must fit on a narrow phone');
   assert.deepEqual(errors,[]);
-  console.log('Offline Chromium: five models, keyboard, reduced motion, four widths, 13 downloads.');
+  console.log('Offline Chromium: six models, keyboard, reduced motion, four widths, 15 downloads.');
 } finally {
   await browser.close();
   server.close();

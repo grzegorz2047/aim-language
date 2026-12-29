@@ -84,12 +84,23 @@ try {
   assert.equal(await get('picture').getAttribute('width'),'192');
   assert.ok((await get('save-image').getAttribute('href')).startsWith('data:image/png'));
   await fit();
-  await page.goto(catalogURL+'#large/sort32.aim');
-  await get('title').filter({hasText:'Dłuższe'}).waitFor();
-  await get('input-0').fill(Array.from({length:32},(_,i)=>32-i).join(' '));
+  await page.goto(catalogURL+'#aplikacje');
+  await get('aplikacje').waitFor();
+  assert.ok(await get('missing').isHidden());
+  await fit();
+  await page.goto(catalogURL+'#sort.aim');
+  await get('title').filter({hasText:'Sortowanie'}).waitFor();
+  assert.ok(await get('aplikacje').isHidden());
+  // Wstrzymaj pobieranie modelu, aby anulować uruchomienie w trakcie.
+  let resume;
+  const held = new Promise(resolve=>{ resume = resolve; });
+  await page.context().route('**/program-sort.onnx',async item=>{ await held; await item.continue().catch(()=>{}); });
+  await get('input-0').fill('8 7 6 5 4 3 2 1');
   await get('run').click();
   await get('cancel').click();
   assert.equal(await get('status').getAttribute('data-state'),'idle');
+  resume();
+  await page.context().unroute('**/program-sort.onnx');
   await get('input-0').fill('8 3 2 3');
   assert.equal(await submit(),'2 3 3 8');
 
@@ -99,7 +110,7 @@ try {
     await page.context().setOffline(true);
     await page.reload();
     await get('run').waitFor();
-    assert.equal(await submit(),'1 2 6 7 8');
+    assert.equal(await submit(),'3 7 7 19 42');
   }
   const result = await page.evaluate(async vectors => {
     const {catalog,run} = await import('./catalog-engine.mjs');

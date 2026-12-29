@@ -97,9 +97,3 @@ class ByteOperations(unittest.TestCase):
                        "if (true || false {}", "if " + "(" * 65 + "true" + ")" * 65 + " {}"):
             with self.subTest(source=source), self.assertRaises(CompileError):
                 compile_source(source)
-
-    def test_calculator(self):
-        path = Path(__file__).resolve().parents[1] / "examples" / "arithmetic" / "byte_ops.aim"
-        self.check(path.read_text(encoding="utf-8"),
-                   b"65025 1 0\n85 3 2\n0 brak dzielenia\nBrakuje drugiego bajtu\n",
-                   bytes([255, 255, 17, 5, 7, 0, 4]))

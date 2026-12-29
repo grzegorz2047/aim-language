@@ -4,13 +4,13 @@ Jeśli sieć ma ponad 2048 neuronów ReLU, kompilator domyślnie buduje jej rzad
 
 ## Sortowanie do 32 bajtów
 
-W katalogu AIM po [instalacji](cli.md) uruchom [przykład sortowania](../examples/large/sort32.aim). W porównaniu z wersją dla ośmiu bajtów przykład zwiększa tablicę do 32 pozycji, zmienia liczniki na `u8` i ustawia oba limity pętli na 32.
+W katalogu AIM po [instalacji](cli.md) skopiuj [sort.aim](../examples/sort.aim) jako `sort32.aim`. W kopii zwiększ tablicę do 32 pozycji (`[u8; 32] = [0; 32]`), zmień liczniki `u4` na `u8` i ustaw limity pętli na 32.
 
 ```powershell
-.\aim.cmd check examples\large\sort32.aim
-.\aim.cmd build -O examples\large\sort32.aim
-.\aim.cmd run examples\large\sort32.opt.onnx --bytes 255 0 0 1 255
-.\aim.cmd run examples\large\sort32.opt.safetensors --bytes 255 0 0 1 255
+.\aim.cmd check sort32.aim
+.\aim.cmd build -O sort32.aim
+.\aim.cmd run sort32.opt.onnx --bytes 255 0 0 1 255
+.\aim.cmd run sort32.opt.safetensors --bytes 255 0 0 1 255
 ```
 
 Wynik w obu przypadkach to `0 0 1 255 255` i koniec wiersza. Puste wejście daje sam koniec wiersza. Próba zapisu 33. bajtu ma zwrócić błąd indeksu, bez częściowego wyniku. W ONNX oznacza to pusty wektor `output` i `status = 1`.

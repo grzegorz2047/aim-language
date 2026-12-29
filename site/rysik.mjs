@@ -98,7 +98,7 @@ function show(name,note,code=null) {
   answer=code!==null && code<12 ? code : null;
   $('name').textContent=name;
   $('note').textContent=note;
-  $('code').textContent=code===null?'':'ID '+code;
+  $('name').dataset.code=code??'';
   $('save').disabled=answer===null;
   $('preview').innerHTML=answer===null?'·':icon(answer,$('color').value);
 }

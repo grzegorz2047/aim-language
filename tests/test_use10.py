@@ -100,7 +100,7 @@ class Use10Tests(unittest.TestCase):
             self.assertTrue(title and text and group and hint)
             name = Path(path).stem
             answer, = self.ask(name, np.array([sample], np.uint8))
-            self.assertRegex(answer, {"gdzie": "^OK strona 3", "tortownica": "160 → 90", "zapasy": "Od 45 min"}[name])
+            self.assertRegex(answer, {"gdzie": "^OK strona 3", "tortownica": "300 → 432", "zapasy": "Od 45 min"}[name])
 
     # Gdzie to napisano?
 

@@ -1,4 +1,5 @@
-# Podpowiedź pola, dwa pierwsze miejsca, margines i cecha z największym wkładem.
+# Wynik: najlepszy typ, drugi typ, różnica punktów i numer cechy, która zdecydowała.
+# 65535 oznacza brak takiej cechy.
 record Intent { features:[u8;4] }
 adapter intent from "intent.safetensors" policy suggest
 frame q: Intent output 32 {

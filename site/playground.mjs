@@ -1,5 +1,6 @@
 import {compile,compiler} from './kompilacja.mjs';
 import {catalog,run} from './catalog-engine.mjs';
+import {fieldsOf,asLines,fromLines} from './record-fields.mjs';
 const $ = id=>document.getElementById(id);
 const code=$('code'), input=$('input'), mode=$('mode'), list=$('template');
 const utf = new TextEncoder();
@@ -13,6 +14,7 @@ window.addEventListener('pageshow',()=>{mode.value=format;});
 // Only suggest a default for an empty, unconfigured editor. A stream of
 // numeric samples can look exactly like UTF-8, so catalog flags take priority.
 function defaultFormat(source) {
+  if (fieldsOf(source)) return 'fields';
   const syntax=source.replace(/"(?:\\.|[^"\\])*"|#[^\n]*/g,' ');
   return /\b(?:record|frame|raster|batch|pipeline|plan|generate|recognize|decide)\s+\w/.test(syntax)?'bytes':'text';
 }
@@ -20,6 +22,11 @@ function readInput() {
   if (format==='text') {
     if (/[\ud800-\udfff]/u.test(input.value)) throw Error('Tekst zawiera niepełny znak Unicode.');
     return Array.from(utf.encode(input.value));
+  }
+  if (format==='fields') {
+    const fields=fieldsOf(code.value);
+    if (!fields) throw Error('Nie rozpoznano pól rekordu w kodzie. Wybierz Bajty.');
+    return fromLines(fields,input.value);
   }
   const raw=input.value.trim();
   return raw?raw.split(/[\s,;]+/).map((token,i)=>{
@@ -37,10 +44,18 @@ function asText(values) {
   if (text.includes('\r')) throw Error('Pole tekstowe zmieniłoby znak CR (13). Pozostawiono bajty.');
   return text;
 }
+function asFields(values) {
+  const fields=fieldsOf(code.value);
+  if (!fields) throw Error('Nie rozpoznano pól rekordu w kodzie. Pozostawiono poprzedni widok.');
+  try { return asLines(fields,values); }
+  catch { throw Error('Liczba bajtów nie pasuje do pól jednego rekordu. Pozostawiono poprzedni widok.'); }
+}
 function describeInput() {
-  input.placeholder=format==='text'?'Wpisz tekst, np. Ola':'Wpisz bajty, np. 79 108 97';
-  const hint=current?.source===code.value && current.inputs[0]?.hint;
-  const help=format==='text'?'Spacje i nowe wiersze są częścią tekstu.':'Liczby 0–255 oddziel spacjami lub przecinkami.';
+  const fields=fieldsOf(code.value), option=mode.querySelector('[value=fields]');
+  option.hidden=option.disabled=!fields && format!=='fields';
+  input.placeholder=format==='text'?'Wpisz tekst, np. Ola':format==='fields'?fields?.map(f=>f.name+' = '+Array(f.count).fill(Math.max(1,f.min)).join(' ')).join('\n') || '':'Wpisz bajty, np. 79 108 97';
+  const hint=format!=='fields' && current?.source===code.value && current.inputs[0]?.hint;
+  const help=format==='text'?'Spacje i nowe wiersze są częścią tekstu.':format==='fields'?'Jedno pole w wierszu, nazwa = liczba.':'Liczby 0–255 oddziel spacjami lub przecinkami.';
   let size;
   try { size=readInput().length+' B'; }
   catch (error) { size=error.message; }
@@ -107,6 +122,12 @@ function open(entry) {
   originalBytes=null;
   format=p?(p.utf8 || (entry.kind==='sequential' && !p.values.length)?'text':'bytes'):defaultFormat(entry.source);
   input.value=p?.values.join(' ') || '';
+  if (p && format==='bytes') {
+    try {
+      input.value=asFields(p.values);
+      format='fields';
+    } catch {}
+  }
   if (p && format==='text') {
     try { input.value=asText(p.values); }
     catch { format='bytes'; }
@@ -165,7 +186,7 @@ mode.onchange=()=>{
   if (mode.value===format) return;
   try {
     const values=readInput();
-    const next=mode.value==='text'?asText(values):originalBytes ?? values.join(' ');
+    const next=mode.value==='text'?asText(values):mode.value==='fields'?asFields(values):originalBytes ?? values.join(' ');
     originalBytes=format==='bytes'?input.value:null;
     input.value=next;
     format=mode.value;
@@ -251,10 +272,9 @@ refresh();
 describeInput();
 try {
   const entries=await catalog();
-  const first=['hello.aim','greet.aim','calc.aim','sort.aim','raster/load_chart.aim','decisions/crate.aim'];
+  const first=['hello.aim','dostawa.aim','greet.aim','calc.aim','sort.aim','raster/load_chart.aim','decisions/crate.aim'];
   const chosen=entries.find(x=>'#'+x.id===location.hash);
   examples=entries.filter(x=>x===chosen || (x.inputs.length===1 && x.kind!=='text' &&
-    !['modules/decision.aim','modules/frame.aim','symbols/decision.aim'].includes(x.id) &&
     !/(?:\bfrom\s+"|\bimport\s+"|\b(?:using|train|validate)\s+"|\.aim")/m.test(x.source)));
   const rank=e=>first.includes(e.id)?first.indexOf(e.id):first.length;
   examples.sort((a,b)=>rank(a)-rank(b));

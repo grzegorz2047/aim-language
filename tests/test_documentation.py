@@ -8,6 +8,7 @@ import unittest
 import numpy as np
 import onnxruntime as ort
 
+from aim_extensions import compile_pair
 from compiler import compile_source
 from onnx_export import export_onnx
 from runtime import infer
@@ -78,6 +79,19 @@ class DocumentationTests(unittest.TestCase):
 
     def test_readme(self):
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
+
+    def test_first_example_is_the_readme_program(self):
+        guide = (ROOT / "README.md").read_text("utf8")
+        code = re.search(r"```aim-record\n(.*?)```", guide, re.S)[1]
+        cases = re.search(r"```csv\n(.*?)```", guide, re.S)[1]
+        published = (ROOT / "examples/dostawa.aim").read_text("utf8")
+        self.assertEqual("".join(line for line in published.splitlines(True) if not line.startswith("#")).strip(), code.strip())
+        for raw, ext in zip(compile_pair(published, ROOT / "examples"), (".safetensors", ".onnx")):
+            self.assertEqual(raw, (ROOT / "examples" / ("dostawa" + ext)).read_bytes(), ext)
+        self.assertEqual((ROOT / "examples/dostawa.test.csv").read_text("utf8").strip(), cases.strip())
+
+    def test_examples_from_the_old_readme(self):
+        self.assertGreater(self.check_examples(ROOT / "docs/jezyk-w-przykladach.md"), 0)
 
     def test_readme_delivery_from_rule_to_offline_form(self):
         import subprocess

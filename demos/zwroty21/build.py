@@ -9,6 +9,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from aim_pack21 import pack
 from aim_project21 import step, trace
+from tools.pages_home import with_home
 
 
 def traces():
@@ -41,4 +42,6 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
             page = Path(tmp) / "zwroty.html"
             pack(HERE / "zwroty.aim", page, ["reguly", "instrukcje"], title="Zwroty w bibliotece")
+            html = with_home(page.read_text("utf8"), '<nav><b>AIM<span>', "<nav><b>{home}<span>")
+            page.write_bytes(html.encode())
             page.replace(dest)

@@ -1,5 +1,6 @@
 # Dwie siatki 8×8. Najpierw różnice jasności względem tła,
 # następnie największa różnica jednego z kanałów RGB.
+# Wynik: 0 różne zdjęcia, 1 podobne, 2 takie same miniatury, 255 błędne dane.
 record Pair { delta: [u8; 128] }
 model compare from "weights.safetensors"
 

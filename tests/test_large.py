@@ -16,7 +16,9 @@ from sparse import compress
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
-SORT = (EXAMPLES / "large/sort32.aim").read_text("utf8")
+# Ten sam program z tablicą na 32 bajty zamiast 8.
+SORT = ((EXAMPLES / "sort.aim").read_text("utf8")
+        .replace("[u8; 8] = [0; 8]", "[u8; 32] = [0; 32]").replace("u4", "u8").replace("limit 8", "limit 32"))
 
 
 class LargeTests(unittest.TestCase):

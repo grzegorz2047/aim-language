@@ -34,7 +34,7 @@ for (const name of ['kurs.html','kurs.mjs','kurs-liczby.mjs','kurs.css','kompila
 execFileSync(python, ['-B','-X','utf8','tools/pages_15.py'], {cwd:root, stdio:'inherit'});
 execFileSync(python, ['-B','-X','utf8','demos/ewolucja/wykres.py','--output',join(stage,'pokolenia.html')], {cwd:root, stdio:'inherit'});
 addFile('pokolenia.html', join(stage, 'pokolenia.html'));
-for (const name of ["lekcje15","tabela","klucze","licznik","wybor","dostawa"]) {
+for (const name of ["lekcje15","tabela"]) {
   addFile(name+'.html', join(stage, name+'.html'));
 }
 execFileSync(python, ['-X','utf8','tools/pages_playground.py'], {cwd:root, stdio:'inherit'});
@@ -57,7 +57,7 @@ for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'ut
   addFile(model, join(stage, model));
 }
 for (const name of [
-    'katalog.html', 'katalog.css', 'katalog.mjs', 'record-fields.mjs', 'catalog-engine.mjs',
+    'katalog.html', 'katalog.css', 'katalog.mjs', 'record-fields.mjs', 'wyniki.mjs', 'catalog-engine.mjs',
     'catalog-worker.mjs', 'palette.mjs', 'pracownia.html', 'pracownia.css',
     'pracownia.mjs', 'pracownia-pauza.mjs', 'pracownia-dublety.mjs', 'pracownia-czat.mjs']) {
   addFile(name, join(site, name));
@@ -84,12 +84,11 @@ for (const font of fonts) {
     addFile('fonts/' + name, join(site, 'node_modules/@fontsource-variable', font, 'files', name));
   }
 }
-for (const key of ['hello', 'decisions/crate', 'generation/notice', 'raster/north_raster', 'lab6/notes']) {
+for (const key of ['dostawa', 'hello', 'decisions/crate', 'raster/north_raster', 'lab6/notes']) {
   for (const ext of ['aim', 'onnx']) {
     addFile('examples/' + key.split('/').pop() + '.' + ext, join(root, 'examples', key + '.' + ext));
   }
 }
-addFile('examples/writer.safetensors', join(root, 'examples/generation/writer.safetensors'));
 for (const name of ['intent.safetensors', 'features.json']) {
   addFile('examples/' + name, join(root, 'examples/lab6/', name));
 }

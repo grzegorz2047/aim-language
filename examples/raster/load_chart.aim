@@ -1,6 +1,6 @@
-# Wykres obciążenia dwóch drukarek jako raster AIM 7.
+# Wykres czasu pracy dwóch drukarek z linią terminu.
 # Parametry: [load_a, load_b, deadline, verdict] (wszystkie 0…255).
-# verdict: 0 = UNKNOWN, 1 = OPTIMAL, 2 = INFEASIBLE.
+# verdict: 0 = UNKNOWN, 1 = OPTIMAL, 2 = INFEASIBLE. Tę liczbę podajesz, wykres jej nie sprawdza.
 # Indeksy kolorów:
 #   0  = tło
 #   1  = ramka wykresu

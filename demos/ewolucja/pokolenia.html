@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XX0uMf7ofoX934UrxbUubTJTIcYmppFWSnSZCzrzF+8=' 'wasm-unsafe-eval'; style-src 'sha256-PBGJQogYXqE+Vf+J9vWpE+f8QKmRaym6bNdeCHGGU2s='; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rrhImSI6+GgfE+GjJiy8ly0k6QDYigPsjZiplwGKPDI=' 'wasm-unsafe-eval'; style-src 'sha256-xwV17NlfRE8AoJbqX+wFJFJP8RbmPysPrtiWBisRwPU='; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Pokolenia AIM · Symulator magazynu</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1017;--panel:#111923;--mint:#76f1cc;--line:#293440;--fg:#f0f5f8;--soft:#aab8ca;--amber:#ffc680;font:16px/1.5 system-ui,sans-serif}
@@ -15,7 +15,9 @@ header,.top,.lead,.score{justify-content:space-between}
 header{border-bottom:1px solid var(--line);padding:16px 0}
 header strong{font-size:23px;letter-spacing:-.05em}
 header span,small,p,summary,label,.label{color:var(--soft)}
-header b,.good,#active{color:var(--mint)}
+.home,.good,#active{color:var(--mint)}
+.home{display:inline-block;padding:6px 0;text-decoration:none}
+.home:hover{text-decoration:underline;text-underline-offset:4px}
 header span,.label,small{font-size:14px}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.05em;line-height:1.13;margin:28px 0 10px}
@@ -83,7 +85,7 @@ footer{margin-top:20px;color:var(--soft);font-size:14px}
 </style>
 </head>
 <body>
-<header><strong><b>AIM</b> / Pokolenia</strong><span>Symulator magazynu · offline</span></header>
+<header><strong><a class="home" href="https://grzegorz2047.pl/aim-language/" aria-label="AIM, strona główna">← AIM</a> / Pokolenia</strong><span>Symulator magazynu</span></header>
 <main>
 <h1>Czy zdążymy w 15 minut?</h1>
 <p class="subtitle">Wybierz liczbę paczek każdego typu. Trzy wersje programu AIM ocenią to samo zamówienie. Porównaj ich odpowiedzi z czasem pakowania w fikcyjnym magazynie.</p>
@@ -110,17 +112,17 @@ footer{margin-top:20px;color:var(--soft);font-size:14px}
   <section class="grid" id="cards" aria-label="Porównanie pokoleń"></section>
   <section class="switch box">
     <div aria-live="polite"><h2 id="heading"></h2><p id="why"></p></div>
-    <button id="revoke">Cofnij do N0</button>
-    <button id="restore" hidden>Powtórz pokaz z N2</button>
+    <button id="revoke">Cofnij obie poprawki</button>
+    <button id="restore" hidden>Włącz je ponownie</button>
   </section>
   <details id="more">
     <summary>Znajdź zmianę lub błąd wśród 342 zamówień</summary>
     <div class="browse">
       <select id="group" aria-label="Rodzaj zamówień">
         <option value="all">Wszystkie</option>
-        <option value="1">Zmiana w N1</option>
-        <option value="2">Zmiana w N2</option>
-        <option value="errors">Błąd N2</option>
+        <option value="1">Zmiana po 1. poprawce</option>
+        <option value="2">Zmiana po 2. poprawce</option>
+        <option value="errors">Błąd po 2. poprawce</option>
       </select>
       <select id="order" aria-label="Wybierz zamówienie z grupy"></select>
       <button id="show">Pokaż zamówienie</button>
@@ -149,6 +151,7 @@ const make=(tag,text='',cls='')=>{
 const fields=['a','b','c'].map($);
 const total=data.times.length;
 const yes=b=>b?'Tak':'Nie';
+const names=['Początek','Po 1. poprawce','Po 2. poprawce'];
 let active=2;
 function engine(model) {
   const code=Uint8Array.from(atob(model.wasm),c=>c.charCodeAt(0));
@@ -175,7 +178,7 @@ function initialize() {
     if(errors!==m.errors||changed!==m.changed||records.length!==total)throw Error('Niezgodny wynik');
     const card=make('article'), title=make('div','','top'), tag=make('span','','tag');
     card.id='model'+i;
-    title.append(make('h2',m.name),tag);
+    title.append(make('h2',names[i]),tag);
     const decision=make('div','','decision'), d=make('strong'), detail=make('span');
     d.id='d'+i;
     decision.append(d,detail);
@@ -185,14 +188,14 @@ function initialize() {
     const bar=make('progress');
     bar.max=total;
     bar.value=errors;
-    bar.setAttribute('aria-label','Błędne decyzje '+m.name);
+    bar.setAttribute('aria-label','Błędne decyzje · '+names[i]);
     card.append(title,decision,score,bar);
     if(i===0) {
       card.append(make('p','Punkt wyjścia. Program zakłada po dwie minuty na każdą paczkę.'));
     } else {
       const lesson=m.lesson;
       card.append(make('p','Przykład nauki · '+lesson.slice(0,3).join(', ')+' → '+lesson[3]+' min.'));
-      card.append(make('p','Zmiany względem N'+(i-1)+' · '+changed+' z '+m.proposed+' proponowanych. Pozostałe decyzje zachowano.'));
+      card.append(make('p','Zmienione odpowiedzi · '+changed+' z '+m.proposed+' proponowanych. Pozostałe decyzje zachowano.'));
     }
     $('cards').append(card);
   });
@@ -200,7 +203,7 @@ function initialize() {
     const [a,b,c]=fields.map(el=>Number(el.value));
     const r=records[49*a+7*b+c-1];
     $('invalid').hidden=!!r;
-    $('active').textContent='N'+active;
+    $('active').textContent=names[active];
     $('answer').textContent=r?yes(r.decisions[active]):'—';
     $('minutes').textContent=r?r.minutes+' min':'—';
     $('actual').textContent=r?(r.actual?'na czas':'po terminie'):'brak pomiaru';
@@ -213,9 +216,9 @@ function initialize() {
       text.className=r&&r.decisions[i]===r.actual?'good':'bad';
       text.textContent=r?(r.decisions[i]===r.actual?'Trafnie':'Błąd'):'';
     });
-    $('heading').textContent=active===0?'Wycofano N1 i zależne N2':'Od N0 do N2 · '+(data.models[0].errors-data.models[2].errors)+' błędów mniej';
-    $('why').textContent=active===0?'Znów decyduje N0. Pozostałe wersje widać tylko dla porównania.':
-      'Cofnięcie pierwszej zmiany wyłączy też drugą, bo N2 powstało na podstawie N1.';
+    $('heading').textContent=active===0?'Cofnięto obie poprawki':'Po dwóch poprawkach · '+(data.models[0].errors-data.models[2].errors)+' błędów mniej';
+    $('why').textContent=active===0?'Znów decyduje wersja początkowa. Pozostałe widać tylko dla porównania.':
+      'Druga poprawka powstała na podstawie pierwszej, dlatego cofają się razem.';
     $('revoke').hidden=active===0;
     $('restore').hidden=active!==0;
   }

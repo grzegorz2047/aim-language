@@ -101,7 +101,8 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual([s[-1] for s in steps], [0] * 11 + [1])
 
     def test_compiled_examples_match_sources(self):
-        paths = list(EXAMPLES.glob("*.aim"))
+        # Program z rekordem ma osobny test poniżej.
+        paths = [path for path in EXAMPLES.glob("*.aim") if path.stem != "dostawa"]
         self.assertTrue(paths)
         for path in paths:
             with self.subTest(path=path):

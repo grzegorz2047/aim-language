@@ -58,12 +58,14 @@ def _exclusive(operation):
     """Reject concurrent or reentrant calls even while ctypes releases the GIL."""
     @wraps(operation)
     def guarded(self, *args, **kwargs):
-        if not self._busy.acquire(blocking=False):
-            raise RuntimeError("CPU context busy")
+        with self._state:
+            if self._busy:
+                raise RuntimeError("CPU context busy")
+            self._busy = True
         try:
             return operation(self, *args, **kwargs)
         finally:
-            self._busy.release()
+            self._finish()
     return guarded
 
 
@@ -112,7 +114,20 @@ class CPU:
         self.n_ctx, self.threads = int(n_ctx), int(threads)
         self.hook, self.enable = hook, bool(enable)
         self.v = self.used = 0
-        self._busy = threading.Lock()
+        self._state = threading.Lock()
+        self._busy = self._close_pending = False
+
+    def _finish(self):
+        with self._state:
+            if not self._close_pending or not self.v:
+                self._busy = self._close_pending = False
+                return
+        # Keep ownership, but let concurrent calls fail fast during native stop.
+        try:
+            self._stop()
+        finally:
+            with self._state:
+                self._busy = self._close_pending = False
 
     @_exclusive
     def __enter__(self):
@@ -147,7 +162,13 @@ class CPU:
             self._stop()
 
     def __exit__(self, *exc):
-        self.close()
+        # A worker or callback can still own the model. Never wait for it here.
+        with self._state:
+            self._close_pending = True
+            if self._busy:
+                return
+            self._busy = True
+        self._finish()
 
     @_exclusive
     def tokens(self, s):

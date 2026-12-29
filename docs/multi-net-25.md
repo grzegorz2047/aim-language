@@ -32,6 +32,7 @@ Pierwszy krok ma trzy wiersze. Dodajemy do każdego poprzedni stan i zapamiętuj
 - Typ `[bf16; "batch", ?, 128]` oznacza BF16 z nazwanym wymiarem partii, wymiarem nieznanym i wymiarem 128. `[f32]` to skalar, `[f32; *]` oznacza nieznaną liczbę wymiarów.
 - Zapis `let (y, present) = com.microsoft.CausalConvWithState(x, w, ?, past)` pozostawia puste trzecie miejsce na opcjonalny argument. Tak samo zachowujemy pominięte wyniki. Nazwy takie jak `"past.0.conv"` są identyfikatorami. Po `@` można podać oryginalną nazwę węzła.
 - Literał `Constant(value=i64 [-1])` zawiera wektor długości jeden. `Constant(value=i64 -1)` zawiera skalar. Ciąg po słowie `tensor` zachowuje bajty pojedynczego TensorProto w zapisie szesnastkowym.
+- Atrybut `f32bits "ff800000"` zachowuje dokładny zapis minus nieskończoności. Ta sama składnia służy do przenoszenia bitów NaN. Zwykłe liczby spoza zakresu FP32 są odrzucane.
 - Nazwy operatorów i atrybutów odpowiadają ONNX. Zachowujemy kolejność argumentów i wyników. Każda nazwa wyniku może zostać zdefiniowana tylko raz.
 - Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases` ani `--with-probes`.
 
@@ -46,11 +47,12 @@ Plik `.aimdata` zawiera inicjalizatory, opisy zakresów zewnętrznych wag, infor
 | `source_bytes_exact` | Bajty odtworzonego ONNX odpowiadają bajtom pliku wejściowego. Nie obejmuje to osobnych plików wag. |
 | `weights_verified` | Podczas konwersji można było przypisać skróty wszystkim zakresom, a przy budowie trzeba je ponownie sprawdzić. Samo `inspect` nie odczytuje zewnętrznych wag. |
 | `expansion_spans` | Dla każdej zmiany podaje numer oryginalnego węzła, początek i długość zastępującego go fragmentu. Indeksy zaczynają się od zera. |
+| `constant_scalar_annotations` | Wskazuje pośrednie stałe całkowite o kształcie wektora, które eksporter opisał jako skalary. W grafie AMD znaleźliśmy 21 takich adnotacji. Wyjątek nie obejmuje wyjść grafu. |
 | `inference_verified`, `optimization_enabled` | Pozostają fałszywe w raporcie konwersji. Wyniki obliczeń i czas wymagają niezależnej próby. |
 
 Importer obsługuje pojedynczy graf z gęstymi inicjalizatorami. Limity to 64 MiB na plik grafu, danych pomocniczych lub źródła, do 65 536 węzłów i tyluż wag oraz 128 GiB łącznej długości zewnętrznych zakresów. Pliki wag są odczytywane porcjami. Zmiana bajtu w używanym zakresie powoduje odmowę budowy. Samo wskazanie `sha256 ?` oznacza brak pliku podczas konwersji. Wtedy można oglądać kod. Aby go zbudować, uzupełnij wagi, ponów konwersję do nowego pliku i zachowaj układ katalogów wag także obok programu AIM.
 
-`check` i `build` weryfikują odwołania, nazwy, strukturę programu i skróty. Przy wagach osadzonych stosują kontrolę modelu ONNX. Przy zewnętrznych odrębnie sprawdzają zakresy i schematy standardowych węzłów. Nie potwierdzają dostępności jąder domeny `com.microsoft` ani rozszerzenia ORT `SimplifiedLayerNormalization`.
+`check` i `build` sprawdzają strukturę, osadzone wagi i skróty. Porównują deklaracje z typami i kształtami, które ONNX potrafi wywnioskować bez adnotacji pośrednich. Na potrzeby tej kontroli kopia grafu zawiera deklaracje zamiast plików zewnętrznych. Podaj bezpośrednią ścieżkę do modelu z zewnętrznymi wagami, aby katalog bazowy był jednoznaczny. Kontrola nie potwierdza dostępności jąder domeny `com.microsoft` ani rozszerzenia ORT `SimplifiedLayerNormalization`.
 
 ## Rozwinięcie jednego operatora
 
@@ -74,16 +76,16 @@ Pierwszy NPZ musi zawierać wszystkie wejścia. Kolejne pomijają porty zasilane
 
 Mierzymy czas pierwszego wywołania rozgrzanej sesji i sumę kolejnych wywołań z transferami przez hosta. Weryfikacja skrótów jest poza pomiarem. W każdej z czterech serii po 16 par oba czasy medianowe AIM muszą być najwyżej równe czasom oryginału. Mieszany wynik `inconclusive` i spowolnienie `slower` zwracają kod 1. Pomiar nie obejmuje tworzenia sesji, tokenizacji ani wyboru tokenu. Pełny test szybkości generacji wymaga dalszej pracy.
 
-Wystarczy spowolnienie jednej fazy we wszystkich seriach, aby wynik czasowy był `slower`. Gdy oba pliki ONNX mają te same bajty, jest to próba kontrolna A/A. Status `identical` oraz kod 1 zapobiegają zaliczeniu przypadkowej różnicy czasu jako przyspieszenia. Pole `timing_status` pokazuje klasyfikację czasów. Błąd danych lub wykonania ma kod 2.
+Wystarczy spowolnienie jednej fazy we wszystkich seriach, aby wynik czasowy był `slower`. Próba kontrolna A/A obejmuje też grafy różniące się wyłącznie opisami, nazwą lub wersją producenta i numerem wersji modelu. Status `identical` oraz kod 1 zapobiegają zaliczeniu przypadkowej różnicy czasu jako przyspieszenia. Pole `timing_status` pokazuje klasyfikację czasów. Błąd danych lub wykonania ma kod 2.
 
 ## Wyniki dev4 na Intel Arc 130V
 
 | Graf Qwen4 | Węzły | Wejścia / wyjścia | Zewnętrzne zakresy | Węzły rozwinięte eksperymentalnie |
 |---|---:|---:|---:|---:|
 | [AMD INT4](https://huggingface.co/amd/Qwen4-35B-A3B-fp16-ve-fp16-int4-rtn-gs32/tree/ddd740721c058a6cb261f39b37251c7f224fc874) | 2062 | 99 / 93 | 1399 | 263 |
-| [tlwu UD_Q4_K_XL](https://huggingface.co/tlwu/Qwen4-35B-A3B-ONNX/tree/6d6475a478d7f07b6e49521d65fde45dcb771162/UD_Q4_K_XL_dflash2) | 841 | 124 / 192 | 711 | 101 |
+| [tlwu UD_Q4_K_XL](https://huggingface.co/tlwu/Qwen4-35B-A3B-ONNX/tree/6d6475a478d7f07b6e49521d65fde45dcb771162/UD_Q4_K_XL_dflash2) | 841 | 124 / 192 | 711 | 31 |
 
-Bez rozwinięć oba pliki grafów zostały odtworzone bajt w bajt. Warianty eksperymentalne mają odpowiednio 7823 i 4255 węzłów. Więcej jawnych instrukcji ułatwia analizę. Nie wykazaliśmy jeszcze oszczędności RAM.
+Bez rozwinięć oba pliki grafów zostały odtworzone bajt w bajt. Warianty eksperymentalne mają odpowiednio 7823 i 2825 węzłów. W grafie tlwu brakuje informacji o wymiarach wejść `GatedRMSNorm` i `GatedAdd`. Zachowujemy te operatory, bo rozwinięcie mogłoby dopuścić rozgłaszanie wymiarów, które oryginał odrzuca. Nie wykazaliśmy jeszcze oszczędności RAM.
 
 Na danych syntetycznych sprawdziliśmy 14 wariantów pięciu operatorów. Po rozwinięciu wszystkie działały na Arc bez powrotu do CPU. Dla 6 z 14 wszystkie bity odpowiadały natywnemu wykonaniu na CPU. Przy uruchomieniu obu wersji na CPU taką zgodność uzyskaliśmy w 12 z 14 wariantów. Wyniki dotyczą konkretnych wejść i wersji silnika.
 

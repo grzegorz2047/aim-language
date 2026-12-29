@@ -68,6 +68,43 @@ class EngineLifetime(unittest.TestCase):
             self.dll.stop.assert_not_called()
         self.dll.stop.assert_called_once()
 
+    def test_exit_during_decode_closes_after_last_native_call(self):
+        entered, resume = Event(), Event()
+
+        def stalled(*args):
+            entered.set()
+            self.assertTrue(resume.wait(5))
+            return 0
+
+        self.dll.run.side_effect = stalled
+        with ThreadPoolExecutor(1) as pool:
+            try:
+                with self.cpu as c:
+                    result = pool.submit(c.infer, [1])
+                    self.assertTrue(entered.wait(5))
+                self.dll.stop.assert_not_called()
+                with self.assertRaisesRegex(RuntimeError, "busy"):
+                    self.cpu.close()
+            finally:
+                resume.set()
+            result.result(timeout=5)
+        self.dll.stop.assert_called_once()
+        self.assertEqual(self.cpu.v, 0)
+        with self.engine.CPU(__file__) as other:
+            self.assertEqual(other.v, 8)
+
+    def test_interrupt_in_observer_takes_priority_over_decode_error(self):
+        def observe(ids, n, callback, logits, reset):
+            self.assertEqual(callback(ctypes.pointer(self.engine._Event())), 0)
+            return -5
+
+        self.dll.run.side_effect = observe
+        with patch.object(self.engine, "_inspect", side_effect=KeyboardInterrupt()):
+            with self.assertRaises(KeyboardInterrupt), self.cpu as c:
+                c.infer([1])
+        self.dll.stop.assert_called_once()
+        self.assertFalse(self.engine._lock.locked())
+
     def test_standalone_tokenizer_and_close_are_exclusive(self):
         self.assert_busy_during(self.dll.start, self.cpu.__enter__)
         self.assert_busy_during(self.dll.encode, lambda: self.cpu.tokens("x"))

@@ -7,7 +7,9 @@ złożeniu i wynik niezależnego pomiaru na GPU to dwa odrębne warunki.
 
 from collections import Counter
 import json
+import math
 import re
+import struct
 
 from google.protobuf.message import DecodeError
 import onnx
@@ -16,7 +18,7 @@ from onnx import AttributeProto as A, TensorProto as T, helper
 from aim_net import _Parser, is_identifier
 from aim_net_build import DTYPES, MAX_BYTES
 from aim_net_convert import digest, read_limited
-from aim_net_external25 import MissingExternal, digest_external, external_range
+from aim_net_external25 import _BITS, MissingExternal, digest_external, external_range
 
 
 MAX_NODES = 65_536
@@ -44,6 +46,8 @@ def load_proto(data, proto=onnx.ModelProto):
 
 
 def _imports(model):
+    if model.ir_version > onnx.IR_VERSION:
+        raise ValueError(f"Wersja IR {model.ir_version} przekracza zakres lokalnego ONNX.")
     imports = {i.domain: i.version for i in model.opset_import}
     if ("" not in imports or len(imports) != len(model.opset_import)
             or set(imports) - {"", "com.microsoft"} or min(imports.values()) < 1
@@ -104,12 +108,23 @@ def _attr(attr):
         # Pokaż osie, zakresy i stałe arytmetyczne bez ukrywania ich w ciągu bajtów.
         values = t.int64_data if t.data_type == T.INT64 else t.float_data
         if (t.data_type in (T.INT64, T.FLOAT) and t.HasField("name") and not t.name
-                and len(t.dims) <= 1 and not t.HasField("raw_data") and 0 < len(values) <= 128):
+                and len(t.dims) <= 1 and not t.HasField("raw_data") and 0 < len(values) <= 128
+                and all(math.isfinite(x) for x in values)):
             numbers = list(values)
             value = f"{TYPE_NAMES[t.data_type]} " + json.dumps(
                 numbers if t.dims else numbers[0], allow_nan=False)
         else:
             value = "tensor " + json.dumps(t.SerializeToString().hex())
+    elif attr.type == A.FLOAT and not math.isfinite(attr.f):
+        # Zachowaj też ładunek NaN. Pole f w protobuf to fixed32 little endian.
+        field = A()
+        field.CopyFrom(attr)
+        field.ClearField("name")
+        field.ClearField("type")
+        raw = field.SerializeToString()
+        if len(raw) != 5 or raw[0] != 0x15:
+            raise ValueError("Niejednoznaczne pole FLOAT w atrybucie ONNX.")
+        value = "f32bits " + json.dumps(raw[1:][::-1].hex())
     elif attr.type in (A.INT, A.FLOAT, A.STRING, A.INTS):
         v = helper.get_attribute_value(attr)
         value = json.dumps(v.decode("utf-8") if isinstance(v, bytes) else v, allow_nan=False)
@@ -217,6 +232,14 @@ class _Multi(_Parser):
             self.error(f"Pusta lub powtórzona nazwa wartości {name!r}.")
         self.defined.add(name)
 
+    def checked_float(self, value):
+        if isinstance(value, float):
+            try:
+                struct.pack("<f", value)
+            except OverflowError:
+                self.error("Liczba poza zakresem f32.")
+        return value
+
     def attribute(self):
         if self.token == "[":
             return self.sequence(lambda: self.number(integer=True), "[", "]")
@@ -231,13 +254,14 @@ class _Multi(_Parser):
             is_vector = self.accept("[")
             values = []
             while True:
-                values.append(self.number(integer=dtype == T.INT64, floating=dtype == T.FLOAT))
+                v = self.number(integer=dtype == T.INT64, floating=dtype == T.FLOAT)
+                values.append(self.checked_float(v))
                 if not is_vector or not self.accept(","):
                     break
             if is_vector:
                 self.expect("]")
             return helper.make_tensor("", dtype, [len(values)] if is_vector else [], values)
-        return super().attribute()
+        return self.checked_float(super().attribute())
 
     def port(self):
         name = self.identifier()
@@ -270,6 +294,14 @@ class _Multi(_Parser):
                 if name in attrs:
                     self.error(f"Powtórzony atrybut {name!r}.")
                 attrs.add(name)
+                if self.accept("f32bits"):
+                    bits = self.string()
+                    if not re.fullmatch("[0-9a-fA-F]{8}", bits):
+                        self.error("f32bits wymaga dokładnie ośmiu cyfr szesnastkowych.")
+                    attr = A.FromString(b"\x15" + bytes.fromhex(bits)[::-1])
+                    attr.name, attr.type = name, A.FLOAT
+                    node.attribute.append(attr)
+                    return
                 value = self.attribute()
                 # Pusta lista nie daje helperowi przykładu do ustalenia typu.
                 kind = A.INTS if isinstance(value, list) else None
@@ -442,34 +474,108 @@ def _check_simplified(graph, positions):
                 raise ValueError("Niezgodne wymiary wyjścia SimplifiedLayerNormalization.")
 
 
+def _check_inline(t):
+    """Checker protobuf nie sprawdza długości raw_data względem wymiarów."""
+    if (t.external_data or t.data_location != T.DEFAULT or t.HasField("segment")
+            or len(t.dims) > 64 or any(d < 0 for d in t.dims)):
+        raise ValueError(f"Niepoprawny osadzony tensor {t.name!r}.")
+    count = math.prod(t.dims)
+    bits = _BITS.get(t.data_type)
+    if t.HasField("raw_data"):
+        if bits is None or len(t.raw_data) != (count * bits + 7) // 8:
+            raise ValueError(f"Niepoprawna długość raw_data tensora {t.name!r}.")
+    elif bits is not None or t.data_type == T.STRING:
+        # W polach typowanych INT2/4 i FLOAT4 są pakowane, FP6 ma po jednym
+        # kodzie na int32, a liczby zespolone są parami składowych.
+        if bits in (2, 4):
+            count = (count * bits + 7) // 8
+        if t.data_type in (T.COMPLEX64, T.COMPLEX128):
+            count *= 2
+        if len(getattr(t, helper.tensor_dtype_to_field(t.data_type))) != count:
+            raise ValueError(f"Niezgodna liczba elementów tensora {t.name!r}.")
+
+
+def _shape(t):
+    if t.HasField("shape"):
+        return tuple(d.dim_value if d.HasField("dim_value") else None for d in t.shape.dim)
+    return None
+
+
+def _check_inferred(original, checked):
+    # Porty wyjściowe i value_info są deklaracjami, nie podpowiedziami dla
+    # inferencji. Wszystkie wyniki pojawią się w value_info kopii grafu.
+    checked.graph.ClearField("value_info")
+    checked.graph.ClearField("output")
+    derived = onnx.shape_inference.infer_shapes(checked, check_type=True, strict_mode=True)
+    actual = {v.name: (v.type.tensor_type.elem_type, _shape(v.type.tensor_type))
+              for v in (*derived.graph.input, *derived.graph.value_info)}
+    for w in derived.graph.initializer:
+        actual[w.name] = (w.data_type, tuple(w.dims))
+    constants = {n.output[0] for n in original.node if not n.domain and n.op_type == "Constant"}
+    outputs = {v.name for v in original.output}
+    annotations = []
+    for v in (*original.value_info, *original.output):
+        if v.name not in actual or not v.type.HasField("tensor_type"):
+            continue
+        dtype, shape = actual[v.name]
+        declared = v.type.tensor_type
+        if dtype and declared.elem_type and declared.elem_type != dtype:
+            raise ValueError(f"Niezgodny typ tensora {v.name!r} w deklaracji i grafie ONNX.")
+        expected = _shape(declared)
+        if shape is None or expected is None:
+            continue
+        # Eksportery oznaczają czasem pomocnicze wektory osi i wymiarów
+        # jako skalary. Zachowaj adnotację i zgłoś ją, nigdy na wyjściu.
+        if (v.name in constants and v.name not in outputs and dtype in (T.INT32, T.INT64)
+                and expected == () and len(shape) == 1):
+            annotations.append(v.name)
+            continue
+        if len(shape) != len(expected) or any(
+                a != b for a, b in zip(shape, expected) if a is not None and b is not None):
+            raise ValueError(f"Niezgodny kształt tensora {v.name!r} w deklaracji i grafie ONNX.")
+    return annotations
+
+
 def _check_graph(model, ranges):
-    # check_model na grafie z external_data sam otwiera ścieżki. Zakresy
-    # sprawdzamy osobno, a schematy znanych węzłów bez dostępu do plików.
+    # Nie przekazuj checkerowi ani inferencji ścieżek do plików. Zastąp
+    # zewnętrzne inicjalizatory na kopii wyłącznie ich typami i kształtami.
+    checked = onnx.ModelProto()
+    checked.CopyFrom(model)
+    g = checked.graph
+    inline = []
+    for w in g.initializer:
+        if w.name in ranges:
+            g.input.append(helper.make_tensor_value_info(w.name, w.data_type, list(w.dims)))
+        else:
+            _check_inline(w)
+            inline.append(w)
+    if ranges:
+        g.ClearField("initializer")
+        g.initializer.extend(inline)
+    for node in g.node:
+        for attr in node.attribute:
+            if attr.type == A.TENSOR:
+                _check_inline(attr.t)
     special = [i for i, n in enumerate(model.graph.node)
                if not n.domain and n.op_type == "SimplifiedLayerNormalization"]
     if special:
         _check_simplified(model.graph, special)
+        checked.opset_import.append(helper.make_opsetid("aim.ort", 1))
+        for i in special:
+            g.node[i].domain = "aim.ort"
+    # check_model wymaga obecności shape. Wypełnij pole jedynie na czas
+    # kontroli struktury. Nie wolno podać skalaru zamiast nieznanej rangi
+    # w niezależnej inferencji ani w zapisywanym modelu.
+    unranked = [p.type.tensor_type for p in (*g.input, *g.output)
+                if not p.type.tensor_type.HasField("shape")]
+    for t in unranked:
+        t.shape.SetInParent()
     try:
-        if not ranges:
-            if special:
-                # Tylko na kopii dla checkera oznacz rozszerzenie ORT jako
-                # niestandardowe. Pozostałe schematy i porty nadal sprawdza ONNX.
-                checked = onnx.ModelProto()
-                checked.CopyFrom(model)
-                checked.opset_import.append(helper.make_opsetid("aim.ort", 1))
-                for i in special:
-                    checked.graph.node[i].domain = "aim.ort"
-                model = checked
-            onnx.checker.check_model(model)
-            return
-        context = onnx.checker.C.CheckerContext()
-        context.ir_version = model.ir_version
-        context.opset_imports = _imports(model)
-        for node in model.graph.node:
-            # ORT rejestruje SimplifiedLayerNormalization w domenie domyślnej.
-            if not node.domain and node.op_type != "SimplifiedLayerNormalization":
-                onnx.checker.check_node(node, context)
-    except onnx.checker.ValidationError as exc:
+        onnx.checker.check_model(checked)
+        for t in unranked:
+            t.ClearField("shape")
+        return _check_inferred(model.graph, checked)
+    except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError) as exc:
         raise ValueError(f"Błąd struktury ONNX: {exc}") from exc
 
 
@@ -477,11 +583,15 @@ def translate_multi(path, dest, operators=()):
     """Odtwórz graf wyłącznie z kodu AIM i danych bez węzłów. Nie uruchamiaj go."""
     if path.suffix.lower() != ".onnx" or dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
         raise ValueError("multi wymaga pliku .onnx i celu .aim w istniejącym katalogu.")
+    via_link = path.is_symlink()
     path = path.resolve(strict=True)
     raw = read_limited(path)
     original = load_proto(raw)
     _imports(original)
     ranges = _ranges(original, path)
+    if via_link and ranges:
+        raise ValueError("Dla wag zewnętrznych podaj bezpośrednią ścieżkę modelu ONNX "
+                         "zamiast dowiązania symbolicznego. Wagi są względne wobec tego pliku.")
     model = original
     lowered = {}
     spans = []
@@ -507,8 +617,8 @@ def translate_multi(path, dest, operators=()):
     if (rebuilt_bytes != model.SerializeToString()
             or checked != ranges or declared != pins):
         raise ValueError("Nie odtworzono dokładnie grafu ONNX z kodu AIM i danych.")
-    _check_graph(rebuilt, ranges)
     report = _summary(rebuilt, ranges, pins)
+    report["constant_scalar_annotations"] = _check_graph(rebuilt, ranges)
     report.update(reference_sha256=digest(raw), rebuilt_sha256=digest(rebuilt_bytes),
                   source_bytes_exact=raw == rebuilt_bytes, weights_verified=not report["unpinned_files"],
                   roundtrip_exact=True, original_graph_exact=original == rebuilt,
@@ -532,7 +642,7 @@ def read_multi(source, path, *, inspect=False):
     if not inspect:
         if report["unpinned_files"]:
             raise ValueError("Brak skrótów wag. Uzupełnij pliki i ponów konwersję --multi.")
+        report["constant_scalar_annotations"] = _check_graph(model, ranges)
         if _pins(path, ranges) != pins:
             raise ValueError("Zewnętrzne wagi są niedostępne lub zmieniły się po konwersji.")
-        _check_graph(model, ranges)
     return model, report

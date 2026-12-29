@@ -53,6 +53,14 @@ class MultiTests(unittest.TestCase):
         self.data = self.dir / "net.aimdata"
         self.shard = self.dir / "w.data"
 
+    def test_external_weights_never_use_an_ambiguous_symlink_base(self):
+        self.ref.write_bytes(external_graph().SerializeToString())
+        with patch.object(Path, "is_symlink", return_value=True), \
+                patch("aim_net_multi25._pins") as pins:
+            with self.assertRaisesRegex(ValueError, "bezpośrednią ścieżkę"):
+                translate_multi(self.ref, self.src)
+            pins.assert_not_called()
+
     def convert(self, model, ops=()):
         self.ref.write_bytes(model.SerializeToString())
         files, report = translate_multi(self.ref, self.src, ops)
@@ -209,6 +217,107 @@ class MultiTests(unittest.TestCase):
                 m.opset_import[0].version = 13
                 with self.assertRaises(ValueError):
                     self.convert(m)
+
+    def test_inference_ignores_stale_value_info_and_declared_outputs(self):
+        self.shard.write_bytes(b"---1234")
+        for external in (False, True):
+            weights = list(external_graph().graph.initializer) if external else []
+            m = graph([helper.make_node("Cast", ["x"], ["z"], to=T.INT32),
+                       helper.make_node("Cast", ["z"], ["y"], to=T.FLOAT)],
+                      [port("x", T.FLOAT, [2])], [port("y", T.FLOAT, [2])], weights)
+            m.graph.value_info.append(port("z", T.INT32, [2]))
+            with self.subTest(external=external):
+                text, report = self.convert(m)
+                self.assertTrue(report["source_bytes_exact"])
+                with (patch("aim_net_multi25.digest_external", side_effect=AssertionError),
+                      self.assertRaisesRegex(ValueError, "typ.*'z'")):
+                    read_multi(text.replace("to=6", "to=7"), self.src)
+                with self.assertRaisesRegex(ValueError, "typ.*'y'"):
+                    read_multi(text.replace("to=1", "to=7"), self.src)
+                with self.assertRaisesRegex(ValueError, "kształt.*'y'"):
+                    read_multi(text.replace("-> (\n    [f32; 2]", "-> (\n    [f32; 3]"), self.src)
+                m.graph.value_info[0].type.tensor_type.shape.dim[0].dim_value = 3
+                with self.assertRaisesRegex(ValueError, "kształt.*'z'"):
+                    self.convert(m)
+
+    def test_only_intermediate_integer_constant_vector_may_have_scalar_annotation(self):
+        def case(dtype, dims, public):
+            t = helper.make_tensor("", dtype, dims, [1, 2])
+            nodes = [helper.make_node("Constant", [], ["v"], value=t)]
+            if public:
+                return graph(nodes, [], [port("v", dtype, [])])
+            nodes.append(helper.make_node("Identity", ["v"], ["y"]))
+            m = graph(nodes, [], [port("y", dtype, dims)])
+            m.graph.value_info.append(port("v", dtype, []))
+            return m
+
+        for dtype in (T.INT64, T.INT32):
+            model = case(dtype, [2], False)
+            text, report = self.convert(model)
+            self.assertEqual(report["constant_scalar_annotations"], ["v"])
+            rebuilt, report = read_multi(text, self.src)
+            self.assertEqual(rebuilt, model)
+            self.assertEqual(report["constant_scalar_annotations"], ["v"])
+        for m in (case(T.FLOAT, [2], False), case(T.INT64, [2], True), case(T.INT32, [1, 2], False)):
+            with self.assertRaisesRegex(ValueError, "kształt"):
+                self.convert(m)
+
+    def test_bad_inline_data_and_ir_are_rejected_with_external_weights(self):
+        self.shard.write_bytes(b"---1234")
+        for w in (T(name="bad", data_type=T.FLOAT, dims=[4], raw_data=b"123"),
+                  T(name="bad", data_type=T.INT64, dims=[2], int64_data=[1]),
+                  T(name="bad", data_type=T.UINT4, dims=[3], raw_data=b"\x21")):
+            m = external_graph()
+            m.graph.initializer.append(w)
+            with self.subTest(tensor=w), self.assertRaisesRegex(ValueError, "bad"):
+                self.convert(m)
+        m = external_graph()
+        m.ir_version = 99
+        with self.assertRaisesRegex(ValueError, "IR"):
+            self.convert(m)
+        mask = T(name="mask", data_type=T.FLOAT, dims=[4], raw_data=b"123")
+        m = graph([helper.make_node("Constant", [], ["y"], value=mask)], [], [port("y", T.FLOAT, [4])])
+        with self.assertRaisesRegex(ValueError, "raw_data"):
+            self.convert(m)
+
+    def test_nonfinite_tensor_masks_and_float_attribute_bits_roundtrip(self):
+        mask = helper.make_tensor("", T.FLOAT, [4], [-float("inf"), 0., float("inf"), float("nan")])
+        for bits in ("ff800000", "7f800000", "7f800001", "7fc12345"):
+            alpha = A.FromString(b"\x15" + bytes.fromhex(bits)[::-1])
+            alpha.name, alpha.type = "alpha", A.FLOAT
+            act = helper.make_node("LeakyRelu", ["x"], ["y"])
+            act.attribute.append(alpha)
+            m = graph([helper.make_node("Constant", [], ["x"], value=mask), act],
+                      [], [port("y", T.FLOAT, [4])])
+            with self.subTest(bits=bits):
+                text, report = self.convert(m)
+                self.assertIn('value=tensor "', text)
+                self.assertIn(f'alpha=f32bits "{bits}"', text)
+                self.assertTrue(report["source_bytes_exact"])
+                self.assertEqual(read_multi(text, self.src)[0].SerializeToString(),
+                                 m.SerializeToString())
+                with self.assertRaisesRegex(ValueError, "f32bits"):
+                    read_multi(text.replace(f'"{bits}"', '"abcd"'), self.src)
+
+    def test_overflow_after_narrowing_to_f32_is_not_an_infinity_literal(self):
+        value = helper.make_tensor("", T.FLOAT, [1], [1.25])
+        m = graph([helper.make_node("Constant", [], ["x"], value=value),
+                   helper.make_node("LeakyRelu", ["x"], ["y"], alpha=0.25)],
+                  [], [port("y", T.FLOAT, [1])])
+        text, _ = self.convert(m)
+        for old, bad in (("1.25", "1e80"), ("0.25", "-1e80")):
+            with self.subTest(number=bad), self.assertRaisesRegex(ValueError, "f32"):
+                read_multi(text.replace(old, bad), self.src)
+
+    def test_unranked_ports_are_not_rewritten_as_scalars(self):
+        m = graph([helper.make_node("Identity", ["x"], ["y"])],
+                  [port("x", T.FLOAT, None)], [port("y", T.FLOAT, None)])
+        text, report = self.convert(m)
+        self.assertEqual(text.count("[f32; *]"), 2)
+        self.assertTrue(report["source_bytes_exact"])
+        self.assertEqual(read_multi(text, self.src)[0], m)
+        with self.assertRaises(ValueError):
+            read_multi(text.replace("Identity(x)", "Add(x)"), self.src)
 
     def test_missing_external_allows_analysis_only(self):
         text, report = self.convert(external_graph())

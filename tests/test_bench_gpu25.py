@@ -5,6 +5,8 @@ from io import StringIO
 from itertools import count
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -161,6 +163,55 @@ class SequenceTests(unittest.TestCase):
 
 
 class TimingTests(unittest.TestCase):
+    def test_constructor_traceback_releases_profile_before_directory_cleanup(self):
+        events = []
+
+        class Profile:
+            def __init__(self, path):
+                self.file = path.open("wb")
+
+            def __del__(self):
+                self.file.close()
+                events.append("closed")
+
+        def native(prefix):
+            handle = Profile(prefix)
+            handle.file.write(b"trace")
+            raise RuntimeError("native")
+
+        def failed_session(blob, device, prefix):
+            try:
+                native(prefix)
+            except RuntimeError as exc:
+                raise RuntimeError("ORT session failed") from exc
+
+        class Directory(TemporaryDirectory):
+            def cleanup(self):
+                events.append("cleanup")
+                super().cleanup()
+
+        with patch.object(bench, "session", failed_session), patch.object(bench, "TemporaryDirectory", Directory):
+            for fn, args in ((bench.checked, ([],)), (bench._checked_sequence, ([], {}))):
+                events.clear()
+                with self.assertRaisesRegex(RuntimeError, "ORT session failed"):
+                    fn(b"", 0, *args)
+                self.assertEqual(events, ["closed", "cleanup"])
+
+    def test_locked_profile_never_hides_original_error(self):
+        class LockedDirectory(TemporaryDirectory):
+            def cleanup(self):
+                super().cleanup()
+                raise PermissionError(32, "WinError 32")
+
+        with patch.object(bench, "TemporaryDirectory", LockedDirectory), \
+                patch.object(bench, "session", side_effect=RuntimeError("missing operator")):
+            with self.assertRaisesRegex(RuntimeError, "missing operator"):
+                bench.checked(b"", 0, [])
+        # Bez błędu wykonawcy błąd usuwania pliku pozostaje widoczny.
+        with patch.object(bench, "TemporaryDirectory", LockedDirectory), self.assertRaises(PermissionError):
+            with bench._profile_directory():
+                pass
+
     def test_proof_for_every_step_and_no_mixed_profile(self):
         def run(start):
             return dict(cat="Session", name="model_run", ts=start, dur=10)
@@ -261,6 +312,43 @@ class BenchmarkCliTests(unittest.TestCase):
                 self.assertEqual(data["timing_status"], "pass")
                 self.assertIs(data["enable_mem_pattern"], False)
                 self.report.unlink()
+
+    def test_producer_and_nested_docs_only_are_identical(self):
+        model = onnx.load(self.source)
+        model.producer_name = "other"
+        model.producer_version = "999"
+        model.model_version = 12
+        model.doc_string = "different release"
+        model.graph.doc_string = "different description"
+        model.graph.input[0].doc_string = "comment"
+        model.graph.node[1].attribute[0].doc_string = "axes"
+        model.graph.node[0].doc_string = "addition"
+        onnx.save(model, self.candidate)
+        with patch.object(bench, "session", cpu_session), patch.object(bench, "_gpu_kernels",
+                return_value=["test"]), patch.object(bench, "perf_counter_ns", count(0, 100).__next__), \
+                redirect_stdout(StringIO()):
+            code = bench.main(self.argv + self.sequence)
+        data = json.loads(self.report.read_text("utf8"))
+        self.assertEqual((code, data["status"], data["timing_status"]), (1, "identical", "pass"))
+        a, b = data["files"]
+        self.assertNotEqual(a["sha256"], b["sha256"])
+        key = "model_sha256_without_descriptions"
+        self.assertEqual(a[key], b[key])
+        model.opset_import[0].version += 1
+        self.assertNotEqual(bench._model_digest(model.SerializeToString()), a[key])
+
+    def test_missing_dependencies_exit_two_only_as_cli(self):
+        command = [sys.executable, "-B", "-I", "-S"]
+        failed = subprocess.run(command + [bench.__file__, *self.argv], capture_output=True, timeout=15)
+        self.assertEqual(failed.returncode, 2, failed.stderr)
+        self.assertIn(b"numpy", failed.stderr)
+        self.assertNotIn(b"Traceback", failed.stderr)
+        probe = ("import runpy, sys\ntry: runpy.run_path(sys.argv[1])\n"
+                 "except ModuleNotFoundError as e: assert e.name == 'numpy'\n"
+                 "else: raise AssertionError('missing import error')")
+        imported = subprocess.run(command + ["-c", probe, bench.__file__], capture_output=True, timeout=15)
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+        self.assertFalse(self.report.exists())
 
     def test_existing_report_rejected_before_benchmark(self):
         self.report.write_text("zachowaj", "utf8")

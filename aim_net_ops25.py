@@ -75,6 +75,12 @@ class _Graph:
     def __init__(self, model):
         g = model.graph
         self.specs = _specs(g)
+        self.symbols = {}
+        for v in (*g.input, *g.output, *g.value_info):
+            t = v.type.tensor_type
+            if t.HasField("shape"):
+                self.symbols[v.name] = tuple(d.dim_value if d.HasField("dim_value")
+                                             else d.dim_param or None for d in t.shape.dim)
         self.used = set(self.specs)
         for node in g.node:
             self.used.update((*node.input, *node.output, node.name))
@@ -83,6 +89,13 @@ class _Graph:
 
     def shape(self, name):
         return self.specs.get(name, (None, None))[1]
+
+    def declared(self, name):
+        # Mul i Add rozgłaszają wymiar 1. Operator źródłowy wymaga zgodności
+        # liczby wierszy, której nie potwierdzają dwa niezależne symbole.
+        shape = self.symbols.get(name, self.shape(name))
+        _require(shape and None not in shape)
+        return shape
 
     def op(self, kind, *args, out=None, **attrs):
         if len(self.nodes) >= MAX_NODES:
@@ -144,22 +157,16 @@ def _gated_rms(g, node):
     _require(weight and len(weight) == 1 and weight[0] and weight[0] > 0)
     width = weight[0]
     shape = g.shape(x)
-    shapes = (shape, g.shape(gate), g.shape(y))
-    _match(shapes[1], shapes[2])
-    for s in shapes:
-        _match(s, shape)
-        if s is not None:
-            _require(1 <= len(s) <= 16 and all(d is None or d > 0 for d in s))
-            _require(s[-1] is None or s[-1] % width == 0)
+    _require(g.declared(x) == g.declared(gate))
+    _require(len(shape) <= 16 and all(d is None or d >= 0 for d in shape))
+    _require(shape[-1] and shape[-1] % width == 0)
+    _match(shape, g.shape(y))
 
     # C jest długością wagi, nie pełnym rozmiarem ostatniej osi H*C.
-    fixed = shape and all(d and d > 0 for d in shape)
-    restore = g.ints(*shape) if fixed else g.op("Shape", x)
-    if shape:
-        groups = g.ints(*([0] * (len(shape) - 1)), -1, width)
-    else:
-        leading = g.slice(restore, 0, 0, -1)
-        groups = g.op("Concat", leading, g.ints(-1, width), axis=0)
+    restore = g.ints(*shape) if all(shape) else g.op("Shape", x)
+    # Zera kopiują osie wejścia. Jawne H unika niejednoznacznego 0 / 0,
+    # kiedy długość sekwencji wynosi zero i Reshape miałby wyznaczyć -1.
+    groups = g.ints(*([0] * (len(shape) - 1)), shape[-1] // width, width)
     grouped = g.op("Reshape", g.fp32(x, dtype), groups)
     norm = g.rms(grouped, width, opts["epsilon"])
     scaled = g.op("Mul", norm, g.fp32(scale, dtype))
@@ -257,14 +264,14 @@ def _branch_rms(g, node):
     count = a["num_branches"]
     _require(count >= 0)
     if count:
-        _require(shape[-1] % count == 0)
+        _require(len(shape) <= 16 and shape[-1] % count == 0)
         branches, hidden = count, shape[-1] // count
     else:
         _require(len(shape) >= 2 and shape[-2] and shape[-2] > 0)
         branches, hidden = shape[-2:]
     value = g.fp32(x, dtype)
     if count:
-        value = g.op("Reshape", value, g.ints(-1, branches, hidden))
+        value = g.op("Reshape", value, g.ints(*([0] * (len(shape) - 1)), branches, hidden))
     norm = g.rms(value, hidden, a["epsilon"])
     if len(node.input) == 2 and node.input[1]:
         scale = node.input[1]
@@ -306,10 +313,9 @@ def _gated_add(g, node):
     _attrs(node)
     x, y, gate = node.input[:3]
     dtype = _common(g.specs, (*node.input, *node.output))
-    shape = g.shape(x)
-    _match(shape, g.shape(y))
-    _match(shape, g.shape(node.output[0]))
-    _match(g.shape(y), g.shape(node.output[0]))
+    shape = g.declared(x)
+    _require(g.declared(y) == shape)
+    _match(g.shape(x), g.shape(node.output[0]))
     projected = len(node.input) == 4 and node.input[3]
     if projected:
         weight = node.input[3]
@@ -319,12 +325,7 @@ def _gated_add(g, node):
         width = dims[0]
     else:
         width = 1
-    if g.shape(gate) is not None:
-        _require(g.shape(gate) and g.shape(gate)[-1] in (None, width))
-    for s in (shape, g.shape(y), g.shape(node.output[0])):
-        if s is not None:
-            _require(s)
-            _match(g.shape(gate), (*s[:-1], width))
+    _require(g.declared(gate) == (*shape[:-1], width))
     factor = g.fp32(gate, dtype)
     if projected:
         # Wariant CUDA BF16 zaokrągla także wynik projekcji i sigmoidy.

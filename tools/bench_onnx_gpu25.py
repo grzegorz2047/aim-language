@@ -1,6 +1,8 @@
 """Test DirectML dla grafów z osadzonymi wagami, także dla sekwencji ze stanem na hoście."""
 
 import argparse
+from contextlib import contextmanager, suppress
+import gc
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -9,10 +11,17 @@ from statistics import median
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
+from traceback import clear_frames
 
-import numpy as np
-import onnx
-import onnxruntime as ort
+try:
+    import numpy as np
+    import onnx
+    import onnxruntime as ort
+except (ImportError, OSError) as exc:
+    if __name__ != "__main__":
+        raise
+    print(f"Nie można załadować zależności testu GPU: {exc}", file=sys.stderr)
+    raise SystemExit(2) from None
 
 
 PROVIDER = "DmlExecutionProvider"
@@ -42,6 +51,37 @@ def _models(paths):
     return blobs
 
 
+def _model_digest(blob):
+    """Ignoruj opisy i wersje wydania. IR, opsety, atrybuty i bity wag pozostają istotne."""
+    model = onnx.ModelProto.FromString(blob)
+    for field in ("producer_name", "producer_version", "model_version"):
+        model.ClearField(field)
+    onnx.helper.strip_doc_string(model)
+    return sha256(model.SerializeToString(deterministic=True)).hexdigest()
+
+
+@contextmanager
+def _profile_directory(directory=None):
+    tmp = TemporaryDirectory(dir=directory)
+    try:
+        yield Path(tmp.name)
+    except BaseException as exc:
+        # Przy nieudanym konstruktorze ORT uchwyt pliku może żyć wyłącznie w ramce
+        # wyjątku. Zwolnij też ramki pierwotnej przyczyny przed sprzątaniem na Windows.
+        current, seen = exc, set()
+        while current is not None and id(current) not in seen:
+            seen.add(id(current))
+            clear_frames(current.__traceback__)
+            current = current.__cause__ or current.__context__
+        gc.collect()
+        # Nawet zewnętrzna blokada pliku nie może przesłonić błędu wykonawcy.
+        with suppress(OSError):
+            tmp.cleanup()
+        raise
+    else:
+        tmp.cleanup()
+
+
 def session(blob, device, profile=None):
     if PROVIDER not in ort.get_available_providers():
         raise RuntimeError("Brak DirectML w tym środowisku ONNX Runtime.")
@@ -62,8 +102,8 @@ def session(blob, device, profile=None):
 
 def checked(blob, device, inputs):
     # Profilowanie ma osobną sesję, żeby nie dopisywać zdarzeń podczas pomiaru.
-    with TemporaryDirectory() as tmp:
-        s = session(blob, device, Path(tmp) / "trace")
+    with _profile_directory() as tmp:
+        s = session(blob, device, tmp / "trace")
         try:
             x, = s.get_inputs()
             if x.type != "tensor(float)" or not all(type(d) is int and d > 0 for d in x.shape):
@@ -108,11 +148,13 @@ def measure(s, feeds):
 
 def _report(paths, blobs, device, kernels, series, timing_status, **fields):
     # Próba A/A mierzy zmienność urządzenia. Nie potwierdza optymalizacji.
-    status = "identical" if blobs[0] == blobs[1] else timing_status
+    digests = [_model_digest(blob) for blob in blobs]
+    status = "identical" if digests[0] == digests[1] else timing_status
     return dict(ort=ort.__version__, provider=PROVIDER, device=device,
                 enable_mem_pattern=ENABLE_MEM_PATTERN,
-                files=[dict(path=str(p), sha256=sha256(b).hexdigest(), kernels=k)
-                       for p, b, k in zip(paths, blobs, kernels, strict=True)],
+                files=[dict(path=str(p), sha256=sha256(b).hexdigest(), kernels=k,
+                            model_sha256_without_descriptions=d)
+                       for p, b, k, d in zip(paths, blobs, kernels, digests, strict=True)],
                 outputs_bitwise_equal=True, series=series, status=status,
                 timing_status=timing_status, **fields)
 
@@ -215,8 +257,8 @@ def _sequence(s, inputs, state, expected=None):
 
 
 def _checked_sequence(blob, device, inputs, state, expected=None):
-    with TemporaryDirectory() as tmp:
-        s = session(blob, device, Path(tmp) / "trace")
+    with _profile_directory() as tmp:
+        s = session(blob, device, tmp / "trace")
         try:
             interface = _interface(s, inputs, state)
             signatures, _ = _sequence(s, inputs, state, expected)

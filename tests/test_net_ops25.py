@@ -80,6 +80,50 @@ def conv(last, dilation, bias, activation="silu"):
 
 
 class Lowering(unittest.TestCase):
+    def test_empty_dynamic_axes_preserve_rank_and_shape(self):
+        shape = ("batch", "seq", 6)
+        gated = model("GatedRMSNorm", {"x": shape, "w": (3,), "z": shape}, {"y": shape})
+        branch = model("BranchwiseRMSNorm", {"x": shape, "w": (3,)}, {"y": shape},
+                       num_branches=2)
+        for source in (gated, branch):
+            op = source.graph.node[0].op_type
+            candidate = lowered(source)
+            for dims in ((2, 0, 6), (0, 3, 6), (0, 0, 6)):
+                with self.subTest(op=op, dims=dims):
+                    feed = dict(x=np.empty(dims, np.float32), w=np.ones(3, np.float32))
+                    if op == "GatedRMSNorm":
+                        feed["z"] = feed["x"]
+                    for optimize in (False, True):
+                        y, = run(candidate, feed, optimize=optimize)
+                        self.assertEqual(y.shape, dims)
+                        self.assertEqual(y.dtype, np.float32)
+                    if native(op):
+                        self.assertEqual(run(source, feed)[0].shape, dims)
+
+    def test_gates_cannot_broadcast_across_independent_dynamic_rows(self):
+        rows = ("batch", 8)
+        for gate_batch in ("other", 1, None):
+            add = model("GatedAdd", {"x": rows, "y": rows, "z": (gate_batch, 1)}, {"out": rows})
+            mul = model("GatedRMSNorm", {"x": rows, "w": (4,), "z": (gate_batch, 8)}, {"out": rows})
+            for m in (add, mul):
+                with self.subTest(op=m.graph.node[0].op_type, gate_batch=gate_batch):
+                    self.assertEqual(lower_model(m), m)
+        bad = model("GatedAdd", {"x": rows, "y": ("other", 8), "gate": ("batch", 1)}, {"z": rows})
+        self.assertEqual(lower_model(bad), bad)
+        good = model("GatedAdd", {"x": rows, "y": rows, "gate": ("batch", 1)}, {"z": rows})
+        x = np.arange(24, dtype=np.float32).reshape(3, 8)
+        out, = run(lowered(good), dict(x=x, y=x, gate=np.ones((3, 1), np.float32)))
+        np.testing.assert_array_equal(out, x * 2)
+
+    def test_missing_intermediate_gate_shape_prevents_lowering(self):
+        shape = ("batch", "seq", 8)
+        m = model("GatedRMSNorm", {"x": shape, "w": (4,), "z": shape}, {"out": shape})
+        m.graph.node[0].input[2] = "gate"
+        m.graph.node.insert(0, helper.make_node("Identity", ["z"], ["gate"]))
+        self.assertEqual(lower_model(m), m)
+        m.graph.value_info.append(helper.make_tensor_value_info("gate", T.FLOAT, shape))
+        lowered(m)
+
     def test_gated_rms_by_group_not_entire_width(self):
         shape = (2, "s", 6)
         x = np.arange(24, dtype=np.float32).reshape(2, 2, 6) - 5

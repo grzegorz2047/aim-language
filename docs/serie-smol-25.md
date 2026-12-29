@@ -70,3 +70,29 @@ Katalog lokalny to `E:/AIM/results/dev6`. Każdy wiersz wskazuje odrębny plan i
 | `dx66-splitcheck-t1` | `b467a030990ff3288669933e45a6d8d0ceeb9e1ac6979794beeb3c514a197229` | `56a9da0132df919fa51a01fabb253aa24c8f728f3f41c9a3534dd7f436c81694` |
 | `dx66-splitcheck-m1` | `c4e339d2d9f527b862afb5623354e2b8e368661da4d80e4ee3487aeb15003ef2` | `7d18023e0592d7090209ef01ecb8b2d61cc7df51e6fe504a90a7cd53a2828e6c` |
 | `dx66-memory32-1` | `39cfd97e4303c5ad3a132f1aa440463a7040496ddb36706e45974c9f04470216` | `792d1b5930ea7d486d3f87f06a66621a22b4c87bffb315c1c04a5a96167bc4d5` |
+
+## Zamknięcie Dev6.6 i szybki odczyt czasów
+
+Pełnej serii 990 procesów nie uruchomiliśmy ze względu na koszt około 2,5 godziny na tym laptopie. Oryginalny ONNX pozostaje domyślny. Nie uzyskaliśmy potwierdzenia limitu 1% dla czasu generowania. Nie rozpoczynaliśmy kolejnych serii dla 1 i 200 tokenów.
+
+[Podsumowanie](../tools/qwen4/summarize_smol_series.py) odtwarza pomiar pamięci i wylicza czasy z tych samych zapisów. Wykorzystuje istniejące środowisko, bez tworzenia sesji modelu. Jest to analiza wtórna z licznikiem pamięci aktywnym w trakcie generowania. Nie zastępuje niezależnej serii czasu ani nie łączy się z wcześniejszym pilotażem.
+
+```powershell
+$memory = 'E:/AIM/results/dev6/dx66-memory32-1'
+$sha = '792d1b5930ea7d486d3f87f06a66621a22b4c87bffb315c1c04a5a96167bc4d5'
+python tools/qwen4/summarize_smol_series.py --directory $memory --result-sha256 $sha --output czasy.json
+```
+
+W każdym procesie dla pięciu ciepłych żądań liczymy średnią geometryczną czasów i szybkości oraz medianę wartości p50 i p95. W tabeli podajemy średnie geometryczne z 24 procesów na wariant. Zmiana oznacza stosunek wartości C do danej kontroli po odjęciu 1 i przeliczeniu na procenty. W wierszu szybkości wzrost jest korzystny. We wszystkich pozostałych korzystny jest spadek.
+
+| Miara | ONNX A | ONNX A2 | AIM C | C/A | C/A2 |
+|---|---:|---:|---:|---:|---:|
+| Dekodowanie, tok/s | 100,73 | 100,91 | 100,38 | −0,35% | −0,52% |
+| Ciepłe żądanie, ms | 569,86 | 568,53 | 571,19 | +0,23% | +0,47% |
+| Pierwszy token w ciepłej sesji, ms | 23,73 | 23,44 | 23,20 | −2,23% | −1,03% |
+| p50 kroku, ms | 9,864 | 9,846 | 9,876 | +0,12% | +0,30% |
+| p95 kroku, ms | 10,320 | 10,300 | 10,331 | +0,10% | +0,30% |
+| Pierwszy token ze startem sesji, ms | 2047,58 | 2041,77 | 1541,12 | −24,73% | −24,52% |
+| Pierwsze żądanie ze startem sesji, ms | 2737,20 | 2732,72 | 2239,51 | −18,18% | −18,05% |
+
+Start C do pierwszego tokenu był szybszy w każdej trójce. Dekodowanie C było wolniejsze o ponad 1% w 6 trójkach względem A i 10 względem A2. Dla A2 różnica szybkości zmieniła się od −1,96% w pierwszej paczce do +0,55% w ostatniej. Te liczby opisują zmienność poszczególnych prób. Nie potwierdzają ani nie wykluczają regresji średniej powyżej 1%.

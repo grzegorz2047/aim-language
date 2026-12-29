@@ -46,7 +46,7 @@ Po odwróceniu kolejności dwóch prób z 704 MiB czas w `load` wyniósł 19,59 
 
 ### Jeden plik dodatkowych zakresów
 
-[Pakiet](../tools/qwen4/pack_ranges.py) zapisuje poza katalogiem danych oryginalnych i buforem plikowym 2199 dodatkowych fragmentów uporządkowanych według części, pozycji i długości. Wymaga dodatkowych 1 478 810 368 B na dysku. Nadal potrzebne są oryginalne pliki i wykaz w katalogu bufora. Przy odczycie dodatkowych danych narzędzie używa jednego uchwytu pliku i porównuje każdy zakres z jego SHA-256 w zapisie trasy. Nie zmieniamy ani zawartości wag, ani limitu RAM.
+[Pakiet](../tools/qwen4/pack_ranges.py) zapisuje poza katalogiem danych oryginalnych i buforem plikowym 2199 dodatkowych fragmentów uporządkowanych według części, pozycji i długości. Wymaga dodatkowych 1 478 810 368 B na dysku. Także przy użyciu `.pack` trzeba zachować komplet oryginalnych plików `.part` i wykaz w katalogu bufora. Przy odczycie dodatkowych danych narzędzie używa jednego uchwytu pliku i porównuje każdy zakres z jego SHA-256 w zapisie trasy. Nie zmieniamy ani zawartości wag, ani limitu RAM.
 
 | Limit i polityka | Czas w load w s | Suma infer w s | Szczyt pamięci zadeklarowanej w MiB |
 |---|---:|---:|---:|

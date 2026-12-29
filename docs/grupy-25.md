@@ -52,7 +52,7 @@ def sprawdz(macierz_a, macierz_b):
     assert read_row(BytesIO(zapis), 1, wzorzec) == macierz_b
 ```
 
-`read_row` używa indeksu od zera i wymaga niezależnego skrótu żądanej macierzy. Sprawdza przy tym tylko zwracane dane. Do kontroli całej grupy służy `decode_group`. Tryb `xor` potrzebuje również bazy, a `group` odczytu całej ramki. W `columns` i `split` wystarczą nagłówek i dwie części wybranej macierzy.
+`read_row` używa indeksu od zera i wymaga niezależnego skrótu żądanej macierzy. Sprawdza przy tym tylko zwracane dane. Każdy wątek powinien otworzyć osobny uchwyt pliku, bo odczyt zmienia pozycję w strumieniu. Do kontroli całej grupy służy `decode_group`. Tryb `xor` potrzebuje również bazy, a `group` odczytu całej ramki. W `columns` i `split` wystarczą nagłówek i dwie części wybranej macierzy.
 
 Odczytaliśmy wszystkie 3480 macierzy pojedynczo w odwrotnej kolejności w każdej grupie. Porównanie SHA-256 i bajtów przeszło dla wszystkich. Strumień w pamięci zwrócił łącznie 2 377 756 407 B z ponownymi odczytami nagłówków. Gdyby za każdym razem wczytywać cały wybrany kontener od początku, potrzeba byłoby 71 239 247 149 B. Ten drugi wariant to wyliczenie dla braku bufora. Żadna z tych liczb nie opisuje fizycznego transferu dysku.
 

@@ -6,6 +6,8 @@ AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz 
 
 **Eksperyment 25.0.dev6** · [Wspólna baza i odwracalny zapis wag](docs/grupy-25.md). Porównujemy siedem sposobów zapisu projekcji ekspertów Q4_K, Q5_K i Q6_K. [Dopasowanie neuronów SwiGLU](docs/neurony-25.md) sprawdza, czy dwaj eksperci realizują podobne obliczenia mimo innej kolejności neuronów.
 
+[Podprzestrzenie FFN w pięciu modelach](docs/podprzestrzenie-25.md) pokazują, ile informacji o wagach powtarza się w sąsiednich warstwach i między ekspertami. [Pełny SmolLM2 na Intel Arc](docs/smol-25.md) sprawdza odwracalne archiwum ONNX i generację ze wspólnym buforem KV.
+
 **Eksperyment 25.0.dev5** · [Bufor ekspertów z limitem RAM](docs/bufor-25.md). Porównaliśmy [osiem kroków Qwen4](docs/trasy-25.md) z natywnym llama.cpp na CPU. Osobno sprawdziliśmy [powtarzalność mnożenia macierzy na Intel Arc](docs/matmul-25.md). Optymalizacja pozostaje wyłączona.
 
 **Eksperyment 25.0.dev4** · [Grafy z wieloma wejściami i stanem generacji](docs/multi-net-25.md). Polecenie `aim convert --multi` zapisuje kod i sprawdza odtworzenie grafu ONNX, także przy brakujących plikach wag. Osobna próba DirectML porównuje kolejne kroki na GPU. Sama konwersja nie włącza optymalizacji.

@@ -323,8 +323,8 @@ def execute(args, source, output):
     return not failed
 
 
-def csv_batches(path, width):
-    """Czytaj ścisły CSV z bajtami ramek, najwyżej 1024 rekordy naraz."""
+def csv_batches(path, width, *, batch_size=1024):
+    """Czytaj ścisły CSV z bajtami ramek, domyślnie po 1024 rekordy."""
     import csv
 
     batch = bytearray()
@@ -341,27 +341,45 @@ def csv_batches(path, width):
                 if not (v.isascii() and v.isdecimal() and len(v) <= 3 and int(v) <= 255):
                     raise ValueError(f"Wiersz {line}, kolumna {col}: oczekiwano bajtu z zakresu 0…255.")
                 batch.append(int(v))
-            if len(batch) >= 1024 * width:
+            if len(batch) >= batch_size * width:
                 yield bytes(batch)
                 batch.clear()
     yield bytes(batch)
 
 
-def execute_csv(args, output):
-    """Validate all lines before publishing results, including with a long CSV."""
+def _checked_rows(program, data, compare=None):
+    rows = frame_bytes(program, data)
+    if compare is not None and rows != frame_bytes(compare, data):
+        raise ValueError("Niezgodne wyniki lub statusy ramek SafeTensors i ONNX.")
+    return rows
+
+
+def _render_csv(path, output, program, compare=None):
+    """Sprawdź każdą partię, ale opublikuj odpowiedzi dopiero po całym pliku."""
+    import sys
     from streaming import copy_all
 
-    if args.live or args.resume or args.save_state or args.chunk_size is not None or args.trace:
-        raise ValueError("--rows wymaga kompletnych wierszy bez opcji strumieniowych.")
-    stream = FrameStream.open(args.model)
+    # Przy weryfikacji klasyfikatorów zachowaj dotychczasowe porcje mnożeń
+    # macierzowych. Ich rozmiar może wpływać na zaokrąglenia w ONNX.
+    size = program.limit if compare is not None and program.spec["models"] else 1024
+    count = 0
     failed = False
     with tempfile.SpooledTemporaryFile(max_size=1048576) as buffer:
-        for batch in csv_batches(args.rows, stream.program.width):
-            start = stream.rows
-            failed |= render(stream.feed(batch), buffer, True, start, csv_input=True)
+        for batch in csv_batches(path, program.width, batch_size=size):
+            rows = _checked_rows(program, batch, compare)
+            failed |= render(rows, buffer, True, count, csv_input=True)
+            count += len(rows)
+        if compare is not None:
+            print(f"OK: SafeTensors i ONNX, zgodne ramki: {count}.", file=sys.stderr)
         buffer.seek(0)
         copy_all(buffer, output)
     return not failed
+
+
+def execute_csv(args, output):
+    if args.live or args.resume or args.save_state or args.chunk_size is not None or args.trace:
+        raise ValueError("--rows wymaga kompletnych wierszy bez opcji strumieniowych.")
+    return _render_csv(args.rows, output, FrameProgram.open(args.model))
 
 
 def plan_source(path):
@@ -452,22 +470,21 @@ def command(args, data, write):
         write(targets, blobs)
         return
     emit()
-    width = frame_spec(metadata(blobs[0], ".safetensors"))["width"]
+    first, second = [FrameProgram(raw, target.suffix)
+                     for target, raw in zip(targets, blobs, strict=True)]
     if args.rows is not None:
-        data = b"".join(csv_batches(args.rows, width))
-    as_json = args.rows_json or args.rows is not None
-    tail = len(data) % width if args.rows_json else 0
+        if not _render_csv(args.rows, sys.stdout.buffer, first, second):
+            raise SystemExit(1)
+        return
+    tail = len(data) % first.width if args.rows_json else 0
     if tail:
         data = data[:-tail]
-    a, b = [frame_bytes(FrameProgram(raw, target.suffix), data)
-            for target, raw in zip(targets, blobs, strict=True)]
-    if a != b:
-        raise ValueError("Niezgodne wyniki lub statusy ramek SafeTensors i ONNX.")
+    a = _checked_rows(first, data, second)
     print(f"OK: SafeTensors i ONNX, zgodne ramki: {len(a)}.", file=sys.stderr)
-    if not as_json and any(code for _, code in a):
+    if not args.rows_json and any(code for _, code in a):
         i = next(i for i, (_, code) in enumerate(a) if code)
         raise ValueError(f"Błąd ramki {i}, status {a[i][1]}.")
-    failed = render(a, sys.stdout.buffer, as_json, csv_input=args.rows is not None)
+    failed = render(a, sys.stdout.buffer, args.rows_json)
     if tail:
         raise ValueError(f"Niepełna ramka {len(a)}, pozostałe bajty: {tail}.")
     if failed:

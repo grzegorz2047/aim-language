@@ -340,6 +340,41 @@ class StableFixes(unittest.TestCase):
         self.cli("verify", ROOT / "examples/hello.aim", "--rows", rows, rc=1)
         self.cli("verify", ROOT / "examples/planning/shop.aim", "--rows", rows, rc=1)
 
+    def test_verify_csv_preserves_rows_and_rejects_late_parse_errors(self):
+        source = FRAMES / "ratio.aim"
+        rows = self.source("many.csv", "8,0\n" + "8,2\n" * 1023 + "9,3\n")
+        out, err = self.cli("verify", source, "--rows", rows, rc=1)
+        self.assertIn("zgodne ramki: 1025", err)
+        results = list(map(json.loads, out.splitlines()))
+        self.assertEqual(len(results), 1025)
+        self.assertEqual(results[0], dict(row=0, line=1, status=3, bytes=[]))
+        self.assertEqual(results[-1], dict(row=1024, line=1025, status=0, bytes=[51, 10]))
+        rows.write_text("8,2\n" * 1024 + "9\n", encoding="utf-8")
+        out, err = self.cli("verify", source, "--rows", rows, rc=1)
+        self.assertEqual(out, "")
+        self.assertIn("Wiersz 1025", err)
+        self.assertNotIn("zgodne ramki", err)
+
+    def test_verify_csv_compares_batches_before_publishing(self):
+        from frame_io import command
+
+        args = SimpleNamespace(command="verify", source=FRAMES / "ratio.aim", rows_json=False,
+                               rows=self.source("many.csv", "8,2\n" * 1024 + "9,3\n"))
+        output = io.BytesIO()
+        run = FrameProgram.run
+
+        def mismatch(program, batch):
+            self.assertLessEqual(len(batch), 1024)
+            data, lengths, statuses = run(program, batch)
+            if program.session is not None and batch[0, 0] == 9:
+                data[0, 0] += 1
+            return data, lengths, statuses
+
+        with mock.patch.object(FrameProgram, "run", mismatch), mock.patch("sys.stdout", buffer=output):
+            with self.assertRaisesRegex(ValueError, "Niezgodne wyniki"):
+                command(args, b"", None)
+        self.assertEqual(output.getvalue(), b"")
+
     # 413.4
     def test_frame_training_reports_quality_and_warnings(self):
         self.source("t.csv", "x,label\n0,0\n50,0\n200,1\n250,1\n")

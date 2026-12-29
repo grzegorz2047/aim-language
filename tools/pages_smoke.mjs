@@ -53,7 +53,7 @@ async function exercise(url, files) {
   const fallback = !existsSync(chromium.executablePath()) && existsSync(localChrome) ? localChrome : undefined;
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || fallback });
   try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const context = await browser.newContext({ locale: 'pl-PL', viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const page = await context.newPage();
     const seen = new Set();
     const errors = [];
@@ -144,7 +144,7 @@ async function exercise(url, files) {
     await context.close();
     // Test the user-visible link and opt-in installation in a separate, disposable
     // profile. The main-page test above deliberately blocks service workers.
-    const installed = await browser.newContext({ viewport: { width: 320, height: 740 } });
+    const installed = await browser.newContext({ locale: 'pl-PL', viewport: { width: 320, height: 740 } });
     const studio = await installed.newPage();
     studio.on('pageerror', err => errors.push(err.message));
     await studio.goto(url);

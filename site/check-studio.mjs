@@ -16,8 +16,8 @@ const fallback=!existsSync(chromium.executablePath()) && existsSync(local) ? loc
 // The default incognito context cannot offer installation.
 const viewport={width:1366,height:820};
 const browser=gecko ? await firefox.launch() : null;
-const context=browser ? await browser.newContext({viewport}) :
-  await chromium.launchPersistentContext('',{channel:'chromium',executablePath:process.env.CHROME_PATH || fallback,viewport});
+const context=browser ? await browser.newContext({viewport,locale:'pl-PL'}) :
+  await chromium.launchPersistentContext('',{channel:'chromium',executablePath:process.env.CHROME_PATH || fallback,viewport,locale:'pl-PL'});
 const output=new URL('../dist/site/',import.meta.url);
 const file=name=>readFileSync(new URL(name,output));
 const hash=data=>createHash('sha256').update(data).digest('hex');

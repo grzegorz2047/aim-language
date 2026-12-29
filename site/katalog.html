@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1017">
-  <meta name="description" content="Uruchamiaj przykłady AIM w przeglądarce. Zmień dane, sprawdź wynik, przeczytaj kod i pobierz gotowy model ONNX.">
+  <meta name="description" content="Run AIM examples in the browser. Change the data, check the result, read the code and download the ONNX model.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Przykłady programów · AIM</title>
+  <title>Example programs · AIM</title>
   <link rel="icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./katalog.css">
+  <link rel="modulepreload" href="./teksty.mjs">
+  <script type="module" src="./strona.mjs"></script>
   <script type="module" src="./offline.mjs"></script>
   <script type="module" src="./katalog.mjs"></script>
 </head>
@@ -35,23 +37,24 @@
   </svg>
   <header>
     <div class="wrap bar">
-      <a class="logo" href="./" aria-label="AIM – strona główna"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
-      <nav aria-label="Główna">
-        <a href="./katalog.html" aria-current="page">Przykłady</a>
-        <a href="./kurs.html">Kurs</a>
-        <a href="./playground.html">Edytor</a>
+      <a class="logo" href="./" aria-label="AIM – home page"><img src="./icon.svg" width="36" height="33" alt=""><span translate="no">AIM</span></a>
+      <nav aria-label="Main">
+        <a href="./katalog.html" aria-current="page">Examples</a>
+        <a href="./kurs.html">Course</a>
+        <a href="./playground.html">Editor</a>
       </nav>
+      <select id="language" aria-label="Language"></select>
       <a class="outline" href="https://github.com/grzegorz2047/aim-language">GitHub <svg><use href="#jump"/></svg></a>
     </div>
   </header>
   <main class="wrap">
-    <noscript>Włącz JavaScript, aby przeglądać i uruchamiać przykłady.</noscript>
-    <div id="loading" role="status">Wczytuję katalog…</div>
+    <noscript>Turn on JavaScript to browse and run the examples.</noscript>
+    <div id="loading" role="status">Loading the catalogue…</div>
     <section id="browse" hidden>
       <div class="catalog-intro">
         <div>
-          <h1>Przykłady <em>programów</em></h1>
-          <p>Wybierz przykład, zmień dane i zobacz wynik. Wszystko działa na Twoim urządzeniu. Są tu też <a href="#aplikacje" id="to-apps">gotowe aplikacje</a>.</p>
+          <h1>Try the <em>examples</em></h1>
+          <p>Choose an example, change the data and see the result. Everything runs on your device. There are also <a href="#aplikacje" id="to-apps">ready-made apps</a>.</p>
         </div>
         <div class="journey" aria-hidden="true">
           <svg viewBox="0 0 316 110">
@@ -66,33 +69,33 @@
           </svg>
         </div>
       </div>
-      <div id="missing" role="alert" hidden>Nie ma takiego programu w katalogu. Wybierz inny przykład.</div>
+      <div id="missing" role="alert" hidden>There is no such program in the catalogue. Choose another example.</div>
       <div class="filters" role="search">
         <div class="search-wrap">
           <svg aria-hidden="true"><use href="#glass"/></svg>
-          <input type="search" id="search" aria-label="Szukaj w katalogu" placeholder="Szukaj po nazwie, opisie lub pliku" autocomplete="off">
+          <input type="search" id="search" aria-label="Search the catalogue" placeholder="Search by name, topic or file" autocomplete="off">
           <kbd>/</kbd>
         </div>
-        <select id="group" aria-label="Temat"><option value="">Wszystkie tematy</option></select>
+        <select id="group" aria-label="Topic"><option value="">All topics</option></select>
       </div>
       <div class="toolbar">
         <strong id="count" role="status"></strong>
-        <button id="clear" hidden>Wyczyść filtry</button>
+        <button id="clear" hidden>Clear the filters</button>
       </div>
       <div id="catalog"></div>
       <div id="no-results" hidden>
-        <h2>Brak pasujących przykładów</h2>
-        <p>Spróbuj krótszego słowa albo zmień temat.</p>
-        <button class="outline" id="all">Pokaż wszystkie programy</button>
+        <h2>No matching examples</h2>
+        <p>Try a shorter word or change the topic.</p>
+        <button class="outline" id="all">Show all programs</button>
       </div>
     </section>
     <section id="detail" hidden>
       <div class="trail">
-        <a id="back" href="./katalog.html"><svg class="flip"><use href="#arrow"/></svg> Przykłady</a>
+        <a id="back" href="./katalog.html"><svg class="flip"><use href="#arrow"/></svg> Examples</a>
         <div class="paging">
-          <a id="previous" class="icon" aria-label="Poprzedni program"><svg class="flip"><use href="#arrow"/></svg></a>
+          <a id="previous" class="icon" aria-label="Previous program"><svg class="flip"><use href="#arrow"/></svg></a>
           <span id="position"></span>
-          <a id="next" class="icon" aria-label="Następny program"><svg><use href="#arrow"/></svg></a>
+          <a id="next" class="icon" aria-label="Next program"><svg><use href="#arrow"/></svg></a>
         </div>
       </div>
       <div class="detail-title">
@@ -102,9 +105,9 @@
           <p id="description"></p>
         </div>
         <div class="share">
-          <a id="edit" class="outline" href="./playground.html">Edytuj kod</a>
-          <a id="open-app" class="outline" hidden>Otwórz pracownię <svg><use href="#jump"/></svg></a>
-          <button id="permalink" class="outline"><svg><use href="#link"/></svg>Kopiuj link</button>
+          <a id="edit" class="outline" href="./playground.html">Edit code</a>
+          <a id="open-app" class="outline" hidden>Open the app <span id="app-language" class="not-pl">(in Polish)</span> <svg><use href="#jump"/></svg></a>
+          <button id="permalink" class="outline"><svg><use href="#link"/></svg>Copy link</button>
         </div>
       </div>
       <p class="note" id="note" hidden></p>
@@ -113,32 +116,32 @@
         <div class="execution">
           <form id="form" class="sheet">
             <div class="top">
-              <h2>Dane wejściowe</h2>
-              <button id="reset" type="button">Przywróć dane</button>
+              <h2>Input data</h2>
+              <button id="reset" type="button">Restore the data</button>
             </div>
             <div class="inside">
               <div id="inputs"></div>
               <div class="execute">
-                <button id="run" class="primary" type="submit"><svg><use href="#play"/></svg>Uruchom</button>
-                <button id="cancel" class="outline" type="button" hidden>Anuluj</button>
-                <span id="status" role="status" data-state="idle">Gotowe do uruchomienia</span>
+                <button id="run" class="primary" type="submit"><svg><use href="#play"/></svg>Run</button>
+                <button id="cancel" class="outline" type="button" hidden>Cancel</button>
+                <span id="status" role="status" data-state="idle">Ready to run</span>
               </div>
             </div>
           </form>
           <section class="sheet output">
             <div class="top">
-              <h2>Wynik</h2>
-              <button id="copy-result" hidden><svg><use href="#copy-glyph"/></svg>Kopiuj</button>
+              <h2>Result</h2>
+              <button id="copy-result" hidden><svg><use href="#copy-glyph"/></svg>Copy</button>
             </div>
             <div class="inside">
-              <p id="guidance">Kliknij „Uruchom” albo użyj Ctrl + Enter, aby zobaczyć wynik.</p>
+              <p id="guidance">Click “Run” or press Ctrl + Enter to see the result.</p>
               <p id="error" role="alert" hidden></p>
               <canvas id="picture" hidden></canvas>
-              <a id="save-image" download hidden><svg><use href="#down"/></svg>Pobierz PNG</a>
+              <a id="save-image" download hidden><svg><use href="#down"/></svg>Download PNG</a>
               <p id="meaning" hidden></p>
               <pre id="result" tabindex="0" hidden></pre>
               <details id="raw" hidden>
-                <summary>Szczegóły techniczne</summary>
+                <summary>Technical details</summary>
                 <div id="ports"></div>
               </details>
             </div>
@@ -146,51 +149,52 @@
         </div>
         <section class="sheet code-view">
           <div class="top">
-            <h2><svg><use href="#code"/></svg><span id="filename"></span></h2>
-            <button type="button" id="copy" class="icon" title="Kopiuj kod" aria-label="Kopiuj kod"><svg><use href="#copy-glyph"/></svg></button>
+            <h2><svg><use href="#code"/></svg><span id="filename" translate="no"></span></h2>
+            <button type="button" id="copy" class="icon" title="Copy code" aria-label="Copy code"><svg><use href="#copy-glyph"/></svg></button>
           </div>
-          <pre tabindex="0" aria-label="Kod źródłowy w AIM"><code id="source"></code></pre>
+          <pre tabindex="0" aria-label="AIM source code"><code id="source"></code></pre>
           <div class="actions">
-            <a id="source-download" download><svg><use href="#down"/></svg>Kod .aim</a>
-            <button id="model-download"><svg><use href="#down"/></svg>Model .onnx <span id="size"></span></button>
+            <a id="source-download" download><svg><use href="#down"/></svg>.aim code</a>
+            <button id="model-download"><svg><use href="#down"/></svg>.onnx model <span id="size"></span></button>
           </div>
         </section>
       </div>
     </section>
     <section id="aplikacje" class="block">
-      <h2>Gotowe aplikacje</h2>
-      <p class="apps-top">Najciekawsze: <a href="./mozaika.html">Mozaika ze zdjęcia</a>, <a href="./rysik.html">Rysik</a>, <a href="./okruch.html">Co dziś ugotować?</a>, <a href="./docinka.html">Docinka</a>, <a href="./spacer.html">Kiedy na spacer?</a>, <a href="./nagrania.html">Znajdź dźwięk w nagraniu</a>.</p>
+      <h2>Ready-made apps</h2>
+      <p class="not-pl">These apps are in Polish.</p>
+      <p class="apps-top">The most interesting: <a href="./mozaika.html">A mosaic from a photo</a>, <a href="./rysik.html">Rysik (stylus)</a>, <a href="./okruch.html">What should I cook today?</a>, <a href="./docinka.html">Docinka (cutting plan)</a>, <a href="./spacer.html">When should I go for a walk?</a>, <a href="./nagrania.html">Find sound in a recording</a>.</p>
       <div class="cards">
-        <a href="./cena-za-kilogram.html"><strong>Która paczka się opłaca?</strong>Wpisz cenę i wagę dwóch paczek. Zobaczysz, która jest tańsza za kilogram.</a>
-        <a href="./oferty.html"><strong>Czy opłaca się zmienić abonament?</strong>Wpisz obie ceny i opłaty. Program policzy, która oferta jest tańsza.</a>
-        <a href="./lab13.html"><strong>Podziel zadania na dwoje</strong>Wpisz zadania i czasy. Program podzieli je między dwie osoby tak, by całość skończyła się jak najwcześniej.</a>
-        <a href="./paczka22.html"><strong>Czy zdążę po paczkę?</strong>Zmień punkt odbioru i zobacz, dlaczego odpowiedź jest inna.</a>
-        <a href="./zwroty21.html"><strong>Gdzie oddać książkę lub grę?</strong>Zapytaj asystenta wymyślonej biblioteki i zobacz, skąd wziął odpowiedź.</a>
-        <a href="./kurs20.html"><strong>Naucz asystenta nowego pytania</strong>Zadaj pytanie po swojemu i wskaż jego sens. Asystent zapamięta je do odświeżenia strony.</a>
-        <a href="./polka.html"><strong>Sprawdź stan magazynu</strong>Porównaj listę z systemu ze spisem z półek i znajdź różnice.</a>
-        <a href="./pracownia.html#pauza"><strong>Skróć przerwy w nagraniu</strong>Program znajdzie ciszę, a Ty zdecydujesz, co wyciąć.</a>
-        <a href="./pracownia.html#dublety"><strong>Porównaj dwa zdjęcia</strong>Sprawdź, czym różnią się dwa podobne ujęcia.</a>
-        <a href="./pracownia.html#czat"><strong>Zapytaj o plan podróży</strong>Sprawdź wyjazd, powrót, nocleg i miejsce zbiórki.</a>
-        <a href="./nauka.html"><strong>O co program jeszcze zapyta?</strong>Podaj jeden pomiar i zobacz, jak znika niepewność.</a>
-        <a href="./pokolenia.html"><strong>Program, który uczy się na błędach</strong>Porównaj trzy wersje. Dwie poprawki zmniejszyły liczbę błędów z 66 do 18.</a>
+        <a href="./cena-za-kilogram.html"><strong>Which pack is the better buy?</strong>Enter the price and weight of two packs. You will see which one is cheaper per kilogram.</a>
+        <a href="./oferty.html"><strong>Is it worth changing your subscription?</strong>Enter both prices and the fees. The program works out which offer is cheaper.</a>
+        <a href="./lab13.html"><strong>Split tasks between two people</strong>Enter the tasks and their times. The program divides them between two people so that everything is finished as early as possible.</a>
+        <a href="./paczka22.html"><strong>Will I pick up my parcel in time?</strong>Change the pick-up point and see why the answer is different.</a>
+        <a href="./zwroty21.html"><strong>Where can I return a book or a game?</strong>Ask the assistant of an imaginary library and see where the answer comes from.</a>
+        <a href="./kurs20.html"><strong>Teach an assistant a new question</strong>Ask a question in your own words and point to its meaning. The assistant remembers it until you reload the page.</a>
+        <a href="./polka.html"><strong>Check the stock</strong>Compare the list from the system with a count of what is on the shelves and find the differences.</a>
+        <a href="./pracownia.html#pauza"><strong>Shorten the pauses in a recording</strong>The program finds the silence and you decide what to cut.</a>
+        <a href="./pracownia.html#dublety"><strong>Compare two photos</strong>See how two similar shots differ.</a>
+        <a href="./pracownia.html#czat"><strong>Ask about a travel plan</strong>Check the departure, the return, the overnight stay and the meeting point.</a>
+        <a href="./nauka.html"><strong>What will the program ask next?</strong>Give one measurement and watch the uncertainty disappear.</a>
+        <a href="./pokolenia.html"><strong>A program that learns from its mistakes</strong>Compare three versions. Two corrections reduced the number of errors from 66 to 18.</a>
       </div>
     </section>
     <section class="offline-box">
       <div>
-        <h2>Programy bez internetu</h2>
-        <p>Pobierz pakiet AIM (około 37 MiB). Po potwierdzeniu możesz zamknąć kartę i wrócić do katalogu bez sieci.</p>
-        <p id="offline-status" role="status">Sprawdzam dostępność offline…</p>
+        <h2>Programs without the internet</h2>
+        <p>Download the AIM package (about 37 MiB). When you see “Ready offline”, you can close the tab and come back to the catalogue without a network.</p>
+        <p id="offline-status" role="status">Checking offline availability…</p>
       </div>
       <div>
-        <button id="offline" class="outline" type="button" disabled>Pobierz offline</button>
-        <button id="install" class="primary" type="button" hidden>Zainstaluj</button>
+        <button id="offline" class="outline" type="button" disabled>Download for offline use</button>
+        <button id="install" class="primary" type="button" hidden>Install</button>
       </div>
     </section>
   </main>
   <footer class="wrap">
-    <a href="./"><svg class="flip"><use href="#arrow"/></svg>Wróć do AIM</a>
-    <a href="./licenses.txt">Licencje</a>
-    <button id="up">Na górę ↑</button>
+    <a href="./"><svg class="flip"><use href="#arrow"/></svg>Back to AIM</a>
+    <a href="./licenses.txt">Licences</a>
+    <button id="up">To the top ↑</button>
   </footer>
 </body>
 </html>

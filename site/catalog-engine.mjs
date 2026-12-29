@@ -7,6 +7,14 @@ export async function catalog() {
   return response.json();
 }
 
+// Tytuły, opisy i wskazówki programów w innym języku niż polski.
+export async function descriptions(lang) {
+  if (lang === 'pl') return {};
+  const response = await fetch(local('catalog.' + lang + '.json'));
+  if (!response.ok) throw Error('Nie udało się pobrać katalogu AIM. Odśwież stronę.');
+  return response.json();
+}
+
 async function model(entry, signal) {
   if (!/^examples\/program-[\w.-]+\.onnx$/.test(entry.model)) throw Error('Nieznany plik modelu.');
   const url = local(entry.model);

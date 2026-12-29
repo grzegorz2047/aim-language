@@ -11,7 +11,7 @@ const local = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const fallback = !existsSync(chromium.executablePath()) && existsSync(local) ? local : undefined;
 const browser = gecko ? await firefox.launch() : await chromium.launch({executablePath:process.env.CHROME_PATH || fallback});
 const {server,url} = live ? {url:'https://grzegorz2047.pl/aim-language/'} : await serve();
-const page = await browser.newPage({viewport:{width:375,height:840},reducedMotion:'reduce'});
+const page = await browser.newPage({locale:'pl-PL',viewport:{width:375,height:840},reducedMotion:'reduce'});
 const errors = [], requests = [];
 page.setDefaultTimeout(45000);
 page.on('pageerror', e => errors.push(e.message));

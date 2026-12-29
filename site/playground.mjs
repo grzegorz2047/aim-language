@@ -1,5 +1,6 @@
+import {fail,lang,message,onLanguage,reason,show,t} from './strona.mjs';
 import {compile,compiler} from './kompilacja.mjs';
-import {catalog,run} from './catalog-engine.mjs';
+import {catalog,descriptions,run} from './catalog-engine.mjs';
 import {fieldsOf,asLines,fromLines} from './record-fields.mjs';
 const $ = id=>document.getElementById(id);
 const code=$('code'), input=$('input'), mode=$('mode'), list=$('template');
@@ -7,6 +8,9 @@ const utf = new TextEncoder();
 const decoder = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 let current, built, pending, selected=[], examples=[], dirty=false;
 let format='text', manual=false, originalBytes=null;
+const words={pl:{}};
+const load=async next=>{ words[next]??=await descriptions(next); };
+const title=entry=>words[lang]?.[entry.id]?.title ?? entry.title;
 mode.value=format;
 // Firefox can restore select values after scripts have initialized on reload.
 window.addEventListener('pageshow',()=>{mode.value=format;});
@@ -20,18 +24,18 @@ function defaultFormat(source) {
 }
 function readInput() {
   if (format==='text') {
-    if (/[\ud800-\udfff]/u.test(input.value)) throw Error('Tekst zawiera niepełny znak Unicode.');
+    if (/[\ud800-\udfff]/u.test(input.value)) throw fail('The text contains an incomplete Unicode character.');
     return Array.from(utf.encode(input.value));
   }
   if (format==='fields') {
     const fields=fieldsOf(code.value);
-    if (!fields) throw Error('Nie rozpoznano pól rekordu w kodzie. Wybierz Bajty.');
+    if (!fields) throw fail('The code has no recognised record fields. Choose Bytes.');
     return fromLines(fields,input.value);
   }
   const raw=input.value.trim();
   return raw?raw.split(/[\s,;]+/).map((token,i)=>{
     if (!/^\d+$/.test(token) || Number(token)>255) {
-      throw Error('Pozycja '+(i+1)+' wymaga całego bajtu od 0 do 255.');
+      throw fail('Position {0} needs a whole byte from 0 to 255.',i+1);
     }
     return Number(token);
   }):[];
@@ -39,46 +43,48 @@ function readInput() {
 function asText(values) {
   let text;
   try { text=decoder.decode(Uint8Array.from(values)); }
-  catch { throw Error('Ta sekwencja nie jest poprawnym tekstem UTF-8. Pozostawiono bajty.'); }
+  catch { throw fail('This sequence is not valid UTF-8 text. The bytes were kept.'); }
   // A textarea would normalize CR and CRLF to LF and silently change the input.
-  if (text.includes('\r')) throw Error('Pole tekstowe zmieniłoby znak CR (13). Pozostawiono bajty.');
+  if (text.includes('\r')) throw fail('A text field would change the CR character (13). The bytes were kept.');
   return text;
 }
 function asFields(values) {
   const fields=fieldsOf(code.value);
-  if (!fields) throw Error('Nie rozpoznano pól rekordu w kodzie. Pozostawiono poprzedni widok.');
+  if (!fields) throw fail('The code has no recognised record fields. The previous view was kept.');
   try { return asLines(fields,values); }
-  catch { throw Error('Liczba bajtów nie pasuje do pól jednego rekordu. Pozostawiono poprzedni widok.'); }
+  catch { throw fail('The number of bytes does not match the fields of one record. The previous view was kept.'); }
 }
 function describeInput() {
   const fields=fieldsOf(code.value), option=mode.querySelector('[value=fields]');
   option.hidden=option.disabled=!fields && format!=='fields';
-  input.placeholder=format==='text'?'Wpisz tekst, np. Ola':format==='fields'?fields?.map(f=>f.name+' = '+Array(f.count).fill(Math.max(1,f.min)).join(' ')).join('\n') || '':'Wpisz bajty, np. 79 108 97';
-  const hint=format!=='fields' && current?.source===code.value && current.inputs[0]?.hint;
-  const help=format==='text'?'Spacje i nowe wiersze są częścią tekstu.':format==='fields'?'Jedno pole w wierszu, nazwa = liczba.':'Liczby 0–255 oddziel spacjami lub przecinkami.';
+  input.placeholder=format==='text'?t('Type some text, for example Ola'):format==='fields'?fields?.map(f=>f.name+' = '+Array(f.count).fill(Math.max(1,f.min)).join(' ')).join('\n') || '':t('Enter bytes, for example 79 108 97');
+  const hint=format!=='fields' && current?.source===code.value && (words[lang]?.[current.id]?.hint || current.inputs[0]?.hint);
+  const help=t(format==='text'?'Spaces and new lines are part of the text.':format==='fields'?'One field per line, name = number.':'Separate numbers from 0 to 255 with spaces or commas.');
   let size;
   try { size=readInput().length+' B'; }
-  catch (error) { size=error.message; }
+  catch (error) { size=reason(error); }
   $('hint').textContent=[size,hint || help].join(' · ');
 }
 
-function status(state,text) {
+function status(state,make) {
   $('status').dataset.state=state;
-  $('status').textContent=text;
+  show($('status'),typeof make==='function'?make:()=>t(make));
 }
 function clearOutput() {
   $('output').hidden=$('picture').hidden=$('ports').hidden=true;
-  $('output').textContent=$('timing').textContent=$('ports').querySelector('pre').textContent='';
+  // Pusty napis zastępuje też funkcję, która po zmianie języka przywróciłaby stary wynik.
+  for (const id of ['output','timing']) show($(id),()=>'');
+  $('ports').querySelector('pre').textContent='';
 }
 function clearModel() {
   built=null;
   $('models').hidden=$('run').disabled=true;
   clearOutput();
 }
-function invalidate(message='Kod zmieniony. Skompiluj program ponownie.') {
+function invalidate(key='The code has changed. Compile the program again.') {
   dirty=true;
   clearModel();
-  status('idle',message);
+  status('idle',key);
 }
 function position() {
   const part=code.value.slice(0,code.selectionStart).split('\n');
@@ -106,7 +112,7 @@ document.addEventListener('keydown',e=>{
 });
 function resetFiles(files=[]) {
   selected=files;
-  $('files').textContent=files.map(f=>f.name).join(' · ') || 'Brak zależności';
+  show($('files'),()=>files.map(f=>f.name).join(' · ') || t('No extra files'));
   $('forget').hidden=!files.length;
   $('dependencies').value='';
 }
@@ -137,11 +143,11 @@ function open(entry) {
   resetFiles();
   const external=/^\s*(?:import\s+"(?!std:)|(?:[\w ]+)\s+from\s+"|(?:train|validate)\s+")/m.test(entry.source);
   clearModel();
-  status('idle',external?'Ten przykład odwołuje się do innych plików. Dołącz zależności lub uruchom gotowy model w katalogu.':
-    'Ctrl + Enter kompiluje program. Pierwsze uruchomienie pobierze środowisko WebAssembly.');
+  status('idle',external?'This example refers to other files. Add them, or run the finished model in the catalogue.':
+    'Ctrl + Enter compiles the program. The first run downloads the WebAssembly environment.');
   dirty=false;
 }
-const canReplace=()=>!dirty || confirm('Zastąpić kod i dane wejściowe? Utracisz niezapisane zmiany.');
+const canReplace=()=>!dirty || confirm(t('Replace the code and the input data? You will lose unsaved changes.'));
 list.onchange=()=>{
   const entry=list.value ? examples.find(e=>e.id===list.value) :
     {id:'main.aim',source:'for b in input {\n    print b\n}',inputs:[]};
@@ -154,25 +160,25 @@ $('file').onchange=async e=>{
   const file=e.target.files[0];
   e.target.value='';
   if (!file) return;
-  if (file.size>65536) return status('error','Kod może mieć do 64 KiB.');
+  if (file.size>65536) return status('error','The code limit is 64 KiB.');
   try {
     const source=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
     if (!canReplace()) return;
     open({id:file.name,source,inputs:[]});
     history.replaceState(null,'',location.pathname);
-  } catch { status('error','Wybierz plik .aim w UTF-8.'); }
+  } catch { status('error','Choose an .aim file in UTF-8.'); }
 };
 $('deps').onclick=()=>$('dependencies').click();
 $('dependencies').onchange=e=>{
   const files=Array.from(e.target.files);
-  if (files.length>16 || files.reduce((s,f)=>s+f.size,0)>8*1024**2) return status('error','Maksymalnie 16 plików i 8 MiB.');
+  if (files.length>16 || files.reduce((s,f)=>s+f.size,0)>8*1024**2) return status('error','At most 16 files and 8 MiB.');
   const names=new Set(['main.aim']);
   for (const {name} of files) {
-    if (names.has(name)) return status('error','Nazwa pliku jest zajęta. '+name);
+    if (names.has(name)) return status('error',()=>t('This file name is already used. {0}',name));
     names.add(name);
   }
   resetFiles(files);
-  invalidate('Dołączono pliki. Skompiluj projekt.');
+  invalidate('Files added. Compile the project.');
 };
 $('forget').onclick=()=>{resetFiles();invalidate();};
 input.oninput=()=>{
@@ -180,7 +186,7 @@ input.oninput=()=>{
   originalBytes=null;
   describeInput();
   clearOutput();
-  status('idle',built?'Dane zmienione. Uruchom ponownie.':'Skompiluj program.');
+  status('idle',built?'The data has changed. Run again.':'Compile the program.');
 };
 mode.onchange=()=>{
   if (mode.value===format) return;
@@ -192,10 +198,10 @@ mode.onchange=()=>{
     format=mode.value;
     manual=true;
     describeInput();
-    status('idle','Zmieniono widok danych. Bajty wejściowe pozostały takie same.');
+    status('idle','The data view has changed. The input bytes are the same.');
   } catch (error) {
     mode.value=format;
-    status('error',error.message);
+    status('error',()=>reason(error));
   }
 };
 
@@ -211,7 +217,7 @@ $('onnx').onclick=()=>save(built.bytes,'onnx');
 $('safe').onclick=()=>save(built.safe,'safetensors');
 
 function dataFor(entry) {
-  if (entry.inputs.length!==1) throw Error('Ten model wymaga kilku wejść. Użyj pobranych wag lub katalogu.');
+  if (entry.inputs.length!==1) throw fail('This model needs several inputs. Use the downloaded weights or the catalogue.');
   return {[entry.inputs[0].name]:readInput()};
 }
 function lock(flag) {
@@ -230,21 +236,22 @@ async function execute(rebuild) {
       clearModel();
       lock(true);
       const source=code.value;
-      if (utf.encode(source).length>65536) throw Error('Kod może mieć do 64 KiB.');
-      status('working',compiler?'Kompiluję…':'Uruchamiam kompilator WebAssembly…');
+      if (utf.encode(source).length>65536) throw fail('The code limit is 64 KiB.');
+      status('working',compiler?'Compiling…':'Starting the WebAssembly compiler…');
       const files=await Promise.all(selected.map(async f=>({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})));
       built=await compile(source,files,signal);
       built.entry.id=source===current?.source ? current.id : 'main.aim';
       built.entry.recordText=/\bprint\b/.test(source);
       $('models').hidden=false;
-      $('graph').textContent=built.entry.nodes+' węzłów · '+built.entry.kind;
+      const {nodes,kind}=built.entry;
+      show($('graph'),()=>t('{0} nodes · {1}',nodes,kind));
       $('onnx').textContent='ONNX ↓ '+(built.bytes.length/1024).toFixed(1)+' KiB';
       $('safe').textContent='SafeTensors ↓ '+(built.safe.length/1024).toFixed(1)+' KiB';
       const desc=p=>p.name+' '+p.type+'['+p.shape.join(' × ')+']';
       $('port').textContent=built.entry.inputs.map(desc).join(', ')+' → '+built.entry.outputs.map(desc).join(', ');
     }
     lock(true);
-    status('working','Uruchamiam skompilowany model ONNX…');
+    status('working','Running the compiled ONNX model…');
     const result=await run(built.entry,dataFor(built.entry),{signal,compiled:built.bytes,preserveText:true});
     const {outputs,image,text,ms}=result;
     if (image) {
@@ -255,14 +262,17 @@ async function execute(rebuild) {
       canvas.hidden=false;
     }
     $('output').hidden=!!image && !text;
-    $('output').textContent=result.empty?'Brak wyniku':text || outputs[0].values.slice(0,512).join(' ') || 'Brak danych wyjściowych.';
-    $('timing').textContent=ms.toLocaleString('pl',{maximumFractionDigits:2})+' ms';
+    show($('output'),()=>result.empty?t('No result'):text || outputs[0].values.slice(0,512).join(' ') || t('No output data.'));
+    show($('timing'),()=>ms.toLocaleString(lang,{maximumFractionDigits:2})+' ms');
     $('ports').hidden=false;
     $('ports').querySelector('pre').textContent=outputs.map(o=>o.name+' ['+o.shape.join(' × ')+']\n'+o.values.join(' ')).join('\n\n');
     const errors=outputs.find(o=>o.name==='status')?.values.filter(Boolean) || [];
-    status('done',[errors.length?'Sprawdź status modelu '+errors.join(', '):'Wykonano lokalnie.',...built.entry.warnings].join('\n'));
+    const {warnings}=built.entry;
+    status('done',()=>[errors.length?t('Check the model status {0}',errors.join(', ')):t('Computed on your device.'),...warnings.map(message)].join('\n'));
   } catch(e) {
-    status(e.name==='AbortError'?'idle':'error',e.name==='AbortError'?'Przerwano.':(built?'Sprawdź dane wejściowe. ':'')+e.message);
+    const input=!!built;
+    if (e.name==='AbortError') status('idle','Interrupted.');
+    else status('error',()=>(input?t('Check the input data.')+' ':'')+reason(e));
   } finally {pending=null;lock(false);}
 }
 $('compile').onclick=()=>execute(true);
@@ -270,15 +280,19 @@ $('run').onclick=()=>execute(false);
 $('stop').onclick=()=>pending?.abort();
 refresh();
 describeInput();
+onLanguage(describeInput,async next=>{ if (examples.length) await load(next); });
 try {
-  const entries=await catalog();
+  // Bez opisów w danym języku zostają polskie. Język mógł się zmienić podczas pobierania.
+  const [entries]=await Promise.all([catalog(),load(lang).catch(console.error)]);
+  if (!words[lang]) await load(lang).catch(console.error);
   const first=['hello.aim','dostawa.aim','greet.aim','calc.aim','sort.aim','raster/load_chart.aim','decisions/crate.aim'];
   const chosen=entries.find(x=>'#'+x.id===location.hash);
   examples=entries.filter(x=>x===chosen || (x.inputs.length===1 && x.kind!=='text' &&
     !/(?:\bfrom\s+"|\bimport\s+"|\b(?:using|train|validate)\s+"|\.aim")/m.test(x.source)));
   const rank=e=>first.includes(e.id)?first.indexOf(e.id):first.length;
   examples.sort((a,b)=>rank(a)-rank(b));
-  list.replaceChildren(new Option('Własny program',''), ...examples.map(e=>new Option(e.title,e.id)));
+  list.replaceChildren(show(new Option('',''),()=>t('Your own program')),
+    ...examples.map(e=>show(new Option('',e.id),()=>title(e))));
   list.disabled=!!pending;
   if (!current && !dirty && !pending && !built && !input.value && !manual && examples.length) open(chosen || examples[0]);
-} catch {status('error','Nie udało się pobrać przykładów. Możesz pisać własny kod.');}
+} catch {status('error','Could not download the examples. You can write your own code.');}

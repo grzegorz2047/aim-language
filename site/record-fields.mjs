@@ -145,17 +145,18 @@ function clock(value) {
   return pad(Math.floor(value/60)%24)+':'+pad(value%60)+(value>=1440 ? ' · następny dzień' : '');
 }
 
-function inputFor(f,value,id) {
+function inputFor(f,value,id,show) {
   const wrap = node('div',null,'record-field');
-  const label = node('label',f.label);
+  const label = node('label');
   label.htmlFor = id;
+  label.append(show(node('b'),()=>f.label));
   const type = f.count===1 ? f.type : f.count+' × '+f.type;
   label.append(node('span',f.name+' · '+type));
   let field;
   if (f.options && f.type==='u8' && f.count===1) {
     field = node('select');
-    f.options.forEach((text,i)=>field.add(new Option(text+' ('+i+')',i)));
-    if (!f.options[value]) field.add(new Option('Inna wartość ('+value+')',value));
+    f.options.forEach((text,i)=>field.add(show(new Option('',i),()=>text+' ('+i+')')));
+    if (!f.options[value]) field.add(show(new Option('',value),()=>'Inna wartość ('+value+')'));
   } else if (f.count===1) {
     field = node('input');
     field.type = 'number';
@@ -174,14 +175,16 @@ function inputFor(f,value,id) {
   field.value = Array.isArray(value) ? value.join(' ') : value;
   wrap.append(label,field);
   if (['start','pause_start','finish','end_clock'].includes(f.name) && f.label!=='Koniec pracy (min)') {
-    const time = node('small',clock(value));
+    const time = show(node('small'),()=>clock(value));
     wrap.append(time);
-    field.addEventListener('input',()=>{ time.textContent=clock(field.valueAsNumber); });
+    field.addEventListener('input',()=>{ show(time,()=>clock(field.valueAsNumber)); });
   }
   return {wrap};
 }
 
-export function recordEditor({fields,index,width,host,readBytes,changed,modeChanged}) {
+// show(element, napis) wstawia tekst. Strona w innym języku podaje własną wersję, która go tłumaczy.
+const plain = (element,make)=>{ element.textContent = make(); return element; };
+export function recordEditor({fields,index,width,host,readBytes,changed,modeChanged,show=plain}) {
   const modes = node('div',null,'record-modes');
   const body = node('div',null,'record-editor');
   const rows = node('div');
@@ -189,7 +192,7 @@ export function recordEditor({fields,index,width,host,readBytes,changed,modeChan
   warning.setAttribute('role','alert');
   warning.hidden = true;
   function button(id,text,action) {
-    const b = node('button',text);
+    const b = show(node('button'),()=>text);
     b.type = 'button';
     b.id = id+'-'+index;
     b.onclick = action;
@@ -208,14 +211,14 @@ export function recordEditor({fields,index,width,host,readBytes,changed,modeChan
   });
   modes.append(named,raw);
   if (fields.some(f=>f.name==='end_clock')) {
-    body.append(node('p','Minuty od północy. Dla końca zmiany albo początku przerwy następnego dnia dodaj 1440. Dzień końca przerwy wybierz osobno.'));
+    body.append(show(node('p'),()=>'Minuty od północy. Dla końca zmiany albo początku przerwy następnego dnia dodaj 1440. Dzień końca przerwy wybierz osobno.'));
   }
   body.append(rows,add);
   host.append(modes,warning,body);
 
   function warn(message='') {
     warning.hidden = !message;
-    warning.textContent = message;
+    show(warning,()=>message);
   }
 
   function read(skip=null) {
@@ -241,7 +244,7 @@ export function recordEditor({fields,index,width,host,readBytes,changed,modeChan
       const row = node('div',null,'record-row');
       if (values.length>width) {
         const heading = node('div',null,'record-title');
-        heading.append(node('strong','Wiersz '+(i+1)),button('remove-row-'+i,'Usuń wiersz',()=>{
+        heading.append(show(node('strong'),()=>'Wiersz '+(i+1)),button('remove-row-'+i,'Usuń wiersz',()=>{
           try {
             render(read(row));
             changed();
@@ -250,7 +253,7 @@ export function recordEditor({fields,index,width,host,readBytes,changed,modeChan
         row.append(heading);
       }
       for (const f of fields) {
-        const {wrap} = inputFor(f,record[f.name],'field-'+index+'-'+i+'-'+f.name);
+        const {wrap} = inputFor(f,record[f.name],'field-'+index+'-'+i+'-'+f.name,show);
         row.append(wrap);
       }
       fragment.append(row);

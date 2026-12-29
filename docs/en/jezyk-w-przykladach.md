@@ -119,7 +119,7 @@ In both cases the result is `min = 4, max = 25, rozstęp = 21`, where `rozstęp`
 
 ## Processing text in the browser
 
-[Open the text filter](https://grzegorz2047.pl/aim-language/kurs.html#filtr), type `A 1 2` and choose **Wypróbuj kod** (Try the code). You get `A12`. After you open the editor, the same button is labelled **Uruchom** (Run).
+[Open the text filter](https://grzegorz2047.pl/aim-language/kurs.html#filtr), type `A 1 2` and choose **Try the code**. You get `A12`. After you open the editor, the same button is labelled **Run**.
 
 ```aim
 import "std:text"

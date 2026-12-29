@@ -148,7 +148,7 @@ aim test demos/tekst17/filtr.aim demos/tekst17/filtr.test.csv
 
 You will get `8/8 zgodne`. AIM compiles the program in memory, checks each pair of data in both formats and collects the errors from successive rows. Existing weight files stay unchanged.
 
-In [the lesson about the filter](https://grzegorz2047.pl/aim-language/kurs.html#filtr), choose **Sprawdź 8 przypadków** (Check 8 cases). The page runs the current code in ONNX on the same inputs. Replace the program with `print input`, check the differences, then choose **Przywróć** (Restore). The tests do not change the text typed in the input field.
+In [the lesson about the filter](https://grzegorz2047.pl/aim-language/kurs.html#filtr), choose **Check 8 cases**. The page runs the current code in ONNX on the same inputs. Replace the program with `print input`, check the differences, then choose **Reset**. The tests do not change the text typed in the input field.
 
 The first four rows of [filtr.test.csv](../../demos/tekst17/filtr.test.csv) look like this.
 

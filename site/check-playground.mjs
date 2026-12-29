@@ -13,7 +13,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
 const fallback=!existsSync(chromium.executablePath()) && existsSync(chrome)?chrome:undefined;
 const browser=gecko ? await firefox.launch() : await chromium.launch({executablePath:process.env.CHROME_PATH||fallback});
 const {server,url}=live?{url:'https://grzegorz2047.pl/aim-language/'}:await serve();
-const page=await browser.newPage({viewport:{width:390,height:850}});
+const page=await browser.newPage({locale:'pl-PL',viewport:{width:390,height:850}});
 page.setDefaultTimeout(95000);
 const errors=[];
 const id=name=>page.locator('#'+name);

@@ -9,11 +9,11 @@ AIM is a small programming language. You describe what a program should answer, 
 - **an HTML page** with a form that you open in a browser and send to someone like any other file,
 - **an ONNX model**, a file in a format used for neural networks. You can run it in your own program without installing AIM.
 
-Rules like these need no training and no graphics card. When rules are not enough, for example to recognise colours, you can add a small network trained on data from a CSV file.
+Rules like these need no training and no graphics card. When rules are not enough, for example to recognise colours, you can add a small neural network trained on data from a CSV file.
 
 ## Try it in your browser
 
-There is nothing to install. Everything is computed on your device. The home page, the playground and the examples are in Polish for now.
+There is nothing to install. Everything is computed on your device. The home page, the playground and the catalogue open in English or Polish, depending on your browser. The example programs and the apps are in Polish.
 
 - **[Start the course](https://grzegorz2047.pl/aim-language/kurs.html)**. Short lessons with code you can change right away.
 - **[Write your own program](https://grzegorz2047.pl/aim-language/playground.html)** and download the finished model.
@@ -110,10 +110,10 @@ These pages are in Polish.
 | Example | What you will see |
 |---|---|
 | [Photo mosaic](https://grzegorz2047.pl/aim-language/mozaika.html) | A photo turns into a bead pattern with a list of the colours you need. |
-| [Rysik (stylus)](https://grzegorz2047.pl/aim-language/rysik.html) | You draw a simple sign, and the program recognises it and turns it into a smooth icon. |
-| [What to cook today?](https://grzegorz2047.pl/aim-language/okruch.html) | A plan for two meals from what you have in the kitchen. |
+| [Rysik (stylus)](https://grzegorz2047.pl/aim-language/rysik.html) | You draw a simple symbol, and the program recognises it and turns it into a smooth icon. |
+| [What should I cook today?](https://grzegorz2047.pl/aim-language/okruch.html) | A plan for two meals from what you have in the kitchen. |
 | [Docinka (cutting plan)](https://grzegorz2047.pl/aim-language/docinka.html) | A plan for cutting strips of wood that makes use of offcuts. |
-| [When to go for a walk?](https://grzegorz2047.pl/aim-language/spacer.html) | The program downloads the forecast and finds the nearest two hours with the lowest risk of rain. |
+| [When should I go for a walk?](https://grzegorz2047.pl/aim-language/spacer.html) | The program downloads the forecast and finds the nearest two hours with the lowest risk of rain. |
 | [Find sound in a recording](https://grzegorz2047.pl/aim-language/nagrania.html) | You jump straight to the places where something can be heard. |
 
 This program joins an order number that was copied from two lines.

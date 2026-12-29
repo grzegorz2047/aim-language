@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,83 +8,87 @@
   <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./playground.css">
-  <title>Edytor AIM</title>
+  <title>AIM editor</title>
+  <meta name="description" content="Write an AIM program, run it in the browser and download the model. No installation needed.">
+  <link rel="modulepreload" href="./teksty.mjs">
+  <script type="module" src="./strona.mjs"></script>
   <script type="module" src="./playground.mjs"></script>
 </head>
 <body>
   <header><div class="wrap bar">
-    <a class="logo" href="./"><img src="./icon.svg" width="36" height="33" alt="">AIM</a>
-    <nav aria-label="Główna">
-        <a href="./katalog.html">Przykłady</a>
-        <a href="./kurs.html">Kurs</a>
-        <a href="./playground.html" aria-current="page">Edytor</a>
+    <a class="logo" href="./"><img src="./icon.svg" width="36" height="33" alt=""><span translate="no">AIM</span></a>
+    <nav aria-label="Main">
+        <a href="./katalog.html">Examples</a>
+        <a href="./kurs.html">Course</a>
+        <a href="./playground.html" aria-current="page">Editor</a>
       </nav>
+    <select id="language" aria-label="Language"></select>
     <a class="outline" href="https://github.com/grzegorz2047/aim-language">GitHub</a>
   </div></header>
   <main class="wrap">
     <section class="welcome">
-      <div><h1>Edytor <em>AIM</em></h1>
-      <p>Napisz program, uruchom go i pobierz gotowy model. Kod i dane zostają w tej karcie.</p></div>
-      <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/playground.md">Instrukcja ↗</a>
+      <div><h1>Editor for <em translate="no">AIM</em></h1>
+      <p>Write a program, run it and download the model. The code and the data stay in this tab.</p></div>
+      <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/en/playground.md" data-href-pl="https://github.com/grzegorz2047/aim-language/blob/main/docs/playground.md">Instructions ↗</a>
     </section>
     <div class="controls">
-      <label for="template">Przykład</label>
-      <select id="template" autocomplete="off" disabled><option>Wczytuję…</option></select>
-      <button id="load" class="outline">Otwórz .aim</button>
+      <label for="template">Example</label>
+      <select id="template" autocomplete="off" disabled><option>Loading…</option></select>
+      <button id="load" class="outline">Open .aim</button>
       <input type="file" id="file" hidden accept=".aim">
-      <button id="save" class="outline">Zapisz kod</button>
-      <button id="compile" class="primary">▶ Kompiluj i uruchom</button>
-      <button id="stop" class="outline" hidden>Przerwij</button>
+      <button id="save" class="outline">Save the code</button>
+      <button id="compile" class="primary">▶ Compile and run</button>
+      <button id="stop" class="outline" hidden>Stop</button>
     </div>
     <div class="desk">
       <section class="pane editor">
-        <h2><span id="filename">main.aim</span><small id="cursor">1 · 1</small></h2>
+        <h2><span id="filename" translate="no">main.aim</span><small id="cursor">1 · 1</small></h2>
         <div class="source-area">
           <pre id="lines" aria-hidden="true">1</pre>
-          <textarea id="code" aria-label="Kod źródłowy AIM" autocapitalize="off" autocomplete="off" spellcheck="false" wrap="off">print "hello world"</textarea>
+          <textarea id="code" aria-label="AIM source code" autocapitalize="off" autocomplete="off" spellcheck="false" wrap="off">print "hello world"</textarea>
         </div>
         <div class="tray">
-          <button id="deps" class="outline">＋ Dołącz pliki</button>
+          <button id="deps" class="outline">＋ Add files</button>
           <input type="file" id="dependencies" multiple hidden accept=".aim,.csv,.txt,.safetensors,.onnx,.json">
-          <span id="files">Brak zależności</span>
-          <button id="forget" hidden>Usuń pliki</button>
+          <span id="files">No extra files</span>
+          <button id="forget" hidden>Remove the files</button>
         </div>
       </section>
       <div class="stack">
         <section class="pane">
-          <h2><label for="input">Dane wejściowe</label>
-            <select id="mode" aria-label="Format danych" autocomplete="off"><option value="text">Tekst UTF-8</option><option value="fields" hidden disabled>Pola programu</option><option value="bytes">Bajty</option></select>
+          <h2><label for="input">Input data</label>
+            <select id="mode" aria-label="Data format" autocomplete="off"><option value="text">UTF-8 text</option><option value="fields" hidden disabled>Program fields</option><option value="bytes">Bytes</option></select>
           </h2>
-          <textarea id="input" rows="3" aria-describedby="hint" placeholder="Ten przykład nie wymaga danych" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+          <textarea id="input" rows="3" aria-describedby="hint" placeholder="This example needs no data" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
           <p id="hint"></p>
-          <button id="run" class="outline" disabled>Uruchom ponownie</button>
+          <button id="run" class="outline" disabled>Run again</button>
         </section>
         <section class="pane result">
-          <h2>Wynik <small id="timing"></small></h2>
-          <div id="status" role="status">Ctrl + Enter kompiluje program. Pierwsze uruchomienie pobierze środowisko WebAssembly.</div>
+          <h2>Result <small id="timing"></small></h2>
+          <div id="status" role="status">Ctrl + Enter compiles the program. The first run downloads the WebAssembly environment.</div>
           <pre id="output" tabindex="0" hidden></pre>
           <canvas id="picture" hidden></canvas>
-          <details id="ports" hidden><summary>Dane wyjściowe</summary><pre></pre></details>
+          <details id="ports" hidden><summary>Output data</summary><pre></pre></details>
         </section>
         <section class="pane" id="models" hidden>
-          <h2>Gotowy model <small id="graph"></small></h2>
+          <h2>The finished model <small id="graph"></small></h2>
           <div class="tray"><button class="outline" id="onnx">ONNX ↓</button><button class="outline" id="safe">SafeTensors ↓</button></div>
           <p id="port"></p>
         </section>
       </div>
     </div>
-    <details class="pane bottom-help"><summary>Jak pisać własne programy?</summary>
-      <p>Zmień tekst między cudzysłowami albo wybierz „Powitanie” i użyj danych wejściowych. Możesz dołączyć pliki z tego samego katalogu, np. CSV do treningu. Użyj zwykłych nazw plików. Podfoldery i projekty wieloetapowe mogą wymagać <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">AIM zainstalowanego na komputerze</a>.</p>
-      <p>Wybierz „Własny program”, aby zacząć od kopiowania tekstu. Wpisz „Ola” i przełącz dane na „Bajty”. Zobaczysz 79 108 97. Zmiana widoku zachowuje dane. Jeśli bajty nie tworzą tekstu UTF-8, nadal możesz ich użyć w programie.</p>
-      <p>Po każdej zmianie kodu zbuduj model od nowa. Zapisz kod i potrzebne wyniki przed odświeżeniem strony. Limit obliczeń to 30 sekund na wykonanie, 90 sekund na kompilację.</p>
+    <details class="pane bottom-help"><summary>How do you write your own programs?</summary>
+      <p>Change the text between the quotation marks, or choose “Greeting” and use input data. You can add files from the same folder, for example a CSV for training. Use plain file names. Subfolders and multi-stage projects may need <a href="https://github.com/grzegorz2047/aim-language/blob/main/docs/en/cli.md" data-href-pl="https://github.com/grzegorz2047/aim-language/blob/main/docs/cli.md">AIM installed on your computer</a>.</p>
+      <p>Choose “Your own program” to start from a short program that copies text. Type “Ola” and switch the data to “Bytes”. You will see 79 108 97. Changing the view keeps the data. If the bytes don't form UTF-8 text, you can still use them in a program.</p>
+      <p>Build the model again after every change to the code. Save the code and any results you need before you reload the page. The time limits are 30 seconds for a run and 90 seconds for compilation.</p>
     </details>
     <section class="pane bottom">
-      <div><strong>Praca bez sieci</strong><p id="offline-status" role="status">Sprawdzam dostępność…</p></div>
-      <button id="offline" class="outline" disabled>Pobierz offline</button>
-      <button id="install" class="outline" hidden>Zainstaluj</button>
+      <div><strong>Working without a network</strong><p id="offline-status" role="status">Checking availability…</p></div>
+      <button id="offline" class="outline" disabled>Download for offline use</button>
+      <button id="install" class="outline" hidden>Install</button>
     </section>
   </main>
-  <footer class="wrap"><a href="./">AIM Language</a><a href="./runtime-licenses.txt">Licencje środowiska</a><a href="./licenses.txt">Licencje</a></footer>
+  <footer class="wrap"><a href="./">AIM Language</a><a href="./runtime-licenses.txt">Runtime licences</a><a href="./licenses.txt">Licences</a></footer>
   <script type="module" src="./offline.mjs"></script>
 </body>
 </html>

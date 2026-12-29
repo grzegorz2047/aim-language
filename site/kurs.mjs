@@ -1,7 +1,7 @@
 import {describe,encode,decode} from './kurs-liczby.mjs';
 import {compile,compiler} from './kompilacja.mjs';
 import {run} from './catalog-engine.mjs';
-import {detect,fromPolish,languages,remember as rememberLanguage,remembered,translate} from './teksty.mjs';
+import {detect,fromPolish,languageOptions,languages,remember as rememberLanguage,remembered,translate} from './teksty.mjs';
 
 const $=id=>document.getElementById(id);
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
@@ -432,9 +432,7 @@ async function open(next){
   render();
 }
 const failed=e=>{$('title').textContent=t('Could not open the course. Reload the page.');state(explain(e),'error')};
-for(const [code,name] of Object.entries(languages)){
-  const option=node('option',code.toUpperCase()+' · '+name);option.value=code;option.lang=code;$('language').append(option);
-}
+languageOptions($('language'));
 $('language').value=lang;
 $('language').onchange=()=>{rememberLanguage($('language').value);open($('language').value).catch(failed)};
 window.addEventListener('languagechange',()=>{if(!remembered()&&detect()!==lang)open(detect()).catch(failed)});

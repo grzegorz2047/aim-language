@@ -254,6 +254,18 @@ class ArchiveTests(unittest.TestCase):
             encode.assert_not_called()
         self.assertEqual(list(self.folder.glob(".aim-gguf-*")), [])
 
+    def test_inaccessible_output_path_is_rejected_before_encoding(self):
+        error = OSError("zbyt długa ścieżka")
+        with patch.object(Path, "lstat", side_effect=error) as check, \
+                patch.object(archive, "_encode") as encode:
+            with self.assertRaisesRegex(ValueError, "ścieżki wyjściowej") as caught:
+                archive.pack(self.source, self.packed)
+            self.assertIs(caught.exception.__cause__, error)
+            check.assert_called_once()
+            encode.assert_not_called()
+        self.assertFalse(self.packed.exists())
+        self.assert_clean()
+
     @unittest.skipUnless(os.name == "nt", "Usuwanie przy zamknięciu w Windows")
     def test_windows_denied_rename_leaves_no_temporary_file(self):
         before = set(self.folder.iterdir())

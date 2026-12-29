@@ -54,7 +54,7 @@ def _check_windows_output(path):
     reserved = os.path.isreserved(name) if hasattr(os.path, "isreserved") else path.is_reserved()
     _check(name and not reserved and not name.endswith((" ", "."))
            and not any(c < " " or c in '<>:"|?*' for c in name)
-           and len(name.encode("utf-16-le", "surrogatepass")) <= 510,
+           and len(name.encode("utf-16-le", "surrogatepass")) <= 255 * 2,
            "Niedozwolona nazwa pliku wyjściowego w Windows.")
     # Samo utworzenie pliku nie dowodzi, że wolno zmienić jego nazwę.
     # Windows usuwa próbkę przy zamknięciu uchwytu także po odmowie rename.
@@ -99,8 +99,17 @@ def _stage_posix(staged):
 def output_file(path):
     """Udostępnij tylko gotowy wynik, bez zastępowania plików innych procesów."""
     path = Path(path)
-    _check(not os.path.lexists(path), "Plik wyjściowy już istnieje. Podaj inną nazwę.")
     _check(path.parent.is_dir(), "Katalog wyjściowy nie istnieje.")
+    # lexists ukrywa też błędy ścieżki, np. przekroczenie limitu Windows.
+    # lstat widzi również dowiązanie do brakującego celu.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        raise ValueError("Nie można sprawdzić ścieżki wyjściowej. Sprawdź nazwę, długość i uprawnienia.") from exc
+    else:
+        raise ValueError("Plik wyjściowy już istnieje. Podaj inną nazwę.")
     if os.name == "nt":
         _check_windows_output(path)
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".aim-gguf-",

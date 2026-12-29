@@ -1,0 +1,64 @@
+# Funkcje w programach net
+
+W wersji rozwojowej 25.0 konwerter sam znajduje powtarzające się obliczenia. Możesz przeczytać jedną funkcję, zobaczyć, z jakimi wagami jest wywoływana, i sprawdzić, co zmieni edycja jednego działania.
+
+## Od grafu do funkcji
+
+W katalogu źródłowym AIM utwórz nowy katalog na wyniki. Polecenia nie nadpisują plików.
+
+```sh
+mkdir proba25
+python aim.py convert examples/lab2/fields.batch4.onnx --strict -o proba25/pola.aim
+python aim.py check proba25/pola.aim
+python aim.py build proba25/pola.aim
+python aim.py verify proba25/pola.safetensors --against examples/lab2/fields.batch4.onnx
+python aim.py convert examples/lab2/fields.batch4.onnx --flat -o proba25/osobno.aim
+```
+
+W `pola.aim` cztery środkowe warstwy korzystają z tej samej funkcji. Każda przekazuje własną macierz i przesunięcie.
+
+```aim-net
+fn gemm_relu(x: [f32; 4, 128], p1: [f32; 128, 128], p2: [f32; 128]) -> [f32; 4, 128] {
+    let v1 = gemm(x, p1, p2, transB=1)
+    let wynik = relu(v1)
+    return wynik
+}
+```
+
+Zmień `relu(v1)` w funkcji na `identity(v1)` i wykonaj poniższą komendę. Sprawdza edytowany plik źródłowy. Wcześniej zbudowany pakiet nie zmienia się po edycji.
+
+```sh
+python aim.py verify proba25/pola.aim --against examples/lab2/fields.batch4.onnx --json
+```
+
+Kontrola struktury wykrywa zmianę warstw 3, 5, 7 i 9, licząc od zera. Pierwszą różnicę w wynikach prób znajdziesz w `verification.first_mismatch`. Własne dane możesz dodać przez [opcje weryfikacji](onnx-net-23.md) `--cases dane.npy --with-probes`.
+
+## Składnia i wykonanie
+
+- Umieść definicje `fn` po deklaracjach wag i fragmentów `graph`, przed `net`. Podaj co najmniej jeden parametr, typy tensorów oraz typ wyniku. Każde wywołanie musi zgadzać się z nimi także wymiarami.
+- W ciele funkcji dostępne są parametry i lokalne wyniki wcześniejszych `let`. Wagi przekazuj jawnie. Funkcja musi użyć wszystkich parametrów i zwrócić wynik ostatniego działania. Wywołanie ma postać `let y = nazwa(x, w)`.
+- Funkcje wywołuje się z `net`. W tym przyroście nie ma rekurencji, wywołań innych funkcji ani `graph` wewnątrz `fn`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu.
+- Każdy automatycznie wydzielony fragment ma od 2 do 16 kolejnych operacji, najwyżej 12 argumentów zewnętrznych i jeden wynik widoczny poza nim. Operacje z ponad 32 argumentami i fragmenty `graph` pozostają poza funkcjami. Krótsze części dłuższych powtórzeń też mogą zostać wydzielone.
+- Konwerter porównuje operatory, atrybuty, kolejność i współdzielenie argumentów, typy oraz wymiary. Nazwy i wartości wag mogą się różnić. Kandydaci muszą wystąpić co najmniej dwa razy bez nakładania. Pierwszeństwo mają grupy obejmujące najwięcej działań, przy remisie częściej powtarzane. Wybór jest zachłanny. Powtórzenia z przeplecionymi operacjami innych gałęzi mogą pozostać niewykryte.
+- Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji.
+
+## Jak czytać raport
+
+`pola.report.json` zawiera sekcję `discovery`. Każda funkcja ma listę operatorów, liczbę wywołań i początkowe numery kroków `start_steps` liczone od 1 w pierwotnym grafie. `signature` identyfikuje układ obliczeń i opset niezależnie od nazw oraz liczb zapisanych w wagach. Tę samą sygnaturę można znaleźć w `examples/roadmap/fields-4.onnx`. Dwie funkcje o tej samej sygnaturze mogą dawać różne wyniki z różnymi wagami.
+
+`expanded_steps` liczy wszystkie działania po rozwinięciu, `net_steps` liczy instrukcje w głównym programie, a `body_steps` sumuje długości definicji. `source_bytes` oraz `flat_bytes` porównują kod UTF-8 przy tej samej nazwie programu. Przy krótkich nazwach deklaracja funkcji może powiększyć plik. Wagi i liczba wykonywanych działań pozostają bez zmian.
+
+## Ile pamięci wymagają dane
+
+Sekcja `memory` opisuje statycznie tensory w kolejności pierwotnego grafu. `peak_step_scope` ma wartość `expanded`. Krok 0 oznacza wejście, krok 1 pierwszą operację. Dla każdej operacji liczymy osobny tensor wyniku przed zwolnieniem ostatnich użytych argumentów.
+
+| Pole | Znaczenie |
+|---|---|
+| `weights_bytes` | Bajty danych wag razem ze stałymi ONNX, bez nagłówków plików |
+| `duplicate_weights_bytes` | Nadmiarowe kopie o identycznym typie, kształcie i wszystkich bitach. Każdą grupę pokazuje `duplicate_groups` |
+| `unique_weights_bytes` | Suma po policzeniu jednej wagi na każdą taką grupę. Konwerter zachowuje oryginalne kopie |
+| `activation_bytes` | Suma rozmiarów wejścia i kolejnych wyników, z wyłączeniem stałych zaliczonych do wag |
+| `peak_live_activation_bytes`, `peak_step` | Pierwszy szczyt przy zwalnianiu po ostatnim użyciu, także dla wejścia |
+| `peak_with_input_bytes`, `peak_with_input_step` | Wariant, w którym wywołujący zachowuje wejście do końca |
+
+Wykonawca może współdzielić bufory, zmienić kolejność, złączyć operacje lub przygotować dodatkowe kopie wag. W bilansie brakuje też buforów roboczych, szczytu podczas wczytywania i stanu modelu między wywołaniami. Rzeczywiste użycie RAM trzeba zmierzyć osobno, w tym podczas inicjalizacji. Wydzielenie `fn` samo w sobie nie oszczędza RAM.

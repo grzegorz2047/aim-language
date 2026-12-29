@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aim-language"
-version = "24.0.0"
+version = "25.0.0.dev1"
 description = "Kompilator AIM do modeli SafeTensors i ONNX"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -24,6 +24,7 @@ package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/bibliotek
 py-modules = [
   "aim_gguf24", "aim_rules24", "aim_quant24", "aim_archive24", "aim_filters24", "aim_gguf_cli",
   "aim_net", "aim_net_build", "aim_net_convert", "aim_net_verify", "aim_net_cli",
+  "aim_net_discover", "aim_net_memory",
   "aim_facts21",
   "aim_dialog21",
   "aim_dialog21_js",

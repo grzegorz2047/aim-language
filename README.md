@@ -1,6 +1,8 @@
-# AIM Language 24.0
+# AIM Language 25.0.0.dev1
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz też spakować program jako formularz działający w przeglądarce bez internetu.
+
+**Wersja rozwojowa 25.0** · [Odkryj powtarzalne funkcje podczas konwersji ONNX](docs/funkcje-net-25.md). Polecenie `aim convert` wydziela lokalne funkcje `fn`, porównuje wynik z oryginałem i pokazuje bilans wag oraz aktywacji. Opcja `--flat` zachowuje dotychczasowy zapis.
 
 **AIM 24.0** · [Spakuj model GGUF bezstratnie albo wyodrębnij pojedynczy filtr jako kod AIM](docs/gguf-24.md). Polecenie `aim gguf pack` porównuje odtworzone bajty z oryginałem. Polecenie `aim gguf extract` tworzy program `net` z wektorami `vector_f32` i testuje go na CPU. W przykładzie wystarcza plik utworzony przez [generator danych](tools/gguf_demo24.py).
 

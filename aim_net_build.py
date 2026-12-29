@@ -2,13 +2,14 @@
 
 import hashlib
 import math
+from itertools import count
 
 import numpy as np
 import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
-from aim_net import MAX_VECTOR_F32, Net, Port
+from aim_net import MAX_VECTOR_F32, Net, Port, Step
 
 
 DTYPES = {
@@ -33,6 +34,7 @@ GRAPH_OPS = {
 }
 MAX_BYTES = 64 * 1024 * 1024
 MAX_ELEMENTS = 16 * 1024 * 1024
+MAX_STEPS = 2048
 
 
 def _check_shape(name, dtype, shape):
@@ -165,7 +167,7 @@ def validate_model(model: onnx.ModelProto) -> onnx.ModelProto:
     """Zwróć sprawdzoną kopię z kształtami wynikającymi z działań i wejść."""
     model = standard_domain(model)
     graph = model.graph
-    if (model.ByteSize() > MAX_BYTES or not 1 <= len(graph.node) <= 2048
+    if (model.ByteSize() > MAX_BYTES or not 1 <= len(graph.node) <= MAX_STEPS
             or len(graph.initializer) > 4096):
         raise ValueError("Pusta lub za duża sieć AIM (do 64 MiB i 2048 działań).")
     if (len(model.opset_import) != 1 or model.opset_import[0].domain
@@ -282,18 +284,75 @@ def _constant(step, weights):
     return numpy_helper.from_array(array)
 
 
+def expand_functions(net: Net) -> tuple[Step, ...]:
+    """Rozwiń wywołania fn w miejscu użycia, bez zmiany kolejności działań."""
+    if (len(net.steps) > MAX_STEPS or len(net.graphs) > MAX_STEPS
+            or sum(len(fn.steps) for fn in net.functions) > MAX_STEPS):
+        raise ValueError(f"Sieć AIM może zawierać do {MAX_STEPS} działań.")
+    if not net.functions:
+        return net.steps
+    functions = {fn.name: fn for fn in net.functions}
+    graphs = {g.name for g in net.graphs}
+    reserved = OPS.keys() | DTYPES.keys() | graphs | {"vector_f32", net.name}
+    if len(functions) != len(net.functions) or reserved & functions.keys():
+        raise ValueError("Powtórzona nazwa funkcji fn lub konflikt z działaniem sieci AIM.")
+    unused = functions.keys() - {step.op for step in net.steps}
+    if unused:
+        raise ValueError(f"Nieużywana funkcja fn {min(unused)!r}.")
+    for fn in net.functions:
+        if not fn.inputs or not fn.steps or fn.steps[-1].output != fn.output.name:
+            raise ValueError(f"Funkcja {fn.name!r} wymaga parametrów i wyniku ostatniego let.")
+        if len({p.name for p in fn.inputs}) != len(fn.inputs):
+            raise ValueError(f"Powtórzony parametr w funkcji {fn.name!r}.")
+        if any(s.op in functions or s.op in graphs for s in fn.steps):
+            raise ValueError(f"Funkcja {fn.name!r} nie może wywoływać fn ani graph.")
+        used = {name for s in fn.steps for name in s.args}
+        if any(p.name not in used for p in fn.inputs):
+            raise ValueError(f"Nieużywany parametr w funkcji {fn.name!r}.")
+        for step in fn.steps[:-1]:
+            if step.output not in used:
+                raise ValueError(f"Wynik {step.output!r} nie wpływa na wynik funkcji {fn.name!r}.")
+
+    if sum(len(functions[s.op].steps) if s.op in functions else 1 for s in net.steps) > MAX_STEPS:
+        raise ValueError(f"Sieć AIM po rozwinięciu fn przekracza {MAX_STEPS} działań.")
+    occupied = {net.input.name, *(w.name for w in net.weights), *(s.output for s in net.steps)}
+    candidates = (f"__fn{i}" for i in count(1))
+    fresh = (name for name in candidates if name not in occupied)
+    steps = []
+    remaining = MAX_BYTES
+    for call in net.steps:
+        fn = functions.get(call.op)
+        if fn is None:
+            steps.append(call)
+            continue
+        if call.attrs or len(call.args) != len(fn.inputs):
+            raise ValueError(f"Niepoprawne argumenty funkcji {fn.name!r}.")
+        scope = {p.name: arg for p, arg in zip(fn.inputs, call.args, strict=True)}
+        for s in fn.steps:
+            if s.output in scope or any(arg not in scope for arg in s.args):
+                raise ValueError(f"Niepoprawne nazwy lokalne w funkcji {fn.name!r}.")
+            args = tuple(scope[arg] for arg in s.args)
+            # Wielokrotne użycie długiej nazwy nie może utworzyć olbrzymiego węzła.
+            remaining -= sum(len(arg) + 2 for arg in args)
+            if remaining < 0:
+                raise ValueError("Za duży rozmiar argumentów po rozwinięciu fn.")
+            out = call.output if s.output == fn.output.name else next(fresh)
+            steps.append(Step(out, s.op, args, s.attrs))
+            scope[s.output] = out
+    return tuple(steps)
+
+
 def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     """Wstaw zachowane operacje wprost w graf. Nie zmieniaj kolejności obliczeń."""
     if not 13 <= net.opset <= onnx.defs.onnx_opset_version() or not 7 <= net.ir_version <= onnx.IR_VERSION:
         raise ValueError("Nieobsługiwana wersja ONNX w deklaracji opset lub ir.")
-    if len(net.steps) > 2048 or len(net.graphs) > 2048:
-        raise ValueError("Sieć AIM może zawierać do 2048 działań.")
+    steps = expand_functions(net)
     weights = _weights(net, blobs)
-    unused = weights.keys() - {name for step in net.steps for name in step.args}
+    unused = weights.keys() - {name for step in steps for name in step.args}
     if unused:
         raise ValueError(f"Nieużywana waga {min(unused)!r}.")
     graphs = {g.name: g for g in net.graphs}
-    unused_graphs = graphs.keys() - {step.op for step in net.steps}
+    unused_graphs = graphs.keys() - {step.op for step in steps}
     if unused_graphs:
         raise ValueError(f"Nieużywany fragment graph {min(unused_graphs)!r}.")
     if (OPS.keys() | DTYPES.keys()) & graphs.keys():
@@ -302,12 +361,11 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     nodes = []
     initializers = set()
     remaining = MAX_BYTES
-    for step in net.steps:
+    for step in steps:
         # W programach 23.0 vector_f32 mogło nazywać jawnie zadeklarowany graph.
         if step.op in ("constant", "vector_f32") and step.op not in fragments:
             value = _constant(step, weights)
-            remaining -= value.ByteSize()
-            if remaining < 0:
+            if value.ByteSize() > remaining:
                 raise ValueError("Za duży łączny rozmiar stałych ONNX.")
             node = helper.make_node("Constant", [], [step.output], value=value)
         elif step.op in DTYPES:
@@ -329,6 +387,9 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
                     raise ValueError(f"Niepoprawny atrybut {step.op}.{name}.") from err
         else:
             raise ValueError(f"Nieznane działanie sieci {step.op!r}.")
+        remaining -= node.ByteSize()
+        if remaining < 0:
+            raise ValueError("Za duży łączny rozmiar działań ONNX.")
         nodes.append(node)
         initializers.update(node.input)
     graph = helper.make_graph(nodes, net.name, [_value(net.input)], [_value(net.output)],
@@ -337,9 +398,12 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
                               opset_imports=[helper.make_opsetid("", net.opset)])
     result = validate_model(model)
     tensors = _ports(result.graph)
+    # Waga użyta wyłącznie w constant trafia do atrybutu, poza inicjalizatorami.
+    tensors.update((w.name, w) for w in net.weights)
+    declarations = graphs | {fn.name: fn for fn in net.functions}
     for step in net.steps:
-        if step.op in graphs:
-            decl = graphs[step.op]
+        if step.op in declarations:
+            decl = declarations[step.op]
             for name, expected in zip(step.args, decl.inputs, strict=True):
                 _match(tensors[name], expected)
             _match(tensors[step.output], decl.output)

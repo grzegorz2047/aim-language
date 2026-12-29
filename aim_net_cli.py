@@ -159,7 +159,7 @@ def _verify(args):
         dest = args.output or ref.with_name(ref.stem + "-net.aim")
         if dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
             raise ValueError("Podaj plik .aim w istniejącym katalogu wyjściowym.")
-        text, assets, model, report = translate(inferred, dest.stem, strict=args.strict)
+        text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat)
         files = {dest.parent / name: raw for name, raw in assets.items()}
         files[dest] = text.encode("utf-8")
         manifest = {p.name: file_info(raw) for p, raw in files.items()}
@@ -198,6 +198,19 @@ def _verify(args):
                           if report["total_ops"] else "tylko kroki pomocnicze")
                 print(f"{_terminal(dest)}  ({counts}, fragmenty graph: {len(report['fragments'])}, "
                       f"kroki pomocnicze: {report['auxiliary_ops']})")
+                for fn in report["discovery"]["functions"]:
+                    print(f"fn {fn['name']}  ·  wywołania: {fn['calls']}, "
+                          f"operacje w funkcji: {len(fn['operators'])}")
+                stats = report["discovery"]
+                if stats["functions"]:
+                    print(f"Kod AIM z fn: {stats['source_bytes']} B, "
+                          f"bez fn: {stats['flat_bytes']} B.")
+                memory = report["memory"]
+                print(f"Wagi: {memory['weights_bytes']} B, w tym identyczne kopie: "
+                      f"{memory['duplicate_weights_bytes']} B.")
+                print(f"Statyczny szczyt aktywacji: {memory['peak_live_activation_bytes']} B, "
+                      f"z zachowanym wejściem: {memory['peak_with_input_bytes']} B. "
+                      "Bez pomiaru RAM procesu.")
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
         if "warning" in report:
@@ -288,8 +301,10 @@ def command(args):
             _build(args.source)
         elif action == "check":
             net, files, _ = _source(args.source)
-            make_session(build_net(net, files))
-            print(f"OK: net {net.name}, operacje: {len(net.steps)}, fragmenty graph: {len(net.graphs)}.")
+            model = build_net(net, files)
+            make_session(model)
+            print(f"OK: net {net.name}, operacje: {len(model.graph.node)}, "
+                  f"fragmenty graph: {len(net.graphs)}, funkcje fn: {len(net.functions)}.")
         return 0
     except (OSError, ValueError, KeyError, OverflowError, RecursionError, MemoryError) as exc:
         message = "Brak pamięci do przetworzenia sieci lub danych." if isinstance(exc, MemoryError) else str(exc)

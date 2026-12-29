@@ -12,6 +12,8 @@ from safetensors.numpy import save
 
 from aim_net import Graph, Net, Step, format_net, is_identifier, parse_net
 from aim_net_build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
+from aim_net_discover import discover_functions
+from aim_net_memory import memory_report
 
 
 LIMIT = MAX_BYTES
@@ -166,7 +168,7 @@ def _weight_usage(net, arrays):
     }
 
 
-def translate(model, stem, *, strict=False):
+def translate(model, stem, *, strict=False, flat=False):
     """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk."""
     g = model.graph
     types = {v.name: v for v in (*g.input, *g.value_info, *g.output)}
@@ -240,12 +242,23 @@ def translate(model, stem, *, strict=False):
               replace(port(g.output[0]), name=names[g.output[0].name]),
               model.opset_import[0].version, model.ir_version, filename, checksum,
               tuple(weights), tuple(graphs), tuple(steps))
-    text = format_net(net)
+    ports = {name: replace(port(types[key]), name=name) for key, name in names.items()}
+    ports.update((weight.name, weight) for weight in net.weights)
+    program, functions = (net, []) if flat else discover_functions(net, ports)
+    text = format_net(program)
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
     rebuilt = build_net(parse_net(text), blobs)
+    # Po rozwinięciu fn lokalne nazwy pośrednie zależą od miejsca wywołania.
+    for before, after in zip(g.node, rebuilt.graph.node, strict=True):
+        names[before.output[0]] = after.output[0]
+    discovery = {"enabled": not flat, "functions": functions,
+                 "flat_bytes": len(format_net(net).encode()), "source_bytes": len(text.encode()),
+                 "expanded_steps": len(net.steps), "net_steps": len(program.steps),
+                 "body_steps": sum(len(f.steps) for f in program.functions)}
     info = {"mode": "hybrid" if graphs else "net", "native_ops": native,
             "total_ops": total, "auxiliary_ops": auxiliary, "fragments": fragments,
             **_weight_usage(net, arrays),
+            "discovery": discovery, "memory": memory_report(net, arrays, ports),
             "input": source.name, "output": g.output[0].name,
             "names": names, "opset": net.opset, "ir_version": net.ir_version}
     return text, blobs, rebuilt, info

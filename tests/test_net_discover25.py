@@ -1,0 +1,158 @@
+"""Odkrywanie funkcji z połączeń grafu, bez zależności od konkretnego modelu."""
+
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+from onnx import TensorProto, helper, numpy_helper
+
+from aim_net import format_net, parse_net
+from aim_net_build import validate_model
+from aim_net_convert import reference, translate
+from aim_net_verify import compare, structure
+
+
+ROOT = Path(__file__).resolve().parents[1]
+node = helper.make_node
+
+
+def graph(nodes, weights=(), shape=(2, 2)):
+    x, y = [helper.make_tensor_value_info(n, TensorProto.FLOAT, shape) for n in ("x", "y")]
+    model = helper.make_model(helper.make_graph(nodes, "demo", [x], [y], list(weights)),
+                              ir_version=8, opset_imports=[helper.make_opsetid("", 17)])
+    return validate_model(model)
+
+
+def branches(prefix="a", scale=1):
+    nodes, weights, ends = [], [], []
+    for i in range(4):
+        x, w, a, b = [prefix + str(i) + tail for tail in ("_wynik", "_w", "_m", "_s")]
+        weights.append(numpy_helper.from_array(np.eye(2, dtype="f") * (i + 1) * scale, w))
+        nodes.extend([node("MatMul", ["x", w], [a]), node("Sigmoid", [a], [b]),
+                      node("Mul", [a, b], [x])])
+        ends.append(x)
+    return graph(nodes + [node("Max", ends, ["y"])], weights)
+
+
+class Discovery(unittest.TestCase):
+    def checked(self, model, name="demo"):
+        text, assets, rebuilt, info = translate(model, name)
+        net = parse_net(text)
+        self.assertEqual(format_net(net), text)
+        self.assertTrue(structure(model, rebuilt)["exact"])
+        self.assertEqual([info["names"][s.output[0]] for s in model.graph.node],
+                         [s.output[0] for s in rebuilt.graph.node])
+        self.assertEqual(info["discovery"]["source_bytes"], len(text.encode()))
+        self.assertEqual(info["discovery"]["expanded_steps"], len(model.graph.node))
+        self.assertEqual(info["discovery"]["net_steps"], len(net.steps))
+        flat, flat_assets, _, plain = translate(model, name, flat=True)
+        self.assertFalse(plain["discovery"]["enabled"])
+        self.assertEqual(info["discovery"]["flat_bytes"], len(flat.encode()))
+        self.assertEqual(flat_assets, assets)
+        self.assertEqual(plain["memory"], info["memory"])
+        self.assertEqual(len(parse_net(flat).functions), 0)
+        return net, info["discovery"]["functions"]
+
+    def test_parameterized_fanout_ignores_names_and_weight_values(self):
+        signatures = []
+        for prefix, scale in (("x", 1), ("net::/", 2)):
+            model = branches(prefix, scale)
+            net, fns = self.checked(model, "matmul_sigmoid_mul")
+            self.assertEqual(len(net.functions), 1)
+            self.assertEqual(fns[0]["operators"], ["matmul", "sigmoid", "mul"])
+            self.assertEqual(fns[0]["start_steps"], [1, 4, 7, 10])
+            self.assertEqual(len(net.functions[0].inputs), 2)
+            self.assertNotEqual(net.functions[0].name, net.name)
+            self.assertEqual(len({s.args[1] for s in net.steps[:4]}), 4)
+            signatures.append(fns[0]["signature"])
+            proof = compare(model, translate(model, "demo")[2])
+            self.assertTrue(proof["layers_compared"] and proof["exact"])
+            self.assertFalse(proof["constant_reference"])
+        self.assertEqual(*signatures)
+
+    def test_two_repository_graphs_have_the_same_function(self):
+        signatures = []
+        for file in ("lab2/fields.batch4.onnx", "roadmap/fields-4.onnx"):
+            original, inferred, _ = reference(ROOT / "examples" / file)
+            net, fns = self.checked(inferred)
+            self.assertEqual(len(net.functions), 1)
+            self.assertEqual(fns[0]["operators"], ["gemm", "relu"])
+            self.assertEqual(fns[0]["calls"], 4)
+            signatures.append(fns[0]["signature"])
+            self.assertTrue(compare(original, translate(inferred, "demo")[2])["exact"])
+        self.assertEqual(*signatures)
+
+    def test_never_hide_a_value_used_after_a_call(self):
+        nodes = [node("Neg", ["x"], ["a"]), node("Abs", ["a"], ["b"]),
+                 node("Neg", ["x"], ["c"]), node("Abs", ["c"], ["d"]),
+                 node("Max", ["a", "b", "d"], ["y"])]
+        self.assertFalse(self.checked(graph(nodes))[1])
+
+    def test_long_chain_uses_primitive_period(self):
+        x, nodes = "x", []
+        for i, op in enumerate(["Relu", "Tanh", "Neg"] * 60):
+            y = "y" if i == 179 else f"v{i}"
+            nodes.append(node(op, [x], [y]))
+            x = y
+        _, fns = self.checked(graph(nodes))
+        self.assertEqual(len(fns), 1)
+        self.assertEqual(fns[0]["operators"], ["relu", "tanh", "neg"])
+        self.assertEqual(fns[0]["calls"], 60)
+
+    def test_hybrid_consumer_requires_exposed_intermediate(self):
+        nodes = [node("Neg", ["x"], ["a"]), node("Abs", ["a"], ["b"]),
+                 node("Neg", ["x"], ["c"]), node("Abs", ["c"], ["d"]),
+                 node("MaxPool", ["a"], ["e"], kernel_shape=[1]),
+                 node("Max", ["b", "d", "e"], ["y"])]
+        net, fns = self.checked(graph(nodes, shape=(1, 1, 4)))
+        self.assertEqual(len(net.graphs), 1)
+        self.assertFalse(fns)
+
+    def test_same_opcodes_can_have_different_connections_or_parameter_aliases(self):
+        for other in (["x", "c"], ["c", "c"]):
+            nodes = [node("Neg", ["x"], ["a"]), node("Sub", ["a", "x"], ["b"]),
+                     node("Neg", ["x"], ["c"]), node("Sub", other, ["d"]),
+                     node("Add", ["b", "d"], ["y"])]
+            self.assertFalse(self.checked(graph(nodes))[1])
+
+    def test_never_merge_different_attributes_or_shapes(self):
+        nodes = [node("LeakyRelu", ["x"], ["a"], alpha=0.0), node("Abs", ["a"], ["b"]),
+                 node("LeakyRelu", ["x"], ["c"], alpha=-0.0), node("Abs", ["c"], ["d"]),
+                 node("Add", ["b", "d"], ["y"])]
+        self.assertFalse(self.checked(graph(nodes))[1])
+        with patch("aim_net_discover.hash", return_value=0, create=True):
+            self.assertFalse(self.checked(graph(nodes))[1])
+            self.assertEqual(self.checked(branches())[1][0]["calls"], 4)
+        nodes = [node("Neg", ["x"], ["a"]), node("Abs", ["a"], ["b"]),
+                 node("ReduceMean", ["x"], ["m"], axes=[0]),
+                 node("Neg", ["m"], ["c"]), node("Abs", ["c"], ["d"]),
+                 node("Add", ["b", "d"], ["y"])]
+        self.assertFalse(self.checked(graph(nodes))[1])
+
+    def test_hybrid_boundaries_remain_in_place(self):
+        nodes = []
+        for i in "ab":
+            nodes.extend([node("MaxPool", ["x"], [i], kernel_shape=[1]),
+                          node("Neg", [i], [i+"1"]), node("Abs", [i+"1"], [i+"2"])])
+        nodes.append(node("Add", ["a2", "b2"], ["y"]))
+        model = graph(nodes, shape=(1, 1, 4))
+        net, fns = self.checked(model)
+        self.assertEqual(len(net.graphs), 2)
+        self.assertEqual(fns[0]["start_steps"], [2, 5])
+        with self.assertRaisesRegex(ValueError, "strict"):
+            translate(model, "test", strict=True)
+
+    def test_unknown_combination_and_distinct_constants(self):
+        nodes = []
+        for i in (1, 2):
+            a, b, c, d = [str(i) + s for s in "abcd"]
+            value = numpy_helper.from_array(np.array(i, dtype=np.float32))
+            nodes.extend([node("Constant", [], [a], value=value), node("Sub", ["x", a], [b]),
+                          node("Tanh", [b], [c]), node("Mul", [b, c], [d])])
+        nodes.append(node("Sub", ["1d", "2d"], ["y"]))
+        model = graph(nodes)
+        net, fns = self.checked(model)
+        self.assertEqual(fns[0]["operators"], ["constant", "sub", "tanh", "mul"])
+        self.assertEqual(len(net.weights), 2)
+        self.assertTrue(compare(model, translate(model, "demo")[2])["exact"])

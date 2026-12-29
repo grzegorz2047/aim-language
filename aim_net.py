@@ -31,6 +31,14 @@ class Step:
 
 
 @dataclass(frozen=True)
+class Function:
+    name: str
+    inputs: tuple[Port, ...]
+    output: Port
+    steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True)
 class Net:
     name: str
     input: Port
@@ -42,6 +50,7 @@ class Net:
     weights: tuple[Port, ...]
     graphs: tuple[Graph, ...]
     steps: tuple[Step, ...]
+    functions: tuple[Function, ...] = ()
 
 
 MAX_VECTOR_F32 = 4096
@@ -162,7 +171,7 @@ class _Parser:
         self.expect(":")
         return Port(name, *self.tensor_type())
 
-    def graph(self, used):
+    def signature(self, used):
         name = self.name(fresh=used)
         used.add(name)
         self.expect("(")
@@ -172,9 +181,18 @@ class _Parser:
             inputs.append(self.port(params))
         self.expect(")")
         self.expect("->")
-        output = Port("result", *self.tensor_type())
+        return name, tuple(inputs), self.tensor_type()
+
+    def graph(self, used):
+        name, inputs, output_type = self.signature(used)
         self.expect("from")
-        return Graph(name, tuple(inputs), output, *self.asset(".onnx"))
+        return Graph(name, inputs, Port("result", *output_type), *self.asset(".onnx"))
+
+    def function(self, used):
+        name, inputs, output_type = self.signature(used)
+        # Wagi i wartości z net są dostępne tylko przez jawne parametry.
+        output, steps = self.body({p.name for p in inputs}, output_type, function=True)
+        return Function(name, inputs, output, steps)
 
     def attribute(self):
         if self.token.startswith('"'):
@@ -235,14 +253,28 @@ class _Parser:
         self.expect(")")
         return Step(output, first, tuple(args), attrs)
 
+    def body(self, values, output_type, *, function=False):
+        self.expect("{")
+        steps = []
+        while self.accept("let"):
+            step = self.step(values)
+            steps.append(step)
+            values.add(step.output)
+        self.expect("return")
+        if function and (not steps or self.token != steps[-1].output):
+            self.error("Funkcja fn musi zwrócić wynik ostatniego let.")
+        output = Port(self.name(defined=values), *output_type)
+        self.expect("}")
+        return output, tuple(steps)
+
     def parse(self):
         self.expect("opset")
         opset = self.number(integer=True, positive=True)
         self.expect("ir")
         ir = self.number(integer=True, positive=True)
         file = digest = None
-        values, functions = set(), set()
-        weights, graphs, steps = [], [], []
+        values, callables = set(), set()
+        weights, graphs, functions = [], [], []
         if self.accept("weights"):
             file, digest = self.asset(".safetensors")
             self.expect("weight")
@@ -250,26 +282,21 @@ class _Parser:
             while self.accept("weight"):
                 weights.append(self.port(values))
         while self.accept("graph"):
-            graphs.append(self.graph(functions))
+            graphs.append(self.graph(callables))
+        # W starszych programach fn pozostaje dozwoloną nazwą wartości.
+        while self.accept("fn"):
+            functions.append(self.function(callables))
         self.expect("net")
-        name = self.name(fresh=functions)
+        name = self.name(fresh=callables)
         self.expect("(")
         data = self.port(values)
         self.expect(")")
         self.expect("->")
-        output_type = self.tensor_type()
-        self.expect("{")
-        while self.accept("let"):
-            step = self.step(values)
-            steps.append(step)
-            values.add(step.output)
-        self.expect("return")
-        output = Port(self.name(defined=values), *output_type)
-        self.expect("}")
+        output, steps = self.body(values, self.tensor_type())
         if self.token:
             self.error("Nadmiarowy tekst po definicji net.")
         return Net(name, data, output, opset, ir, file, digest,
-                   tuple(weights), tuple(graphs), tuple(steps))
+                   tuple(weights), tuple(graphs), steps, tuple(functions))
 
 
 def parse_net(text: str) -> Net:
@@ -306,7 +333,14 @@ def format_net(net: Net) -> str:
         inputs = ", ".join(_port(port) for port in graph.inputs)
         lines += ["", f"graph {graph.name}({inputs}) -> {_type(graph.output)} "
                       f'from {json.dumps(graph.file, ensure_ascii=False)} sha256 "{graph.sha256}"']
-    lines += ["", f"net {net.name}({_port(net.input)}) -> {_type(net.output)} {{"]
-    lines.extend(f"    let {step.output} = {_expression(step)}" for step in net.steps)
-    lines += [f"    return {net.output.name}", "}"]
+
+    def body(prefix, inputs, output, steps):
+        params = ", ".join(_port(p) for p in inputs)
+        lines.extend(["", f"{prefix}({params}) -> {_type(output)} {{"])
+        lines.extend(f"    let {step.output} = {_expression(step)}" for step in steps)
+        lines.extend([f"    return {output.name}", "}"])
+
+    for fn in net.functions:
+        body(f"fn {fn.name}", fn.inputs, fn.output, fn.steps)
+    body(f"net {net.name}", (net.input,), net.output, net.steps)
     return "\n".join(lines) + "\n"

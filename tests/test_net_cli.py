@@ -142,6 +142,32 @@ class NetCommands(unittest.TestCase):
         self.assertNotIn("output", self.cli("run", self.file, "--tensor", "[1,2,3]", "--json", code=1))
         self.cli("run", self.file, "--tensor", "[[true,2,3]]", "--json", code=1)
 
+    def test_discovered_function_roundtrip_and_edit_across_calls(self):
+        example = Path(__file__).resolve().parents[1] / "examples/lab2/fields.batch4.onnx"
+        self.model.write_bytes(example.read_bytes())
+        report = self.convert()
+        self.assertEqual(report, json.loads(self.file.with_suffix(".report.json").read_bytes()))
+        fn, = report["discovery"]["functions"]
+        text = self.file.read_text("utf-8")
+        self.assertIn(f"fn {fn['name']}(", text)
+        self.assertIn("funkcje fn: 1", self.cli("check", self.file))
+        flat = self.root / "plaski.aim"
+        plain = self.cli("convert", self.model, "--flat", "-o", flat, "--json")
+        self.assertFalse(plain["discovery"]["enabled"])
+        self.assertNotIn("fn ", flat.read_text("utf-8"))
+        self.cli("build", self.file)
+        for source in (flat, self.file.with_suffix(".onnx"), self.file.with_suffix(".safetensors")):
+            with self.subTest(source=source.name):
+                self.assertTrue(self.cli("verify", source, "--against", self.model, "--json")["ok"])
+
+        # Zmieniamy wyłącznie ReLU wewnątrz fn. Po rozwinięciu zmienią się cztery warstwy.
+        self.file.write_text(text.replace(" = relu(", " = identity(", 1), "utf-8")
+        proof = self.cli("verify", self.file, "--against", self.model, "--json", code=1)
+        changed = [i for i, same in enumerate(proof["structure"]["layers"]) if not same]
+        self.assertEqual(changed, [3, 5, 7, 9])
+        self.assertEqual(proof["structure"]["first_mismatch"]["layer"], 3)
+        self.assertEqual(proof["verification"]["first_mismatch"]["layer"], 3)
+
     def test_handwritten_cast_and_matrix_product(self):
         example = Path(__file__).resolve().parents[1] / "examples/net/energia.aim"
         source = self.root / "energia.aim"

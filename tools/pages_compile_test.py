@@ -3,6 +3,7 @@ import unittest
 
 import numpy as np
 
+from aim_net import parse_net
 from frame_io import ort_session
 from tools.pages_compile import EXAMPLES, TRAINED, _compile, _trained, compile_example, iter_examples
 
@@ -18,9 +19,17 @@ def read(name, data):
 class PagesModels(unittest.TestCase):
     def test_complete_portable_catalogue(self):
         names = list(iter_examples())
-        self.assertEqual(names, sorted(p.relative_to(EXAMPLES).as_posix()
-                                       for p in EXAMPLES.rglob("*.aim") if p.is_file()))
+        every = {p.relative_to(EXAMPLES).as_posix() for p in EXAMPLES.rglob("*.aim") if p.is_file()}
+        self.assertEqual(names, sorted(set(names)))
+        self.assertLessEqual(set(names), every)
         self.assertTrue(names)
+        # Poza katalogiem zostają wyłącznie poprawne programy net.
+        for name in sorted(every - set(names)):
+            with self.subTest(name=name):
+                self.assertTrue(name.startswith("net/"))
+                parse_net((EXAMPLES / name).read_text("utf-8-sig"))
+                with self.assertRaises(ValueError):
+                    compile_example(name)
         for name in names:
             with self.subTest(name=name):
                 session = ort_session(compile_example(name))

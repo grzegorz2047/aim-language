@@ -33,8 +33,12 @@ TRAINED = {
 
 
 def iter_examples():
-    """Posortowane ścieżki POSIX względem examples/."""
-    yield from sorted(p.relative_to(EXAMPLES).as_posix() for p in EXAMPLES.rglob("*.aim") if p.is_file())
+    """Posortowane ścieżki POSIX względem examples/.
+
+    Strona uruchamia programy czytające bajty. Programy net z examples/net mają wejścia tensorowe.
+    """
+    names = (p.relative_to(EXAMPLES).as_posix() for p in EXAMPLES.rglob("*.aim") if p.is_file())
+    yield from sorted(name for name in names if not name.startswith("net/"))
 
 
 def _trained(name):

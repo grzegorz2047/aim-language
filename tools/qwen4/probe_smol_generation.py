@@ -58,7 +58,8 @@ def _settings(device, fp32, no_meta=False):
                 execution_mode="ORT_SEQUENTIAL", intra_op_num_threads=1, inter_op_num_threads=1)
 
 
-def _session(blob, device, profile=None, *, fp32=False, no_meta=False, external=None, priority=False):
+def _session(blob, device, profile=None, *, fp32=False, no_meta=False, external=None, priority=False,
+             fixed_kv=None, capture=False):
     if gpu.PROVIDER not in ort.get_available_providers():
         raise RuntimeError("DirectML is unavailable")
     opt = ort.SessionOptions()
@@ -70,6 +71,16 @@ def _session(blob, device, profile=None, *, fp32=False, no_meta=False, external=
     if external:
         opt.add_external_initializers(list(external), list(external.values()))
     settings = _settings(device, fp32, no_meta)
+    if fixed_kv is not None:
+        if type(fixed_kv) is not int or not 1 <= fixed_kv <= 8192:
+            raise ValueError("Invalid fixed KV capacity")
+        for dim, size in (("batch_size", 1), ("past_sequence_length", fixed_kv),
+                          ("total_sequence_length", fixed_kv)):
+            opt.add_free_dimension_override_by_name(dim, size)
+    if capture:
+        if fp32:
+            raise ValueError("The diagnostic configuration explicitly disables graph capture")
+        settings["session_config"]["ep.dml.enable_graph_capture"] = "1"
     if fp32:
         opt.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
     for key, value in settings["session_config"].items():

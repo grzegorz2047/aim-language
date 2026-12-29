@@ -13,12 +13,16 @@ class _Parser(argparse.ArgumentParser):
         prefix, _, detail = message.partition(": ")
         if prefix == "the following arguments are required":
             raise ValueError(f"Brakuje wymaganych argumentów: {detail}.")
+        if prefix == "unrecognized arguments":
+            raise ValueError(f"Nieznana opcja lub argument: {detail}.")
         if prefix.startswith("argument "):
             option = prefix.removeprefix("argument ")
             if detail == "expected one argument":
                 raise ValueError(f"Brak wartości opcji {option}.")
             if option in ("--max-mib", "--channel"):
                 raise ValueError(f"Opcja {option} wymaga liczby całkowitej.")
+            if option == "--pattern":
+                raise ValueError("Nieznany wzorzec w opcji --pattern. Listę wzorców wyświetli aim gguf extract --help.")
         raise ValueError(message)
 
 
@@ -54,6 +58,9 @@ def _run(args):
     from aim_archive24 import pack, unpack, verify
     from aim_filters24 import discover, extract
 
+    for path in vars(args).values():
+        if isinstance(path, Path) and path.is_dir():
+            raise ValueError(f"„{path}” jest katalogiem. Podaj ścieżkę do pliku.")
     if args.action == "discover":
         return discover(args.source)
     if args.action == "extract":

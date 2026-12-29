@@ -129,6 +129,24 @@ class GGUFCommands(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assert_cli_error(argv, f"Nie znaleziono pliku „{missing}”.")
 
+    def test_directory_instead_of_file_in_text_and_json(self):
+        folder = self.model.parent
+        self.invoke("pack", self.model, "-o", self.archive)
+        for argv in (["discover", folder], ["verify", self.archive, "--against", folder],
+                     ["unpack", self.archive, "-o", folder]):
+            with self.subTest(argv=argv):
+                self.assert_cli_error(argv, f"„{folder}” jest katalogiem. Podaj ścieżkę do pliku.")
+
+    def test_unknown_option_and_pattern_in_text_and_json(self):
+        self.assert_cli_error(["discover", self.model, "--js"],
+                              "Nieznana opcja lub argument: --js.")
+        extract = ["extract", self.model, "--tensor", FILTER, "--channel", 0,
+                   "-o", self.program, "--pattern"]
+        self.assert_cli_error(extract, "Brak wartości opcji --pattern.")
+        self.assert_cli_error(extract + ["delta_99"],
+                              "Nieznany wzorzec w opcji --pattern. Listę wzorców wyświetli aim gguf extract --help.")
+        self.assertFalse(self.program.exists())
+
     def test_integer_options_in_text_and_json(self):
         for option, argv in (
                 ("--max-mib", ["pack", self.model, "-o", self.archive]),

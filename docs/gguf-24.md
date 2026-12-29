@@ -39,7 +39,7 @@ aim run qwen.aim --tensor '[[1,1,1,1]]' --json
 
 Tak wygląda wygenerowany program dla tego kanału.
 
-```aim
+```text
 opset 17 ir 8
 net filtr(x: [f32; 1, 4]) -> [f32; 1] {
     let delta_1 = vector_f32(values=[0.0, 0.0, -1.0, 1.0])

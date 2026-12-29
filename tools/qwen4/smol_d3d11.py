@@ -169,6 +169,10 @@ def self_test(library, digest, *, prefetch=False):
     head = (PrefetchHead if prefetch else Head)(table, 0, library, digest)
     if data["device"] != head.info["device"]:
         raise ValueError("Adapter changed during self-test")
+    scatter = [i for i in (0, 1, 255, 256, 511, 4096, 24576, 32768) if i < VOCAB]
+    gathered = head.lookup(np.array([scatter], dtype="i8"))
+    if not np.array_equal(gathered[0].view("u4"), table[:, scatter].T.astype("u4") << 16):
+        raise ValueError("Lookup bits changed for scattered token IDs")
     for rows in (255, 256):
         ids = np.arange(VOCAB-rows, VOCAB, dtype="i8")[None, :]
         expected = table[:, -rows:].T.astype("u4") << 16
@@ -206,13 +210,20 @@ def self_test(library, digest, *, prefetch=False):
             logits = head.project(control)
             if int(logits.argmax()) != expected:
                 raise ValueError("Invalid projection on tie or high token ID")
+            # A signed one-hot input selects an entire row, including all
+            # the nonwinning logits of the single-token shader.
+            words = table[col].astype("u4") << 16
+            if sign < 0:
+                words |= np.uint32(0x80000000)
+            if logits.dtype != np.float32 or not np.array_equal(logits[0, 0].view("u4"), words):
+                raise ValueError("Unexpected prefetched logit bits")
             hit = head.lookup(np.array([[expected]], dtype="i8"))
             if not np.array_equal(hit[0, 0].view("u4"), table[:, expected].astype("u4") << 16):
                 raise ValueError("Invalid prefetched embedding")
-        if head.stats != dict(combined=5, hits=5, misses=2, mismatches=0):
+        if head.stats != dict(combined=5, hits=5, misses=3, mismatches=0):
             raise ValueError("Invalid shader top-1 or lookup count")
         data["prefetch"] = head.stats
-    return dict(**data, passed=True, lookup_rows=[255, 256], refused_rows=[257, 600],
+    return dict(**data, passed=True, lookup_ids=scatter, lookup_rows=[255, 256], refused_rows=[257, 600],
                 projection_rows=5, reduction_width=WIDTH, residual=float(scores[0, 0]),
                 odd_residual=float(scores[1, 1]), optimization_accepted=False)
 

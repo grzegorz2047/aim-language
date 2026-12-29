@@ -38,7 +38,10 @@ _MAX_GRAPH = 16 << 20
 
 
 def _json(obj):
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    try:
+        return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    except RecursionError as exc:
+        raise ValueError("Mapped metadata nested too deeply") from exc
 
 
 def _digest(value):
@@ -55,6 +58,9 @@ def _shapes(blob):
     shapes = {}
     seen = set()
     for t in g.initializer:
+        # Some protobuf backends return bytes for malformed proto2 strings.
+        if not isinstance(t.name, str):
+            raise ValueError("Invalid UTF-8 in mapped initializer name")
         if not t.name or t.name in seen:
             raise ValueError("Missing or repeated initializer name")
         seen.add(t.name)
@@ -285,12 +291,14 @@ def main(argv=None):
         if args.report.resolve() == args.output.resolve():
             raise ValueError("Report and mapped model must be distinct")
         report = pack(args.path, args.output, archive=args.archive)
-        try:
-            write_report(args.report, report)
-        except OSError as exc:
-            raise OSError(f"Verified image published at {args.output}, cannot publish report: {exc}") from exc
-    except (OSError, ValueError, DecodeError, onnx.checker.ValidationError) as exc:
+    except (OSError, ValueError, RecursionError, DecodeError, onnx.checker.ValidationError) as exc:
         print(f"Cannot prepare SmolLM2 image: {exc}", file=sys.stderr)
+        return 2
+    try:
+        write_report(args.report, report)
+    except (OSError, ValueError, TypeError, RecursionError) as exc:
+        print(f"Verified image published at {args.output}\nSHA-256 {report['mapped']['sha256']}\n"
+              f"Cannot publish report {args.report}: {exc}", file=sys.stderr)
         return 2
     return 0
 

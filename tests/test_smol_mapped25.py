@@ -1,7 +1,9 @@
 """Tiny mapped body, verified archive, and CPU session tests. No GPU or model download."""
 
+from contextlib import redirect_stderr
 import gc
 from hashlib import sha256
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -205,3 +207,50 @@ class Mapped(unittest.TestCase):
             mapped.pack(self.source, self.output)
         self.assertEqual(self.source.read_bytes(), self.raw)
         self.assertEqual(self.output.read_bytes(), b"existing")
+
+    def test_bad_utf8_projection_name_is_a_validation_error_and_releases_the_file(self):
+        mapped.pack(self.source, self.output)
+        original = self.output.read_bytes()
+        name = UP.encode()
+        bad = original.replace(name, b"\xff" + name[1:])
+        self.assertNotEqual(bad, original)
+        self.output.write_bytes(bad)
+        with patch.object(ort.OrtValue, "ortvalue_from_numpy") as bind:
+            with self.assertRaises(ValueError):
+                mapped.load(self.output, sha256(bad).hexdigest())
+            bind.assert_not_called()
+        with self.output.open("r+b") as writer:
+            self.assertTrue(writer.writable())
+
+    def test_deeply_nested_metadata_rejected_in_both_directions(self):
+        mapped.pack(self.source, self.output)
+        raw = self.output.read_bytes()
+        magic, meta_size, graph_size = mapped._HEADER.unpack_from(raw)
+        start = mapped._HEADER.size + meta_size
+        end = start + graph_size
+        deep = b"[" * 5000 + b"0" + b"]" * 5000
+        prefix = mapped._HEADER.pack(magic, len(deep), graph_size) + deep + raw[start:end]
+        payload = raw[end + (-end % mapped._ALIGN):]
+        bad = prefix + bytes(-len(prefix) % mapped._ALIGN) + payload
+        self.output.write_bytes(bad)
+        # Some JSON backends parse this depth and reject the schema instead.
+        with self.assertRaises(ValueError):
+            mapped.load(self.output, sha256(bad).hexdigest())
+        with patch.object(mapped.json, "loads", side_effect=RecursionError("too deep")):
+            with self.assertRaisesRegex(ValueError, "metadata"):
+                mapped.load(self.output, sha256(bad).hexdigest())
+        with patch.object(mapped.json, "dumps", side_effect=RecursionError("too deep")):
+            with self.assertRaisesRegex(ValueError, "metadata"):
+                mapped._json({})
+
+    def test_report_failure_still_prints_the_digest_of_the_published_file(self):
+        for i, error in enumerate((OSError("report race"), RecursionError("too deep"))):
+            output = self.output.with_suffix(f".{i}.aimmap")
+            args = [str(self.source), "--output", str(output), "--report", str(self.report)]
+            with (self.subTest(error=error), patch.object(mapped, "write_report", side_effect=error),
+                  redirect_stderr(StringIO()) as errors):
+                self.assertEqual(mapped.main(args), 2)
+                self.assertFalse(self.report.exists())
+                self.assertIn(sha256(output.read_bytes()).hexdigest(), errors.getvalue())
+                self.assertIn("Verified image published", errors.getvalue())
+                self.assertIn(str(error), errors.getvalue())

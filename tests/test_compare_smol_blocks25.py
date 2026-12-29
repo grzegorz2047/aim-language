@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from tests.test_compare_smol_ram25 import reports, bf16_reports
+from tests.test_compare_smol_ram25 import reports, bf16_reports, d3d11_reports
 from tools.qwen4 import compare_smol_blocks as audit
 
 
@@ -15,8 +15,8 @@ def blocks(factory=reports):
     source = []
     for a, b in (([4, 4], [2, 2]), ([1, 1], [2, 2]), ([4, 2], [1, 4])):
         for q in factory():
-            start = 100 + 10 * len(source)
-            q.update(run_id=f"{len(source):032x}", started_ns=start, finished_ns=start+5)
+            start = 100 + 4_000_000_000 * len(source)
+            q.update(run_id=f"{len(source):032x}", started_ns=start, finished_ns=start+3_000_000_000)
             for run in q["runs"]:
                 run["step_ns"] = a if q["mode"] == "native" else b
             source.append(q)
@@ -24,6 +24,32 @@ def blocks(factory=reports):
 
 
 class CompareBlocks(unittest.TestCase):
+    def test_audit_every_block_before_aggregation(self):
+        for bad in ("proof", "size", "error", "duration"):
+            source = blocks(lambda: d3d11_reports(mapped=True, image_archive=True))
+            audit.compare(source)
+            for q in source:
+                if q["mode"] == "native":
+                    continue
+                if bad == "proof":
+                    q["layout"]["source"]["exact"] = False
+                elif bad == "size":
+                    q["layout"]["mapped"]["bytes"] = 1
+                elif bad == "error":
+                    q["error"] = None
+                else:
+                    q["runs"][-1]["step_ns"][1] = 3_000_000_000
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                audit.compare(source)
+
+    def test_cli_rejects_excessive_json_depth(self):
+        with TemporaryDirectory() as tmp, redirect_stderr(StringIO()) as err:
+            path, out = Path(tmp)/"bad.json", Path(tmp)/"out.json"
+            path.write_text("["*5000 + "]"*5000, encoding="utf8")
+            self.assertEqual(audit.main([str(path)]*8 + ["--output", str(out)]), 2)
+            self.assertNotIn("Traceback", err.getvalue())
+            self.assertFalse(out.exists())
+
     def test_pool_six_processes_and_sum_start_components_before_median(self):
         source = blocks()
         for i, index in enumerate((0, 3, 4, 7, 8, 11)):

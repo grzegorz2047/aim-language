@@ -88,7 +88,7 @@ def main(argv=None):
     try:
         result = compare([json.loads(p.read_text("utf8")) for p in args.reports])
         write_report(args.output, result)
-    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError) as exc:
+    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError, RecursionError) as exc:
         print(f"Invalid comparison: {exc}", file=sys.stderr)
         return 2
     return 0

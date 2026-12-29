@@ -21,8 +21,8 @@ def reports():
         size = 100 if native else 60
         gpu = {"MatMul": 2, "Transpose": 2} if native else {"MatMul": 2}
         block.append(dict(
-            mode=mode, archive=False, feed=False, post=False, run_id=f"{i:032x}", started_ns=100+i*10,
-            finished_ns=105+i*10,
+            mode=mode, archive=False, feed=False, post=False, run_id=f"{i:032x}",
+            started_ns=100+i*4_000_000_000, finished_ns=100+i*4_000_000_000+3_000_000_000,
             steps=2, repeats=2, provider=audit.gpu.PROVIDER, device=0, prompt_id=19556, ort="1.24.4",
             settings={"fp32": True}, layout=dict(sha256=audit.MODEL if native else "c"*64),
             complete=True, same_logits=True, same_tokens=True, tokens_s=999,
@@ -50,7 +50,7 @@ def bf16_reports(archive=False):
     return block
 
 
-def d3d11_reports(*, archive=False, mapped=False, prefetch=False):
+def d3d11_reports(*, archive=False, mapped=False, image_archive=False, prefetch=False):
     def series(n):
         return dict(first_calls=n, calls=n, calls_per_step=[n])
 
@@ -67,7 +67,16 @@ def d3d11_reports(*, archive=False, mapped=False, prefetch=False):
         q["dispatch"] = dict(dml_ops=dict(MatMul=series(210), GroupQueryAttention=series(30)),
                              dml_groups=dict(head_matmul=series(0)))
         if mapped:
-            layout["mapped"] = dict(sha256="8"*64, bytes=12345, extra="allowed")
+            q["reference_file_checked"] = False
+            layout.update(matrix_count=211, fp32_matrix_bytes=537919488, external_bytes=424673280,
+                          table_fp32_bytes=113246208, resident_bytes=481296384, scale_bytes=0,
+                          compact_count=1, graph_bytes=2433564)
+            if image_archive:
+                layout["source"].update(archive_sha256="e"*64, restored_sha256=audit.MODEL, exact=True,
+                                        raw_bytes=540345794, packed_bytes=186367444, blocks=575, matrices=211,
+                                        matrix_bytes=537919488, max_matrix_bytes=113246208, model_bytes=2413217)
+            layout["mapped"] = dict(sha256="8"*64, bytes=483733504, alignment=4096,
+                                    payload_bytes=481296384, padding_bytes=2697 if image_archive else 3030)
         if prefetch:
             layout["d3d11"]["prefetch"] = True
             q["prefetch"] = dict(combined=8, hits=4, misses=4, mismatches=0)
@@ -76,7 +85,7 @@ def d3d11_reports(*, archive=False, mapped=False, prefetch=False):
 
 class CompareRam(unittest.TestCase):
     def test_require_separate_intervals_and_distinct_shared_graph(self):
-        for end in (None, 99, 100, 110, 115, True):
+        for end in (None, 99, 100, 4_000_000_100, 4_000_000_105, True):
             block = reports()
             block[0]["finished_ns"] = end
             with self.subTest(end=end), self.assertRaises(ValueError):
@@ -128,6 +137,62 @@ class CompareRam(unittest.TestCase):
                 q["layout"]["mapped"] = bad
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "mapped"):
                 audit.compare(block)
+
+    def test_validate_entire_image_even_when_both_reports_share_the_same_bad_metadata(self):
+        self.assertIn("mapped", audit.compare(d3d11_reports(mapped=True, image_archive=True))["B"]["layout"])
+        for path, bad in (("source.exact", False), ("source.exact", 1), ("source.archived", True),
+                          ("source.restored_sha256", "9"*64), ("source.archive_sha256", "?"),
+                          ("source.blocks", 1), ("source.blocks", 65537), ("source.packed_bytes", 1),
+                          ("source.matrix_bytes", 537919487), ("source.max_matrix_bytes", 1),
+                          ("source.matrices", 210), ("source.raw_bytes", 540345795), ("source.model_bytes", 0),
+                          ("external_bytes", 424673279), ("resident_bytes", 481296385),
+                          ("scale_bytes", False), ("compact_count", True), ("graph_bytes", 2433563),
+                          ("matrix_count", 210), ("fp32_matrix_bytes", 537919489),
+                          ("mapped.bytes", 1), ("mapped.bytes", 483733505), ("mapped.payload_bytes", -5),
+                          ("mapped.alignment", 1024), ("mapped.padding_bytes", 2698)):
+            block = d3d11_reports(mapped=True, image_archive=True)
+            for q in block[1:3]:
+                m = q["layout"]
+                *prefix, field = path.split(".")
+                for k in prefix:
+                    m = m[k]
+                m[field] = bad
+            with self.subTest(path=path, bad=bad), self.assertRaisesRegex(ValueError, "mapped"):
+                audit.compare(block)
+        for key in ("mapped", "source", "graph_bytes"):
+            block = d3d11_reports(mapped=True)
+            for q in block[1:3]:
+                del q["layout"][key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                audit.compare(block)
+
+    def test_reject_error_and_all_nonoverlapping_times_must_fit_process_lifetime(self):
+        for error in (None, "", {"message": "failed"}):
+            block = reports()
+            block[0]["error"] = error
+            with self.assertRaises(ValueError):
+                audit.compare(block)
+        for index in range(6):
+            block = reports()
+            q = block[-1]
+            parts = (q["profiled"], q["warmup"], *q["runs"])
+            total = q["prepare_ns"] + q["session_ns"] + sum(sum(r["step_ns"]) for r in parts)
+            q["finished_ns"] = q["started_ns"] + total
+            audit.compare(block)
+            if index < 2:
+                q[("prepare_ns", "session_ns")[index]] += 1
+            else:
+                parts[index-2]["step_ns"][1] += 1
+            with self.subTest(index=index), self.assertRaisesRegex(ValueError, "duration"):
+                audit.compare(block)
+
+    def test_cli_deep_json_reports_error_without_traceback_or_publication(self):
+        with TemporaryDirectory() as tmp, redirect_stderr(StringIO()) as err:
+            path, out = Path(tmp)/"bad.json", Path(tmp)/"out.json"
+            path.write_text("["*5000 + "]"*5000, encoding="utf8")
+            self.assertEqual(audit.main([str(path)]*4 + ["--output", str(out)]), 2)
+            self.assertNotIn("Traceback", err.getvalue())
+            self.assertFalse(out.exists())
 
     def test_d3d11_uses_only_transformer_body_in_directml_at_every_step(self):
         for key in ("MatMul", "GroupQueryAttention", "head_matmul"):

@@ -70,17 +70,21 @@ class PrefetchTests(unittest.TestCase):
         np.testing.assert_array_equal(self.head.lookup(ids(self.token)), self.token)
         self.assertEqual(self.head.stats, dict(combined=1, hits=0, misses=1, mismatches=1))
 
-    def test_wrong_tie_winner_and_nonfinite_vector_are_discarded(self):
+    def test_wrong_tie_winner_is_discarded_even_when_requested(self):
         self.token = 3
         self.head.project(self.hidden)
         np.testing.assert_array_equal(self.head.lookup(ids(3)), 3)
-        self.token = 2
+        self.dll.aim_lookup.assert_called_once()
+        self.assertEqual(self.head.stats, dict(combined=1, hits=0, misses=1, mismatches=1))
+
+    def test_correct_argmax_does_not_allow_a_nonfinite_vector(self):
         self.vector[0, 0, -1] = np.inf
         self.head.project(self.hidden)
         np.testing.assert_array_equal(self.head.lookup(ids(2)), 2)
-        self.assertEqual(self.head.stats, dict(combined=2, hits=0, misses=2, mismatches=2))
+        self.dll.aim_lookup.assert_called_once()
+        self.assertEqual(self.head.stats, dict(combined=1, hits=0, misses=1, mismatches=1))
         with self.assertRaisesRegex(ValueError, "prefetch"):
-            self.head.check_greedy(2, 1)
+            self.head.check_greedy(1, 1)
 
     def test_forced_token_discards_even_a_later_matching_id(self):
         self.head.project(self.hidden)

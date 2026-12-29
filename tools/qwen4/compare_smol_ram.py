@@ -48,13 +48,51 @@ def _check_bf16_head(q, steps):
         raise ValueError("Incomplete GPU lookup or projection count")
 
 
+def _check_mapped(layout):
+    """Reconstruct AIMMAP v1 metadata for this pinned SmolLM2 export."""
+    from tools.qwen4 import inline_pack, smol_body as body, smol_mapped as image
+
+    mapped, source = layout["mapped"], layout["source"]
+    if not isinstance(mapped, dict) or not _hex(mapped.get("sha256")):
+        raise ValueError("Invalid mapped D3D11 digest")
+    table = 2 * body._WIDTH * body._VOCAB
+    payload = body._TOTAL - table
+    count = body._PROJECTIONS + 1
+    # These are the byte counts of the pinned ONNX before and after removing
+    # its 211 matrices, then after rewriting the two ports and initializers.
+    original, stripped, graph = 540345794, 2413217, 2433564
+    proof = dict(sha256=MODEL)
+    if source != proof:
+        blocks, packed = source.get("blocks"), source.get("packed_bytes")
+        if (not _hex(source.get("archive_sha256")) or not _positive(blocks)
+                or blocks > 65536 or blocks * inline_pack._LIMIT < original or not _positive(packed)):
+            raise ValueError("Invalid mapped archive proof")
+        overhead = inline_pack._PREFIX.size + blocks * inline_pack._RECORD.size + 32
+        if not overhead + blocks <= packed <= overhead + original + (original >> 8) + 128 * blocks:
+            raise ValueError("Invalid mapped archive size")
+        proof.update(archive_sha256=source["archive_sha256"], restored_sha256=MODEL, exact=True,
+                     raw_bytes=original, packed_bytes=packed, blocks=blocks, matrices=count,
+                     matrix_bytes=body._TOTAL, max_matrix_bytes=2*table, model_bytes=stripped)
+    expected = dict(matrix_count=count, fp32_matrix_bytes=body._TOTAL, external_count=count-1,
+                    external_bytes=payload-table, table_bytes=table, table_fp32_bytes=2*table,
+                    table_shape=[body._WIDTH, body._VOCAB], table_sha256=layout["table_sha256"],
+                    resident_bytes=payload, scale_bytes=0, compact_count=1,
+                    graph_bytes=graph, graph_sha256=layout["graph_sha256"], source=proof)
+    meta = image._json(expected)
+    # For this export every matrix occupies a whole number of 4096-byte
+    # pages. Only the gap between the graph and the first matrix is padded.
+    prefix = image._HEADER.size + len(meta) + graph
+    size = prefix + (-prefix % image._ALIGN) + payload
+    image._report(expected, mapped["sha256"], size, prefix)
+    actual = {k: v for k, v in layout.items() if k != "d3d11"}
+    if image._json(actual) != image._json(expected):
+        raise ValueError("Inconsistent mapped image layout or source proof")
+
+
 def _check_d3d11(q, steps):
     layout, p = q["layout"], q["placement"]
     if "mapped" in layout:
-        mapped = layout["mapped"]
-        if (q["archive"] or not isinstance(mapped, dict) or not _hex(mapped.get("sha256"))
-                or not _positive(mapped.get("bytes"))):
-            raise ValueError("Invalid mapped D3D11 weights")
+        _check_mapped(layout)
     enabled = layout["d3d11"].get("prefetch", False)
     if type(enabled) is not bool or enabled != ("prefetch" in q):
         raise ValueError("Inconsistent D3D11 prefetch configuration")
@@ -86,6 +124,10 @@ def _check_arm(q, steps):
     mode, layout, p = q["mode"], q["layout"], q["placement"]
     if any(type(q[k]) is not bool for k in ("archive", "feed", "post")):
         raise ValueError("Invalid graph options")
+    if ("mapped" in layout and (q["archive"] or mode != "d3d11-head")
+            or "reference_file_checked" in q and (
+                "mapped" not in layout or type(q["reference_file_checked"]) is not bool)):
+        raise ValueError("Invalid mapped D3D11 options")
     if mode in ("native", "shared"):
         if (q["archive"] or q["post"] or q["feed"] or not _hex(layout["sha256"])
                 or (mode == "native") != (layout["sha256"] == MODEL)):
@@ -152,11 +194,12 @@ def compare(block):
                 or not 0 <= q["prompt_id"] < VOCAB or type(q["steps"]) is not int
                 or type(q["repeats"]) is not int or any(q[k] != ref[k] for k in _COMMON)
                 or any(q[k] != peer[k] for k in _ARM)
-                or any(q[k] is not True for k in ("complete", "same_tokens", "same_logits"))
+                or "error" in q or any(q[k] is not True for k in ("complete", "same_tokens", "same_logits"))
                 or not _positive(q["prepare_ns"]) or not _positive(q["session_ns"])
                 or not isinstance(q["runs"], list) or len(q["runs"]) != repeats):
             raise ValueError("Mismatched variants, settings or incomplete reports")
         _check_arm(q, steps)
+        measured = q["prepare_ns"] + q["session_ns"]
         for r in (q["profiled"], q["warmup"], *q["runs"]):
             if (any(not isinstance(r[k], list) or len(r[k]) != steps
                     for k in ("tokens", "logits_sha256", "step_ns"))
@@ -165,6 +208,9 @@ def compare(block):
                     or any(type(t) is not int or not 0 <= t < VOCAB for t in r["tokens"])
                     or r["tokens"] != first["tokens"] or r["logits_sha256"] != first["logits_sha256"]):
                 raise ValueError("Invalid timings, token drift or different logit bits")
+            measured += sum(r["step_ns"])
+        if measured > q["finished_ns"] - q["started_ns"]:
+            raise ValueError("Measured intervals exceed process duration")
     a, b = _metrics((block[0], block[3]), steps), _metrics(block[1:3], steps)
     delta = {k: b[k] - a[k] if None not in (a[k], b[k]) else None for k in a}
     percent = {k: 100 * d / a[k] if d is not None and a[k] else None for k, d in delta.items()}
@@ -193,7 +239,7 @@ def main(argv=None):
     try:
         result = compare([json.loads(f.read_text("utf8")) for f in args.reports])
         write_report(args.output, result)
-    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError) as exc:
+    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError, RecursionError) as exc:
         print(f"Invalid comparison: {exc}", file=sys.stderr)
         return 2
     return 0

@@ -5,6 +5,8 @@ import ctypes
 from importlib.util import module_from_spec, spec_from_file_location
 import os
 from pathlib import Path
+import subprocess
+import sys
 from threading import Event
 import unittest
 from unittest.mock import Mock, patch
@@ -103,7 +105,65 @@ class EngineLifetime(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt), self.cpu as c:
                 c.infer([1])
         self.dll.stop.assert_called_once()
-        self.assertFalse(self.engine._lock.locked())
+        self.assertFalse(self.engine._open)
+
+    def test_signal_at_ctypes_entry_in_isolated_process(self):
+        # Both interrupt_main and callback dispatch happen in C before the
+        # interpreter gets another chance to check for pending signals.
+        code = """
+import ctypes
+from functools import partial
+from operator import call
+from _thread import interrupt_main
+from unittest.mock import Mock
+from tests.test_qwen4_engine25 import fake_engine
+from pathlib import Path
+dll = Mock()
+dll.start.return_value = 8
+engine = fake_engine(dll)
+def run(ids, n, cb, logits, reset):
+    event = ctypes.pointer(engine._Event())
+    _, ok = list(map(call, [interrupt_main, partial(cb, event)]))
+    return 0 if ok == 1 else -5
+dll.run.side_effect = run
+try:
+    with engine.CPU(Path('tools/qwen4/engine.py')) as cpu:
+        cpu.infer([1])
+except KeyboardInterrupt:
+    assert dll.stop.call_count == 1 and not engine._open
+else:
+    raise AssertionError('lost Ctrl+C')
+"""
+        child = subprocess.run([sys.executable, "-B", "-c", code], timeout=15,
+                               cwd=Path(__file__).resolve().parents[1], capture_output=True)
+        self.assertEqual(child.returncode, 0, child.stderr)
+
+    def test_interruption_after_claim_does_not_leave_busy_context(self):
+        class Interrupted(dict):
+            def setdefault(self, key, value):
+                super().setdefault(key, value)
+                raise KeyboardInterrupt
+
+        with patch.object(self.engine, "_open", Interrupted()):
+            with self.assertRaises(KeyboardInterrupt):
+                self.cpu.__enter__()
+            self.assertFalse(self.engine._open)
+        with self.cpu:
+            with patch.object(self.cpu, "_owner", Interrupted()):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.cpu.infer([1])
+                self.assertFalse(self.cpu._owner)
+        self.assertFalse(self.engine._open)
+
+    def test_minus_five_without_main_thread_callback_is_a_runtime_failure(self):
+        self.dll.run.return_value = -5
+        with self.engine.CPU(__file__, enable=False) as c:
+            with self.assertRaisesRegex(RuntimeError, "rc=-5"):
+                c.infer([1])
+        with self.cpu, ThreadPoolExecutor(1) as pool:
+            task = pool.submit(self.cpu.infer, [1])
+            with self.assertRaisesRegex(RuntimeError, "rc=-5"):
+                task.result(timeout=5)
 
     def test_standalone_tokenizer_and_close_are_exclusive(self):
         self.assert_busy_during(self.dll.start, self.cpu.__enter__)
@@ -145,8 +205,8 @@ class EngineLifetime(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.infer([9])
             self.dll.stop.assert_not_called()
-            self.dll.run.return_value = -5
-            with self.assertRaisesRegex(RuntimeError, "rc=-5"):
+            self.dll.run.return_value = -4
+            with self.assertRaisesRegex(RuntimeError, "rc=-4"):
                 c.infer([1])
             self.assertEqual(c.v, 0)
         self.dll.stop.assert_called_once()

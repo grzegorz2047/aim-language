@@ -54,6 +54,8 @@ Importer obsługuje pojedynczy graf z gęstymi inicjalizatorami. Limity to 64 Mi
 
 `check` i `build` sprawdzają strukturę, osadzone wagi i skróty. Porównują deklaracje z typami i kształtami, które ONNX potrafi wywnioskować bez adnotacji pośrednich. Na potrzeby tej kontroli kopia grafu zawiera deklaracje zamiast plików zewnętrznych. Podaj bezpośrednią ścieżkę do modelu z zewnętrznymi wagami, aby katalog bazowy był jednoznaczny. Kontrola nie potwierdza dostępności jąder domeny `com.microsoft` ani rozszerzenia ORT `SimplifiedLayerNormalization`.
 
+W kopii służącej do kontroli AIM oddziela węzły rozszerzeń od standardowych operatorów, aby niedostępny schemat nie ukrywał błędów w niezależnej części grafu. Typy i wymiary za nieznanym operatorem mogą pozostać nierozstrzygnięte. Gdy wnioskowanie ONNX i wykonanie ORT inaczej zaokrąglają rozmiar, AIM pozostawia dany wymiar nieznany. Dotyczy to m.in. niecałkowitej skali `Resize` i niektórych wariantów `ceil_mode` w starszych wersjach `MaxPool`. Kod i plik wynikowy zachowują oryginalne operatory.
+
 ## Rozwinięcie jednego operatora
 
 ```powershell
@@ -76,7 +78,9 @@ Pierwszy NPZ musi zawierać wszystkie wejścia. Kolejne pomijają porty zasilane
 
 Mierzymy czas pierwszego wywołania rozgrzanej sesji i sumę kolejnych wywołań z transferami przez hosta. Weryfikacja skrótów jest poza pomiarem. W każdej z czterech serii po 16 par oba czasy medianowe AIM muszą być najwyżej równe czasom oryginału. Mieszany wynik `inconclusive` i spowolnienie `slower` zwracają kod 1. Pomiar nie obejmuje tworzenia sesji, tokenizacji ani wyboru tokenu. Pełny test szybkości generacji wymaga dalszej pracy.
 
-Wystarczy spowolnienie jednej fazy we wszystkich seriach, aby wynik czasowy był `slower`. Próba kontrolna A/A obejmuje też grafy różniące się wyłącznie opisami, nazwą lub wersją producenta i numerem wersji modelu. Status `identical` oraz kod 1 zapobiegają zaliczeniu przypadkowej różnicy czasu jako przyspieszenia. Pole `timing_status` pokazuje klasyfikację czasów. Błąd danych lub wykonania ma kod 2.
+Wystarczy spowolnienie jednej fazy we wszystkich seriach, aby wynik czasowy był `slower`. Również w trybie statycznym sprawdzamy każdy wynik po zatrzymaniu zegara. To ważne, ponieważ kolejne wywołania tego samego grafu na GPU mogą się różnić bitami.
+
+Próba kontrolna A/A obejmuje też grafy różniące się wyłącznie opisami, nazwą lub wersją producenta, numerem wersji i domeną modelu, nazwami grafów i węzłów oraz polami `author`, `version`, `description`, `license`, `license_url`. Domeny operatorów pozostają istotne. Status `identical` oraz kod 1 zapobiegają zaliczeniu przypadkowej różnicy czasu jako przyspieszenia. Jeśli zmiana dotyczy tylko innych metadanych, np. `tuning_results`, wynik ma status `inconclusive` z powodem `metadata_only`. Pole `timing_status` pokazuje klasyfikację czasów. Błąd danych lub wykonania ma kod 2.
 
 ## Wyniki dev4 na Intel Arc 130V
 

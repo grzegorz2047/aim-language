@@ -1,5 +1,7 @@
 # Czytnik cyfr z formularza w AIM 2.3
 
+[English](en/cyfry.md) · **Polski**
+
 [Program `reader.aim`](../examples/digits/reader.aim) czyta kolejne pola formularza. W każdym polu spodziewa się jednej odręcznej cyfry. Sprawdza zakres wartości, rozpoznaje puste pole, uruchamia klasyfikator, a decyzje z oceną poniżej 90% oznacza znakiem `?`. Po kompilacji wszystkie te reguły i wagi trafiają do jednego pliku ONNX albo SafeTensors.
 
 Wejście to już wycięte, wyśrodkowane pola. Własny skan wymaga wcześniejszego znalezienia pól, wyodrębnienia znaków i przeskalowania ich do właściwej postaci.

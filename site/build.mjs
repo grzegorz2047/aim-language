@@ -29,8 +29,8 @@ execFileSync(python, ['-B','-X','utf8','demos/lab17/build.py','--output',join(st
 execFileSync(python, ['-B','-X','utf8','demos/oferty18/build.py','--output',join(stage,'cena-za-kilogram.html')], {cwd:root, stdio:'inherit'});
 addFile('cena-za-kilogram.html', join(stage, 'cena-za-kilogram.html'));
 await import('./kurs-build.mjs');
-for (const name of ['nagrania.html','kurs.json','poradniki.json']) addFile(name,join(stage,name));
-for (const name of ['kurs.html','kurs.mjs','kurs-liczby.mjs','kurs.css','kompilacja.mjs']) addFile(name,join(site,name));
+for (const name of ['nagrania.html','kurs.json','poradniki.json','kurs.en.json','poradniki.en.json']) addFile(name,join(stage,name));
+for (const name of ['kurs.html','kurs.mjs','kurs-liczby.mjs','teksty.mjs','kurs.css','kompilacja.mjs']) addFile(name,join(site,name));
 execFileSync(python, ['-B','-X','utf8','tools/pages_15.py'], {cwd:root, stdio:'inherit'});
 execFileSync(python, ['-B','-X','utf8','demos/ewolucja/wykres.py','--output',join(stage,'pokolenia.html')], {cwd:root, stdio:'inherit'});
 addFile('pokolenia.html', join(stage, 'pokolenia.html'));

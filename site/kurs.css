@@ -26,7 +26,8 @@ header{height:var(--nav);position:sticky;top:0;background:#fff;z-index:5}
 .top nav a[aria-current],.top nav a:hover{color:var(--green);border-color:var(--green);background:#effaf5}
 .brand{font-size:23px;letter-spacing:-.05em;gap:9px;color:var(--ink);font-weight:800}
 .brand img{background:#102839;padding:4px;border-radius:8px}
-.studio{margin-left:auto;gap:10px;font-size:14px;border:1px solid #b1d1c5;padding:6px 15px;border-radius:20px}
+#language{margin-left:auto;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid #b1d1c5;border-radius:8px;padding:6px 8px}
+.studio{gap:10px;font-size:14px;border:1px solid #b1d1c5;padding:6px 15px;border-radius:20px}
 .studio span{font:700 14px var(--mono)}
 .studio:hover{background:var(--light)}
 #categories{background:var(--ink);padding:0 14px;height:44px;overflow:auto;scrollbar-width:none;white-space:nowrap}
@@ -138,6 +139,8 @@ progress{accent-color:var(--green);width:100%;height:13px}
 #manual details{margin:18px 0}
 #manual summary{cursor:pointer;font-weight:700}
 #manual .meta{margin-bottom:20px}
+.untranslated{padding:10px 14px;border-left:3px solid var(--green);background:#effaf5}
+#manual small{color:var(--muted)}
 #manual input{width:100%;padding:10px;border:1px solid #aebfc0;border-radius:8px;margin:20px 0}
 @media(min-width:1650px){#layout{border-inline:1px solid var(--line)}}
 @media(max-width:1180px){#layout{grid-template-columns:var(--rail) minmax(0,1fr)}.right{display:none}}
@@ -152,9 +155,10 @@ progress{accent-color:var(--green);width:100%;height:13px}
  #categories{padding:0 4px}#categories a{padding:10px 13px}
  .top .extra{display:none}
 }
-@media(max-width:565px){
+@media(max-width:620px){
  .top{gap:5px}.brand{font-size:19px;gap:5px}.brand img{width:26px;height:26px}
  .top nav a{font-size:13px;padding:0 7px}
+ #language{appearance:none;font-size:13px;font-weight:700;text-align:center;padding:4px 8px;min-height:32px;width:37px;text-overflow:clip}
  .studio{font-size:12px;padding:4px 7px}.studio span{display:none}
  .intro{padding:16px;font-size:16px}main{padding-inline:15px}
  .example{padding:0 12px 12px}#preview{font-size:14px;padding:12px}h2{font-size:24px}
@@ -165,5 +169,5 @@ progress{accent-color:var(--green);width:100%;height:13px}
  #number,.meta{font-size:13px}
  #actions{gap:6px}#actions button{padding-inline:11px}
 }
-@media(max-width:365px){.brand img{display:none}.top{padding-inline:6px;gap:3px}.studio{border:0;padding:2px}}
+@media(max-width:400px){.brand img{display:none}.top{padding-inline:6px;gap:3px}.top nav a{padding-inline:4px}.studio{border:0;padding:2px}}
 @media print{header,#panel,.right,.step,button,#editor{display:none!important}#layout{display:block}pre{white-space:pre-wrap}main{padding:0}}

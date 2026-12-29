@@ -1,5 +1,7 @@
 # AIM Language 24.0 — specyfikacja języka
 
+[English](en/specyfikacja.md) · **Polski**
+
 Ta specyfikacja opisuje programy, które czytają i wypisują bajty. Ich składnia i formaty modeli pozostają takie jak w 22.1. Programy `net` z wejściami tensorowymi mają osobny opis. [Składnia `net` i konwersja ONNX](onnx-net-23.md) pochodzą z 23.0, a [stałe `vector_f32` i archiwa GGUF](gguf-24.md) z 24.0. [Zmiany 22.2](aim-222.md) obejmują raportowanie testów i komunikaty kompilatora.
 
 [Zmiany 22.1](aim-221.md) · [Wybór i pominięcia](wybor-221.md) · [Aktualizacja źródeł](aktualizacja-221.md) · [Dzień i miesiąc](daty-221.md) · [Minuty, testy i kontrola źródeł](testy-wiazan-221.md) · [Formularz offline](pakowanie-221.md)

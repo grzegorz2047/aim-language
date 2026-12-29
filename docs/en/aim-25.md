@@ -1,0 +1,55 @@
+# AIM 25.0 · What's new and how to start
+
+**English** · [Polski](../aim-25.md)
+
+Programs from AIM 24.0.1 work without changes. The new version helps you read ONNX models as code and choose the best item from a list. Moving to 25.0 does not require replacing a working ONNX engine. Keep your original models and data.
+
+## First try
+
+Run the commands in the repository folder, in an active environment with Python 3.10 or newer. Use a new folder for the results. The convert and build commands refuse to overwrite files.
+
+```sh
+python -m pip install .
+aim --version
+mkdir proba-25
+aim convert examples/lab2/fields.batch4.onnx --strict -o proba-25/pola.aim
+aim build proba-25/pola.aim
+aim verify proba-25/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
+```
+
+The version is `AIM Language 25.0.0`. Open `pola.aim`. Four layers call one function, `gemm_relu`, each with its own weights. In the file `pola.report.json`, check `discovery.functions`, `weight_encoding`, `structure.exact` and `verification.exact`.
+
+On a CPU with ONNX Runtime 1.32.0, this example passed 16 automatic checks bit for bit, for 11 operations and the final result. The code with the weights file took 272,824 B, and with `--flat` 304,953 B. The size depends on the program name, among other things. These are file sizes. Actual memory use has to be measured separately.
+
+**Try an error.** In the source `pola.aim`, change `relu(v1)` to `identity(v1)`. Check the edited source with the command `aim verify proba-25/pola.aim --against examples/lab2/fields.batch4.onnx --json`. Expect exit code 1, `structure.exact = false` and the first difference shown in `verification.first_mismatch`. The earlier SafeTensors file keeps the previous version of the function.
+
+## What the new features do and where their limits are
+
+| Feature | What we check | Limits of the result |
+|---|---|---|
+| [Functions in `net` code](funkcje-net-25.md) | The converter extracts repeated parts and compares the structure, weights and calculations on samples. | One input and one output with fixed dimensions. The suggested name describes the structure. An experiment is needed to establish the role of a learned function. |
+| [Rebuilding FP32 matrices](../macierz-net-25.md) | AIM checks all bits, including the sign of zero. If this does not save any space, it keeps the full arrays. | After building ONNX, the matrices have their full size. `--flat` also turns off extracting functions. |
+| [A graph with state and many ports](multi-net-25.md) | `--multi` checks that the graph is rebuilt. `source_bytes_exact` refers to the bytes of the ONNX file. A change to a protected range of weights blocks the build. | Without the weights you can view the code. After adding the missing weights, run the conversion again. `inference_verified` and `optimization_enabled` stay false. |
+| [Offer index](aim-6.0.md#choosing-an-offer-by-index) and [HTML forms](pakowanie-html.md) | We check the index range, ties, the case with no allowed option, and whether the JSON examples match the program's result. | The declared array bounds apply. A wrong answer in the examples blocks saving the page. |
+
+To verify your own model, add samples with [`--cases` and `--with-probes`](../onnx-net-23.md). If verification finds a mismatch, or a comparison is not possible, keep the original ONNX file as the basis for calculations.
+
+## Checking both packages
+
+After installing from the current folder, run the commands below. The test runs the installed module and the `.pyz` archive in separate temporary folders with Python isolation. It checks the version, the list of runtime modules, conversion and detecting a changed function, rebuilding the ONNX bytes with `--multi`, and packing a form.
+
+```sh
+python tools/package_aim.py
+python -I tools/check_distribution25.py
+python -m unittest tests.test_net_functions25 tests.test_matrix25 tests.test_net_multi25 tests.test_net_external25 tests.test_proposal_index25 tests.test_pack
+aim test examples/decisions/delivery-index.aim examples/decisions/delivery-index.test.csv
+aim pack examples/decisions/delivery-index.aim --examples examples/decisions/delivery-index.test.csv -o proba-25/oferty.html
+```
+
+[CI](../../.github/workflows/test.yml) runs the same tests on Windows and Linux. We keep the regression tests from 24.0.1 for large costs, sampling phrases with a byte limit and empty data batches.
+
+## What we are still studying
+
+The `--lower-op` option remains [experimental](multi-net-25.md#expanding-one-operator). You have to choose it explicitly when converting with `--multi`. Changing operators can change rounding.
+
+The research on [Qwen4](../eksperci-25.md), [SmolLM2 on Intel Arc](../tekst-smol-25.md) and [larger parts of graphs](../funkcje-aimonnx-25.md) is available in the repository. The CLI packages leave out the `tools/` scripts and the experimental modules `aim_experts25`, `aim_moe25`, `aim_shared25`, `aim_align25`, `aim_rowdelta25` and `aim_subspace25`. AIM 25.0 does not guarantee RAM savings, a generation speed, or running the full Qwen4 on a GPU or NPU.

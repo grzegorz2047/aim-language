@@ -1,5 +1,7 @@
 # Filtry tekstowe z `std:text`
 
+[English](en/std-text.md) · **Polski**
+
 W [lekcji o filtrze](https://grzegorz2047.pl/aim-language/kurs.html#filtr) wpisz `A 1 2` w polu **Tekst wejściowy**. Wybierz **Wypróbuj kod**. Otrzymasz `A12`.
 
 ```aim

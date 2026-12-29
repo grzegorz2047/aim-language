@@ -1,5 +1,7 @@
 # Zakresy pól, skale i jednostki w AIM 18.0
 
+[English](en/miary-18.md) · **Polski**
+
 Temperatura 1,5 °C jest niższa od 2 °C. Przy dokładności do jednej dziesiątej stopnia model zapisze te liczby jako 15 i 20. Deklaracja skali pozwala zapisać próg w stopniach, a kompilator pilnuje przeliczenia.
 
 Poniższe przykłady to cztery niezależne programy. Uruchom je po [instalacji CLI](cli.md) w osobnym katalogu. Zapisuj źródła i pliki JSON w UTF-8. Polecenie `build` zapisuje obok źródła modele ONNX i SafeTensors. Kolejne wywołanie zastąpi oba pliki.

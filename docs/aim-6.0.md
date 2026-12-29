@@ -1,5 +1,7 @@
 # AIM 6.0 • Rekordy, własne reguły i decyzje
 
+[English](en/aim-6.0.md) · **Polski**
+
 W 6.0 możesz zbudować program podejmujący decyzje dla własnego zadania, zmienić same ograniczenia i ponownie skompilować go bez zmian w Pythonie. Jeden wynikowy ONNX działa offline. Druga postać programu to SafeTensors z wykonawcą AIM. [Plan 6.0](plan-6.0.md) pokazuje pierwotne założenia.
 
 ## Pierwsze trzy minuty

@@ -1,5 +1,7 @@
 # Trening klasyfikatora w AIM Language
 
+[English](en/trening.md) · **Polski**
+
 W jednym pliku `.aim` możesz opisać sieć, wskazać przykłady uczące i napisać program, który korzysta z jej decyzji. **Trening odbywa się podczas kompilacji.** Przy kolejnym uruchomieniu model korzysta z zapisanych wag. Podawanie nowych danych przez `run` nie zmienia tych wag.
 
 ## Od pliku CSV do działającego programu

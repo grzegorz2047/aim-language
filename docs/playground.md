@@ -1,5 +1,7 @@
 # AIM Playground • od kodu do otwartych wag
 
+[English](en/playground.md) · **Polski**
+
 [Otwórz Playground](https://grzegorz2047.pl/aim-language/playground.html#hello.aim). W tej karcie napiszesz program, skompilujesz go do ONNX i SafeTensors oraz sprawdzisz wynik na własnych danych. Wystarczy aktualna przeglądarka obsługująca moduły JavaScript, Web Workers i WebAssembly SIMD. Pierwsze otwarcie wymaga sieci. Nie potrzebujesz konta ani lokalnej instalacji Pythona.
 
 ## Pierwszy program

@@ -1,5 +1,7 @@
 # Grafy ze stanem i wieloma wynikami
 
+[English](en/multi-net-25.md) · **Polski**
+
 W modelu generującym tekst jeden krok może zwracać jednocześnie wynik i pamięć potrzebną w kolejnym kroku. W trybie `net multi` AIM zapisuje każde z tych połączeń w kodzie. Można obejrzeć i edytować graf, nawet jeżeli lokalny silnik nie potrafi uruchomić wszystkich operatorów.
 
 ## Pierwsza próba

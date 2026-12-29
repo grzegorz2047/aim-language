@@ -1,36 +1,40 @@
 # AIM Language
 
-**Napisz regułę w kilku linijkach i dostań gotowy kalkulator, który działa bez internetu.**
+**English** · [Polski](README.pl.md)
 
-AIM to mały język programowania. Opisujesz w nim, co program ma odpowiadać, na przykład „paczka do 500 g kosztuje 9 zł, cięższa 15 zł”. AIM sprawdzi odpowiedzi na Twoich przykładach i zamieni program w jeden plik. Do wyboru masz:
+**Write a rule in a few lines and get a ready-made calculator that works offline.**
 
-- **stronę HTML** z formularzem, którą otworzysz w przeglądarce i wyślesz komuś jak zwykły plik,
-- **model ONNX**, czyli plik w formacie używanym do sieci neuronowych. Uruchomisz go we własnym programie bez instalowania AIM.
+AIM is a small programming language. You describe what a program should answer, for example "a parcel up to 500 g costs 9 zł, a heavier one costs 15 zł". AIM checks the answers against your own examples and turns the program into a single file. You can choose between:
 
-Do takich reguł nie trzeba treningu ani karty graficznej. Gdy reguły nie wystarczą, na przykład do rozpoznawania kolorów, możesz dołączyć małą sieć wyuczoną na danych z pliku CSV.
+- **an HTML page** with a form that you open in a browser and send to someone like any other file,
+- **an ONNX model**, a file in a format used for neural networks. You can run it in your own program without installing AIM.
 
-## Wypróbuj w przeglądarce
+Rules like these need no training and no graphics card. When rules are not enough, for example to recognise colours, you can add a small network trained on data from a CSV file.
 
-Nic nie instalujesz. Obliczenia odbywają się na Twoim urządzeniu.
+## Try it in your browser
 
-- **[Zacznij kurs](https://grzegorz2047.pl/aim-language/kurs.html)**. Krótkie lekcje z kodem, który możesz od razu zmienić.
-- **[Napisz własny program](https://grzegorz2047.pl/aim-language/playground.html)** i pobierz gotowy model.
-- **[Zobacz przykłady](https://grzegorz2047.pl/aim-language/katalog.html)** i sprawdź je na swoich danych.
+There is nothing to install. Everything is computed on your device. The home page, the playground and the examples are in Polish for now.
 
-## Pierwszy program · ile kosztuje dostawa?
+- **[Start the course](https://grzegorz2047.pl/aim-language/kurs.html)**. Short lessons with code you can change right away.
+- **[Write your own program](https://grzegorz2047.pl/aim-language/playground.html)** and download the finished model.
+- **[Browse the examples](https://grzegorz2047.pl/aim-language/katalog.html)** and try them on your own data.
 
-Przyjmijmy, że dostawa paczki do 500 g włącznie kosztuje 9 zł, a cięższej 15 zł. Kalkulator, który za chwilę zrobisz, poda cenę dla wpisanej masy.
+## Your first program: what does delivery cost?
 
-**Zanim zaczniesz,** [zainstaluj AIM](#instalacja). Polecenie `aim --version` powinno wypisać numer wersji. W tym samym oknie terminala utwórz pusty katalog i przejdź do niego.
+Suppose delivery of a parcel up to and including 500 g costs 9 zł, and a heavier one costs 15 zł (złoty, the Polish currency). The calculator you are about to make shows the price for the weight you enter.
+
+The code on this page uses Polish names: `dostawa` means delivery, `Paczka` means parcel and `masa_g` is the weight in grams. You can use your own names. AIM commands print their messages in Polish.
+
+**Before you start,** [install AIM](#installation). The command `aim --version` should print the version number. In the same terminal window, create an empty folder and go to it.
 
 ```sh
 mkdir dostawa
 cd dostawa
 ```
 
-Zapisz w nim dwa pliki w UTF-8. W Notatniku wybierz przy zapisie typ **Wszystkie pliki**, bo inaczej powstanie `dostawa.aim.txt`.
+Save two UTF-8 files in it. In Notepad, choose **All files** as the type when saving, otherwise you get `dostawa.aim.txt`.
 
-**1. Zapisz regułę w `dostawa.aim`.** Pole `masa_g` przyjmuje liczbę całkowitą od 1 do 5000. Blok `frame` wylicza odpowiedź dla jednej paczki, a `output 8` pozwala na odpowiedź do 8 bajtów. `u16le` to typ liczby od 0 do 65535, a zapis `1..=5000` zawęża ten zakres.
+**1. Write the rule in `dostawa.aim`.** The field `masa_g` accepts a whole number from 1 to 5000. The `frame` block computes the answer for one parcel, and `output 8` allows an answer of up to 8 bytes. `u16le` is a number type from 0 to 65535, and `1..=5000` narrows that range.
 
 ```aim-record
 record Paczka {
@@ -45,7 +49,7 @@ frame p: Paczka output 8 {
 }
 ```
 
-**2. Sprawdź granicę ceny.** W `dostawa.test.csv` zapisz trzy pary danych wejściowych i oczekiwanych odpowiedzi, bez nagłówka.
+**2. Check the price boundary.** In `dostawa.test.csv`, write three pairs of input data and expected answers, without a header.
 
 ```csv
 {"masa_g":499},"9 zł"
@@ -57,29 +61,29 @@ frame p: Paczka output 8 {
 aim test dostawa.aim dostawa.test.csv
 ```
 
-Oczekiwany wynik to `3/3 zgodne`. Podaj obie nazwy plików. Samo `aim test` szuka [testów innego rodzaju](docs/aim-222.md) i zakończy się tu błędem.
+The expected result is `3/3 zgodne`, which means that 3 of 3 answers match. Give both file names. `aim test` on its own looks for [tests of another kind](docs/en/aim-222.md) and ends with an error here.
 
-**3. Utwórz formularz offline.**
+**3. Create the offline form.**
 
 ```sh
 aim pack dostawa.aim --examples dostawa.test.csv -o dostawa.html
 ```
 
-AIM jeszcze raz porówna odpowiedzi z testami i zapisze formularz z przykładowymi wejściami. Gdy któraś się nie zgadza, plik nie powstanie. Otwórz `dostawa.html` w przeglądarce. Zobaczysz pierwszy przykład z masą `499` g. Wpisz `500`, a potem `501` i obserwuj zmianę ceny z `9 zł` na `15 zł`. Do przekazania kalkulatora innej osobie wystarczy sam plik HTML.
+AIM compares the answers with your tests once more and saves a form with the example inputs. If any answer differs, no file is created. Open `dostawa.html` in a browser. You will see the first example with a weight of `499` g. Enter `500`, then `501`, and watch the price change from `9 zł` to `15 zł`. To share the calculator, you only need to send the HTML file.
 
-**4. Zmień cennik.** Popraw granicę i ceny w `dostawa.aim`. Dłuższa odpowiedź, na przykład `12,99 zł`, wymaga większego limitu. Zmień wtedy `output 8` na `output 16`. Polskie litery zajmują po dwa bajty. W `dostawa.test.csv` zmień masy i oczekiwane odpowiedzi. Gdy granica przesuwa się na przykład na 2000 g, sprawdź 1999, 2000 i 2001 g. **Testy ze starymi masami mogą przejść, choć nowa granica jest błędna.** Odpowiedzi wpisz z cennika, a nie z wyniku programu.
+**4. Change the prices.** Edit the boundary and the prices in `dostawa.aim`. A longer answer, for example `12,99 zł`, needs a higher limit. In that case change `output 8` to `output 16`. Polish letters take two bytes each. In `dostawa.test.csv`, change the weights and the expected answers. If the boundary moves to 2000 g, for example, check 1999, 2000 and 2001 g. **Tests with the old weights may pass even though the new boundary is wrong.** Take the expected answers from your price list, not from the program's output.
 
-Potem powtórz `aim test` i `aim pack`. W `-o` podaj nową nazwę, np. `dostawa-2.html`, bo AIM nie nadpisuje istniejącego pliku. Otwórz nowy formularz i sprawdź w nim te same trzy masy.
+Then repeat `aim test` and `aim pack`. Give a new name in `-o`, for example `dostawa-2.html`, because AIM does not overwrite an existing file. Open the new form and check the same three weights in it.
 
-**Pliki modelu.** Kalkulator ich nie potrzebuje. Do użycia modelu w innym programie `aim build dostawa.aim` zapisuje `dostawa.onnx` i `dostawa.safetensors`. Te pliki nie zmieniają się same, więc po każdej zmianie w `dostawa.aim` powtórz `aim build`.
+**Model files.** The calculator does not need them. To use the model in another program, `aim build dostawa.aim` saves `dostawa.onnx` and `dostawa.safetensors`. These files do not update themselves, so repeat `aim build` after every change to `dostawa.aim`.
 
-[Jak działa formularz](docs/pakowanie-html.md) · [Dodaj jednostki i wybór między g a kg](docs/miary-18.md#przyjmij-gramy-lub-kilogramy) · [Sprawdź, które testy wykonano](docs/aim-222.md)
+[How the form works](docs/en/pakowanie-html.md) · [Add units and a choice between g and kg](docs/en/miary-18.md#accept-grams-or-kilograms) · [Check which tests were run](docs/en/aim-222.md)
 
-## Instalacja
+## Installation
 
-Potrzebujesz Pythona 3.10 lub nowszego i internetu do pobrania bibliotek. [Pobierz projekt jako ZIP](https://github.com/grzegorz2047/aim-language/archive/refs/heads/main.zip), rozpakuj go i otwórz terminal w katalogu z plikiem `aim.py`.
+You need Python 3.10 or newer and an internet connection to download the libraries. [Download the project as a ZIP](https://github.com/grzegorz2047/aim-language/archive/refs/heads/main.zip), unpack it and open a terminal in the folder that contains `aim.py`.
 
-W Windows użyj PowerShell.
+On Windows, use PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -88,7 +92,7 @@ python -m pip install .
 aim --version
 ```
 
-W Linuksie i macOS:
+On Linux and macOS:
 
 ```sh
 python3 -m venv .venv
@@ -97,20 +101,22 @@ python -m pip install .
 aim --version
 ```
 
-[Co zrobić w nowym oknie terminala i lista poleceń](docs/cli.md#instalacja-polecenia-aim)
+[What to do in a new terminal window, and the list of commands](docs/en/cli.md#installing-the-aim-command)
 
-## Ciekawe przykłady
+## Examples worth a look
 
-| Przykład | Co zobaczysz |
+These pages are in Polish.
+
+| Example | What you will see |
 |---|---|
-| [Mozaika ze zdjęcia](https://grzegorz2047.pl/aim-language/mozaika.html) | Zdjęcie zamienia się we wzór z koralików z listą potrzebnych kolorów. |
-| [Rysik](https://grzegorz2047.pl/aim-language/rysik.html) | Rysujesz prosty znak, a program go rozpoznaje i zamienia w gładką ikonę. |
-| [Co dziś ugotować?](https://grzegorz2047.pl/aim-language/okruch.html) | Z tego, co masz w kuchni, powstaje plan dwóch posiłków. |
-| [Docinka](https://grzegorz2047.pl/aim-language/docinka.html) | Plan cięcia listew, który wykorzystuje resztki. |
-| [Kiedy na spacer?](https://grzegorz2047.pl/aim-language/spacer.html) | Program pobiera prognozę i wskazuje najbliższe dwie godziny z najmniejszym ryzykiem deszczu. |
-| [Znajdź dźwięk w nagraniu](https://grzegorz2047.pl/aim-language/nagrania.html) | Przechodzisz od razu do miejsc, w których coś słychać. |
+| [Photo mosaic](https://grzegorz2047.pl/aim-language/mozaika.html) | A photo turns into a bead pattern with a list of the colours you need. |
+| [Rysik (stylus)](https://grzegorz2047.pl/aim-language/rysik.html) | You draw a simple sign, and the program recognises it and turns it into a smooth icon. |
+| [What to cook today?](https://grzegorz2047.pl/aim-language/okruch.html) | A plan for two meals from what you have in the kitchen. |
+| [Docinka (cutting plan)](https://grzegorz2047.pl/aim-language/docinka.html) | A plan for cutting strips of wood that makes use of offcuts. |
+| [When to go for a walk?](https://grzegorz2047.pl/aim-language/spacer.html) | The program downloads the forecast and finds the nearest two hours with the lowest risk of rain. |
+| [Find sound in a recording](https://grzegorz2047.pl/aim-language/nagrania.html) | You jump straight to the places where something can be heard. |
 
-Tak wygląda program, który scala numer zamówienia skopiowany z dwóch wierszy.
+This program joins an order number that was copied from two lines.
 
 ```aim
 import "std:text"
@@ -124,54 +130,56 @@ print scal_numer(input)
 <!-- output: "ZAM-0073/Ł" -->
 <!-- input: "ZAM-00\n 73/Ł" -->
 
-Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w kursie](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
+`ZAM-00` followed by ` 73/Ł` on the next line becomes `ZAM-0073/Ł`. [Run it in the course](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
 
-## Nowości w 25.0
+## What's new in 25.0
 
-- **Wybór najlepszej oferty.** Podaj ceny i terminy w tablicach, a program [wskaże numer najlepszej oferty](docs/aim-6.0.md#wybór-oferty-po-indeksie). Możesz [zrobić z niego formularz HTML](docs/pakowanie-html.md) sprawdzony na przykładach.
-- **Krótszy kod z modelu ONNX.** `aim convert` [zapisuje powtarzające się obliczenia jako jedną funkcję](docs/funkcje-net-25.md). Sprawdza też, czy wagi da się zapisać krócej bez zmiany choćby jednego bitu.
-- **Większe grafy ONNX.** Opcja `--multi` pokaże [model z wieloma wejściami i pamięcią](docs/multi-net-25.md) i odtworzy ten sam graf, gdy masz wszystkie wagi. Nie sprawdza jeszcze jego obliczeń.
+- **Choosing the best offer.** Put prices and delivery times in arrays, and the program [returns the number of the best offer](docs/en/aim-6.0.md#choosing-an-offer-by-index). You can [turn it into an HTML form](docs/en/pakowanie-html.md) checked against your examples.
+- **Shorter code from an ONNX model.** `aim convert` [writes repeated calculations as a single function](docs/en/funkcje-net-25.md). It also checks whether the weights can be stored in fewer bytes without changing a single bit.
+- **Larger ONNX graphs.** The `--multi` option shows [a model with several inputs and memory](docs/en/multi-net-25.md) and rebuilds the same graph when you have all the weights. It does not check the model's calculations yet.
 
-Programy z 24.0.1 działają bez zmian. [Pierwsza próba i ograniczenia](docs/aim-25.md) · [Pełna lista zmian](https://github.com/grzegorz2047/aim-language/releases/tag/v25.0) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
+Programs from 24.0.1 work without changes. [First steps and limits](docs/en/aim-25.md) · [Full list of changes](https://github.com/grzegorz2047/aim-language/releases/tag/v25.0) · [Guides to earlier versions, in Polish](docs/przewodniki.md)
 
-**Masz pliki ONNX zbudowane w AIM 24.0 lub wcześniej?** W ONNX Runtime 1.24.4 niektóre mogły zwracać błędne wyniki. [Sprawdź, czy to dotyczy Twojego pliku](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
+**Do you have ONNX files built with AIM 24.0 or earlier?** Some of them could return wrong results in ONNX Runtime 1.24.4. [Check whether this affects your file](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
 
-## Dokąd dalej?
+## Where to go next
 
-| Chcę | Przewodnik |
+| I want to | Guide |
 |---|---|
-| Uczyć się po kolei | [Kurs z ćwiczeniami](https://grzegorz2047.pl/aim-language/kurs.html) |
-| Zobaczyć krótkie przykłady kodu | [Język AIM w przykładach](docs/jezyk-w-przykladach.md) |
-| Sprawdzać swoje programy | [Testy](docs/test-programu.md) |
-| Zrobić formularz z jednostkami | [Miary i zakresy](docs/miary-18.md) |
-| Oczyścić lub sprawdzić tekst | [Biblioteka tekstowa](docs/std-text.md) |
-| Nauczyć małą sieć na pliku CSV | [Trening](docs/trening.md) |
-| Dostać odpowiedź „nie wiem” zamiast zgadywania | [Reguły i modele razem](docs/hybrydy.md) |
-| Uruchomić model bez AIM | [Format i wykonanie](docs/format.md#samodzielne-uruchomienie-onnx) |
-| Poznać wszystkie polecenia | [Polecenia i instalacja](docs/cli.md) |
-| Sprawdzić dokładne reguły języka | [Specyfikacja](docs/specyfikacja.md) |
-| Dowiedzieć się, co jest w pliku modelu | [Jak działa model z AIM](docs/jak-dziala.md) |
+| Learn step by step | [Course with exercises](https://grzegorz2047.pl/aim-language/kurs.html) |
+| See short code examples | [AIM by example](docs/en/jezyk-w-przykladach.md) |
+| Test my programs | [Tests](docs/en/test-programu.md) |
+| Make a form with units | [Units and ranges](docs/en/miary-18.md) |
+| Clean up or check text | [Text library](docs/en/std-text.md) |
+| Train a small network on a CSV file | [Training](docs/en/trening.md) |
+| Get "I don't know" instead of a guess | [Rules and models together](docs/en/hybrydy.md) |
+| Run a model without AIM | [Format and execution](docs/en/format.md#running-onnx-on-its-own) |
+| See all commands | [Commands and installation](docs/en/cli.md) |
+| Look up the exact rules of the language | [Specification](docs/en/specyfikacja.md) |
+| Find out what is inside a model file | [How an AIM model works](docs/en/jak-dziala.md) |
 
-## Czego AIM nie robi
+Pages that have not been translated yet are in Polish.
 
-- **Nie jest modelem językowym w rodzaju ChatGPT.** Tworzy małe programy o jasno określonym zadaniu.
-- **Nie zastąpi ogólnego języka programowania.** Program ma ustaloną pamięć i limit kroków. Nie ma rekurencji.
-- **Nie trenuje dużych sieci.** Nauka dotyczy małych klasyfikatorów. Taka sieć może się mylić, dlatego sprawdź ją na własnych danych.
-- **Część przykładów to eksperymenty.** Dotyczy to między innymi nauki z korekt i rozmów z asystentem.
+## What AIM does not do
 
-[Kiedy warto użyć AIM](docs/zastosowanie.md)
+- **It is not a language model like ChatGPT.** It creates small programs with a clearly defined task.
+- **It does not replace a general-purpose programming language.** A program has a fixed amount of memory and a step limit. There is no recursion.
+- **It does not train large networks.** Training covers small classifiers. Such a network can be wrong, so check it on your own data.
+- **Some examples are experiments.** This includes learning from corrections and conversations with an assistant.
 
-## Rozwój projektu
+[When AIM is a good choice](docs/en/zastosowanie.md)
 
-Poniższe narzędzia badawcze uruchomisz ze źródeł. Nie wchodzą do instalowanego AIM. Wyniki na GPU dotyczą opisanych prób na konkretnym urządzeniu.
+## Project development
 
-- [Ładowanie ekspertów Qwen4 na żądanie](docs/eksperci-25.md) odtwarza bloki GGUF wybrane przez router i korzysta z jąder CPU llama.cpp. Eksperyment wymaga osobnego mostu dla Windows.
-- Dev5 wprowadza [bufor ekspertów z limitem RAM](docs/bufor-25.md). Porównaliśmy [osiem kroków Qwen4](docs/trasy-25.md) z llama.cpp na CPU oraz [powtarzalność obliczeń na Intel Arc](docs/matmul-25.md).
-- W Dev6 badamy [odwracalny zapis wag ekspertów](docs/grupy-25.md), [dopasowanie neuronów SwiGLU](docs/neurony-25.md), [podprzestrzenie FFN](docs/podprzestrzenie-25.md) oraz [generację SmolLM2 na Intel Arc](docs/smol-25.md).
-- W Dev6.7 sprawdzisz [podobieństwa fragmentów dużych grafów ONNX](docs/funkcje-aimonnx-25.md) i [działanie SmolLM2 na GPU](docs/tekst-smol-25.md). Domyślnie działa oryginalny ONNX.
+You can run the research tools below from the source code. They are not part of the installed AIM. The GPU results come from specific tests on one device. These pages are in Polish.
 
-[Jak uruchomić testy](docs/jak-dziala.md#testy) · [Zestawy zgodności](conformance/README.md) · [Historia prac](docs/postepy.md)
+- [Loading Qwen4 experts on demand](docs/eksperci-25.md) rebuilds the GGUF blocks chosen by the router and uses the llama.cpp CPU kernels. The experiment needs a separate bridge for Windows.
+- Dev5 adds [an expert buffer with a RAM limit](docs/bufor-25.md). We compared [eight Qwen4 steps](docs/trasy-25.md) with llama.cpp on the CPU, and [the repeatability of calculations on Intel Arc](docs/matmul-25.md).
+- In Dev6 we study [a reversible way to store expert weights](docs/grupy-25.md), [matching SwiGLU neurons](docs/neurony-25.md), [FFN subspaces](docs/podprzestrzenie-25.md) and [SmolLM2 generation on Intel Arc](docs/smol-25.md).
+- In Dev6.7 you can look at [similar parts of large ONNX graphs](docs/funkcje-aimonnx-25.md) and [SmolLM2 running on the GPU](docs/tekst-smol-25.md). The original ONNX file is used by default.
 
-## Licencja
+[How to run the tests](docs/en/jak-dziala.md#tests) · [Conformance suites, in Polish](conformance/README.md) · [Work history, in Polish](docs/postepy.md)
 
-Copyright 2026 grzegorz2047. Projekt jest udostępniany na licencji [Apache License 2.0](LICENSE). Zbiór cyfr UCI pobierasz osobno. Ma on własną licencję CC BY 4.0, opisaną w [przewodniku po cyfrach](docs/cyfry.md).
+## License
+
+Copyright 2026 grzegorz2047. The project is available under the [Apache License 2.0](LICENSE). The UCI digits dataset is downloaded separately and has its own CC BY 4.0 license, described in the [guide to digits](docs/en/cyfry.md).

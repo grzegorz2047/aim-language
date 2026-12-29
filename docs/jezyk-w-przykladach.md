@@ -1,6 +1,8 @@
 # Język AIM w przykładach
 
-Każdy fragment kodu na tej stronie możesz skopiować i uruchomić. Testy projektu sprawdzają podane wyniki. Jeśli zaczynasz, najpierw zbuduj [kalkulator dostawy](../README.md#pierwszy-program--ile-kosztuje-dostawa). Bez instalacji wypróbujesz kod w [edytorze](https://grzegorz2047.pl/aim-language/playground.html).
+[English](en/jezyk-w-przykladach.md) · **Polski**
+
+Każdy fragment kodu na tej stronie możesz skopiować i uruchomić. Testy projektu sprawdzają podane wyniki. Jeśli zaczynasz, najpierw zbuduj [kalkulator dostawy](../README.pl.md#pierwszy-program--ile-kosztuje-dostawa). Bez instalacji wypróbujesz kod w [edytorze](https://grzegorz2047.pl/aim-language/playground.html).
 
 Polecenia z `.\aim.cmd` wykonuj w Windows w katalogu projektu. Po [instalacji](cli.md) możesz zamiast nich pisać `aim`.
 

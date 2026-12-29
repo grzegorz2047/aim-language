@@ -1,94 +1,95 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#122637">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Kurs i dokumentacja · AIM</title>
+<title data-t="text">Course and documentation · AIM</title>
 <link rel="icon" href="./icon.svg">
 <link rel="stylesheet" href="./kurs.css">
 <script type="module" src="./kurs.mjs"></script>
 </head>
 <body>
-<a href="#tresc" class="skip" id="skip">Przejdź do treści</a>
+<a href="#tresc" class="skip" id="skip" data-t="text">Skip to content</a>
 <header>
  <div class="top">
-  <button id="menu" aria-label="Spis treści" aria-expanded="false" aria-controls="panel">☰</button>
+  <button id="menu" aria-label="Contents" aria-expanded="false" aria-controls="panel" data-t="aria-label">☰</button>
   <a class="brand" href="./"><img src="./icon.svg" width="31" height="32" alt="">AIM</a>
-  <nav aria-label="Dokumentacja">
-   <a href="#intro" id="course">Kurs</a><a href="#poradniki" id="library">Podręcznik</a>
-   <a href="./katalog.html" class="extra">Przykłady</a>
+  <nav aria-label="Documentation" data-t="aria-label">
+   <a href="#intro" id="course" data-t="text">Course</a><a href="#poradniki" id="library" data-t="text">Handbook</a>
+   <a href="./katalog.html" class="extra" data-t="text">Examples</a>
   </nav>
+  <select id="language" aria-label="Language" data-t="aria-label"></select>
   <a class="studio" href="./playground.html"><span>&lt;/&gt;</span> Playground</a>
  </div>
- <nav id="categories" aria-label="Działy"></nav>
+ <nav id="categories" aria-label="Sections" data-t="aria-label"></nav>
 </header>
 <div id="layout">
- <aside id="panel" aria-label="Spis treści">
-   <div class="find"><label for="query">Szukaj w dokumentacji</label>
-    <input id="query" type="search" placeholder="Szukaj tematu…" autocomplete="off" maxlength="70">
+ <aside id="panel" aria-label="Contents" data-t="aria-label">
+   <div class="find"><label for="query" data-t="text">Search the documentation</label>
+    <input id="query" type="search" placeholder="Search for a topic…" autocomplete="off" maxlength="70" data-t="placeholder">
    </div>
-   <nav id="toc" aria-label="Lekcje i artykuły"></nav>
+   <nav id="toc" aria-label="Lessons and articles" data-t="aria-label"></nav>
  </aside>
- <button id="veil" aria-label="Zamknij spis treści" hidden></button>
- <main id="tresc" tabindex="-1"><noscript>Włącz JavaScript lub otwórz <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs">pliki dokumentacji</a>.</noscript>
+ <button id="veil" aria-label="Close the contents" hidden data-t="aria-label"></button>
+ <main id="tresc" tabindex="-1"><noscript>Turn on JavaScript or open the <a href="https://github.com/grzegorz2047/aim-language/tree/main/docs/en">documentation files</a>.</noscript>
   <article id="lesson">
-   <div class="meta"><span id="part">Kurs AIM</span><span id="number"></span></div>
-   <h1 id="title">Wczytuję lekcję…</h1>
-   <nav class="step" id="upper" aria-label="Kolejne tematy"></nav>
+   <div class="meta"><span id="part" data-t="text">AIM course</span><span id="number"></span></div>
+   <h1 id="title" data-t="text">Loading the lesson…</h1>
+   <nav class="step" id="upper" aria-label="Next topics" data-t="aria-label"></nav>
    <div class="intro"><p id="lead"></p></div>
-   <h2 id="example">Przykład</h2>
+   <h2 id="example" data-t="text">Example</h2>
    <div class="example">
      <div class="example-top tools"><strong id="filename"></strong>
-      <div><button id="edit" aria-controls="editor" hidden>Edytuj kod</button><button id="copy">Kopiuj kod</button></div>
+      <div><button id="edit" aria-controls="editor" hidden data-t="text">Edit code</button><button id="copy" data-t="text">Copy code</button></div>
      </div>
      <pre id="preview" tabindex="0"><code id="syntax"></code></pre>
      <div id="editor" hidden>
-      <label for="code">Edytuj kod AIM</label>
+      <label for="code" data-t="text">Edit the AIM code</label>
       <textarea id="code" spellcheck="false" autocorrect="off" autocomplete="off" maxlength="65536"></textarea>
      </div>
      <div id="entry" hidden>
       <div class="example-top">
-       <label for="bytes" id="inputTitle">Tekst wejściowy</label>
-       <select id="mode" aria-label="Format danych wejściowych">
-        <option value="fields">Pola</option><option value="text">Tekst</option><option value="bytes">Bajty</option>
+       <label for="bytes" id="inputTitle" data-t="text">Input text</label>
+       <select id="mode" aria-label="Input format" data-t="aria-label">
+        <option value="fields" data-t="text">Fields</option><option value="text" data-t="text">Text</option><option value="bytes" data-t="text">Bytes</option>
        </select>
       </div>
       <textarea id="bytes" rows="2" spellcheck="false" maxlength="65536" autocapitalize="off"></textarea>
       <div id="values"></div>
      </div>
-     <div id="actions"><button id="run" class="primary">▶  Wypróbuj kod</button><button id="stop" hidden>Przerwij</button><button id="reset" hidden>Przywróć</button><span id="state" role="status"></span><small id="firstRun">Pierwsze uruchomienie może potrwać kilkanaście sekund.</small></div>
-     <div id="answer" hidden><div class="example-top"><strong id="resultTitle">Wynik</strong><small id="elapsed"></small></div><pre id="output"></pre></div>
-     <div id="weights" hidden><span>Pobierz model</span><button id="onnx">ONNX ↓</button><button id="safe">SafeTensors ↓</button></div>
-     <p id="terminal" hidden>Polecenia uruchom w terminalu z katalogu projektu. <a href="#czytaj/docs/cli.md">Jak zainstalować AIM</a></p>
+     <div id="actions"><button id="run" class="primary" data-t="text">▶  Try the code</button><button id="stop" hidden data-t="text">Stop</button><button id="reset" hidden data-t="text">Reset</button><span id="state" role="status"></span><small id="firstRun" data-t="text">The first run may take more than ten seconds.</small></div>
+     <div id="answer" hidden><div class="example-top"><strong id="resultTitle" data-t="text">Result</strong><small id="elapsed"></small></div><pre id="output"></pre></div>
+     <div id="weights" hidden><span data-t="text">Download the model</span><button id="onnx">ONNX ↓</button><button id="safe">SafeTensors ↓</button></div>
+     <p id="terminal" hidden><span data-t="text">Run these commands in a terminal, in the project folder.</span> <a href="#czytaj/docs/cli.md" data-t="text">How to install AIM</a></p>
    </div>
-   <section id="filterTests" aria-label="Testy filtra" hidden>
+   <section id="filterTests" aria-label="Filter tests" hidden data-t="aria-label">
     <button id="checkCases" aria-controls="caseRows" class="primary"></button>
     <strong id="caseSummary" role="status"></strong>
-    <p>Przeglądarka sprawdzi bieżący kod w ONNX na gotowych danych. Twoje wejście pozostanie bez zmian.</p>
+    <p data-t="text">The browser runs the current code in ONNX on ready-made data. Your own input stays unchanged.</p>
     <div id="caseRows"></div>
-    <a href="#czytaj/docs/test-programu.md">Jak pisać własne testy i sprawdzać ONNX oraz SafeTensors w terminalu →</a>
+    <a href="#czytaj/docs/test-programu.md" data-t="text">How to write your own tests and check ONNX and SafeTensors in a terminal →</a>
    </section>
-   <h2 id="explain">Jak to działa?</h2>
+   <h2 id="explain" data-t="text">How does it work?</h2>
    <div id="body"></div>
-   <div class="challenge"><strong>Spróbuj samodzielnie</strong><p id="task"></p></div>
+   <div class="challenge"><strong data-t="text">Try it yourself</strong><p id="task"></p></div>
    <a id="open" class="primary" hidden></a>
    <section id="quiz">
-    <h2>Sprawdź się</h2>
+    <h2 data-t="text">Check yourself</h2>
     <fieldset><legend id="question"></legend><div id="options"></div></fieldset>
-    <button id="check" class="primary">Sprawdź odpowiedź</button>
+    <button id="check" class="primary" data-t="text">Check the answer</button>
     <p id="feedback" aria-live="polite"></p>
    </section>
-   <a id="ref">Czytaj więcej w podręczniku →</a>
-   <nav class="step" id="lower" aria-label="Nawigacja po ćwiczeniu"></nav>
+   <a id="ref" data-t="text">Read more in the handbook →</a>
+   <nav class="step" id="lower" aria-label="Navigation after the exercise" data-t="aria-label"></nav>
   </article>
   <article id="manual" hidden></article>
  </main>
  <aside class="right">
-  <div id="score"><strong>Twój postęp</strong><progress id="progress" value="0" max="1"></progress><span id="points"></span></div>
+  <div id="score"><strong data-t="text">Your progress</strong><progress id="progress" value="0" max="1"></progress><span id="points"></span></div>
   <div id="contents"></div>
-  <a class="lab" href="./nagrania.html"><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M3 19v2m6-4v7m6-12v17m6-24v30m6-22v14m6-8v2m6-5v8m6-12v16m6-26v36m6-30v24m6-15v6m6-8v10m6-6v2m6-9v16m6-21v26m6-16v6m6-8v10m6-7v4m6-3v2"/></svg><b>Projekt z AIM Lab</b>Znajdź dźwięk w długim nagraniu →</a>
+  <a class="lab" href="./nagrania.html"><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M3 19v2m6-4v7m6-12v17m6-24v30m6-22v14m6-8v2m6-5v8m6-12v16m6-26v36m6-30v24m6-15v6m6-8v10m6-6v2m6-9v16m6-21v26m6-16v6m6-8v10m6-7v4m6-3v2"/></svg><b data-t="text">A project from AIM Lab</b><span data-t="text">Find sound in a long recording →</span></a>
  </aside>
 </div>
 </body></html>

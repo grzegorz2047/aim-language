@@ -1,0 +1,841 @@
+{
+ "intro": {
+  "group": "First steps",
+  "title": "Introduction to AIM",
+  "lead": "In AIM you write code, and the compiler turns it into a model with open weights. Start with a program that prints two words.",
+  "body": [
+   "Click \"Try the code\". The `print` instruction prints `hello world` without the quotation marks. In this example you do not have to give any input data.",
+   "Put a straight quotation mark `\"` on both sides of the text. If you copy code from a text editor, check that it has not changed these characters to the typographic `„` and `”`. AIM does not recognise them as the boundaries of a text.",
+   "You save the source code in a file with the `.aim` extension. After compilation you can run the same program as an ONNX graph or as SafeTensors weights with the AIM runtime. In this example the code defines the whole answer, so you do not need any training data."
+  ],
+  "task": "Select \"Edit code\" or use the editor that opened after the first run. Replace the text in quotation marks with `Witaj, świecie!` (Hello, world!) and select \"Run\".",
+  "quiz": {
+   "question": "What do you have to give as input to get the text from this example?",
+   "options": [
+    "The word hello",
+    "Nothing",
+    "Two numbers"
+   ],
+   "why": "The text is already in the program. This version does not read any input data."
+  }
+ },
+ "napisy": {
+  "group": "First steps",
+  "title": "Strings and new lines",
+  "lead": "Build a short label from several strings and choose where the line breaks.",
+  "body": [
+   "Each `print` instruction adds its text exactly where the previous one ended. The sequence `\\n` in the first string moves the text that follows to the next line.",
+   "The string `\"nr \"` (no.) has a space after the letter r. Thanks to it, the number does not stick to the abbreviation. Outside a string, the `#` character starts a comment that runs to the end of the line."
+  ],
+  "task": "Delete `\\n` and put a space in its place. Check whether the label now fits on one line.",
+  "quiz": {
+   "question": "Which part moves the number to the next line?",
+   "options": [
+    "The second print instruction",
+    "The # character",
+    "The `\\n` inside the string"
+   ],
+   "why": "Here a new line in the code separates instructions. What reaches the result is the end-of-line character written inside the string."
+  }
+ },
+ "zmienne": {
+  "group": "First steps",
+  "title": "Variables and types",
+  "lead": "Save the number of items under a name and correct it after counting again.",
+  "body": [
+   "The word `let` introduces a variable. The name `sztuki` (items) says what we are counting. The type `u8` can store any whole number from 0 to 255. The letter `u` means an unsigned number, and `8` is the number of bits.",
+   "In the second assignment you use only the name. The value 15 replaces 12. Only the last instruction prints the current number."
+  ],
+  "task": "Insert `print sztuki` and `print \" / \"` before the second assignment. The result should be `12 / 15`.",
+  "quiz": {
+   "question": "Which of these numbers can you assign to a variable of type u8?",
+   "options": [
+    "255",
+    "256",
+    "−1"
+   ],
+   "why": "The type u8 covers 256 values, from zero up to and including 255."
+  }
+ },
+ "obliczenia": {
+  "group": "Syntax",
+  "title": "Order of operations",
+  "lead": "Count the contents of three boxes with six items each and add two loose items.",
+  "body": [
+   "The asterisk `*` means multiplication and `+` means addition. You write numbers without quotation marks. In `let luzem = 2` (`luzem` means loose, `kartony` means boxes) the compiler picks the smallest type that can hold 2. Here two bits are enough, which gives a range from 0 to 3. If you want to assign, say, 10 to this variable later, declare `let luzem: u8 = 2` from the start.",
+   "AIM first multiplies 3 by 6. Then it adds 2 to the 18 items. The `print` instruction can print the result of a whole expression straight away."
+  ],
+  "task": "Put `6 + luzem` in parentheses and compare the result. Now there are two extra items for every box.",
+  "quiz": {
+   "question": "What will the expression kartony * (6 + luzem) print?",
+   "options": [
+    "20",
+    "36",
+    "24"
+   ],
+   "why": "The parentheses give you 8, and then you multiply that number by 3."
+  }
+ },
+ "reszta": {
+  "group": "Syntax",
+  "title": "Full boxes and the remainder",
+  "lead": "Check how many boxes you can fill completely and how many items stay on the table.",
+  "body": [
+   "The `/` operator returns the whole-number quotient, and `%` returns the remainder. In a sequential program both arguments of these operations must be in the range from 0 to 255. For larger numbers, see the lesson about packing, which uses a record.",
+   "The capacity (`pojemnosc`) must be greater than zero. Here we use a fixed 5 items per box. 17 items make three full boxes. Two items are left, because 3 × 5 + 2 = 17."
+  ],
+  "task": "Change the number of items to 20. Check how many loose items are left when the division is exact.",
+  "quiz": {
+   "question": "What does 17 % 5 calculate?",
+   "options": [
+    "The number of all boxes needed for shipping",
+    "The number of loose items left",
+    "The number of full boxes"
+   ],
+   "why": "After you fill three boxes with five items each, two items are left. This remainder is what the % operator returns."
+  }
+ },
+ "warunek": {
+  "group": "Syntax",
+  "title": "The if condition",
+  "lead": "Check whether the whole group will fit in the room.",
+  "body": [
+   "After `if` you write a condition. Read `<=` as \"less than or equal to\". When the condition is true, the program runs the instructions in the first pair of braces.",
+   "When the group (`grupa`) is larger than the number of free places (`wolne`), the `else` block runs. Each run of this example prints one message, `Zapraszamy` (welcome) or `Brak miejsc` (no places left)."
+  ],
+  "task": "Increase the group size to 5, leave four free places and run the code.",
+  "quiz": {
+   "question": "What will a group of four people see when there are exactly four places?",
+   "options": [
+    "Brak miejsc (no places left)",
+    "Zapraszamy (welcome)",
+    "Both messages"
+   ],
+   "why": "The <= comparison includes equality. Four people will take the last four places."
+  }
+ },
+ "kolejne-warunki": {
+  "group": "Syntax",
+  "title": "Several possibilities",
+  "lead": "Show a separate message when only a few places are left.",
+  "body": [
+   "The program checks conditions from the top. `==` compares values. A single `=` assigns a value.",
+   "After the first condition that is met, the rest of the chain is skipped. For zero both comparisons are true, but the check `wolne == 0` comes first."
+  ],
+  "task": "Replace 2 with zero. Then check what happens for 3 and 4 places.",
+  "quiz": {
+   "question": "What will the program print for zero free places?",
+   "options": [
+    "Komplet (full)",
+    "Ostatnie miejsca (last places)",
+    "Są miejsca (places available)"
+   ],
+   "why": "The first branch recognises zero. The next comparison runs only when the first one fails."
+  }
+ },
+ "logika": {
+  "group": "Syntax",
+  "title": "Combining conditions",
+  "lead": "Build a rule that says when a pickup point is open, from its working hours and information about a break.",
+  "body": [
+   "The condition `godzina >= 9 && godzina < 17` covers the hours from 9 to 16 (`godzina` means hour). The `&&` sign requires both comparisons to be true.",
+   "The variable `przerwa` (break) has the logical value `true` or `false`. The `!` sign reverses its meaning. So the whole rule also requires that there is no break at the moment. The program prints `Otwarte` (open) or `Zamknięte` (closed)."
+  ],
+  "task": "With the hour set to 16, change `przerwa` to `true`. Set it back to `false` and check the hour 17.",
+  "quiz": {
+   "question": "Is the point open at exactly 17 if there is no break?",
+   "options": [
+    "Yes, because 17 is greater than 9",
+    "Yes, because przerwa has the value false",
+    "No, because 17 is not less than 17"
+   ],
+   "why": "All parts joined with && must be true. The condition godzina < 17 was not met."
+  }
+ },
+ "wejscie": {
+  "group": "Streams",
+  "title": "Reading the input",
+  "lead": "Give a name as the input data. The program will put it in brackets.",
+  "body": [
+   "In the \"Input text\" field, replace `Ola` with your name and select \"Try the code\". You can type Polish letters. Spaces at the beginning and at the end stay in the result.",
+   "`input` means the text given when the program runs. The first `print` prints the opening bracket, `print input` copies the content of the field, and the last `print` closes the bracket. Writing `print \"input\"` would print the word `input`."
+  ],
+  "task": "Type `Ewa` and check that the result is `[Ewa]`. In the code editor, change the brackets to round ones and run the code again. Now you will get `(Ewa)`.",
+  "quiz": {
+   "question": "What will this program print for empty input?",
+   "options": [
+    "[]",
+    "[Ola]",
+    "It will not print anything"
+   ],
+   "why": "With empty input the middle instruction adds nothing. The first and the last one still print the brackets."
+  }
+ },
+ "filtr": {
+  "group": "Streams",
+  "title": "Filtering text",
+  "lead": "Type a product code with spaces. `A 1 2` will become `A12`.",
+  "body": [
+   "`import \"std:text\"` gives you access to the text functions. `input` refers to the text typed in the field below the example. The expression `remove_spaces(input)` removes ordinary spaces from it. It keeps Polish letters, tabs and line ends.",
+   "`let kod` gives the result a name (`kod` means code). Only `print kod` prints the filtered text. AIM processes the input in a single pass, so you can print it only once, even after you give it a name."
+  ],
+  "task": "Type `Ł 0 7` and check that the result is `Ł07`. Now replace `print kod` with the instruction `print \"Gotowe\"` (Done). You will see only `Gotowe`. Put `print kod` back to show the cleaned code again.",
+  "quiz": {
+   "question": "What will `print kod` print for the input `A  2`?",
+   "options": [
+    "A 2",
+    "A2",
+    "A"
+   ],
+   "why": "The function skips both spaces. It keeps the letter and the digit."
+  }
+ },
+ "odstepy": {
+  "group": "Streams",
+  "title": "Tidying up spaces",
+  "lead": "Tidy up a name copied from several lines. Leave one space between the words.",
+  "body": [
+   "`normalize_spaces(input)` removes whitespace at the beginning and at the end of the text. It replaces each group of ASCII whitespace characters between words with one space. Here you pass the result straight to `print`.",
+   "An ordinary space, a tab and a line end all count as whitespace. A non-breaking space stays in the text. Letters such as `Ł` and `ó` do not change."
+  ],
+  "task": "Paste an address that has two lines. Change `normalize_spaces(input)` to `remove_spaces(input)` and leave `print` as it is. Which version kept the line break?",
+  "quiz": {
+   "question": "What will you get for `  Jan   Kowalski  `?",
+   "options": [
+    "JanKowalski",
+    "Jan Kowalski",
+    "Jan  Kowalski"
+   ],
+   "why": "The spaces at the edges disappear, and one stays between the words."
+  }
+ },
+ "cyfry": {
+  "group": "Streams",
+  "title": "Extracting digits",
+  "lead": "Copy a parcel number without the letters, spaces and dashes. Keep the zeros at the beginning.",
+  "body": [
+   "`digits_only(input)` picks the digits from `0` to `9` in the order they appear. What reaches `print` is text, so the leading zeros stay.",
+   "Use this filter when the other characters are only decoration. The amount `12,50` becomes `1250`, and two numbers become one sequence."
+  ],
+  "task": "Type `ID 000-14`, and then a text without digits. In the first try you will see `00014`. In the second one the editor will mark the empty result with the message \"Empty text\".",
+  "quiz": {
+   "question": "What will be left of `Z-01/09`?",
+   "options": [
+    "1/9",
+    "109",
+    "0109"
+   ],
+   "why": "The leading zeros are part of the identifier."
+  }
+ },
+ "licznik": {
+  "group": "Streams",
+  "title": "A counter and wrap",
+  "lead": "Count the marked fields in a list where X means a selected field and a dash means an empty one.",
+  "body": [
+   "The loop `for b in input` reads the text one byte at a time. The word `Łódź` has four letters, but the loop will run seven times. The character `X` takes one byte in UTF-8, so `b == \"X\"` will detect every mark. This kind of comparison needs a single-byte character.",
+   "Write a digit in quotation marks too. The condition `b == \"1\"` detects the typed digit 1, whose byte has the value 49. The condition `b == 1` looks for a byte with the value 1.",
+   "In the loop, `print b` copies the current byte. For the letter `A` you will see `A`. The expression `print b + 0` prints its numeric value, `65`. An ordinary numeric variable, such as `ile` (how many) in this example, is always printed as a decimal number.",
+   "In the example `X-XX` the counter goes up three times. `let ile = 0` would give it only one bit. Here we choose `u16`, because it can count all 4096 bytes allowed in the lesson. `wrap` wraps the result around after 65535. Outside the course, choose a type that fits the largest possible number of marks."
+  ],
+  "task": "Compare `b` with `\"-\"` instead of `\"X\"`. For the same list the counter should show 1.",
+  "quiz": {
+   "question": "What state will a u8 counter reach after 256 increments from zero with wrap?",
+   "options": [
+    "0",
+    "255",
+    "256"
+   ],
+   "why": "After 255 is stored, the next increment wraps the result around to zero. This limit also matters when all the fields were marked."
+  }
+ },
+ "petla-while": {
+  "group": "Streams",
+  "title": "Counting down with while",
+  "lead": "Print a countdown without giving any input data.",
+  "body": [
+   "The `while` loop checks its condition before every pass. As long as `n > 0`, the program prints the number and a space, and decreases the counter by one.",
+   "Writing `limit 3` lets the body run at most three times. Here the counter reaches zero and `Start!` appears. Without an explicit limit the loop can run up to 256 passes.",
+   "Change only `n` to 4 and leave `limit 3`. After three passes the condition is still true. The model will report an error (status 2), and the result will be empty. In this mode you also lose the numbers printed before the error."
+  ],
+  "task": "Change the starting value and the limit to 5. Check that the countdown starts from five.",
+  "quiz": {
+   "question": "What will happen if you change only the starting value to 4?",
+   "options": [
+    "AIM will skip the four",
+    "The loop will raise the limit to 4 by itself",
+    "After three passes there will be a limit error"
+   ],
+   "why": "After three decreases, 1 is left. The condition needs one more pass, but the limit has already been used up."
+  }
+ },
+ "funkcje": {
+  "group": "Streams",
+  "title": "Functions and return",
+  "lead": "Give a name to a calculation that you want to use in several places.",
+  "body": [
+   "After `fn` you give the name and the parameters of the function. Here `a` and `b` accept numbers of type `u8`. Writing `-> u8` sets the type of the returned value.",
+   "The `return` instruction ends the call. When the first number is smaller, the function returns it straight away. In all other cases it returns the second number. Only `print` prints the result."
+  ],
+  "task": "Change the function name (`mniejsza` means the smaller one) to `wieksza` (the larger one) in the definition and in the call, and change the comparison to `a > b`. The expected result is 8.",
+  "quiz": {
+   "question": "What will mniejsza(2, 9) return?",
+   "options": [
+    "9",
+    "11",
+    "2"
+   ],
+   "why": "The comparison 2 < 9 is true. The first return ends the call and returns 2."
+  }
+ },
+ "numer-zamowienia": {
+  "group": "Streams",
+  "title": "Text in a function",
+  "lead": "An order number copied from a PDF takes up two lines. Join them before you look for the order in the shop. Use a single number in which the spaces come from the page layout.",
+  "body": [
+   "`kopia: text` lets you pass text to the function (`kopia` means copy). Writing `-> text` means that the function will give back text. The `return` instruction returns the cleaned number, and `print` prints it in the main program.",
+   "Start from the inner call. `normalize_spaces(kopia)` turns groups of ASCII whitespace between characters, including tabs and line ends, into single spaces. Only then does `remove_spaces` remove the spaces. The name `scal_numer` (join the number) lets you use the same rule in a form and in tests.",
+   "Letters, zeros and the characters `-` and `/` stay. The non-breaking space `U+00A0` stays too. If the search box does not accept it, remove it by hand. Check the result before you paste it."
+  ],
+  "task": "Select \"Check 6 cases\". Change the expression after `return` to `normalize_spaces(remove_spaces(kopia))` and repeat the test. Why did a space appear in the first result? Select \"Reset\" and change the last line to `print scal_numer(\"A 0\\t7\")`. Now you will get `A07` whatever the input field contains.",
+  "quiz": {
+   "question": "What will `scal_numer(\" Z-00\\n 4/Ł \")` return in the original version?",
+   "options": [
+    "Z-00 4/Ł",
+    "Z-004/Ł",
+    "004"
+   ],
+   "why": "First the line end together with the space becomes one space. Then the function removes it and keeps the other characters."
+  }
+ },
+ "testy-funkcji": {
+  "group": "Streams",
+  "title": "Parameterised tests",
+  "lead": "Check on several numbers whether the function removes unnecessary spaces and keeps a correct number as it is. Run the commands in the repository folder after installing AIM 17.2 or newer.",
+  "body": [
+   "The file `numery.aim` contains the function `scal_numer` from the previous lesson. The file `numery.test.aim` imports it. This way the test calls the function without the main program printing a result.",
+   "In the first `test` block each pair assigns values to the names `kopia` (copy) and `wynik` (result). The first `assert` compares the result of the function with the expected text. The second one checks that a correct number stays unchanged. Five pairs give 10 checks. The second block adds two.",
+   "The first command finds the `*.test.aim` files in the folder and checks all 12 assertions. The second one selects the blocks with `numery` in their name, so it runs 10 checks. The third one compares the full program output with six results from a CSV file. Each command checks both ONNX and SafeTensors."
+  ],
+  "task": "Copy the contents of the folder `demos/tekst172` to a new folder `proba`. In the copy of `numery.test.aim`, change the first expected number to `BŁĄD` (error). Run `aim test proba` and find the test name, the line number and the compared values. Then try `aim test proba --json`. Check that the fields `passed` and `failed` show 11 successes and 1 failure.",
+  "quiz": {
+   "question": "How many assertions will the first block check after you add a sixth pair of data?",
+   "options": [
+    "6",
+    "12",
+    "14"
+   ],
+   "why": "Two assertions run for each of the six pairs. We do not count the second block in this result."
+  }
+ },
+ "ramka": {
+  "group": "Frames and records",
+  "title": "Your first frame",
+  "lead": "Process one pair of measurements of a known length. Use a frame to do this.",
+  "body": [
+   "In a `frame` declaration, `[u8; 2]` describes two bytes. You read them with the indexes 0 and 1. Each frame is computed independently of the previous ones.",
+   "The sum of 200 and 83 is 283. The `print` instruction prints three digits. Writing `output 3` reserves at most three bytes for the result, which is enough even for the sum 255 + 255. If you give several pairs in the terminal, the digits of the results will run together. To separate the results, raise the limit to `output 4` and add `print \"\\n\"` after the sum."
+  ],
+  "task": "Change `+` to `-` and raise the limit to `output 4` to make room for the minus sign. Type `83` in the \"Reading 1\" field and `200` in the \"Reading 2\" field. The result should be `-117`.",
+  "quiz": {
+   "question": "Which expression reads the second byte of the frame?",
+   "options": [
+    "para[1]",
+    "para[0]",
+    "para[2]"
+   ],
+   "why": "Numbering starts from zero, so the indexes of this pair are 0 and 1."
+  }
+ },
+ "minimum-maksimum": {
+  "group": "Frames and records",
+  "title": "The range of measurements",
+  "lead": "Check how far apart the lowest and the highest of four measurements are.",
+  "body": [
+   "The functions `max` and `min` pick the largest and the smallest element of the frame. Here these are 18 and 7. Subtracting them gives a range of 11.",
+   "In a frame, `let` gives a read-only name to the result of a calculation. When two bytes are subtracted, the compiler also allows for a negative result, so we reserve four places, as for the text `-255`."
+  ],
+  "task": "Type 8 in each of the four fields. Check the range of identical measurements.",
+  "quiz": {
+   "question": "Which two measurements determine the range?",
+   "options": [
+    "The first and the last",
+    "The largest and the smallest",
+    "The two in the middle"
+   ],
+   "why": "The order of the measurements does not affect the difference between the maximum and the minimum."
+  }
+ },
+ "rekord": {
+  "group": "Frames and records",
+  "title": "A record with field names",
+  "lead": "Replace field numbers with names. Calculate the number of free seats and detect contradictory data.",
+  "body": [
+   "The declaration `record Sala` (room) sets the order and the types of the fields. The first byte means all the seats, the second one means the taken seats. In the frame, `s.miejsca` (seats) has the value 80, and `s.zajete` (taken) has the value 63.",
+   "Subtraction makes sense when the number of taken seats is not greater than the capacity. Otherwise the program prints a question mark."
+  ],
+  "task": "Set 20 seats and 22 taken seats. Replace `\"?\"` with the string `\"Błąd\"` (error) and raise the limit to `output 6`. The letters `ł` and `ą` take two bytes each in UTF-8.",
+  "quiz": {
+   "question": "What will the original program answer when there are 20 seats and 22 of them are marked as taken?",
+   "options": [
+    "2",
+    "−2",
+    "?"
+   ],
+   "why": "22 taken seats is more than the capacity of 20. The program chooses the else branch."
+  }
+ },
+ "liczby-ze-znakiem": {
+  "group": "Frames and records",
+  "title": "Temperature below zero",
+  "lead": "Store a measurement that can be negative in a record.",
+  "body": [
+   "The type `i16le` takes two bytes and covers numbers from `-32768` to `32767`. The ending `le` means that the less significant byte of the number comes first.",
+   "Type `-5`. The editor encodes the measurement for you. If you want to see how the number is represented, select \"Bytes\". For `-5` you will see `251 255`. Go back to the \"Fields\" mode to type another temperature."
+  ],
+  "task": "Type the temperature `-14`, then `0` and `17`. How does the result change?",
+  "quiz": {
+   "question": "Which type can store a temperature of −5°C?",
+   "options": [
+    "u8",
+    "i16le",
+    "u16le"
+   ],
+   "why": "The letter i means a signed whole number. The types u8 and u16le store only non-negative numbers."
+  }
+ },
+ "pakowanie": {
+  "group": "Frames and records",
+  "title": "How many packs to order?",
+  "lead": "Combine a record, division and conditions to order enough packs for all the items.",
+  "body": [
+   "Type the number of items and the capacity of a pack. `u16le` lets you give up to `65535` items, and `u8` up to `255` items in one pack.",
+   "In a frame you can also divide larger numbers than in a sequential program. The code first checks whether the capacity is zero. With a capacity of 25, 301 items give 12 full packs and one loose item.",
+   "When the remainder is zero, full packs are enough. Any positive remainder needs one more pack. This time the program prints 13."
+  ],
+  "task": "Set 300 items and a capacity of 25. Check that you get 12. Change the capacity to 0 and check that `?` appears instead of a number.",
+  "quiz": {
+   "question": "How many packs of 25 items do you need for 300 items?",
+   "options": [
+    "12",
+    "13",
+    "44"
+   ],
+   "why": "Dividing 300 by 25 leaves no remainder. 12 full packs are enough."
+  }
+ },
+ "liczby-ujemne": {
+  "group": "Tools and REST",
+  "title": "Temperature with a decimal part",
+  "lead": "Type a temperature in degrees with one digit after the decimal point. The program will separate the sign from the whole part and the decimal part.",
+  "body": [
+   "Type `-2,3`. The form turns the temperature into the whole number `-23`, because one unit here is a tenth of a degree. The field accepts a comma or a point. The type `i16le` sets the range of the number. The application sets the scale.",
+   "`abs` returns the absolute value. We calculate the whole part by division, and the last digit from the remainder of the division."
+  ],
+  "task": "Type `2,5` instead of `-2,3`. Check the sign. Then try `-0,4`.",
+  "quiz": {
+   "question": "What temperature does the whole number 25 mean at this scale?",
+   "options": [
+    "25°C",
+    "0.25°C",
+    "2.5°C"
+   ],
+   "why": "The unit is 0.1°C. The value 25 corresponds to 2.5°C."
+  }
+ },
+ "prog-temperatury": {
+  "group": "Tools and REST",
+  "title": "Units and the range of values",
+  "lead": "Store the unit and the threshold in the model. Accept a temperature in degrees with a precision of one tenth.",
+  "body": [
+   "Type `1,5`. The declaration `scale 10 unit \"°C\"` sets the precision. The model checks that the reading is in the range from −60.0 to 60.0 °C.",
+   "In AIM code, type `2.0` with a point. At scale 10 the number `2.05` would need rounding, so the compiler will reject it. The form also accepts the Polish decimal comma. If you change the scale in the code, the lesson form still uses the original scale of 10. To get your own form, use `aim pack`."
+  ],
+  "task": "Compare the results for `2,0` and `2,1`. Change `<=` to `<` and try `2,0` again.",
+  "quiz": {
+   "question": "What will the original program return for 2.0 °C?",
+   "options": [
+    "Do 2 °C (up to 2 °C)",
+    "Powyżej 2 °C (above 2 °C)",
+    "A range error"
+   ],
+   "why": "The <= operator includes the boundary value. Both sides of the comparison represent 2.0 °C."
+  }
+ },
+ "akcje-odczyt": {
+  "group": "Tools and REST",
+  "title": "Proposing a read",
+  "lead": "Give a city number and see when the program proposes reading the forecast and when it asks for more details.",
+  "body": [
+   "`reads` means a proposal to read data. `output 1` reserves one byte for the decision code. `1..=3` allows numbers from 1 to 3. The result `1` means a proposal, and the result `2` is a request for a correct city number.",
+   "For zero the program explicitly runs `ask miasto` (`miasto` means city). For 4 it tries `propose`, but the range check also returns `2`. The model itself only computes the decision code. Connecting to the service needs a separate step in the application."
+  ],
+  "task": "Type the city numbers `2`, `0` and `4` in turn. Check for which of them the program returns `1`.",
+  "quiz": {
+   "question": "When does this model send a request to the internet?",
+   "options": [
+    "When it returns 1",
+    "Never, the application handles the connection",
+    "After every change of city"
+   ],
+   "why": "The weights compute the decision code. Reading the data needs a separate action by the application."
+  }
+ },
+ "ustawienia": {
+  "group": "Tools and REST",
+  "title": "The REST settings file",
+  "lead": "Check which services are available before you make the first read.",
+  "body": [
+   "`demos/catalog.json` brings together tools described in separate `settings.json` files. The settings point to the program that proposes the read, the HTTPS address and the program that interprets the data.",
+   "`--check-config` checks the settings and compiles the programs. The second command shows the address for a question listed in the settings. Both work without connecting to the API."
+  ],
+  "task": "Replace the question with the text `Temperatura w Warszawie` (temperature in Warsaw). Compare the addresses.",
+  "quiz": {
+   "question": "Which option lets you check the configuration without a connection?",
+   "options": [
+    "--live",
+    "--save",
+    "--check-config"
+   ],
+   "why": "The check runs locally and does not need an API key."
+  }
+ },
+ "api-json": {
+  "group": "Tools and REST",
+  "title": "From JSON to the model",
+  "lead": "We need only selected values from an API response. See how a single exchange rate can be processed in an AIM program.",
+  "body": [
+   "In the exercise file 1 EUR equals 4.2305 PLN. When you multiply the rate by `10000`, you get `42305`. This is the price of 100 EUR in grosz (1 PLN is 100 grosz), which is 423.05 PLN. The file contains a fixed example that does not depend on the current rate.",
+   "AIM rejects any loss of precision. The `scale` field sets the multiplier, and `min` and `max` check the result of the multiplication. In this example the source of real readings is table A of NBP, the Polish central bank."
+  ],
+  "task": "In a copy of the file, change `mid` to 4.23051. Point to the copy in `--fixture` and read the message.",
+  "quiz": {
+   "question": "What will happen to the rate `4.23051` when the scale `10000` is applied?",
+   "options": [
+    "AIM will report a loss of precision",
+    "It will be truncated",
+    "It will be rounded"
+   ],
+   "why": "The result 42,305.1 has a decimal part and does not fit in a whole-number field without a loss of precision. Adding a zero, as in `4.23050`, is allowed."
+  }
+ },
+ "historia": {
+  "group": "Tools and REST",
+  "title": "Saving and replaying",
+  "lead": "Yesterday the forecast may have been different. Check the calculation again without a second connection.",
+  "body": [
+   "The first command proposes a connection to Open-Meteo. The service will see your IP address and the parameters, including the coordinates of the city. Type `tak` (yes) only after you have checked the address and agree to one read. Choose a new file name and a private folder for the history.",
+   "`--save` saves the full response in the file `spacer.json`. A shorter confirmation is created in the folder `odczyty` (readings). `--replay` recalculates the saved result offline with the same settings, models and variant. Do not confuse the start of the forecast with the time of the download."
+  ],
+  "task": "If you already have the file `spacer.json`, change the question in the last command to `Spacer w Gdańsku` (a walk in Gdańsk). Check whether AIM rejects the record from Warsaw.",
+  "quiz": {
+   "question": "What do you need to replay a response offline?",
+   "options": [
+    "Only the API address",
+    "The file from --save and matching settings, models and variant",
+    "Only the download date"
+   ],
+   "why": "The history entry does not contain the whole server response."
+  }
+ },
+ "serwer": {
+  "group": "Tools and REST",
+  "title": "A model as a service",
+  "lead": "Start a local server and ask the model how much an energy meter reading has changed.",
+  "body": [
+   "`--check-config` checks the assigned models. The second command runs a short demo, prepares a temporary token, sends a record and shuts the server down.",
+   "The server runs at the address `127.0.0.1`. Both model formats check the same record. From two readings you will get a difference of `567 Wh`."
+  ],
+  "task": "Find `bearer_env` in `demos/serwer16/aim-server.json`. What is the name of the environment variable with the token?",
+  "quiz": {
+   "question": "What do you put in the `bearer_env` field?",
+   "options": [
+    "The name of an environment variable",
+    "The token itself",
+    "The path to the model"
+   ],
+   "why": "The value of the token should stay outside the configuration file."
+  }
+ },
+ "uczenie-projekt": {
+  "group": "Learning from corrections",
+  "title": "Your first correction",
+  "lead": "Who issued the bill? Create a separate project and correct the answer for one example.",
+  "body": [
+   "This is an experimental feature. It recognises selected ways of writing names and often asks for more details. Use fictional data. In this exercise the issuer's name has two words.",
+   "Run the commands one at a time in PowerShell where the `aim` command is available. Choose a place that has no `KursAIM` or `KursKopia` folders. The next lessons in this group use the project you create here.",
+   "`ASK` means \"ask for details\". If you know the issuer, you can mark it with the symbol `ALFA`. The option `--feedback \"tylko tym razem\"` (only this time) limits the correction to this one case."
+  ],
+  "task": "Compare the first and the last answer. You will see ASK in both.",
+  "quiz": {
+   "question": "What does the correction \"tylko tym razem\" (only this time) change?",
+   "options": [
+    "The whole project",
+    "One answer",
+    "All projects"
+   ],
+   "why": "A one-time correction does not create a permanent lesson. The next question goes to the same version of the program."
+  }
+ },
+ "uczenie-cytat": {
+  "group": "Learning from corrections",
+  "title": "The quotation and the role",
+  "lead": "A company can issue a document or receive it. Learn how to indicate its role.",
+  "body": [
+   "After the project name, type the whole note, then the exact quotation and the expected result. The buyer (`Nabywca`) is the recipient. Their surname or company name alone does not settle who issued the document (`wystawca` means issuer).",
+   "Next to the quotation you can see two numbers. The first one shows where it starts in UTF-8 bytes, counted from zero. The second one shows the place just after it. The letter \"ś\" takes two bytes."
+  ],
+  "task": "Check that you see the boundaries `16` and `25` for the second quotation. Keep the code of the second correction for the next lesson.",
+  "quiz": {
+   "question": "Who issued the document in the sentence \"Nabywca Alfa Druk\" (Buyer Alfa Druk)?",
+   "options": [
+    "Alfa Druk",
+    "Beta Papier",
+    "The information is missing"
+   ],
+   "why": "The buyer received the document. The issuer is not given, so the correct answer is ASK."
+  }
+ },
+ "uczenie-zgoda": {
+  "group": "Learning from corrections",
+  "title": "Consent to remember",
+  "lead": "You already know which fragment will go into the project. Now decide whether to keep it.",
+  "body": [
+   "If you want to save the fictional lesson, paste the code from the second command of the previous lesson when asked. Use it only after you have checked the whole note. The project will store its content.",
+   "PowerShell will ask for the code with `Read-Host`. Keep the `=` sign after `--confirm`, so that the option and the answer are passed as one argument. Pressing only Enter leaves the project unchanged.",
+   "The `grant` command prepares the next version. The `--shadow` option shows both answers. `N0` is the current version, `N1` is the candidate."
+  ],
+  "task": "In the printed output, find ASK next to N0 and ALFA next to N1. Write down the lesson number, 1.",
+  "quiz": {
+   "question": "Which version answers right after grant?",
+   "options": [
+    "N0",
+    "N1",
+    "One chosen at random"
+   ],
+   "why": "Consent to saving lets AIM prepare a candidate. To change the active answer, you still have to check the comparison and approve the change."
+  }
+ },
+ "uczenie-porownanie": {
+  "group": "Learning from corrections",
+  "title": "Compare and activate",
+  "lead": "See which answers will change. Activate one phrase only after you have looked through the examples.",
+  "body": [
+   "The compare command checks, among other things, a similar name and a different role of the company. Look at every change and at the number of extra questions.",
+   "If you accept the result, paste the code from the comparison. If in doubt, stop with Ctrl+C. The activated candidate applies to the exact name and the indicated role."
+  ],
+  "task": "Check the difference between the short name and the longer one. Note the quotation \"Alfa Druk-Serwis\".",
+  "quiz": {
+   "question": "Why does the program ask about Alfa Druk-Serwis?",
+   "options": [
+    "It has forgotten the whole lesson",
+    "It may be a different company",
+    "There is no internet connection"
+   ],
+   "why": "The confirmation applies to the name Alfa Druk. The part added after the hyphen may mean a different issuer."
+  }
+ },
+ "uczenie-miasto": {
+  "group": "Learning from corrections",
+  "title": "Your own shortcut",
+  "lead": "Teach the project that \"nasz spacer\" (our walk) usually means Kraków. This will be the second change, N2.",
+  "body": [
+   "When you assign a city, give the whole phrase twice. The first consent is for saving, the second one is for activation after you have checked the report. Paste only codes that you have checked.",
+   "This is an experimental local suggestion. Neither of these consents allows the weather to be downloaded."
+  ],
+  "task": "Find Kraków next to N2. The longer phrase with Warsaw goes beyond this shortcut, so the dictionary alone will return ASK.",
+  "quiz": {
+   "question": "What can the program do after it has remembered the city?",
+   "options": [
+    "Send your location",
+    "Download the forecast",
+    "Suggest Kraków"
+   ],
+   "why": "The user accepted a local suggestion. Every connection to a service needs a separate decision."
+  }
+ },
+ "uczenie-eksport": {
+  "group": "Learning from corrections",
+  "title": "Save the program and the weights",
+  "lead": "Export the code, the dictionary and two weight files to a separate folder.",
+  "body": [
+   "The status command shows the active lessons and the revision field. If you want to release a copy, paste only the value of this field, without quotation marks. Choose a new folder, KursKopia.",
+   "`decision.aim` contains the program. `decision.onnx` and `decision.safetensors` contain the weights, and `vocab.json` contains the names and phrases. Keep these files private. Undoing a lesson in the project leaves the exported copy unchanged."
+  ],
+  "task": "Check that the result of verify contains valid set to true. Open the file KursKopia/decision.aim in a text editor.",
+  "quiz": {
+   "question": "What does verify check?",
+   "options": [
+    "That the copy matches the project",
+    "The weather in Kraków",
+    "That all the documents are true"
+   ],
+   "why": "The program checks the files and the results of both weight formats. The text analysis can still be wrong."
+  }
+ },
+ "uczenie-cofanie": {
+  "group": "Learning from corrections",
+  "title": "Undo a change",
+  "lead": "Check what you will lose when you undo a change. In the exercise project you can remove the city shortcut, and then the lesson about the issuer.",
+  "body": [
+   "Run the commands one after another, only in the exercise project. `rollback` and `revoke` without `--confirm` show the list of lessons to be withdrawn. Read the list before each confirmation. To stop, use Ctrl+C.",
+   "Keep the `=` sign after `--confirm`. Then, if you press only Enter, AIM will reject the empty code and keep the lessons. Warning! `--confirm` alone, without the `=` sign and the code, is enough to remove one lesson.",
+   "`rollback` undoes the last active lesson and also removes a later pending consent, if there is one. After the return to N1 the program still knows the issuer.",
+   "`revoke` withdraws the selected lesson and all later versions. The standalone copy in `KursKopia` still works. If you want to delete it, do that separately."
+  ],
+  "task": "After rollback, find ASK for the walk and ALFA for the issuer. After revoke, check that the generation field has the value 0.",
+  "quiz": {
+   "question": "What will happen to a copy that was exported earlier?",
+   "options": [
+    "It will be deleted automatically",
+    "It will still work",
+    "It will download new weights by itself"
+   ],
+   "why": "Withdrawing a lesson changes the project and the generations that depend on it. Standalone files cannot be recalled remotely."
+  }
+ },
+ "dojazd221": {
+  "group": "Knowledge and learning",
+  "title": "AIM 22.1 · When should you leave to pick up a parcel?",
+  "lead": "The journey takes 35 minutes. What is the latest time you can leave to pick up the parcel before 18:30?",
+  "body": [
+   "Open the form and type the departure time `17:40` and the travel time `35`. You will be at Rynek 8 at 18:15. Change the departure time to `17:55`. You will arrive at exactly 18:30, when the pickup deadline has already passed.",
+   "In the evidence, compare the two entries about the deadline. Entry T2 replaced T1 and moved the deadline from 19:30 to 18:30. The closing time has changed too. Entry R3 with the time 19:00 has a higher rank than R2 with the time 20:00.",
+   "The binding tells the departure time apart from the length of the journey. The field `wyjscie` (departure) has the type `minute` and accepts a time of day. The field `dojazd` (travel) has the type `integer` and accepts a number of minutes from 0 to 600. Type `35` for a journey of 35 minutes. Typing `00:35` in this field will bring up a request for a correction.",
+   "The page computes the result locally in WebAssembly from the included data about a fictional parcel. In the repository folder you can also check the sources, run the calculation and run the tests with the commands below."
+  ],
+  "task": "Compare leaving at 17:54 and at 17:55 with a travel time of 35 minutes. Then check what happens when you leave at 23:25 with the same travel time.",
+  "quiz": {
+   "question": "The point closes at 19:00. The parcel must be picked up before 18:30. Which of these departure times is the latest one that gets you there in time with a 35-minute journey?",
+   "options": [
+    "17:55",
+    "17:54",
+    "18:24"
+   ],
+   "why": "Leaving at 17:54 lets you arrive at 18:29. One minute later the pickup deadline passes, although the point is still open."
+  },
+  "cta": "Check the departure time →"
+ },
+ "paczka22": {
+  "group": "Knowledge and learning",
+  "title": "AIM 22 · From documents to a decision",
+  "lead": "At 18:15 you are in time to pick up the parcel at Rynek. What will happen when the carrier changes the pickup point?",
+  "body": [
+   "Open Paczka (the parcel app). In the first scenario leave the time 18:15. The point at Rynek 8 closes at 20:00, but the pickup deadline is 19:30. Select \"Zmiana\" (change). At Lipowa 4 the doors already close at 18:00.",
+   "Expand \"Skąd pochodzą dane?\" (Where does the data come from?). Entry P2 confirms the redirection. Because of it, AIM chooses the hours L1 and L2 for Lipowa. The new deadline needs its own confirmation, T2. The arrival time comes from you.",
+   "In the terminal, `aim bind` checks the evidence, the date, the time zone and the units. The runtime environment converts 18:15 to 1095 minutes and fills in the `record` fields. The weights of the program `odbior.aim` contain the calculation that compares the arrival with the opening time, the closing time and the deadline.",
+   "The page uses a copy of the sources that were checked when it was built. It computes the decision on your device with WebAssembly. Run the commands below in the repository folder for the original plan at Rynek."
+  ],
+  "task": "After the redirection, compare 17:59 and 18:00. Then select \"Brak danych\" (no data). Check what was missing to run the calculation.",
+  "quiz": {
+   "question": "After the redirection the point closes at 18:00. The pickup deadline is 19:30. Is arriving at exactly 18:00 good enough?",
+   "options": [
+    "No, at closing time it is already too late",
+    "Yes, there are 90 minutes left until the deadline",
+    "Yes, because the first point is open until 20:00"
+   ],
+   "why": "What counts is the earlier of the two limits for the current point. Arriving at 17:59 meets the condition, and arriving at 18:00 no longer does."
+  },
+  "cta": "Check the parcel pickup →"
+ },
+ "zwroty21": {
+  "group": "Knowledge and learning",
+  "title": "AIM 21 · Two sources in a conversation",
+  "lead": "When the library is closed, can you return a game in the same place as a book? Check it in the fictional Rynek branch.",
+  "body": [
+   "Open Zwroty (the returns app). Ask \"Gdzie oddać grę po zamknięciu?\" (Where can I return a game after closing time?), and then type \"Rynek\". After the answer, ask \"A książkę?\" (And a book?) and confirm the item with the word \"Książka\" (book). Check which fields the assistant kept from the conversation.",
+   "In the file `zwroty.aim` the first `fact` read determines how to return the item. For a book you will get the key `wrzutnia` (drop box). The second read uses this key to find the instructions for the selected branch and time of day.",
+   "The AIM weights contain the rules for choosing among the entries. The runtime environment remembers the fields of the conversation, prepares the data for both reads and shows the quotations. In the browser the same selection program runs in WebAssembly on a copy of the documents.",
+   "In the repository folder, check the project, run the conversation test and ask a single question. Compare the evidence identifiers in the terminal and on the page."
+  ],
+  "task": "After the answer about the book, type \"A w filii Park?\" (And in the Park branch?). Find the new instructions. Then type `/nowy` (new) and check whether the assistant kept the branch.",
+  "quiz": {
+   "question": "After you switch from a game to a book, how does the assistant know which instructions to read?",
+   "options": [
+    "It always chooses the first instructions of the branch",
+    "It repeats the way of returning the game",
+    "It determines the way of returning again and passes it to the second read"
+   ],
+   "why": "The first read points to the drop box for a book. The second one finds the right instructions. When the item changes, both documents have to be checked again."
+  },
+  "cta": "Talk about returns →"
+ },
+ "asystent-kursu": {
+  "group": "Knowledge and learning",
+  "title": "Teach the assistant a new question",
+  "lead": "Ask about a room in two ways. See what a clarification changes and what consent to learning saves.",
+  "body": [
+   "Select group B (\"Grupa B\") and type your own question about the room (`sala`). Indicate the goal. Ask once more, and then use \"Zapamiętaj w tym oknie\" (remember in this window).",
+   "Change the plan to the basic one (\"Plan bazowy\"). The same question now leads to a different room. The browser app keeps the assignment until you refresh the page. In the terminal, after you confirm, AIM trains and saves local weights."
+  ],
+  "task": "Undo the lesson and ask your own question again. Does the program remember your previous choice?",
+  "quiz": {
+   "question": "What does the lesson about the room save?",
+   "options": [
+    "The room number",
+    "The assignment of the question to a goal for the selected group",
+    "The whole conversation history"
+   ],
+   "why": "The room number comes from the current plan and announcements."
+  },
+  "cta": "Ask the assistant →"
+ },
+ "wiele-zrodel": {
+  "group": "Knowledge and learning",
+  "title": "Which date applies?",
+  "lead": "The municipal plan gives 4 January. The company announces a change. See where the new date comes from.",
+  "body": [
+   "Open the calendar and switch from \"Plan gminy\" (municipal plan) to \"Po zmianach\" (after the changes). Compare the sources below the date. In the details under the form you can check whether the model has changed.",
+   "You can also run the commands below in a terminal, in the repository folder. Choose another type of waste, for example bio, and compare the decisions."
+  ],
+  "task": "Select \"Sprzeczne źródła\" (contradictory sources). Check that both dates and both quotations are visible.",
+  "quiz": {
+   "question": "What should be done with different dates of equal priority?",
+   "options": [
+    "Choose the later date",
+    "Show both entries and report a conflict",
+    "Choose the first entry"
+   ],
+   "why": "In this situation the order in which the files are read does not settle which date applies."
+  },
+  "cta": "Check the date →"
+ },
+ "nagrania": {
+  "group": "Examples in practice",
+  "title": "Finding sound",
+  "lead": "You have a two-hour recording and are looking for a few short noises. Start with a decision for one fragment that is 20 milliseconds long.",
+  "body": [
+   "In this example we write the threshold of −40 dBFS as `60`, by adding 100. The level `65` corresponds to −35 dBFS. The description \"poniżej progu\" (below the threshold) can include sounds that you can hear.",
+   "In the full app the level 0 means a zero signal. The program rounds the other levels down and limits them to the range from 1 to 100. The app reads the WAV file in parts and keeps the levels. The AIM model joins fragments into events. You can change the threshold and the length of the gaps without reading the whole file again."
+  ],
+  "task": "Leave the threshold at 60 and change the level from 65 to 59. Then open the app and compare the detected events for different thresholds.",
+  "quiz": {
+   "question": "What will the result be for level 60 and threshold 60?",
+   "options": [
+    "poniżej progu (below the threshold)",
+    "sygnał (signal)",
+    "no result"
+   ],
+   "why": "The >= operator includes equal values."
+  }
+ },
+ "docinka": {
+  "group": "Examples in practice",
+  "title": "Is one strip enough?",
+  "lead": "Check whether two pieces will fit on one strip of wood when you take the width of the cut into account.",
+  "body": [
+   "Give whole centimetres. In this exercise one cut takes 1 cm. If the sum of the pieces and one cut equals the length of the strip, a single cut makes both parts.",
+   "In all other cases you need room for two cuts. The full Docinka app (cutting plan) works out a layout for many parts with a precision of 0.1 mm."
+  ],
+  "task": "Leave the strip at 200 cm and piece B at 65 cm. Type `133`, `134` and `140` in turn as the length of A. Check when one cut is enough (`Na styk, jedno cięcie`) and when there is not enough material (`Za krótka listwa`, the strip is too short).",
+  "quiz": {
+   "question": "How much of 200 cm will be left after cutting 110 cm and 65 cm with two cuts of 1 cm each?",
+   "options": [
+    "25 cm",
+    "24 cm",
+    "23 cm"
+   ],
+   "why": "The two cuts take 2 cm in total. After you subtract them and the parts, 23 cm are left."
+  }
+ }
+}

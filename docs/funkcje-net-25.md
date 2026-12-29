@@ -1,5 +1,7 @@
 # Funkcje w programach net
 
+[English](en/funkcje-net-25.md) · **Polski**
+
 Od AIM 25.0 konwerter sam znajduje powtarzające się obliczenia i podpowiada nazwy funkcji na podstawie ich struktury. Możesz przeczytać jedną funkcję, zobaczyć, z jakimi wagami jest wywoływana, i sprawdzić, co zmieni edycja jednego działania.
 
 ## Od grafu do funkcji

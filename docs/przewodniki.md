@@ -1,6 +1,6 @@
 # Przewodniki i starsze przykłady
 
-Lista zebrana według wydań. Na początek lepsze są [README](../README.md), [kurs](https://grzegorz2047.pl/aim-language/kurs.html) i [katalog przykładów](https://grzegorz2047.pl/aim-language/katalog.html).
+Lista zebrana według wydań. Na początek lepsze są [README](../README.pl.md), [kurs](https://grzegorz2047.pl/aim-language/kurs.html) i [katalog przykładów](https://grzegorz2047.pl/aim-language/katalog.html).
 
 **AIM 25.0** · [Nowości, pierwsza próba i ograniczenia](aim-25.md) · [Funkcje w kodzie z ONNX](funkcje-net-25.md) · [Krótszy zapis wag](macierz-net-25.md) · [Grafy ze stanem](multi-net-25.md) · [Wybór oferty po indeksie](aim-6.0.md#wybór-oferty-po-indeksie)
 

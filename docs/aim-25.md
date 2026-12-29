@@ -1,5 +1,7 @@
 # AIM 25.0 · Co nowego i jak zacząć
 
+[English](en/aim-25.md) · **Polski**
+
 Programy z AIM 24.0.1 działają bez zmian. Nowa wersja pomaga czytać modele ONNX jako kod i wybierać najlepszą pozycję z listy. Przejście na 25.0 nie wymaga wymiany działającego silnika ONNX. Zachowaj oryginalne modele i dane.
 
 ## Pierwsza próba

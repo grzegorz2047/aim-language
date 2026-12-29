@@ -1,5 +1,7 @@
 # Kiedy warto użyć AIM
 
+[English](en/zastosowanie.md) · **Polski**
+
 Wyobraź sobie stanowisko odczytujące papierowe formularze bez dostępu do sieci. Skaner dostarcza już wycięte pola, a oprogramowanie stanowiska przyjmuje aktualizacje w postaci jednego pliku ONNX. Dostawca chce poprawiać rozpoznawanie pisma bez zmiany zasad obsługi pustych pól, błędnych danych i niepewnych decyzji.
 
 W [źródle czytnika](../examples/digits/reader.aim) reguły zapisujesz raz. Kompilator koduje je w wagach sterujących i dołącza wytrenowany klasyfikator. Do odczytu wystarczy ONNX Runtime na CPU i aplikacja, która poda bajty oraz odbierze wynik i status. Urządzenie nie potrzebuje kompilatora, pliku CSV ani rozszerzeń z własnymi operatorami. W wariancie [strumieniowym](strumienie.md) aplikacja przekazuje też stan pomiędzy wywołaniami.

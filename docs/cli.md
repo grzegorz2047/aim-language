@@ -1,4 +1,6 @@
-# AIM Language 24.0 od instalacji do uruchomienia
+# AIM Language 25.0 od instalacji do uruchomienia
+
+[English](en/cli.md) · **Polski**
 
 **AIM 24.0** · [Archiwa GGUF, odkrywanie wzorów i filtry z wektorami `vector_f32`](gguf-24.md)
 
@@ -44,7 +46,7 @@ python aim.py verify examples/hello.aim
 
 ## Instalacja polecenia aim
 
-Zainstaluj polecenie `aim`, jeśli zaczynasz od [pierwszego programu w README](../README.md#pierwszy-program--ile-kosztuje-dostawa) albo chcesz pracować we własnym katalogu. Wystarczy ta część, bez dwóch poprzednich. Potrzebujesz Pythona 3.10 lub nowszego i internetu do pobrania bibliotek.
+Zainstaluj polecenie `aim`, jeśli zaczynasz od [pierwszego programu w README](../README.pl.md#pierwszy-program--ile-kosztuje-dostawa) albo chcesz pracować we własnym katalogu. Wystarczy ta część, bez dwóch poprzednich. Potrzebujesz Pythona 3.10 lub nowszego i internetu do pobrania bibliotek.
 
 1. [Pobierz projekt jako ZIP](https://github.com/grzegorz2047/aim-language/archive/refs/heads/main.zip) i rozpakuj go.
 2. Otwórz terminal w rozpakowanym katalogu, tym z plikiem `aim.py`.

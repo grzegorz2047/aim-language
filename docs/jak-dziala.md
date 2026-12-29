@@ -1,5 +1,7 @@
 # Jak działa model z AIM
 
+[English](en/jak-dziala.md) · **Polski**
+
 Ta strona pokazuje, co znajduje się w plikach utworzonych przez AIM i jak użyć ich bez AIM. Do pisania programów ta wiedza nie jest potrzebna.
 
 ## Najmniejszy program

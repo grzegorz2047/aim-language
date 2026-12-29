@@ -12,7 +12,7 @@ const local=live<0?await serve():null;
 const remote=process.argv[live+1];
 const url=local?local.url+'kurs.html':/^https?:\/\//.test(remote)?remote:'https://grzegorz2047.pl/aim-language/kurs.html';
 const base=new URL('./',url).href;
-const page=await browser.newPage({viewport:{width:1366,height:850}});
+const page=await browser.newPage({viewport:{width:1366,height:850},locale:'pl-PL'});
 page.setDefaultTimeout(10000);
 const $=css=>page.locator(css), errors=[], workers=new Set();
 page.on('pageerror',err=>errors.push(err.message));

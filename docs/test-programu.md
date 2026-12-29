@@ -1,5 +1,7 @@
 # Testy jednostkowe i testy całego programu AIM
 
+[English](en/test-programu.md) · **Polski**
+
 Wybierz test jednostkowy, gdy chcesz sprawdzić wartość zwracaną przez funkcję. Użyj pliku CSV, gdy ważny jest cały wynik programu, w tym spacje i końce wierszy. Polecenie `aim test` sprawdza **SafeTensors i ONNX**. Każda próba zaczyna się od stanu początkowego i liczy się raz, nawet jeśli oba formaty zwrócą błędny wynik.
 
 ## Uruchom gotowe testy

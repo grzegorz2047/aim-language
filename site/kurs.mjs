@@ -1,10 +1,15 @@
 import {describe,encode,decode} from './kurs-liczby.mjs';
 import {compile,compiler} from './kompilacja.mjs';
 import {run} from './catalog-engine.mjs';
+import {detect,fromPolish,languages,remember as rememberLanguage,remembered,translate} from './teksty.mjs';
 
 const $=id=>document.getElementById(id);
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
 const link=(text,href)=>{const a=node('a',text);a.href=href;return a};
+let lang=detect();
+const t=(key,...values)=>translate(lang,key,...values);
+const fail=(key,...values)=>Object.assign(Error(t(key,...values)),{translated:true});
+const explain=e=>e.translated?e.message:fromPolish(lang,e.message);
 const normalize=s=>s.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l');
 const repo='https://github.com/grzegorz2047/aim-language/blob/main/';
 const saved='aim-kurs-17-zaliczone';
@@ -44,7 +49,7 @@ function paint(source,target=$('syntax')){
 function progress(){
   const n=lessons.filter(l=>completed.has(l.id)).length;
   $('progress').max=lessons.length;$('progress').value=n;
-  $('points').textContent=n+' z '+lessons.length+' ćwiczeń';
+  $('points').textContent=t('{0} of {1} exercises',n,lessons.length);
   for(const a of $('toc').querySelectorAll('a'))a.classList.toggle('completed',completed.has(a.hash.slice(1)));
 }
 function mark(a,on){if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -60,20 +65,20 @@ function sidebar(){
   if(q||!current){
     const hits=articles.filter(a=>q?normalize(a.title+' '+a.path).includes(q)||a.search.includes(q):a===active);
     if(hits.length){
-      groups.set('Podręcznik',hits.map(r=>{
+      groups.set(t('Handbook'),hits.map(r=>{
         const a=link(r.title,'#czytaj/'+r.path);
         mark(a,r===active);return a;
       }));
     }
   }
   for(const [heading,links] of groups)menu.append(node('h3',heading),...links);
-  if(!menu.childElementCount)menu.append(node('p','Brak wyników. Spróbuj krótszego hasła.'));
+  if(!menu.childElementCount)menu.append(node('p',t('No results. Try a shorter word.')));
   progress();
 }
 function navigate(where,i){
   const back=lessons[i-1],next=lessons[i+1];
-  $(where).replaceChildren(link(back?'‹  Poprzednia':'‹  Strona główna',back?'#'+back.id:'./'),
-    link(next?'Następna  ›':'Podręcznik  ›',next?'#'+next.id:'#poradniki'));
+  $(where).replaceChildren(link(back?t('‹  Previous'):t('‹  Home page'),back?'#'+back.id:'./'),
+    link(next?t('Next  ›'):t('Handbook  ›'),next?'#'+next.id:'#poradniki'));
 }
 function state(text='',kind=''){$('state').textContent=text;$('state').dataset.kind=kind}
 function clean(){
@@ -83,25 +88,25 @@ function clean(){
 let inputMode='text';
 const editorFields=()=>Array.from($('values').querySelectorAll('input'));
 function inputData(){
-  if(inputMode==='fields')return encode(current.id,editorFields().map(el=>el.value));
+  if(inputMode==='fields')return encode(current.id,editorFields().map(el=>el.value),lang);
   if(inputMode==='text'){
     const text=$('bytes').value;
-    if(/[\ud800-\udfff]/u.test(text))throw Error('Tekst zawiera niepełny znak Unicode.');
+    if(/[\ud800-\udfff]/u.test(text))throw fail('The text contains an incomplete Unicode character.');
     return Array.from(new TextEncoder().encode(text));
   }
   const raw=$('bytes').value.trim();
   const values=raw?raw.split(/[\s,;]+/).map(x=>/^\d+$/.test(x)?Number(x):NaN):[];
-  if(values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj liczby całkowite od 0 do 255.');
+  if(values.some(v=>!Number.isInteger(v)||v>255))throw fail('Enter whole numbers from 0 to 255.');
   return values;
 }
 function showInput(mode,data){
-  const fields=describe(current.id);
+  const fields=describe(current.id,lang);
   let values;
-  if(mode==='fields')values=decode(current.id,data);
+  if(mode==='fields')values=decode(current.id,data,lang);
   if(mode==='text'){
     try{values=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(data))}
-    catch{throw Error('Te dane nie tworzą poprawnego tekstu UTF-8. Zachowano poprzedni zapis.')}
-    if(values.includes('\r'))throw Error('Pole tekstowe zmieniłoby znaki powrotu karetki. Zachowano poprzedni zapis.');
+    catch{throw fail('This data is not valid UTF-8 text. The previous format was kept.')}
+    if(values.includes('\r'))throw fail('A text field would change the carriage return characters. The previous format was kept.');
   }
   inputMode=mode;
   $('mode').querySelector('option[value=fields]').hidden=!fields;
@@ -110,12 +115,12 @@ function showInput(mode,data){
   $('values').replaceChildren();$('values').hidden=mode!=='fields';
   $('bytes').hidden=mode==='fields';
   $('bytes').value=mode==='text'?values:mode==='bytes'?data.join(' '):'';
-  $('bytes').placeholder=mode==='text'?'Wpisz tekst, także ze spacjami':'Liczby od 0 do 255';
-  $('bytes').setAttribute('aria-label',mode==='text'?'Tekst wejściowy':'Dane wejściowe w bajtach');
-  $('inputTitle').textContent=mode==='text'?'Tekst wejściowy':mode==='fields'?'Dane wejściowe':'Bajty wejściowe';
+  $('bytes').placeholder=mode==='text'?t('Type some text, spaces included'):t('Numbers from 0 to 255');
+  $('bytes').setAttribute('aria-label',mode==='text'?t('Input text'):t('Input data as bytes'));
+  $('inputTitle').textContent=mode==='text'?t('Input text'):mode==='fields'?t('Input data'):t('Input bytes');
   if(mode==='fields')$('inputTitle').removeAttribute('for');
   else $('inputTitle').htmlFor='bytes';
-  if(mode==='text')$('inputTitle').append(node('span','Wpisz własny tekst'));
+  if(mode==='text')$('inputTitle').append(node('span',t('Type your own text')));
   if(mode==='fields')fields.forEach(({label,min,max,step},i)=>{
     const row=node('label',label),field=node('input');
     field.inputMode=min<0?'text':step<1?'decimal':'numeric';field.value=values[i];
@@ -127,7 +132,7 @@ $('mode').onchange=()=>{
   try{
     showInput($('mode').value,inputData());
     remember();state();
-  }catch(e){$('mode').value=inputMode;state(e.message,'error')}
+  }catch(e){$('mode').value=inputMode;state(explain(e),'error')}
 };
 function remember(){
   drafts.set(current.id,{code:$('code').value,mode:inputMode,raw:$('bytes').value,
@@ -142,13 +147,13 @@ function reset(){
   showInput(describe(l.id)?'fields':'text',l.input||[]);
   $('reset').hidden=true;
   $('firstRun').hidden=!!l.lang||!!compiler;
-  $('run').textContent='▶  Wypróbuj kod';$('copy').textContent='Kopiuj kod';
+  $('run').textContent=t('▶  Try the code');$('copy').textContent=t('Copy code');
   paint(l.code);
 }
 function edit(){
   $('entry').hidden=false;
   $('editor').hidden=false;$('edit').hidden=$('preview').hidden=true;$('reset').hidden=false;
-  $('run').textContent='▶  Uruchom';
+  $('run').textContent=t('▶  Run');
 }
 $('edit').onclick=()=>{edit();$('code').focus()};
 function setPending(ctl){
@@ -159,19 +164,19 @@ function setPending(ctl){
 function changed(event){
   const interrupted=!!pending;
   if(interrupted){pending.abort();setPending(null)}
-  if(event.target===$('code'))$('copy').textContent='Kopiuj kod';
+  if(event.target===$('code'))$('copy').textContent=t('Copy code');
   clean();remember();$('reset').hidden=false;
-  state(interrupted?'Przerwano po zmianie. Uruchom ponownie.':'Uruchom · Ctrl + Enter');
+  state(interrupted?t('Interrupted by your change. Run it again.'):t('Run · Ctrl + Enter'));
 }
 $('values').oninput=$('bytes').oninput=$('code').oninput=changed;
 $('reset').onclick=()=>{drafts.delete(current.id);reset()};
 $('copy').onclick=async()=>{
   const code=$('code').value,lesson=current;
   const unchanged=()=>lesson===current&&code===$('code').value;
-  try{await copyText(code);if(unchanged())$('copy').textContent='Skopiowano ✓'}
+  try{await copyText(code);if(unchanged())$('copy').textContent=t('Copied ✓')}
   catch{
     if(!unchanged())return;
-    $('copy').textContent='Zaznacz i skopiuj';
+    $('copy').textContent=t('Select and copy');
     if(!$('editor').hidden){$('code').select();return}
     const range=new Range();range.selectNodeContents($('syntax'));getSelection().removeAllRanges();getSelection().addRange(range);
   }
@@ -188,21 +193,21 @@ $('stop').onclick=()=>pending?.abort();
 const quoted=s=>JSON.stringify(s).replaceAll('\uFEFF','\\uFEFF').replaceAll('\u00a0','\\u00A0');
 function statusMessage(code){
   const reason={
-    '-1':'Brak sygnału zakończenia w limicie kroków.',
-    1:'Nieprawidłowy indeks tablicy.',
-    2:'Przekroczono limit iteracji pętli while.',
-    3:'Dzielenie przez zero w działaniu / lub %.',
-    4:'Etykieta uczenia poza zakresem klas modelu.',
-    5:'Model adaptacyjny przekroczył zakres float32.'
+    '-1':t('No end signal within the step limit.'),
+    1:t('Invalid array index.'),
+    2:t('The iteration limit of the while loop was exceeded.'),
+    3:t('Division by zero in / or %.'),
+    4:t('The training label is outside the classes of the model.'),
+    5:t('The adaptive model went outside the float32 range.')
   };
-  return 'Status !'+code+' · '+(reason[code]||'Program przerwał działanie.');
+  return 'Status !'+code+' · '+(reason[code]||t('The program stopped.'));
 }
 async function checkCases(cases,infer,signal){
   const rows=document.createDocumentFragment(),encoder=new TextEncoder();
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
   let passed=0;
   for(const [index,[input,expected]] of cases.entries()){
-    state('Sprawdzam przypadek '+(index+1)+' z '+cases.length+' w ONNX…');
+    state(t('Checking case {0} of {1} in ONNX…',index+1,cases.length));
     const {outputs}=await infer(Array.from(encoder.encode(input)));
     signal.throwIfAborted();
     const status=outputs.find(o=>o.name==='status')?.values.find(Boolean);
@@ -213,18 +218,18 @@ async function checkCases(cases,infer,signal){
     if(status)result=statusMessage(status);
     else{
       try{result=quoted(decoder.decode(Uint8Array.from(actual)))}
-      catch{result='Niepoprawny tekst UTF-8. Bajty '+actual.join(' ')}
+      catch{result=t('Invalid UTF-8 text. Bytes {0}',actual.join(' '))}
     }
     const row=node('div');row.dataset.pass=String(ok);
-    row.append(node('strong',(index+1)+(ok?' ✓ Zgodny':' ✗ Różnica')));
-    for(const [label,value] of [['Wejście',quoted(input)],['Oczekiwano',quoted(expected)],['Otrzymano',result]]){
+    row.append(node('strong',t(ok?'{0} ✓ Match':'{0} ✗ Difference',index+1)));
+    for(const [label,value] of [[t('Input'),quoted(input)],[t('Expected'),quoted(expected)],[t('Received'),result]]){
       const cell=node('div',label);cell.append(node('code',value));row.append(cell);
     }
     rows.append(row);
   }
   $('caseRows').replaceChildren(rows);
   $('caseSummary').dataset.pass=String(passed===cases.length);
-  $('caseSummary').textContent=passed+'/'+cases.length+' zgodnych';
+  $('caseSummary').textContent=t('{0}/{1} match',passed,cases.length);
   return passed;
 }
 async function execute(testing=false){
@@ -235,24 +240,25 @@ async function execute(testing=false){
   setPending(ctl);
   try{
     const code=$('code').value, values=testing?[]:inputData();
-    if(values.length>4096||values.some(v=>!Number.isInteger(v)||v>255))throw Error('Podaj maksymalnie 4096 bajtów od 0 do 255.');
-    if(new TextEncoder().encode(code).length>65536)throw Error('Limit kodu wynosi 64 KiB.');
+    if(values.length>4096||values.some(v=>!Number.isInteger(v)||v>255))throw fail('Enter at most 4096 bytes from 0 to 255.');
+    if(new TextEncoder().encode(code).length>65536)throw fail('The code limit is 64 KiB.');
     $('firstRun').hidden=true;
-    state(compiler?'Kompiluję…':'Pobieram lokalny kompilator WebAssembly…');
+    state(compiler?t('Compiling…'):t('Downloading the local WebAssembly compiler…'));
     const result=await compile(code,[],signal);
     signal.throwIfAborted();
-    if(result.entry.inputs.length!==1)throw Error('Programy z wieloma wejściami uruchom w Playground.');
-    state('Uruchamiam model ONNX…');
+    if(result.entry.inputs.length!==1)throw fail('Run programs with several inputs in the Playground.');
+    state(t('Running the ONNX model…'));
     result.entry.id=current.id+'.aim';result.entry.recordText=/\bprint\b/.test(code);
     const infer=data=>run(result.entry,{[result.entry.inputs[0].name]:data},{signal,compiled:result.bytes,preserveText:true});
-    const done=()=>state(['Wykonano lokalnie',...result.entry.warnings].join('\n'),'done');
+    const warnings=result.entry.warnings.map(text=>fromPolish(lang,text));
+    const done=()=>state([t('Computed on your device'),...warnings].join('\n'),'done');
     if(testing){
-      if(result.entry.kind!=='sequential')throw Error('Testy filtra wymagają programu sekwencyjnego.');
+      if(result.entry.kind!=='sequential')throw fail('Filter tests need a sequential program.');
       const count=current.cases.length;
       const passed=await checkCases(current.cases,infer,signal);
       signal.throwIfAborted();
       if(passed<count){
-        state(['Nie powiodło się '+(count-passed)+' z '+count+' prób. Sprawdź wyniki poniżej.',...result.entry.warnings].join('\n'),'error');
+        state([t('{0} of {1} cases failed. See the results below.',count-passed,count),...warnings].join('\n'),'error');
         return;
       }
       done();return;
@@ -260,13 +266,13 @@ async function execute(testing=false){
     const {outputs,text,ms,empty}=await infer(values);
     signal.throwIfAborted();
     const bad=outputs.find(o=>o.name==='status')?.values.find(Boolean);
-    if(bad)throw Error(result.entry.kind==='sequential'?statusMessage(bad):'Model przerwał działanie, status '+bad+'.');
+    if(bad)throw Object.assign(Error(result.entry.kind==='sequential'?statusMessage(bad):t('The model stopped with status {0}.',bad)),{translated:true});
     built=result;
     $('answer').hidden=$('weights').hidden=false;
-    $('output').textContent=empty?'Brak wyniku':text||(result.entry.kind==='sequential'?'Pusty tekst':outputs[0].values.slice(0,512).join(' ')||'Brak wyniku');
-    $('elapsed').textContent=ms.toLocaleString('pl-PL',{maximumFractionDigits:2})+' ms';
+    $('output').textContent=empty?t('No result'):text||(result.entry.kind==='sequential'?t('Empty text'):outputs[0].values.slice(0,512).join(' ')||t('No result'));
+    $('elapsed').textContent=ms.toLocaleString(lang,{maximumFractionDigits:2})+' ms';
     done();
-  }catch(e){if(pending===ctl)state(signal.aborted?'Przerwano.':e.message,'error')}
+  }catch(e){if(pending===ctl)state(signal.aborted?t('Interrupted.'):explain(e),'error')}
   finally{
     if(pending===ctl){
       setPending(null);
@@ -297,12 +303,12 @@ function quiz(l){
       try{localStorage.setItem(saved,JSON.stringify([...completed]))}catch{}
     }
     $('feedback').dataset.kind=right?'ok':'error';
-    rich($('feedback'),!answer?'Najpierw wybierz odpowiedź.':right?'Dobrze! '+q.why:'Spróbuj jeszcze raz. '+q.why);
+    rich($('feedback'),!answer?t('Choose an answer first.'):t(right?'Correct! {0}':'Try again. {0}',q.why));
   };
 }
 function lesson(l){
   const i=lessons.indexOf(l);
-  $('part').textContent=l.group;$('number').textContent='Lekcja '+(i+1)+' z '+lessons.length;
+  $('part').textContent=l.group;$('number').textContent=t('Lesson {0} of {1}',i+1,lessons.length);
   $('title').textContent=l.title;rich($('lead'),l.lead);
   $('body').replaceChildren(...l.body.map(text=>{const p=node('p');rich(p,text);return p}));
   if(l.suite){
@@ -313,18 +319,18 @@ function lesson(l){
   $('filename').textContent=l.lang?(l.lang==='pwsh'?'Terminal · PowerShell':'Terminal'):l.id+'.aim';
   $('actions').hidden=!!l.lang;$('terminal').hidden=!l.lang;
   $('filterTests').hidden=!l.cases;
-  if(l.cases)$('checkCases').textContent='Sprawdź '+l.cases.length+' przypadków';
+  if(l.cases)$('checkCases').textContent=t('Check {0} cases',l.cases.length);
   $('ref').href='#czytaj/'+l.ref;
   rich($('task'),l.task);
   $('open').hidden=!l.app;
-  if(l.app){$('open').href='./'+l.app;$('open').textContent=l.cta||'Otwórz aplikację →'}
+  if(l.app){$('open').href='./'+l.app;$('open').textContent=l.cta||t('Open the app →')}
   reset();
   if(drafts.has(l.id)){
     const d=drafts.get(l.id);edit();$('code').value=d.code;
     showInput(d.mode,d.mode==='fields'?l.input:[]);
     $('bytes').value=d.raw;
     editorFields().forEach((el,i)=>el.value=d.fields[i]);
-    state('Zmiany pozostaną do odświeżenia lub zamknięcia karty.');
+    state(t('Your changes stay until you reload or close this tab.'));
   }
   quiz(l);navigate('upper',i);navigate('lower',i);
 }
@@ -333,26 +339,30 @@ function manual(doc){
   container.replaceChildren();
   if(doc){
     const top=node('div');top.className='meta';
-    top.append(link('‹  Spis artykułów','#poradniki'),link('Źródło na GitHubie',repo+doc.path));
+    top.append(link(t('‹  List of articles'),'#poradniki'),link(t('Source on GitHub'),repo+(doc.source||doc.path)));
     container.append(top);
+    if(doc.lang!==lang){const note=node('p',t('This article has not been translated yet.'));note.className='untranslated';container.append(note)}
     const content=node('div');
     // Build-time Markdown parser disables raw HTML and converts reference links.
+    content.lang=doc.lang;
     content.innerHTML=doc.html;
     container.append(content);
     return;
   }
-  const input=node('input');input.type='search';input.placeholder='Wyszukaj w tytułach i treści…';
-  input.setAttribute('aria-label','Przeszukaj podręcznik');
+  const input=node('input');input.type='search';input.placeholder=t('Search titles and content…');
+  input.setAttribute('aria-label',t('Search the handbook'));
   const results=node('div');
-  container.append(node('h1','Podręcznik AIM'),node('p',articles.length+' artykułów. Znajdź polecenie, przykład, opis formatu albo plan wydania.'),input,results);
+  container.append(node('h1',t('AIM handbook')),node('p',t('{0} articles. Find a command, an example, a format description or a release plan.',articles.length)),input,results);
   function show(){
     const q=normalize(input.value.trim());
     const list=node('ul');
     for(const a of articles){
       if(q&&!normalize(a.title+' '+a.path).includes(q)&&!a.search.includes(q))continue;
-      const li=node('li');li.append(link(a.title,'#czytaj/'+a.path));list.append(li);
+      const li=node('li');li.append(link(a.title,'#czytaj/'+a.path));
+      if(a.lang!==lang){li.lang=a.lang;li.append(' ',node('small',languages[a.lang]))}
+      list.append(li);
     }
-    results.replaceChildren(node('strong','Wyniki · '+list.childElementCount),list);
+    results.replaceChildren(node('strong',t('Results · {0}',list.childElementCount)),list);
   }
   input.oninput=show;show();
 }
@@ -364,7 +374,7 @@ function render(){
   $('manual').hidden=!!current;$('lesson').hidden=!current;
   mark($('library'),!current);mark($('course'),!!current);
   if(current)lesson(current);else manual(active);
-  document.title=(current?.title||active?.title||'Podręcznik')+' · AIM';
+  document.title=(current?.title||active?.title||t('Handbook'))+' · AIM';
   sidebar();$('categories').replaceChildren();
   for(const group of new Set(lessons.map(l=>l.group))){
     const a=link(group,'#'+lessons.find(l=>l.group===group).id);
@@ -372,7 +382,7 @@ function render(){
   }
   $('contents').replaceChildren();
   const titles=$('tresc').querySelectorAll('article:not([hidden]) h2');
-  if(titles.length)$('contents').append(node('strong','Na tej stronie'));
+  if(titles.length)$('contents').append(node('strong',t('On this page')));
   for(const title of titles){
     const b=node('button',title.textContent);b.onclick=()=>title.scrollIntoView();
     $('contents').append(b);
@@ -389,13 +399,46 @@ function render(){
 $('query').oninput=sidebar;
 $('query').onkeydown=e=>{if(e.key==='Enter')$('toc').querySelector('a')?.click()};
 $('toc').onclick=e=>{if(e.target.closest('a'))drawer(false)};
-try{
-  [lessons,articles]=await Promise.all(['kurs.json','poradniki.json'].map(async name=>{
-    const response=await fetch('./'+name);
-    if(!response.ok)throw Error('Nie udało się pobrać '+name);
-    return response.json();
-  }));
+// Kod strony ma teksty angielskie. Zapamiętaj je przed pierwszą zamianą.
+const fixed=[];
+for(const el of document.querySelectorAll('[data-t]')){
+  for(const name of el.dataset.t.split(' '))
+    fixed.push([el,name,name==='text'?el.textContent:el.getAttribute(name)]);
+}
+const page=document.title;
+async function json(name){
+  const response=await fetch('./'+name);
+  if(!response.ok)throw fail('Could not download {0}',name);
+  return response.json();
+}
+let request=0;
+async function open(next){
+  const turn=++request;
+  const [course,base,translated]=await Promise.all([
+    json(next==='pl'?'kurs.json':'kurs.'+next+'.json'),json('poradniki.json'),
+    next==='pl'?[]:json('poradniki.'+next+'.json')
+  ]);
+  if(turn!==request)return;
+  pending?.abort();setPending(null);
+  lang=next;
+  const versions=new Map(translated.map(a=>[a.path,a]));
+  lessons=course;
+  articles=base.map(a=>({...a,lang:'pl',...versions.get(a.path)}));
   for(const a of articles)a.search=normalize(a.html.replace(/<[^>]*>/g,' '));
-  articles.sort((a,b)=>a.title.localeCompare(b.title,'pl'));
-  window.addEventListener('hashchange',render);render();
-}catch(e){$('title').textContent='Nie udało się otworzyć kursu. Odśwież stronę.';state(e.message,'error')}
+  articles.sort((a,b)=>(a.lang!==lang)-(b.lang!==lang)||a.title.localeCompare(b.title,a.lang));
+  document.documentElement.lang=$('language').value=lang;
+  document.title=t(page);
+  for(const [el,name,text] of fixed)if(name==='text')el.textContent=t(text);else el.setAttribute(name,t(text));
+  render();
+}
+const failed=e=>{$('title').textContent=t('Could not open the course. Reload the page.');state(explain(e),'error')};
+for(const [code,name] of Object.entries(languages)){
+  const option=node('option',code.toUpperCase()+' · '+name);option.value=code;option.lang=code;$('language').append(option);
+}
+$('language').value=lang;
+$('language').onchange=()=>{rememberLanguage($('language').value);open($('language').value).catch(failed)};
+window.addEventListener('languagechange',()=>{if(!remembered()&&detect()!==lang)open(detect()).catch(failed)});
+try{
+  await open(lang);
+  window.addEventListener('hashchange',render);
+}catch(e){failed(e)}

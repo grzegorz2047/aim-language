@@ -1,5 +1,7 @@
 # Format i wykonanie modelu AIM
 
+[English](en/format.md) · **Polski**
+
 **Tablice od etapu 18.1** · Przy [ograniczeniu elementu](jezyk-18-1.md) wpis w `aim.measures` opisuje jeden wspólny zakres całkowity dla wszystkich elementów danego pola. W planie v3 każde wystąpienie elementu w kolejności bajtów ma własne `bound`, także gdy program nie odczytuje tej pozycji. `aim inspect` wskazuje minimalną wersję czytnika miar w `minimum_reader`.
 
 **Rekordy z zakresami od 18.0** · `aim.format=18` dodaje do niezmienionego `aim.layout` mapę `aim.measures`. Każde ograniczone pole ma całkowite granice `low` i `high` włącznie. Przy skali mapa zawiera też `scale`, `unit` oraz `units` z przelicznikami mnożącymi. W SafeTensors plan v3 zawiera operację `bound` dla każdego takiego pola. ONNX ma równoważne porównania w grafie. Wiersz poza zakresem zwraca status 1, długość 0 i zerowy bufor. Błąd ma pierwszeństwo przed statusem 3. Pozostałe wiersze działają niezależnie. Opis jednostek służy do kodowania wejścia. Nie potwierdza pochodzenia grafu. Zobacz [przykłady](miary-18.md).

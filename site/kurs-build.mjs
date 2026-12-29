@@ -2,10 +2,12 @@
 import MarkdownIt from 'markdown-it';
 import {posix,join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {readFile,writeFile,lstat} from 'node:fs/promises';
+import {readFile,writeFile,lstat,readdir} from 'node:fs/promises';
+import {languages} from './teksty.mjs';
 
 const site=dirname(fileURLToPath(import.meta.url)), root=dirname(site);
-const read=async file=>(await readFile(join(root,file),'utf8')).replaceAll('\r\n','\n').replace(/^\uFEFF/,'');
+const read=async file=>(await readFile(join(root,file),'utf8')).replaceAll('\r\n','\n').replace(/^\uFEFF/,'')
+  .replace(/^(?=.{1,99}$)(?:\[English\]|\*\*English\*\*).* · .*(?:\[Polski\]|\*\*Polski\*\*).*\n/m,'');
 const repo='https://github.com/grzegorz2047/aim-language/blob/main/';
 const md=new MarkdownIt({html:false,linkify:false,typographer:false});
 const slug=text=>text.normalize('NFC').toLowerCase().trim().replace(/[^\p{L}\d _-]/gu,'').replaceAll(' ','-');
@@ -16,6 +18,9 @@ md.renderer.rules.link_open=(tokens,index,opts,env,self)=>{
   if(!/^https?:\/\//i.test(href)){
     const [raw,section]=href.split('#');
     let path=raw?posix.normalize(posix.join(posix.dirname(env.path),decodeURIComponent(raw))):env.path;
+    // Tłumaczenie ma w podręczniku ten sam adres co oryginał.
+    const original=path.replace(/^docs\/[a-z]{2}\//,'docs/');
+    if(files.has(original))path=original;
     const index=posix.join(path,'README.md');
     if(files.has(index))path=index;
     t.attrSet('href',files.has(path)?'#czytaj/'+path+(section?'!'+section:''):repo+path+(section?'#'+section:''));
@@ -27,16 +32,21 @@ md.renderer.rules.heading_open=(ts,i,opts,env,self)=>{
   const name=slug(ts[i+1].content);
   const k=env.count[name]||0;
   env.count[name]=k+1;
-  ts[i].attrSet('id','doc-'+name+(k?'-'+k:''));
-  return self.renderToken(ts,i,opts);
+  const id='doc-'+name+(k?'-'+k:'');
+  ts[i].attrSet('id',id);
+  env.ids?.push(id);
+  // Odnośnik z polskiej strony trafia w ten sam rozdział tłumaczenia.
+  const old=env.original?.[env.ids.length-1];
+  return self.renderToken(ts,i,opts)+(old&&old!==id?'<span id="'+md.utils.escapeHtml(old)+'"></span>':'');
 };
-const reference=[];
+const reference=[],headings=new Map();
 for (const path of files) {
   if(!/^(?:docs|demos|conformance)\/[\w./-]+\.md$/.test(path)||path.includes('..')||
      !(await lstat(join(root,path))).isFile())throw Error('Plik dokumentacji '+path);
   const source=await read(path);
   const title=(source.match(/^#\s+(.+)$/m)?.[1]||path).replace(/[*`]/g,'');
-  const html=md.render(source,{path,count:Object.create(null)});
+  const ids=[], html=md.render(source,{path,count:Object.create(null),ids});
+  headings.set(path,ids);
   reference.push({path,title,html});
 }
 const lessons=[];
@@ -71,4 +81,31 @@ for(const group of ['podstawy','narzedzia','uczenie','projekty']){
 const out=join(root,'dist/pages-catalog');
 await writeFile(join(out,'kurs.json'),JSON.stringify(lessons)+'\n');
 await writeFile(join(out,'poradniki.json'),JSON.stringify(reference)+'\n');
+const same=(value,original)=>typeof value===typeof original&&(typeof value==='string'?!!value.trim():
+  Array.isArray(value)&&value.length===original.length&&value.every((v,i)=>same(v,original[i])));
+for(const lang of Object.keys(languages).filter(l=>l!=='pl')){
+  const words=JSON.parse(await read('site/kurs-'+lang+'.json'));
+  if(Object.keys(words).join()!==lessons.map(l=>l.id).join())throw Error('Inny zestaw lekcji w kurs-'+lang+'.json');
+  const translated=lessons.map(l=>{
+    const {quiz,...text}=words[l.id];
+    const fields=['group','title','lead','body','task',...(l.cta?['cta']:[])];
+    if(Object.keys(text).sort().join()!==fields.sort().join()||fields.some(k=>!same(text[k],l[k]))||
+       Object.keys(quiz).sort().join()!=='options,question,why'||Object.keys(quiz).some(k=>!same(quiz[k],l.quiz[k])))
+      throw Error('Sprawdź tłumaczenie lekcji '+l.id+' ('+lang+')');
+    return {...l,...text,quiz:{...l.quiz,...quiz}};
+  });
+  const pages=[];
+  for(const name of (await readdir(join(root,'docs',lang))).filter(n=>n.endsWith('.md')).sort()){
+    const path='docs/'+name, source='docs/'+lang+'/'+name;
+    if(!files.has(path))continue;
+    if(!(await lstat(join(root,source))).isFile())throw Error('Plik dokumentacji '+source);
+    const text=await read(source), ids=[];
+    const html=md.render(text,{path:source,count:Object.create(null),ids,original:headings.get(path)});
+    if(ids.length!==headings.get(path).length)throw Error('Inna liczba rozdziałów w '+source);
+    pages.push({path,source,lang,title:(text.match(/^#\s+(.+)$/m)?.[1]||name).replace(/[*`]/g,''),html});
+  }
+  await writeFile(join(out,'kurs.'+lang+'.json'),JSON.stringify(translated)+'\n');
+  await writeFile(join(out,'poradniki.'+lang+'.json'),JSON.stringify(pages)+'\n');
+  console.log(lang+' · '+translated.length+' lekcji, '+pages.length+' artykułów');
+}
 console.log('Kurs AIM · '+lessons.length+' lekcji, '+reference.length+' artykułów');

@@ -1,5 +1,7 @@
 # Program AIM w jednym pliku HTML
 
+[English](en/pakowanie-html.md) · **Polski**
+
 **Polecenie `aim pack` zapisuje program jako jedną stronę, która działa bez instalacji i bez internetu.** W pliku są wagi, wykonawca i interfejs do wprowadzania danych. Polecenie działa po [instalacji CLI](cli.md).
 
 Od wersji 14 możesz też [zbudować aplikację z CSV](tabela.md) i spakować regułę `decide` z opcjonalnymi polami `resolve`. W przypadku `action` HTML pokazuje propozycję bez wykonywania działania. Do lokalnego wpisu użyj [aim action](schemat.md).

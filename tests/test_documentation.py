@@ -78,10 +78,16 @@ class DocumentationTests(unittest.TestCase):
         self.assertGreater(self.check_examples(ROOT / "docs" / "specyfikacja.md"), 0)
 
     def test_readme(self):
+        self.assertGreater(self.check_examples(ROOT / "README.pl.md"), 0)
         self.assertGreater(self.check_examples(ROOT / "README.md"), 0)
 
+    def test_translated_examples(self):
+        for page in sorted((ROOT / "docs/en").glob("*.md")):
+            with self.subTest(page=page.name):
+                self.check_examples(page)
+
     def test_first_example_is_the_readme_program(self):
-        guide = (ROOT / "README.md").read_text("utf8")
+        guide = (ROOT / "README.pl.md").read_text("utf8")
         code = re.search(r"```aim-record\n(.*?)```", guide, re.S)[1]
         cases = re.search(r"```csv\n(.*?)```", guide, re.S)[1]
         published = (ROOT / "examples/dostawa.aim").read_text("utf8")
@@ -98,7 +104,7 @@ class DocumentationTests(unittest.TestCase):
         import sys
         from tempfile import TemporaryDirectory
 
-        guide = (ROOT / "README.md").read_text("utf8")
+        guide = (ROOT / "README.pl.md").read_text("utf8")
         source, = re.findall(r"```aim-record\n(.*?)\n```", guide, re.S)
         csv, = re.findall(r"```csv\n(.*?)\n```", guide, re.S)
         with TemporaryDirectory() as folder:

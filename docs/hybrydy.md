@@ -1,5 +1,7 @@
 # Łączenie klasyfikatorów i reguł w AIM Language
 
+[English](en/hybrydy.md) · **Polski**
+
 Co powinien zrobić program, gdy dostanie szary piksel, a zna tylko sześć kolorów i wśród nich brakuje szarego? W AIM możesz połączyć oceny dwóch sieci i ustalić próg, poniżej którego program odpowie „nie wiem”.
 
 ## Uruchom gotowy przykład

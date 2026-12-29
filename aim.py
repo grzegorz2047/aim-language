@@ -441,7 +441,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 25.0.0.dev1")
+    parser.add_argument("--version", action="version", version="AIM Language 25.0.0.dev2")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("gguf", help="Odkrywaj reguły wag, wydobywaj filtry i pakuj modele GGUF bezstratnie")
     if sys.argv[1:2] == ["gguf"]:
@@ -528,7 +528,7 @@ def main():
                            help="Domyślnie MODEL-net.aim obok oryginału")
     converter.add_argument("--strict", action="store_true", help="Wymagaj pełnego zapisu bez graph")
     converter.add_argument("--flat", action="store_true",
-                           help="Zachowaj osobne kroki bez wydzielania powtarzalnych funkcji fn")
+                           help="Zachowaj osobne kroki i oryginalne tablice wag bez wydzielania funkcji")
     converter.add_argument("--json", action="store_true", help="Wypisz raport porównania w JSON")
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")

@@ -203,8 +203,16 @@ def _verify(args):
                           f"operacje w funkcji: {len(fn['operators'])}")
                 stats = report["discovery"]
                 if stats["functions"]:
-                    print(f"Kod AIM z fn: {stats['source_bytes']} B, "
-                          f"bez fn: {stats['flat_bytes']} B.")
+                    print(f"Kod AIM: {stats['source_bytes']} B, "
+                          f"w trybie --flat: {stats['flat_bytes']} B.")
+                encoding = report["weight_encoding"]
+                if encoding["functions"]:
+                    print(f"Macierze z odtwarzaniem: {len(encoding['functions'])}. "
+                          f"Oszczędność w pliku wag po odjęciu kosztu deklaracji: "
+                          f"{encoding['saved_bytes']} B.")
+                if stats["functions"] or encoding["functions"]:
+                    print(f"Kod z wagami i fragmentami: {encoding['stored_program_bytes']} B, "
+                          f"w trybie --flat: {encoding['flat_program_bytes']} B.")
                 memory = report["memory"]
                 print(f"Wagi: {memory['weights_bytes']} B, w tym identyczne kopie: "
                       f"{memory['duplicate_weights_bytes']} B.")

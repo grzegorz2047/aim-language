@@ -10,6 +10,7 @@ from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
 from aim_net import MAX_VECTOR_F32, Net, Port, Step
+from aim_matrix25 import restore_matrix
 
 
 DTYPES = {
@@ -219,19 +220,43 @@ def _verified(blobs, filename, digest):
 
 def _weights(net, blobs):
     if net.weights_file is None:
-        if net.weights:
+        if net.weights or net.recipes:
             raise ValueError("Brakuje deklaracji pliku wag.")
         return {}
+    # Odtwarzanie macierzy może znacząco zwiększyć rozmiar danych. Najpierw
+    # sprawdź wszystkie deklaracje, także ich łączny koszt po rozwinięciu.
+    rules = {s.output: s for s in net.recipes}
+    names = {w.name for w in net.weights}
+    if len(rules) != len(net.recipes) or not rules.keys() <= names:
+        raise ValueError("Powtórzona lub nieznana definicja wagi.")
+    physical = names - rules.keys()
+    remaining = MAX_BYTES
+    for w in net.weights:
+        _check_shape(w.name, DTYPES[w.dtype], w.shape)
+        remaining -= math.prod(w.shape) * np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[w.dtype])).itemsize
+        if remaining < 0:
+            raise ValueError("Odtworzone wagi przekraczają łącznie 64 MiB.")
+        if w.name in rules:
+            if w.dtype != "f32" or len(w.shape) != 2:
+                raise ValueError("Funkcja wagi wymaga dwuwymiarowej macierzy f32.")
+            for key in rules[w.name].args:
+                if key in physical or key in names:
+                    raise ValueError(f"Powtórzona nazwa składnika wagi {key!r}.")
+                physical.add(key)
     data = _verified(blobs, net.weights_file, net.weights_sha256)
     try:
         arrays = load(data)
     except Exception as err:
         raise ValueError("Niepoprawne wagi SafeTensors.") from err
-    if arrays.keys() != {w.name for w in net.weights}:
+    if arrays.keys() != physical:
         raise ValueError("Lista wag SafeTensors nie odpowiada deklaracjom weight.")
     result = {}
     for w in net.weights:
-        array = arrays[w.name]
+        if w.name in rules:
+            rule = rules[w.name]
+            array = restore_matrix(w.shape, rule, tuple(arrays[k] for k in rule.args))
+        else:
+            array = arrays[w.name]
         if array.dtype != helper.tensor_dtype_to_np_dtype(DTYPES[w.dtype]) or array.shape != w.shape:
             raise ValueError(f"Niezgodny typ lub kształt wagi {w.name!r}.")
         result[w.name] = numpy_helper.from_array(array, w.name)

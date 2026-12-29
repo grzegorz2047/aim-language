@@ -46,10 +46,21 @@ class Discovery(unittest.TestCase):
         self.assertEqual(info["discovery"]["source_bytes"], len(text.encode()))
         self.assertEqual(info["discovery"]["expanded_steps"], len(model.graph.node))
         self.assertEqual(info["discovery"]["net_steps"], len(net.steps))
-        flat, flat_assets, _, plain = translate(model, name, flat=True)
+        flat, flat_assets, flat_model, plain = translate(model, name, flat=True)
         self.assertFalse(plain["discovery"]["enabled"])
         self.assertEqual(info["discovery"]["flat_bytes"], len(flat.encode()))
-        self.assertEqual(flat_assets, assets)
+        encoding = info["weight_encoding"]
+        self.assertEqual(encoding["flat_program_bytes"], len(flat.encode()) + sum(map(len, flat_assets.values())))
+        self.assertEqual(encoding["stored_program_bytes"], len(text.encode()) + sum(map(len, assets.values())))
+        self.assertEqual(encoding["saved_bytes"], sum(map(len, flat_assets.values()))
+                         - sum(map(len, assets.values())) - encoding["source_extra_bytes"])
+        if net.recipes:
+            self.assertTrue(structure(flat_model, rebuilt)["exact"])
+            self.assertEqual([(t.name, t.raw_data) for t in flat_model.graph.initializer],
+                             [(t.name, t.raw_data) for t in rebuilt.graph.initializer])
+            self.assertLess(len(assets[net.weights_file]), len(flat_assets[net.weights_file]))
+        else:
+            self.assertEqual(flat_assets, assets)
         self.assertEqual(plain["memory"], info["memory"])
         self.assertEqual(len(parse_net(flat).functions), 0)
         return net, info["discovery"]["functions"]

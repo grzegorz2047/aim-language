@@ -14,6 +14,7 @@ from aim_net import Graph, Net, Step, format_net, is_identifier, parse_net
 from aim_net_build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
 from aim_net_discover import discover_functions
 from aim_net_memory import memory_report
+from aim_matrix25 import encode_matrices
 
 
 LIMIT = MAX_BYTES
@@ -245,6 +246,10 @@ def translate(model, stem, *, strict=False, flat=False):
     ports = {name: replace(port(types[key]), name=name) for key, name in names.items()}
     ports.update((weight.name, weight) for weight in net.weights)
     program, functions = (net, []) if flat else discover_functions(net, ports)
+    program, packed, encoding = encode_matrices(program, arrays, blobs.get(filename, b""),
+                                               enabled=not flat)
+    if filename:
+        blobs[filename] = packed
     text = format_net(program)
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
     rebuilt = build_net(parse_net(text), blobs)
@@ -255,10 +260,15 @@ def translate(model, stem, *, strict=False, flat=False):
                  "flat_bytes": len(format_net(net).encode()), "source_bytes": len(text.encode()),
                  "expanded_steps": len(net.steps), "net_steps": len(program.steps),
                  "body_steps": sum(len(f.steps) for f in program.functions)}
+    stored = sum(map(len, blobs.values()))
+    plain = stored + encoding["plain_file_bytes"] - encoding["stored_file_bytes"]
+    encoding.update(flat_program_bytes=plain + discovery["flat_bytes"],
+                    stored_program_bytes=stored + discovery["source_bytes"])
     info = {"mode": "hybrid" if graphs else "net", "native_ops": native,
             "total_ops": total, "auxiliary_ops": auxiliary, "fragments": fragments,
             **_weight_usage(net, arrays),
             "discovery": discovery, "memory": memory_report(net, arrays, ports),
+            "weight_encoding": encoding,
             "input": source.name, "output": g.output[0].name,
             "names": names, "opset": net.opset, "ir_version": net.ir_version}
     return text, blobs, rebuilt, info

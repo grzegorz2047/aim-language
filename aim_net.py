@@ -51,6 +51,7 @@ class Net:
     graphs: tuple[Graph, ...]
     steps: tuple[Step, ...]
     functions: tuple[Function, ...] = ()
+    recipes: tuple[Step, ...] = ()
 
 
 MAX_VECTOR_F32 = 4096
@@ -223,8 +224,13 @@ class _Parser:
     def step(self, values):
         output = self.name(fresh=values)
         self.expect("=")
+        return self.expression(output, values)
+
+    def expression(self, output, values):
         first = self.name()
         if not self.accept("("):
+            if values is None:
+                self.error("Waga wymaga wywołania funkcji odtwarzającej.")
             if first not in values:
                 self.error(f"Nieznana wartość {first!r}.")
             if self.token not in _BINARY:
@@ -244,7 +250,7 @@ class _Parser:
                     attrs[name] = self.attribute()
             elif attrs:
                 self.error("Podaj wszystkie argumenty przed atrybutami.")
-            elif name not in values:
+            elif values is not None and name not in values:
                 self.error(f"Nieznana wartość {name!r}.")
             else:
                 args.append(name)
@@ -274,13 +280,18 @@ class _Parser:
         ir = self.number(integer=True, positive=True)
         file = digest = None
         values, callables = set(), set()
-        weights, graphs, functions = [], [], []
+        weights, graphs, functions, recipes = [], [], [], []
         if self.accept("weights"):
             file, digest = self.asset(".safetensors")
             self.expect("weight")
-            weights.append(self.port(values))
-            while self.accept("weight"):
-                weights.append(self.port(values))
+            while True:
+                weight = self.port(values)
+                weights.append(weight)
+                if self.accept("="):
+                    # Argumenty po prawej to klucze pliku, poza zakresem net.
+                    recipes.append(self.expression(weight.name, None))
+                if not self.accept("weight"):
+                    break
         while self.accept("graph"):
             graphs.append(self.graph(callables))
         # W starszych programach fn pozostaje dozwoloną nazwą wartości.
@@ -296,7 +307,7 @@ class _Parser:
         if self.token:
             self.error("Nadmiarowy tekst po definicji net.")
         return Net(name, data, output, opset, ir, file, digest,
-                   tuple(weights), tuple(graphs), steps, tuple(functions))
+                   tuple(weights), tuple(graphs), steps, tuple(functions), tuple(recipes))
 
 
 def parse_net(text: str) -> Net:
@@ -328,7 +339,10 @@ def format_net(net: Net) -> str:
     if net.weights_file is not None:
         filename = json.dumps(net.weights_file, ensure_ascii=False)
         lines += ["", f'weights {filename} sha256 "{net.weights_sha256}"']
-        lines.extend(f"weight {_port(port)}" for port in net.weights)
+        rules = {s.output: s for s in net.recipes}
+        for port in net.weights:
+            rule = rules.get(port.name)
+            lines.append(f"weight {_port(port)}" + (f" = {_expression(rule)}" if rule else ""))
     for graph in net.graphs:
         inputs = ", ".join(_port(port) for port in graph.inputs)
         lines += ["", f"graph {graph.name}({inputs}) -> {_type(graph.output)} "

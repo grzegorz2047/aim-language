@@ -40,13 +40,13 @@ Kontrola struktury wykrywa zmianę warstw 3, 5, 7 i 9, licząc od zera. Pierwsz�
 - Funkcje wywołuje się z `net`. W tym przyroście nie ma rekurencji, wywołań innych funkcji ani `graph` wewnątrz `fn`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu.
 - Każdy automatycznie wydzielony fragment ma od 2 do 16 kolejnych operacji, najwyżej 12 argumentów zewnętrznych i jeden wynik widoczny poza nim. Operacje z ponad 32 argumentami i fragmenty `graph` pozostają poza funkcjami. Krótsze części dłuższych powtórzeń też mogą zostać wydzielone.
 - Konwerter porównuje operatory, atrybuty, kolejność i współdzielenie argumentów, typy oraz wymiary. Nazwy i wartości wag mogą się różnić. Kandydaci muszą wystąpić co najmniej dwa razy bez nakładania. Pierwszeństwo mają grupy obejmujące najwięcej działań, przy remisie częściej powtarzane. Wybór jest zachłanny. Powtórzenia z przeplecionymi operacjami innych gałęzi mogą pozostać niewykryte.
-- Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji.
+- Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji i kodowanie macierzy.
 
 ## Jak czytać raport
 
 `pola.report.json` zawiera sekcję `discovery`. Każda funkcja ma listę operatorów, liczbę wywołań i początkowe numery kroków `start_steps` liczone od 1 w pierwotnym grafie. `signature` identyfikuje układ obliczeń i opset niezależnie od nazw oraz liczb zapisanych w wagach. Tę samą sygnaturę można znaleźć w `examples/roadmap/fields-4.onnx`. Dwie funkcje o tej samej sygnaturze mogą dawać różne wyniki z różnymi wagami.
 
-`expanded_steps` liczy wszystkie działania po rozwinięciu, `net_steps` liczy instrukcje w głównym programie, a `body_steps` sumuje długości definicji. `source_bytes` oraz `flat_bytes` porównują kod UTF-8 przy tej samej nazwie programu. Przy krótkich nazwach deklaracja funkcji może powiększyć plik. Wagi i liczba wykonywanych działań pozostają bez zmian.
+`expanded_steps` liczy wszystkie działania po rozwinięciu, `net_steps` liczy instrukcje w głównym programie, a `body_steps` sumuje długości definicji. `source_bytes` oraz `flat_bytes` porównują kod UTF-8 przy tej samej nazwie programu. Deklaracje funkcji i sposobu odtwarzania wag mogą wydłużyć źródło. [Sekcja weight_encoding](macierz-net-25.md) porównuje też całe zestawy plików. Po odtworzeniu wartości wag i liczba wykonywanych działań pozostają bez zmian.
 
 ## Ile pamięci wymagają dane
 

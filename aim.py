@@ -441,7 +441,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = Parser(prog="aim", description=__doc__)
-    parser.add_argument("--version", action="version", version="AIM Language 25.0.0.dev4")
+    parser.add_argument("--version", action="version", version="AIM Language 25.0.0.dev5")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("gguf", help="Odkrywaj reguły wag, wydobywaj filtry i pakuj modele GGUF bezstratnie")
     if sys.argv[1:2] == ["gguf"]:

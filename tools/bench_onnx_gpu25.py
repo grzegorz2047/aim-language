@@ -82,10 +82,12 @@ def _profile_directory(directory=None):
         tmp.cleanup()
 
 
-def session(blob, device, profile=None):
+def session(blob, device, profile=None, *, disable_optimizations=False):
     if PROVIDER not in ort.get_available_providers():
         raise RuntimeError("Brak DirectML w tym środowisku ONNX Runtime.")
     opt = ort.SessionOptions()
+    if disable_optimizations:
+        opt.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
     opt.enable_mem_pattern = ENABLE_MEM_PATTERN
     opt.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     opt.intra_op_num_threads = opt.inter_op_num_threads = 1

@@ -8,7 +8,7 @@ import re
 import stat
 import struct
 from threading import BoundedSemaphore, Lock
-from time import sleep
+from time import perf_counter_ns, sleep
 
 import aim_archive24 as archive
 
@@ -115,9 +115,11 @@ def _read_file(path, size):
     return data
 
 
-def _load(path, typ, digest):
+def _load(path, typ, digest, observe=None):
     size = _size(typ)
     delays = iter(_READ_RETRY)
+    if observe is not None:
+        start = perf_counter_ns()
     while True:
         try:
             data = _read_file(path, size)
@@ -128,14 +130,20 @@ def _load(path, typ, digest):
                 raise
             sleep(delay)
     # Błędów formatu, dekodowania i sum kontrolnych nie ponawiamy.
-    raw, method = _decode(data, typ, digest)
+    if observe is not None:
+        loaded = perf_counter_ns()
+    try:
+        raw, method = _decode(data, typ, digest)
+    finally:
+        if observe is not None:
+            observe(len(data), loaded - start, perf_counter_ns() - loaded)
     return raw, method, len(data)
 
 
-def read_expert(path, typ: int, sha256: str) -> bytes:
-    """Odtwórz jedną projekcję i sprawdź jej skrót z niezależnego wykazu wag."""
+def read_expert(path, typ: int, sha256: str, *, observe=None) -> bytes:
+    """Odtwórz projekcję. Opcjonalnie zgłoś (bajty pliku, ns odczytu, ns dekodowania z SHA)."""
     _check_digest(sha256)
-    return _load(Path(path), typ, sha256)[0]
+    return _load(Path(path), typ, sha256, observe)[0]
 
 
 def cache_expert(cache_dir, raw: bytes, typ: int, *, mode="aim24") -> Entry:

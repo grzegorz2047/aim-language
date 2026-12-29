@@ -4,6 +4,8 @@ W przyroście 25.0.0.dev3 uruchomiliśmy wszystkie 40 głównych bloków Qwen4 n
 
 To eksperyment dla [Qwen4-35B-A3B UD-Q4_K_XL od Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda/UD-Q4_K_XL). Punktem odniesienia są skwantowane wagi GGUF z tej rewizji. Próba nie ocenia jakości względem wcześniejszych wag treningowych. Nie sprawdza też długich rozmów, GPU ani NPU.
 
+W [dev5](bufor-25.md) dodaliśmy bezpośredni odczyt GGUF przez `--mode direct` oraz opcjonalny bufor o ograniczonej wielkości. Ten tryb pomija etap `prepare` i działa bez argumentu `--cache`. Po zapisaniu lub sprawdzeniu wpisu Zstandard lub AIM 24 strumień korzysta z już porównanych bajtów bez drugiego dekodowania.
+
 ## Jak działa przyrost
 
 1. W każdej warstwie router wyznacza osiem indeksów spośród 256 ekspertów. Ten sam kod obsługuje wszystkie 10 240 miejsc na ekspertów. Silnik llama.cpp zachowuje kolejność obliczeń i sumowania.

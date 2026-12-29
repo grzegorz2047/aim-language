@@ -1,8 +1,10 @@
-# AIM Language 25.0.0.dev4
+# AIM Language 25.0.0.dev5
 
 AIM kompiluje programy do modeli z otwartymi wagami ONNX i SafeTensors. Możesz też spakować program jako formularz działający w przeglądarce bez internetu.
 
 **Wersja rozwojowa 25.0** · [Odkryj powtarzalne funkcje podczas konwersji ONNX](docs/funkcje-net-25.md) i [zobacz, jak AIM odtwarza macierze wag](docs/macierz-net-25.md). Polecenie `aim convert` wydziela lokalne funkcje `fn`, szuka krótszego zapisu wag FP32 i porównuje wynik z oryginałem. Opcja `--flat` zachowuje osobne kroki i oryginalne tablice.
+
+**Eksperyment 25.0.dev5** · [Bufor ekspertów z limitem RAM](docs/bufor-25.md). Odczytujemy projekcje bezpośrednio z GGUF lub z plików podręcznych i porównujemy ich bajty, czas odczytu i zajętą pamięć.
 
 **Eksperyment 25.0.dev4** · [Grafy z wieloma wejściami i stanem generacji](docs/multi-net-25.md). Polecenie `aim convert --multi` zapisuje kod i sprawdza odtworzenie grafu ONNX, także przy brakujących plikach wag. Osobna próba DirectML porównuje kolejne kroki na GPU. Sama konwersja nie włącza optymalizacji.
 

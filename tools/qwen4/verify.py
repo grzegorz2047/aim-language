@@ -88,23 +88,42 @@ def check(ref, scores):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path, help="Katalog obu części GGUF")
-    p.add_argument("--cache", type=Path, required=True)
-    p.add_argument("--mode", choices=("zstd", "aim24"), default="zstd")
+    p.add_argument("--cache", type=Path, help="Katalog projekcji dla zstd albo aim24")
+    p.add_argument("--mode", choices=("zstd", "aim24", "direct"), default="zstd")
+    p.add_argument("--memory-mib", type=int, default=0,
+                   help="Limit zachowanych projekcji w MiB. Zero wyłącza bufor.")
+    p.add_argument("--memory-policy", choices=("lru", "layers"), default="lru")
     p.add_argument("--sample", action="store_true",
                    help="Tylko lokalna próba Hello na wybranych zakresach. Sprawdza nagłówki i znane wyniki.")
     args = p.parse_args()
+    direct = args.mode == "direct"
+    if args.memory_mib < 0:
+        p.error("--memory-mib musi być nieujemne.")
+    if direct and args.cache is not None:
+        p.error("Pomiń --cache dla direct.")
+    if not direct and args.cache is None:
+        p.error("Podaj --cache dla zstd lub aim24.")
     paths = [args.directory / MODEL.format(i) for i in (1, 2)]
     tensors = verify_files(paths, args.sample)
+    recording = None
+    if direct and args.sample:
+        from tools.qwen4.bench_experts import recorded_trace
+        recording = recorded_trace(args.directory)
+    phases = ("replay",) if direct else ("prepare", "replay")
     ref, _, native = execute(paths, tensors, trace=False, sample=args.sample)
     checked, routes, traced = execute(paths, tensors, sample=args.sample)
     check(ref, checked)
     report = dict(sample=args.sample, native=native, traced=traced, mode=args.mode,
+                  optimization_accepted=False,
                   timing=dict(purpose="diagnostic_only", same_process=True,
-                              order=["native", "traced", "prepare", "replay"],
+                              order=["native", "traced", *phases],
                               seconds="includes_context_setup_inference_checks_and_close",
                               infer_seconds="per_step_cpu_infer_including_hooks"))
-    digests = {}
-    for phase in ("prepare", "replay"):
+    digests = recording.digests if recording else None
+    for phase in phases:
+        # Tylko --sample --mode direct ma przypiętą kolejność obu kroków.
+        planned = (item for step in recording.routes for item in step) if recording else None
+
         def read_at(path, offset, count):
             with path.open("rb") as f:
                 f.seek(offset)
@@ -119,6 +138,8 @@ def main():
                 t = tensors[name]
                 if event["type_id"] != t.typ or event["size"] != t.size or len(ids) != 8:
                     raise ValueError("Niezgodny układ tensora ekspertów.")
+                if planned is not None and next(planned, None) != (name, ids, event["stride"]):
+                    raise ValueError(f"Niezgodność z zapisaną trasą ekspertów przy {name}.")
                 return stream.load(name, ids, event["stride"])
             if name == "per_layer_token_embd.weight":
                 if event["stride"] != 72 or any(not 0 <= j < 160003584 for j in ids):
@@ -126,15 +147,24 @@ def main():
                 return {j: read_at(paths[1], 192 + j * 72, 72) for j in set(ids)}
             return None
 
+        reader = read_range if direct or phase == "prepare" else None
         with ExpertStream(tensors, args.cache, digests=digests, mode=args.mode,
-                          read_range=read_range if phase == "prepare" else None) as stream:
-            scores, choices, report[phase] = execute(paths, tensors, hook)
-            if routes != choices or len(stream.calls) != 240 or stream.pending:
+                          read_range=recording.read_range if recording else reader,
+                          memory_bytes=args.memory_mib << 20, memory_policy=args.memory_policy) as stream:
+            scores, choices, report[phase] = execute(paths, tensors, hook, sample=args.sample)
+            if planned is not None:
+                if next(planned, None) is not None:
+                    raise ValueError("Niepełna zapisana trasa ekspertów.")
+                report[phase]["recorded_route_verified"] = True
+            if routes != choices or stream.stats()["calls"] != 240 or stream.pending:
                 raise ValueError("Inny wybór ekspertów lub wierszy PLE.")
             check(ref, scores)
             digests = stream.digests
-    files = {expert_path(args.cache, tensors[k].typ, h, mode=args.mode)
-             for (k, _), h in digests.items()}
+            report[phase]["stream"] = stream.stats()
+    files = set() if direct else {
+        expert_path(args.cache, tensors[k].typ, h, mode=args.mode)
+        for (k, _), h in digests.items()
+    }
     report.update(logits_checked=sum(a.size for a in ref), distinct_projections=len(digests),
                   original_bytes=sum(tensors[k].size // tensors[k].shape[-1] for k, _ in digests),
                   cache_bytes=sum(path.stat().st_size for path in files), exact=True)

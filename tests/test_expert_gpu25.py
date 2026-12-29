@@ -139,6 +139,42 @@ class ExpertProbeTests(unittest.TestCase):
             results.append(y)
         self.assertTrue(probe._equal(*results))
 
+    def test_all_eight_embedded_subsets_match_explicit_swiglu(self):
+        weights = {"gate": np.array([[1, 2, 3], [4, 1, 1]], "f4"),
+                   "up": np.array([[3, 1, 4], [1, 2, 1]], "f4"),
+                   "down": np.array([[1, 2], [3, 4], [1, -2]], "f4")}
+        x = np.array([[.5], [2], [-1]], "f4")
+        g = weights["gate"] @ x
+        expected = weights["down"] @ (g / (1 + np.exp(-g)) * (weights["up"] @ x))
+        self.assertEqual(probe.graph(weights, ()), probe.graph(weights, False))
+        self.assertEqual(probe.graph(weights, probe.ROLES), probe.graph(weights, True))
+        for mask in range(8):
+            embedded = tuple(k for i, k in enumerate(probe.ROLES) if mask & (1 << i))
+            with self.subTest(embedded=embedded):
+                blob = probe.graph(weights, embedded)
+                session = probe._session(blob, None)
+                feed = {"x": x, **{k: weights[k] for k in probe.ROLES if k not in embedded}}
+                self.assertEqual([port.name for port in session.get_inputs()], list(feed))
+                self.assertEqual([w.name for w in probe.onnx.load_model_from_string(blob).graph.initializer],
+                                 list(embedded))
+                y, = session.run(None, feed)
+                np.testing.assert_allclose(y, expected, rtol=2e-6)
+
+    def test_hybrid_report_counts_independent_inputs_once(self):
+        rng = np.random.default_rng(2505)
+        weights = {k: rng.normal(size=(4, 4)).astype("f4") for k in probe.ROLES}
+        samples = rng.uniform(-0.25, 0.25, (16, 4, 1)).astype("f4")
+        variants = probe.hybrid_checks(weights, samples, None, None)
+        self.assertEqual(len({v["graph_sha256"] for v in variants}), 8)
+        self.assertEqual(variants[0]["different"], 0)
+        self.assertEqual(variants[-1]["dynamic"], list(probe.ROLES))
+        for variant in variants:
+            self.assertEqual(variant["compared"], samples.size)
+            self.assertEqual(variant["fixed_weight_bytes"] + variant["input_weight_bytes"], 192)
+            self.assertEqual(variant["different"] == 0,
+                             variant["output_sha256"] == variants[0]["output_sha256"])
+            self.assertIsNone(variant["kernels"])
+
     def test_trial_separates_load_dequant_and_verification(self):
         raw, row = block(12)
         weights = {k: row.reshape(1, -1) for k in probe.ROLES}

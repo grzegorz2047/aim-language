@@ -117,13 +117,17 @@ def ggml_matrix(lib, raw, part):
 
 
 def graph(weights, embedded):
-    """Both graphs compute down @ (SiLU(gate @ x) * (up @ x)) for one synthetic column."""
+    """Keep the same SwiGLU expression for any subset of embedded weights."""
+    if isinstance(embedded, bool):
+        embedded = ROLES if embedded else ()
+    if set(embedded) - set(ROLES):
+        raise ValueError("Unknown embedded projection")
     port = helper.make_tensor_value_info
     width = weights["gate"].shape[1]
     inputs = [port("x", T.FLOAT, [width, 1])]
     initial = []
     for key in ROLES:
-        if embedded:
+        if key in embedded:
             initial.append(numpy_helper.from_array(weights[key], key))
         else:
             inputs.append(port(key, T.FLOAT, weights[key].shape))
@@ -266,7 +270,39 @@ def trial(session, x, mode, streams, parts, reference, original):
                      ort_host_io_ns=end-ready, total_ns=end-start, check_ns=perf_counter_ns()-end)
 
 
-def evaluate(file, tensors, info, directory, device, *, disable_optimizations=False):
+def hybrid_checks(weights, samples, directory, device, *, disable_optimizations=False):
+    """Vary only which projections are constants. Do not expose intermediate outputs."""
+    results = []
+    all_fixed = (1 << len(ROLES)) - 1
+    for mask in range(all_fixed, -1, -1):
+        fixed = tuple(k for i, k in enumerate(ROLES) if mask & (1 << i))
+        feed = {k: weights[k] for k in ROLES if k not in fixed}
+        blob = graph(weights, fixed)
+        kernels = None
+        if device is not None:
+            kernels = _profile(blob, device, dict(x=samples[0], **feed), directory,
+                               disable_optimizations=disable_optimizations)
+        session = _session(blob, device, disable_optimizations=disable_optimizations)
+        try:
+            values = np.stack([session.run(None, dict(x=x, **feed))[0] for x in samples])
+        finally:
+            del session
+        if values.shape != samples.shape or values.dtype != np.float32 or not np.isfinite(values).all():
+            raise ValueError("Invalid hybrid output")
+        if mask == all_fixed:
+            reference = values
+        errors = {}
+        update_errors(errors, reference, values)
+        different = np.count_nonzero(values.view("u4") != reference.view("u4"))
+        results.append(dict(fixed=fixed, dynamic=list(feed), kernels=kernels,
+                            fixed_weight_bytes=sum(weights[k].nbytes for k in fixed),
+                            input_weight_bytes=sum(w.nbytes for w in feed.values()),
+                            graph_sha256=sha256(blob).hexdigest(), output_sha256=sha256(values).hexdigest(),
+                            compared=values.size, different=int(different), errors=errors))
+    return results
+
+
+def evaluate(file, tensors, info, directory, device, *, disable_optimizations=False, hybrid=False):
     parts, idx = info["projections"], info["index"]
     expected = {(p["offset"], p["size"]): p["sha256"] for p in parts.values()}
     reader = partial(read_part, file, expected)
@@ -380,6 +416,13 @@ def evaluate(file, tensors, info, directory, device, *, disable_optimizations=Fa
     report["bitwise_equal_to_embedded"] = {k: n == 0 for k, n in output_differences.items()}
     report["different_elements_vs_embedded_including_warmup"] = output_differences
     report["status"] = "mismatch" if any(output_differences.values()) else "bitwise_equal"
+    if hybrid:
+        sessions.clear()
+        variants = hybrid_checks(weights, samples, directory, device,
+                                 disable_optimizations=disable_optimizations)
+        report["hybrid_per_unique_input"] = variants
+        if any(v["different"] for v in variants):
+            report["status"] = "mismatch"
     return report
 
 
@@ -387,6 +430,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Local verified sparse Hello sample from dev3")
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--hybrid", action="store_true",
+                        help="Also test all 8 choices of embedded gate, up and down projections.")
     parser.add_argument("--disable-optimizations", action="store_true",
                         help="Set ORT_DISABLE_ALL for all profiling and measurement sessions.")
     choice = parser.add_mutually_exclusive_group()
@@ -399,7 +444,7 @@ def main(argv=None):
         path, tensors, info = source(args.directory)
         with path.open("rb", buffering=0) as file:
             result = evaluate(file, tensors, info, args.report.parent, None if args.cpu_check else args.device,
-                              disable_optimizations=args.disable_optimizations)
+                              disable_optimizations=args.disable_optimizations, hybrid=args.hybrid)
         with args.report.open("x", encoding="utf-8") as file:
             json.dump(result, file, indent=2)
     except Exception as exc:

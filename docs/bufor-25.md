@@ -44,6 +44,19 @@ Kolejność wszystkich 240 wywołań, rozmiary i indeksy ekspertów zgodziły si
 - Po wyłączeniu optymalizacji grafu ORT liczba różnic pozostała taka sama. W obu próbach największy błąd bezwzględny wynosił 5,59 × 10⁻⁸. Największy błąd względny wyniósł 9,57% blisko zera, dla 4,0513 × 10⁻⁸ wobec 4,4389 × 10⁻⁸. Odległość wynosiła tam 1 091 200 kroków FP32 (ULP). Samo oznaczenie `DmlFusedNode` w profilu nie ustala przyczyny.
 - Sesja z odtworzonymi wagami osadzonymi jako stałe dała 0 różnic. Graf był identyczny bajtowo z referencją, więc to kontrola A/A. Same wagi FP32 zajmowały 12 MiB wobec 1,8125 MiB w GGUF. Przy domyślnych ustawieniach przygotowanie sesji trwało 102 ms. Mediany kolejnych wywołań były niższe w dwóch seriach i wyższe w dwóch.
 
+W dodatkowej próbie `--hybrid` sprawdziliśmy wszystkie osiem sposobów podziału projekcji między wejścia i stałe. Ten sam graf SwiGLU zachował jedno wyjście. Każdy z 16 wektorów liczymy raz, łącznie 32 768 wyników na wariant. Nawet podanie jednej macierzy jako wejścia wystarczyło, aby zmienić wynik bitowy na tym GPU.
+
+| Macierze podane jako wejścia | Liczba zmienionych wartości FP32 |
+|---|---:|
+| Żadna, wzorzec | 0 |
+| `gate` | 30 122 |
+| `up` | 30 019 |
+| `down` | 30 391 |
+| `gate`, `up` | 30 798 |
+| `gate`, `down` | 31 219 |
+| `up`, `down` | 31 240 |
+| Wszystkie trzy | 31 528 |
+
 Żaden wariant nie kwalifikuje się do automatycznego użycia. Wciąż potrzebujemy dłuższych tras na różnych tekstach i porównania pełnego ONNX na tym samym GPU, z identycznymi wynikami i bez pogorszenia czasu pierwszego tokenu ani tempa dalszej generacji.
 
 ## Jak powtórzyć próby
@@ -62,4 +75,5 @@ Pomiary poniżej uruchom w środowisku ONNX Runtime z DirectML. Kod wyjścia 1 o
 ```powershell
 python tools/qwen4/probe_expert_gpu.py $proba --report gpu-ulp.json
 python tools/qwen4/probe_expert_gpu.py $proba --disable-optimizations --report gpu-ulp-noopt.json
+python tools/qwen4/probe_expert_gpu.py $proba --hybrid --report gpu-subsets.json
 ```

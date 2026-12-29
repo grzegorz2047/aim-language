@@ -15,6 +15,7 @@ from tools.qwen4.smol_bounds import binomial_upper, mean_bounds
 ENDPOINTS = (*METRICS, "startup_ns", "startup_elapsed_ns")
 GEOMETRIC = ("ttft_ns", "elapsed_ns", "decode_tokens_s")
 ARMS = ("A", "A2", "C")
+PAIRS = (("A2", "A"), ("A", "A2"), ("C", "A"), ("C", "A2"))
 PACKS = 55
 SIZE = 6
 TOTAL = SIZE * PACKS
@@ -77,6 +78,15 @@ def _bounds(logs, alpha, include_gls):
     return bounds
 
 
+def _interval(logs, bounds, speed):
+    limit = _limit(speed)
+    state = ("outside" if bounds["lower"] > limit else
+             "inside" if bounds["upper"] <= limit else "uncertain")
+    return dict(state=state, mean_loss_percent=_loss(mean(logs), speed),
+                lower_loss_percent=_loss(bounds["lower"], speed),
+                upper_loss_percent=_loss(bounds["upper"], speed), log_bounds=bounds)
+
+
 def endpoint(ratios, key, *, control=False, include_gls=True):
     """Ratios are costs. For decode speed supply original speed / candidate speed."""
     if (key not in ENDPOINTS or len(ratios) != TOTAL
@@ -85,12 +95,7 @@ def endpoint(ratios, key, *, control=False, include_gls=True):
     speed = key == SPEED
     limit = _limit(speed)
     logs = [math.log(r) for r in ratios]
-    bounds = _bounds(logs, .05, include_gls)
-    state = ("outside" if bounds["lower"] > limit else
-             "inside" if bounds["upper"] <= limit else "uncertain")
-    result = dict(state=state, mean_loss_percent=_loss(mean(logs), speed),
-                  lower_loss_percent=_loss(bounds["lower"], speed),
-                  upper_loss_percent=_loss(bounds["upper"], speed), log_bounds=bounds)
+    result = _interval(logs, _bounds(logs, .05, include_gls), speed)
     if control:
         return result
     events = result["events"] = _events(ratios)
@@ -105,77 +110,89 @@ def endpoint(ratios, key, *, control=False, include_gls=True):
     # still requires independence *between* packs.
     packs = result["independent_packs"] = _allowance(body["upper"], limit, events["k_batch"],
                                                      PACKS, speed)
-    result["conditional_iid"] = (state == "inside" and not events["clustered"]
+    result["conditional_iid"] = (result["state"] == "inside" and not events["clustered"]
                                  and not events["at_least_double"]
                                  and iid["sensitivity"][str(TAIL_MAX)]["within_limit"])
-    result["conditional_packs"] = (state == "inside" and not events["clustered"]
+    result["conditional_packs"] = (result["state"] == "inside" and not events["clustered"]
                                    and not events["at_least_double"]
                                    and packs["sensitivity"][str(TAIL_MAX)]["within_limit"])
     return result
 
 
-def _check_data(blocks):
-    if len(blocks) != TOTAL:
-        raise ValueError("Need 55 complete packs of 6 triplets")
+def _check_data(blocks, endpoints=ENDPOINTS, total=TOTAL):
+    if not isinstance(blocks, (list, tuple)) or len(blocks) != total:
+        raise ValueError(f"Need {total//SIZE} complete packs of {SIZE} triplets")
     for block in blocks:
-        if set(block) != set(ARMS):
+        if not isinstance(block, dict) or set(block) != set(ARMS):
             raise ValueError("Incomplete triplet")
         for arm in ARMS:
             m = block[arm]
-            if (set(m) != set(ENDPOINTS) or any(type(v) not in (int, float) or not math.isfinite(v)
-                                              or v <= 0 for v in m.values())):
+            if (not isinstance(m, dict) or set(m) != set(endpoints)
+                    or any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in m.values())):
                 raise ValueError("Incomplete or invalid observation")
 
 
-def _analyse(blocks, include_gls):
-    results, drift, uncertain, regressions = {}, [], [], []
+def _diagnostics(results):
+    drift, uncertain, regressions = [], [], []
+    for x, y in PAIRS:
+        name = f"{x}_vs_{y}"
+        for key, cell in results[name].items():
+            if cell["state"] == "outside":
+                (regressions if x == "C" else drift).append([name, key])
+            elif x != "C" and cell["state"] == "uncertain":
+                uncertain.append([name, key])
+    return dict(optimization_accepted=False, decision="inconclusive" if drift or not regressions else "fail",
+                controls_outside=drift, controls_uncertain=uncertain, candidate_outside=regressions,
+                comparisons=results)
+
+
+def _analyse(blocks, include_gls, endpoints=ENDPOINTS):
+    results = {}
     iid, pack = True, True
     worst_timing = [0.]*TOTAL
-    for x, y in (("A2", "A"), ("A", "A2"), ("C", "A"), ("C", "A2")):
+    for x, y in PAIRS:
         name = f"{x}_vs_{y}"
         cells = results[name] = {}
-        for key in ENDPOINTS:
+        for key in endpoints:
             a, b = (y, x) if key == SPEED else (x, y)
             ratios = [r[a][key]/r[b][key] for r in blocks]
             cell = cells[key] = endpoint(ratios, key, control=x != "C", include_gls=include_gls)
-            if x != "C":
-                if cell["state"] == "outside":
-                    drift.append([name, key])
-                elif cell["state"] == "uncertain":
-                    uncertain.append([name, key])
-            else:
+            if x == "C":
                 # Count a delayed C process only once even if multiple clocks
                 # or both references detect the delay. CP remains per contrast.
                 if not key.endswith("_bytes"):
                     worst_timing = list(map(max, worst_timing, ratios))
-                if cell["state"] == "outside":
-                    regressions.append([name, key])
                 iid &= cell.get("conditional_iid", cell["state"] == "inside")
                 pack &= cell.get("conditional_packs", cell["state"] == "inside")
     events = _events(worst_timing)
-    eligible = not drift and not events["clustered"]
-    return dict(optimization_accepted=False, decision="inconclusive" if drift or not regressions else "fail",
+    diagnostics = _diagnostics(results)
+    eligible = not diagnostics["controls_outside"] and not events["clustered"]
+    return dict(**diagnostics,
                 conditional_iid=bool(iid and eligible), conditional_packs=bool(pack and eligible),
                 candidate_timing_events=events,
-                controls_outside=drift, controls_uncertain=uncertain, candidate_outside=regressions,
-                comparisons=results, scope="All endpoints must meet both comparisons. Conditional results "
+                scope="All endpoints must meet both comparisons. Conditional results "
                 "assume a maximum time cost ratio of 3 and independence of the stated units. "
                 "Neither assumption is established by these observations.")
 
 
-def analyse(blocks):
-    """Numerical evidence only. A second calculation quantifies the effect of GLS."""
-    _check_data(blocks)
-    result = _analyse(blocks, True)
-    sensitivity = _analyse(blocks, False)
+def _with_sensitivity(blocks, endpoints, include_gls):
+    _check_data(blocks, endpoints)
+    result = _analyse(blocks, include_gls, endpoints)
+    sensitivity = _analyse(blocks, not include_gls, endpoints)
     alternate = sensitivity.pop("comparisons")
+    variant = "without_gls" if include_gls else "with_gls"
     changes = []
     for pair, cells in result["comparisons"].items():
         for key, cell in cells.items():
             other = alternate[pair][key]
             flags = ("state", "conditional_iid", "conditional_packs")
             if any(cell.get(f) != other.get(f) for f in flags):
-                changes.append(dict(pair=pair, metric=key,
-                                    without_gls={f: other[f] for f in flags if f in other}))
-    result["sensitivity_without_gls"] = dict(**sensitivity, changed_cells=changes)
+                changes.append({"pair": pair, "metric": key,
+                                variant: {f: other[f] for f in flags if f in other}})
+    result[f"sensitivity_{variant}"] = dict(**sensitivity, changed_cells=changes)
     return result
+
+
+def analyse(blocks):
+    """Numerical evidence only. A second calculation quantifies the effect of GLS."""
+    return _with_sensitivity(blocks, ENDPOINTS, True)

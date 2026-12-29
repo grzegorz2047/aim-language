@@ -57,6 +57,26 @@ class ProposalIndexTests(unittest.TestCase):
         out, _ = compare(source, np.array([[0, 7, 11, 1]], np.uint8))
         self.assertEqual(out.tolist(), [[2, 1, 11]])
 
+    def test_large_batched_keys_and_rejected_candidates(self):
+        # A single row misses the CPU ReduceMax(INT64) failure in ORT 1.24.4.
+        values = [[1, 1, 1, 8388609], [0, 0, 0, 0], [0, 0, 0, 16777215],
+                  [8388609, 8388609, 0, 1], [1, 0, 0, 1], [8388607, 8388608, 8388609, 0],
+                  [0, 16777215, 16777215, 0], [0, 1, 0, 0]]
+        rows = np.array([list(b"\0" + b"".join(v.to_bytes(3, "little") for v in row))
+                         for row in values], np.uint8)
+        for objective, best in (("maximize", max), ("minimize", min)):
+            for suffix in ("", " % 8388608"):
+                with self.subTest(objective=objective, suffix=suffix):
+                    source = rule(4, element="u24le", check="p.fp[i] > 0", goal=f"{objective} p.fp[i]{suffix}")
+                    out, status = compare(source, rows)
+                    expected = []
+                    for row in values:
+                        costs = {i: v % 8388608 if suffix else v for i, v in enumerate(row) if v}
+                        winner = best(costs, key=costs.get, default=None)
+                        expected.append([3, 0, 0] if winner is None else [2, winner, costs[winner]])
+                    self.assertEqual(out.tolist(), expected)
+                    self.assertFalse(status.any())
+
     def test_reject_out_of_bounds_slices_dimensions_and_other_dynamic_ids(self):
         for source in (rule(k=4), rule(k=4, check="i < 3"), rule(element="[u8;2]"),
                        rule().replace("[i]", "[i:2]"), rule().replace("[i]", "[i+1]"),

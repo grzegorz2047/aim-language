@@ -94,6 +94,8 @@ Bezpośredni zapis wymaga samej zmiennej `i` w nawiasach. Limit na liczbę propo
 
 ### Warunki i wynik decyzji
 
+**Starsze eksporty ONNX z dużym kosztem.** W ONNX Runtime 1.24.4 na CPU stwierdziliśmy, że przy przetwarzaniu wielu rekordów naraz `ReduceMax` może wskazać niewłaściwego zwycięzcę. Dev6.7 zmienia eksport decyzji, jeżeli górna granica kosztu przekracza 8 388 607 lub koszt składa się z osobnych bajtów. W tych grafach kompilator porównuje klucze w typie `DOUBLE`, w którym wszystkie ich wartości są dokładne. Wynik pozostaje całkowity. Dla wcześniejszych plików ONNX użyj ponownego eksportu albo sprawdzonej wersji środowiska, np. 1.32.0 na CPU. Plików SafeTensors nie trzeba zmieniać.
+
 `require` po `propose` to opcjonalny warunek poprawności wejścia. Fałsz sygnalizuje status 1. `check` sprawdza każdą propozycję. `maximize` albo `minimize` oblicza całkowity, nieujemny cel na podstawie faktów z wejścia i identyfikatora propozycji. W remisie wybieramy najmniejszy identyfikator. Klasyfikator nie może podać kosztu ani limitu, wywołać się w regule lub przekazać wyniku przez argument funkcji niezmiennej. Pole z listą sugestii jest niedostępne dla reguły. W zwykłym programie `frame` gwarancja jest węższa. Model nie może podać argumentu funkcji `immutable`, ale warunek zależny od modelu może wybrać, którą regułę wywołać, albo ją pominąć. Jeśli decyzja musi zawsze przejść kontrolę, użyj `decide`. Dane podstawowe, np. masa, muszą pochodzić z wiarygodnego źródła w aplikacji.
 
 Drugi rodzaj zadania, [odczyt numerów](odczyt.md), używa `recognize`. Tam wiele pól ma własne rankingi i sprawdzamy łączny wynik. Zmiana odczytu trafia do osobnego pola sugestii. Nawet zgodny numer może być pomyłką.

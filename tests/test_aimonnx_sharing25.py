@@ -150,6 +150,105 @@ class SharingTests(unittest.TestCase):
                 self.assertEqual(result["plan"], [dict(operation="copy", source="C", target="D", bytes=6)])
                 self.assertEqual([t["name"] for t in result["tensors"] if t["excluded_from_plan"]], ["A", "B"])
 
+    def test_packed_views_exclude_weights_and_scales_but_not_ordinary_copies(self):
+        tensors = [weight(n, self.w.astype("u1")) for n in ("A", "B", "C", "D")]
+        tensors.extend(weight(n, np.array(.5, "f")) for n in ("s", "t"))
+        for op in ("MatMulPacked", "GatherPacked", "MoEPacked"):
+            with self.subTest(op=op):
+                result = self.model(tensors, [
+                    h.make_node("Transpose", ["A"], ["at"]),
+                    h.make_node("Flatten", ["at"], ["flat"]),
+                    h.make_node("Cast", ["s"], ["fp16"], to=T.FLOAT16),
+                    h.make_node(op, ["x", "flat", "B", "fp16"], ["out"], domain="com.microsoft")])
+                self.assertEqual(result["plan"], [dict(operation="copy", source="C", target="D", bytes=6)])
+                self.assertEqual([t["name"] for t in result["tensors"] if t["excluded_from_plan"]],
+                                 ["A", "B", "s"])
+
+    def test_if_captures_external_weights_and_distinguishes_sibling_views(self):
+        shard = self.root / "weights.bin"
+        shard.write_bytes(bytes(48))
+        outputs = [h.make_tensor_value_info("y", T.FLOAT, [2, 2])]
+        then = h.make_graph([h.make_node("Transpose", ["alias"], ["tmp"]),
+                             h.make_node("MatMul", ["x", "tmp"], ["y"])], "then", [], outputs)
+        other = h.make_graph([h.make_node("Identity", ["alias"], ["tmp"]),
+                              h.make_node("MatMulPacked", ["x", "tmp"], ["y"], domain="com.microsoft")],
+                             "else", [], outputs)
+        result = self.model([ext(n, shard.name, i * 16) for i, n in enumerate("ABC")], [
+            h.make_node("Identity", ["A"], ["alias"]),
+            h.make_node("If", ["cond"], ["z"], then_branch=then, else_branch=other)])
+        self.assertEqual(result["plan"], [dict(operation="copy", source="B", target="C", bytes=16)])
+        self.assertEqual(result["tensors"][0]["excluded_from_plan"], "quantized operator")
+        reuse, = result["reuse"]
+        self.assertTrue(reuse["shared"])
+        self.assertEqual(len({u["subgraph"] for u in reuse["consumers"]}), 2)
+        self.assertEqual({u["op"]: u["transposed"] for u in reuse["consumers"]},
+                         {"MatMulPacked": False, "MatMul": True})
+
+    def test_subgraph_returned_view_counts_once_and_single_capture_is_visible(self):
+        outputs = [h.make_tensor_value_info("y", T.FLOAT, [3, 2])]
+        then = h.make_graph([h.make_node("Transpose", ["A"], ["y"])], "then", [], outputs)
+        other = h.make_graph([h.make_node("GatherPacked", ["B", "C"], ["y"], domain="com.microsoft")],
+                             "else", [], outputs)
+        other.sparse_initializer.append(h.make_sparse_tensor(
+            weight("C", np.array([1], "i8")), weight("", np.array([0], "i8")), [3]))
+        result = self.model([weight(n, self.w) for n in ("A", "B", "C", "D")], [
+            h.make_node("MatMul", ["x", "A"], ["main"]),
+            h.make_node("If", ["cond"], ["z"], then_branch=then, else_branch=other)])
+        self.assertEqual(result["plan"], [dict(operation="copy", source="C", target="D", bytes=24)])
+        first, second = result["reuse"]
+        self.assertTrue(first["shared"])
+        self.assertEqual([u["op"] for u in first["consumers"]], ["MatMul"])
+        output, = first["subgraph_outputs"]
+        self.assertEqual((output["value"], output["output"], output["transposed"]), ("y", 0, True))
+        self.assertFalse(second["shared"])
+        self.assertEqual(second["consumers"][0]["op"], "GatherPacked")
+        self.assertNotEqual(second["consumers"][0]["subgraph"], output["subgraph"])
+
+    def test_loop_lexical_capture_ignores_local_formal_and_local_weight(self):
+        tensors = [weight(n, self.w) for n in ("A", "B", "C", "D", "E")]
+        shape = [2, 3]
+        body = h.make_graph([
+            h.make_node("Constant", [], ["C"], value=weight("", self.w)),
+            h.make_node("Identity", ["D"], ["tmp"]),
+            h.make_node("MoEPacked", ["A", "B", "C", "tmp"], ["out"], domain="com.microsoft"),
+            h.make_node("Identity", ["condition"], ["next"])], "body",
+            [h.make_tensor_value_info("i", T.INT64, []), h.make_tensor_value_info("condition", T.BOOL, []),
+             h.make_tensor_value_info("A", T.FLOAT, shape)],
+            [h.make_tensor_value_info("next", T.BOOL, []), h.make_tensor_value_info("out", T.FLOAT, shape)],
+            [weight("B", self.w)])
+        result = self.model(tensors, [h.make_node("MatMul", ["x", "D"], ["main"]),
+                                      h.make_node("Loop", ["n", "cond", "E"], ["z"], body=body)])
+        self.assertEqual([t["name"] for t in result["tensors"] if t["excluded_from_plan"]], ["D", "E"])
+        self.assertEqual([t["target"] for t in result["plan"]], ["B", "C"])
+        reuse, = result["reuse"]
+        self.assertEqual((reuse["name"], reuse["shared"]), ("D", True))
+        self.assertEqual([u["op"] for u in reuse["consumers"]], ["MatMul", "MoEPacked"])
+
+    def test_nested_capture_through_parent_view_and_quantization_annotation(self):
+        tensors = [weight(n, self.w) for n in ("A", "B", "C", "D")]
+        inner = h.make_graph([h.make_node("Reshape", ["alias", "shape"], ["candidate"])],
+                             "inner", [], [])
+        ann = inner.quantization_annotation.add(tensor_name="candidate")
+        ann.quant_parameter_tensor_names.add(key="SCALE_TENSOR", value="B")
+        outer = h.make_graph([h.make_node("Identity", ["A"], ["alias"]),
+                              h.make_node("If", ["cond"], ["out"], then_branch=inner)], "outer", [], [])
+        result = self.model(tensors, [h.make_node("If", ["cond"], ["z"], then_branch=outer)])
+        self.assertEqual([t["name"] for t in result["tensors"] if t["excluded_from_plan"]], ["A", "B"])
+        self.assertEqual(result["plan"], [dict(operation="copy", source="C", target="D", bytes=24)])
+
+    def test_nested_local_payload_is_not_decoded_and_external_local_is_rejected(self):
+        def branch(t):
+            return h.make_node("If", ["cond"], ["y"], then_branch=h.make_graph(
+                [h.make_node("GatherPacked", ["A", "i"], ["z"], domain="com.microsoft")],
+                "local", [], [], [t]))
+        tensors = [weight(n, self.w) for n in ("A", "B")]
+        with patch.object(sharing, "_metadata", wraps=sharing._metadata) as metadata:
+            result = self.model(tensors, [branch(weight("A", np.zeros(8192, "f")))])
+        self.assertEqual(result["avoidable_bytes"], self.w.nbytes)
+        self.assertLess(max(c.args[2] - c.args[1] for c in metadata.call_args_list), 1024)
+        with self.assertRaisesRegex(ValueError, "External data outside"):
+            self.model(tensors, [branch(ext("A", "weights.bin"))])
+
     def test_graph_port_exclusion_follows_only_the_data_input_of_a_view(self):
         tensors = [weight(n, self.w) for n in ("A", "B")]
         tensors.extend(weight(n, np.array([3, 2], "<i8")) for n in ("shapeA", "shapeB"))
@@ -157,6 +256,24 @@ class SharingTests(unittest.TestCase):
         report = self.model(tensors, nodes, outputs=[h.make_tensor_value_info("outA", T.FLOAT, [3, 2])])
         self.assertEqual(report["plan"], [dict(operation="copy", source="shapeA", target="shapeB", bytes=16)])
         self.assertEqual(report["tensors"][0]["excluded_from_plan"], "graph port")
+
+    def test_slice_to_loop_and_second_split_output_to_scan_protect_data_only(self):
+        tensors = [weight(n, self.w) for n in ("A", "B", "C", "D")]
+        tensors.extend(weight(n, np.array([v], "i8")) for n, v in (("start", 0), ("end", 2)))
+        info = h.make_tensor_value_info
+        loop = h.make_graph([h.make_node("Identity", ["cond_in"], ["cond_out"]),
+                             h.make_node("Identity", ["state"], ["next"])], "loop",
+                            [info("i", T.INT64, []), info("cond_in", T.BOOL, []), info("state", T.FLOAT, [2, 3])],
+                            [info("cond_out", T.BOOL, []), info("next", T.FLOAT, [2, 3])])
+        scan = h.make_graph([h.make_node("Identity", ["row"], ["out"])], "scan",
+                            [info("row", T.FLOAT, [3])], [info("out", T.FLOAT, [3])])
+        result = self.model(tensors, [
+            h.make_node("Slice", ["A", "start", "end"], ["s"]),
+            h.make_node("Loop", ["n", "cond", "s"], ["final"], body=loop),
+            h.make_node("Split", ["B"], ["first", "second"], num_outputs=2),
+            h.make_node("Scan", ["second"], ["scanned"], body=scan, num_scan_inputs=1)])
+        self.assertEqual(result["plan"], [dict(operation="copy", source="C", target="D", bytes=24)])
+        self.assertEqual([t["name"] for t in result["tensors"] if t["excluded_from_plan"]], ["A", "B"])
 
     def test_digest_alone_never_justifies_a_copy(self):
         fingerprint = sharing._fingerprint
@@ -212,6 +329,40 @@ class SharingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.model([], [h.make_node("Constant", [], ["w"], value=ext("W", "../escape"))])
 
+    def test_quantized_range_protects_aliases_and_partial_chain_but_not_adjacent_data(self):
+        # A [0,16), B and Q [16,32), C [24,40), D [32,48), E [48,64).
+        # D only overlaps C. The order of names must not affect propagation.
+        shard = self.root / "weights.bin"
+        tensors = [ext(name, shard.name, offset) for name, offset in
+                   (("A", 0), ("D", 32), ("B", 16), ("C", 24), ("Q", 16), ("E", 48))]
+        nodes = [h.make_node("MatMulPacked", ["x", "Q"], ["y"], domain="com.microsoft")]
+        self.path.write_bytes(h.make_model(h.make_graph(nodes, "main", [], [], tensors)).SerializeToString())
+        metadata = sharing.metadata_only(self.path)
+        self.assertEqual(metadata["declared_external_aliases"],
+                         [dict(location=shard.name, offset=16, length=16, names=["B", "Q"])])
+        shard.write_bytes(bytes(64))
+        full = sharing.analyze(self.path)
+        for report in (metadata, full):
+            protected = {t["name"]: t["excluded_from_plan"] for t in report["tensors"] if t["excluded_from_plan"]}
+            self.assertEqual(set(protected), {"B", "C", "D", "Q"})
+            self.assertEqual(protected["Q"], "quantized operator")
+        self.assertEqual(full["plan"], [dict(operation="copy", source="A", target="E", bytes=16)])
+        self.assertEqual(full["omit_ranges"], [dict(location=shard.name, offset=48, length=16)])
+
+    def test_metadata_report_cannot_create_a_missing_shard(self):
+        folder = self.root / "weights"
+        folder.mkdir()
+        missing = folder / "data.bin"
+        tensors = [ext("W", "weights/data.bin")]
+        self.path.write_bytes(h.make_model(h.make_graph([], "main", [], [], tensors)).SerializeToString())
+        args = [str(self.path), "--metadata-only", "--output"]
+        with redirect_stderr(StringIO()) as err:
+            self.assertEqual(sharing.main([*args, str(missing)]), 2)
+        self.assertIn("declared external weights", err.getvalue())
+        self.assertFalse(missing.exists())
+        self.assertEqual(sharing.main([*args, str(self.root / missing.name)]), 0)
+        self.assertFalse(missing.exists())
+
     def test_transpose_permutation_and_custom_domain_are_not_inferred_from_the_name(self):
         nodes = [h.make_node("Transpose", ["a"], ["b"], perm=[0, 1]),
                  h.make_node("MatMul", ["x", "b"], ["y"]),
@@ -219,6 +370,34 @@ class SharingTests(unittest.TestCase):
         r = self.model([weight("a", self.w)], nodes)
         self.assertFalse(any(c["transposed"] for c in r["reuse"][0]["consumers"]))
         self.assertEqual(len(r["reuse"][0]["views"]), 1)
+
+    def test_metadata_only_distinguishes_exclusion_from_payload_verification(self):
+        x = ext("W", "absent.bin", size=4)
+        x.data_type = T.UINT8
+        nodes = [h.make_node("MatMulPacked", ["x", "W"], ["y"], domain="com.microsoft")]
+        self.path.write_bytes(h.make_model(h.make_graph(nodes, "main", [], [], [x])).SerializeToString())
+        out = self.root/"metadata.json"
+        with patch.object(sharing, "_fingerprint", side_effect=AssertionError):
+            self.assertEqual(sharing.main([str(self.path), "--metadata-only", "--output", str(out)]), 0)
+        result = json.loads(out.read_bytes())
+        self.assertEqual(result["by_type"]["UINT8"], dict(indexed=1, excluded=1))
+        self.assertFalse(result["payloads_checked"] or result["optimization_accepted"])
+        self.assertEqual(result["tensors"][0]["excluded_from_plan"], "quantized operator")
+        for field in ("plan", "omit_ranges", "avoidable_bytes", "duplicates"):
+            self.assertNotIn(field, result)
+        with self.assertRaises((ValueError, OSError)):
+            sharing.analyze(self.path)
+
+    def test_metadata_aliases_require_the_same_file_offset_and_length(self):
+        weights = [ext("A", "absent.bin"), ext("B", "absent.bin"),
+                   ext("C", "absent.bin", 8), ext("D", "elsewhere.bin")]
+        nodes = [h.make_node("Add", ["A", "A"], ["y"])]
+        self.path.write_bytes(h.make_model(h.make_graph(nodes, "main", [], [], weights)).SerializeToString())
+        result = sharing.metadata_only(self.path)
+        self.assertEqual(result["declared_external_aliases"],
+                         [dict(location="absent.bin", offset=0, length=16, names=["A", "B"])])
+        self.assertTrue(result["reuse"][0]["shared"])
+        self.assertNotIn("avoidable_bytes", result["reuse"][0])
 
     def test_cli_writes_new_json_and_never_opens_a_runtime(self):
         self.model([weight("A", self.w), weight("B", self.w)])

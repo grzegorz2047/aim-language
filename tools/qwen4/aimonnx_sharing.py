@@ -6,9 +6,9 @@ rewires the graph, runs ONNX or assumes a runtime can share device buffers.
 """
 
 import argparse
-from collections import defaultdict
+from collections import ChainMap, defaultdict
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 import math
 import os
@@ -17,7 +17,7 @@ import sys
 
 import numpy as np
 from onnx import (AttributeProto as A, GraphProto as G, ModelProto as M, NodeProto as N,
-                  TensorProto as T, ValueInfoProto, TensorAnnotation)
+                  SparseTensorProto as S, TensorProto as T, ValueInfoProto, TensorAnnotation)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import aim_net_external25 as external
@@ -145,11 +145,57 @@ def _node(f, pos, stop):
     return node, value
 
 
+@dataclass
+class _Scope:
+    number: int
+    nodes: list = field(default_factory=list)
+    children: dict = field(default_factory=lambda: defaultdict(list))
+    local: set = field(default_factory=set)
+    protected: dict = field(default_factory=dict)
+    outputs: list = field(default_factory=list)
+
+
+def _resolve(scope, protected, outer, exits):
+    """Resolve lexical captures without conflating sibling graphs or local names."""
+    def key(name):
+        return (scope.number, name) if scope.number and name else name
+
+    names = outer.new_child({name: key(name) for name in scope.local})
+    for i, node in enumerate(scope.nodes):
+        inputs = [names.get(name, name) for name in node.input]
+        outputs = [key(name) for name in node.output]
+        yield scope.number, i, node, inputs, outputs
+        if i in scope.children:
+            # A carried value may change between Loop iterations. Don't assume
+            # its local formal input always denotes the same outer weight.
+            if node.domain not in ("", "ai.onnx") or node.op_type != "If":
+                start = 2 if node.domain in ("", "ai.onnx") and node.op_type == "Loop" else 0
+                for value in inputs[start:]:
+                    if value:
+                        protected.setdefault(value, "subgraph argument")
+            for child in scope.children[i]:
+                yield from _resolve(child, protected, names, exits)
+        # A node's own results are not visible inside its graph attributes.
+        names.update(zip(node.output, outputs))
+    for name, reason in scope.protected.items():
+        protected.setdefault(names.get(name, name), reason)
+    for slot, name in enumerate(scope.outputs):
+        exits.append((names.get(name, name), scope.number, slot, name))
+
+
 def _index(f, path, size):
-    tensors, skipped, nodes, names = [], [], [], set()
+    tensors, skipped, names = [], [], set()
+    root = _Scope(0)
+    graph_count = 0
     protected, constants = {}, set()
     training = False
-    node_bytes = 0
+    index_bytes = 0
+
+    def charge(size):
+        nonlocal index_bytes
+        index_bytes += size
+        if index_bytes > 64 << 20:
+            raise ValueError("ONNX graph index exceeds 64 MiB")
 
     def add(item):
         name = item.name if isinstance(item, _Span) else item["name"]
@@ -158,8 +204,8 @@ def _index(f, path, size):
         names.add(name)
         (tensors if isinstance(item, _Span) else skipped).append(item)
 
-    def walk(message, start, end, depth):
-        nonlocal training, node_bytes
+    def walk(message, start, end, depth, scope=None, owner=None, sparse=False):
+        nonlocal training, graph_count
         if depth > 64:
             raise ValueError("ONNX nesting exceeds 64 levels")
         graphs = 0
@@ -173,41 +219,74 @@ def _index(f, path, size):
                 graphs += 1
             if depth == 0 and n == M.TRAINING_INFO_FIELD_NUMBER:
                 training = True
-            main = depth == 1 and message == G.DESCRIPTOR
+            graph = scope is not None and message == G.DESCRIPTOR
+            main = graph and scope is root
             if main and n == G.INITIALIZER_FIELD_NUMBER:
                 add(_initializer(f, pos, stop, path))
-            elif main and n in (G.INPUT_FIELD_NUMBER, G.OUTPUT_FIELD_NUMBER):
-                protected[ValueInfoProto.FromString(_metadata(f, pos, stop)).name] = "graph port"
-            elif main and n == G.QUANTIZATION_ANNOTATION_FIELD_NUMBER:
+            elif graph and n in (G.INPUT_FIELD_NUMBER, G.OUTPUT_FIELD_NUMBER):
+                charge(stop-pos)
+                name = ValueInfoProto.FromString(_metadata(f, pos, stop)).name
+                if n == G.INPUT_FIELD_NUMBER:
+                    scope.local.add(name)
+                elif not main:
+                    scope.outputs.append(name)
+                scope.protected[name] = "graph port" if main else "subgraph port"
+            elif graph and n == G.QUANTIZATION_ANNOTATION_FIELD_NUMBER:
+                charge(stop-pos)
                 ann = TensorAnnotation.FromString(_metadata(f, pos, stop))
-                protected[ann.tensor_name] = "quantization annotation"
+                scope.protected[ann.tensor_name] = "quantization annotation"
                 for param in ann.quant_parameter_tensor_names:
-                    protected[param.value] = "quantization parameter"
+                    scope.protected[param.value] = "quantization parameter"
             elif field.message_type == T.DESCRIPTOR:
                 # Uncounted tensors must not secretly occupy the same shard.
+                local = ((graph and n == G.INITIALIZER_FIELD_NUMBER)
+                         or (sparse and n == S.VALUES_FIELD_NUMBER))
+                local_name = None
                 for number, _, tag, _, last in _fields(f, pos, stop):
+                    if local and number == T.NAME_FIELD_NUMBER:
+                        if local_name is not None:
+                            raise ValueError("Ambiguous local initializer name")
+                        charge(last-tag)
+                        local_name = T.FromString(_metadata(f, tag, last)).name
                     if number == T.EXTERNAL_DATA_FIELD_NUMBER or (
                             number == T.DATA_LOCATION_FIELD_NUMBER
                             and T.FromString(_metadata(f, tag, last)).data_location != T.DEFAULT):
                         raise ValueError("External data outside dense main-graph initializers")
+                if local:
+                    if not local_name:
+                        raise ValueError("Missing local initializer name")
+                    scope.local.add(local_name)
             else:
-                if main and n == G.NODE_FIELD_NUMBER:
+                child, index = scope, owner
+                if depth == 0 and n == M.GRAPH_FIELD_NUMBER:
+                    child = root
+                elif scope is not None and field.message_type == G.DESCRIPTOR:
+                    if owner is None:
+                        raise ValueError("Unbound nested ONNX graph")
+                    charge(256)  # Bound even graphs with no recorded nodes.
+                    graph_count += 1
+                    child = _Scope(graph_count)
+                    scope.children[owner].append(child)
+                    index = None
+                elif graph and n == G.NODE_FIELD_NUMBER:
                     node, value = _node(f, pos, stop)
-                    node_bytes += node.ByteSize()
-                    if node_bytes > 64 << 20:
-                        raise ValueError("ONNX node index exceeds 64 MiB")
-                    nodes.append(node)
-                    if value is not None:
+                    charge(node.ByteSize() + 64)
+                    index = len(scope.nodes)
+                    scope.nodes.append(node)
+                    if main and value is not None:
                         constants.add(node.output[0])
                         add(_initializer(f, *value, path, output=node.output[0]))
-                walk(field.message_type, pos, stop, depth+1)
+                walk(field.message_type, pos, stop, depth+1, child, index,
+                     graph and n == G.SPARSE_INITIALIZER_FIELD_NUMBER)
         if depth == 0 and graphs != 1:
             raise ValueError("Expected one ONNX graph")
 
     walk(M.DESCRIPTOR, 0, size, 0)
+    exits = []
+    nodes = list(_resolve(root, protected, ChainMap(), exits))
     if training:
         protected.update(dict.fromkeys(names, "training graph"))
-    return sorted(tensors, key=lambda t: t.name), nodes, skipped, constants, protected
+    return sorted(tensors, key=lambda t: t.name), nodes, skipped, constants, protected, exits
 
 
 @contextmanager
@@ -295,40 +374,45 @@ def _protect_quantization_and_views(nodes, protected):
     # Propagate exclusions backwards in ONNX topological order. A scalar scale or
     # a per-channel vector can reach a quantizer through a chain of views
     # even when matrix-orientation reporting below cannot describe that chain.
-    views = {"Identity", "Transpose", "Reshape", "Squeeze", "Unsqueeze", "Flatten", "Cast"}
-    for node in reversed(nodes):
+    views = {"Identity", "Transpose", "Reshape", "Squeeze", "Unsqueeze", "Flatten", "Cast",
+             "CastLike", "Slice", "Split", "Expand"}
+    for _, _, node, inputs, outputs in reversed(nodes):
         op = node.op_type.lower()
-        if (any(k in op for k in ("quant", "qlinear", "nbits", "integer", "qgemm"))
+        if (any(k in op for k in ("quant", "qlinear", "nbits", "integer", "qgemm", "packed"))
                 or op.startswith("qordered")
                 or op in {"qattention", "qembedlayernormalization", "qmoe", "matmulfpq4"}):
-            for value in node.input:
+            for value in inputs:
                 if value:
                     protected.setdefault(value, "quantized operator")
-        if (node.domain in ("", "ai.onnx") and node.op_type in views and node.input
-                and node.input[0] and len(node.output) == 1 and node.output[0] in protected):
-            # Only input 0 carries the value. Shape and axes are metadata.
-            protected.setdefault(node.input[0], protected[node.output[0]])
+        if node.domain in ("", "ai.onnx") and node.op_type in views and inputs and inputs[0]:
+            # Only input 0 carries the value. Any output of Split can expose it.
+            for output in outputs:
+                if output and output in protected:
+                    protected.setdefault(inputs[0], protected[output])
+                    break
 
 
-def _usages(tensors, nodes, protected):
+def _usages(tensors, nodes, protected, exits):
     _protect_quantization_and_views(nodes, protected)
     bases = {t.name: (t, False) for t in tensors}
     uses, views = defaultdict(list), defaultdict(list)
-    for i, node in enumerate(nodes):
+    for graph, i, node, inputs, outputs in nodes:
         standard = node.domain in ("", "ai.onnx")
         op = node.op_type
         attrs = {a.name: a for a in node.attribute}
         if len(attrs) != len(node.attribute):
             raise ValueError(f"Duplicate operator attribute at node {i}")
-        for slot, name in enumerate(node.input):
+        for slot, name in enumerate(inputs):
             if name not in bases:
                 continue
             tensor, flipped = bases[name]
             key = tensor.name
-            use = dict(node=i, name=node.name, op=op, domain=node.domain, input=slot, value=name)
+            use = dict(node=i, name=node.name, op=op, domain=node.domain, input=slot, value=node.input[slot])
+            if graph:
+                use["subgraph"] = graph
             if (standard and (op == "Identity" or op == "Transpose" and len(tensor.shape) == 2)
                     and len(node.input) == len(node.output) == 1):
-                out = node.output[0]
+                out = outputs[0]
                 if not out or out in bases:
                     raise ValueError("Invalid or repeated tensor view")
                 if op == "Transpose":
@@ -339,7 +423,7 @@ def _usages(tensors, nodes, protected):
                     flipped ^= perm == [1, 0]
                     use["perm"] = perm
                 bases[out] = tensor, flipped
-                views[key].append(dict(use, output=out, transposed=flipped))
+                views[key].append(dict(use, output=node.output[0], transposed=flipped))
                 continue
             if standard and op == "Gemm" and slot in (0, 1) and len(tensor.shape) == 2:
                 flag = "transA" if slot == 0 else "transB"
@@ -349,12 +433,25 @@ def _usages(tensors, nodes, protected):
                 use[flag] = int(a.i) if a is not None else 0
                 flipped ^= bool(use[flag])
             uses[key].append(dict(use, transposed=flipped))
+    # A branch may return a captured tensor through just an Identity or
+    # Transpose. Record that port without inventing a consuming operator.
+    returned = defaultdict(list)
+    for name, graph, slot, value in exits:
+        if name in bases:
+            tensor, flipped = bases[name]
+            returned[tensor.name].append(dict(subgraph=graph, output=slot, value=value,
+                                              transposed=flipped))
     out = []
     for t in tensors:
         consumers = uses[t.name]
-        if len(consumers) > 1 or views[t.name] or any(u["transposed"] for u in consumers):
-            out.append(dict(name=t.name, shape=list(t.shape), bytes=t.length, consumers=consumers,
-                            views=views[t.name], shared=len(consumers) > 1, avoidable_bytes=0))
+        outputs = returned[t.name]
+        shared = len(consumers) + len(outputs) > 1
+        if shared or outputs or views[t.name] or any(u["transposed"] or "subgraph" in u for u in consumers):
+            entry = dict(name=t.name, shape=list(t.shape), bytes=t.length, consumers=consumers,
+                         views=views[t.name], shared=shared, avoidable_bytes=0)
+            if outputs:
+                entry["subgraph_outputs"] = outputs
+            out.append(entry)
     return out
 
 
@@ -362,6 +459,29 @@ def _storage(span):
     # st_ino can be zero on filesystems without stable file IDs.
     dev, ino = span.stamp[:2]
     return (dev, ino) if ino else os.path.normcase(span.part.location if span.part else "")
+
+
+def _protect_overlaps(spans, protected, *, declared=False):
+    """Keep entire connected components of overlapping external ranges."""
+    groups = defaultdict(list)
+    for t in spans:
+        if t.part:
+            key = os.path.normcase(t.part.location) if declared else _storage(t)
+            groups[key].append(t)
+    for group in groups.values():
+        group.sort(key=lambda t: t.offset)
+        i = 0
+        while i < len(group):
+            end = group[i].offset + group[i].length
+            j = i + 1
+            # Ranges are half-open. Adjacent projections need no protection.
+            while j < len(group) and group[j].offset < end:
+                end = max(end, group[j].offset + group[j].length)
+                j += 1
+            if j > i + 1 and any(t.name in protected for t in group[i:j]):
+                for t in group[i:j]:
+                    protected.setdefault(t.name, "overlaps protected external data")
+            i = j
 
 
 def _ranges(spans):
@@ -455,8 +575,8 @@ def analyze(path, *, include_plan=True):
         digest = sha256()
         while raw := model.read(_CHUNK):
             digest.update(raw)
-        spans, nodes, skipped, constants, protected = _index(model, path, source[-1])
-        reuse = _usages(spans, nodes, protected)
+        spans, nodes, skipped, constants, protected, exits = _index(model, path, source[-1])
+        reuse = _usages(spans, nodes, protected, exits)
         shards = {}
         for span in spans:
             _fingerprint(model, span)
@@ -464,6 +584,7 @@ def analyze(path, *, include_plan=True):
                 first = shards.setdefault(span.part.location, span)
                 if first.stamp != span.stamp:
                     raise ValueError("ONNX shard changed during inspection")
+        _protect_overlaps(spans, protected)
         aliases, duplicates, transposes, distinct, survivors = _relations(model, spans, protected)
         for span in shards.values():
             with _open(model, span):
@@ -475,6 +596,9 @@ def analyze(path, *, include_plan=True):
     retained = _union(survivors)
     report = dict(schema="aimonnx-sharing-v1", complete=True, optimization_accepted=False,
                   scope="Dense main-graph initializers and tensor-valued Constant nodes only. "
+                        "Reuse includes lexical captures in nested graphs numbered from 1 in file order. "
+                        "Shared counts static uses and nested output ports through Identity and rank-two "
+                        "Transpose, regardless of which branches run. Loop-carried arguments are protected. "
                         "payload_bytes counts logical references. Savings compare physical unions per file, "
                         "excluding headers, padding and plan costs. Transposes require fixed-width whole-byte "
                         "elements and two nontrivial axes. No execution, training, RAM or device memory claim.",
@@ -501,16 +625,69 @@ def analyze(path, *, include_plan=True):
     return report
 
 
+def metadata_only(path):
+    """Audit exclusions and consumers even when the external shards are absent."""
+    path = Path(path)
+    source = _snapshot(external._plain(path))
+    with path.open("rb") as model:
+        if _snapshot(os.fstat(model.fileno())) != source:
+            raise ValueError("ONNX model changed during opening")
+        spans, nodes, skipped, constants, protected, exits = _index(model, path, source[-1])
+        reuse = _usages(spans, nodes, protected, exits)
+        _protect_overlaps(spans, protected, declared=True)
+        if _snapshot(os.fstat(model.fileno())) != source or _snapshot(external._plain(path)) != source:
+            raise ValueError("ONNX model changed during inspection")
+    by_type, tensors = {}, []
+    ranges = defaultdict(list)
+    for t in spans:
+        if t.part is not None and t.length:
+            ranges[t.part.location, t.offset, t.length].append(t.name)
+        label = T.DataType.Name(t.dtype)
+        counts = by_type.setdefault(label, dict(indexed=0, excluded=0))
+        counts["indexed"] += 1
+        counts["excluded"] += int(t.name in protected)
+        tensors.append(dict(name=t.name, data_type=label, shape=list(t.shape), external=t.part is not None,
+                            location=t.part.location if t.part else None,
+                            kind="constant" if t.name in constants else "initializer",
+                            excluded_from_plan=protected.get(t.name)))
+    aliases = [dict(location=location, offset=offset, length=length, names=names)
+               for (location, offset, length), names in ranges.items() if len(names) > 1]
+    for usage in reuse:
+        usage.pop("avoidable_bytes", None)
+    return dict(schema="aimonnx-sharing-metadata-v1", diagnostic_only=True, optimization_accepted=False,
+                payloads_checked=False, indexed_count=len(tensors), skipped=skipped, by_type=by_type,
+                tensors=tensors, reuse=reuse, declared_external_aliases=aliases,
+                scope="Metadata for supported dense main-graph tensors. Exact declared external ranges, "
+                      "exclusions and graph uses only. "
+                      "No weights, shard presence, equality or possible savings verified.")
+
+
+def _check_report_path(model, output, report):
+    # Compare declared names even for absent shards. Only resolve directories
+    # supplied by the caller, never follow paths taken from untrusted metadata.
+    if os.name == "nt" and (output.name.endswith((" ", ".")) or ":" in output.name):
+        raise ValueError("Invalid Windows report filename")
+    declared = {Path(t["location"]) for t in report["tensors"] if t.get("location")}
+    for root, target in ((Path(os.path.abspath(model.parent)), Path(os.path.abspath(output))),
+                         (model.parent.resolve(strict=True), output.parent.resolve(strict=True) / output.name)):
+        if target.is_relative_to(root) and target.relative_to(root) in declared:
+            raise ValueError("Report path conflicts with declared external weights")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("model", type=Path)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--no-plan", action="store_true")
+    p.add_argument("--metadata-only", action="store_true",
+                   help="List tensor uses and exclusions without reading external weights or estimating savings")
     args = p.parse_args(argv)
     try:
         if args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir():
             raise ValueError("Expected a new report in an existing directory")
-        write_report(args.output, analyze(args.model, include_plan=not args.no_plan))
+        report = metadata_only(args.model) if args.metadata_only else analyze(args.model, include_plan=not args.no_plan)
+        _check_report_path(args.model, args.output, report)
+        write_report(args.output, report)
     except Exception as exc:
         print(f"ONNX sharing inspection failed: {exc}", file=sys.stderr)
         return 2

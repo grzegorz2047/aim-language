@@ -45,6 +45,7 @@ Uruchom w katalogu źródłowym z nowymi nazwami wyników. Ostatnie polecenie cz
 python tools/qwen4/aimonnx_patterns.py model.onnx --output grupy.json
 python tools/qwen4/aimonnx_roles.py model.onnx --output role.json
 python tools/qwen4/audit_aimonnx_roles.py model.onnx --output proby.json
+python tools/qwen4/aimonnx_sharing.py model.onnx --metadata-only --output uzycia.json
 python tools/qwen4/aimonnx_sharing.py model.onnx --output wagi.json
 ```
 
@@ -59,6 +60,8 @@ python tools/qwen4/aimonnx_sharing.py model.onnx --output wagi.json
 | fields.batch4 | 11 | 2 | 8 | 0 |
 
 [Role](../tools/qwen4/aimonnx_roles.py) wymagają bardziej szczegółowych połączeń. W obu układach SmolLM2 znaleźliśmy po 30 wystąpień SiLU, MLP z bramką i trzech projekcji Q/K/V oraz 61 normalizacji RMS. Wspólna macierz wejścia i wyjścia to jedna dodatkowa hipoteza na graf. Sprawdzamy wspólny tensor i ścieżkę od pobrania wektora do projekcji. Odczyt samych krawędzi nie potwierdza semantyki tokenów.
+
+Gdy jedna tabela w tej samej orientacji łączy więcej niż 16 par pobrań i projekcji, raport przenosi je do `grouped`. Zachowuje sumę oraz liczbę osiągalnych partnerów każdego pobrania i każdej projekcji. Wiele ścieżek między tymi samymi końcami liczy się raz. Pole `counts` obejmuje też te pary. Dla syntetycznego grafu z 3600 węzłami wystarczyło 2400 wpisów końcowych do opisania liczebności 720 600 par. Audyt porównuje w tym przypadku liczniki po obu stronach i sumę. Na ich podstawie nie można odtworzyć przypisania każdej pary. Raport fragmentów podaje ich liczbę dla całego grafu w `grouped_pairs_in_graph`, a przykładom przypisuje tylko role opisane pojedynczo.
 
 ### Dwa sposoby zapisania tej samej rodziny operacji
 
@@ -97,6 +100,10 @@ W tlwu w jednej grupie 16 węzłów kończących się na `GatedAdd` dodatkowy kr
 Rozłączne wystąpienia wybieramy zachłannie, otrzymując dolne oszacowanie liczby możliwych rozłącznych fragmentów. Dobór zależy od kolejności rozpatrywania. Ograniczenia na jeden fragment to 64 węzły, 256 portów oraz limit metadanych. W obu pełnych przebiegach dla tlwu dwa fragmenty przekroczyły limity. Dla pozostałych grafów żaden. Raport szczegółowy pokazuje najwyżej 100 grup i trzy przykłady w grupie. W powyższych grafach żadnej grupy nie pominięto z powodu limitu 100.
 
 ## Współużycie i kompresja
+
+Tryb `--metadata-only` działa również bez zewnętrznych plików wag. Odczytuje z grafu typy, kształty, deklaracje zakresów danych i połączenia. `reuse` pokazuje użycie tej samej wartości przez różne wejścia, także wewnątrz podgrafów. Dwie rozłączne gałęzie `If` mogą korzystać ze wspólnej wagi, choć podczas jednego wywołania wykona się tylko jedna. `declared_external_aliases` grupuje różne nazwy odwołujące się do tego samego pliku, przesunięcia i długości. Sam wspólny kształt i typ nie wystarczają do stwierdzenia równości wag. Raport ma `payloads_checked = false` i nie tworzy planu kompresji ani szacunku oszczędności.
+
+Pole `excluded_from_plan` podaje powód wyłączenia tensora. Chronimy m.in. wejścia operatorów pakowanych, takich jak `MatMulPacked`, `MoEPacked` i `GatherPacked`, oraz stan przekazywany przez pętlę. Ochrona obejmuje również łańcuchy nakładających się zakresów w pliku zewnętrznym. Sąsiednie zakresy bez wspólnego bajtu pozostają niezależne. Podczas analizy metadanych rozróżniamy pliki według zadeklarowanych ścieżek, a przy pełnym odczycie uwzględniamy także dostępne identyfikatory plików. W obu grafach Qwen4 wyłączone zostały wszystkie zindeksowane tensory `UINT8` — 244 w tlwu i 505 w AMD. Lokalne wagi podgrafów pozostają poza zakresem porównania danych. Jeśli są zapisane zewnętrznie, narzędzie odmawia analizy.
 
 [Audyt danych](../tools/qwen4/aimonnx_sharing.py) porównuje dostępne stałe głównego grafu z kontrolą typu, wymiarów i bajtów, również po transpozycji macierzy. Zakresy już współdzielone nie generują dodatkowych oszczędności. W obu układach SmolLM2 sprawdziliśmy po 276 tensorów o ładunku 540 157 200 B. **Dodatkowe usuwalne kopie i transpozycje zajmowały 0 B.** Tabela 49 152 × 576 w FP32 zajmuje 113 246 208 B. W oryginale odczytujemy wiersze i transponujemy tabelę dla projekcji. C przechowuje ją w odwrotnym układzie i zmienia kolejność osi pobranych wektorów. Zmiana pracy wykonawcy może zmniejszyć użycie RAM mimo braku drugiej kopii w źródłowych wagach. Nie przeprowadziliśmy porównania bajtów pełnych wag Qwen4.
 

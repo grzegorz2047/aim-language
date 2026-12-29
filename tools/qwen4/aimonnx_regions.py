@@ -8,9 +8,11 @@ import os
 from pathlib import Path
 import sys
 
-from onnx import GraphProto as G, ModelProto as M, ValueInfoProto as V
+from onnx import AttributeProto as A, GraphProto as G, ModelProto as M, ValueInfoProto as V
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.qwen4.aimonnx_attrs import read_attributes
+from tools.qwen4.aimonnx_captures import capture_counts
 from tools.qwen4.aimonnx_patterns import _label
 from tools.qwen4.aimonnx_roles import _read, _selected, _Topology
 from tools.qwen4.atomic import write_report
@@ -19,6 +21,7 @@ from tools.qwen4.dense_hf import _fields, _snapshot
 
 MAX_NODES, MAX_PORTS = 64, 256
 MAX_GROUPS, MAX_EXAMPLES = 100, 3
+MAX_DETAILS = 8
 
 
 def _signature(key):
@@ -65,13 +68,71 @@ def _outputs(path, stamp):
         return outputs
 
 
+def _value_example(encoded, count):
+    attr = A.FromString(bytes.fromhex(encoded))
+    # Avoid JSON floating-point conversions, including loss of signed zero.
+    if attr.type == A.INT:
+        return dict(integer=attr.i, count=count)
+    if attr.type == A.INTS:
+        return dict(integers=list(attr.ints), count=count)
+    return dict(protobuf_hex=encoded, count=count)
+
+
+def _attribute_check(regions, attributes, nodes):
+    """Compare corresponding slots only within one structural signature."""
+    values, omitted = defaultdict(Counter), Counter()
+    total = 0
+    for ids in regions:
+        if not total:
+            ops = [nodes[i].op_type for i in ids]
+        total += 1
+        for local, index in enumerate(ids):
+            numeric, skipped = attributes[index]
+            for name, encoded in numeric:
+                values[local, name][encoded] += 1
+            for name in skipped:
+                omitted[local, name] += 1
+    differences, presence = [], []
+    changed = missing = 0
+    for (node, name), counts in sorted(values.items()):
+        absent = total - sum(counts.values()) - omitted[node, name]
+        if absent:
+            # Defaults depend on operator versions. Explicit vs implicit
+            # representation alone does not establish a numeric difference.
+            missing += 1
+            if len(presence) < MAX_DETAILS:
+                presence.append(dict(node=node, op=ops[node], name=name, absent=absent,
+                                     explicit=sum(counts.values())))
+        if len(counts) < 2:
+            continue
+        changed += 1
+        if len(differences) < MAX_DETAILS:
+            ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+            differences.append(dict(node=node, op=ops[node], name=name, variants=len(counts),
+                                    examples=[_value_example(k, n) for k, n in ordered[:MAX_EXAMPLES]]))
+    skipped = [dict(node=node, op=ops[node], name=name, count=count)
+               for (node, name), count in sorted(omitted.items())[:MAX_DETAILS]]
+    return dict(same=False if changed else None if omitted or missing else True,
+                changed_fields=changed, differences=differences,
+                presence_changes=missing, presence=presence,
+                omitted_fields=len(omitted), omitted=skipped)
+
+
 class _Regions:
-    def __init__(self, nodes, shapes, outputs, depth):
+    def __init__(self, nodes, shapes, outputs, depth, attributes, captures):
         self.nodes, self.shapes, self.outputs, self.depth = nodes, shapes, outputs, depth
+        if len(attributes) != len(nodes):
+            raise ValueError("ONNX node and attribute counts differ")
+        self.attributes, self.captures = attributes, captures
         topology = _Topology(nodes, shapes)
         self.producer = topology.producer
         self.ports = {v: p for n in nodes for p, v in enumerate(n.output) if v}
         self.uses = Counter(v for n in nodes for v in n.input if v)
+        self.captured = Counter()
+        self.captured_by = Counter()
+        for uses in captures.values():
+            self.captured.update(uses)
+            self.captured_by.update(uses.keys())
         for i, n in enumerate(nodes):
             if any(self.producer.get(v, -1) >= i for v in n.input):
                 raise ValueError("Graph is not in topological order")
@@ -134,42 +195,59 @@ class _Regions:
             key, _ = deeper
             sig = _signature(key)
             if sig not in variants:
-                variants[sig] = [root, 1]
+                variants[sig] = [root]
                 continue
             example = variants[sig]
             if key != self.region(example[0], 3)[0]:
                 raise ValueError("Refinement signatures collide")
-            example[1] += 1
+            example.append(root)
         examples = []
         reference = None
-        for sig, (root, count) in sorted(variants.items(), key=lambda item: (-item[1][1], item[0]))[:MAX_EXAMPLES]:
+        for sig, members in sorted(variants.items(), key=lambda item: (-len(item[1]), item[0]))[:MAX_EXAMPLES]:
+            root = members[0]
             key, ids = self.region(root, 3)
             if reference is None:
                 reference = key
             extra = [dict(domain=self.nodes[i].domain, op=self.nodes[i].op_type)
                      for i in list(ids)[size:]]
-            examples.append(dict(signature=sig, count=count, root=root, extra=extra,
+            attrs = _attribute_check((self.region(i, 3)[1] for i in members), self.attributes, self.nodes)
+            examples.append(dict(signature=sig, count=len(members), root=root, extra=extra,
+                                 attribute_check=attrs,
                                  differences=_differences(reference, key)))
         covered = len(roots) - short - oversized
+        same_structure = covered == len(roots) and len(variants) == 1
         return dict(variants=len(variants), split=len(variants) > 1, too_short=short,
-                    covered=covered, all_same=covered == len(roots) and len(variants) == 1,
+                    covered=covered, same_structure=same_structure,
+                    all_same=examples[0]["attribute_check"]["same"] if same_structure else False,
                     oversized=oversized, omitted_variants=len(variants)-len(examples), examples=examples)
 
     def example(self, ids):
         local = Counter(v for i in ids for v in self.nodes[i].input if v)
+        hidden, internal, owners = [], Counter(), Counter()
+        for i in ids:
+            if i in self.captures:
+                uses = self.captures[i]
+                internal.update(uses)
+                owners.update(uses.keys())
+                hidden.append(dict(node=ids[i], values=len(uses), reads=sum(uses.values()),
+                                   external_values=sum(self.producer.get(v) not in ids for v in uses)))
         outputs, roles = [], []
         for i in ids:
             for p, v in enumerate(self.nodes[i].output):
                 if not v:
                     continue
-                outside = self.uses[v]-local[v]
+                nested = self.captured[v]-internal[v]
+                outside = self.uses[v]-local[v]+nested
                 if ids[i] == 0 or outside or v in self.outputs:
                     outputs.append(dict(node=ids[i], port=p, outside_uses=outside, graph_output=v in self.outputs))
+                    if nested:
+                        outputs[-1].update(subgraph_uses=nested, captured_by=self.captured_by[v]-owners[v])
             for r in self.roles.get(i, ()):
                 if all(k in ids for k in r["bindings"].values()):
                     roles.append(dict(role=r["role"], status=r["status"],
                                       bindings={k: ids[j] for k, j in r["bindings"].items()}))
-        return dict(root=next(iter(ids)), nodes=list(ids), outputs=outputs, roles=roles)
+        return dict(root=next(iter(ids)), nodes=list(ids), outputs=outputs, roles=roles,
+                    hidden_inputs=hidden)
 
     def report(self):
         # Retain only root IDs in the first pass. Compare the complete keys on
@@ -212,13 +290,19 @@ class _Regions:
                 steps = [dict(domain=label[0], op=label[1], overload=label[2], outputs=list(label[3]),
                               attributes=dict(label[4]), inputs=[list(v) if v else None for v in edges])
                          for label, edges in body]
+                attrs = _attribute_check((self.region(i)[1] for i in roots), self.attributes, self.nodes)
                 groups.append(dict(signature=signature, size=size, count=len(roots), disjoint=count,
+                                   attribute_check=attrs,
                                    inputs=[list(v) if v is not None else None for v in interface],
                                    steps=steps, examples=examples))
                 if self.depth == 2:
                     groups[-1]["depth3"] = self._refine(roots, size)
-        return dict(schema="aimonnx-regions-v1", diagnostic_only=True, optimization_accepted=False,
+        return dict(schema="aimonnx-regions-v2", diagnostic_only=True, optimization_accepted=False,
                     depth=self.depth, node_count=len(self.nodes), skipped_oversize=skipped,
+                    subgraph_uses=sum(self.captured.values()),
+                    attribute_differences_shown=sum(g["attribute_check"]["same"] is False for g in groups),
+                    attribute_omissions_shown=sum(bool(g["attribute_check"]["omitted_fields"]) for g in groups),
+                    attribute_unknown_shown=sum(g["attribute_check"]["same"] is None for g in groups),
                     grouped_pairs_in_graph=self.grouped_pairs,
                     repeated_groups=len(repeated), repeated_roots=sum(len(t[2]) for t in repeated),
                     disjoint_occurrences=disjoint, disjoint_nodes=len(used),
@@ -227,7 +311,12 @@ class _Regions:
                     scope="Explicit main-graph edges at the requested upstream radius. Step 0 is the root. "
                           "Depth 2 tests listed groups at depth 3, including singleton variants. "
                           "Depth 3 differences compare each shown variant with the first example. "
-                          "All_same requires one variant covering every root. "
+                          "Structural keys retain v1's selected attributes. Attribute checks compare small "
+                          "explicit numeric fields by local node. All_same requires one structural variant "
+                          "covering every root and matching attributes. Null indicates omitted fields or "
+                          "implicit defaults. Initializer values are never compared. Subgraph uses count "
+                          "static captures including branch outputs. Examples distinguish captures by "
+                          "outside consumers from hidden inputs of contained nodes. Neither affects grouping. "
                           "Input slots hold initializer shapes or null for boundary values. Attributes are "
                           "selected ONNX fields encoded in hex. Examples list original node indices in local "
                           "order, local outputs including side uses, and contained individual roles. "
@@ -242,7 +331,9 @@ def inspect(path, *, depth=3):
     path = Path(path)
     stamp = _snapshot(path.stat())
     nodes, shapes = _read(path)
-    return _Regions(nodes, shapes, _outputs(path, stamp), depth).report()
+    attributes = read_attributes(path, stamp)
+    captures = capture_counts(path, stamp)
+    return _Regions(nodes, shapes, _outputs(path, stamp), depth, attributes, captures).report()
 
 
 def main(argv=None):

@@ -7,7 +7,7 @@ Na podstawie [wyników Dev6.4 i Dev6.5](warstwa-smol-25.md) wybraliśmy do dalsz
 1. [Próba zmiany bufora](../tools/qwen4/probe_smol_binding.py) używa małego grafu i dwóch odrębnych procesów. Aktualizowanie wartości pod tym samym adresem dało oczekiwane wyniki. Gdy świadomie wskazaliśmy nowy bufor pod dotychczasowym ID nagrania, DirectML nadal czytał ze starego wejścia lub pisał do starego wyjścia. Oba bufory pozostawały żywe. Zmiana adresu wymaga nowego nagrania. W zwykłej generacji utrzymujemy ten sam zestaw buforów i odświeżamy każde wejście.
 2. [Kontrola modelu](../tools/qwen4/probe_smol_parity.py) porównuje oryginalny graf z odtwarzaniem wyłączonym dla wywołania (ID −1), oryginał z odtwarzaniem i wariant z wagami z pliku z odtwarzaniem. Obejmuje 28 przypadków, w tym wcześniejsze 215 wywołań, pojemności KV 7, 128, 256, granice 63/64/65 i wypełnienie ostatniej pozycji. Dla każdej pojemności zmieniamy długość, tokeny i historię, a następnie wracamy do pierwszego wejścia. Zmieniona historia przy zachowanej długości i końcowym tokenie zmieniła zarówno KV, jak i logity w 9 z 9 kontroli.
 3. Dla każdego z dwóch wariantów z odtwarzaniem względem ID −1 uzyskaliśmy **275/275 zgodnych skrótów pełnych logitów FP32, 1060/1060 zgodnych najlepszych tokenów i 1680/1680 zgodnych prefiksów KV**. Zgadzały się także ostatnie zapisane pozycje KV. Przed 245 wywołaniami w każdym wariancie wypełniliśmy wyjście wartościami NaN. Po wykonaniu wszystkie wartości były skończone. Te próby dotyczą sprawdzonych wejść i sterownika.
-4. [Oddzielne sesje z profilowaniem](../tools/qwen4/probe_smol_reference.py) wykazały operacje GPU przy kontroli i nagrywaniu oraz 165 wywołań bez zdarzeń węzłów w każdym profilu. Profil i kontrola treści buforów uzupełniają się. Profilowanie nie obciąża mierzonych procesów.
+4. [Oddzielne sesje z profilowaniem](../tools/qwen4/probe_smol_reference.py) wykazały operacje GPU przy kontroli i nagrywaniu oraz 165 wywołań bez zdarzeń węzłów w każdym profilu. Profile dotyczą pojemności KV 256. Dla pojemności 7 i 128 zleciliśmy odtwarzanie i sprawdziliśmy wyniki, ale dla tych 40 z 275 wywołań osobne profile nie potwierdzają odtwarzania. Profilowanie nie obciąża mierzonych procesów.
 
 ## Procedura pilotażu
 
@@ -47,6 +47,8 @@ Sam koszt sprawdzania modelu nie tłumaczy rozrzutu. Dla C względem A2 odchylen
 W dodatkowym sprawdzeniu po serii mediana startu wraz z SHA wzrosła między pierwszymi i ostatnimi sześcioma trójkami we wszystkich trzech wariantach. A przeszedł z 1797 do 2268 ms, A2 z 1933 do 2342 ms, C z 1417 do 1986 ms. W tym samym czasie mediana dekodowania C spadła ze 104,4 do 101,2 tok/s. To wskazówka do sprawdzenia warunków pracy laptopa. Obie połowy pozostają w wyniku.
 
 ## Ograniczenia planowania próby
+
+[Poprawiona metoda i ponowne przeliczenie pilotażu](statystyka-smol-25.md) opisują dalszy etap Dev6.6. Liczby powyżej zachowują pierwotną agregację. W nowej wersji osobno zliczamy opóźnione procesy i grupy procesów z opóźnieniami.
 
 Wzór z pilotażu zakłada mały zapas względem progu. Może zawyżać liczbę potrzebnych pomiarów, gdy kandydat jest wyraźnie szybszy. Sam rozrzut nie wystarcza do ustalenia liczby trójek. Trzeba też uwzględnić rzadkie spowolnienia i zależności między kolejnymi procesami.
 

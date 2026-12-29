@@ -1,0 +1,209 @@
+"""Od grafu ONNX do edytowalnego net multi, bez wykonania nieznanego kodu."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
+from io import StringIO
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from onnx import ModelProto, TensorProto as T, helper
+
+from aim_net_cli import command
+from aim_net_multi25 import read_multi, translate_multi
+
+
+port = helper.make_tensor_value_info
+
+
+def graph(nodes, inputs, outputs, weights=(), ms=False):
+    versions = [helper.make_opsetid("", 17)]
+    if ms:
+        versions.append(helper.make_opsetid("com.microsoft", 1))
+    return helper.make_model(helper.make_graph(nodes, "próba 1", inputs, outputs, list(weights)),
+                             opset_imports=versions, ir_version=9)
+
+
+def split_graph():
+    shape = ["batch", None, 2]
+    return graph([helper.make_node("Add", ["x", "past.0"], ["full"], name="add / 0"),
+                  helper.make_node("Split", ["full"], ["y", "present.0"], axis=-1)],
+                 [port(name, T.BFLOAT16, shape) for name in ("x", "past.0")],
+                 [port(name, T.BFLOAT16, ["batch", None, 1]) for name in ("y", "present.0")])
+
+
+def external_graph(location="w.data"):
+    w = T(name="w", data_location=T.EXTERNAL, data_type=T.UINT8, dims=[4])
+    for key, value in [("location", location), ("offset", "3"), ("length", "4")]:
+        w.external_data.add(key=key, value=value)
+    return graph([helper.make_node("Add", ["x", "w"], ["y"])], [port("x", T.UINT8, [4])],
+                 [port("y", T.UINT8, [4])], [w])
+
+
+class MultiTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name).resolve()
+        self.ref = self.dir / "ref.onnx"
+        self.src = self.dir / "net.aim"
+        self.data = self.dir / "net.aimdata"
+        self.shard = self.dir / "w.data"
+
+    def convert(self, model, ops=()):
+        self.ref.write_bytes(model.SerializeToString())
+        files, report = translate_multi(self.ref, self.src, ops)
+        for path, data in files.items():
+            path.write_bytes(data)
+        return self.src.read_text("utf8"), report
+
+    def cli(self, action, rc=0, **kwargs):
+        config = dict(model=self.src if action == "inspect" else self.ref,
+                      source=self.src, output=self.src, multi=True, lower_op=[],
+                      flat=False, strict=False, cases=None, with_probes=False, json=True)
+        args = SimpleNamespace(command=action, **{**config, **kwargs})
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+            self.assertEqual(command(args), rc, out.getvalue())
+        return out.getvalue()
+
+    def test_roundtrip_multi_output_bf16_and_dynamic_axes(self):
+        model = split_graph()
+        text, report = self.convert(model)
+        self.assertIn('[bf16; "batch", ?, 2]', text)
+        self.assertIn('let (y, "present.0") = Split(full, axis=-1)', text)
+        self.assertTrue(report["roundtrip_exact"] and report["source_bytes_exact"])
+        self.assertFalse(report["inference_verified"] or report["optimization_enabled"])
+        data = ModelProto.FromString(self.data.read_bytes()).graph
+        self.assertFalse(data.node or data.input or data.output)
+        self.ref.unlink()
+        self.cli("check")
+        self.cli("build")
+        self.assertEqual(self.src.with_suffix(".onnx").read_bytes(), model.SerializeToString())
+        self.cli("build", rc=1)
+
+    def test_cli_writes_atomic_artifacts_and_separates_modes(self):
+        self.ref.write_bytes(split_graph().SerializeToString())
+        for options in (dict(strict=True), dict(flat=True), dict(with_probes=True),
+                        dict(cases=self.ref), dict(lower_op=["Foo"], multi=False)):
+            self.cli("convert", rc=2, **options)
+        self.assertFalse(self.src.exists())
+        self.data.write_bytes(b"already here")
+        self.cli("convert", rc=2)
+        self.assertFalse(self.src.exists())
+        self.assertEqual(self.data.read_bytes(), b"already here")
+        self.data.unlink()
+        report = json.loads(self.cli("convert"))
+        self.assertEqual(report, json.loads(self.src.with_suffix(".report.json").read_text()))
+        self.assertEqual(json.loads(self.cli("inspect"))["outputs"], 2)
+
+    def test_edits_rebuild_and_bad_connections_are_rejected(self):
+        text, _ = self.convert(split_graph())
+        edited = text.replace("Add(", "Mul(")
+        self.assertEqual(read_multi(edited, self.src)[0].graph.node[0].op_type, "Mul")
+        for a, b in [('(y, "present.0")', '(y, y)'), ('Add(x,', 'Add(z,'),
+                     ('return (y, "present.0")', 'return (y)'),
+                     ('return (y, "present.0")', 'return (y, x2)'),
+                     ('Add(', 'Bogus('), ('Add(x, "past.0")', 'Add(x)'),
+                     ('"net.aimdata"', '"../net.aimdata"'), ("axis=-1", "axis=1, axis=1")]:
+            with self.subTest(edit=b), self.assertRaises(ValueError):
+                read_multi(text.replace(a, b), self.src)
+
+    def test_optional_positions_domain_and_scalar_tensor(self):
+        value = helper.make_tensor("", T.INT64, [], [-1])
+        nodes = [helper.make_node("Constant", [], ["idx"], value=value),
+                 helper.make_node("Select25", ["x", "", "idx"], ["", "return"],
+                                  domain="com.microsoft", label="abc", f=-0.0)]
+        model = graph(nodes, [port("x", T.FLOAT, [0])], [port("return", T.FLOAT, [])], ms=True)
+        text, _ = self.convert(model)
+        self.assertIn('let (?, "return") = com.microsoft.Select25(x, ?, idx,', text)
+        self.assertIn('value=i64 -1', text)
+        self.assertEqual(read_multi(text, self.src)[0], model)
+
+    def test_no_hidden_program_in_data(self):
+        text, _ = self.convert(split_graph())
+        raw = self.data.read_bytes()
+        self.data.write_bytes(self.ref.read_bytes())
+        with self.assertRaisesRegex(ValueError, "skrót"):
+            read_multi(text, self.src)
+        changed = text.replace(sha256(raw).hexdigest(), sha256(self.data.read_bytes()).hexdigest())
+        with self.assertRaisesRegex(ValueError, "ukryty"):
+            read_multi(changed, self.src)
+
+    def test_external_pins_exact_range_only(self):
+        self.shard.write_bytes(b"---1234---")
+        text, report = self.convert(external_graph())
+        self.assertEqual(report["external_bytes"], 4)
+        self.assertIn(sha256(b"1234").hexdigest(), text)
+        self.shard.write_bytes(b"abc1234xyz")
+        self.assertTrue(read_multi(text, self.src)[1]["weights_verified"])
+        for bad in ["Bogus(x, w)", "Add(x)"]:
+            with self.assertRaises(ValueError):
+                read_multi(text.replace("Add(x, w)", bad), self.src)
+        self.shard.write_bytes(b"abc1235xyz")
+        self.cli("build", rc=1)
+        self.assertFalse(self.src.with_suffix(".onnx").exists())
+        self.assertFalse(json.loads(self.cli("inspect"))["weights_verified"])
+
+    def test_missing_external_allows_analysis_only(self):
+        text, report = self.convert(external_graph())
+        self.assertEqual(report["unpinned_files"], ["w.data"])
+        self.assertFalse(report["weights_verified"])
+        self.assertIn("sha256 ?", text)
+        self.assertTrue(report["source_bytes_exact"])
+        self.cli("inspect")
+        self.cli("check", rc=1)
+        self.shard.write_bytes(b"---1234")
+        self.cli("build", rc=1)
+        self.assertFalse(self.src.with_suffix(".onnx").exists())
+
+    def test_unsafe_duplicate_and_over_budget_fail_before_io(self):
+        duplicate = external_graph()
+        duplicate.graph.initializer.append(duplicate.graph.initializer[0])
+        with patch("aim_net_multi25.digest_external", side_effect=AssertionError):
+            for m in (duplicate, external_graph("../w"), external_graph("net.aimdata")):
+                with self.assertRaises(ValueError):
+                    self.convert(m)
+            with patch("aim_net_multi25.MAX_EXTERNAL", 3), self.assertRaises(ValueError):
+                self.convert(external_graph())
+            with patch("aim_net_multi25.MAX_NODES", 1), self.assertRaises(ValueError):
+                self.convert(split_graph())
+
+    def test_operator_expansion_requires_opt_in_and_is_never_certified(self):
+        original = graph([helper.make_node("GatedRMSNorm", ["x", "w", "z"], ["y"],
+                                           domain="com.microsoft", activation="sigmoid")],
+                         [port("x", T.FLOAT, [1, 4]), port("w", T.FLOAT, [2]),
+                          port("z", T.FLOAT, [1, 4])], [port("y", T.FLOAT, [1, 4])], ms=True)
+        text, report = self.convert(original)
+        self.assertIn("com.microsoft.GatedRMSNorm", text)
+        self.assertTrue(report["original_graph_exact"])
+        text, report = self.convert(original, ["GatedRMSNorm"])
+        self.assertTrue(report["roundtrip_exact"])
+        self.assertFalse(report["original_graph_exact"] or report["source_bytes_exact"])
+        self.assertFalse(report["inference_verified"] or report["optimization_enabled"])
+        self.assertEqual(report["lowered"], {"com.microsoft.GatedRMSNorm": 1})
+        self.assertIn("Sqrt(", text)
+        self.assertNotIn("com.microsoft", text)
+        self.assertGreater(len(read_multi(text, self.src)[0].graph.node), 1)
+        with self.assertRaises(ValueError):
+            self.convert(original, ["CausalConvWithState"])
+
+    def test_expansion_cannot_rewire_a_neighbour_or_capture_other_inputs(self):
+        from aim_net_ops25 import lower_model
+        original = graph([
+            helper.make_node("GatedRMSNorm", ["x", "w", "z"], ["r"], domain="com.microsoft"),
+            helper.make_node("Add", ["r", "p"], ["y"])],
+            [port(name, T.FLOAT, [1, 4]) for name in ("x", "z", "p")] + [port("w", T.FLOAT, [2])],
+            [port("y", T.FLOAT, [1, 4])], ms=True)
+        _, report = self.convert(original, ["GatedRMSNorm"])
+        self.assertEqual(report["expansion_spans"][0]["count"], report["nodes"] - 1)
+        for i in (-1, 0):
+            bad = lower_model(original)
+            if i == -1:
+                bad.graph.node[-1].op_type = "Sub"
+            else:
+                next(n for n in bad.graph.node if "x" in n.input).input[0] = "p"
+            with patch("aim_net_ops25.lower_model", return_value=bad), self.assertRaises(ValueError):
+                self.convert(original, ["GatedRMSNorm"])

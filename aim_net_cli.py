@@ -57,11 +57,14 @@ def _dependencies(net):
     return ([net.weights_file] if net.weights_file else []) + [g.file for g in net.graphs]
 
 
-def _source(path):
+def _source(path, snapshot=None):
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj źródło net z rozszerzeniem .aim.")
-    target = path.resolve(strict=True)
-    raw = read_limited(target)
+    if snapshot is None:
+        target = path.resolve(strict=True)
+        raw = read_limited(target)
+    else:
+        target, raw = snapshot
     net = parse_net(raw.decode("utf-8-sig"))
     base = target.parent
     files = {}
@@ -98,10 +101,10 @@ def _compiled(data):
     return build_net(net, {name: a.tobytes() for name, a in tensors.items()})
 
 
-def _model(path):
+def _model(path, snapshot=None):
     """Model i jego pliki pochodzą z jednego odczytu, także przy zmianach na dysku."""
     if path.suffix.lower() == ".aim":
-        net, dependencies, raw = _source(path)
+        net, dependencies, raw = _source(path, snapshot)
         model = build_net(net, dependencies)
         manifest = {name: file_info(data) for name, data in dependencies.items()}
         manifest[path.name] = file_info(raw)
@@ -113,8 +116,8 @@ def _model(path):
     return model, info["files"]
 
 
-def _build(path):
-    net, files, _ = _source(path)
+def _build(path, snapshot=None):
+    net, files, _ = _source(path, snapshot)
     model = build_net(net, files)
     make_session(model)
     bundle = _bundle(net, files)
@@ -267,8 +270,8 @@ def _run(args):
         print(json.dumps(y.tolist(), allow_nan=False))
 
 
-def _inspect(args):
-    model, _ = _model(args.model)
+def _inspect(args, snapshot=None):
+    model, _ = _model(args.model, snapshot)
     ops = [n.op_type for n in model.graph.node]
     info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0])),
             "output": asdict(port(model.graph.output[0])), "operations": ops,
@@ -284,6 +287,36 @@ def _inspect(args):
         print(" → ".join(ops))
 
 
+def _multi(args, path=None, source=None):
+    """multi nie przechodzi przez wykonawcę CPU."""
+    from aim_net_multi25 import read_multi, translate_multi
+
+    if args.command == "convert":
+        if args.strict or args.flat or args.cases or args.with_probes:
+            raise ValueError("--multi sprawdza strukturę bez --strict, --flat, --cases i --with-probes.")
+        dest = args.output or args.model.with_name(args.model.stem + "-multi.aim")
+        files, report = translate_multi(args.model, dest, args.lower_op)
+        files[dest.with_suffix(".report.json")] = _json(report).encode()
+        _write_new(files)
+    else:
+        model, report = read_multi(source, path, inspect=args.command == "inspect")
+        if args.command == "build":
+            dest = path.with_suffix(".onnx")
+            _write_new({dest: model.SerializeToString()})
+            print(_terminal(dest))
+    if getattr(args, "json", False):
+        print(_json(report), end="")
+    else:
+        print(f"net multi {_terminal(report['name'])}  (wejścia: {report['inputs']}, "
+              f"wyjścia: {report['outputs']}, operacje: {report['nodes']}). "
+              "Bez weryfikacji wyników i szybkości.")
+        if report.get("lowered"):
+            print("Eksperymentalne rozwinięcia: " + _terminal(report["lowered"]))
+        if report["unpinned_files"]:
+            print("Brak potwierdzonych wag: " + _terminal(report["unpinned_files"]))
+    return 0
+
+
 def command(args):
     action = args.command
     try:
@@ -295,8 +328,25 @@ def command(args):
                 raise ValueError("Podana opcja nie dotyczy programu net.")
         if action == "verify" and not args.against:
             raise ValueError("Weryfikacja net wymaga --against MODEL.onnx.")
+        if action == "convert":
+            if getattr(args, "multi", False):
+                return _multi(args)
+            if getattr(args, "lower_op", None):
+                raise ValueError("--lower-op wymaga --multi.")
         if action in ("convert", "verify"):
             return _verify(args)
+        snapshot = None
+        if action in ("check", "inspect", "build"):
+            path = args.model if action == "inspect" else args.source
+            if path.suffix.lower() == ".aim":
+                from aim_net_multi25 import is_multi
+                target = path.resolve(strict=True)
+                raw = read_limited(target)
+                source = raw.decode("utf-8-sig")
+                if is_multi(source):
+                    return _multi(args, target, source)
+                snapshot = target, raw
+                del source
         if action == "run":
             if args.device != "cpu" or args.live or args.trace or args.rows_json or any(
                     getattr(args, key) is not None for key in
@@ -304,11 +354,11 @@ def command(args):
                 raise ValueError("--tensor wymaga CPU i pojedynczego wejścia bez opcji strumienia.")
             _run(args)
         elif action == "inspect":
-            _inspect(args)
+            _inspect(args, snapshot)
         elif action == "build":
-            _build(args.source)
+            _build(args.source, snapshot)
         elif action == "check":
-            net, files, _ = _source(args.source)
+            net, files, _ = _source(args.source, snapshot)
             model = build_net(net, files)
             make_session(model)
             print(f"OK: net {net.name}, operacje: {len(model.graph.node)}, "

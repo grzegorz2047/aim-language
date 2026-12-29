@@ -1,0 +1,484 @@
+"""Eksperymentalny zapis net multi. Kod AIM zawiera wszystkie węzły grafu.
+
+.aimdata zachowuje inicjalizatory, informacje o typach pośrednich i metadane.
+Nie wykonujemy operatorów importowanego modelu. Równość grafu po ponownym
+złożeniu i wynik niezależnego pomiaru na GPU to dwa odrębne warunki.
+"""
+
+from collections import Counter
+import json
+import re
+
+from google.protobuf.message import DecodeError
+import onnx
+from onnx import AttributeProto as A, TensorProto as T, helper
+
+from aim_net import _Parser, is_identifier
+from aim_net_build import DTYPES, MAX_BYTES
+from aim_net_convert import digest, read_limited
+from aim_net_external25 import MissingExternal, digest_external, external_range
+
+
+MAX_NODES = 65_536
+MAX_EXTERNAL = 128 * 1024**3
+TYPES = {**DTYPES, "bf16": T.BFLOAT16, "i4": T.INT4, "u4": T.UINT4}
+TYPE_NAMES = {code: name for name, code in TYPES.items()}
+
+
+def is_multi(source):
+    parser = _Parser(source)
+    if not parser.accept("opset"):
+        return False
+    parser.advance()
+    if not parser.accept("ir"):
+        return False
+    parser.advance()
+    return parser.token == "multi"
+
+
+def load_proto(data, proto=onnx.ModelProto):
+    try:
+        return proto.FromString(data)
+    except DecodeError as exc:
+        raise ValueError(f"Niepoprawne dane {proto.__name__}.") from exc
+
+
+def _imports(model):
+    imports = {i.domain: i.version for i in model.opset_import}
+    if ("" not in imports or len(imports) != len(model.opset_import)
+            or set(imports) - {"", "com.microsoft"} or min(imports.values()) < 1
+            or model.ir_version < 1):
+        raise ValueError("multi wymaga dodatnich wersji IR i opset domen ONNX i opcjonalnie com.microsoft.")
+    return imports
+
+
+def _ranges(model, path):
+    g = model.graph
+    if (not model.HasField("graph") or model.functions or model.training_info
+            or g.sparse_initializer or len(g.node) > MAX_NODES or len(g.initializer) > MAX_NODES):
+        raise ValueError("multi wymaga pojedynczego grafu z gęstymi wagami w granicach limitu.")
+    parts = {}
+    total = 0
+    names = set()
+    for tensor in g.initializer:
+        if not tensor.name or tensor.name in names:
+            raise ValueError(f"Pusta lub powtórzona nazwa wagi {tensor.name!r}.")
+        names.add(tensor.name)
+        if tensor.external_data or tensor.data_location == T.EXTERNAL:
+            part = external_range(tensor, model_path=path)
+            total += part.length
+            if total > MAX_EXTERNAL:
+                raise ValueError("Suma zakresów wag przekracza limit 128 GiB.")
+            parts[tensor.name] = part
+    return parts
+
+
+def _name(value):
+    return value if is_identifier(value) else json.dumps(value)
+
+
+def _type(dtype, shape):
+    if dtype not in TYPE_NAMES:
+        raise ValueError(f"Nieobsługiwany typ ONNX {dtype}.")
+    dims = ""
+    if shape is None:
+        dims = "; *"
+    elif shape:
+        dims = "; " + ", ".join("?" if d is None else json.dumps(d) for d in shape)
+    return f"[{TYPE_NAMES[dtype]}{dims}]"
+
+
+def _port_type(port):
+    t = port.type.tensor_type
+    shape = None
+    if t.HasField("shape"):
+        shape = [d.dim_value if d.HasField("dim_value") else d.dim_param or None for d in t.shape.dim]
+    return _type(t.elem_type, shape)
+
+
+def _attr(attr):
+    if attr.type == A.TENSOR:
+        t = attr.t
+        if t.external_data or t.data_location == T.EXTERNAL:
+            raise ValueError("Zewnętrzne dane są dozwolone tylko w deklaracjach wag.")
+        # Pokaż osie, zakresy i stałe arytmetyczne bez ukrywania ich w ciągu bajtów.
+        values = t.int64_data if t.data_type == T.INT64 else t.float_data
+        if (t.data_type in (T.INT64, T.FLOAT) and t.HasField("name") and not t.name
+                and len(t.dims) <= 1 and not t.HasField("raw_data") and 0 < len(values) <= 128):
+            numbers = list(values)
+            value = f"{TYPE_NAMES[t.data_type]} " + json.dumps(
+                numbers if t.dims else numbers[0], allow_nan=False)
+        else:
+            value = "tensor " + json.dumps(t.SerializeToString().hex())
+    elif attr.type in (A.INT, A.FLOAT, A.STRING, A.INTS):
+        v = helper.get_attribute_value(attr)
+        value = json.dumps(v.decode("utf-8") if isinstance(v, bytes) else v, allow_nan=False)
+    else:
+        raise ValueError(f"Nieobsługiwany atrybut multi {attr.name!r}.")
+    return f"{_name(attr.name)}={value}"
+
+
+def _slot(value):
+    return _name(value) if value else "?"
+
+
+def _node(node):
+    out = ", ".join(map(_slot, node.output))
+    if len(node.output) != 1:
+        out = "(" + out + ")"
+    args = [*map(_slot, node.input), *map(_attr, node.attribute)]
+    prefix = (node.domain or "onnx") + "." if node.HasField("domain") else ""
+    label = " @ " + json.dumps(node.name) if node.HasField("name") else ""
+    return f"    let {out} = {prefix}{node.op_type}({', '.join(args)}){label}"
+
+
+def _format(model, asset, hashes):
+    g = model.graph
+    imports = _imports(model)
+    # Nie zachowuj kopii obliczeń ani sygnatury w pliku pomocniczym.
+    data = onnx.ModelProto()
+    data.CopyFrom(model)
+    for field in ("input", "output", "node"):
+        data.graph.ClearField(field)
+    raw = data.SerializeToString()
+    lines = [f"opset {imports['']} ir {model.ir_version} multi"]
+    if "com.microsoft" in imports:
+        lines.append(f'domain "com.microsoft" {imports["com.microsoft"]}')
+    lines.append(f"weights {json.dumps(asset)} sha256 {json.dumps(digest(raw))}")
+    for w in g.initializer:
+        line = f"weight {_name(w.name)}: {_type(w.data_type, w.dims)}"
+        if w.name in hashes:
+            line += " sha256 " + (json.dumps(hashes[w.name]) if hashes[w.name] else "?")
+        lines.append(line)
+    lines += ["", f"net {_name(g.name)}("]
+    lines.append(",\n".join(f"    {_name(p.name)}: {_port_type(p)}" for p in g.input))
+    lines += [") -> (", ",\n".join("    " + _port_type(p) for p in g.output), ") {"]
+    lines.extend(map(_node, g.node))
+    lines += ["    return (" + ", ".join(_name(p.name) for p in g.output) + ")", "}", ""]
+    source = "\n".join(lines)
+    if len(source.encode()) > MAX_BYTES or len(raw) > MAX_BYTES:
+        raise ValueError("Plik źródłowy lub dane multi przekraczają 64 MiB.")
+    return source, raw
+
+
+class _Multi(_Parser):
+    def identifier(self):
+        return self.string() if self.token.startswith('"') else self.name()
+
+    def tensor_type(self):
+        self.expect("[")
+        dtype = TYPES.get(self.token)
+        if dtype is None:
+            self.error("Nieznany typ tensora multi.")
+        self.advance()
+        shape = []
+        if self.accept(";"):
+            if self.accept("*"):
+                self.expect("]")
+                return dtype, None
+            while True:
+                if self.accept("?"):
+                    dim = None
+                elif self.token.startswith('"'):
+                    dim = self.string()
+                    if not dim:
+                        self.error("Pusta nazwa wymiaru.")
+                else:
+                    dim = self.number(integer=True)
+                    if dim < 0:
+                        self.error("Ujemny wymiar tensora.")
+                shape.append(dim)
+                if not self.accept(","):
+                    break
+        self.expect("]")
+        return dtype, shape
+
+    def sequence(self, item):
+        self.expect("(")
+        values = []
+        if not self.accept(")"):
+            while True:
+                values.append(item())
+                if not self.accept(","):
+                    break
+            self.expect(")")
+        return values
+
+    def slot(self):
+        if self.accept("?"):
+            return ""
+        value = self.identifier()
+        if not value:
+            self.error("Pusty argument zapisz jako ?.")
+        return value
+
+    def declare(self, name):
+        if not name or name in self.defined:
+            self.error(f"Pusta lub powtórzona nazwa wartości {name!r}.")
+        self.defined.add(name)
+
+    def attribute(self):
+        if self.accept("tensor"):
+            val = load_proto(bytes.fromhex(self.string()), T)
+            if val.external_data or val.data_location == T.EXTERNAL:
+                self.error("Zewnętrzne dane są dozwolone tylko w deklaracjach wag.")
+            return val
+        if self.token in ("i64", "f32"):
+            dtype = TYPES[self.token]
+            self.advance()
+            is_vector = self.accept("[")
+            values = []
+            while True:
+                values.append(self.number(integer=dtype == T.INT64, floating=dtype == T.FLOAT))
+                if not is_vector or not self.accept(","):
+                    break
+            if is_vector:
+                self.expect("]")
+            return helper.make_tensor("", dtype, [len(values)] if is_vector else [], values)
+        return super().attribute()
+
+    def port(self):
+        name = self.identifier()
+        self.declare(name)
+        self.expect(":")
+        return helper.make_tensor_value_info(name, *self.tensor_type())
+
+    def node(self):
+        outputs = self.sequence(self.slot) if self.token == "(" else [self.slot()]
+        if not any(outputs):
+            self.error("Działanie wymaga wyniku.")
+        self.expect("=")
+        node = onnx.NodeProto()
+        if self.accept("com"):
+            self.expect(".")
+            self.expect("microsoft")
+            self.expect(".")
+            node.domain = "com.microsoft"
+        elif self.accept("onnx"):
+            self.expect(".")
+            node.domain = ""
+        if node.domain not in self.imports:
+            self.error(f"Brak wersji domeny {node.domain!r}.")
+        node.op_type = self.name()
+        attrs = set()
+
+        def argument():
+            name = self.slot()
+            if name and self.accept("="):
+                if name in attrs:
+                    self.error(f"Powtórzony atrybut {name!r}.")
+                attrs.add(name)
+                node.attribute.append(helper.make_attribute(name, self.attribute()))
+            else:
+                if attrs or name and name not in self.defined:
+                    self.error(f"Nieznana lub źle umieszczona wartość {name!r}.")
+                node.input.append(name)
+
+        self.sequence(argument)
+        for out in outputs:
+            if out:
+                self.declare(out)
+        node.output.extend(outputs)
+        if self.accept("@"):
+            node.name = self.string()
+        return node
+
+    def parse(self, read_asset, path):
+        self.expect("opset")
+        opset = self.number(integer=True, positive=True)
+        self.expect("ir")
+        ir = self.number(integer=True, positive=True)
+        self.expect("multi")
+        self.imports = {"": opset}
+        if self.accept("domain"):
+            if self.string() != "com.microsoft":
+                self.error("Nieobsługiwana domena operatorów.")
+            self.imports["com.microsoft"] = self.number(integer=True, positive=True)
+        self.expect("weights")
+        filename, checksum = self.asset(".aimdata")
+        raw = read_asset(filename)
+        if digest(raw) != checksum:
+            self.error("Niezgodny skrót pliku .aimdata.")
+        model = load_proto(raw)
+        g = model.graph
+        if g.input or g.output or g.node or ir != model.ir_version or self.imports != _imports(model):
+            self.error("Niezgodne dane lub ukryty kod w .aimdata.")
+        ranges = _ranges(model, path)
+        self.defined = set()
+        pins = {}
+        for w in g.initializer:
+            self.expect("weight")
+            name = self.identifier()
+            self.declare(name)
+            self.expect(":")
+            if name != w.name or self.tensor_type() != (w.data_type, list(w.dims)):
+                self.error(f"Niezgodna deklaracja wagi {name!r}.")
+            if name in ranges:
+                self.expect("sha256")
+                pin = None if self.accept("?") else self.string()
+                if pin is not None and not re.fullmatch("[0-9a-f]{64}", pin):
+                    self.error("Nieprawidłowy skrót zakresu wagi.")
+                pins[name] = pin
+        self.expect("net")
+        g.name = self.identifier()
+        g.input.extend(self.sequence(self.port))
+        self.expect("->")
+        output_types = self.sequence(self.tensor_type)
+        self.expect("{")
+        while self.accept("let"):
+            if len(g.node) >= MAX_NODES:
+                self.error("Przekroczono limit liczby operacji multi.")
+            g.node.append(self.node())
+        self.expect("return")
+        outputs = self.sequence(self.identifier)
+        if (len(outputs) != len(output_types) or not outputs or len(set(outputs)) != len(outputs)
+                or not self.defined.issuperset(outputs)):
+            self.error("Niezgodna liczba, powtórzone lub nieznane wyniki net.")
+        for name, spec in zip(outputs, output_types):
+            g.output.append(helper.make_tensor_value_info(name, *spec))
+        self.expect("}")
+        if self.token:
+            self.error("Nadmiarowy tekst po net.")
+        return model, ranges, pins
+
+
+def _pins(path, ranges):
+    found, missing = {}, set()
+    for name, part in ranges.items():
+        try:
+            if part.location not in missing:
+                found[name] = digest_external(path, part)
+                continue
+        except MissingExternal:
+            missing.add(part.location)
+        found[name] = None
+    return found
+
+
+def _counts(model):
+    return Counter(f"{n.domain}.{n.op_type}" if n.domain else n.op_type for n in model.graph.node)
+
+
+def _boundaries(original, model, operators):
+    """Wyznacz granice rozwinięć. Poza nimi wymagaj tych samych węzłów i wag."""
+    for field in ("input", "output", "initializer", "value_info"):
+        if getattr(original.graph, field) != getattr(model.graph, field):
+            raise ValueError(f"Rozwinięcie zmieniło pole grafu {field}.")
+    nodes = model.graph.node
+    spans = []
+    pos = 0
+    for index, old in enumerate(original.graph.node):
+        if pos < len(nodes) and old.SerializeToString() == nodes[pos].SerializeToString():
+            pos += 1
+            continue
+        if old.domain != "com.microsoft" or old.op_type not in operators:
+            raise ValueError(f"Zmieniono węzeł {index} poza rozwinięciem.")
+        start = pos
+        available = set(old.input) - {""}
+        pending = set(old.output) - {""}
+        while pending:
+            if pos == len(nodes):
+                raise ValueError(f"Nie odtworzono wyjść węzła {index}.")
+            step = nodes[pos]
+            if step.domain or any(name and name not in available for name in step.input):
+                raise ValueError(f"Obca operacja lub wejście w rozwinięciu węzła {index}.")
+            available.update(step.output)
+            pending.difference_update(step.output)
+            pos += 1
+        spans.append(dict(node=index, operator=old.op_type, start=start, count=pos-start))
+    if pos != len(nodes):
+        raise ValueError("Nadmiarowe instrukcje po rozwinięciu grafu.")
+    return spans
+
+
+def _summary(model, ranges, pins):
+    opsets = {domain or "ai.onnx": version for domain, version in _imports(model).items()}
+    return dict(kind="net multi", name=model.graph.name, opsets=opsets,
+                inputs=len(model.graph.input), outputs=len(model.graph.output),
+                nodes=len(model.graph.node), operators=dict(_counts(model)),
+                external_tensors=len(ranges), external_bytes=sum(p.length for p in ranges.values()),
+                unpinned_files=sorted({p.location for k, p in ranges.items() if not pins[k]}),
+                inference_verified=False, optimization_enabled=False)
+
+
+def _check_graph(model, ranges):
+    # check_model na grafie z external_data sam otwiera ścieżki. Zakresy
+    # sprawdzamy osobno, a schematy znanych węzłów bez dostępu do plików.
+    try:
+        if not ranges:
+            onnx.checker.check_model(model)
+            return
+        context = onnx.checker.C.CheckerContext()
+        context.ir_version = model.ir_version
+        context.opset_imports = imports = _imports(model)
+        for node in model.graph.node:
+            # ORT rejestruje SimplifiedLayerNormalization w domenie domyślnej.
+            if not node.domain and node.op_type != "SimplifiedLayerNormalization":
+                onnx.checker.check_node(node, context)
+    except onnx.checker.ValidationError as exc:
+        raise ValueError(f"Błąd struktury ONNX: {exc}") from exc
+
+
+def translate_multi(path, dest, operators=()):
+    """Odtwórz graf wyłącznie z kodu AIM i danych bez węzłów. Nie uruchamiaj go."""
+    if path.suffix.lower() != ".onnx" or dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
+        raise ValueError("multi wymaga pliku .onnx i celu .aim w istniejącym katalogu.")
+    path = path.resolve(strict=True)
+    raw = read_limited(path)
+    original = load_proto(raw)
+    _imports(original)
+    ranges = _ranges(original, path)
+    model = original
+    lowered = {}
+    spans = []
+    if operators:
+        from aim_net_ops25 import lower_model
+        model = lower_model(original, operators=operators)
+        spans = _boundaries(original, model, operators)
+        counts = Counter(span["operator"] for span in spans)
+        for op in operators:
+            key = "com.microsoft." + op
+            if not counts[op]:
+                raise ValueError(f"Nie rozwinięto żadnego wystąpienia {key}.")
+            lowered[key] = counts[op]
+    targets = {dest.name.casefold(), *(dest.with_suffix(ext).name.casefold()
+                                      for ext in (".aimdata", ".report.json", ".onnx"))}
+    if any(part.location.casefold() in targets for part in ranges.values()):
+        raise ValueError("Ścieżka wagi koliduje z plikiem wynikowym.")
+    pins = _pins(path, ranges)
+    asset = dest.with_suffix(".aimdata")
+    source, data = _format(model, asset.name, pins)
+    rebuilt, checked, declared = _Multi(source).parse({asset.name: data}.__getitem__, dest)
+    rebuilt_bytes = rebuilt.SerializeToString()
+    if (rebuilt_bytes != model.SerializeToString()
+            or checked != ranges or declared != pins):
+        raise ValueError("Nie odtworzono dokładnie grafu ONNX z kodu AIM i danych.")
+    _check_graph(rebuilt, ranges)
+    report = _summary(rebuilt, ranges, pins)
+    report.update(reference_sha256=digest(raw), rebuilt_sha256=digest(rebuilt_bytes),
+                  source_bytes_exact=raw == rebuilt_bytes, weights_verified=not report["unpinned_files"],
+                  roundtrip_exact=True, original_graph_exact=original == rebuilt,
+                  lowered=lowered, expansion_spans=spans, source_bytes=len(source.encode()),
+                  data_bytes=len(data))
+    return {dest: source.encode(), asset: data}, report
+
+
+def read_multi(source, path, *, inspect=False):
+    path = path.resolve(strict=True)
+
+    def asset(name):
+        target = (path.parent / name).resolve(strict=True)
+        if target.parent != path.parent:
+            raise ValueError("Plik .aimdata poza katalogiem programu.")
+        return read_limited(target)
+
+    model, ranges, pins = _Multi(source).parse(asset, path.with_suffix(".onnx"))
+    report = _summary(model, ranges, pins)
+    report["weights_verified"] = not inspect
+    if not inspect:
+        if report["unpinned_files"]:
+            raise ValueError("Brak skrótów wag. Uzupełnij pliki i ponów konwersję --multi.")
+        if _pins(path, ranges) != pins:
+            raise ValueError("Zewnętrzne wagi są niedostępne lub zmieniły się po konwersji.")
+        _check_graph(model, ranges)
+    return model, report

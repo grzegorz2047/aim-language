@@ -38,7 +38,9 @@ W drugim kroku powtórzyło się 181 z 320 wyborów. Oba kroki użyły razem 459
 
 Pomiary obejmują po jednym przebiegu. Czas kroku obejmuje wywołanie silnika wraz z odczytem wag, bez inicjalizacji kontekstu. Cache systemowy pozostał aktywny. Zestaw roboczy Windows obejmuje strony plików widoczne w procesie. Szczyt pamięci zadeklarowanej wyniósł około 0,91 GiB przy wykonaniu natywnym i 0,94 GiB przy Zstandard. Wynik nie dowodzi spadku całego użycia RAM komputera o 25%. W tych próbach bezpośredni odczyt był szybszy.
 
-## Powtórzenie z pełnymi plikami
+## Powtórzenie kontroli zgodności z pełnymi plikami
+
+Skrypt `verify.py` sprawdza poprawność w jednym procesie. Kolejność przebiegów to `native`, `traced`, `prepare`, `replay`. Pole `seconds` obejmuje też otwarcie kontekstu, kontrole i jego zamknięcie. Pole `steps[].infer_seconds` mierzy samo wywołanie `infer` wraz z obsługą wag. Oba czasy służą do diagnostyki. Skrypt nie odtwarza tabeli powyżej, która pochodzi z oddzielnych procesów, ani nie kwalifikuje optymalizacji do wydania.
 
 Potrzebne są Windows x64, środowisko Pythona projektu, GCC z MinGW-w64 oraz lokalne biblioteki i nagłówki zgodne z [przypiętą rewizją llama.cpp](https://github.com/ggml-org/llama.cpp/tree/fd36a77cf). W katalogu bibliotek umieść `llama.dll`, `ggml.dll`, `ggml-base.dll`, `libomp.dll` i zgodny moduł CPU. W katalogu nagłówków umieść obok siebie `llama.h`, `ggml.h`, `ggml-alloc.h`, `ggml-backend.h`, `ggml-cpu.h`, `ggml-opt.h` i `gguf.h`. [Skrypt budowania](../tools/qwen4/build_engine.py) sprawdza ich wersje i skróty. DLL silnika i modelu nie ma w paczce AIM.
 
@@ -68,6 +70,8 @@ python tools/bench_onnx_gpu25.py examples/lab2/fields.batch4.onnx macierze25/pol
 ```
 
 W czterech seriach po 16 par test odwraca kolejność sesji i pomiarów. Każda próba w parze przetwarza te same 16 wejść. Porównujemy mediany czasów oryginału i AIM w każdej serii. Kod wyjścia 0 wymaga braku spowolnienia w każdej serii. Wynik `slower` oznacza spowolnienie we wszystkich seriach, a `inconclusive` wynik mieszany. Oba zwracają kod 1. To kryterium wstępne dla konkretnego grafu. Zaliczenie próby dla części modelu nie wystarcza do zatwierdzenia całego modelu.
+
+W dev4 doszedł [test sekwencji ze stanem](multi-net-25.md). Oba tryby rozpoznają identyczne pliki jako próbę kontrolną A/A. Zapisują wtedy status `identical` i osobno wynik pomiaru `timing_status`. Kontrola A/A nie zatwierdza optymalizacji.
 
 ## Plan kolejnych przyrostów
 

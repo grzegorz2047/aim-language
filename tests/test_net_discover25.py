@@ -7,9 +7,10 @@ from unittest.mock import patch
 import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 
-from aim_net import format_net, parse_net
+from aim_net import Port, Step, format_net, parse_net
 from aim_net_build import validate_model
 from aim_net_convert import reference, translate
+from aim_net_discover import _suggestion
 from aim_net_verify import compare, structure
 
 
@@ -33,6 +34,71 @@ def branches(prefix="a", scale=1):
                       node("Mul", [a, b], [x])])
         ends.append(x)
     return graph(nodes + [node("Max", ends, ["y"])], weights)
+
+
+class StructureNames(unittest.TestCase):
+    def report(self, model):
+        source, _, _, info = translate(model, "demo")
+        fn, = info["discovery"]["functions"]
+        self.assertIn(f"fn {fn['name']}(", source)
+        if "suggested_name" in fn:
+            self.assertEqual(fn["suggestion_source"], "structure")
+            self.assertNotIn(fn["suggested_name"], source)
+        else:
+            self.assertNotIn("suggestion_source", fn)
+        return fn
+
+    def test_silu_uses_the_same_product_in_both_paths_and_either_mul_order(self):
+        for reverse, wrong in ((False, False), (True, False), (False, True)):
+            model = branches(prefix="arbitrary")
+            for step in model.graph.node:
+                if step.op_type == "Mul" and reverse:
+                    step.input[:] = list(reversed(step.input))
+                if step.op_type == "Sigmoid" and wrong:
+                    step.input[0] = "x"
+            fn = self.report(validate_model(model))
+            self.assertEqual(fn["name"], "matmul_sigmoid_mul")
+            self.assertEqual(fn.get("suggested_name"), None if wrong else "matmul_silu")
+
+    def test_affine_requires_fixed_weight_and_channel_bias_in_every_call(self):
+        def example(dynamic=False, bias=(2,), beta=1.):
+            weights = [numpy_helper.from_array(np.eye(2, dtype="f"), "w"),
+                       numpy_helper.from_array(np.ones(bias, dtype="f"), "bias")]
+            return graph([node("Gemm", ["x", "w", "bias"], ["a"], transB=1, beta=beta),
+                          node("Relu", ["a"], ["b"]),
+                          node("Gemm", ["x", "b" if dynamic else "w", "bias"], ["c"], transB=1, beta=beta),
+                          node("Relu", ["c"], ["d"]), node("Add", ["b", "d"], ["y"])], weights)
+
+        regular = self.report(example())
+        self.assertEqual(regular["name"], "gemm_relu")
+        self.assertEqual(regular["suggested_name"], "affine_relu")
+        self.assertEqual(self.report(example(bias=(1, 2)))["suggested_name"], "affine_relu")
+        dynamic = self.report(example(dynamic=True))
+        self.assertEqual(regular["signature"], dynamic["signature"])
+        for fn in (dynamic, self.report(example(bias=(2, 2))), self.report(example(beta=0.))):
+            self.assertNotIn("suggested_name", fn)
+
+    def test_suggestion_does_not_change_signature_or_emitted_program(self):
+        model = branches()
+        named = translate(model, "demo")
+        with patch("aim_net_discover._suggestion", return_value=None):
+            plain = translate(model, "demo")
+        self.assertEqual(named[:3], plain[:3])
+        fn, = named[3]["discovery"]["functions"]
+        self.assertEqual(fn.pop("suggested_name"), "matmul_silu")
+        self.assertEqual(fn.pop("suggestion_source"), "structure")
+        self.assertEqual(named[3], plain[3])
+
+    def test_reject_foreign_domain_and_inconsistent_ports(self):
+        foreign = branches()
+        foreign.graph.node[0].domain = "vendor"
+        with self.assertRaisesRegex(ValueError, "operator"):
+            validate_model(foreign)
+        body = (Step("a", "matmul", ("x", "w"), {}), Step("b", "sigmoid", ("a",), {}),
+                Step("y", "mul", ("a", "b"), {}))
+        ports = {n: Port(n, "f32", (2, 2)) for n in "xwaby"}
+        for port in (Port("b", "f32", (1, 2)), Port("w", "f64", (2, 2)), Port("x", "f32", (2, 3))):
+            self.assertIsNone(_suggestion(body, {**ports, port.name: port}, {"w"}))
 
 
 class Discovery(unittest.TestCase):
@@ -89,6 +155,8 @@ class Discovery(unittest.TestCase):
             net, fns = self.checked(inferred)
             self.assertEqual(len(net.functions), 1)
             self.assertEqual(fns[0]["operators"], ["gemm", "relu"])
+            self.assertEqual(fns[0]["suggested_name"], "affine_relu")
+            self.assertEqual(fns[0]["suggestion_source"], "structure")
             self.assertEqual(fns[0]["calls"], 4)
             signatures.append(fns[0]["signature"])
             self.assertTrue(compare(original, translate(inferred, "demo")[2])["exact"])

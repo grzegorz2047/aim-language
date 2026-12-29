@@ -204,6 +204,8 @@ def _verify(args):
                 for fn in report["discovery"]["functions"]:
                     print(f"fn {fn['name']}  ·  wywołania: {fn['calls']}, "
                           f"operacje w funkcji: {len(fn['operators'])}")
+                    if "suggested_name" in fn:
+                        print(f"  Struktura funkcji sugeruje nazwę {fn['suggested_name']}.")
                 stats = report["discovery"]
                 if stats["functions"]:
                     print(f"Kod AIM: {stats['source_bytes']} B, "

@@ -142,6 +142,17 @@ class NetCommands(unittest.TestCase):
         self.assertNotIn("output", self.cli("run", self.file, "--tensor", "[1,2,3]", "--json", code=1))
         self.cli("run", self.file, "--tensor", "[[true,2,3]]", "--json", code=1)
 
+    def test_conversion_shows_the_suggestion_only_in_the_report_and_terminal(self):
+        from tests.test_net_discover25 import branches
+
+        self.model.write_bytes(branches().SerializeToString())
+        console = self.cli("convert", self.model, "-o", self.file)
+        self.assertIn("Struktura funkcji sugeruje nazwę matmul_silu.", console)
+        self.assertIn("fn matmul_sigmoid_mul(", self.file.read_text("utf-8"))
+        report = json.loads(self.file.with_suffix(".report.json").read_bytes())
+        fn, = report["discovery"]["functions"]
+        self.assertEqual((fn["suggested_name"], fn["suggestion_source"]), ("matmul_silu", "structure"))
+
     def test_discovered_function_roundtrip_and_edit_across_calls(self):
         example = Path(__file__).resolve().parents[1] / "examples/lab2/fields.batch4.onnx"
         self.model.write_bytes(example.read_bytes())

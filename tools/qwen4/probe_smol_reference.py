@@ -1,6 +1,7 @@
 """Screen original SmolLM2 DirectML configurations with a single native prefill."""
 
 import argparse
+from contextlib import ExitStack
 import gc
 from hashlib import sha256
 import json
@@ -212,9 +213,25 @@ def check_control(report, path):
 
 
 def measure(args, report):
+    with ExitStack() as stack:
+        _measure(args, report, stack)
+
+
+def _measure(args, report, stack):
     from tokenizers import Tokenizer
+    external_path = None
+    if args.external:
+        from tools.qwen4.smol_external_dml import verified
+    verification_start = time.perf_counter_ns()
     if args.model:
         pin(args.model)
+    elif args.external:
+        external_path, report["layout"] = stack.enter_context(verified(args.external, args.external_sha256))
+    if args.model or args.external:
+        report["model_verification_ns"] = time.perf_counter_ns() - verification_start
+        report["scope"] += " Model digest timed separately before the first request."
+    else:
+        report["scope"] += " Archive or mapped verification is part of model loading."
     data = smol._read(args.tokenizer, 2104556, smol.TOKENIZER)
     texts = prompts(Tokenizer.from_str(data.decode("utf8")))
     fixed = args.mode.startswith("fixed")
@@ -233,6 +250,10 @@ def measure(args, report):
     def open_session(profile=None):
         if args.model:
             return smol._session(str(args.model), 0, profile, **opts)
+        if external_path is not None:
+            if stages is not None and profile is None:
+                stages["weights"] = snapshot()
+            return smol._session(external_path, 0, profile, **opts)
         if args.mapped:
             from tools.qwen4.smol_mapped_dml import build
             blob, weights, layout = build(args.mapped, args.mapped_sha256)
@@ -315,6 +336,8 @@ def main(argv=None):
     source.add_argument("--model", type=Path)
     source.add_argument("--archive", type=Path, help="Screen a separate resident FP32 AIMON candidate")
     source.add_argument("--mapped", type=Path, help="Reattach the mapped FP32 table to the DirectML graph")
+    source.add_argument("--external", type=Path, help="Let ORT load a staged FP32 directory directly")
+    p.add_argument("--external-sha256")
     p.add_argument("--mapped-sha256")
     p.add_argument("--reference", type=Path, help="Matching original screen for the alternative path")
     p.add_argument("--no-replay", action="store_true", help="Request graph capture but use ID -1 throughout")
@@ -328,14 +351,16 @@ def main(argv=None):
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args(argv)
     if (bool(args.mapped) != bool(args.mapped_sha256)
-            or bool(args.archive or args.mapped or args.no_replay) != bool(args.reference)
+            or bool(args.external) != bool(args.external_sha256)
+            or bool(args.archive or args.mapped or args.external or args.no_replay) != bool(args.reference)
             or args.reference and not args.mode.endswith("capture")):
-        p.error("Use a trusted digest for --mapped. Alternative paths require --reference and a capture mode.")
+        p.error("Supply trusted mapped/external digests. Alternative paths require --reference and a capture mode.")
     if (args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir()
             or not 2 <= args.steps <= 56 or not 1 <= args.repeats <= 10):
         p.error("Need 2..56 steps, 1..10 repeats and a new output file")
     report = dict(complete=False, mode=args.mode, ort=smol.ort.__version__, provider=smol.gpu.PROVIDER,
-                  source_kind="mapped" if args.mapped else "resident-archive" if args.archive else "native",
+                  source_kind=("external" if args.external else "mapped" if args.mapped
+                               else "resident-archive" if args.archive else "native"),
                   no_replay=args.no_replay,
                   device=0, model_sha256=smol.MODEL, tokenizer_sha256=smol.TOKENIZER, capacity=CAPACITY,
                   steps=args.steps, repeats=args.repeats, first=args.first, optimization_accepted=False,

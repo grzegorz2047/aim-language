@@ -1,5 +1,6 @@
 """Reference screen controls with simulated DML allocations, clocks and traces."""
 
+from contextlib import nullcontext
 from hashlib import sha256
 from types import SimpleNamespace
 import unittest
@@ -88,6 +89,23 @@ class ReferenceTests(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
         self.io = ref.StableIO(self.session, ref.CAPACITY)
+
+    def test_native_and_external_digests_are_timed_before_loading(self):
+        for native in (True, False):
+            args = SimpleNamespace(model="native" if native else None, external=None if native else "staged",
+                                   external_sha256="f" * 64, tokenizer="file")
+            report = dict(scope="")
+            with (self.subTest(native=native),
+                  patch.dict("sys.modules", tokenizers=SimpleNamespace(Tokenizer=Mock())),
+                  patch.object(ref.time, "perf_counter_ns", side_effect=[10, 53]),
+                  patch.object(ref, "pin") as pin,
+                  patch("tools.qwen4.smol_external_dml.verified", return_value=nullcontext(("model", {}))) as verify,
+                  patch.object(ref.smol, "_read", side_effect=ValueError("after verification")),
+                  self.assertRaisesRegex(ValueError, "after verification")):
+                ref.measure(args, report)
+            self.assertEqual(report["model_verification_ns"], 43)
+            self.assertEqual(pin.called, native)
+            self.assertEqual(verify.called, not native)
 
     def test_memory_diagnostics_stop_after_first_decode_and_are_opt_in(self):
         stages = {}

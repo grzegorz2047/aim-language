@@ -3,6 +3,7 @@
 import gc
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -14,6 +15,7 @@ from onnx import helper, numpy_helper, TensorProto as T
 import onnxruntime as ort
 
 from tools.qwen4 import smol_body as body, smol_mapped as mapped, smol_mapped_dml as dml
+from tools.qwen4 import smol_external_dml as external
 
 
 PROJ = "model.layers.0.proj.MatMul.weight"
@@ -117,6 +119,38 @@ class MappedDirectML(unittest.TestCase):
             for a, b in zip(original.run(None, feed), actual.run(None, feed), strict=True):
                 self.assertEqual(a.shape, b.shape)
                 self.assertEqual(a.tobytes(), b.tobytes())
+
+    def test_ort_reads_staged_fp32_offsets_directly(self):
+        directory = self.path.parent / "staged"
+        report = external.pack(self.path, self.digest, directory)
+        self.assertEqual(report["mapped_sha256"], self.digest)
+        with external.verified(directory, report["sha256"]) as (path, layout):
+            self.assertEqual(layout["sizes"]["weights.bin"], 4096 + self.table.nbytes)
+            session = _cpu(path)
+            original = _cpu(self.raw)
+            feed = {"input_ids": np.array([[0, 3, 5]], dtype="i8"),
+                    "past_key_values.0.key": np.arange(192, dtype="f4").reshape(1, 3, 1, 64)}
+            for a, b in zip(original.run(None, feed), session.run(None, feed), strict=True):
+                self.assertEqual(a.tobytes(), b.tobytes())
+            if os.name == "nt":
+                for name in layout["sizes"]:
+                    with self.assertRaises(PermissionError), (directory / name).open("r+b"):
+                        self.fail("Concurrent write allowed")
+        with self.assertRaises(FileExistsError):
+            external.pack(self.path, self.digest, directory)
+
+    def test_staged_digest_covers_graph_and_weights(self):
+        directory = self.path.parent / "staged"
+        report = external.pack(self.path, self.digest, directory)
+        for name in ("model.onnx", "weights.bin"):
+            path = directory / name
+            data = path.read_bytes()
+            path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+            with self.assertRaisesRegex(ValueError, "SHA-256"), external.verified(directory, report["sha256"]):
+                self.fail("Accepted damaged bundle")
+            path.write_bytes(data)
+        with self.assertRaises(ValueError), external.verified(directory, ""):
+            self.fail("Missing digest")
 
     def test_bad_image_or_ambiguous_graph_never_yields_bindings(self):
         with self.assertRaisesRegex(ValueError, "SHA-256"):

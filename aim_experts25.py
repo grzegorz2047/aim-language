@@ -8,6 +8,7 @@ import re
 import stat
 import struct
 from threading import BoundedSemaphore, Lock
+from time import sleep
 
 import aim_archive24 as archive
 
@@ -17,6 +18,9 @@ _HEADER = struct.Struct("<8sBBII")  # format, typ GGUF, metoda AIM 24, rozmiary 
 _DIGEST = 32
 _BLOCKS = 4096
 _LOCKS = tuple(Lock() for _ in range(256))
+# Windows może pokazać nazwę po rename, zanim zwolni uchwyt publikującego.
+# Najwyżej 42 ms oczekiwania na jeden odczyt. Na innych systemach bez zmian.
+_READ_RETRY = (0.002, 0.008, 0.032) if os.name == "nt" else ()
 # Każdy przebieg rANS tworzy m.in. tablice kontekstów NumPy. Nie tworzymy
 # kilkudziesięciu takich zestawów, gdy wiele wątków czyta różne projekcje.
 _RANS = BoundedSemaphore(2)
@@ -98,8 +102,7 @@ def _decode(data, typ, digest):
     return raw, method
 
 
-def _load(path, typ, digest):
-    size = _size(typ)
+def _read_file(path, size):
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= size:
         raise ValueError("Oczekiwano zwykłego pliku projekcji bez dowiązań symbolicznych.")
@@ -109,6 +112,22 @@ def _load(path, typ, digest):
         data = f.read(info.st_size + 1)
     if len(data) != info.st_size:
         raise ValueError("Zmieniono rozmiar pliku projekcji.")
+    return data
+
+
+def _load(path, typ, digest):
+    size = _size(typ)
+    delays = iter(_READ_RETRY)
+    while True:
+        try:
+            data = _read_file(path, size)
+            break
+        except PermissionError:
+            delay = next(delays, None)
+            if delay is None:
+                raise
+            sleep(delay)
+    # Błędów formatu, dekodowania i sum kontrolnych nie ponawiamy.
     raw, method = _decode(data, typ, digest)
     return raw, method, len(data)
 
@@ -143,16 +162,24 @@ def cache_expert(cache_dir, raw: bytes, typ: int, *, mode="aim24") -> Entry:
             pass
         path.parent.mkdir(parents=True, exist_ok=True)
         data = _encode(raw, typ, mode)
+        writing = False
         try:
             with archive.output_file(path) as output:
+                writing = True
                 output.write(data)
                 output.seek(0)
                 restored, method = _decode(output.read(len(raw) + 1), typ, digest)
                 if restored != raw:
                     raise ValueError("Niezgodność bajtów po kompresji eksperta.")
+                writing = False
         except (FileExistsError, ValueError):
             # Równoległy proces mógł opublikować własny wynik między odczytem i zapisem.
-            if path.exists():
+            # Nie maskuj błędów zapisu i weryfikacji ani odmowy bez gotowego wpisu.
+            if writing:
+                raise
+            try:
                 return checked()
+            except FileNotFoundError:
+                pass
             raise
         return Entry(path, typ, digest, len(raw), len(data), method, False)

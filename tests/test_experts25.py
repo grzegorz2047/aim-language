@@ -1,7 +1,8 @@
 """Kontrola plików pojedynczej projekcji i równoległego dostępu do cache."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from hashlib import sha256
+from multiprocessing import get_context
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from unittest.mock import patch
 import numpy as np
 
 import aim_archive24 as archive
+import aim_experts25 as cache
 from aim_experts25 import cache_expert, expert_path, read_expert
 
 
@@ -29,6 +31,17 @@ def projection(typ):
     start = 0 if typ == 14 else archive.WIDTH[typ] - 128
     blocks[:, start:start+128] = codes
     return blocks.tobytes()
+
+
+def publish_batch(folder):
+    hits = []
+    for i in range(12):
+        raw = bytes([i]) * (4096 * 144)
+        entry = cache_expert(folder, raw, 12, mode="zstd")
+        if entry.read() != raw:
+            raise ValueError("Inna zawartość po publikacji.")
+        hits.append(entry.hit)
+    return hits
 
 
 class ExpertCache(unittest.TestCase):
@@ -79,6 +92,53 @@ class ExpertCache(unittest.TestCase):
         self.assertEqual(sum(not e.hit for e in results), 1)
         self.assertEqual({e.path for e in results}, set(self.folder.iterdir()))
         self.assertEqual(results[0].read(), raw)
+
+    def test_two_processes_share_cache(self):
+        with ProcessPoolExecutor(2, mp_context=get_context("spawn")) as workers:
+            a, b = workers.map(publish_batch, (self.folder, self.folder))
+        self.assertEqual([x + y for x, y in zip(a, b)], [1] * 12)
+        self.assertEqual(len(list(self.folder.iterdir())), 12)
+
+    def test_publication_lock_on_first_read_or_after_losing_race(self):
+        raw = bytes(4096 * 144)
+        entry = cache_expert(self.folder, raw, 12, mode="zstd")
+        data = entry.path.read_bytes()
+        for race in (False, True):
+            reads = ([FileNotFoundError()] if race else []) + [PermissionError(), data]
+            with self.subTest(race=race), patch.object(cache, "_READ_RETRY", (0.002,)), \
+                    patch.object(cache, "sleep") as pause, \
+                    patch.object(cache, "_read_file", side_effect=reads), \
+                    patch.object(archive, "output_file", side_effect=FileExistsError()) as publish:
+                replay = cache_expert(self.folder, raw, 12, mode="zstd")
+                self.assertEqual(publish.call_count, int(race))
+                pause.assert_called_once_with(0.002)
+                self.assertTrue(replay.hit)
+                self.assertEqual(replay.sha256, entry.sha256)
+            self.assertEqual(replay.read(), raw)
+
+    def test_permanent_permission_error_retains_cause_and_never_writes(self):
+        denied = PermissionError("odmowa dostępu")
+        with patch.object(cache, "_READ_RETRY", (0.002, 0.008)), \
+                patch.object(cache, "sleep") as pause, \
+                patch.object(cache, "_read_file", side_effect=denied) as read:
+            with self.assertRaises(PermissionError) as failed:
+                cache_expert(self.folder, bytes(4096 * 144), 12, mode="zstd")
+            self.assertIs(failed.exception, denied)
+            self.assertEqual(read.call_count, 3)
+            self.assertEqual(pause.call_count, 2)
+        self.assertFalse(self.folder.exists())
+
+    def test_transient_lock_does_not_hide_corruption(self):
+        entry = cache_expert(self.folder, bytes(4096 * 144), 12, mode="zstd")
+        data = entry.path.read_bytes()
+        damaged = data[:-1] + bytes([data[-1] ^ 1])
+        with patch.object(cache, "_READ_RETRY", (0.002, 0.008)), \
+                patch.object(cache, "sleep") as pause, \
+                patch.object(cache, "_read_file", side_effect=[PermissionError(), damaged, data]) as read:
+            with self.assertRaises(ValueError):
+                entry.read()
+            self.assertEqual(read.call_count, 2)
+            pause.assert_called_once_with(0.002)
 
     def test_damaged_records_are_never_reused_or_overwritten(self):
         raw = bytes(4096 * 210)

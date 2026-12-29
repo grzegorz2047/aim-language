@@ -13,6 +13,7 @@ Callbacks can prevent fusion and change the order of fp operations. To
 turn off barriers and callbacks for a complete model use enable=False.
 """
 import ctypes as C
+from functools import wraps
 import os
 from pathlib import Path
 import threading
@@ -51,6 +52,19 @@ _dll.is_eog.argtypes = [_i]
 _dll.run.argtypes = [_p, _i, _obs, _p, _i]
 _dll.stage.argtypes = [C.c_int64, _b, _s]
 _lock = threading.Lock()
+
+
+def _exclusive(operation):
+    """Reject concurrent or reentrant calls even while ctypes releases the GIL."""
+    @wraps(operation)
+    def guarded(self, *args, **kwargs):
+        if not self._busy.acquire(blocking=False):
+            raise RuntimeError("CPU context busy")
+        try:
+            return operation(self, *args, **kwargs)
+        finally:
+            self._busy.release()
+    return guarded
 
 
 def _inspect(e, hook, events, dll=_dll):
@@ -98,11 +112,13 @@ class CPU:
         self.n_ctx, self.threads = int(n_ctx), int(threads)
         self.hook, self.enable = hook, bool(enable)
         self.v = self.used = 0
-        self._busy = False
+        self._busy = threading.Lock()
 
+    @_exclusive
     def __enter__(self):
         if not _lock.acquire(False):
             raise RuntimeError("CPU model already open")
+        v = None
         try:
             v = _dll.start(str(DLLDIR).encode(), str(self.path).encode(),
                            self.threads, self.n_ctx, int(self.enable))
@@ -111,23 +127,35 @@ class CPU:
             self.v, self.used = v, 0
             return self
         except BaseException:
-            _lock.release()
+            # A signal may arrive after native start succeeded, before v was stored.
+            if v is None or v > 0:
+                self._stop()
+            else:
+                _lock.release()
             raise
 
-    def close(self):
-        if self._busy:
-            raise RuntimeError("cannot close model from hook")
-        if self.v:
+    def _stop(self):
+        try:
             _dll.stop()
+        finally:
             self.v = self.used = 0
             _lock.release()
+
+    @_exclusive
+    def close(self):
+        if self.v:
+            self._stop()
 
     def __exit__(self, *exc):
         self.close()
 
+    @_exclusive
     def tokens(self, s):
         if not self.v:
             raise RuntimeError("model closed")
+        return self._tokens(s)
+
+    def _tokens(self, s):
         data = s.encode("utf8")
         ids = np.empty(max(len(data) + 32, self.n_ctx), "i4")
         n = _dll.encode(data, len(data), ids.ctypes.data, ids.size)
@@ -135,6 +163,7 @@ class CPU:
             raise ValueError(f"tokenizer returned {n}")
         return ids[:n].copy()
 
+    @_exclusive
     def piece_bytes(self, token):
         if not 0 <= token < self.v:
             raise ValueError(token)
@@ -150,15 +179,17 @@ class CPU:
     def piece(self, token):
         return self.piece_bytes(token).decode("utf8", "replace")
 
+    @_exclusive
     def is_eog(self, token):
         if not 0 <= token < self.v:
             raise ValueError(token)
         return bool(_dll.is_eog(int(token)))
 
+    @_exclusive
     def infer(self, ids, reset=True):
-        if not self.v or self._busy:
+        if not self.v:
             raise RuntimeError("CPU context unavailable")
-        ids = self.tokens(ids) if isinstance(ids, str) else np.asarray(ids)
+        ids = self._tokens(ids) if isinstance(ids, str) else np.asarray(ids)
         used = 0 if reset else self.used
         if ids.ndim != 1 or ids.dtype.kind not in "iu" or not 0 < ids.size <= self.n_ctx - used:
             raise ValueError(f"expected 1..{self.n_ctx - used} token IDs")
@@ -177,15 +208,15 @@ class CPU:
                 errors.append(exc)
                 return 0
 
-        self._busy = True
         try:
             rc = _dll.run(ids.ctypes.data, ids.size, cb, logits.ctypes.data, int(reset))
-        finally:
-            self._busy = False
-        if errors or rc:
-            self.close()
             if errors:
                 raise errors[0]
-            raise RuntimeError(f"llama decode rc={rc}")
-        self.used = used + ids.size
-        return logits, events
+            if rc:
+                raise RuntimeError(f"llama decode rc={rc}")
+            self.used = used + ids.size
+            return logits, events
+        except BaseException:
+            # KV and next_pos may already have advanced. Never reuse this context.
+            self._stop()
+            raise

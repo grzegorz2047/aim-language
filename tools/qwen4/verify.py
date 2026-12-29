@@ -1,4 +1,4 @@
-"""Reproduce the two-step CPU comparison on the pinned Qwen4 GGUF."""
+"""Two-step CPU correctness check of the pinned Qwen4 GGUF. Timings are diagnostic."""
 
 import argparse
 from hashlib import sha256
@@ -56,12 +56,15 @@ def execute(paths, tensors, hook=None, *, trace=True, sample=False):
         if ids != [9419] or cpu.v != 248320:
             raise ValueError("Inny tokenizer Qwen4.")
         for i in range(2):
+            step_start = perf_counter()
             scores, events = cpu.infer(ids, reset=i == 0)
+            infer_seconds = perf_counter() - step_start
             digest = sha256(scores).hexdigest()
             if not np.isfinite(scores).all() or (sample and digest != SAMPLE[i]):
                 raise ValueError(f"Wynik spoza zweryfikowanej próby w kroku {i + 1}.")
             token = int(scores.argmax())
-            steps.append(dict(token=token, text=cpu.piece(token), sha256=digest))
+            steps.append(dict(token=token, text=cpu.piece(token), sha256=digest,
+                              infer_seconds=infer_seconds))
             result.append(scores)
             ids = [token]
             if trace:
@@ -95,7 +98,11 @@ def main():
     ref, _, native = execute(paths, tensors, trace=False, sample=args.sample)
     checked, routes, traced = execute(paths, tensors, sample=args.sample)
     check(ref, checked)
-    report = dict(sample=args.sample, native=native, traced=traced, mode=args.mode)
+    report = dict(sample=args.sample, native=native, traced=traced, mode=args.mode,
+                  timing=dict(purpose="diagnostic_only", same_process=True,
+                              order=["native", "traced", "prepare", "replay"],
+                              seconds="includes_context_setup_inference_checks_and_close",
+                              infer_seconds="per_step_cpu_infer_including_hooks"))
     digests = {}
     for phase in ("prepare", "replay"):
         def read_at(path, offset, count):

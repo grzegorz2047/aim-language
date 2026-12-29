@@ -78,6 +78,7 @@ class _Regions:
         self.roles = defaultdict(list)
         for role in topology.scan():
             self.roles[min(role["bindings"].values())].append(role)
+        self.grouped_pairs = sum(group["matches"] for group in topology.grouped)
 
     def region(self, root, depth=None):
         # Breadth first, breaking ties by operand position. A shared producer
@@ -218,6 +219,7 @@ class _Regions:
                     groups[-1]["depth3"] = self._refine(roots, size)
         return dict(schema="aimonnx-regions-v1", diagnostic_only=True, optimization_accepted=False,
                     depth=self.depth, node_count=len(self.nodes), skipped_oversize=skipped,
+                    grouped_pairs_in_graph=self.grouped_pairs,
                     repeated_groups=len(repeated), repeated_roots=sum(len(t[2]) for t in repeated),
                     disjoint_occurrences=disjoint, disjoint_nodes=len(used),
                     split_groups_shown=(sum(g["depth3"]["split"] for g in groups) if self.depth == 2 else None),
@@ -228,7 +230,8 @@ class _Regions:
                           "All_same requires one variant covering every root. "
                           "Input slots hold initializer shapes or null for boundary values. Attributes are "
                           "selected ONNX fields encoded in hex. Examples list original node indices in local "
-                          "order, local outputs including side uses, and contained roles. External consumers "
+                          "order, local outputs including side uses, and contained individual roles. "
+                          "Grouped pairs are counted for the graph only, not assigned to examples. External consumers "
                           "and roles do not define signatures. Greedy counts per group and across groups "
                           "are separate lower bounds. No semantic, execution or RAM savings claim.")
 

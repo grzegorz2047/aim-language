@@ -49,6 +49,19 @@ class RegionTests(unittest.TestCase):
         self.assertEqual(group["examples"][0]["roles"][0]["bindings"], {"silu": 2, "sigmoid": 4})
         self.assertFalse(mixed["optimization_accepted"])
 
+    def test_grouped_ties_are_reported_only_at_graph_level(self):
+        nodes = [h.make_node("Gather", ["w", "ids"], ["lookup"]),
+                 h.make_node("Relu", ["lookup"], ["hidden"])]
+        nodes.extend(h.make_node("Gemm", ["hidden", "w"], [f"p{i}"], transB=1) for i in range(17))
+        report = self.scan(nodes, {"w": [12, 4]}, depth=2)
+        self.assertEqual(report["grouped_pairs_in_graph"], 17)
+        group, = report["groups"]
+        self.assertTrue(group["examples"])
+        self.assertTrue(all(not e["roles"] for e in group["examples"]))
+        small = self.scan(nodes[:4], {"w": [12, 4]}, depth=2)
+        self.assertEqual(small["grouped_pairs_in_graph"], 0)
+        self.assertEqual(small["groups"][0]["examples"][0]["roles"][0]["role"], "tied_embedding_projection")
+
     def test_graph_outputs_and_side_consumers_are_explicit(self):
         report = self.scan(branch("a")+branch("b")+[h.make_node("Add", ["za", "za"], ["outside"])],
                            outputs=["resultb", "siga"])

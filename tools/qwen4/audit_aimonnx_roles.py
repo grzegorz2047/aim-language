@@ -81,10 +81,21 @@ def _keys(nodes, shapes, original):
     # Compare complete signatures, bindings and multiplicities, not digests
     # or summary counts. Serialization distance may legitimately change.
     roles = Counter()
-    for f in _Topology(nodes, shapes).scan():
-        bindings = tuple(sorted((k, original[i]) for k, i in f["bindings"].items()))
+    topology = _Topology(nodes, shapes)
+
+    def mapped(item):
+        return tuple(sorted((k, original[i]) for k, i in item["bindings"].items()))
+
+    for f in topology.scan():
+        bindings = mapped(f)
         members = tuple(sorted((original[n["index"]], n["domain"], n["op"]) for n in f["nodes"]))
         roles[f["role"], f["status"], f["evidence"], bindings, members] += 1
+    for group in topology.grouped:
+        # Compare exactly what the grouped report claims, without expanding
+        # an entire table into a quadratic list of hypothetical pairings.
+        ends = tuple(tuple(sorted((mapped(item), item["matches"]) for item in group[k]))
+                     for k in ("lookups", "projections"))
+        roles[group["role"], group["status"], group["evidence"], "grouped", ends] += group["matches"]
     roots = {}
     for signature, occurrence in _windows(nodes, shapes):
         root = original[occurrence["root"]]
@@ -137,7 +148,8 @@ def audit(path, *, seed=SEED, trials=TRIALS):
                 uncertain_roles=sum(n for k, n in roles.items() if k[1] == "hypothesis"),
                 window_count=len(roots), order_tested=order_tested, invariant=invariant,
                 changed_roles=changed_roles, changed_windows=changed_windows, runs=runs,
-                scope="Explicit main-graph edges only. Changes sum over variants, counting the larger "
+                scope="Explicit main-graph edges only. Grouped ties compare endpoint counts and totals, "
+                      "without individual pair assignments. Changes sum over variants, counting the larger "
                       "of lost and added role instances per comparison and unequal windows by root. "
                       "A null result means no alternate order or no findings. Stable hypotheses and "
                       "coarse windows still require review. No numeric or semantic equivalence follows.")

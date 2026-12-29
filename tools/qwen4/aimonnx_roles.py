@@ -23,6 +23,8 @@ from tools.qwen4.dense_hf import _fields, _metadata, _snapshot
 
 _STD = ("", "ai.onnx")
 _MS = "com.microsoft"
+_PAIR_LIMIT = 16  # Per table and orientation. Never select an arbitrary prefix.
+_MASK_BITS = 512
 _ATTRS = {
     ("", "Transpose"): {"perm": A.INTS},
     ("", "Gemm"): {"alpha": A.FLOAT, "beta": A.FLOAT, "transA": A.INT, "transB": A.INT},
@@ -128,6 +130,7 @@ class _Topology:
     def __init__(self, nodes, shapes):
         self.nodes, self.shapes = nodes, shapes
         self.findings, self.producer, self.projections = [], {}, {}
+        self.grouped = []
         self.users = defaultdict(list)
         for i, n in enumerate(nodes):
             for value in n.output:
@@ -181,18 +184,85 @@ class _Topology:
             return _Projection(i, x, w, shape[::-1] if transposed else shape, transposed, t)
         return None
 
-    def _upstream(self, value):
-        """Walk explicit edges to the projection's data input, including a direct lookup."""
-        seen, pending = set(), [value]
-        while pending:
-            v = pending.pop()
-            if v in seen:
+    def _reach(self, sources, targets, *, reverse=False):
+        """Bound each edge to one chunk of reachability bits, even for a dense table."""
+        for start in range(0, len(sources), _MASK_BITS):
+            bits, allowed = {}, defaultdict(int)
+            for j, (table, value, _) in enumerate(sources[start:start+_MASK_BITS]):
+                bits[value] = bits.get(value, 0) | (1 << j)
+                allowed[table] |= 1 << j
+            for n in reversed(self.nodes) if reverse else self.nodes:
+                inputs, outputs = (n.output, n.input) if reverse else (n.input, n.output)
+                mask = 0
+                for v in inputs:
+                    mask |= bits.get(v, 0)
+                if mask:
+                    for v in outputs:
+                        if v:
+                            bits[v] = bits.get(v, 0) | mask
+            for i, (table, value, _) in enumerate(targets):
+                matches = bits.get(value, 0) & allowed.get(table, 0)
+                if matches:
+                    yield i, start, matches
+
+    def _tied(self, lookups):
+        ends = []
+        for p in self.projections.values():
+            table = p.weight, p.transposed
+            if table in lookups and _op(self.nodes[p.index]) in ("MatMul", "Gemm"):
+                binding = dict(projection=p.index)
+                if p.transpose is not None:
+                    binding["transpose"] = p.transpose
+                ends.append((table, p.source, binding))
+        if not ends:
+            return
+        tables = {t for t, _, _ in ends}
+        starts = [(t, self.nodes[b.get("reorder", b["gather"])].output[0], b)
+                  for t, bindings in lookups.items() if t in tables for b in bindings]
+        if any(self.producer.get(v, -1) >= i for i, n in enumerate(self.nodes) for v in n.input):
+            raise ValueError("Expected topologically ordered ONNX nodes")
+        # Count distinct reachable endpoints, not paths through residual branches.
+        totals, per_end, pairs = Counter(), Counter(), defaultdict(list)
+        for i, start, mask in self._reach(starts, ends):
+            table, _, projection = ends[i]
+            totals[table] += mask.bit_count()
+            per_end[i] += mask.bit_count()
+            if totals[table] > _PAIR_LIMIT:
+                pairs.pop(table, None)
                 continue
-            seen.add(v)
-            i = self.producer.get(v)
-            if i is not None:
-                pending.extend(x for x in self.nodes[i].input if x)
-        return seen
+            while mask:
+                bit = mask & -mask
+                pairs[table].append((starts[start+bit.bit_length()-1][2], projection))
+                mask ^= bit
+
+        grouped = {t for t, count in totals.items() if count > _PAIR_LIMIT}
+        endpoints = defaultdict(lambda: dict(lookups=[], projections=[]))
+        if grouped:
+            # Reverse propagation supplies lookup degrees without retaining
+            # a potentially quadratic incidence matrix or enumerating all pairs.
+            dense_ends = []
+            for i, (table, value, binding) in enumerate(ends):
+                if table in grouped and per_end[i]:
+                    dense_ends.append((table, value, binding))
+                    endpoints[table]["projections"].append(dict(bindings=binding, matches=per_end[i]))
+            per_start = Counter()
+            for i, _, mask in self._reach(dense_ends, starts, reverse=True):
+                per_start[i] += mask.bit_count()
+            for i, (table, _, binding) in enumerate(starts):
+                if per_start[i]:
+                    endpoints[table]["lookups"].append(dict(bindings=binding, matches=per_start[i]))
+
+        for table, count in totals.items():
+            layout = ("Gather rows and transposed projection" if table[1] else
+                      "Gather columns, reorder [1,2,0] and direct projection")
+            evidence = (layout + " share one initializer. Lookup reaches projection data input. "
+                        "Token and logits semantics unverified.")
+            if table in grouped:
+                self.grouped.append(dict(role="tied_embedding_projection", status="hypothesis",
+                                         evidence=evidence, matches=count, **endpoints[table]))
+            else:
+                for lookup, projection in pairs[table]:
+                    self._emit("tied_embedding_projection", "hypothesis", evidence, **lookup, **projection)
 
     def _emit(self, role, status, evidence, **bindings):
         nodes = [dict(index=i, op=self.nodes[i].op_type, domain=self.nodes[i].domain)
@@ -346,34 +416,24 @@ class _Topology:
                 if (len(n.input) > scale and all(n.input[:scale+1]) and _attr(n, "axis", -1) == -1
                         and len(self.shapes.get(n.input[scale], ())) == 1):
                     self._emit("rms_norm", "pattern", "Fused RMS operator with last axis and vector scale.", norm=i)
-        for p in self.projections.values():
-            if _op(self.nodes[p.index]) not in ("MatMul", "Gemm"):
-                continue
-            candidates = lookups.get((p.weight, p.transposed))
-            if not candidates:
-                continue
-            upstream = self._upstream(p.source)
-            for binding in candidates:
-                lookup = binding.get("reorder", binding["gather"])
-                if self.nodes[lookup].output[0] not in upstream:
-                    continue
-                extra = {"transpose": p.transpose} if p.transpose is not None else {}
-                layout = ("Gather rows and transposed projection" if p.transposed else
-                          "Gather columns, reorder [1,2,0] and direct projection")
-                self._emit("tied_embedding_projection", "hypothesis",
-                           layout + " share one initializer. Lookup reaches projection data input. "
-                           "Token and logits semantics unverified.",
-                           projection=p.index, **binding, **extra)
+        self._tied(lookups)
         return self.findings
 
 
 def analyse(path):
     nodes, shapes = _read(path)
-    findings = _Topology(nodes, shapes).scan()
+    topology = _Topology(nodes, shapes)
+    findings = topology.scan()
+    counts = Counter(r["role"] for r in findings)
+    for group in topology.grouped:
+        counts[group["role"]] += group["matches"]
     return dict(schema="aimonnx-roles-v1", diagnostic_only=True, optimization_accepted=False,
                 scope="Selected main-graph motifs only. Findings may overlap. No numeric equivalence, "
-                      "learned semantics, execution order or memory savings are inferred.",
-                node_count=len(nodes), counts=dict(Counter(r["role"] for r in findings)), findings=findings)
+                      "learned semantics, execution order or memory savings are inferred. "
+                      "Counts include grouped pairs. Above the per-table layout limit, grouped records "
+                      "give reachable pair totals and endpoint counts, not individual pair assignments.",
+                node_count=len(nodes), counts=dict(counts), findings=findings,
+                pair_limit=_PAIR_LIMIT, grouped=topology.grouped)
 
 
 def main(argv=None):

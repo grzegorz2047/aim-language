@@ -221,6 +221,45 @@ class RoleTests(unittest.TestCase):
         columns[3].input[0] = "col"
         self.assertFalse(self.scan(columns, w=[4, 12])["findings"])
 
+    def test_many_uses_have_linear_endpoint_output_across_mask_chunks(self):
+        nodes = []
+        prior = "x"
+        n = 1200
+        for i in range(n):
+            nodes.extend([op("Gather", f"w ids{i}", f"v{i}"),
+                          op("Add", f"{prior} v{i}", f"h{i}"),
+                          op("Gemm", f"h{i} w", f"p{i}", transB=1)])
+            prior = f"h{i}"
+        report = self.scan(nodes, w=[12, 4])
+        self.assertEqual(report["node_count"], 3600)
+        self.assertEqual(report["counts"], {"tied_embedding_projection": 720600})
+        self.assertFalse(report["findings"])
+        group, = report["grouped"]
+        self.assertEqual(group["matches"], 720600)
+        self.assertEqual([x["matches"] for x in group["lookups"]], list(range(n, 0, -1)))
+        self.assertEqual([x["matches"] for x in group["projections"]], list(range(1, n+1)))
+        self.assertLess(len(json.dumps(report, indent=2)), 1 << 20)
+
+    def test_pair_limit_is_per_table_and_counts_reachability_not_path_multiplicity(self):
+        nodes = [op("Gather", "w ids", "v"), op("Add", "v v", "h"),
+                 op("Gather", "w unused", "disconnected"),
+                 op("Gather", "u ids", "v2"), op("Add", "h v2", "both"),
+                 op("Gemm", "both u", "other", transB=1)]
+        for i in range(roles._PAIR_LIMIT):
+            nodes.append(op("Gemm", "both w", f"p{i}", transB=1))
+        at_limit = self.scan(nodes, w=[12, 4], u=[12, 4])
+        self.assertEqual(len(at_limit["findings"]), roles._PAIR_LIMIT+1)
+        self.assertEqual(at_limit["grouped"], [])
+        nodes.append(op("Gemm", "both w", "one_more", transB=1))
+        with patch.object(roles, "_MASK_BITS", 3):
+            report = self.scan(nodes, w=[12, 4], u=[12, 4])
+        group, = report["grouped"]
+        self.assertEqual(group["lookups"], [dict(bindings=dict(gather=0), matches=roles._PAIR_LIMIT+1)])
+        self.assertTrue(all(end["matches"] == 1 for end in group["projections"]))
+        self.assertEqual(report["counts"]["tied_embedding_projection"], roles._PAIR_LIMIT+2)
+        finding, = report["findings"]
+        self.assertEqual(finding["bindings"], dict(gather=3, projection=5))
+
     def test_ambiguous_producer_rejected_and_cli_writes_only_a_new_report(self):
         with self.assertRaises(ValueError):
             self.scan([op("Identity", "x", "z"), op("Identity", "other", "z")])

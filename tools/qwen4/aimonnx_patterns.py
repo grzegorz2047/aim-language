@@ -11,6 +11,8 @@ import json
 from pathlib import Path
 import sys
 
+from google.protobuf.message import DecodeError
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qwen4.aimonnx_roles import _read
 from tools.qwen4.atomic import write_report
@@ -98,7 +100,7 @@ def main(argv=None):
     try:
         report = inspect(args.model)
         write_report(args.output, report)
-    except (OSError, ValueError, TypeError, ArithmeticError, KeyError) as exc:
+    except (OSError, ValueError, TypeError, ArithmeticError, KeyError, DecodeError) as exc:
         print(f"Cannot analyze neighborhoods: {exc}", file=sys.stderr)
         return 2
     print(json.dumps({k: report[k] for k in ("node_count", "repeated_groups", "repeated_roots",

@@ -71,6 +71,33 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(audit._keys(nodes, shapes, range(5)),
                              audit._keys([renamed[i] for i in order], changed, order))
 
+    def test_grouped_table_survives_reordering_and_endpoint_counts_are_checked(self):
+        from tools.qwen4.aimonnx_regions import inspect
+        op = helper.make_node
+        nodes = [op("Gather", ["w", f"id{i}"], [f"v{i}"]) for i in range(6)]
+        nodes.append(op("Sum", [f"v{i}" for i in range(6)], ["x"]))
+        nodes += [op("Gemm", ["x", "w"], [f"p{i}"], transB=1) for i in range(5)]
+        g = helper.make_graph(nodes, "synthetic", [], [])
+        g.initializer.add(name="w", data_type=T.FLOAT, dims=[15, 5], data_location=T.EXTERNAL)
+        self.path.write_bytes(helper.make_model(g).SerializeToString())
+        report = audit.audit(self.path, trials=2)
+        self.assertTrue(report["invariant"])
+        self.assertEqual(report["role_count"], 30)
+        self.assertEqual(report["uncertain_roles"], 30)
+        self.assertEqual(inspect(self.path, depth=2)["repeated_roots"], 5)
+        scan = audit._Topology.scan
+
+        def faulty_scan(topology):
+            result = scan(topology)
+            if topology.nodes[0].name:
+                projections = topology.grouped[0]["projections"]
+                projections[0]["matches"] -= 1
+                projections[1]["matches"] += 1
+            return result
+
+        with patch.object(audit._Topology, "scan", faulty_scan):
+            self.assertFalse(audit.audit(self.path, trials=1)["invariant"])
+
     def test_single_chain_and_no_findings_do_not_claim_success(self):
         op = helper.make_node
         chain = [op("Sigmoid", ["x"], ["s"]), op("Mul", ["x", "s"], ["y"])]

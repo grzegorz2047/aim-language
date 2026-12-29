@@ -69,6 +69,16 @@ class NeighborhoodTests(unittest.TestCase):
         self.assertFalse(self.save(first+part("b", [1, 0], 0))["groups"])
         self.assertFalse(self.save(first+part("b", [0, 1], 1))["groups"])
 
+    def test_corrupt_nested_protobuf_is_a_clean_cli_error(self):
+        # A graph with a truncated varint in the initializer's packed dimensions.
+        self.path.write_bytes(b"\x3a\x05\x2a\x03\x0a\x01\x80")
+        out = self.d/"motifs.json"
+        with redirect_stderr(StringIO()) as err:
+            self.assertEqual(patterns.main([str(self.path), "--output", str(out)]), 2)
+        self.assertIn("Cannot analyze", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+        self.assertFalse(out.exists())
+
     def test_invalid_order_or_duplicate_producer_and_no_overwrite(self):
         for nodes in (self.a[::-1], self.a+self.a):
             with self.assertRaises(ValueError):

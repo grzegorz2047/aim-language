@@ -176,10 +176,10 @@ class ExpertProbeTests(unittest.TestCase):
 
     def test_fp64_errors_and_zero_reference(self):
         ref = np.array([3, 4], "f8").reshape(2, 1, 1)
-        out = np.array([0, 0], "f4").reshape(ref.shape)
+        out = np.array([3, 2], "f4").reshape(ref.shape)
         errors = probe.fp64_errors(ref, out)
-        self.assertEqual(errors, dict(max_abs=4., rms_error=np.sqrt(12.5),
-                                      rms_reference=np.sqrt(12.5), relative_rms=1.))
+        self.assertEqual(errors, dict(max_abs=2., rms_error=np.sqrt(2.),
+                                      rms_reference=np.sqrt(12.5), relative_rms=.4))
         errors = probe.fp64_errors(np.zeros_like(ref), ref.astype("f4"))
         self.assertEqual(errors, dict(max_abs=4., rms_error=np.sqrt(12.5),
                                       rms_reference=0., relative_rms=None))
@@ -211,6 +211,27 @@ class ExpertProbeTests(unittest.TestCase):
             self.assertEqual(variant["different"] == 0,
                              variant["output_sha256"] == variants[0]["output_sha256"])
             self.assertIsNone(variant["kernels"])
+
+    def test_hybrid_reports_fp64_errors_even_when_outputs_change(self):
+        weights = {k: np.zeros((1, 1), "f4") for k in probe.ROLES}
+        samples = np.ones((2, 1, 1), "f4")
+
+        class Fake:
+            def __init__(self, value):
+                self.value = value
+
+            def run(self, names, feed):
+                return [feed["x"] * self.value]
+
+        with patch.object(probe, "_session", side_effect=[Fake(i) for i in range(10)]):
+            variants = probe.hybrid_checks(weights, samples, None, None)
+        for i, variant in zip((0, 2, 3, 4, 5, 6, 7, 8), variants):
+            self.assertEqual(variant["different"], samples.size if i else 0)
+            self.assertEqual(variant["vs_fp64"], dict(max_abs=i, rms_error=i,
+                                                      rms_reference=0., relative_rms=None))
+        for variant, i in ((variants[0], 1), (variants[-1], 9)):
+            self.assertEqual(variant["repeat"], dict(different=samples.size,
+                                                     output_sha256=sha256(samples * i).hexdigest()))
 
     def test_trial_separates_load_dequant_and_verification(self):
         raw, row = block(12)

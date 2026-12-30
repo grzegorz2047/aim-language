@@ -1,14 +1,79 @@
 """Exercise the SYCL ABI boundary without loading a DLL or GPU runtime."""
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import ctypes as c
 from hashlib import sha256
 from io import BytesIO
+from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
 import numpy as np
 
-from tools.qwen4 import sycl_engine as eng
+from tools.qwen4 import sycl_build, sycl_engine as eng, sycl_prepare
+
+
+class EngineEntryTests(TestCase):
+    """Run the real entry sequence, isolating the host, files and native calls."""
+
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.library = Path(__file__).resolve()
+        self.root = self.library.parent
+        self.paths = (self.library, self.root, self.root)
+        self.host = stack.enter_context(patch.object(eng, "os"))
+        self.host.name, self.host.environ = "nt", {}
+        self.host.add_dll_directory.return_value = nullcontext()
+        stack.enter_context(patch.object(eng, "sys")).byteorder = "little"
+        self.native = stack.enter_context(patch.object(eng, "c"))
+        self.native.sizeof.return_value = 8
+        self.dll = self.native.CDLL.return_value
+        self.dll.smol_device.return_value = eng.DEVICE.encode()
+        stack.enter_context(patch.object(eng, "open", create=True,
+                                         side_effect=lambda *a, **kw: BytesIO(b"sample")))
+        self.build = stack.enter_context(patch.object(sycl_build, "validate", return_value=True))
+        self.weights = stack.enter_context(patch.object(sycl_prepare, "validate"))
+        self.upload = stack.enter_context(patch.object(eng, "_upload"))
+
+    def test_enter_validates_before_using_the_bridge(self):
+        with eng.Engine(*self.paths) as engine:
+            self.build.assert_called_once_with(self.library, self.root, unverified=False)
+            self.weights.assert_called_once_with(self.root)
+            self.assertTrue(engine.verified)
+            self.assertEqual(engine.device, eng.DEVICE)
+            self.upload.assert_called_once()
+        self.dll.smol_destroy.assert_called_once_with(self.dll.smol_create.return_value)
+
+    def test_invalid_build_or_weights_prevent_runtime_loading(self):
+        for validator in (self.build, self.weights):
+            validator.side_effect = ValueError("Invalid manifest")
+            with self.assertRaisesRegex(ValueError, "Invalid manifest"):
+                with eng.Engine(*self.paths):
+                    self.fail("Entered an unchecked engine")
+            validator.side_effect = None
+        self.native.WinDLL.assert_not_called()
+        self.native.CDLL.assert_not_called()
+
+    def test_device_mismatch_releases_bridge_without_upload(self):
+        self.dll.smol_device.return_value = b"Other GPU / driver"
+        with self.assertRaisesRegex(ValueError, "device or driver"):
+            with eng.Engine(*self.paths, unverified=True):
+                self.fail("Accepted an unverified device")
+        self.build.assert_called_once_with(self.library, self.root, unverified=True)
+        self.dll.smol_destroy.assert_called_once_with(self.dll.smol_create.return_value)
+        self.upload.assert_not_called()
+
+    def test_runtime_overrides_are_rejected_even_when_empty_or_using_a_local_build(self):
+        for name in ("UR_ADAPTERS_FORCE_LOAD", "UR_ADAPTERS_SEARCH_PATH", "UR_ENABLE_LAYERS"):
+            for value in ("", "override"):
+                self.host.environ = {name: value}
+                for unverified in (False, True):
+                    with self.subTest(name=name, value=value, unverified=unverified):
+                        with self.assertRaisesRegex(ValueError, name):
+                            with eng.Engine(*self.paths, unverified=unverified):
+                                self.fail("Allowed an unexpected runtime override")
+        self.native.WinDLL.assert_not_called()
+        self.native.CDLL.assert_not_called()
 
 
 class FakeLibrary:

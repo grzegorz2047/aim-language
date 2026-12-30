@@ -1,14 +1,18 @@
 """Opt-in SmolLM2 FP32 on Intel Arc. The default CLI remains generate_smol.py."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryFile
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.qwen4.atomic import write_report
+
+ORIGINAL_TIMEOUT = 120  # seconds for the entire DirectML comparison
 
 # DirectML 1.24.4, text A of native.json (SHA-256
 # 01196917e56cdef231c2372b903eec79f7e8d59d08062968f579d0004006cc31).
@@ -89,12 +93,32 @@ def complete(engine, tokenizer, requests, steps):
     return results
 
 
+def _worker_python():
+    # As in multiprocessing on Windows, bypass the venv redirector. Otherwise
+    # killing it on timeout can leave the actual Python worker holding pipes.
+    base = getattr(sys, "_base_executable", sys.executable)
+    if sys.platform == "win32" and os.path.normcase(base) != os.path.normcase(sys.executable):
+        return base, dict(os.environ, __PYVENV_LAUNCHER__=sys.executable)
+    return sys.executable, None
+
+
 def check_original(args, results):
     # The worker tokenizes the original texts independently and uses native DirectML.
-    cmd = [sys.executable, "-B", "-X", "utf8", str(Path(__file__).with_name("sycl_original.py")),
+    executable, env = _worker_python()
+    cmd = [executable, "-B", "-X", "utf8", str(Path(__file__).with_name("sycl_original.py")),
            str(args.model), str(args.weights / "tokenizer.json")]
     data = json.dumps(dict(prompts=args.prompt, steps=args.steps), ensure_ascii=True).encode("ascii")
-    run = subprocess.run(cmd, input=data, capture_output=True, check=False)
+    # Windows writes pipe input synchronously before waiting with a timeout.
+    # A seekable, auto-deleted input also covers a worker stuck during import.
+    with TemporaryFile() as request:
+        request.write(data)
+        request.seek(0)
+        try:
+            run = subprocess.run(cmd, stdin=request, env=env, capture_output=True,
+                                 timeout=ORIGINAL_TIMEOUT, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError(f"Przekroczono limit {ORIGINAL_TIMEOUT} s kontroli ONNX. "
+                             "Pominięto wszystkie odpowiedzi.") from exc
     if run.returncode:
         raise ValueError("Błąd osobnego procesu ONNX. " + run.stderr.decode("utf8", "replace")[-600:])
     original = json.loads(run.stdout)
@@ -136,7 +160,8 @@ def parser():
     commands = cli.add_subparsers(dest="command", required=True)
     build = commands.add_parser("build", help="Compile a new DLL in an x64 VS 2022 shell")
     prepare = commands.add_parser("prepare", help="Create weights directly from the original ONNX")
-    run = commands.add_parser("generate", help="Generate on the tested GPU, with no automatic fallback")
+    run = commands.add_parser("generate", allow_abbrev=False,
+                              help="Generate on the tested GPU, with no automatic fallback")
     for mode in (build, run):
         mode.add_argument("--dll", type=Path, required=True)
         mode.add_argument("--runtime-dir", type=Path, required=True, help="Local DPC++ 7.2.1 bin directory")
@@ -148,7 +173,8 @@ def parser():
     run.add_argument("--steps", type=int, default=32, help="1–64, with prompt length + steps − 1 ≤ 256")
     run.add_argument("--report", type=Path, help="New JSON file including prompt IDs and completions")
     run.add_argument("--unverified-build", action="store_true", help="Allow a locally rebuilt DLL after checking its manifest")
-    run.add_argument("--check-original", action="store_true", help="Compare in a separate ONNX Runtime DirectML process")
+    run.add_argument("--check-original", action="store_true",
+                     help=f"Compare all prompts in a separate ONNX Runtime DirectML process ({ORIGINAL_TIMEOUT}s timeout)")
     run.add_argument("--model", type=Path, help="Original model.onnx for --check-original only")
     return cli
 

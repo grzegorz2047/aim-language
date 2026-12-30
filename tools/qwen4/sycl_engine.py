@@ -170,6 +170,11 @@ class Engine:
     def __enter__(self):
         if self._stack is not None:
             raise RuntimeError("SYCL engine is already in use")
+        # Unified Runtime can load additional adapters and layers before we
+        # can inspect the selected device. A local build has the same policy.
+        for name in ("UR_ADAPTERS_FORCE_LOAD", "UR_ADAPTERS_SEARCH_PATH", "UR_ENABLE_LAYERS"):
+            if name in os.environ:
+                raise ValueError(f"Unset {name} before using this SYCL engine")
         if os.name != "nt" or sys.byteorder != "little" or c.sizeof(c.c_void_p) != 8:
             raise RuntimeError("This SYCL bridge requires 64-bit Windows")
         from tools.qwen4 import sycl_build, sycl_prepare

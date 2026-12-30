@@ -6,13 +6,13 @@ import os
 from pathlib import Path
 import struct
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 
 from tools.qwen4.atomic import publish, write_report
 
 
 # A build earns this pin by passing the full 109-case GPU comparison.
-VERIFIED_DLL = '935bc30073834656463b846f7adc19623e301fd78237ebf1e5c0a8e1c6c99eec'
+VERIFIED_DLL = 'fe3cf24d280d4e9b0690238ab8982989c95733879f1bd33993b4ce1ee6d59e01'
 RUNTIMES = {
     "ur_win_proxy_loader.dll": "9c0786f102931c9440c19f14220cce30fd847703182edc83575973d2105156ba",
     "sycl9.dll": "e45704fae985fe0d0f90031a52cc55626c1e5475725de10c8d62d719d0f9c8e3",
@@ -20,7 +20,10 @@ RUNTIMES = {
     "ur_adapter_level_zero.dll": "08a221c8a4c33cc029549bb169e3ccc178c554bd16383e592513b527be60d83d",
 }
 COMPILER = "DPC++ compiler 7.2.1"
-FLAGS = ("-fsycl", "-O3", "-Werror", "-std=c++17", "-ffp-contract=off", "-fno-fast-math", "-shared")
+# Expand the source directory only in the compiler command. The manifest
+# stays independent of the checkout path, as does the resulting library.
+FLAGS = ("-fsycl", "-O3", "-Werror", "-std=c++17", "-ffp-contract=off", "-fno-fast-math",
+         "-shared", "-ffile-prefix-map=<source>=.", "-Xlinker", "/Brepro")
 KERNELS = Path(__file__).resolve().with_name("sycl_kernels")
 ENTRY = "smol_sycl_stream49.cpp"
 SOURCES = (
@@ -99,8 +102,22 @@ def _compiler(runtime_dir):
     return compiler
 
 
+def _workspace(parent):
+    # llvm-foreach cannot reliably handle non-ASCII temporary or output names.
+    # Prefer the output volume, then try the system temporary directory.
+    for candidate in (parent, None):
+        try:
+            root = (candidate if candidate is not None else Path(gettempdir())).resolve()
+            if str(root).isascii():
+                return TemporaryDirectory(prefix="smol-", dir=root)
+        except OSError:
+            continue
+    raise ValueError("DPC++ requires a writable ASCII directory. Set TMP and TEMP "
+                     "to an existing ASCII directory or change the --dll directory.")
+
+
 def build(dll: Path, runtime_dir: Path) -> dict:
-    """Compile in a clean sibling directory. Publish the manifest last."""
+    """Compile in a clean ASCII directory. Publish the manifest last."""
     if dll.suffix.lower() != ".dll" or dll.name.lower() in RUNTIMES:
         raise ValueError("Choose a new .dll filename for the SYCL bridge")
     manifest = manifest_path(dll)
@@ -110,10 +127,13 @@ def build(dll: Path, runtime_dir: Path) -> dict:
     compiler = _compiler(runtime_dir)
     inputs = _inputs(runtime_dir)
     dll.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=dll.parent.resolve()) as tmp:
-        target = Path(tmp) / dll.name
+    with _workspace(dll.parent) as tmp:
+        # The PE export table includes the DLL basename. Keep it constant
+        # even when the caller chooses a different name for the final file.
+        target = Path(tmp) / "smol.dll"
         # The linker can emit .lib/.exp siblings and DPC++ may use large temporaries.
-        command = [compiler, *FLAGS, KERNELS / ENTRY, "-o", target]
+        flags = [flag.replace("<source>", str(KERNELS)) for flag in FLAGS]
+        command = [compiler, *flags, KERNELS / ENTRY, "-o", target]
         result = subprocess.run(command, cwd=tmp, env=dict(os.environ, TMP=tmp, TEMP=tmp))
         if result.returncode or not target.is_file() or not target.stat().st_size:
             raise ValueError("DPC++ failed to build the SmolLM2 library")

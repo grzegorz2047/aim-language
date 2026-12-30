@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -46,8 +47,12 @@ class BuildTests(unittest.TestCase):
         record = build.build(self.dll, self.runtime)
         self.assertEqual(self.tool.call_count, 2)
         args = self.tool.call_args.args[0]
-        self.assertEqual(args[1:-3], ["-fsycl", "-O3", "-Werror", "-std=c++17",
-                                      "-ffp-contract=off", "-fno-fast-math", "-shared"])
+        flags = ["-fsycl", "-O3", "-Werror", "-std=c++17", "-ffp-contract=off",
+                 "-fno-fast-math", "-shared"]
+        self.assertEqual(args[1:-3], flags + [f"-ffile-prefix-map={build.KERNELS}=.",
+                                              "-Xlinker", "/Brepro"])
+        self.assertEqual(record["flags"], flags + ["-ffile-prefix-map=<source>=.",
+                                                    "-Xlinker", "/Brepro"])
         self.assertEqual(args[-3], build.KERNELS / build.ENTRY)
         self.assertEqual(record, json.loads(self.manifest.read_bytes()))
         self.assertEqual(record["compiler"], "DPC++ compiler 7.2.1")
@@ -55,8 +60,43 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(set(record["sources"]), {p.name for p in build.KERNELS.iterdir()
                                                   if p.suffix in (".cpp", ".h")})
         self.assertEqual(len(record["runtimes"]), 4)
-        self.assertNotRegex(self.manifest.read_text(encoding="utf-8"), r"[/\\]")
+        self.assertNotRegex(self.manifest.read_text(encoding="utf-8").replace("/Brepro", ""), r"[/\\]")
         self.assertEqual(set(self.dll.parent.iterdir()), {self.dll, self.manifest})
+
+    def test_unicode_output_and_checkout_use_fixed_ascii_linker_target(self):
+        source = self.root / "źródła z odstępem"
+        shutil.copytree(build.KERNELS, source)
+        dll = self.dll.with_name("żółty model.dll")
+        with patch.object(build, "KERNELS", source):
+            record = build.build(dll, self.runtime)
+        args, kwargs = self.tool.call_args
+        command = args[0]
+        self.assertIn(f"-ffile-prefix-map={source}=.", command)
+        self.assertEqual(command[-3], source / build.ENTRY)
+        self.assertEqual(command[-2], "-o")
+        tmp = kwargs["cwd"]
+        self.assertTrue(str(tmp).isascii())
+        self.assertEqual((kwargs["env"]["TMP"], kwargs["env"]["TEMP"]), (tmp, tmp))
+        self.assertEqual(command[-1], Path(tmp) / "smol.dll")
+        self.assertFalse(Path(tmp).exists())
+        self.assertEqual(set(record["library"]), {dll.name})
+        self.assertEqual(dll.read_bytes(), b"synthetic build")
+        self.assertFalse(build.validate(dll, self.runtime, unverified=True))
+
+    def test_no_ascii_directory_refuses_before_compiling(self):
+        with patch.object(build, "gettempdir", return_value=str(self.root)):
+            with self.assertRaisesRegex(ValueError, "ASCII.*TMP.*TEMP"):
+                build.build(self.dll, self.runtime)
+        self.assertEqual(self.tool.call_count, 1)
+        self.assertEqual(self.tool.call_args.args[0][1], "--version")
+        self.assertEqual(list(self.dll.parent.iterdir()), [])
+
+    def test_missing_temporary_directory_has_actionable_diagnostic(self):
+        with patch.object(build, "gettempdir", side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(ValueError, "ASCII.*--dll"):
+                build.build(self.dll, self.runtime)
+        self.assertFalse(self.dll.exists())
+        self.assertFalse(self.manifest.exists())
 
     def test_unknown_self_consistent_build_needs_explicit_override(self):
         build.build(self.dll, self.runtime)

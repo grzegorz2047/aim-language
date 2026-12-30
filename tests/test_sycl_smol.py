@@ -110,6 +110,19 @@ class CliTests(unittest.TestCase):
         self.assertFalse(report["build_verified"])
         self.assertEqual(report["build_status"], "unverified-build")
 
+    def test_only_explicit_flag_forwards_unverified_true(self):
+        with patch.object(self.sycl, "Engine", return_value=self.engine) as create:
+            for args, expected in (([], False), (["--unverified-build"], True)):
+                self.assertEqual(self.invoke("--prompt", "x", *args)[0], 0)
+                create.assert_called_once_with(Path("smol.dll"), Path("bin"), self.directory,
+                                               unverified=expected)
+                self.assertIs(create.call_args.kwargs["unverified"], expected)
+                self.report.unlink()
+                create.reset_mock()
+            with self.assertRaises(SystemExit):
+                self.invoke("--prompt", "x", "--unverified")
+            create.assert_not_called()
+
     def test_no_model_open_for_invalid_inputs(self):
         with patch.object(self.sycl, "Engine") as create:
             for n, steps in [(1, 0), (1, 65), (0, 1), (257, 1), (256, 2), (194, 64)]:
@@ -134,11 +147,38 @@ class CliTests(unittest.TestCase):
                 worker.return_value = SimpleNamespace(returncode=0, stdout=json.dumps([{**expected, key: []}]))
                 self.assertEqual(self.invoke(*args)[:2], (2, ""))
                 self.assertFalse(self.report.exists())
-            worker.return_value = SimpleNamespace(returncode=0, stdout=json.dumps([expected]))
+            def success(cmd, *, stdin, **kwargs):
+                self.assertEqual(json.load(stdin), {"prompts": ["x"], "steps": 1})
+                return SimpleNamespace(returncode=0, stdout=json.dumps([expected]))
+
+            worker.side_effect = success
             self.assertEqual(self.invoke(*args)[:2], (0, "99\n"))
             self.assertTrue(json.loads(self.report.read_bytes())["verified_against_original"])
             self.assertIn("sycl_original.py", str(worker.call_args.args[0]))
-            self.assertEqual(json.loads(worker.call_args.kwargs["input"])["prompts"], ["x"])
+
+    def test_worker_failure_and_timeout_suppress_all_answers(self):
+        args = ["--prompt", "x", "--prompt", "y", "--check-original", "--model", "model.onnx"]
+        with patch.object(subprocess, "run") as worker:
+            worker.return_value = SimpleNamespace(returncode=7, stdout=b"[]", stderr=b"worker error")
+            code, out, err = self.invoke(*args)
+            self.assertEqual((code, out, self.report.exists()), (2, "", False))
+            self.assertIn("worker error", err)
+            worker.side_effect = subprocess.TimeoutExpired("sycl_original.py", 120)
+            code, out, err = self.invoke(*args)
+            self.assertEqual((code, out, self.report.exists()), (2, "", False))
+            self.assertIn("120 s", err)
+            self.assertEqual(worker.call_count, 2)
+            for call in worker.call_args_list:
+                self.assertEqual(call.kwargs["timeout"], 120)
+                self.assertTrue(call.kwargs["stdin"].closed)
+
+    def test_windows_venv_bypasses_redirector(self):
+        with (patch.object(sys, "platform", "win32"),
+              patch.object(sys, "executable", "venv/python.exe"),
+              patch.object(sys, "_base_executable", "base/python.exe", create=True)):
+            exe, env = cli._worker_python()
+            self.assertEqual(exe, "base/python.exe")
+            self.assertEqual(env["__PYVENV_LAUNCHER__"], "venv/python.exe")
 
     def test_reference_hashes_last_prefill_row_only(self):
         import numpy as np

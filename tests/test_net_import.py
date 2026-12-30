@@ -19,11 +19,11 @@ import onnxruntime as ort
 from safetensors.numpy import load_file
 
 import aim
-import aim_net_import
-from aim_net import format_net, parse_net
-from aim_net_build import build_net
-from aim_net_import import Modules
-from aim_net_multi25 import read_multi
+from aim_lang.net import modules
+from aim_lang.net.syntax import format_net, parse_net
+from aim_lang.net.build import build_net
+from aim_lang.net.modules import Modules
+from aim_lang.net.multi import read_multi
 
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/net/uwaga"
@@ -215,21 +215,21 @@ class NetImportTests(Base):
             parse_net(MODULE)
 
     def test_limits_and_link_outside_program(self):
-        with patch.object(aim_net_import, "MAX_SOURCE", len(MODULE.encode())):
+        with patch.object(modules, "MAX_SOURCE", len(MODULE.encode())):
             self.parse(NET)
-        with (patch.object(aim_net_import, "MAX_SOURCE", len(MODULE.encode()) - 1),
+        with (patch.object(modules, "MAX_SOURCE", len(MODULE.encode()) - 1),
               self.assertRaisesRegex(ValueError, "1 MiB")):
             self.parse(NET)
         self.write("inne.aim", MODULE)
         two = NET.replace("net test", 'import "inne.aim" as inne\nnet test').replace("neg(x)", "inne.suma(x, x)")
-        with patch.object(aim_net_import, "MAX_SOURCE", 2 * len(MODULE.encode())):
+        with patch.object(modules, "MAX_SOURCE", 2 * len(MODULE.encode())):
             self.parse(two)
-        with (patch.object(aim_net_import, "MAX_SOURCE", 2 * len(MODULE.encode()) - 1),
+        with (patch.object(modules, "MAX_SOURCE", 2 * len(MODULE.encode()) - 1),
               self.assertRaisesRegex(ValueError, "1 MiB")):
             self.parse(two)
-        with patch("aim_net.MAX_IMPORTS", 1), self.assertRaisesRegex(ValueError, "do 1 deklaracji"):
+        with patch("aim_lang.net.syntax.MAX_IMPORTS", 1), self.assertRaisesRegex(ValueError, "do 1 deklaracji"):
             self.parse(two)
-        with patch.object(aim_net_import, "MAX_MODULES", 0), self.assertRaisesRegex(ValueError, "modułów"):
+        with patch.object(modules, "MAX_MODULES", 0), self.assertRaisesRegex(ValueError, "modułów"):
             self.parse(NET)
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
@@ -439,15 +439,15 @@ class MultiFunctionTests(Base):
             self.read(self.imported(MULTI_FN.replace("Add(a, b)", "a @ b")))
 
     def test_expansion_has_node_and_byte_limits(self):
-        with patch("aim_net_multi25.MAX_NODES", 6), self.assertRaisesRegex(ValueError, "limit liczby operacji"):
+        with patch("aim_lang.net.multi.MAX_NODES", 6), self.assertRaisesRegex(ValueError, "limit liczby operacji"):
             self.read(self.text)
         long = self.text.replace("(p, q)", '("' + "ż" * 2000 + '", q)')
         long = long.replace("Mul(p,", 'Mul("' + "ż" * 2000 + '",')
-        with patch("aim_net_multi25.MAX_BYTES", 30_000):
+        with patch("aim_lang.net.multi.MAX_BYTES", 30_000):
             self.read(long)
-        with patch("aim_net_multi25.MAX_BYTES", 18_000), self.assertRaisesRegex(ValueError, "64 MiB"):
+        with patch("aim_lang.net.multi.MAX_BYTES", 18_000), self.assertRaisesRegex(ValueError, "64 MiB"):
             self.read(long)
-        with patch("aim_net_multi25.MAX_BYTES", 60), self.assertRaisesRegex(ValueError, "64 MiB"):
+        with patch("aim_lang.net.multi.MAX_BYTES", 60), self.assertRaisesRegex(ValueError, "64 MiB"):
             self.read(self.text)
 
 

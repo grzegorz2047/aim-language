@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from onnx import TensorProto as T
 
-from aim_net_external25 import (
+from aim_lang.net.external import (
     ExternalRange, MAX_CHUNK_BYTES, MAX_RANGE_BYTES, MissingExternal, check_external,
     digest_external, external_range, iter_external,
 )

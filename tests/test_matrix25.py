@@ -9,12 +9,12 @@ import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 from safetensors.numpy import load, save
 
-from aim_matrix25 import restore_matrix
-from aim_net import format_net, parse_net
-from aim_net_build import build_net, validate_model
-from aim_net_cli import _bundle, _compiled
-from aim_net_convert import translate
-from aim_net_verify import structure
+from aim_lang.net.matrix import restore_matrix
+from aim_lang.net.syntax import format_net, parse_net
+from aim_lang.net.build import build_net, validate_model
+from aim_lang.net.cli import _bundle, _compiled
+from aim_lang.net.convert import translate
+from aim_lang.net.verify import structure
 
 
 def graph(weights):
@@ -167,7 +167,7 @@ class MatrixEncoding(unittest.TestCase):
         w, = net.weights
         huge = replace(w, shape=(4096, 4097))
         maximum = replace(w, shape=(4096, 4096))
-        with patch("aim_net_build.restore_matrix", side_effect=AssertionError("przedwczesny odczyt")):
+        with patch("aim_lang.net.build.restore_matrix", side_effect=AssertionError("przedwczesny odczyt")):
             for weights in ((huge,), (maximum, replace(w, name="extra"))):
                 with self.subTest(weights=weights), self.assertRaises(ValueError):
                     build_net(replace(net, weights=weights), assets)

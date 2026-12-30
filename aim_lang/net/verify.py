@@ -9,7 +9,7 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 
-from aim_net_build import standard_domain
+from .build import standard_domain
 
 
 ATOL, RTOL = 1e-6, 1e-5

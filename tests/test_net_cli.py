@@ -15,8 +15,8 @@ import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 
 import aim
-from aim_net_cli import _losses, _write_new
-from aim_net_convert import read_limited
+from aim_lang.net.cli import _losses, _write_new
+from aim_lang.net.convert import read_limited
 
 
 class Output(io.StringIO):
@@ -74,8 +74,8 @@ class NetCommands(unittest.TestCase):
                     path.write_bytes(b"changed after read")
                 return raw
 
-            with self.subTest(source=source.name), patch("aim_net_cli.read_limited", swap), \
-                    patch("aim_net_convert.read_limited", swap):
+            with self.subTest(source=source.name), patch("aim_lang.net.cli.read_limited", swap), \
+                    patch("aim_lang.net.convert.read_limited", swap):
                 result = self.cli("verify", source, "--against", self.model, "--json")
                 self.assertTrue(result["ok"])
                 self.assert_files(result, saved)
@@ -197,7 +197,7 @@ class NetCommands(unittest.TestCase):
     def test_run_rejects_output_inconsistent_with_port(self):
         source = Path(__file__).resolve().parents[1] / "examples/net/energia.aim"
         for result in (np.zeros((1, 2), np.float32), np.zeros((1, 1), np.float64)):
-            with self.subTest(shape=result.shape, dtype=result.dtype), patch("aim_net_cli.make_session") as make:
+            with self.subTest(shape=result.shape, dtype=result.dtype), patch("aim_lang.net.cli.make_session") as make:
                 make.return_value.run.return_value = [result]
                 report = self.cli("run", source, "--tensor", "[[3,4,0]]", "--json", code=1)
                 self.assertFalse(report["ok"])
@@ -315,7 +315,7 @@ class NetCommands(unittest.TestCase):
 
     def test_compare_memory_error_is_an_inconclusive_json_report(self):
         for args in self.comparison_commands():
-            with self.subTest(command=args[0]), patch("aim_net_cli.compare", side_effect=MemoryError):
+            with self.subTest(command=args[0]), patch("aim_lang.net.cli.compare", side_effect=MemoryError):
                 report = self.cli(*args, "--json", code=2)
                 self.assertFalse(report["ok"])
                 self.assertIn("pamię", report["error"].lower())

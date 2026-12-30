@@ -288,7 +288,7 @@ class TimingTests(unittest.TestCase):
             self.assertEqual(bench._status([good]*3 + [mixed]), "inconclusive")
 
     def test_multi_guide_rebuilds_the_example_graph(self):
-        from aim_net_multi25 import read_multi, translate_multi
+        from aim_lang.net.multi import read_multi, translate_multi
 
         guide = Path(__file__).resolve().parents[1] / "docs" / "multi-net-25.md"
         body = guide.read_text("utf8").split("```aim-net\n", 1)[1].split("\n```", 1)[0]

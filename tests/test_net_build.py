@@ -10,8 +10,8 @@ import onnxruntime as ort
 from onnx import TensorProto as T, helper, numpy_helper
 from safetensors.numpy import save
 
-from aim_net import Graph, Net, Port, Step, parse_net
-from aim_net_build import build_net, validate_model
+from aim_lang.net.syntax import Graph, Net, Port, Step, parse_net
+from aim_lang.net.build import build_net, validate_model
 
 
 def digest(data):

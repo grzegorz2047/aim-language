@@ -11,10 +11,6 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
 
 MODULES = (
     "aim_gguf24.py", "aim_rules24.py", "aim_quant24.py", "aim_archive24.py", "aim_filters24.py", "aim_gguf_cli.py",
-    "aim_net.py", "aim_net_build.py", "aim_net_convert.py", "aim_net_verify.py", "aim_net_cli.py",
-    "aim_net_discover.py", "aim_net_memory.py", "aim_net_import.py",
-    "aim_net_multi25.py", "aim_net_external25.py", "aim_net_ops25.py",
-    "aim_matrix25.py", "aim_outer25.py",
     "aim_facts21.py",
     "aim_dialog21.py",
     "aim_dialog21_js.py",
@@ -125,7 +121,8 @@ def build(output: Path) -> None:
     with TemporaryDirectory(dir=output.parent) as temp:
         archive = Path(temp) / "aim.pyz"
         with ZipFile(archive, "w") as package:
-            for name in ("__main__.py", *MODULES):
+            folders = sorted(path.relative_to(root).as_posix() for path in (root / "aim_lang").rglob("*.py"))
+            for name in ("__main__.py", *folders, *MODULES):
                 source = ENTRYPOINT if name == "__main__.py" else (root / name).read_text("utf-8")
                 # ZipInfo domyślnie ustawia stałą datę 1980-01-01 i zapis bez kompresji.
                 entry = ZipInfo(name)

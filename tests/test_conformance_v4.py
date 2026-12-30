@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import json
+import re
 import unittest
 
 import numpy as np
@@ -35,3 +36,18 @@ class Conformance40(unittest.TestCase):
         names = json.loads(text.split("py-modules = ")[1])
         self.assertCountEqual([name + ".py" for name in names], set(MODULES) - {"LICENSE"})
         self.assertIn('aim = "aim:main"', text)
+        # Folder pominięty w packages trafiłby do aim.pyz, ale nie do instalacji.
+        packages = json.loads(re.search(r"(?m)^packages = (.+)$", text)[1])
+        folders = {path.parent.relative_to(ROOT).as_posix().replace("/", ".")
+                   for path in (ROOT / "aim_lang").rglob("*.py")}
+        self.assertCountEqual([name for name in packages if name.split(".")[0] == "aim_lang"], folders)
+
+    def test_net_modules_stay_in_their_folder(self):
+        # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
+        old = r"(?:aim_net\w*|aim_matrix25|aim_outer25)"
+        self.assertEqual([path.name for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], [])
+        files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "tests", "tools")
+                                       for path in (ROOT / folder).rglob("*.py"))]
+        found = [path.relative_to(ROOT).as_posix() for path in files
+                 if re.search(rf"(?m)^\s*(?:from|import)\s+{old}\b", path.read_text("utf8"))]
+        self.assertEqual(found, [])

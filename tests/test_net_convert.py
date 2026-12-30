@@ -11,9 +11,9 @@ import onnxruntime as ort
 from onnx import TensorProto, helper, numpy_helper
 from safetensors.numpy import load
 
-from aim_net import parse_net
-from aim_net_build import build_net
-from aim_net_convert import reference, translate
+from aim_lang.net.syntax import parse_net
+from aim_lang.net.build import build_net
+from aim_lang.net.convert import reference, translate
 
 
 def model(nodes, tensors=(), shape=(2, 2), names=("x", "y")):

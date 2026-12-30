@@ -62,7 +62,7 @@ Bez `-o` powstaje `MODEL-net.aim` obok wzorca. Konwersja i budowanie sieci wymag
 - Typ `[f32; 1, 64]` oznacza jeden wiersz 64 liczb. `[f32]` to skalar. Dostępne są `f16`, `f32`, `f64`, `bool` oraz `i8`, `i16`, `i32`, `i64` i ich odpowiedniki `u`. Wykonawca musi obsługiwać konkretne połączenie typu z operacją.
 - Każde `let` nadaje nową nazwę wynikowi jednego działania. Kolejne kroki mogą wielokrotnie używać tej nazwy. `return` wskazuje wynik. `#` i `//` zaczynają komentarz.
 - `f32(x)` jawnie zmienia typ bez skalowania. `@` mnoży macierze. `+`, `-`, `*` i `/` działają element po elemencie z regułami rozszerzania wymiarów ONNX. Dzielenie wymaga liczb zmiennoprzecinkowych.
-- Funkcje takie jak `gemm`, `relu`, `reshape`, `transpose`, `flatten`, `softmax` i `argmax` zachowują semantykę danego opsetu. Atrybuty podaje się po argumentach, np. `transpose(x, perm=[1, 0])`. Pełna lista znajduje się w [OPS i GRAPH_OPS](../aim_net_build.py).
+- Funkcje takie jak `gemm`, `relu`, `reshape`, `transpose`, `flatten`, `softmax` i `argmax` zachowują semantykę danego opsetu. Atrybuty podaje się po argumentach, np. `transpose(x, perm=[1, 0])`. Pełna lista znajduje się w [OPS i GRAPH_OPS](../aim_lang/net/build.py).
 - W `--tensor` podaj zagnieżdżoną tablicę JSON o dokładnie wymaganym kształcie lub `@plik.json`. Dla liczb całkowitych wartość musi mieścić się w zakresie typu.
 
 ## Co zostaje w hybrydzie

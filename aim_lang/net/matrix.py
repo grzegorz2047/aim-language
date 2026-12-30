@@ -6,8 +6,8 @@ from hashlib import sha256
 import numpy as np
 from safetensors.numpy import save
 
-from aim_net import Step, _expression, format_net
-import aim_outer25
+from .syntax import Step, _expression, format_net
+from . import outer
 
 
 _CHUNK = 131072
@@ -90,7 +90,7 @@ def _lookup(words):
 
 def _restore(shape, rule, parts):
     if rule.op == "outer" and not rule.attrs:
-        return aim_outer25.restore(shape, parts)
+        return outer.restore(shape, parts)
     if rule.op == "f32" and not rule.attrs and len(parts) == 1:
         half, = parts
         if half.dtype != np.float16 or half.shape != shape:
@@ -156,7 +156,7 @@ def _candidates(matrix):
         indices = _indices(words, 0xffffffff, 0, count)
         yield "sparse", (indices, matrix.ravel()[indices]), {}
         del indices
-    factors = aim_outer25.factor(matrix)
+    factors = outer.factor(matrix)
     if factors is not None:
         yield "outer", factors, {}
     del factors

@@ -16,11 +16,11 @@ from google.protobuf.message import DecodeError
 import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper
 
-from aim_net import _Parser, is_identifier
-from aim_net_build import DTYPES, MAX_BYTES
-from aim_net_convert import digest, read_limited
-from aim_net_external25 import _BITS, MissingExternal, digest_external, external_range
-from aim_net_import import Modules
+from .syntax import _Parser, is_identifier
+from .build import DTYPES, MAX_BYTES
+from .convert import digest, read_limited
+from .external import _BITS, MissingExternal, digest_external, external_range
+from .modules import Modules
 
 
 MAX_NODES = 65_536
@@ -897,7 +897,7 @@ def translate_multi(path, dest, operators=()):
     lowered = {}
     spans = []
     if operators:
-        from aim_net_ops25 import lower_model
+        from .ops import lower_model
         model = lower_model(original, operators=operators)
         spans = _boundaries(original, model, operators)
         counts = Counter(span["operator"] for span in spans)

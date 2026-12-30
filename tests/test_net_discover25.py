@@ -7,11 +7,11 @@ from unittest.mock import patch
 import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 
-from aim_net import Port, Step, format_net, parse_net
-from aim_net_build import validate_model
-from aim_net_convert import reference, translate
-from aim_net_discover import _suggestion
-from aim_net_verify import compare, structure
+from aim_lang.net.syntax import Port, Step, format_net, parse_net
+from aim_lang.net.build import validate_model
+from aim_lang.net.convert import reference, translate
+from aim_lang.net.discover import _suggestion
+from aim_lang.net.verify import compare, structure
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,7 +119,7 @@ class StructureNames(unittest.TestCase):
     def test_suggestion_does_not_change_signature_or_emitted_program(self):
         model = branches()
         named = translate(model, "demo")
-        with patch("aim_net_discover._suggestion", return_value=None):
+        with patch("aim_lang.net.discover._suggestion", return_value=None):
             plain = translate(model, "demo")
         self.assertEqual(named[:3], plain[:3])
         fn, = named[3]["discovery"]["functions"]
@@ -240,7 +240,7 @@ class Discovery(unittest.TestCase):
                  node("LeakyRelu", ["x"], ["c"], alpha=-0.0), node("Abs", ["c"], ["d"]),
                  node("Add", ["b", "d"], ["y"])]
         self.assertFalse(self.checked(graph(nodes))[1])
-        with patch("aim_net_discover.hash", return_value=0, create=True):
+        with patch("aim_lang.net.discover.hash", return_value=0, create=True):
             self.assertFalse(self.checked(graph(nodes))[1])
             self.assertEqual(self.checked(branches())[1][0]["calls"], 4)
         nodes = [node("Neg", ["x"], ["a"]), node("Abs", ["a"], ["b"]),

@@ -8,8 +8,8 @@ import math
 
 import numpy as np
 
-from aim_net import Function, Net, Port, Step
-from aim_net_build import DTYPES, OPS
+from .syntax import Function, Net, Port, Step
+from .build import DTYPES, OPS
 
 
 # Stałe granice wyszukiwania. Dłuższy fragment nadal zostaje w net.

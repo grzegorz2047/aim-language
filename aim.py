@@ -657,7 +657,7 @@ def main():
     token = None
     try:
         if is_net_program(args):
-            from aim_net_cli import command
+            from aim_lang.net.cli import command
             raise SystemExit(command(args))
         if args.command in ("check", "test", "pack", "build"):
             if args.source and args.source.suffix.lower() == ".json":

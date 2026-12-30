@@ -13,10 +13,10 @@ import unittest
 import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 
-from aim_net import format_net, parse_net
-from aim_net_build import build_net
-from aim_net_cli import command
-from aim_net_verify import make_session
+from aim_lang.net.syntax import format_net, parse_net
+from aim_lang.net.build import build_net
+from aim_lang.net.cli import command
+from aim_lang.net.verify import make_session
 
 
 SOURCE = """opset 17 ir 8

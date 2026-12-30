@@ -8,7 +8,7 @@ import onnx
 from onnx import TensorProto as T, helper
 import onnxruntime as ort
 
-from aim_net_ops25 import lower_model
+from aim_lang.net.ops import lower_model
 
 
 def model(op, inputs, outputs, dtype=T.FLOAT, version=18, **attrs):
@@ -306,7 +306,7 @@ class Lowering(unittest.TestCase):
     def test_limit_applies_during_expansion(self):
         m = conv(False, 1, True)
         before = m.SerializeToString()
-        with patch("aim_net_ops25.MAX_NODES", 10), self.assertRaises(ValueError):
+        with patch("aim_lang.net.ops.MAX_NODES", 10), self.assertRaises(ValueError):
             lower_model(m)
         self.assertEqual(m.SerializeToString(), before)
 

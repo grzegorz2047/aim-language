@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from aim_net import Graph, Net, Port, Step, format_net, is_identifier, parse_net
+from aim_lang.net.syntax import Graph, Net, Port, Step, format_net, is_identifier, parse_net
 
 
 SHA = "01ab" * 16

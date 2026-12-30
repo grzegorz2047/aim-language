@@ -20,7 +20,7 @@ from onnx import (AttributeProto as A, GraphProto as G, ModelProto as M, NodePro
                   SparseTensorProto as S, TensorProto as T, ValueInfoProto, TensorAnnotation)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-import aim_net_external25 as external
+from aim_lang.net import external
 from tools.qwen4.atomic import write_report
 from tools.qwen4.dense_hf import _fields, _metadata, _snapshot
 

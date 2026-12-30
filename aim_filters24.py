@@ -117,9 +117,9 @@ def _source(weights, pattern):
 
 def _test_program(text, original, weights):
     from onnx import TensorProto, helper
-    from aim_net import parse_net
-    from aim_net_build import build_net
-    from aim_net_verify import make_session
+    from aim_lang.net.syntax import parse_net
+    from aim_lang.net.build import build_net
+    from aim_lang.net.verify import make_session
 
     model = build_net(parse_net(text), {})
     baseline = make_session(build_net(parse_net(original), {}))

@@ -2,7 +2,7 @@
 
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from aim_net_convert import read_limited
+from .convert import read_limited
 
 
 MAX_MODULES = 64

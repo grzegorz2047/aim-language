@@ -9,8 +9,8 @@ import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
-from aim_net import MAX_VECTOR_F32, Net, Port, Step
-from aim_matrix25 import restore_matrix
+from .syntax import MAX_VECTOR_F32, Net, Port, Step
+from .matrix import restore_matrix
 
 
 DTYPES = {

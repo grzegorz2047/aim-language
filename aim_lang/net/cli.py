@@ -12,11 +12,11 @@ import numpy as np
 from onnx import helper
 from safetensors.numpy import load, save
 
-from aim_net import format_net, parse_net
-from aim_net_build import DTYPES, GRAPH_OPS, build_net, port
-from aim_net_convert import LIMIT, digest, file_info, read_limited, reference, translate
-from aim_net_import import Modules
-from aim_net_verify import compare, make_session, structure
+from .syntax import format_net, parse_net
+from .build import DTYPES, GRAPH_OPS, build_net, port
+from .convert import LIMIT, digest, file_info, read_limited, reference, translate
+from .modules import Modules
+from .verify import compare, make_session, structure
 
 
 def _json(obj):
@@ -339,7 +339,7 @@ def _inspect(args, snapshot=None):
 
 def _multi(args, path=None, source=None):
     """multi nie przechodzi przez wykonawcę CPU."""
-    from aim_net_multi25 import read_multi, translate_multi
+    from .multi import read_multi, translate_multi
 
     if args.command == "convert":
         if args.strict or args.flat or args.cases or args.with_probes:
@@ -391,7 +391,7 @@ def command(args):
         if action in ("check", "inspect", "build"):
             path = args.model if action == "inspect" else args.source
             if path.suffix.lower() == ".aim":
-                from aim_net_multi25 import is_multi
+                from .multi import is_multi
                 target = path.resolve(strict=True)
                 raw = read_limited(target)
                 source = raw.decode("utf-8-sig")

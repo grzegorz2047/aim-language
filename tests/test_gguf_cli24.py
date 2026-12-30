@@ -13,9 +13,9 @@ import numpy as np
 
 from aim_gguf24 import read_index
 from aim_gguf_cli import main
-from aim_net import parse_net
-from aim_net_build import build_net
-from aim_net_verify import make_session
+from aim_lang.net.syntax import parse_net
+from aim_lang.net.build import build_net
+from aim_lang.net.verify import make_session
 from tools.gguf_demo24 import demo_bytes
 
 

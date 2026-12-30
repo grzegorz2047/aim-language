@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from aim_outer25 import factor, restore
+from aim_lang.net.outer import factor, restore
 
 
 class OuterProductTests(unittest.TestCase):

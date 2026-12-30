@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_net import Port, parse_net
-from aim_net_memory import memory_report
+from aim_lang.net.syntax import Port, parse_net
+from aim_lang.net.memory import memory_report
 
 
 class NetMemoryTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class NetMemoryTests(unittest.TestCase):
         for force_collision in (False, True):
             with self.subTest(collision=force_collision):
                 if force_collision:
-                    with patch("aim_net_memory.sha256"):
+                    with patch("aim_lang.net.memory.sha256"):
                         report = memory_report(net, arrays, {})
                 else:
                     report = memory_report(net, arrays, {})

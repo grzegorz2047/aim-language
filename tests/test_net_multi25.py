@@ -12,8 +12,8 @@ from unittest.mock import patch
 
 from onnx import AttributeProto as A, ModelProto, TensorProto as T, helper
 
-from aim_net_cli import command
-from aim_net_multi25 import read_multi, translate_multi
+from aim_lang.net.cli import command
+from aim_lang.net.multi import read_multi, translate_multi
 
 
 port = helper.make_tensor_value_info
@@ -56,7 +56,7 @@ class MultiTests(unittest.TestCase):
     def test_external_weights_never_use_an_ambiguous_symlink_base(self):
         self.ref.write_bytes(external_graph().SerializeToString())
         with patch.object(Path, "is_symlink", return_value=True), \
-                patch("aim_net_multi25._pins") as pins:
+                patch("aim_lang.net.multi._pins") as pins:
             with self.assertRaisesRegex(ValueError, "bezpośrednią ścieżkę"):
                 translate_multi(self.ref, self.src)
             pins.assert_not_called()
@@ -229,7 +229,7 @@ class MultiTests(unittest.TestCase):
             with self.subTest(external=external):
                 text, report = self.convert(m)
                 self.assertTrue(report["source_bytes_exact"])
-                with (patch("aim_net_multi25.digest_external", side_effect=AssertionError),
+                with (patch("aim_lang.net.multi.digest_external", side_effect=AssertionError),
                       self.assertRaisesRegex(ValueError, "typ.*'z'")):
                     read_multi(text.replace("to=6", "to=7"), self.src)
                 with self.assertRaisesRegex(ValueError, "typ.*'y'"):
@@ -442,13 +442,13 @@ class MultiTests(unittest.TestCase):
     def test_unsafe_duplicate_and_over_budget_fail_before_io(self):
         duplicate = external_graph()
         duplicate.graph.initializer.append(duplicate.graph.initializer[0])
-        with patch("aim_net_multi25.digest_external", side_effect=AssertionError):
+        with patch("aim_lang.net.multi.digest_external", side_effect=AssertionError):
             for m in (duplicate, external_graph("../w"), external_graph("net.aimdata")):
                 with self.assertRaises(ValueError):
                     self.convert(m)
-            with patch("aim_net_multi25.MAX_EXTERNAL", 3), self.assertRaises(ValueError):
+            with patch("aim_lang.net.multi.MAX_EXTERNAL", 3), self.assertRaises(ValueError):
                 self.convert(external_graph())
-            with patch("aim_net_multi25.MAX_NODES", 1), self.assertRaises(ValueError):
+            with patch("aim_lang.net.multi.MAX_NODES", 1), self.assertRaises(ValueError):
                 self.convert(split_graph())
 
     def test_operator_expansion_requires_opt_in_and_is_never_certified(self):
@@ -471,7 +471,7 @@ class MultiTests(unittest.TestCase):
             self.convert(original, ["CausalConvWithState"])
 
     def test_expansion_cannot_rewire_a_neighbour_or_capture_other_inputs(self):
-        from aim_net_ops25 import lower_model
+        from aim_lang.net.ops import lower_model
         original = graph([
             helper.make_node("GatedRMSNorm", ["x", "w", "z"], ["r"], domain="com.microsoft"),
             helper.make_node("Add", ["r", "p"], ["y"])],
@@ -485,5 +485,5 @@ class MultiTests(unittest.TestCase):
                 bad.graph.node[-1].op_type = "Sub"
             else:
                 next(n for n in bad.graph.node if "x" in n.input).input[0] = "p"
-            with patch("aim_net_ops25.lower_model", return_value=bad), self.assertRaises(ValueError):
+            with patch("aim_lang.net.ops.lower_model", return_value=bad), self.assertRaises(ValueError):
                 self.convert(original, ["GatedRMSNorm"])

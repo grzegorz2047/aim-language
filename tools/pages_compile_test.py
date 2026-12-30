@@ -3,8 +3,8 @@ import unittest
 
 import numpy as np
 
-from aim_net import _Parser, parse_net
-from aim_net_import import Modules
+from aim_lang.net.syntax import _Parser, parse_net
+from aim_lang.net.modules import Modules
 from frame_io import ort_session
 from tools.pages_compile import EXAMPLES, HIDDEN, TRAINED, _compile, _trained, compile_example, iter_examples
 

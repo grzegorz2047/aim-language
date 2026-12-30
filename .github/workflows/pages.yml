@@ -35,6 +35,7 @@ on:
       - "demos/shadow/**"
       - "tools/*pages*.py"
       - "*.py"
+      - "aim_lang/**/*.py"
       - "requirements.txt"
   workflow_dispatch:
 

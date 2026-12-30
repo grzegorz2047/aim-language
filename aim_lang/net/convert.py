@@ -10,11 +10,11 @@ import onnx
 from onnx import helper, numpy_helper
 from safetensors.numpy import save
 
-from aim_net import Graph, Net, Step, format_net, is_identifier, parse_net
-from aim_net_build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
-from aim_net_discover import discover_functions
-from aim_net_memory import memory_report
-from aim_matrix25 import encode_matrices
+from .syntax import Graph, Net, Step, format_net, is_identifier, parse_net
+from .build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
+from .discover import discover_functions
+from .memory import memory_report
+from .matrix import encode_matrices
 
 
 LIMIT = MAX_BYTES

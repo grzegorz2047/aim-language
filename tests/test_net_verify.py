@@ -8,7 +8,7 @@ from unittest.mock import patch
 import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 
-import aim_net_verify as verify
+from aim_lang.net import verify
 
 
 def graph(ops=("Identity",), *, prefix="", shape=(1, 2), dtype=TensorProto.FLOAT, bias=None):

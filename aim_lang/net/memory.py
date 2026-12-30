@@ -5,7 +5,7 @@ from math import prod
 
 import numpy as np
 
-from aim_net import Net, Port
+from .syntax import Net, Port
 
 
 def _raw(array):

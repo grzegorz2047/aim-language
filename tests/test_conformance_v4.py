@@ -46,7 +46,8 @@ class Conformance40(unittest.TestCase):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
         old = r"(?:aim_net\w*|aim_matrix25|aim_outer25)"
         self.assertEqual([path.name for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], [])
-        files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "tests", "tools")
+        files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
+                                                       "site/python", "tests", "tools")
                                        for path in (ROOT / folder).rglob("*.py"))]
         found = [path.relative_to(ROOT).as_posix() for path in files
                  if re.search(rf"(?m)^\s*(?:from|import)\s+{old}\b", path.read_text("utf8"))]

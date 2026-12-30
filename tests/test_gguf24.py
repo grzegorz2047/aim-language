@@ -60,6 +60,18 @@ class GGUFIndexTests(unittest.TestCase):
         data = model([info(typ=100), info(b"f", offset=32), info(b"y", 101, offset=64)], 157)
         self.assertEqual([x.size for x in read_index(BytesIO(data))], [32, 4, 93])
 
+    def test_exact_packed_ranges_and_partial_rows(self):
+        for typ, width in ((10, 84), (16, 66), (29, 56)):
+            with self.subTest(typ=typ):
+                stride = (width + 31) & -32
+                first = info(b"w", typ, (256,))
+                data = model([first, info(b"end", offset=stride)], stride + 4)
+                self.assertEqual([t.size for t in read_index(BytesIO(data))], [width, 4])
+                self.assertEqual(read_index(BytesIO(model([first], width)))[0].size, width)
+                self.reject(model([first], width - 1))
+                self.reject(model([info(typ=typ, shape=(128, 2))], width))
+                self.reject(model([first, info(b"overlap", offset=stride - 32)], stride + 4))
+
     def test_metadata_arrays_of_strings_numbers_and_arrays(self):
         tokens = string(b"") + string(b"hello") + string(b"a" * 10000)
         fields = [

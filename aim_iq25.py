@@ -18,8 +18,9 @@ import struct
 
 from onnx import TensorProto as T, helper as h
 
-from aim_gguf24 import _Index, read_index
+from aim_gguf24 import Tensor, _Index, read_index
 from aim_net_convert import read_limited
+from aim_net_external25 import _location
 from aim_net_multi25 import _Multi, _check_graph, _format
 
 
@@ -27,6 +28,7 @@ from aim_net_multi25 import _Multi, _check_graph, _format
 # 2a7fc3f329cfb5b8f97a1e528acd78fe7bba2b6d, Qwen2.5-32B-Instruct.i1-IQ1_M.gguf.
 FILE_SIZE = 7932161440
 FILE_SHA256 = "f844733912ba8e3f70f5ad3e95e913f6e65c4803c66578a4adab487ec8e7e334"
+MANIFEST_SHA256 = "651c1bd282810badcf1a5ba892cd0b82acc9f70e47aaf1289a3c1ecf2f017b0b"
 VOCAB = 152064
 # GGML type -> parameters in a row block, encoded bytes including scales.
 # F32, Q2_K, Q4_K, Q5_K, IQ2_XXS, IQ1_M respectively.
@@ -178,6 +180,43 @@ def _graph(filename, tensors):
     return model
 
 
+def check_binding(model, ranges, pins=None):
+    """Validate the entire native ABI without opening any external file."""
+    location = ranges.get("output.weight")
+    if location is None or len(ranges) != 771:
+        raise ValueError("Missing or unexpected IQ weights")
+    name = location.location
+    _check_filename(name)
+    tensors = []
+    for key, typ, shape in _layout():
+        part = ranges.get(key)
+        if part is None:
+            raise ValueError(f"Missing IQ weight {key}")
+        tensors.append(Tensor(key, typ, shape, part.offset, part.length))
+    _check_layout(tensors)
+    # Exact equality also checks the symbolic dimensions, operator order,
+    # metadata, external locations, GGML types, shapes and byte lengths.
+    if _graph(name, tensors) != model:
+        raise ValueError("Niezgodny graf aim.iq dla Qwen2.5 32B.")
+    if pins is not None:
+        # Match the independent six-column inventory, including tensor hashes.
+        index = sha256()
+        for t in sorted(tensors, key=lambda x: x.name):
+            dims = ",".join(map(str, t.shape))
+            line = f"{t.name}\t{t.typ}\t{dims}\t{t.offset}\t{t.size}\t{pins.get(t.name)}\n"
+            index.update(line.encode("ascii"))
+        if len(pins) != len(tensors) or index.hexdigest() != MANIFEST_SHA256:
+            raise ValueError("Niezgodne skróty wag aim.iq.")
+    return name, tensors
+
+
+def checked_pins(path, model, ranges):
+    """Hash the pinned GGUF including the tokenizer and all non-tensor bytes."""
+    name, tensors = check_binding(model, ranges)
+    _, pins, _ = _verify_file(path.parent / name, tensors)
+    return pins
+
+
 def _lower(source, model, pins):
     """Read the actual AIM files and lower only the exact, pinned decoder."""
     asset = source.with_suffix(".aimdata")
@@ -211,21 +250,21 @@ def _lower(source, model, pins):
 def _snapshot(info):
     if not stat.S_ISREG(info.st_mode) or info.st_size != FILE_SIZE:
         raise ValueError("Expected a regular, complete IQ1_M file")
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    # On Windows lstat and fstat may report different ctimes for the same
+    # unchanged file. Keep the inode-change clock where POSIX defines it.
+    change = None if os.name == "nt" else info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, change
 
 
-def convert(path, *, verify=False):
-    """Create new adjacent files, or verify an existing trio without rewriting."""
-    path = Path(path)
+def _check_filename(name):
+    _location(name)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.gguf", name) or ".." in name:
+        raise ValueError("Use a plain ASCII GGUF filename without spaces or '..'")
+
+
+def _verify_file(path, expected=None):
     if path.is_symlink():
         raise ValueError("Supply the original GGUF, not a symlink")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.gguf", path.name) or ".." in path.name:
-        raise ValueError("Use a plain ASCII GGUF filename without spaces or '..'")
-    source, asset, plan = [path.with_suffix(suffix) for suffix in (".aim", ".aimdata", ".plan")]
-    outputs = (source, asset, plan)
-    for target in outputs:
-        if target.is_symlink() or (not target.is_file() if verify else target.exists()):
-            raise ValueError(f"Missing or unsafe verification input, or existing output: {target}")
     snap = _snapshot(path.lstat())
     with path.open("rb") as f:
         if _snapshot(os.fstat(f.fileno())) != snap:
@@ -233,9 +272,28 @@ def convert(path, *, verify=False):
         tensors = read_index(f)
         _metadata(f)
         _check_layout(tensors)
+        if expected is not None and tensors != expected:
+            raise ValueError("Mismatched IQ weight inventory")
         full, pins = _hashes(f, tensors, FILE_SIZE)
         if full != FILE_SHA256 or _snapshot(os.fstat(f.fileno())) != snap:
             raise ValueError("Wrong or changed Qwen2.5-32B IQ1_M GGUF")
+    if _snapshot(path.lstat()) != snap:
+        raise ValueError("GGUF changed during verification")
+    return tensors, pins, snap
+
+
+def convert(path, *, verify=False):
+    """Create new adjacent files, or verify an existing trio without rewriting."""
+    path = Path(path)
+    _check_filename(path.name)
+    source, asset, plan = [path.with_suffix(suffix) for suffix in (".aim", ".aimdata", ".plan")]
+    outputs = (source, asset, plan)
+    for candidate in outputs:
+        _location(candidate.name)  # Reject Windows device aliases and overlong sidecars first.
+    for target in outputs:
+        if target.is_symlink() or (not target.is_file() if verify else target.exists()):
+            raise ValueError(f"Missing or unsafe verification input, or existing output: {target}")
+    tensors, pins, snap = _verify_file(path)
     model = _graph(path.name, tensors)
     text, raw = _format(model, asset.name, pins)
     created = []
@@ -246,8 +304,9 @@ def convert(path, *, verify=False):
                 raise ValueError(f"Does not match expected bytes: {target}")
         else:
             with target.open("xb") as file:
-                created.append(target)
-                file.write(data)
+                created.append((target, os.fstat(file.fileno())))
+                if file.write(data) != len(data):
+                    raise OSError(f"Incomplete write: {target}")
 
     try:
         store_or_verify(asset, raw)
@@ -257,10 +316,15 @@ def convert(path, *, verify=False):
             raise ValueError("GGUF changed during conversion")
         store_or_verify(plan, lowered)
     except BaseException:
-        for target in reversed(created):
-            target.unlink(missing_ok=True)
+        for target, owner in reversed(created):
+            try:
+                current = target.lstat()
+            except FileNotFoundError:
+                continue
+            if owner.st_ino and stat.S_ISREG(current.st_mode) and os.path.samestat(owner, current):
+                target.unlink(missing_ok=True)
         raise
-    return dict(gguf_sha256=full, gguf_bytes=FILE_SIZE, weight_bytes=sum(t.size for t in tensors),
+    return dict(gguf_sha256=FILE_SHA256, gguf_bytes=FILE_SIZE, weight_bytes=sum(t.size for t in tensors),
                 tensors=len(pins), native_nodes=len(model.graph.node), copied_weight_bytes=0,
                 verified_existing=verify, plan_sha256=sha256(lowered).hexdigest(),
                 sidecar_bytes=sum(p.stat().st_size for p in outputs))

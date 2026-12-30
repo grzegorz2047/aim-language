@@ -652,45 +652,21 @@ def _check_inferred(original, checked, special):
     return annotations
 
 
-def _check_iq(graph, ranges):
-    """Fixed native IQ ABI. Only a chain of packed, external Qwen2.5 32B blocks."""
-    def require(ok):
-        if not ok:
-            raise ValueError("Niezgodny graf aim.iq dla Qwen2.5 32B.")
+def _has_iq(model):
+    return any(i.domain == "aim.iq" for i in model.opset_import)
 
-    def port(v, dtype, shape):
-        t = v.type.tensor_type
-        require(t.elem_type == dtype and _shape(t) == shape)
 
-    require(len(graph.node) == 66 and len(graph.input) == len(graph.output) == 1)
-    port(graph.input[0], T.INT32, (None,))
-    port(graph.output[0], T.FLOAT, (152064,))
-    roles = ("attn_k.bias", "attn_k.weight", "attn_norm.weight", "attn_output.weight",
-             "attn_q.bias", "attn_q.weight", "attn_v.bias", "attn_v.weight",
-             "ffn_down.weight", "ffn_gate.weight", "ffn_norm.weight", "ffn_up.weight")
-    expected = [("Embedding", ["token_embd.weight"])]
-    expected += [("QwenBlock", [f"blk.{i}.{r}" for r in roles]) for i in range(64)]
-    expected.append(("Head", ["output_norm.weight", "output.weight"]))
-    require(len(graph.initializer) == len(ranges) == 771)
-    require(set(ranges) == {name for _, names in expected for name in names})
-    require(all(w.data_type == T.UINT8 and len(w.dims) == 1 for w in graph.initializer))
-    require(len({part.location for part in ranges.values()}) == 1)
-    hidden = {v.name: v for v in graph.value_info}
-    require(len(hidden) == len(graph.value_info) == 65)
-    link = graph.input[0].name
-    for node, (op, names) in zip(graph.node, expected):
-        require(node.domain == "aim.iq" and node.op_type == op and not node.attribute
-                and list(node.input) == [link, *names] and len(node.output) == 1 and node.output[0])
-        link = node.output[0]
-        if op != "Head":
-            require(link in hidden)
-            port(hidden[link], T.FLOAT, (None, 5120))
-    require(link == graph.output[0].name)
+def _verified_pins(path, model, ranges):
+    if _has_iq(model):
+        from aim_iq25 import checked_pins
+        return checked_pins(path, model, ranges)
+    return _pins(path, ranges)
 
 
 def _check_graph(model, ranges):
-    if any(i.domain == "aim.iq" for i in model.opset_import):
-        _check_iq(model.graph, ranges)
+    if _has_iq(model):
+        from aim_iq25 import check_binding
+        check_binding(model, ranges)
     # Nie przekazuj checkerowi ani inferencji ścieżek do plików. Zastąp
     # zewnętrzne inicjalizatory na kopii wyłącznie ich typami i kształtami.
     checked = onnx.ModelProto()
@@ -762,7 +738,7 @@ def translate_multi(path, dest, operators=()):
                                       for ext in (".aimdata", ".report.json", ".onnx"))}
     if any(part.location.casefold() in targets for part in ranges.values()):
         raise ValueError("Ścieżka wagi koliduje z plikiem wynikowym.")
-    pins = _pins(path, ranges)
+    pins = _verified_pins(path, model, ranges)
     asset = dest.with_suffix(".aimdata")
     source, data = _format(model, asset.name, pins)
     rebuilt, checked, declared = _Multi(source).parse({asset.name: data}.__getitem__, dest)
@@ -790,12 +766,15 @@ def read_multi(source, path, *, inspect=False):
         return read_limited(target)
 
     model, ranges, pins = _Multi(source).parse(asset, path.with_suffix(".onnx"))
+    if _has_iq(model):
+        from aim_iq25 import check_binding
+        check_binding(model, ranges, pins)
     report = _summary(model, ranges, pins)
     report["weights_verified"] = not inspect
     if not inspect:
         if report["unpinned_files"]:
             raise ValueError("Brak skrótów wag. Uzupełnij pliki i ponów konwersję --multi.")
         report["constant_scalar_annotations"] = _check_graph(model, ranges)
-        if _pins(path, ranges) != pins:
+        if _verified_pins(path, model, ranges) != pins:
             raise ValueError("Zewnętrzne wagi są niedostępne lub zmieniły się po konwersji.")
     return model, report

@@ -23,7 +23,9 @@ Pierwsza operacja tworzy pliki obok GGUF i odmawia nadpisania istniejących dany
 * `.aimdata` zawiera typy, rozmiary, role, położenie bloków i metadane. Wszystkie dane wag są zewnętrzne. Każdy tensor odwołuje się do konkretnego zakresu w GGUF.
 * `.plan` wiąże operandy z blokami. Powstaje po ponownym odczycie programu AIM i kontroli zgodności z profilem. Wykonawca mapuje plik tylko do odczytu. Ten profil nie obsługuje dowolnego przestawiania operacji, zmiany architektury ani innego wydania wag.
 
-Polecenie `bind-iq --verify` obejmuje pełny SHA-256 pliku GGUF, 771 skrótów bloków, metadane, układ i zawartość wszystkich trzech plików. Ogólne `aim check` ocenia graf i jego zadeklarowane zakresy. Do wykonania potrzebny jest procesor obsługujący użyty zestaw instrukcji i wykonawca natywny. Operatory domeny `aim.iq` są własnym rozszerzeniem. Sam ONNX Runtime nie ma ich implementacji.
+Polecenie `bind-iq --verify` obejmuje pełny SHA-256 pliku GGUF, 771 skrótów tensorów, metadane, układ i zawartość wszystkich trzech plików. Do wykonania potrzebny jest procesor obsługujący użyty zestaw instrukcji i wykonawca natywny. Operatory domeny `aim.iq` są własnym rozszerzeniem. Sam ONNX Runtime nie ma ich implementacji.
+
+Do przeglądania wystarczą pliki `.aim` i `.aimdata` w jednym katalogu. Polecenie `python aim.py inspect /dane/q32.aim` sprawdza dokładny graf, deklaracje GGML, położenie zakresów oraz skróty z ustalonego spisu 771 tensorów bez otwierania wag. Polecenie `python aim.py check /dane/q32.aim` wymaga również oryginalnego GGUF i obejmuje jego pełną sumę wraz z nagłówkiem oraz tokenizatorem. Przed przekazaniem pliku `.plan` do wykonawcy użyj `bind-iq --verify`.
 
 ## Kompilacja obu programów
 
@@ -39,7 +41,7 @@ Program `ref` używa interfejsu C biblioteki libllama i jej własnego grafu. Pro
 
 ### Obliczenia na CPU
 
-Kompilacja z `-march=native` wybiera rozszerzoną ścieżkę na CPU z AVX-512 VNNI, VBMI, BW, DQ i VL, BMI2, F16C oraz FMA. Dla CPU bez wymaganych rozszerzeń, po zdefiniowaniu `AIM_PORTABLE` albo ustawieniu `GGML_CPU_TILED_MM_FORCE` lub `GGML_CPU_TILED_MM` pozostają standardowe operacje ggml. Porównanie prędkości dotyczy ścieżki z rozszerzeniami na AMD EPYC 9V74. Oprogramowanie laptopa może wybrać inną ścieżkę.
+Kompilacja z `-march=native` wybiera rozszerzoną ścieżkę na CPU z AVX-512 VNNI, VBMI, BW, DQ i VL, BMI2, F16C oraz FMA. Zbuduj pliki na sprzęcie docelowym. Przeniesienie programu skompilowanego na EPYC na inny komputer może spowodować błąd niedozwolonej instrukcji. Dla CPU bez wymaganych rozszerzeń przy kompilacji, po zdefiniowaniu `AIM_PORTABLE` albo ustawieniu `GGML_CPU_TILED_MM_FORCE` lub `GGML_CPU_TILED_MM` pozostają standardowe operacje ggml. Samo ustawienie zmiennej, nawet na zero, wyłącza własną ścieżkę IQ1_M w tym prototypie.
 
 Dla IQ1_M pierwsza faza i kolejne tokeny korzystają z odmiennych obliczeń.
 
@@ -73,6 +75,8 @@ Każdy proces zapisuje FP32 w porządku little-endian. Jeden wiersz odpowiada os
 Porównanie uwzględnia wszystkie bity FP32, identyfikatory i zgodność z argmax. Dla każdej fazy liczy średnią geometryczną ilorazów przepustowości AIM względem llama.cpp oraz dwustronny 95-procentowy przedział t-Studenta w skali logarytmicznej. Założeniem są w przybliżeniu normalne logarytmy ilorazów oraz niezależne pary. Zmienna dostępność CPU i presja pamięci mogą naruszać te założenia.
 
 Kod 0 wymaga identycznych wyników i dolnych granic co najmniej 0,99 dla obu faz. Kod 1 wymaga sprawdzenia `decision` w raporcie. Wynik `fail` oznacza niezgodność lub potwierdzoną regresję, a `inconclusive` zbyt duży rozrzut albo za mało danych. Kod 2 sygnalizuje błąd pomiaru lub kontroli plików. Weryfikuj zarówno `report.json`, jak i `integrity.json`. Wyniki dotyczą wyłącznie sprawdzonych wejść, procesora i kompilacji.
+
+**Zakres próby.** Test par w tym prototypie pomija pośrednie wiersze logitów wejścia i zawartość cache KV. Przed oceną całego modelu trzeba dodatkowo sprawdzić te dane oraz powtarzalność dwóch niezależnych uruchomień wzorca. Zapisuj dokładny podział wejścia na paczki i mikropaczki. Przy przejściu z 7 na 8 pozycji może zmienić się kolejność działań FP32, a nawet token wybrany dla wspólnego prefiksu. Wyników CPU nie można przenosić na GPU.
 
 ### Dłuższy test
 

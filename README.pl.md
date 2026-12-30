@@ -175,7 +175,7 @@ Poniższe narzędzia badawcze uruchomisz ze źródeł. Nie wchodzą do instalowa
 - Dev5 wprowadza [bufor ekspertów z limitem RAM](docs/bufor-25.md). Porównaliśmy [osiem kroków Qwen4](docs/trasy-25.md) z llama.cpp na CPU oraz [powtarzalność obliczeń na Intel Arc](docs/matmul-25.md).
 - W Dev6 badamy [odwracalny zapis wag ekspertów](docs/grupy-25.md), [dopasowanie neuronów SwiGLU](docs/neurony-25.md), [podprzestrzenie FFN](docs/podprzestrzenie-25.md) oraz [generację SmolLM2 na Intel Arc](docs/smol-25.md).
 - W Dev6.7 sprawdzisz [podobieństwa fragmentów dużych grafów ONNX](docs/funkcje-aimonnx-25.md) i [działanie SmolLM2 na GPU](docs/tekst-smol-25.md). Domyślnie działa oryginalny ONNX.
-- [SmolLM2 w trybie SYCL na życzenie](docs/smol-sycl.md) opisuje budowę biblioteki, przygotowanie wag i porównanie odpowiedzi z ONNX na Intel Arc 130V. W [próbie na jednym laptopie](docs/smol-sycl.md#szybkość-i-pamięć-bieżącej-biblioteki) z dwoma tekstami rozgrzany tryb SYCL tworzył średnio o 31–34% więcej tokenów na sekundę niż oryginalny model ONNX uruchomiony przez DirectML. Szczyt pamięci procesu był o około połowę niższy, a odpowiedzi były takie same jak z ONNX. Program działa tylko na tej karcie z jedną wersją sterownika. Domyślnie AIM nadal używa ONNX.
+- [SmolLM2 w trybie SYCL na życzenie](docs/smol-sycl.md) korzysta z jednego spakowanego słownika do odczytu tokenów i wyboru kolejnego tokenu. Po aktualizacji wskaż nowy katalog wynikowy i ponownie uruchom `build` oraz `prepare`. Tryb obsługuje Intel Arc 130V z jedną wersją sterownika. Domyślnie AIM nadal używa ONNX.
 
 [Jak uruchomić testy](docs/jak-dziala.md#testy) · [Zestawy zgodności](conformance/README.md) · [Historia prac](docs/postepy.md)
 

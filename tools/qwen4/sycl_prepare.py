@@ -15,8 +15,12 @@ from tempfile import TemporaryDirectory
 
 MODEL = "1e790f1d6fac94097a6516ed1f07c29049097271d536d538562cd31ffc011a71"
 TOKENIZER = "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
-EXTRA = "966886b415790bb17d8f332db2d3535a32994d119178539e705d5261aa194d8e"
+EXTRA = "4c6fe00f4b78908f7a2ebaa7fd8fe0f5ac2f03f10a175ef99c53e896516a86ae"
 TILES = "5b1acdd035ada9057c77379ff2740cec439bec26cb7a71f94a9492b371148407"
+TABLE = "0f0977c90910a970c39cf7923030aad0ab242ee81961aec01b880e95a44c1c27"
+TABLE_SIZE = 43_208_960
+TABLE_OFFSET = 4 * (30 * 3 * 576 + 257 * 64)  # RMS scales and rotary table
+FORMAT = "smol-sycl-2"
 
 # AIMPRJ1 keeps the historical packed-source identifier in its wire format.
 # This is a fixed header field, not an input file for prepare.
@@ -29,7 +33,8 @@ _ROLES = ("attn.q", "attn.k", "attn.v", "attn.o", "mlp.gate", "mlp.up", "mlp.dow
 
 def _manifest():
     files = {"tokenizer.json": TOKENIZER, "extra.bin": EXTRA, "tiles.aiproj": TILES}
-    info = {"format": "smol-sycl-1", "model_sha256": MODEL, "files_sha256": files}
+    table = dict(format="A", sha256=TABLE, offset=TABLE_OFFSET, size=TABLE_SIZE, shape=[576, 49152])
+    info = dict(format=FORMAT, model_sha256=MODEL, files_sha256=files, tied_table=table)
     return (json.dumps(info, indent=2, sort_keys=True) + "\n").encode("ascii")
 
 
@@ -58,8 +63,13 @@ def _check(stream, digest, name):
 def validate(weights: Path) -> None:
     """Check against built-in pins, not hashes supplied by the bundle."""
     expected = _manifest()
-    if _small(weights / "manifest.json", len(expected)) != expected:
-        raise ValueError("Invalid weight manifest")
+    try:
+        manifest = _small(weights / "manifest.json", len(expected))
+        if manifest != expected:
+            raise ValueError("Unexpected manifest contents")
+    except ValueError as exc:
+        raise ValueError(f"Invalid or obsolete SYCL weights. Expected {FORMAT}. "
+                         "Run build and prepare again in a new directory.") from exc
     read_tokenizer(weights / "tokenizer.json")
     for name, digest in (("extra.bin", EXTRA), ("tiles.aiproj", TILES)):
         path = weights / name
@@ -141,10 +151,12 @@ def _extra(stream, tensor):
         stream.write(tensor(f"model.layers.{i+1}.{name}.weight"))
     rope = [tensor(name)[:257] for name in ("cos_cache", "sin_cache")]
     stream.write(np.concatenate(rope, axis=1))
-    table = _high16(tensor("model.embed_tokens.weight"))
-    # Write the tied transposed table in slices rather than making a full copy.
-    for start in range(0, table.shape[1], 32):
-        stream.write(table[:, start:start + 32].T.tobytes())
+    # ONNX stores one row per token. Both GPU consumers use one column per
+    # token from the same A packet, produced by the projection encoder.
+    table = _encode(np.ascontiguousarray(tensor("model.embed_tokens.weight").T))
+    if table.nbytes != TABLE_SIZE or sha256(table).hexdigest() != TABLE:
+        raise ValueError("Unexpected packed dictionary size or SHA-256")
+    stream.write(memoryview(table).cast("B"))
 
 
 def _pack(source, path, staged):
@@ -195,7 +207,7 @@ def _publish(source, target):
 def prepare(model: Path, tokenizer: Path, weights: Path) -> None:
     """Build next to the destination and atomically publish after readback."""
     if weights.exists() or weights.is_symlink():
-        raise FileExistsError("Weight directory already exists")
+        raise FileExistsError("Weight directory already exists. Run build and prepare again in a new directory.")
     if not model.is_file():
         raise ValueError("Expected a regular ONNX file")
     token_data = read_tokenizer(tokenizer)

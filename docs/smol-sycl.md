@@ -4,6 +4,12 @@
 
 Ten eksperymentalny program służy do lokalnego uzupełniania tekstu modelem SmolLM2-135M-Instruct. Używa zachłannego wyboru tokenów, bez szablonu czatu. Domyślne polecenie AIM nadal używa ONNX. Dla SYCL trzeba jawnie wybrać [sycl_smol.py](../tools/qwen4/sycl_smol.py).
 
+## Aktualizacja do Dev6.71
+
+**Ustaw nowy katalog wynikowy `WORK` i ponownie uruchom `build` oraz `prepare` z tej samej wersji źródeł.** Program odrzuca starą bibliotekę, pakiet `smol-sycl-1` i zestawy złożone z dwóch wersji. Nie usuwa ani nie nadpisuje starych plików. Opcja `--unverified-build` nie służy do migracji.
+
+Podczas generowania model przechowuje na karcie jedną tablicę słownika w formacie AIM A. Ta sama tablica służy do odczytu tokenów tekstu wejściowego i kolejnych kroków generowania. Głowica wylicza wynik dla każdego możliwego następnego tokenu bezpośrednio ze spakowanych kafli 8 × 64. Biblioteka zawiera wyłącznie wariant b z Dev6.70. Nie wymaga nowej opcji. W trakcie `generate` pełna gęsta kopia słownika nie powstaje ani w RAM, ani na karcie.
+
 ## Przed rozpoczęciem
 
 * Wymagany jest Windows x64, Intel Arc 130V (8 GB) ze sterownikiem Windows 32.0.101.8860, identyfikowanym w SYCL jako 1.15.38308. Inne urządzenie lub sterownik oznacza odmowę. Program podaje wtedy przykładowe polecenie ONNX.
@@ -15,7 +21,7 @@ Ten eksperymentalny program służy do lokalnego uzupełniania tekstu modelem Sm
 
 Otwórz **x64 Native Tools Command Prompt for VS 2022** w katalogu głównym repozytorium i wybierz środowisko Pythona. Dostosuj przykładowe ścieżki do lokalnych plików. Ustaw `WORK` na nowy katalog. Sprawdź powodzenie każdego polecenia przed następnym.
 
-**Sprawdzona kompilacja.** Domyślnie program wymaga sumy DLL potwierdzonej w 109 przypadkach. Opcje `-ffile-prefix-map=<katalog źródeł>=.` i `-Xlinker /Brepro` usuwają wpływ ścieżki źródeł i znacznika czasu na wynik. W spisie zamiast ścieżki występuje symbol `<source>`. Dwa wywołania z różnych katalogów dały identyczne pliki. Inna wersja kompilatora, MSVC albo SDK może dać inną sumę.
+**Sprawdzona kompilacja.** Domyślnie program wymaga sumy DLL potwierdzonej w 109 przypadkach. Opcje `-ffile-prefix-map=<katalog źródeł>=.` i `-Xlinker /Brepro` usuwają wpływ ścieżki źródeł i znacznika czasu na wynik. W spisie zamiast ścieżki występuje symbol `<source>`. Inna wersja kompilatora, MSVC albo SDK może dać inną sumę.
 
 Końcowy katalog i nazwa DLL mogą zawierać polskie znaki. Kompilator pracuje w katalogu tymczasowym o ścieżce ASCII. Program próbuje go utworzyć obok docelowej DLL, następnie w systemowym katalogu tymczasowym. Jeśli oba miejsca są niedostępne lub mają znaki spoza ASCII, ustaw `TMP` i `TEMP` na istniejący zapisywalny katalog o ścieżce ASCII.
 
@@ -25,7 +31,7 @@ Podczas generowania zmienne `UR_ADAPTERS_FORCE_LOAD`, `UR_ADAPTERS_SEARCH_PATH` 
 set "BIN=E:\dpcpp\bin"
 set "SRC=E:\models\SmolLM2-135M-Instruct"
 set "MODEL=%SRC%\onnx\model.onnx"
-set "WORK=E:\smol-run"
+set "WORK=E:\smol-run-v2"
 set "DLL=%WORK%\smol.dll"
 set "W=%WORK%\weights"
 set "CLI=tools\qwen4\sycl_smol.py"
@@ -35,8 +41,8 @@ python "%CLI%" prepare --model "%MODEL%" --tokenizer "%SRC%\tokenizer.json" --we
 python "%CLI%" generate --dll "%DLL%" --runtime-dir "%BIN%" --weights "%W%" --prompt "The river flows" --steps 32
 ~~~
 
-1. `build` zapisuje DLL i plik `smol.dll.json` z wersją kompilatora, opcjami oraz sumami źródeł, biblioteki i czterech bibliotek uruchomieniowych. Zachowaj źródła w repozytorium, a spis obok DLL. Opcje `-ffp-contract=off -fno-fast-math` chronią zgodność wyników FP32.
-2. `prepare` odczytuje oryginalny ONNX bez sesji wykonawczej. Sprawdza wagi, zapisuje `tiles.aiproj`, `extra.bin`, tokenizer i spis w katalogu tymczasowym, weryfikuje sumy i dopiero wtedy udostępnia gotowy katalog. Istniejące pliki docelowe i katalogi nie są nadpisywane.
+1. `build` zapisuje DLL i plik `smol.dll.json` w formacie `smol-sycl-build-v2` z wersją kompilatora, opcjami oraz sumami źródeł, biblioteki i czterech bibliotek uruchomieniowych. Zachowaj źródła w repozytorium, a spis obok DLL. Opcje `-ffp-contract=off -fno-fast-math` chronią zgodność wyników FP32.
+2. `prepare` odczytuje oryginalny ONNX bez sesji wykonawczej. Ten sam koder pakuje 210 macierzy do `tiles.aiproj` i słownik do `extra.bin` za skalami i tablicą RoPE. Przygotowanie używa tymczasowych tablic w RAM. Program sprawdza sumy wag i tokenizatora według stałych w [sycl_prepare.py](../tools/qwen4/sycl_prepare.py), po czym udostępnia cały katalog z plikiem `manifest.json` w formacie `smol-sycl-2`.
 3. `generate` wczytuje sprawdzone wagi porcjami. Przed pierwszą odpowiedzią wykonuje trzy kroki kontrolne względem wzorca ONNX dla każdej używanej szerokości paczki. Dla wejść 1–32 stosuje 8, dla dłuższych 16. Dla projekcji `down` liczby łańcuchów redukcji wynoszą kolejno 1, 16, 8, 2 i 1 dla długości 1, 2–4, 5–16, 17–32 i 33–256. Ten wybór paczki jest regułą eksperymentalną. Nie zmierzono optimum dla wszystkich długości.
 
 Jeśli świadomie testujesz własną, zaufaną DLL o innej sumie, możesz jawnie podać `--unverified-build`. Ostrzeżenie na stderr i status `unverified-build` w raporcie wskazują brak pełnego audytu. Ta opcja nie wyłącza sprawdzania spisów, plików, środowiska, urządzenia ani wzorców.
@@ -59,82 +65,42 @@ python tools\qwen4\generate_smol.py --model "%MODEL%" --tokenizer "%SRC%\tokeniz
 
 To polecenie wymaga co najmniej dwóch kroków. Żadne ustawienie AIM nie wymaga przywracania.
 
-## Wyniki bieżącej biblioteki
+## Dev6.71 · Biblioteka ze spakowanym słownikiem
 
-Dwa wywołania `build` z różnych katalogów źródeł do oddzielnych katalogów wynikowych, w tym jednego z polską literą, dały identyczne DLL o rozmiarze 827 904 bajtów i identyczne spisy. SHA-256 biblioteki wynosi `fe3cf24d280d4e9b0690238ab8982989c95733879f1bd33993b4ce1ee6d59e01`. W obu plikach sprawdzono brak prywatnych ścieżek i nazwy konta.
+Dwie kompilacje z różnych katalogów źródeł i do osobnych katalogów wynikowych dały identyczne biblioteki (862 720 bajtów) i identyczne pliki `smol.dll.json`.
 
-* Zgodność z ONNX we wszystkich 109 przypadkach (5939 przewidywań). Porównano tokeny, logity ostatniej pozycji, aktywne KV każdego kroku i pełne logity wejściowe. Szczyt procesu audytowego wyniósł 606,88 MiB.
-* Gotowe polecenie z trzema tekstami o długości 17, 8 i 201 tokenów oraz `--check-original` potwierdziło zgodność. Użyto domyślnego sprawdzenia DLL i obu paczek. Przy 56 krokach najdłuższe wejście zajęło dokładnie 256 pozycji.
-* Jedno wywołanie dla 32, 200 i 10 tokenów, po 56 kroków, z wbudowaną kontrolą i bez osobnej sesji ONNX, osiągnęło szczyt **612,32 MiB** przy wymaganiu poniżej 700 MiB.
+| Plik lub część pakietu | SHA-256 |
+|---|---|
+| `smol.dll` | `7a54dfabe0bff15c887557a15894dae63b297d4bb7b07cfa9384ae2ff17aa667` |
+| `weights/manifest.json` | `41cb97b2cfe796e6aecc6c4ca53ea4cd791ab2dfb8418f2e83e516997e0bdffc` |
+| Słownik AIM A w `extra.bin` (43 208 960 bajtów) | `0f0977c90910a970c39cf7923030aad0ab242ee81961aec01b880e95a44c1c27` |
 
-## Szybkość i pamięć bieżącej biblioteki
+W niezależnej próbie na tym laptopie jednorazowe `prepare` dla Dev6.71 osiągnęło około 851 MiB pamięci procesu. Koder używa tymczasowych tablic w RAM. Przy tworzeniu pakietu nie uruchamia DLL. Podczas generowania na karcie znajduje się jeden spakowany słownik. Funkcja kontrolna `tied_columns` odczytuje do 256 kolumn naraz i służy wyłącznie do audytu. Polecenie `generate` jej nie wywołuje.
 
-**Na jednym laptopie z Intel Arc 130V tryb SYCL tworzył średnio o 31–34% więcej tokenów na sekundę niż oryginalny model ONNX uruchomiony przez DirectML.** Bibliotekę o podanej wyżej sumie zmierzyliśmy 30 grudnia 2026 r. (seria 6.62). Szczyt pamięci procesu był o około połowę niższy.
+Próba z 30 grudnia 2026 r. na Intel Arc 130V dotyczy powyższej DLL `7a54dfab…` i pakietu `smol-sycl-2`.
 
-| Pomiar | Tokeny wejścia | ONNX, dwie kontrole po 12 procesów | AIM SYCL, 12 procesów |
+* Wszystkie 49 152 kolumny odczytane na karcie zgadzały się bitowo z gęstym wzorcem. W 109 ze 109 przypadków (5939 kroków) uzyskano bitową zgodność z zapisanymi wynikami ONNX DirectML dla tokenów, pełnych logitów wejścia, logitów i aktywnej pamięci KV po każdym kroku. Szczyt procesu audytowego wyniósł 679,55 MiB.
+* Polecenie `generate --check-original` dla wejść o długości 17, 8 i 201 tokenów potwierdziło zgodność identyfikatorów wejścia, tokenów i ostatnich wierszy logitów z osobnym procesem ONNX. Zwykłe `generate` dla 32, 200 i 10 tokenów, bez ONNX, osiągnęło szczyt **600,02 MiB** przy limicie poniżej 700 MiB. Oba polecenia wykonały po 56 kroków dla każdego tekstu bez `--unverified-build`.
+* Po dwóch parach rozgrzewkowych porównano sześć naprzemiennych par nowych procesów z poprzednią DLL `fe3cf24d…` opisaną poniżej. Najniższy szczyt poprzedniej wersji wyniósł 648,05 MiB, a najwyższy nowej 637,07 MiB. Różnica **10,98 MiB** przekroczyła wymagane 10 MiB. Mierzono szczyt zbioru roboczego w całym okresie życia procesu, z buforami kontrolnymi.
+* W tej próbie dla obu długości (32 i 200 tokenów) szybkość generowania spełniła ustalony próg 97% szybkości poprzedniej biblioteki. Oceniano średnią geometryczną stosunków szybkości dla 55 tokenów po pierwszym. W trzech oknach obciążenie CPU przekroczyło 40%. Zgodnie z planem par obciążenie zapisywano informacyjnie i uwzględniono wszystkie sześć par.
+
+Nie przeprowadzano dla tej biblioteki serii pomiarów szybkości względem ONNX. Szczyt zbioru roboczego procesu i współdzielona pamięć GPU mogą obejmować te same strony. Nie sumuj tych wartości.
+
+## Archiwum · Seria 6.62 z gęstym słownikiem
+
+Wyniki poniżej dotyczą wyłącznie wcześniejszej biblioteki o SHA-256 `fe3cf24d280d4e9b0690238ab8982989c95733879f1bd33993b4ce1ee6d59e01`. Na jednym laptopie z Intel Arc 130V w jednej serii porównano ją z dwiema kontrolami ONNX DirectML. Dla każdej długości generowano 56 tokenów. Tabela podaje średnie geometryczne dla rozgrzanego modelu oraz najwyższe szczyty procesów w 12 ważnych trójkach.
+
+| Pomiar | Tokeny wejścia | ONNX DirectML | SYCL z gęstym słownikiem |
 |---|---:|---:|---:|
-| Tokeny na sekundę po pierwszym tokenie | 32 | 100,05 i 99,40 | **133,48** |
-| Tokeny na sekundę po pierwszym tokenie | 200 | 98,82 i 99,39 | **129,87** |
-| Czas do pierwszego tokenu | 32 | 23,93 i 24,34 ms | **18,38 ms** |
-| Czas do pierwszego tokenu | 200 | 101,69 i 95,91 ms | **56,00 ms** |
-| Cała odpowiedź, 56 tokenów | 32 | 573,7 i 577,8 ms | **430,5 ms** |
-| Cała odpowiedź, 56 tokenów | 200 | 661,2 i 650,6 ms | **479,6 ms** |
-| Szczyt zbioru roboczego procesu | oba | 1286,21 i 1285,43 MiB | **649,30 MiB** |
+| Tokeny na sekundę po pierwszym tokenie | 32 | 100,05 i 99,40 | 133,48 |
+| Tokeny na sekundę po pierwszym tokenie | 200 | 98,82 i 99,39 | 129,87 |
+| Czas do pierwszego tokenu | 32 | 23,93 i 24,34 ms | 18,38 ms |
+| Czas do pierwszego tokenu | 200 | 101,69 i 95,91 ms | 56,00 ms |
+| Szczyt zbioru roboczego procesu | oba | 1286,21 i 1285,43 MiB | 649,30 MiB |
 
-Szybkości i czasy to średnie geometryczne z 12 ważnych trójek. Wiersz pamięci podaje najwyższy szczyt w tych trójkach. Każda trójka obejmowała dwa procesy ONNX i jeden proces SYCL, za każdym razem nowe. Dla każdej długości proces tworzył najpierw dwie odpowiedzi rozgrzewkowe, a potem dwie mierzone. Seria była jedna. Jedną z 13 prób odrzucono i powtórzono, bo obciążenie CPU sięgnęło 42,86% przy granicy 40%.
+Każda trójka obejmowała trzy nowe procesy. Jedną z 13 prób odrzucono z powodu obciążenia CPU (42,86% przy limicie 40%). Wersja v3 zasad dała wynik pozytywny, a v2 nierozstrzygnięty. DirectML odczytywał logity całego wejścia, SYCL tylko ostatni wiersz. Czasy nie obejmują uruchomienia procesu i ładowania wag. Szczyty pamięci obejmują także ładowanie i bufory kontrolne.
 
-Zasady ustaliliśmy przed pomiarem. Pozwalały, by SYCL był najwyżej o 1% wolniejszy od ONNX w tokenach na sekundę, po poprawce na różnice między dwiema kontrolami ONNX. Czas do pierwszego tokenu nie mógł być dłuższy, a szczyt pamięci musiał pozostać poniżej 700 MiB. Wynik spełnił wszystkie te warunki. Według wcześniejszej, ostrzejszej wersji zasad te same dane byłyby nierozstrzygnięte, bo dwie kontrole ONNX nie były wystarczająco stabilne.
-
-Wszystkie 352 odpowiedzi, 120 z SYCL i 232 z ONNX, zgadzały się z zapisanym wzorcem ONNX. Dotyczy to także krótkiej próby przed serią, rozgrzewki i odrzuconej próby. Odpowiedzi powtarzają te same dwa teksty, więc świadczą o powtarzalności. Więcej różnych wejść obejmuje 109 przypadków opisanych wyżej. Porównaliśmy identyfikatory tokenów, sumy kontrolne logitów ostatniej pozycji w każdym kroku i końcowe aktywne KV.
-
-Pamiętaj o granicach tego wyniku.
-
-* Dotyczy jednego modelu, dwóch tekstów, zachłannego wyboru tokenów i jednego laptopa na zasilaniu sieciowym z jedną wersją sterownika. Nie mówi nic o innych modelach ani kartach.
-* Czasy opisują rozgrzany model. Nie obejmują uruchomienia procesu ani ładowania modelu. Szczyt zbioru roboczego obejmuje cały proces razem z ładowaniem i buforami do sprawdzania odpowiedzi, które zajmują do około 32 MiB. Opisane wyżej zwykłe polecenie działa bez tych buforów i osiągnęło szczyt 612,32 MiB. Szczyt nie pokazuje całkowitej pamięci GPU.
-* Przy pierwszym tokenie DirectML zwraca logity dla każdej pozycji wejścia, czyli 37,5 MiB przy 200 tokenach. Tryb SYCL zwraca tylko ostatni wiersz. To może tłumaczyć część przewagi.
-* Wszystkie warianty przyspieszały w trakcie serii. Przy 32 tokenach wejścia SYCL przeszedł od 111 do około 140 tokenów na sekundę, a ONNX od około 91 do 104. Zmieniała się też przewaga SYCL. W pierwszej trójce wynosiła około 20–22%, a w jednej z późniejszych sięgnęła 41%. Wartość 31–34% to średnia, a nie gwarantowany zysk.
-
-Surowych zapisów nie ma w tym repozytorium. Czasy w dalszych rozdziałach dotyczą wcześniejszych kompilacji.
-
-## Wcześniejsze pomiary badawcze
-
-Dwa prefiksy jednego tekstu (32 i 200 tokenów), 56 kroków, ta sama karta i wersja sterownika. Każda trójka zawierała dwie kontrole ONNX i jedną próbę SYCL. Poniższe wyniki dotyczą wcześniejszych programów po rozgrzewce.
-
-| Seria | Ważne / wykonane | Wynik |
-|---|---:|---|
-| 6.47 | 12 / 14 | Czas pierwszego tokenu pozostał nierozstrzygnięty |
-| 6.47b | 12 / 13 | Spełnione wymagania szybkości, latencji i pamięci |
-| 6.48 + 6.49, pierwsza | 0 / 2 | Przerwana przez obciążenie CPU |
-| 6.48 + 6.49, do 18 prób | 12 / 13 | Spełnione wymagania szybkości, latencji i pamięci |
-
-Przy wejściu 200 czas do pierwszego tokenu w 6.47b wyniósł 54,56 ms wobec 76,23 i 80,73 ms dla ONNX (o 28–32% krócej). W serii 6.48 + 6.49 do 18 prób było to 55,12 ms wobec 108,47 i 109,67 ms (o 49–50% krócej). W tej drugiej serii ONNX był wyraźnie wolniejszy. Osobno zmierzona inicjalizacja SYCL wynosiła odpowiednio 553 i 700 ms wobec 1346–1389 i 1477–1501 ms dla ONNX. Inicjalizacja obejmuje wszystkie próby, a czasy po rozgrzewce tylko ważne.
-
-Szczyt zbioru roboczego procesu i współdzielona pamięć GPU mogą obejmować te same strony. Nie sumuj tych wartości. Dla pozostałych długości sprawdzano zgodność, bez oceny szybkości.
-
-## Poprzednia biblioteka i jej pomiary
-
-Biblioteka o SHA-256 `935bc30073834656463b846f7adc19623e301fd78237ebf1e5c0a8e1c6c99eec` uzyskała zgodność w **109 ze 109** przypadków (5939 przewidywań). Porównano tokeny, logity ostatniej pozycji i aktywne KV po każdym kroku oraz pełne logity wejściowe z pierwotnego ONNX. Po szybkim przebiegu ponowiono obliczenia wejścia. Dodatkowy odczyt przekazywał po jednym wierszu logitów i po jednej warstwie KV do liczenia sum, bez pełnego bufora śladu. Szczyt procesu audytowego wyniósł 691,92 MiB.
-
-Trzy nowe wejścia (17, 8 i 201 tokenów, w tym polski tekst) przeszły `--check-original` pojedynczo i w jednym procesie. Wejście o długości 201 przy 56 krokach wykorzystało 256 pozycji. W pięciu świeżych procesach ze sprawdzeniem wzorca, bez `--check-original`, zmierzono następujące szczyty zbioru roboczego.
-
-| Wejście w tokenach | Kroki | Szczyt [MiB] |
-|---|---:|---:|
-| 10 | 56 | 612,18 |
-| 32 | 56 | 612,17 |
-| 200 | 56 | 612,19 |
-| 256 | 1 | 612,16 |
-| 32, 200 i 10 razem | 56 na tekst | 612,88 |
-
-### Czas całego polecenia dla poprzedniej biblioteki
-
-Jedna próba opisowa trwała 38,88 s. Dla każdej długości uruchomiono po trzy nowe procesy każdego wariantu na przemian, zaczynając od SYCL dla 32 i od ONNX dla 200. Czas od uruchomienia do zakończenia obejmował start Pythona, odczyt i sprawdzenie plików, inicjalizację, 56 kroków oraz zapis raportu. SYCL wykonywał dodatkową kontrolę wzorca. Oryginał jej nie wykonywał. Żadnego pomiaru nie usunięto. Obciążenie CPU wyniosło od 19,59 do 35,42%.
-
-| Wejście | Mediana ONNX | Mediana SYCL | Czas krótszy o |
-|---|---:|---:|---:|
-| 32 | 4,572 s | 1,648 s | 63,95% |
-| 200 | 4,764 s | 1,755 s | 63,17% |
-
-Te mediany dotyczą jednorazowego wywołania z konsoli. Nie wyznaczają przepustowości po rozgrzewce ani nowego werdyktu statystycznego.
+## Testy bez GPU
 
 Testy programu bez karty można wykonać z katalogu repozytorium.
 

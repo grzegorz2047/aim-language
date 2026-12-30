@@ -20,18 +20,22 @@ def digest(data):
 
 
 class Encoding(unittest.TestCase):
-    def test_literal_and_compact_tiles_in_one_projection(self):
+    def example(self):
         # The right tile needs literal words (two exponents 127 apart).
         a = np.ones((8, 128), "<f4")
         a[0, 0] = -3.0
         a[0, 64] = -0.0
-        image = pack._encode(a)
         expected = np.zeros((15, 32), "<u4")
         expected[0, :2] = [0x7f000001, 0xff000007]
         expected[1, 0] = 0xc0   # sign and mantissa of -3
         expected[5, 0] = 1      # exponent delta
         expected[7:] = 0x3f803f80
         expected[7, 0] = 0x3f808000
+        return a, expected
+
+    def test_literal_and_compact_tiles_in_one_projection(self):
+        a, expected = self.example()
+        image = pack._encode(a)
         self.assertEqual(image.tobytes(), expected.tobytes())
         a[3, 10] = np.nextafter(np.float32(1), np.float32(2))
         with self.assertRaisesRegex(ValueError, "high-word"):
@@ -56,7 +60,10 @@ class Encoding(unittest.TestCase):
         add(numpy_helper.from_array(np.array([30], "<f4"), "model.layers.30.final_norm_layernorm.weight"))
         add(numpy_helper.from_array(np.array([[7], [8]], "<f4"), "cos_cache"))
         add(numpy_helper.from_array(np.array([[9], [10]], "<f4"), "sin_cache"))
-        add(numpy_helper.from_array(np.array([[1, 2], [-3, -0.0]], "<f4"), "model.embed_tokens.weight"))
+        # ONNX has tokens as rows. Expect signed zero and the exponent delta
+        # in their original positions after transposing back.
+        table, expected = self.example()
+        add(numpy_helper.from_array(table.T, "model.embed_tokens.weight"))
         with TemporaryDirectory() as tmp:
             directory = Path(tmp)
             model_file = directory / "model.onnx"
@@ -70,16 +77,18 @@ class NoRuntime:
             raise AssertionError(name)
 sys.meta_path.insert(0, NoRuntime())
 from pathlib import Path
-from tools.qwen4.sycl_prepare import _pack
+from tools.qwen4 import sycl_prepare as pack
+pack.TABLE_SIZE, pack.TABLE = int(sys.argv[2]), sys.argv[3]
 p = Path(sys.argv[1])
 with p.open('rb') as f:
-    _pack(f, p, p.parent)
+    pack._pack(f, p, p.parent)
 """
-            proc = subprocess.run([sys.executable, "-B", "-c", script, str(model_file)],
+            proc = subprocess.run([sys.executable, "-B", "-c", script, str(model_file),
+                                   str(expected.nbytes), digest(expected)],
                                   cwd=Path(__file__).resolve().parents[1], capture_output=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             scales = np.array([[i, -i, i+1] for i in range(30)], "<f4").tobytes()
-            tail = struct.pack("<4f4H", 7, 9, 8, 10, 0x3f80, 0xc040, 0x4000, 0x8000)
+            tail = struct.pack("<4f", 7, 9, 8, 10) + expected.tobytes()
             self.assertEqual((directory / "extra.bin").read_bytes(), scales + tail)
             image = (directory / "tiles.aiproj").read_bytes()
             self.assertEqual(struct.unpack_from("<8sII", image), (b"AIMPRJ1\n", 2, 210))
@@ -121,6 +130,9 @@ class Preparation(unittest.TestCase):
         pack.validate(self.target)
         manifest = self.target / "manifest.json"
         doc = json.loads(manifest.read_bytes())
+        self.assertEqual(doc["format"], "smol-sycl-2")
+        self.assertEqual(doc["tied_table"], dict(format="A", sha256=pack.TABLE,
+                                                offset=273152, size=43208960, shape=[576, 49152]))
         self.assertEqual(doc["model_sha256"], pack.MODEL)
         names = {"extra.bin", "tiles.aiproj", "tokenizer.json"}
         self.assertEqual(set(doc["files_sha256"]), names)
@@ -142,6 +154,25 @@ class Preparation(unittest.TestCase):
         manifest.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             pack.validate(self.target)
+
+    def test_dense_or_mislabeled_bundle_requires_new_directory_and_is_left_intact(self):
+        self.prepare()
+        path = self.target / "manifest.json"
+        doc = json.loads(path.read_bytes())
+        doc["format"] = "smol-sycl-1"
+        for label in ("wrong label", "old dense format"):
+            with self.subTest(label=label):
+                if label == "old dense format":
+                    del doc["tied_table"]
+                    doc["files_sha256"]["extra.bin"] = (
+                        "966886b415790bb17d8f332db2d3535a32994d119178539e705d5261aa194d8e")
+                path.write_bytes((json.dumps(doc, indent=2, sort_keys=True) + "\n").encode())
+                original = {f.name: digest(f.read_bytes()) for f in self.target.iterdir()}
+                with self.assertRaisesRegex(ValueError, "build and prepare.*new directory"):
+                    pack.validate(self.target)
+                with self.assertRaises(FileExistsError):
+                    self.prepare()
+                self.assertEqual({f.name: digest(f.read_bytes()) for f in self.target.iterdir()}, original)
 
     def test_failure_does_not_publish(self):
         self.model.write_bytes(b"other")

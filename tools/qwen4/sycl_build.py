@@ -12,7 +12,9 @@ from tools.qwen4.atomic import publish, write_report
 
 
 # A build earns this pin by passing the full 109-case GPU comparison.
-VERIFIED_DLL = 'fe3cf24d280d4e9b0690238ab8982989c95733879f1bd33993b4ce1ee6d59e01'
+VERIFIED_DLL = '7a54dfabe0bff15c887557a15894dae63b297d4bb7b07cfa9384ae2ff17aa667'
+_DENSE_DLL = 'fe3cf24d280d4e9b0690238ab8982989c95733879f1bd33993b4ce1ee6d59e01'
+_REBUILD = "Incompatible SYCL library. Run build and prepare again in a new directory."
 RUNTIMES = {
     "ur_win_proxy_loader.dll": "9c0786f102931c9440c19f14220cce30fd847703182edc83575973d2105156ba",
     "sycl9.dll": "e45704fae985fe0d0f90031a52cc55626c1e5475725de10c8d62d719d0f9c8e3",
@@ -50,7 +52,7 @@ def _inputs(runtime_dir):
     for name, digest in RUNTIMES.items():
         if _digest(runtime_dir / name) != digest:
             raise ValueError(f"Unexpected DPC++ runtime checksum for {name}")
-    return dict(schema="smol-sycl-build-v1", compiler=COMPILER, flags=list(FLAGS),
+    return dict(schema="smol-sycl-build-v2", compiler=COMPILER, flags=list(FLAGS),
                 sources={name: _digest(KERNELS / name) for name in SOURCES},
                 runtimes=dict(RUNTIMES))
 
@@ -62,8 +64,10 @@ def validate(dll: Path, runtime_dir: Path, *, unverified: bool = False) -> bool:
         raise ValueError("Invalid SYCL manifest size")
     record = json.loads(manifest.read_bytes())
     digest = _digest(dll)
+    if digest == _DENSE_DLL or (isinstance(record, dict) and record.get("schema") == "smol-sycl-build-v1"):
+        raise ValueError(_REBUILD)
     if record != dict(_inputs(runtime_dir), library={dll.name: digest}):
-        raise ValueError("Invalid SYCL build manifest or changed library, runtime or sources")
+        raise ValueError("Invalid SYCL build manifest or changed library, runtime or sources. " + _REBUILD)
     if digest == VERIFIED_DLL:
         return True
     if unverified is not True:
@@ -122,7 +126,7 @@ def build(dll: Path, runtime_dir: Path) -> dict:
         raise ValueError("Choose a new .dll filename for the SYCL bridge")
     manifest = manifest_path(dll)
     if os.path.lexists(dll) or os.path.lexists(manifest):
-        raise FileExistsError("Choose a new path for the SYCL library and manifest")
+        raise FileExistsError("Library or manifest already exists. Run build and prepare again in a new directory.")
     _check_environment()
     compiler = _compiler(runtime_dir)
     inputs = _inputs(runtime_dir)

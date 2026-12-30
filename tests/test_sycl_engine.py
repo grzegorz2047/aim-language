@@ -5,7 +5,7 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -74,6 +74,72 @@ class EngineEntryTests(TestCase):
                                 self.fail("Allowed an unexpected runtime override")
         self.native.WinDLL.assert_not_called()
         self.native.CDLL.assert_not_called()
+
+
+class PackedTableTests(TestCase):
+    def test_native_paths_share_one_packed_allocation(self):
+        # Structural guard for the native side, including offline CI without SYCL.
+        def source(name):
+            text = (sycl_build.KERNELS / f"smol_sycl_{name}.cpp").read_text(encoding="utf-8")
+            return "".join(text.split())
+
+        loader, owner, batch = map(source, ("stream49", "unified", "batch46"))
+        self.assertIn(f"static_assert(bytes=={sycl_prepare.TABLE_SIZE}&&", loader)
+        self.assertEqual(loader.count("d.table=sycl::malloc_device<U>(words,"), 1)
+        self.assertIn("copy(b,d.table+offset,scratch.data(),count*sizeof(U))", loader)
+        self.assertNotIn("malloc_device<Word>", loader + owner)
+        self.assertNotIn("width*vocab", loader + owner)
+        self.assertIn("n>256", loader)  # bound the column readback
+        self.assertIn("autotable=u.table;", batch)
+        self.assertIn("Unified::embedding(table,i,ids[p])", batch)
+        self.assertIn("autow=table;", owner)
+        self.assertIn("embedding(w,U(id[0]),token)", owner)
+        self.assertIn("constauto*packet=table;", owner)
+        self.assertIn("project43::calculate<4,false,false,1>(job,col,packet,x,", owner)
+
+    def test_streams_one_packed_table_including_the_final_partial_chunk(self):
+        self.assertEqual(divmod(sycl_prepare.TABLE_SIZE, 1 << 20), (41, 217344))
+        self.assertLess(sycl_prepare.TABLE_SIZE, 576 * eng.VOCAB * 2)
+        # A tiny index plus one complete transfer and a short final transfer.
+        header = bytearray(11904)
+        for i in range(210):
+            sycl_prepare._RECORD.pack_into(header, 80 + 56*i, 8, 64, len(header) + i, 1, bytes(32))
+        tiles = bytes(header) + b"x" * 210
+        prefix = bytes(sycl_prepare.TABLE_OFFSET)
+        chunk = b"a" * (1 << 20)
+        extra = prefix + chunk + b"tail"
+
+        def fetch(callback, idx, n):
+            ok = c.c_uint32(0)
+            buf = c.create_string_buffer(n)
+            callback(idx, buf, n, c.byref(ok))
+            return buf.raw if ok.value == 1 else None
+
+        def matrices(handle, callback, sizes, count, scales, n):
+            self.assertEqual((count, n), (210, 30 * 3 * 576))
+            for i in range(count):
+                self.assertEqual(fetch(callback, i, sizes[i]), b"x")
+            return 1
+
+        def table(handle, callback, rope, n):
+            self.assertEqual(n, 257 * 64)
+            self.assertEqual(fetch(callback, 0, len(chunk)), chunk)
+            return 5 if fetch(callback, 1, 4) == b"tail" else 0
+
+        dll = Mock()
+        dll.block_upload_stream49.side_effect = matrices
+        dll.unified_create_stream49.side_effect = table
+        with ExitStack() as stack:
+            stack.enter_context(patch.multiple(sycl_prepare, TABLE_SIZE=len(chunk) + 4,
+                                               TILES=sha256(tiles).hexdigest(),
+                                               EXTRA=sha256(extra).hexdigest()))
+            decoder = eng._upload(stack, dll, 1, BytesIO(extra), BytesIO(tiles))
+            self.assertEqual(decoder, 5)
+            dll.unified_create_stream49.assert_called_once()
+            for data in (extra[:-1], extra[:-1] + b"!", extra + b"!"):
+                with self.assertRaises(ValueError):
+                    eng._upload(stack, dll, 1, BytesIO(data), BytesIO(tiles))
+        dll.unified_destroy.assert_called_once_with(5)
 
 
 class FakeLibrary:

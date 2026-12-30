@@ -16,17 +16,9 @@ struct Job {
     U base, x, y, height, pairs, col;
 };
 
-// Validate canonical plane offsets and exact bounds *before* any device dereference.
-inline void validate(U mode, const U *words, std::size_t bytes, U height, U width) {
-    if (mode > tiles || !height || !width || height > 1536 || width > 1536 || height % 8 || width % 64)
-        throw std::runtime_error("Invalid projection layout");
-    if (!words || !bytes || bytes % 4) throw std::runtime_error("Invalid weight buffer");
-    const U elements = height * width;
-    if (mode != tiles) {
-        if (bytes != elements * (mode == fp32 ? 4u : 2u)) throw std::runtime_error("Invalid dense size");
-        return;
-    }
-    const U n = elements / 512;
+// Only reads the descriptor prefix. The caller supplies n (8 x 64 tiles)
+// and the byte count of the complete packet, including the tile data.
+inline void validate_descriptors(const U *words, std::size_t bytes, U n) {
     U plane = (n + 31) / 32;
     if (bytes < plane * 128 || bytes > (plane + n * 8) * 128)
         throw std::runtime_error("Invalid tile size");
@@ -39,6 +31,18 @@ inline void validate(U mode, const U *words, std::size_t bytes, U height, U widt
         plane += tag == 255 ? 8 : 6;
     }
     if (plane * 128 != bytes) throw std::runtime_error("Invalid tile payload");
+}
+
+// Validate canonical plane offsets and exact bounds *before* any device dereference.
+inline void validate(U mode, const U *words, std::size_t bytes, U height, U width) {
+    if (mode > tiles || !height || !width || height > 1536 || width > 1536 || height % 8 || width % 64)
+        throw std::runtime_error("Invalid projection layout");
+    if (!words || !bytes || bytes % 4) throw std::runtime_error("Invalid weight buffer");
+    const U elements = height * width;
+    if (mode == tiles)
+        validate_descriptors(words, bytes, elements / 512);
+    else if (bytes != elements * (mode == fp32 ? 4u : 2u))
+        throw std::runtime_error("Invalid dense size");
 }
 
 // Plan entries are always 64 output columns, including for the scalar kernel.

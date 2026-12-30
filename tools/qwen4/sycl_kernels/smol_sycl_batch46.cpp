@@ -63,7 +63,7 @@ void prefill(Unified &u, const U *tokens, U n, U chunks, float *scores, float *s
     b.queue.memcpy(ids,tokens,n*sizeof(U));
     b.queue.parallel_for(sycl::range<1>{n*576u},[=](sycl::id<1> id) {
         U p=U(id[0])/576, i=U(id[0])%576;
-        rows[p*cache+hidden+i]=Unified::unpack(table[i*Unified::vocab+ids[p]]);
+        rows[p*cache+hidden+i]=Unified::embedding(table,i,ids[p]);
     });
     normalize<0,audit>(b,0,rows,n);
     for (U l=0;l<30;++l) {

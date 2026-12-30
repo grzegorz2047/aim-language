@@ -124,6 +124,18 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build.validate(self.dll, self.runtime, unverified=True)
 
+    def test_v1_library_rejected_even_with_new_manifest_and_override(self):
+        record = build.build(self.dll, self.runtime)
+        digest = record["library"][self.dll.name]
+        self.assertEqual(record["schema"], "smol-sycl-build-v2")
+        with patch.object(build, "_DENSE_DLL", digest):
+            with self.assertRaisesRegex(ValueError, "build and prepare.*new directory"):
+                build.validate(self.dll, self.runtime, unverified=True)
+        record["schema"] = "smol-sycl-build-v1"
+        self.manifest.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "build and prepare.*new directory"):
+            build.validate(self.dll, self.runtime, unverified=True)
+
     def test_no_overwrite_of_either_file(self):
         self.dll.parent.mkdir()
         for file in (self.dll, self.manifest):

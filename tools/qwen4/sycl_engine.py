@@ -123,15 +123,17 @@ def _check(dll, result):
 
 
 def _upload(stack, dll, handle, extra, tiles):
-    from tools.qwen4.sycl_prepare import EXTRA, TILES
+    from tools.qwen4.sycl_prepare import EXTRA, TABLE_OFFSET, TABLE_SIZE, TILES
 
-    # Three RMS scales per layer, rotary table and a tied BF16 table in 1 MiB chunks.
+    # Both GPU consumers share the packed A table. Only the prefix lives in
+    # Python. Stream the table directly into the reusable bridge buffer.
     count = 30 * 3 * 576
-    prefix = extra.read(4 * (count + 257 * 64))
+    prefix = extra.read(TABLE_OFFSET)
     scales = np.frombuffer(prefix, "<f4", count)
     rope = np.frombuffer(prefix, "<f4", 257 * 64, offset=scales.nbytes)
     chunk = 1 << 20
-    table = _Upload(extra, prefix, EXTRA, [chunk] * (VOCAB * 576 * 2 // chunk))
+    table = _Upload(extra, prefix, EXTRA,
+                    [min(chunk, TABLE_SIZE - i) for i in range(0, TABLE_SIZE, chunk)])
 
     # AIMPRJ1 is hash-pinned before reading its fixed 210-entry index.
     record = struct.Struct("<IIQQ32s")

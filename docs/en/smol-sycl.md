@@ -67,7 +67,34 @@ Two `build` commands using different source and output directories, including an
 * One `--check-original` invocation verified three prompts of 17, 8 and 201 tokens using the default DLL check and both batch widths. The longest prompt used exactly 256 positions with 56 steps.
 * One invocation for 32, 200 and 10 tokens, 56 steps each, with the built-in reference check and no separate ONNX session, reached **612.32 MiB** peak working set against a limit below 700 MiB.
 
-No timings were collected for this DLL. All timings below refer to earlier builds.
+## Speed and memory of the current library
+
+**On one laptop with Intel Arc 130V, the SYCL mode generated on average 31–34% more tokens per second than the original ONNX model run through DirectML.** We measured the library with the digest above on 30 December 2026 (series 6.62). Peak process memory was about half as high.
+
+| Measurement | Input tokens | ONNX, two controls of 12 processes each | AIM SYCL, 12 processes |
+|---|---:|---:|---:|
+| Tokens per second after the first token | 32 | 100.05 and 99.40 | **133.48** |
+| Tokens per second after the first token | 200 | 98.82 and 99.39 | **129.87** |
+| Time to first token | 32 | 23.93 and 24.34 ms | **18.38 ms** |
+| Time to first token | 200 | 101.69 and 95.91 ms | **56.00 ms** |
+| Whole answer, 56 tokens | 32 | 573.7 and 577.8 ms | **430.5 ms** |
+| Whole answer, 56 tokens | 200 | 661.2 and 650.6 ms | **479.6 ms** |
+| Peak process working set | both | 1,286.21 and 1,285.43 MiB | **649.30 MiB** |
+
+Speeds and times are geometric means of 12 valid triplets. The memory row shows the highest peak in those triplets. Each triplet ran two ONNX processes and one SYCL process, all newly started. Each process answered two warm-up requests and two measured requests per length. There was one series. One of its 13 attempts was rejected and repeated because CPU load reached 42.86% against a limit of 40%.
+
+The rules were fixed before the measurement. They allowed SYCL to be at most 1% slower than ONNX in tokens per second, after a correction for differences between the two ONNX controls. SYCL also had to be no slower to the first token and stay below 700 MiB. The result met all of these conditions. Under an earlier, stricter version of the rules the same data would be inconclusive, because the two ONNX controls were not stable enough.
+
+All 352 answers, 120 from SYCL and 232 from ONNX, matched the saved ONNX reference. This includes a short trial before the series, the warm-ups and the rejected attempt. The answers repeat the same two texts, so they show repeatability. The 109 cases above cover more inputs. We compared the token IDs, a digest of the last-position logits at each step and the final active KV.
+
+Keep these limits in mind.
+
+* The result covers one model, two texts, greedy decoding and one laptop on mains power with one driver version. It says nothing about other models or graphics cards.
+* The times describe a warmed-up model. They leave out process launch and model loading. The peak working set covers the whole process, including loading and up to about 32 MiB of buffers for checking the answers. The ordinary command described above works without these buffers and peaked at 612.32 MiB. The peak does not show total GPU memory.
+* For the first token, DirectML returns logits for every input position, 37.5 MiB at 200 tokens. The SYCL mode returns only the last row. This may explain part of its advantage.
+* All variants sped up during the series. With 32 input tokens, SYCL went from 111 to about 140 tokens per second and ONNX from about 91 to 104. The SYCL lead changed too. It was about 20–22% in the first triplet and reached 41% in a later one, so 31–34% is an average, not a guaranteed gain.
+
+The raw records are not in this repository. Timings in the sections below refer to earlier builds.
 
 ## Earlier research measurements
 
@@ -80,7 +107,7 @@ Two prefixes of one text (32 and 200 tokens), 56 steps, the same GPU and driver.
 | 6.48 + 6.49, first | 0 / 2 | Stopped due to CPU load |
 | 6.48 + 6.49, up to 18 attempts | 12 / 13 | Met throughput, latency and memory requirements |
 
-At 200 input tokens, time to first token in 6.47b was 54.56 ms against 76.23 and 80.73 ms for ONNX (28–32% shorter). In the final series it was 55.12 ms against 108.47 and 109.67 ms (49–50% shorter). ONNX was considerably slower in the latter series. Separately measured SYCL initialization took 553 and 700 ms respectively against 1,346–1,389 and 1,477–1,501 ms for ONNX. Initialization includes every attempt. Warm measurements use valid attempts only.
+At 200 input tokens, time to first token in 6.47b was 54.56 ms against 76.23 and 80.73 ms for ONNX (28–32% shorter). In the 6.48 + 6.49 series of up to 18 attempts it was 55.12 ms against 108.47 and 109.67 ms (49–50% shorter). ONNX was considerably slower in that series. Separately measured SYCL initialization took 553 and 700 ms respectively against 1,346–1,389 and 1,477–1,501 ms for ONNX. Initialization includes every attempt. Warm measurements use valid attempts only.
 
 Peak process working set and shared GPU memory can overlap. Do not add them. The other lengths were checked for correctness only.
 

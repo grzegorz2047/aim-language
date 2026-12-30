@@ -67,7 +67,34 @@ Dwa wywołania `build` z różnych katalogów źródeł do oddzielnych katalogó
 * Gotowe polecenie z trzema tekstami o długości 17, 8 i 201 tokenów oraz `--check-original` potwierdziło zgodność. Użyto domyślnego sprawdzenia DLL i obu paczek. Przy 56 krokach najdłuższe wejście zajęło dokładnie 256 pozycji.
 * Jedno wywołanie dla 32, 200 i 10 tokenów, po 56 kroków, z wbudowaną kontrolą i bez osobnej sesji ONNX, osiągnęło szczyt **612,32 MiB** przy wymaganiu poniżej 700 MiB.
 
-Dla tej biblioteki nie powtarzano pomiarów czasu. Wszystkie czasy niżej dotyczą wcześniejszych kompilacji.
+## Szybkość i pamięć bieżącej biblioteki
+
+**Na jednym laptopie z Intel Arc 130V tryb SYCL tworzył średnio o 31–34% więcej tokenów na sekundę niż oryginalny model ONNX uruchomiony przez DirectML.** Bibliotekę o podanej wyżej sumie zmierzyliśmy 30 grudnia 2026 r. (seria 6.62). Szczyt pamięci procesu był o około połowę niższy.
+
+| Pomiar | Tokeny wejścia | ONNX, dwie kontrole po 12 procesów | AIM SYCL, 12 procesów |
+|---|---:|---:|---:|
+| Tokeny na sekundę po pierwszym tokenie | 32 | 100,05 i 99,40 | **133,48** |
+| Tokeny na sekundę po pierwszym tokenie | 200 | 98,82 i 99,39 | **129,87** |
+| Czas do pierwszego tokenu | 32 | 23,93 i 24,34 ms | **18,38 ms** |
+| Czas do pierwszego tokenu | 200 | 101,69 i 95,91 ms | **56,00 ms** |
+| Cała odpowiedź, 56 tokenów | 32 | 573,7 i 577,8 ms | **430,5 ms** |
+| Cała odpowiedź, 56 tokenów | 200 | 661,2 i 650,6 ms | **479,6 ms** |
+| Szczyt zbioru roboczego procesu | oba | 1286,21 i 1285,43 MiB | **649,30 MiB** |
+
+Szybkości i czasy to średnie geometryczne z 12 ważnych trójek. Wiersz pamięci podaje najwyższy szczyt w tych trójkach. Każda trójka obejmowała dwa procesy ONNX i jeden proces SYCL, za każdym razem nowe. Dla każdej długości proces tworzył najpierw dwie odpowiedzi rozgrzewkowe, a potem dwie mierzone. Seria była jedna. Jedną z 13 prób odrzucono i powtórzono, bo obciążenie CPU sięgnęło 42,86% przy granicy 40%.
+
+Zasady ustaliliśmy przed pomiarem. Pozwalały, by SYCL był najwyżej o 1% wolniejszy od ONNX w tokenach na sekundę, po poprawce na różnice między dwiema kontrolami ONNX. Czas do pierwszego tokenu nie mógł być dłuższy, a szczyt pamięci musiał pozostać poniżej 700 MiB. Wynik spełnił wszystkie te warunki. Według wcześniejszej, ostrzejszej wersji zasad te same dane byłyby nierozstrzygnięte, bo dwie kontrole ONNX nie były wystarczająco stabilne.
+
+Wszystkie 352 odpowiedzi, 120 z SYCL i 232 z ONNX, zgadzały się z zapisanym wzorcem ONNX. Dotyczy to także krótkiej próby przed serią, rozgrzewki i odrzuconej próby. Odpowiedzi powtarzają te same dwa teksty, więc świadczą o powtarzalności. Więcej różnych wejść obejmuje 109 przypadków opisanych wyżej. Porównaliśmy identyfikatory tokenów, sumy kontrolne logitów ostatniej pozycji w każdym kroku i końcowe aktywne KV.
+
+Pamiętaj o granicach tego wyniku.
+
+* Dotyczy jednego modelu, dwóch tekstów, zachłannego wyboru tokenów i jednego laptopa na zasilaniu sieciowym z jedną wersją sterownika. Nie mówi nic o innych modelach ani kartach.
+* Czasy opisują rozgrzany model. Nie obejmują uruchomienia procesu ani ładowania modelu. Szczyt zbioru roboczego obejmuje cały proces razem z ładowaniem i buforami do sprawdzania odpowiedzi, które zajmują do około 32 MiB. Opisane wyżej zwykłe polecenie działa bez tych buforów i osiągnęło szczyt 612,32 MiB. Szczyt nie pokazuje całkowitej pamięci GPU.
+* Przy pierwszym tokenie DirectML zwraca logity dla każdej pozycji wejścia, czyli 37,5 MiB przy 200 tokenach. Tryb SYCL zwraca tylko ostatni wiersz. To może tłumaczyć część przewagi.
+* Wszystkie warianty przyspieszały w trakcie serii. Przy 32 tokenach wejścia SYCL przeszedł od 111 do około 140 tokenów na sekundę, a ONNX od około 91 do 104. Zmieniała się też przewaga SYCL. W pierwszej trójce wynosiła około 20–22%, a w jednej z późniejszych sięgnęła 41%. Wartość 31–34% to średnia, a nie gwarantowany zysk.
+
+Surowych zapisów nie ma w tym repozytorium. Czasy w dalszych rozdziałach dotyczą wcześniejszych kompilacji.
 
 ## Wcześniejsze pomiary badawcze
 
@@ -80,7 +107,7 @@ Dwa prefiksy jednego tekstu (32 i 200 tokenów), 56 kroków, ta sama karta i wer
 | 6.48 + 6.49, pierwsza | 0 / 2 | Przerwana przez obciążenie CPU |
 | 6.48 + 6.49, do 18 prób | 12 / 13 | Spełnione wymagania szybkości, latencji i pamięci |
 
-Przy wejściu 200 czas do pierwszego tokenu w 6.47b wyniósł 54,56 ms wobec 76,23 i 80,73 ms dla ONNX (o 28–32% krócej). W ostatniej serii było to 55,12 ms wobec 108,47 i 109,67 ms (o 49–50% krócej). W tej drugiej serii ONNX był wyraźnie wolniejszy. Osobno zmierzona inicjalizacja SYCL wynosiła odpowiednio 553 i 700 ms wobec 1346–1389 i 1477–1501 ms dla ONNX. Inicjalizacja obejmuje wszystkie próby, a czasy po rozgrzewce tylko ważne.
+Przy wejściu 200 czas do pierwszego tokenu w 6.47b wyniósł 54,56 ms wobec 76,23 i 80,73 ms dla ONNX (o 28–32% krócej). W serii 6.48 + 6.49 do 18 prób było to 55,12 ms wobec 108,47 i 109,67 ms (o 49–50% krócej). W tej drugiej serii ONNX był wyraźnie wolniejszy. Osobno zmierzona inicjalizacja SYCL wynosiła odpowiednio 553 i 700 ms wobec 1346–1389 i 1477–1501 ms dla ONNX. Inicjalizacja obejmuje wszystkie próby, a czasy po rozgrzewce tylko ważne.
 
 Szczyt zbioru roboczego procesu i współdzielona pamięć GPU mogą obejmować te same strony. Nie sumuj tych wartości. Dla pozostałych długości sprawdzano zgodność, bez oceny szybkości.
 

@@ -175,13 +175,13 @@ Pages that have not been translated yet are in Polish.
 
 ## Project development
 
-You can run the research tools below from the source code. They are not part of the installed AIM. The GPU results come from specific tests on one device. These pages are in Polish.
+You can run the research tools below from the source code. They are not part of the installed AIM. The GPU results come from specific tests on one device. Most of these pages are in Polish.
 
 - [Loading Qwen4 experts on demand](docs/eksperci-25.md) rebuilds the GGUF blocks chosen by the router and uses the llama.cpp CPU kernels. The experiment needs a separate bridge for Windows.
 - Dev5 adds [an expert buffer with a RAM limit](docs/bufor-25.md). We compared [eight Qwen4 steps](docs/trasy-25.md) with llama.cpp on the CPU, and [the repeatability of calculations on Intel Arc](docs/matmul-25.md).
 - In Dev6 we study [a reversible way to store expert weights](docs/grupy-25.md), [matching SwiGLU neurons](docs/neurony-25.md), [FFN subspaces](docs/podprzestrzenie-25.md) and [SmolLM2 generation on Intel Arc](docs/smol-25.md).
 - In Dev6.7 you can look at [similar parts of large ONNX graphs](docs/funkcje-aimonnx-25.md) and [SmolLM2 running on the GPU](docs/tekst-smol-25.md). The original ONNX file is used by default.
-- [Opt-in SmolLM2 on SYCL](docs/en/smol-sycl.md) covers building the library, preparing weights and checking answers against ONNX on Intel Arc 130V.
+- [Opt-in SmolLM2 on SYCL](docs/en/smol-sycl.md) covers building the library, preparing weights and checking answers against ONNX on Intel Arc 130V. In [a test on one laptop](docs/en/smol-sycl.md#speed-and-memory-of-the-current-library) with two prompts, the warmed-up SYCL mode generated on average 31–34% more tokens per second than the original ONNX model run through DirectML. Peak process memory was about half as high, and the answers matched ONNX exactly. The program runs only on this card with one driver version. AIM still uses ONNX by default.
 
 [How to run the tests](docs/en/jak-dziala.md#tests) · [Conformance suites, in Polish](conformance/README.md) · [Work history, in Polish](docs/postepy.md)
 

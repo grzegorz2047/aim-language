@@ -5,6 +5,7 @@ from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
+from struct import pack_into
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -40,7 +41,7 @@ class Qwen32CompareTests(unittest.TestCase):
     def test_example_does_not_claim_kv_or_speed(self):
         rc, data = self.cli()
         self.assertEqual(rc, 3)
-        self.assertEqual(data["limitations"], ["synthetic", "short-or-incomplete-suite", "logits-only"])
+        self.assertEqual(data["limitations"], ["synthetic", "short-or-incomplete-suite", "no-reference-repeat", "logits-only"])
         self.assertEqual(data["steps"], 2)
         self.assertEqual(data["kv_compared"], 0)
         self.assertFalse(data["performance_evaluated"])
@@ -121,14 +122,15 @@ class Qwen32CompareTests(unittest.TestCase):
 
     def test_first_logit_and_token_difference(self):
         steps = self.aim["cases"][0]["steps"]
-        steps[0]["logits_sha256"] = "a"*64
+        rows = self.aim["cases"][0]["prefill_rows"]
+        rows[-1]["logits_sha256"] = steps[0]["logits_sha256"] = "a"*64
         steps[1]["token"] = 777
         self.save()
         rc, report = self.cli()
         self.assertEqual(rc, 1)
         diff = report["first_difference"]
-        self.assertEqual((diff["field"], diff["phase"], diff["step"]), ("logits_sha256", "prefill", 0))
-        steps[0]["logits_sha256"] = self.ref["cases"][0]["steps"][0]["logits_sha256"]
+        self.assertEqual((diff["field"], diff["phase"], diff["row"]), ("logits_sha256", "prefill", 1))
+        rows[-1]["logits_sha256"] = steps[0]["logits_sha256"] = self.ref["cases"][0]["steps"][0]["logits_sha256"]
         self.save()
         self.assertEqual(self.compare()["first_difference"]["field"], "token")
 
@@ -152,15 +154,129 @@ class Qwen32CompareTests(unittest.TestCase):
         lengths = dict.fromkeys(q.LENGTHS, 1)
         lengths.update(q.LONG)
         for n, steps in lengths.items():
-            prompt = dict(id=f"synthetic-{n}", prompt="x"*n, prompt_ids=[1]*n)
-            self.plan["cases"].append(dict(**prompt, steps=steps))
-            records = [dict(token=3, active=n+i, logits_sha256="1"*64, kv_sha256="2"*64, trace=[])
-                       for i in range(steps)]
+            chunks = [[n] if n <= 128 else [128, n-128]]
+            prompt = dict(id=f"synthetic-{n}", prompt="x"*n, prompt_ids=[1]*n, prefill_chunks=chunks)
+            paths = ["synthetic"] * (len(chunks[0]) + steps - 1)
+            self.plan["cases"].append(dict(**prompt, kernels=dict.fromkeys(q.ROLES, paths), steps=steps))
+            rows = [dict(row=i, argmax=3, logits_sha256="1"*64) for i in range(n)]
+            records = [dict(token=3, active=n+i, phase="decode" if i else "prefill", input_token=3 if i else None,
+                            logits_sha256="1"*64, kv_sha256="2"*64, trace=[]) for i in range(steps)]
             for run in (self.ref, self.aim):
-                run["cases"].append(dict(**prompt, reset=True, steps=records))
+                run["cases"].append(dict(**prompt, kernels=paths, reset=True, steps=records, prefill_rows=rows))
         self.save()
-        self.assertEqual(self.compare()["limitations"], ["synthetic"])
+        self.assertEqual(self.compare()["limitations"], ["synthetic", "no-reference-repeat"])
         for obj in (self.plan, self.ref, self.aim):
             obj["config"]["llama_revision"] = "fd36a77cf" + "0"*31
         self.save()
-        self.assertEqual(self.compare()["limitations"], ["synthetic", "alternate-reference"])
+        self.assertEqual(self.compare()["limitations"], ["synthetic", "alternate-reference", "no-reference-repeat"])
+
+    def test_prefill_lengths_keep_separate_row_fingerprints_and_argmax(self):
+        for obj in (self.plan, self.ref, self.aim):
+            obj["cases"].clear()
+        for n in (7, 8, 9):
+            c = dict(id=f"p{n}", prompt="x"*n, prompt_ids=[1]*n, prefill_chunks=[[n]])
+            paths = ["synthetic-small" if n < 8 else "synthetic-big"]
+            self.plan["cases"].append(dict(**c, steps=0, kernels=dict.fromkeys(q.ROLES, paths)))
+            for run in (self.ref, self.aim):
+                rows = [dict(row=i, argmax=i, logits_sha256="a"*64) for i in range(n)]
+                if n >= 8:
+                    rows[4].update(argmax=99, logits_sha256="b"*64)
+                run["cases"].append(dict(**c, reset=True, prefill_rows=rows, kernels=paths, steps=[]))
+        self.save()
+        data = self.compare()
+        self.assertEqual((data["steps"], data["prefill_rows"], data["first_difference"]), (0, 24, None))
+        self.assertIn("prefill-only-cases", data["limitations"])
+        # Copying the fifth prefill row from a shorter case is a mismatch even if the final row agrees.
+        self.aim["cases"][1]["prefill_rows"][4] = self.aim["cases"][0]["prefill_rows"][4]
+        self.save()
+        diff = self.compare()["first_difference"]
+        self.assertEqual((diff["case"], diff["phase"], diff["row"], diff["argmax"]),
+                         ("p8", "prefill", 4, [99, 4]))
+
+    def test_reject_actual_splitting_and_dispatch_change(self):
+        case = self.aim["cases"][0]
+        case["prefill_chunks"] = [[1, 1]]
+        self.save()
+        with self.assertRaisesRegex(ValueError, "prefill_chunks"):
+            self.compare()
+        case["prefill_chunks"] = [[2]]
+        case["kernels"][0] = "other"
+        self.save()
+        with self.assertRaisesRegex(ValueError, "kernel sequence"):
+            self.compare()
+        for chunks in ([], [[0, 2]], [[True, 1]], [[3]], [[1]]):
+            self.plan["cases"][0]["prefill_chunks"] = chunks
+            with self.subTest(chunks=chunks), self.assertRaisesRegex(ValueError, "prefill_chunks"):
+                q.validate_plan(self.plan)
+        self.plan["cases"][0]["prefill_chunks"] = [[2]]
+        self.plan["config"]["ubatch"] = 1
+        with self.assertRaisesRegex(ValueError, "prefill_chunks"):
+            q.validate_plan(self.plan)
+
+    def test_reject_sampling_prefill_rows_as_generated_tokens(self):
+        valid = deepcopy(self.aim)
+        for key, value, i in (("phase", "decode", 0), ("input_token", 1, 0), ("token", 2, 0),
+                              ("phase", "prefill", 1), ("input_token", 2, 1)):
+            self.aim = deepcopy(valid)
+            self.aim["cases"][0]["steps"][i][key] = value
+            self.save()
+            with self.subTest(key=key, i=i), self.assertRaises(ValueError):
+                self.compare()
+        self.aim = valid
+        self.aim["cases"][0]["prefill_rows"].pop()
+        self.save()
+        with self.assertRaisesRegex(ValueError, "prefill rows"):
+            self.compare()
+
+    def test_independent_repeat_and_unstable_control(self):
+        p, a, b = self.paths
+        repeat = self.root / "repeat.json"
+        with self.assertRaisesRegex(ValueError, "run_id"):
+            q.compare(p, a, a, self.pin, aa=True)
+        control = q.compare(p, a, repeat, self.pin, aa=True)
+        self.assertEqual(control["comparison"], "A/A")
+        self.assertIsNone(control["first_difference"])
+        checked = q.compare(p, a, b, self.pin, repeat_path=repeat)
+        self.assertNotIn("no-reference-repeat", checked["limitations"])
+        self.assertIn("incomplete-reference-kv", checked["limitations"])
+        record = json.loads(repeat.read_bytes())
+        record["cases"][0]["prefill_rows"][0]["logits_sha256"] = "0"*64
+        repeat.write_text(json.dumps(record), encoding="utf-8")
+        data = q.compare(p, a, b, self.pin, repeat_path=repeat)
+        self.assertEqual(data["status"], "unstable-reference")
+        self.assertEqual(data["control"]["first_difference"]["row"], 0)
+        self.assertEqual(q.compare(p, a, repeat, self.pin, aa=True)["status"], "unstable-reference")
+
+    def test_aa_without_candidate_build_and_reject_same_executable_in_ac(self):
+        self.plan["shared_operators"] = True
+        self.save()
+        self.assertIn("shared-operators", self.compare()["limitations"])
+        self.plan["builds"]["aim"] = self.plan["builds"]["llama.cpp"]
+        self.save()
+        with self.assertRaisesRegex(ValueError, "distinct executables"):
+            self.compare()
+        del self.plan["builds"]["aim"], self.plan["cases"][0]["kernels"]["aim"]
+        self.aim = deepcopy(self.ref)
+        self.aim["run_id"] = "another-reference"
+        self.save()
+        self.assertEqual(q.compare(*self.paths, self.pin, aa=True)["comparison"], "A/A")
+        with self.assertRaisesRegex(ValueError, "AIM build"):
+            self.compare()
+
+    def test_prefill_hashes_stream_reused_buffer_and_validate_width(self):
+        row = bytearray(q.VOCAB * 4)
+        pack_into("<ff", row, 12, 1.0, 1.0)
+        first = sha256(row).hexdigest()
+
+        def feed():
+            yield row
+            pack_into("<f", row, -4, 2.0)
+            yield row
+
+        self.assertEqual(q.fingerprint_rows(feed()), [
+            dict(row=0, argmax=3, logits_sha256=first),
+            dict(row=1, argmax=q.VOCAB - 1, logits_sha256=sha256(row).hexdigest())])
+        pack_into("<f", row, 0, float("nan"))
+        for invalid in ([], [b""], [row], [row[:-4]]):
+            with self.assertRaises(ValueError):
+                q.fingerprint_rows(invalid)

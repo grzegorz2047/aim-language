@@ -8,12 +8,15 @@ Z katalogu repozytorium wykonaj w PowerShellu poniższe polecenia. Wybierz nowy 
 
 ```powershell
 $pin = python -m tools.qwen4.qwen32_compare example q32-fixture
-python -m tools.qwen4.qwen32_compare check q32-fixture/plan.json q32-fixture/reference.json q32-fixture/candidate.json --plan-sha256 $pin
+python -m tools.qwen4.qwen32_compare check q32-fixture/plan.json q32-fixture/reference.json q32-fixture/repeat.json --aa --plan-sha256 $pin
+python -m tools.qwen4.qwen32_compare check q32-fixture/plan.json q32-fixture/reference.json q32-fixture/candidate.json --repeat q32-fixture/repeat.json --plan-sha256 $pin
 ```
 
-Generator zapisuje trzy pliki JSON i wypisuje SHA-256 dokładnych bajtów planu. Przykład ma wymyślone identyfikatory, kompilacje i skróty wyników, `synthetic=true` oraz brak KV. Oczekiwany kod wyjścia drugiego polecenia wynosi **3**. Dane służą wyłącznie do sprawdzenia wymiany plików. Rzeczywiste pomiary wymagają własnego planu i własnych zapisów.
+Generator zapisuje cztery pliki JSON i wypisuje SHA-256 dokładnych bajtów planu. Przykład ma wymyślone identyfikatory, kompilacje i skróty wyników, `synthetic=true` oraz brak KV. Oczekiwany kod wyjścia obu poleceń sprawdzających wynosi **3**. Dane służą wyłącznie do sprawdzenia wymiany plików. Rzeczywiste pomiary wymagają własnego planu i własnych zapisów.
 
-## Umowa JSON v1
+## Umowa JSON v2
+
+Wersja 2 wymaga podziału prefill i wszystkich wierszy logitów. Nie uzupełniaj braków w starym raporcie przez kopiowanie wyników z innego przypadku. Zapis v1 zostanie odrzucony.
 
 Każdy dokument to UTF-8 bez BOM, najwyżej 16 MiB. Obiekty mają dokładnie wskazane pola. Powtórzone klucze, ułamki lub wartości logiczne w miejsce liczb całkowitych i nieznane pola powodują odmowę. Wszystkie SHA-256 zapisujemy jako 64 małe cyfry szesnastkowe.
 
@@ -23,10 +26,11 @@ Zapisz `plan.json` przed próbą, oblicz SHA-256 pliku i przechowuj tę sumę os
 
 | Pole | Znaczenie |
 |---|---|
-| `schema`, `synthetic` | `"qwen32-cpu-plan-v1"` i wartość logiczna. Dla rzeczywistych danych używaj `false`. |
+| `schema`, `synthetic` | `"qwen32-cpu-plan-v2"` i wartość logiczna. Dla rzeczywistych danych używaj `false`. |
 | `config` | Wspólne ustawienia z tabeli poniżej. |
-| `builds` | Obiekt z kluczami `llama.cpp` i `aim`. Dla każdego podaj `source_sha256` utrwalonej paczki źródeł z łatkami, `executable_sha256` pliku wykonywalnego, `compiler` z wersją i `flags` z opcjami kompilacji. |
-| `cases` | Niepusta uporządkowana lista obiektów. Każdy ma unikalną nazwę `id`, dokładny tekst `prompt` po zastosowaniu szablonu, niepustą listę `prompt_ids` i dodatnią liczbę odpowiedzi tokenowych `steps`. Długość wejścia plus `steps` nie przekracza 256. |
+| `builds` | Obiekt z kluczami `llama.cpp` i `aim`. W planie wyłącznie dla A/A wystarczy `llama.cpp`. W A/C muszą wystąpić różne sumy plików wykonywalnych. Dla każdego podaj `source_sha256` utrwalonej paczki źródeł z łatkami, `executable_sha256` pliku wykonywalnego, `compiler` z wersją i `flags` z opcjami kompilacji. |
+| `shared_operators` | Wartość logiczna. Zaznacz `true`, jeśli obie ścieżki A/C współdzielą operatory np. ggml. Taki wynik ma ograniczenie `shared-operators`. |
+| `cases` | Niepusta uporządkowana lista przypadków z polami `id`, `prompt`, `prompt_ids`, `steps`, `prefill_chunks` i `kernels`. |
 
 | Pole w `config` | Wartość |
 |---|---|
@@ -38,14 +42,29 @@ Zapisz `plan.json` przed próbą, oblicz SHA-256 pliku i przechowuj tę sumę os
 | `kv_dtype`, `sampler` | `"f16"` albo `"f32"` dla obu części KV oraz `"greedy"` na ustaloną liczbę kroków. |
 | `attention`, `arithmetic` | Dokładne nazwy ustawień uwagi i reguł obliczeń, w tym aktywacje, kolejność redukcji oraz próg zmiany algorytmu prefill. |
 
+### Przypadek i rzeczywisty podział wejścia
+
+Każdy przypadek ma unikalną nazwę `id`, dokładny tekst `prompt` po zastosowaniu szablonu, niepustą listę `prompt_ids` i liczbę generowanych tokenów `steps`. Długość wejścia plus `steps` nie przekracza 256. Wartość zero zarezerwowano dla samego prefill.
+
+- `prefill_chunks` to lista wywołań wykonawcy. Każde zawiera listę rzeczywistych, kolejnych rozmiarów mikropaczek w tokenach. Każdy rozmiar mieści się w 1…`ubatch`, suma w wywołaniu nie przekracza `batch`, całość pokrywa dokładnie wejście. Przykładowo `[[128,72]]` oraz `[[128],[72]]` to dwa różne harmonogramy dla 200 tokenów. Wszystkie ciągi opisują jedną sekwencję od lewej do prawej.
+- `kernels` w planie ma te same klucze co `builds`. Dla każdego wykonawcy zamroź listę identyfikatorów faktycznie wybranej ścieżki obliczeń z wcześniejszego rozpoznania. Jeden identyfikator na mikropaczkę, następnie jeden na każdy krok decode po pierwszym tokenie. Dla `[[128,72]]` oraz `steps=3` są to cztery wpisy. Wskaż warianty operatorów i ustawienia np. repack, tiled MM i wymuszenie wariantu. Identyfikator może wskazywać skrót pełnego śladu wyboru jąder. Sama wartość zmiennej środowiskowej nie dowodzi wyboru jądra.
+- Osobno zaplanuj każdą długość i sposób podziału. Wejścia 7, 8 i 9 ze wspólnym początkiem mogą mieć różne wyniki w piątym wierszu. Porównuj zapis każdego z nich z własną referencją dla tych samych identyfikatorów, wywołań, mikropaczek i zadeklarowanych ścieżek. Wspólny prefiks nie uzasadnia przeniesienia wzorca.
+
 ### Zapisy wykonawców
 
-Każdy zapis zawiera `schema="qwen32-cpu-run-v1"`, `synthetic`, `role` równą `"llama.cpp"` lub `"aim"`, `plan_sha256`, `config`, `build` danego wykonawcy i `cases`. Wykonawca zapisuje rzeczywiste parametry uruchomienia, identyfikatory z tokenizatora i sumy lokalnych plików. Kopiowanie tych wartości z planu pomija kontrolę konfiguracji.
+Każdy zapis zawiera `schema="qwen32-cpu-run-v2"`, `synthetic`, `run_id`, `role` równą `"llama.cpp"` lub `"aim"`, `plan_sha256`, `config`, `build` danego wykonawcy i `cases`. Wykonawca zapisuje rzeczywiste parametry uruchomienia, identyfikatory z tokenizatora i sumy lokalnych plików. Kopiowanie tych wartości z planu pomija kontrolę konfiguracji. Każde uruchomienie nadaje odrębny `run_id`. Powtórka A/A ma ten sam `build`, `role` równą `llama.cpp` i osobny identyfikator. Samo przemianowanie pliku nie wystarcza.
 
-Każdy przypadek zawiera `id`, `prompt`, `prompt_ids`, `reset=true` po opróżnieniu stanu i listę `steps` o liczbie pozycji z planu. W kroku 0 przetwarzamy całe wejście. W kroku i > 0 podajemy token wybrany w kroku i − 1. Krok zawiera następujące pola.
+Każdy przypadek zawiera `id`, `prompt`, `prompt_ids`, `reset=true` po opróżnieniu stanu, zaobserwowane `prefill_chunks`, listę rzeczywistych ścieżek `kernels` danego wykonawcy, listę `prefill_rows` oraz listę `steps` o liczbie pozycji z planu.
+
+Dla każdego tokenu wejściowego zapisz w `prefill_rows` obiekt z trzema polami. Pole `row` to globalny indeks pozycji od zera, także po przejściu do następnej mikropaczki. Pole `argmax` oznacza indeks największego logitu w tej pozycji. Pole `logits_sha256` to SHA-256 jednego kompletnego wiersza w układzie opisanym poniżej. Obliczaj sumę po jednym wierszu. Nie trzeba przechowywać całej macierzy. Suma sklejenia wszystkich wierszy nie zastępuje sum poszczególnych pozycji.
+
+Funkcja `fingerprint_rows(rows)` przyjmuje iterator kolejnych ciągłych buforów bajtów FP32 little-endian i zwraca gotową listę `prefill_rows`. Można używać tego samego bufora wielokrotnie, po każdym pobraniu następnej pozycji. Funkcja odrzuca błędną szerokość, NaN i nieskończoności. Przy remisie wybiera najmniejszy indeks. Liczenie skrótów i argmax wykonuj poza pomiarem czasu.
+
+**Ciąg argmax z prefill nie jest wygenerowanym tekstem.** Przy samym prefill zapisz pustą listę `steps`. Przy generowaniu pierwszym tokenem zostaje wyłącznie zwycięzca ostatniego wiersza wejścia. Kolejne wyniki powstają po podaniu poprzedniego tokenu. Każdy element `steps` ma następujące pola.
 
 | Pole | Reprezentacja |
 |---|---|
+| `phase`, `input_token` | W kroku 0 `"prefill"` oraz `null`, token i suma logitów muszą odpowiadać ostatniemu elementowi `prefill_rows`. Od kroku 1 `"decode"` oraz dokładny identyfikator wybrany w poprzednim kroku. |
 | `active` | Liczba aktywnych pozycji KV po obliczeniu logitów. Długość wejścia plus indeks kroku od zera. |
 | `token` | Wybrany identyfikator, tak jak dla wejścia w zakresie 0–152063. |
 | `logits_sha256` | SHA-256 wszystkich 152 064 surowych wartości FP32 ostatniego wiersza w kolejności indeksów słownika, little-endian, 608 256 bajtów. Przed softmax i próbkowaniem. |
@@ -56,13 +75,16 @@ Każdy przypadek zawiera `id`, `prompt`, `prompt_ids`, `reset=true` po opróżni
 
 | Kod | `status` | Interpretacja |
 |---:|---|---|
-| 0 | `matched-records` | Zapisy są zgodne w zadeklarowanym zakresie z pełnym zestawem długości, sumami KV i właściwą referencją. |
-| 1 | `mismatch` | Pierwsza różnica w kolejności przypadków i kroków. Najpierw porównujemy ślad operacji, potem KV, logity i token. |
+| 0 | `matched-records` | Zapisy są zgodne w zadeklarowanym zakresie z pełnym zestawem długości, sumami KV i właściwą referencją. Dla `--aa` jest to wyłącznie zgodność powtórki llama.cpp. |
+| 1 | `mismatch` | Pierwsza różnica w kolejności przypadków. Najpierw porównujemy wszystkie wiersze prefill, potem w każdym kroku ślad operacji, KV, logity i token. |
+| 1 | `unstable-reference` | Dwa wykonania llama.cpp dały różne obserwacje. Przy `--repeat` pierwsza różnica kontroli jest w `control.first_difference`. Nie wyciągaj wniosków o zgodności AIM. |
 | 2 | `invalid` | Błąd danych lub konfiguracji. Diagnostyka trafia na stderr. |
 | 3 | `preliminary` | Zgodne dostępne obserwacje z ograniczeniami podanymi w `limitations`. |
 
-Pełny zakres długości obejmuje wejścia 1, 2, 4, 7, 8, 9, 15, 16, 17, 26, 27, 32, 192, 200 i 248 oraz dokładne pary wejście + kroki 32 + 56, 200 + 56, 192 + 64 i 248 + 8. Krótki test, inna wersja odniesienia, dane syntetyczne lub jakikolwiek brak KV ograniczają wynik. Porównanie obejmuje wszystkie dostępne obustronnie sumy. W szczególności niezgodność samych logitów wystarcza do kodu 1 przy brakującym KV.
+Użyj `--aa` do kontroli dwóch uruchomień samego wzorca. Przy porównaniu A/C dostarcz w `--repeat` drugie wykonanie tego samego wzorca z tym samym planem. Bez niego narzędzie zaznaczy `no-reference-repeat`. Wartość `prefill_rows` w wyniku jest liczbą porównanych wierszy. `steps` liczy jedynie kroki generacji, a `kv_compared` kroki ze stanem KV po obu stronach.
 
-`first_difference` podaje przypadek, krok, fazę i różniące się pole. Jedynie zgodnie zapisany ślad pozwala wskazać warstwę, operację, indeks od zera i pierwsze dwa różne wzorce bitów. Z pojedynczych sum nie da się ustalić pierwszego różnego elementu. Dla dużego śladu zapisz w odrębnym planie tylko potrzebne operacje. Pierwsza obserwowana różnica może wystąpić po faktycznym źródle rozbieżności.
+Pełny zakres długości obejmuje wejścia 1, 2, 4, 7, 8, 9, 15, 16, 17, 26, 27, 32, 192, 200 i 248 oraz dokładne pary wejście + kroki 32 + 56, 200 + 56, 192 + 64 i 248 + 8. Krótki test, przypadki bez generowania, inna wersja odniesienia, dane syntetyczne lub jakikolwiek brak KV ograniczają wynik. Porównanie obejmuje wszystkie dostępne obustronnie sumy. W szczególności niezgodność samych logitów wystarcza do kodu 1 przy brakującym KV.
+
+`first_difference` podaje przypadek, wiersz prefill lub krok, fazę i różniące się pole. Jedynie zgodnie zapisany ślad pozwala wskazać warstwę, operację, indeks od zera i pierwsze dwa różne wzorce bitów. Z pojedynczych sum nie da się ustalić pierwszego różnego elementu. Dla dużego śladu zapisz w odrębnym planie tylko potrzebne operacje. Pierwsza obserwowana różnica może wystąpić po faktycznym źródle rozbieżności.
 
 Narzędzie kontroluje spójność plików. Wiarygodność producentów raportów i niezależność ich wykonania wymagają oddzielnej kontroli. Zgodność z tym GGUF nie gwarantuje zachowania źródłowych wag BF16.

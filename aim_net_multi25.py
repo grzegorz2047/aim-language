@@ -50,9 +50,10 @@ def _imports(model):
         raise ValueError(f"Wersja IR {model.ir_version} przekracza zakres lokalnego ONNX.")
     imports = {i.domain: i.version for i in model.opset_import}
     if ("" not in imports or len(imports) != len(model.opset_import)
-            or set(imports) - {"", "com.microsoft"} or min(imports.values()) < 1
+            or set(imports) - {"", "com.microsoft", "aim.iq"} or min(imports.values()) < 1
+            or len(imports) > 2 or imports.get("aim.iq", 1) != 1
             or model.ir_version < 1):
-        raise ValueError("multi wymaga dodatnich wersji IR i opset domen ONNX i opcjonalnie com.microsoft.")
+        raise ValueError("multi wymaga dodatnich wersji IR i opset ONNX oraz opcjonalnie com.microsoft lub aim.iq 1.")
     return imports
 
 
@@ -159,6 +160,8 @@ def _format(model, asset, hashes):
     lines = [f"opset {imports['']} ir {model.ir_version} multi"]
     if "com.microsoft" in imports:
         lines.append(f'domain "com.microsoft" {imports["com.microsoft"]}')
+    if "aim.iq" in imports:
+        lines.append('domain "aim.iq" 1')
     lines.append(f"weights {json.dumps(asset)} sha256 {json.dumps(digest(raw))}")
     for w in g.initializer:
         line = f"weight {_name(w.name)}: {_type(w.data_type, w.dims)}"
@@ -280,6 +283,11 @@ class _Multi(_Parser):
             self.expect("microsoft")
             self.expect(".")
             node.domain = "com.microsoft"
+        elif "aim.iq" in self.imports and self.accept("aim"):
+            self.expect(".")
+            self.expect("iq")
+            self.expect(".")
+            node.domain = "aim.iq"
         elif self.accept("onnx"):
             self.expect(".")
             node.domain = ""
@@ -328,9 +336,10 @@ class _Multi(_Parser):
         self.expect("multi")
         self.imports = {"": opset}
         if self.accept("domain"):
-            if self.string() != "com.microsoft":
+            domain = self.string()
+            if domain not in ("com.microsoft", "aim.iq"):
                 self.error("Nieobsługiwana domena operatorów.")
-            self.imports["com.microsoft"] = self.number(integer=True, positive=True)
+            self.imports[domain] = self.number(integer=True, positive=True)
         self.expect("weights")
         filename, checksum = self.asset(".aimdata")
         raw = read_asset(filename)
@@ -643,7 +652,45 @@ def _check_inferred(original, checked, special):
     return annotations
 
 
+def _check_iq(graph, ranges):
+    """Fixed native IQ ABI. Only a chain of packed, external Qwen2.5 32B blocks."""
+    def require(ok):
+        if not ok:
+            raise ValueError("Niezgodny graf aim.iq dla Qwen2.5 32B.")
+
+    def port(v, dtype, shape):
+        t = v.type.tensor_type
+        require(t.elem_type == dtype and _shape(t) == shape)
+
+    require(len(graph.node) == 66 and len(graph.input) == len(graph.output) == 1)
+    port(graph.input[0], T.INT32, (None,))
+    port(graph.output[0], T.FLOAT, (152064,))
+    roles = ("attn_k.bias", "attn_k.weight", "attn_norm.weight", "attn_output.weight",
+             "attn_q.bias", "attn_q.weight", "attn_v.bias", "attn_v.weight",
+             "ffn_down.weight", "ffn_gate.weight", "ffn_norm.weight", "ffn_up.weight")
+    expected = [("Embedding", ["token_embd.weight"])]
+    expected += [("QwenBlock", [f"blk.{i}.{r}" for r in roles]) for i in range(64)]
+    expected.append(("Head", ["output_norm.weight", "output.weight"]))
+    require(len(graph.initializer) == len(ranges) == 771)
+    require(set(ranges) == {name for _, names in expected for name in names})
+    require(all(w.data_type == T.UINT8 and len(w.dims) == 1 for w in graph.initializer))
+    require(len({part.location for part in ranges.values()}) == 1)
+    hidden = {v.name: v for v in graph.value_info}
+    require(len(hidden) == len(graph.value_info) == 65)
+    link = graph.input[0].name
+    for node, (op, names) in zip(graph.node, expected):
+        require(node.domain == "aim.iq" and node.op_type == op and not node.attribute
+                and list(node.input) == [link, *names] and len(node.output) == 1 and node.output[0])
+        link = node.output[0]
+        if op != "Head":
+            require(link in hidden)
+            port(hidden[link], T.FLOAT, (None, 5120))
+    require(link == graph.output[0].name)
+
+
 def _check_graph(model, ranges):
+    if any(i.domain == "aim.iq" for i in model.opset_import):
+        _check_iq(model.graph, ranges)
     # Nie przekazuj checkerowi ani inferencji ścieżek do plików. Zastąp
     # zewnętrzne inicjalizatory na kopii wyłącznie ich typami i kształtami.
     checked = onnx.ModelProto()

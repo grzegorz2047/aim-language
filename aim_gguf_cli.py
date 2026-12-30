@@ -32,6 +32,7 @@ def _parser():
     parser = _Parser(prog="aim gguf", description="Analiza i bezstratna kompresja GGUF v3 LE.")
     sub = parser.add_subparsers(dest="action", required=True)
     for action, help_text in (
+            ("bind-iq", "Powiąż Qwen2.5 32B IQ1_M z grafem AIM bez kopiowania wag"),
             ("discover", "Dopasuj reguły wag FP32 i wzorce czteroelementowych filtrów"),
             ("extract", "Zapisz i sprawdź samodzielny program AIM dla jednego kanału"),
             ("pack", "Utwórz archiwum .aimgg i sprawdź je bajt po bajcie"),
@@ -40,6 +41,8 @@ def _parser():
         cmd = sub.add_parser(action, help=help_text, description=help_text)
         cmd.add_argument("source", type=Path, metavar="ARCHIWUM" if action in ("unpack", "verify") else "MODEL")
         cmd.add_argument("--json", action="store_true", help="Wynik w formacie JSON")
+        if action == "bind-iq":
+            cmd.add_argument("--verify", action="store_true", help="Sprawdź istniejący graf, plan i wagi")
         if action in ("pack", "unpack", "extract"):
             cmd.add_argument("-o", "--output", type=Path, required=True, metavar="NOWY_PLIK")
         if action in ("verify", "unpack"):
@@ -61,6 +64,9 @@ def _run(args):
     for path in vars(args).values():
         if isinstance(path, Path) and path.is_dir():
             raise ValueError(f"„{path}” jest katalogiem. Podaj ścieżkę do pliku.")
+    if args.action == "bind-iq":
+        from aim_iq25 import convert
+        return convert(args.source, verify=args.verify)
     if args.action == "discover":
         return discover(args.source)
     if args.action == "extract":
@@ -82,6 +88,11 @@ def _run(args):
 
 def _text(data):
     action = data["action"]
+    if action == "bind-iq":
+        verb = "Sprawdzono" if data["verified_existing"] else "Zapisano"
+        return (f'{verb} graf AIM i plan dla {data["tensors"]} tensorów. '
+                f'Pliki dodatkowe zajmują {data["sidecar_bytes"]} B. '
+                f'Kopia wag zajmuje {data["copied_weight_bytes"]} B. Zachowaj oryginalny plik GGUF.')
     if action == "discover":
         lines = [f'Tensory GGUF: {data["tensors"]}. Wartości FP32: {data["fp32_values"]}.']
         for rule, n in data["best_rule_values"].items():

@@ -85,6 +85,10 @@ Użyj `--aa` do kontroli dwóch uruchomień samego wzorca. Przy porównaniu A/C 
 
 Pełny zakres długości obejmuje wejścia 1, 2, 4, 7, 8, 9, 15, 16, 17, 26, 27, 32, 192, 200 i 248 oraz dokładne pary wejście + kroki 32 + 56, 200 + 56, 192 + 64 i 248 + 8. Krótki test, przypadki bez generowania, inna wersja odniesienia, dane syntetyczne lub jakikolwiek brak KV ograniczają wynik. Porównanie obejmuje wszystkie dostępne obustronnie sumy. W szczególności niezgodność samych logitów wystarcza do kodu 1 przy brakującym KV.
 
+Porównywarka sprawdza również spójność pozycji w samym pierwszym zapisie llama.cpp. Dla każdej pozycji porównuje wiersze z identycznym ciągiem `prompt_ids` od początku aż do tej pozycji włącznie. Po pierwszym różniącym się tokenie wejścia dalsze pozycje tej pary nie mają wspólnego prefiksu. Długość całego wejścia i ścieżka jądra mogą się różnić.
+
+Pole `prefix_difference` wskazuje pierwszą znalezioną parę przypadków i wiersz z różnicą skrótu lub zwycięzcy, a `prefix_argmax_difference` osobno pierwszą zmianę zwycięzcy. Kolejność wyznaczają kolejne przypadki planu i pozycje od zera. Każdy przedrostek ma za wzorzec swoje pierwsze wystąpienie. Przy braku obserwowanej różnicy pola są puste (`null`). Nie dowodzi to niezmienności dla niebadanych wejść. Zależność od prefiksu daje ograniczenie `prefix-dependent-reference` i kod 3 nawet przy zgodności obu wykonań z odpowiadającymi im przypadkami. Rzeczywista rozbieżność A/A lub A/C nadal daje kod 1.
+
 `first_difference` podaje przypadek, wiersz prefill lub krok, fazę i różniące się pole. Jedynie zgodnie zapisany ślad pozwala wskazać warstwę, operację, indeks od zera i pierwsze dwa różne wzorce bitów. Z pojedynczych sum nie da się ustalić pierwszego różnego elementu. Dla dużego śladu zapisz w odrębnym planie tylko potrzebne operacje. Pierwsza obserwowana różnica może wystąpić po faktycznym źródle rozbieżności.
 
 Narzędzie kontroluje spójność plików. Wiarygodność producentów raportów i niezależność ich wykonania wymagają oddzielnej kontroli. Zgodność z tym GGUF nie gwarantuje zachowania źródłowych wag BF16.

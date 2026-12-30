@@ -186,6 +186,10 @@ class Qwen32CompareTests(unittest.TestCase):
         data = self.compare()
         self.assertEqual((data["steps"], data["prefill_rows"], data["first_difference"]), (0, 24, None))
         self.assertIn("prefill-only-cases", data["limitations"])
+        self.assertIn("prefix-dependent-reference", data["limitations"])
+        diff = data["prefix_difference"]
+        self.assertEqual((diff["left_case"], diff["right_case"], diff["row"]), ("p7", "p8", 4))
+        self.assertEqual(data["prefix_argmax_difference"]["left"], 4)
         # Copying the fifth prefill row from a shorter case is a mismatch even if the final row agrees.
         self.aim["cases"][1]["prefill_rows"][4] = self.aim["cases"][0]["prefill_rows"][4]
         self.save()
@@ -280,3 +284,37 @@ class Qwen32CompareTests(unittest.TestCase):
         for invalid in ([], [b""], [row], [row[:-4]]):
             with self.assertRaises(ValueError):
                 q.fingerprint_rows(invalid)
+
+    def test_prefix_comparison_stops_at_divergent_id_and_separates_argmax(self):
+        def case(name, ids, hashes, winners):
+            return dict(id=name, prompt_ids=ids, prefill_rows=[
+                dict(row=i, argmax=w, logits_sha256=h*64)
+                for i, (h, w) in enumerate(zip(hashes, winners))])
+
+        a = case("a", [1, 2, 3], "aaa", [10, 20, 30])
+        b = case("b", [1, 9, 3], "abb", [10, 99, 99])
+        self.assertEqual(q.prefix_differences([a, b]), (None, None))
+        c = case("c", [1, 2, 3, 4], "bbbb", [10, 20, 80, 90])
+        first, argmax = q.prefix_differences([a, b, c])
+        self.assertEqual((first["left_case"], first["right_case"], first["row"]), ("a", "c", 0))
+        self.assertEqual((argmax["row"], argmax["left"], argmax["right"]), (2, 30, 80))
+
+    def test_same_prefix_difference_on_both_sides_is_a_limitation(self):
+        for obj in (self.plan, self.ref, self.aim):
+            case = deepcopy(obj["cases"][0])
+            case["id"] = "synthetic-2"
+            if obj is not self.plan:
+                case["prefill_rows"][0]["logits_sha256"] = "f"*64
+            obj["cases"].append(case)
+        self.save()
+        repeat = deepcopy(self.ref)
+        repeat["run_id"] = "another-reference"
+        path = self.root / "repeat.json"
+        path.write_text(json.dumps(repeat), encoding="utf-8")
+        for data in (q.compare(*self.paths, self.pin, repeat_path=path),
+                     q.compare(*self.paths[:2], path, self.pin, aa=True)):
+            self.assertEqual(data["status"], "preliminary")
+            self.assertIn("prefix-dependent-reference", data["limitations"])
+            self.assertEqual(data["prefix_difference"]["row"], 0)
+            self.assertIsNone(data["prefix_argmax_difference"])
+            self.assertIsNone(data["first_difference"])

@@ -207,6 +207,31 @@ def _observations(ref, other):
                 kv_compared=compared - missing)
 
 
+def prefix_differences(cases):
+    """Check a reference against itself, in case order, then row order.
+
+    Each trie node represents exactly the IDs through the current position.
+    Keeping its first observation suffices to detect the first disagreement.
+    """
+    nodes = {}
+    first = argmax = None
+    for case in cases:
+        node = 0
+        for i, (token, row) in enumerate(zip(case["prompt_ids"], case["prefill_rows"], strict=True)):
+            node, name, prior = nodes.setdefault((node, token), (len(nodes) + 1, case["id"], row))
+            for field in ("logits_sha256", "argmax"):
+                if prior[field] != row[field]:
+                    diff = dict(left_case=name, right_case=case["id"], row=i, field=field,
+                                left=prior[field], right=row[field])
+                    if first is None:
+                        first = diff
+                    if field == "argmax" and argmax is None:
+                        argmax = diff
+            if first and argmax:
+                return first, argmax
+    return first, argmax
+
+
 def compare(plan_path, ref_path, aim_path, pin, *, aa=False, repeat_path=None):
     """Match only the recorded observations against an independently pinned plan."""
     plan, actual = _load(plan_path)
@@ -229,6 +254,9 @@ def compare(plan_path, ref_path, aim_path, pin, *, aa=False, repeat_path=None):
         flags.append("short-or-incomplete-suite")
     if any(not steps for _, steps in sizes):
         flags.append("prefill-only-cases")
+    first_prefix, first_argmax = prefix_differences(ref["cases"])
+    if first_prefix:
+        flags.append("prefix-dependent-reference")
     if not aa and plan["shared_operators"]:
         flags.append("shared-operators")
     control = repeat_sha = None
@@ -250,6 +278,7 @@ def compare(plan_path, ref_path, aim_path, pin, *, aa=False, repeat_path=None):
     if control and control["first_difference"]:
         state = "unstable-reference"
     return dict(status=state, comparison="A/A" if aa else "A/C", limitations=flags, **result,
+                prefix_difference=first_prefix, prefix_argmax_difference=first_argmax,
                 plan_sha256=pin, reference_sha256=ref_sha, other_sha256=other_sha,
                 repeat_sha256=repeat_sha, control=control, performance_evaluated=False)
 

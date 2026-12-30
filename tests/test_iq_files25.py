@@ -77,6 +77,39 @@ class BindingFiles(unittest.TestCase):
         self.assertFalse(self.path.with_suffix(".plan").exists())
         self.assertEqual(self.path.read_bytes(), b"test")
 
+    def test_locked_file_does_not_mask_failure_or_block_other_cleanup(self):
+        source = self.path.with_suffix(".aim")
+        asset = self.path.with_suffix(".aimdata")
+        unlink = Path.unlink
+
+        def lock_one(path, *args, **kwargs):
+            if path == source:
+                raise PermissionError("locked by another process")
+            return unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", lock_one):
+            with self.assertRaisesRegex(ValueError, "original failure") as failure:
+                self.convert_with_stub_graph(ValueError("original failure"))
+        if hasattr(failure.exception, "add_note"):
+            self.assertIn(source.name, failure.exception.__notes__[0])
+        self.assertFalse(asset.exists())
+        self.assertEqual(source.read_bytes(), b"source")
+        self.assertEqual(self.path.read_bytes(), b"test")
+
+    def test_cli_shows_cleanup_notes_with_original_error(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import json
+        from aim_gguf_cli import main
+
+        failure = ValueError("conversion failed")
+        failure.__notes__ = ["Could not clean up test.aim"]
+        with patch.object(iq, "convert", side_effect=failure), redirect_stdout(StringIO()) as out:
+            self.assertEqual(main(["bind-iq", str(self.path), "--json"]), 2)
+        error = json.loads(out.getvalue())["error"]
+        self.assertIn("conversion failed", error)
+        self.assertIn("test.aim", error)
+
     def test_missing_sidecar_during_rollback_preserves_original_failure(self):
         def remove_and_fail(source, *args):
             source.unlink()

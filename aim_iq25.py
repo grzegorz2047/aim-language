@@ -315,14 +315,19 @@ def convert(path, *, verify=False):
         if _snapshot(path.lstat()) != snap:
             raise ValueError("GGUF changed during conversion")
         store_or_verify(plan, lowered)
-    except BaseException:
+    except BaseException as failure:
         for target, owner in reversed(created):
             try:
                 current = target.lstat()
+                if owner.st_ino and stat.S_ISREG(current.st_mode) and os.path.samestat(owner, current):
+                    target.unlink(missing_ok=True)
             except FileNotFoundError:
                 continue
-            if owner.st_ino and stat.S_ISREG(current.st_mode) and os.path.samestat(owner, current):
-                target.unlink(missing_ok=True)
+            except OSError as cleanup:
+                # Windows may lock one sidecar. Retain the original exception
+                # and still try to remove the other files created by this call.
+                if hasattr(failure, "add_note"):
+                    failure.add_note(f"Could not clean up {target.name}: {cleanup}")
         raise
     return dict(gguf_sha256=FILE_SHA256, gguf_bytes=FILE_SIZE, weight_bytes=sum(t.size for t in tensors),
                 tensors=len(pins), native_nodes=len(model.graph.node), copied_weight_bytes=0,

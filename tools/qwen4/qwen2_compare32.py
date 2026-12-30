@@ -4,6 +4,8 @@ A = REF(GGUF), B = AIM(plan). Each process receives the same prompt, thread
 count and number of decode steps. The first logit vector is from prefill.
 The output directory must be new. It retains stdout, stderr and raw FP32
 logits for every invocation, including warmups, plus report.json.
+An interrupted run stops the series. A timeout or Ctrl+C produces an error
+report. If report.json was taken, the error goes to measurement-error.json.
 
 Exit 0 = identical results and both 95% lower speed bounds >= 0.99.
 Exit 1 = disagreement, regression or inconclusive evidence. Exit 2 = error.
@@ -20,9 +22,15 @@ import subprocess
 import sys
 import time
 
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.qwen4.atomic import write_report
+
 
 THRESHOLD = 0.99
 ARMS = ("ref", "aim")
+DEFAULT_TIMEOUT = 15 * 60
 
 
 def _t975(df):
@@ -90,6 +98,8 @@ def _metrics(stdout, steps):
     row = json.loads(stdout.read_text("utf-8"), object_pairs_hook=_unique)
     if not isinstance(row, dict):
         raise ValueError("Expected one JSON object on stdout")
+    # Keep even optional fields serializable in a partial series report.
+    json.dumps(row, allow_nan=False)
     for key in ("peak_kib", "vocab", "steps", "n_prompt"):
         if type(row.get(key)) is not int or row[key] <= 0:
             raise ValueError(f"Invalid {key} in {stdout.name}")
@@ -138,10 +148,17 @@ def _run(args, report, arm, pair, warmup):
     entry = dict(pair=pair, warmup=warmup, arm=arm, argv=cmd, stdout=stdout.name,
                  stderr=stderr.name, logits=logits.name, start_ns=time.time_ns())
     report["runs"].append(entry)
+    if logits.exists() or logits.is_symlink():
+        raise FileExistsError(f"Expected a new logits file: {logits.name}")
     with stdout.open("xb") as out, stderr.open("xb") as err:
         start = time.perf_counter()
-        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
-        entry.update(returncode=proc.returncode, elapsed_s=time.perf_counter() - start)
+        try:
+            # run() kills and waits for the child on timeout or interruption.
+            proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                  timeout=args.timeout)
+            entry["returncode"] = proc.returncode
+        finally:
+            entry["elapsed_s"] = time.perf_counter() - start
     if proc.returncode:
         raise ValueError(f"{stem} exited with {proc.returncode}, see {stderr.name}")
     row = _metrics(stdout, args.steps)
@@ -198,32 +215,50 @@ def main(argv=None):
     parser.add_argument("--steps", type=int, required=True)
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--warmup", type=int, default=1, help="Warmup pairs excluded from statistics")
+    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, metavar="SECONDS",
+                        help="Timeout per process, including warmups (default 900 seconds / 15 minutes)")
     args = parser.parse_args(argv)
     try:
+        if not math.isfinite(args.timeout) or args.timeout <= 0:
+            raise ValueError("--timeout requires a finite positive number of seconds")
         if min(args.threads, args.steps, args.pairs) <= 0 or args.warmup < 0:
             raise ValueError("Positive threads, steps and pairs required, warmup must be >= 0")
         for name in ("ref", "aim", "gguf", "plan", "prompt"):
             setattr(args, name, getattr(args, name).resolve(strict=True))
+        if args.out.is_symlink():
+            raise ValueError("Expected a new output directory")
         args.out = args.out.resolve()
+        settings = dict(threads=args.threads, steps=args.steps, pairs=args.pairs, warmup=args.warmup,
+                        threshold=THRESHOLD, timeout_s=args.timeout,
+                        method="Two-sided 95% Student t intervals for mean paired log speed "
+                               "ratios (AIM/REF), exponentiated. Assumes independent pairs "
+                               "and approximately normal log ratios. Peak RSS is child-reported.")
+        report = dict(settings, decision="error", runs=[])
+        path = args.out / "report.json"
         args.out.mkdir(parents=True)
-        report = dict(threads=args.threads, steps=args.steps, pairs=args.pairs, warmup=args.warmup,
-                      threshold=THRESHOLD, decision="error", runs=[],
-                      method="Two-sided 95% Student t intervals for mean paired log speed "
-                             "ratios (AIM/REF), exponentiated. Assumes independent pairs "
-                             "and approximately normal log ratios. Peak RSS is child-reported.")
         try:
             _benchmark(args, report)
-        except (OSError, ValueError, OverflowError, TypeError) as exc:
-            report["error"] = str(exc)
-        path = args.out / "report.json"
-        with path.open("x", encoding="utf-8") as f:
-            json.dump(report, f, allow_nan=False, indent=2)
-            f.write("\n")
-        if "error" in report:
-            raise ValueError(report["error"])
+            write_report(path, report)
+        except (Exception, KeyboardInterrupt) as exc:
+            if isinstance(exc, subprocess.TimeoutExpired):
+                kind, error = "timeout", f"Process timed out after {args.timeout:g} seconds"
+            elif isinstance(exc, KeyboardInterrupt):
+                kind, error = "interrupted", "Measurement interrupted (Ctrl+C)"
+            else:
+                kind, error = "measurement", f"{type(exc).__name__}: {exc}"
+            # Keep raw observations. Never publish partial statistics as a verdict.
+            failed = dict(settings, runs=report["runs"], decision="error", accepted=False,
+                          error_kind=kind, error=error)
+            try:
+                write_report(path, failed)
+            except FileExistsError:
+                path = args.out / "measurement-error.json"
+                write_report(path, failed)
+            print(f"Invalid comparison: {error}. See {path}", file=sys.stderr)
+            return 2
         print(f"{report['decision']}: {path}")
         return 0 if report["decision"] == "pass" else 1
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, KeyboardInterrupt) as exc:
         print(f"Invalid comparison: {exc}", file=sys.stderr)
         return 2
 

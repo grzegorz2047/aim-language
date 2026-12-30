@@ -134,6 +134,8 @@ def main(argv):
             data["error"] = f"Nie znaleziono pliku „{exc.filename}”." if exc.filename else "Nie znaleziono pliku."
         elif isinstance(exc, ModuleNotFoundError) and exc.name in ("backports", "backports.zstd"):
             data["error"] = "Dla Pythona poniżej 3.14 zainstaluj backports.zstd lub zależności AIM 24."
+        if getattr(exc, "__notes__", None):
+            data["error"] = "\n".join([data["error"], *exc.__notes__])
         code = 2
     if "--json" in argv:
         print(json.dumps(data, ensure_ascii=True, indent=2, allow_nan=False))

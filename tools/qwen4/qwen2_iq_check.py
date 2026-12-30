@@ -5,6 +5,7 @@ Use from the AIM source root: python -m tools.qwen4.qwen2_iq_check --help
 import argparse
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 import platform
 import sys
@@ -25,9 +26,29 @@ def digest(path):
     return h.hexdigest()
 
 
-def snapshot(path):
-    st = path.stat()
+def snapshot(path, *, follow=True):
+    st = path.stat(follow_symlinks=follow)
     return [st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns]
+
+
+def runtime_files(executables):
+    """Track every local shared library and alias from qwen2_iq_build.sh."""
+    libraries, targets = {}, {}
+    for path in sorted((executables / "build/bin").iterdir()):
+        if not path.match("lib*.so*"):
+            continue
+        if not path.is_file():
+            raise ValueError(f"invalid shared library: {path.name}")
+        target = path.resolve(strict=True)
+        if target not in targets:
+            targets[target] = dict(sha256=digest(target), target=str(target), stat=snapshot(target))
+        record = dict(targets[target])
+        if path.is_symlink():
+            record.update(link=str(path.readlink()), link_stat=snapshot(path, follow=False))
+        libraries[path.name] = record
+    if not libraries:
+        raise ValueError("no shared libraries in build/bin")
+    return libraries
 
 
 def main(argv=None):
@@ -40,19 +61,22 @@ def main(argv=None):
     parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--warmup", type=int, default=1)
+    parser.add_argument("--timeout", type=float, default=900, help="seconds per measurement process")
     args = parser.parse_args(argv)
     ref, aim = (args.executables / key for key in ("ref", "native"))
     plan = args.gguf.with_suffix(".plan")
     bound = [args.gguf, plan, args.gguf.with_suffix(".aim"), args.gguf.with_suffix(".aimdata"),
              args.prompt, ref, aim]
     def snapshots():
-        return {str(p): snapshot(p) for p in bound}
+        return {str(p): snapshot(p) for p in bound}, runtime_files(args.executables)
 
     try:
         if args.out.exists() or args.out.is_symlink():
             raise ValueError("use a new output directory")
         if min(args.threads, args.steps, args.pairs) <= 0 or args.warmup < 0:
             raise ValueError("invalid test parameters")
+        if not math.isfinite(args.timeout) or args.timeout <= 0:
+            raise ValueError("timeout must be positive and finite")
         original = snapshots()
         if args.prompt.stat().st_size > 16384:
             raise ValueError("oversized prompt")
@@ -72,24 +96,26 @@ def main(argv=None):
             raise ValueError("unverified IQ model")
         meta = dict(verification_s=time.monotonic() - started, graph=integrity,
                     os=platform.platform(), ref_sha256=digest(ref),
-                    native_sha256=digest(aim), prompt_sha256=digest(args.prompt))
+                    native_sha256=digest(aim), prompt_sha256=digest(args.prompt),
+                    libraries=original[1])
         if original != snapshots():
-            raise ValueError("model, runner or prompt changed before the test")
+            raise ValueError("model, runner, library or prompt changed before the test")
         result = qwen2_compare32.main([
             "--ref", str(ref), "--aim", str(aim), "--gguf", str(args.gguf), "--plan", str(plan),
             "--threads", str(args.threads), "--steps", str(args.steps), "--prompt", str(args.prompt),
-            "--pairs", str(args.pairs), "--warmup", str(args.warmup), "--out", str(args.out)])
+            "--pairs", str(args.pairs), "--warmup", str(args.warmup), "--timeout", str(args.timeout),
+            "--out", str(args.out)])
         if result == 2:
             return 2
         try:
             meta["inputs_unchanged"] = original == snapshots()
-        except OSError:
+        except (OSError, ValueError):
             meta["inputs_unchanged"] = False
         meta["accepted"] = result == 0 and meta["inputs_unchanged"]
         with (args.out / "integrity.json").open("x", encoding="utf-8") as f:
             json.dump(meta, f, indent=2)
         if not meta["inputs_unchanged"]:
-            raise ValueError("model, runner or prompt changed during measurement")
+            raise ValueError("model, runner, library or prompt changed during measurement")
         return result
     except (OSError, ValueError, OverflowError) as exc:
         print(f"Invalid experiment: {exc}", file=sys.stderr)

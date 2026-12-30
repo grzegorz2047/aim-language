@@ -153,6 +153,45 @@ def _cases(path):
     return cases, digest(raw)
 
 
+def _metadata(model):
+    """Zbierz opisy modelu, grafu i portów. Bez producenta oraz nazw i opisów węzłów."""
+    graph = model.graph
+    # Jawna wersja 0 jest informacją, więc odróżnij ją od braku pola.
+    version = str(model.model_version) if model.HasField("model_version") else None
+    fields = {"doc_string": model.doc_string, "domain": model.domain, "model_version": version,
+              "graph.doc_string": graph.doc_string,
+              "graph.metadata_props": {p.key: p.value for p in graph.metadata_props}}
+    for kind, port in (("input", graph.input[0]), ("output", graph.output[0])):
+        marks = [port.type.denotation, *(d.denotation for d in port.type.tensor_type.shape.dim)]
+        fields |= {f"{kind}.doc_string": port.doc_string, f"{kind}.denotation": marks if any(marks) else [],
+                   f"{kind}.metadata_props": {p.key: p.value for p in port.metadata_props}}
+    return {p.key: p.value for p in model.metadata_props}, fields
+
+
+def _losses(original, model):
+    """Wymień nazwy portów i opisy, których nie obejmuje kontrola obliczeń."""
+    ports = {kind: {"reference": a.name, "program": b.name}
+             for kind, a, b in (("input", original.graph.input[0], model.graph.input[0]),
+                                ("output", original.graph.output[0], model.graph.output[0]))
+             if a.name != b.name}
+    (props, fields), (kept_props, kept) = _metadata(original), _metadata(model)
+    return {"renamed_ports": ports, "missing_metadata": {
+        "metadata_props": [key for key, value in props.items() if kept_props.get(key) != value],
+        "fields": [name for name, value in fields.items() if value and kept[name] != value]}}
+
+
+def _loss_warnings(report):
+    labels = {"input": "wejścia", "output": "wyjścia"}
+    for kind, names in report["renamed_ports"].items():
+        yield (f"Zmieniona nazwa {labels[kind]}: {names['reference']!r} → {names['program']!r}. "
+               "Aplikacja musi użyć nowej nazwy.")
+    missing = [n for names in report["missing_metadata"].values() for n in names]
+    if missing:
+        more = f" i {len(missing) - 5} innych" if len(missing) > 5 else ""
+        yield (f"Brakujące lub inne metadane niż we wzorcu: {', '.join(missing[:5])}{more}. "
+               "Jeśli ich potrzebujesz, zachowaj oryginalny model.")
+
+
 def _verify(args):
     converting = args.command == "convert"
     ref = args.model if converting else args.against
@@ -175,7 +214,8 @@ def _verify(args):
     graph_check = structure(original, model)
     proof = compare(original, model, cases, auto=cases is None or args.with_probes)
     report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
-                  ok=proof["exact"] and graph_check["exact"] and not proof["constant_reference"])
+                  ok=proof["exact"] and graph_check["exact"] and not proof["constant_reference"],
+                  **_losses(original, model))
     if cases is None:
         report["warning"] = "Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych."
     if not proof["exact"]:
@@ -226,6 +266,9 @@ def _verify(args):
                       "Bez pomiaru RAM procesu.")
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
+        if report["ok"] or not converting:
+            for warning in _loss_warnings(report):
+                print(_terminal(warning), file=sys.stderr)
         if "warning" in report:
             print(report["warning"], file=sys.stderr)
     return 0 if report["ok"] else (1 if not (proof["exact"] and graph_check["exact"]) else 2)

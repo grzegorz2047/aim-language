@@ -62,7 +62,7 @@ _SYMBOL = {value: key for key, value in _BINARY.items()}
 _NAME = r"[A-Za-z_][A-Za-z0-9_]*"
 _NUMBER = r"[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"
 _TOKEN = re.compile(
-    r'\s+|//[^\n]*|#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|->|' + _NAME + "|" + _NUMBER + "|."
+    r'\s+|//[^\r\n]*|#[^\r\n]*|"(?:[^"\\\n]|\\[^\n])*"|->|' + _NAME + "|" + _NUMBER + "|."
 )
 
 
@@ -83,9 +83,9 @@ class _Parser:
         self.token, self.pos = next(self.tokens, ("", len(self.source)))
 
     def error(self, message):
-        line = self.source.count("\n", 0, self.pos) + 1
-        column = self.pos - self.source.rfind("\n", 0, self.pos)
-        raise ValueError(f"{line}:{column}  {message}")
+        # Samo CR też kończy wiersz, tak jak w edytorach i przy zwykłym odczycie tekstu.
+        lines = re.split(r"\r\n|\r|\n", self.source[:self.pos])
+        raise ValueError(f"{len(lines)}:{len(lines[-1]) + 1}  {message}")
 
     def accept(self, expected):
         if self.token != expected:

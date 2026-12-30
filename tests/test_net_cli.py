@@ -15,7 +15,7 @@ import numpy as np
 from onnx import TensorProto, helper, numpy_helper
 
 import aim
-from aim_net_cli import _write_new
+from aim_net_cli import _losses, _write_new
 from aim_net_convert import read_limited
 
 
@@ -320,6 +320,73 @@ class NetCommands(unittest.TestCase):
                 self.assertFalse(report["ok"])
                 self.assertIn("pamię", report["error"].lower())
         self.assertEqual(set(self.root.iterdir()), {self.model})
+
+    def test_convert_and_verify_report_renamed_ports_and_lost_metadata(self):
+        def source(names, axis=1, **extra):
+            x, y = [helper.make_tensor_value_info(n, TensorProto.FLOAT, [2, 3]) for n in names]
+            graph = helper.make_graph([helper.make_node("Softmax", [names[0]], [names[1]], axis=axis)], "g", [x], [y])
+            model = helper.make_model(graph, ir_version=8, opset_imports=[helper.make_opsetid("", 17)], **extra)
+            self.model.write_bytes(model.SerializeToString())
+            return model
+
+        source(("input", "softmax"))
+        output = self.cli("convert", self.model, "-o", self.root / "bez.aim")
+        self.assertNotIn("Zmieniona nazwa", output)
+        self.assertNotIn("metadane", output)
+
+        model = source(("input.1", "softmax"), doc_string="opis", domain="firma", model_version=3)
+        helper.set_model_props(model, {"names": "kot, pies"} | {f"k{i}\x1b": "v" for i in range(6)})
+        self.model.write_bytes(model.SerializeToString())
+        verify = ("verify", self.file, "--against", self.model)
+        for command in (("convert", self.model, "-o", self.file), verify):
+            output = self.cli(*command)
+            self.assertIn("Zmieniona nazwa wejścia: 'input.1' → 'input_1'.", output)
+            self.assertNotIn("nazwa wyjścia", output)
+            self.assertIn("Brakujące lub inne metadane niż we wzorcu: names, k0", output)
+            self.assertIn("i 5 innych", output)
+            self.assertNotIn("\x1b", output)
+        report = self.cli(*verify, "--json")
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["renamed_ports"], {"input": {"reference": "input.1", "program": "input_1"}})
+        self.assertEqual(report["missing_metadata"]["fields"], ["doc_string", "domain", "model_version"])
+        saved = json.loads(self.file.with_suffix(".report.json").read_text("utf-8"))
+        self.assertEqual(saved["missing_metadata"], report["missing_metadata"])
+
+        # Ostrzeżenia są potrzebne także wtedy, gdy samo porównanie się nie powiedzie.
+        source(("input.1", "softmax"), axis=0)
+        output = self.cli(*verify, code=1)
+        self.assertIn("Zmieniona nazwa wejścia: 'input.1' → 'input_1'.", output)
+
+        model = source(("x", "y"))
+        model.graph.metadata_props.add(key="a", value="1")
+        port = model.graph.input[0]
+        port.doc_string = "obraz"
+        port.type.tensor_type.shape.dim[0].denotation = "DATA_BATCH"
+        model.graph.output[0].metadata_props.add(key="b", value="2")
+        self.model.write_bytes(model.SerializeToString())
+        report = self.cli("convert", self.model, "-o", self.root / "opisy.aim", "--json")
+        self.assertEqual(report["missing_metadata"], {"metadata_props": [], "fields": [
+            "graph.metadata_props", "input.doc_string", "input.denotation", "output.metadata_props"]})
+
+        same = self.cli("verify", self.model, "--against", self.model, "--json")
+        self.assertEqual(same["renamed_ports"], {})
+        self.assertEqual(same["missing_metadata"], {"metadata_props": [], "fields": []})
+
+    def test_explicit_model_version_is_compared_by_presence(self):
+        x, y = [helper.make_tensor_value_info(n, TensorProto.FLOAT, [1]) for n in "xy"]
+        graph = helper.make_graph([helper.make_node("Identity", ["x"], ["y"])], "g", [x], [y])
+
+        def fields(*versions):
+            models = [helper.make_model(graph, **({} if v is None else {"model_version": v})) for v in versions]
+            self.assertEqual([m.HasField("model_version") for m in models], [v is not None for v in versions])
+            return _losses(*models)["missing_metadata"]["fields"]
+
+        for before, after in ((0, None), (0, 7), (3, None), (3, 0)):
+            with self.subTest(before=before, after=after):
+                self.assertEqual(fields(before, after), ["model_version"])
+        for before, after in ((None, None), (0, 0), (3, 3), (None, 0)):
+            with self.subTest(before=before, after=after):
+                self.assertEqual(fields(before, after), [])
 
     def test_model_names_do_not_emit_terminal_controls(self):
         controls = "\x1b[2J\x07\r"

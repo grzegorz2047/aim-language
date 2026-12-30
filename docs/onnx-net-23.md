@@ -105,9 +105,17 @@ W raportach `verify --json` i `convert --json` pole `files` zawiera nazwę, rozm
 
 Skróty powstają z tych samych bajtów, których użyto do obliczeń. Pole `reference.files` opisuje wzorzec, a `cases_sha256` identyfikuje dane użytkownika. Przy porównywaniu dwóch raportów zwróć uwagę na te pola. Sama ścieżka `program` może wskazywać plik edytowany po pomiarze. Nawet dodanie komentarza do programu zmienia jego skrót, choć obliczenia mogą pozostać takie same.
 
+### Co sprawdzić przed podmianą modelu w aplikacji
+
+`convert` zachowuje nazwy wejścia i wyjścia, jeśli da się je zapisać w AIM. Nazwa zawierająca na przykład kropkę, jak `input.1`, oraz słowo zastrzeżone, jak `net`, dostaje zamiennik. `convert` i `verify` wypisują wtedy starą i nową nazwę, a w raporcie JSON podają je w polu `renamed_ports`. Użyj nowej nazwy w kodzie, który uruchamia model.
+
+Program `net` nie przechowuje metadanych modelu, takich jak nazwy klas w `metadata_props`, opis czy wersja. Brakujące lub inne pozycje modelu, grafu, wejścia i wyjścia są wypisane i zapisane w `missing_metadata`. Kontrola nie obejmuje nazwy producenta ani nazw i opisów poszczególnych węzłów. Obie informacje są ostrzeżeniami i nie zmieniają wyniku porównania.
+
+Jeśli aplikacja potrzebuje metadanych, zachowaj oryginalny model. Oryginalne nazwy i metadane odtwarza też [`convert --multi`](multi-net-25.md), o ile przyjmie dany model. Odrzuca na przykład modele z opisami wejść, wyjść lub węzłów.
+
 ### Jak interpretować porównanie
 
-1. **Czy obliczenia są zapisane tak samo?** `structure` sprawdza wersje, typy i kształty wejścia i wyjścia, kolejność i argumenty operacji, atrybuty, połączenia, współdzielenie i bajty używanych wag. Nazwy mogą się zmienić. Równoważne przekształcenie algebraiczne może nie spełnić tego ścisłego warunku.
+1. **Czy obliczenia są zapisane tak samo?** `structure` sprawdza wersje, typy i kształty wejścia i wyjścia, kolejność i argumenty operacji, atrybuty, połączenia, współdzielenie i bajty używanych wag. Różnice nazw nie wpływają na wynik tej kontroli. Równoważne przekształcenie algebraiczne może nie spełnić tego ścisłego warunku.
 2. **Czy wyniki są identyczne?** `verification.layers` porównuje każdą warstwę bez optymalizacji, `verification.final` cały model w osobnych sesjach z optymalizacjami. Jeśli po edycji warstw nie da się zestawić parami, `layers_compared` ma wartość `false`. Nadal można sprawdzić wynik końcowy. `exact` wymaga identycznych bajtów. Tolerancja `atol=1e-6`, `rtol=1e-5` i różnice pierwszego maksimum dla wyjść wektorowych są raportowane osobno. Stały wynik wzorca, NaN, nieskończoność albo wyjście poza dziedzinę na którejkolwiek próbie uniemożliwiają zaliczenie.
 3. **Ile grafu udało się przepisać?** W raporcie konwersji `native_ops` liczy operacje zapisane w `net`, a `total_ops` obejmuje też operacje w `graph`. Oba liczniki pomijają `Constant` i `Identity`. Te kroki liczone są osobno w `auxiliary_ops` i nadal sprawdzane w oryginalnej kolejności. Pole `fragments` wymienia zachowane fragmenty.
 

@@ -74,6 +74,35 @@ class NetConvertTests(unittest.TestCase):
         np.testing.assert_array_equal(run(original, self.x), expected)
         np.testing.assert_array_equal(run(compiled, self.x), expected)
 
+    def test_ports_keep_names_of_operators_types_and_the_net(self):
+        for names in (("input", "softmax"), ("relu", "f32"), ("tanh", "wynik"), ("fn", "affine_relu"),
+                      ("vector_f32", "relu_tanh"), ("_x_", "out_"), ("x", "a" * 90)):
+            with self.subTest(names=names):
+                original, inferred, _ = self.read(model([
+                    helper.make_node("Relu", [names[0]], ["a.b"]),
+                    helper.make_node("Tanh", ["a.b"], ["a/b"]),
+                    helper.make_node("Relu", ["a/b"], ["wynik."]),
+                    helper.make_node("Tanh", ["wynik."], [names[1]]),
+                ], names=names))
+                text, blobs, compiled, info = translate(inferred, "wynik")
+                self.assertIn("\nfn ", text)
+                self.assertEqual((compiled.graph.input[0].name, compiled.graph.output[0].name), names)
+                self.assertEqual([info["names"][name] for name in names], list(names))
+                again = build_net(parse_net(text), blobs)
+                self.assertEqual(again.SerializeToString(), compiled.SerializeToString())
+                np.testing.assert_array_equal(run(compiled, self.x), run(original, self.x))
+
+    def test_ports_outside_the_syntax_get_unique_names(self):
+        for names, expected in ((("a.b", "a/b"), ("a_b", "a_b_2")), (("net", "return"), ("x", "v2")),
+                                (("wejście", "ż"), ("wej_cie", "v2")), (("a_b", "a.b"), ("a_b", "a_b_2")),
+                                (("a.b", "a_b"), ("a_b_2", "a_b")), (("net", "x"), ("x_2", "x"))):
+            with self.subTest(names=names):
+                _, inferred, _ = self.read(model([helper.make_node("Relu", [names[0]], ["a:b"]),
+                                                  helper.make_node("Tanh", ["a:b"], [names[1]])], names=names))
+                _, _, compiled, info = translate(inferred, "model")
+                self.assertEqual((compiled.graph.input[0].name, compiled.graph.output[0].name), expected)
+                self.assertEqual(len(set(info["names"].values())), 3)
+
     def test_constant_preserves_scalar_and_reuse(self):
         half = numpy_helper.from_array(np.array(0.5, dtype=np.float32))
         _, inferred, _ = self.read(model([

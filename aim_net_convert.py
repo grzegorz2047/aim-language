@@ -175,8 +175,14 @@ def translate(model, stem, *, strict=False, flat=False):
     types = {v.name: v for v in (*g.input, *g.value_info, *g.output)}
     names, used, weights, arrays, blobs = {}, OPS.keys() | DTYPES.keys(), [], {}, {}
     net_name = _fresh(used, stem, "network")
-    source = g.input[0]
-    names[source.name] = _fresh(used, source.name, "x")
+    source, result = g.input[0], g.output[0].name
+    # Port zachowuje poprawną nazwę także wtedy, gdy tak samo nazywa się działanie lub sieć,
+    # bo wywołanie poznajemy po nawiasie. Zamienniki i pozostałe wartości ustępują portom.
+    ports = {name for name in (source.name, result) if is_identifier(name)}
+    fallback = next((f"v{i}" for i, node in enumerate(g.node, 1) if node.output[0] == result), "y")
+    for name, default in ((source.name, "x"), (result, fallback)):
+        names[name] = name if name in ports else _fresh(ports, name, default)
+    used |= ports
 
     def add_weight(tensor, key):
         value = helper.make_tensor_value_info(key, tensor.data_type, list(tensor.dims))
@@ -192,7 +198,8 @@ def translate(model, stem, *, strict=False, flat=False):
     steps, graphs, fragments, kinds = [], [], [], Counter()
     for i, node in enumerate(g.node, 1):
         output = node.output[0]
-        names[output] = _fresh(used, output, f"v{i}")
+        if output != result:
+            names[output] = _fresh(used, output, f"v{i}")
         if any(not key for key in node.input):
             raise ValueError(f"Krok {i}: brak opcjonalnego argumentu wewnątrz listy.")
         args = tuple(names[key] for key in node.input)

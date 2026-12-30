@@ -54,6 +54,21 @@ class NetSyntaxTests(unittest.TestCase):
         self.assertIn("let e = d / x", format_net(net))
         self.assertEqual(parse_net(format_net(net)), net)
 
+    def test_comment_ends_at_every_line_ending(self):
+        for mark in ("#", "//"):
+            nets, errors = [], []
+            for end in ("\n", "\r\n", "\r"):
+                text = ("opset 17 ir 8\nnet n(x: [f32; 1, 3]) -> [f32; 1, 3] {\n"
+                        f"let y = softmax(x {mark} uwaga{end}, axis=0\n)\nreturn y\n}}")
+                nets.append(parse_net(text))
+                with self.assertRaises(ValueError) as error:
+                    parse_net(text.replace("return y", "return z"))
+                errors.append(str(error.exception))
+            with self.subTest(mark=mark):
+                self.assertEqual(nets[0].steps[0].attrs, {"axis": 0})
+                self.assertEqual(nets, nets[:1] * 3)
+                self.assertEqual(errors, ["6:8  Nieznana wartość 'z'."] * 3)
+
     def test_multi_input_graph_and_literal_types(self):
         net = parse_net(f"""
             opset 17 ir 8

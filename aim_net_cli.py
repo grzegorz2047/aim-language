@@ -15,6 +15,7 @@ from safetensors.numpy import load, save
 from aim_net import format_net, parse_net
 from aim_net_build import DTYPES, GRAPH_OPS, build_net, port
 from aim_net_convert import LIMIT, digest, file_info, read_limited, reference, translate
+from aim_net_import import Modules
 from aim_net_verify import compare, make_session, structure
 
 
@@ -65,7 +66,8 @@ def _source(path, snapshot=None):
         raw = read_limited(target)
     else:
         target, raw = snapshot
-    net = parse_net(raw.decode("utf-8-sig"))
+    modules = Modules(target)
+    net = parse_net(raw.decode("utf-8-sig"), modules)
     base = target.parent
     files = {}
     remaining = LIMIT
@@ -79,7 +81,7 @@ def _source(path, snapshot=None):
             raise ValueError(f"Plik {name!r} prowadzi poza katalog programu.")
         files[name] = read_limited(target, remaining)
         remaining -= len(files[name])
-    return net, files, raw
+    return net, files, {**modules.files, path.name: raw}
 
 
 def _bundle(net, files):
@@ -104,11 +106,9 @@ def _compiled(data):
 def _model(path, snapshot=None):
     """Model i jego pliki pochodzą z jednego odczytu, także przy zmianach na dysku."""
     if path.suffix.lower() == ".aim":
-        net, dependencies, raw = _source(path, snapshot)
+        net, dependencies, sources = _source(path, snapshot)
         model = build_net(net, dependencies)
-        manifest = {name: file_info(data) for name, data in dependencies.items()}
-        manifest[path.name] = file_info(raw)
-        return model, manifest
+        return model, {name: file_info(data) for name, data in (dependencies | sources).items()}
     if path.suffix.lower() == ".safetensors":
         raw = read_limited(path, 2 * LIMIT)
         return _compiled(raw), {path.name: file_info(raw)}
@@ -362,6 +362,8 @@ def _multi(args, path=None, source=None):
               "Bez weryfikacji wyników i szybkości.")
         if report.get("lowered"):
             print("Eksperymentalne rozwinięcia: " + _terminal(report["lowered"]))
+        if report.get("functions"):
+            print("Wywołania funkcji: " + _terminal(report["functions"]))
         if report["unpinned_files"]:
             print("Brak potwierdzonych wag: " + _terminal(report["unpinned_files"]))
     return 0

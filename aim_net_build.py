@@ -331,6 +331,9 @@ def expand_functions(net: Net) -> tuple[Step, ...]:
             raise ValueError(f"Powtórzony parametr w funkcji {fn.name!r}.")
         if any(s.op in functions or s.op in graphs for s in fn.steps):
             raise ValueError(f"Funkcja {fn.name!r} nie może wywoływać fn ani graph.")
+        unknown = [s.op for s in fn.steps if s.op not in OPS and s.op not in DTYPES and s.op != "vector_f32"]
+        if unknown:
+            raise ValueError(f"Nieznane działanie sieci {unknown[0]!r} w funkcji {fn.name!r}.")
         used = {name for s in fn.steps for name in s.args}
         if any(p.name not in used for p in fn.inputs):
             raise ValueError(f"Nieużywany parametr w funkcji {fn.name!r}.")

@@ -1,0 +1,33 @@
+# Dwie głowice uwagi. Pierwsza korzysta z wag, druga z czytelnej funkcji. Wagi są losowe.
+opset 17 ir 8
+
+import "glowica.aim" as glowica
+import "powtorzenia.aim" as powtorzenia
+
+weights "uwaga.weights.safetensors" sha256 "b3b5c97538816449bfa9e08df6b40b8e9da4192411c5406fe472810d5294e98e"
+weight E: [f32; 256, 16]
+weight Q: [f32; 16, 8]
+weight K: [f32; 16, 8]
+weight V1: [f32; 16, 8]
+weight V2: [f32; 16, 8]
+weight O1: [f32; 8, 16]
+weight O2: [f32; 8, 16]
+weight zakaz: [f32; 8, 8]
+weight numer: [f32; 8, 8]
+weight jeden: [f32; 1]
+weight plaski: [i64; 1]
+
+net uwaga(ids: [i32; 1, 8]) -> [f32; 8, 16] {
+    let numery = reshape(ids, plaski)
+    let x = gather(E, numery)
+
+    let wzor1 = glowica.wzor_z_wag(x, Q, K, zakaz)
+    let glowa1 = glowica.przenies(x, wzor1, V1, O1)
+
+    let idf = f32(ids)
+    let wzor2 = powtorzenia.ostatnie_takie_samo(idf, numer, jeden)
+    let glowa2 = glowica.przenies(x, wzor2, V2, O2)
+
+    let y = glowa1 + glowa2
+    return y
+}

@@ -44,6 +44,32 @@ The structure check detects a change in layers 3, 5, 7 and 9, counting from zero
 - The converter compares operators, attributes, the order and sharing of arguments, types and dimensions. The names and values of weights can differ. Candidates must occur at least twice without overlapping. Groups that cover the most operations come first, and in a tie, those repeated more often. The choice is greedy. Repetitions interleaved with operations from other branches may go undetected.
 - The name is made from the first operators. Such a match shows a common way of calculating. Establishing the role of learned parameters needs a separate experiment. The [limits of the ONNX converter](../onnx-net-23.md) still apply, including one input, one output, fixed shapes and 64 MiB. The `--strict` option excludes `graph`, and `--flat` turns off extracting functions and encoding matrices.
 
+## Functions from other files
+
+You can split a larger network into several `.aim` files. The main program imports modules right after the `opset` line, and calls a function with the alias, a dot and the name.
+
+```aim-net
+opset 17 ir 8
+
+import "glowica.aim" as glowica
+import "powtorzenia.aim" as powtorzenia
+```
+
+The whole example is in `examples/net/uwaga` ("uwaga" means "attention"). One attention head picks words using weights. The other uses a readable function, `powtorzenia.ostatnie_takie_samo`, which points to the previous occurrence of the same word. The weights in the example are random.
+
+```sh
+python aim.py check examples/net/uwaga/uwaga.aim
+```
+
+- A module contains only `fn` definitions. The `opset` version, the weights and `net` belong to the main program ([how to write weights and operations](../onnx-net-23.md), in Polish), so run `check` on that file. Run on the module alone, it reads the file as an ordinary AIM program and reports a type error.
+- Modules must be in the program's folder or its subfolders. Write each path exactly as it is on disk, including upper and lower case, with `/` and without `..`. The limit is 64 modules and 1 MiB of code in total.
+- Every import must be used. A module can also have functions that the program does not call. AIM checks their syntax, and checks types and operations only when they are used.
+- Modules cannot import other modules, and a function cannot call another function, even one from the same file. Pass the intermediate result through `net`.
+- `aim build` puts the functions that are used into the `.safetensors` package, under names such as `glowica__przenies`. The package works without the module files. The `verify --json` report gives the SHA-256 hash of each module in the `files` field.
+- If a module has a syntax error or an unknown value name, the message gives the place of the import, then the module file and the line, for example `4:8  Moduł 'glowica.aim', 5:23` ("Moduł" means "module"). An unknown operation is described with the function name, for example `glowica__przenies`. Errors in attributes and shapes come from ONNX, without a line.
+
+[Large `net multi` networks](multi-net-25.md) have their own functions. They use ONNX operator names, so the two kinds of network need separate modules.
+
 ## How to read the report
 
 `pola.report.json` contains a `discovery` section. Each function has a list of operators, the number of calls and the starting step numbers `start_steps`, counted from 1 in the original graph. `signature` identifies the arrangement of calculations and the opset, regardless of names and the numbers stored in the weights. You can find the same signature in `examples/roadmap/fields-4.onnx`. Two functions with the same signature can give different results with different weights.

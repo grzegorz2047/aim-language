@@ -44,6 +44,32 @@ Kontrola struktury wykrywa zmianę warstw 3, 5, 7 i 9, licząc od zera. Pierwsz�
 - Konwerter porównuje operatory, atrybuty, kolejność i współdzielenie argumentów, typy oraz wymiary. Nazwy i wartości wag mogą się różnić. Kandydaci muszą wystąpić co najmniej dwa razy bez nakładania. Pierwszeństwo mają grupy obejmujące najwięcej działań, przy remisie częściej powtarzane. Wybór jest zachłanny. Powtórzenia z przeplecionymi operacjami innych gałęzi mogą pozostać niewykryte.
 - Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji i kodowanie macierzy.
 
+## Funkcje z innych plików
+
+Większą sieć możesz podzielić na kilka plików `.aim`. Główny program importuje moduły zaraz po wierszu `opset`, a funkcje wywołuje po aliasie i kropce.
+
+```aim-net
+opset 17 ir 8
+
+import "glowica.aim" as glowica
+import "powtorzenia.aim" as powtorzenia
+```
+
+Cały przykład jest w `examples/net/uwaga`. Jedna głowica uwagi wybiera słowa na podstawie wag. Druga używa czytelnej funkcji `powtorzenia.ostatnie_takie_samo`, która wskazuje poprzednie wystąpienie tego samego słowa. Wagi w przykładzie są losowe.
+
+```sh
+python aim.py check examples/net/uwaga/uwaga.aim
+```
+
+- Moduł zawiera same definicje `fn`. Wersję `opset`, wagi i `net` ma tylko główny program ([jak zapisać wagi i działania](onnx-net-23.md)), dlatego `check` uruchamiaj na nim. Uruchomiony na samym module czyta go jak zwykły program AIM i zgłasza błąd typu.
+- Moduły muszą leżeć w katalogu programu lub jego podkatalogach. Ścieżkę zapisuj dokładnie tak jak na dysku, także wielkość liter, ze znakiem `/` i bez `..`. Limit to 64 moduły i łącznie 1 MiB kodu.
+- Każdy import musi być użyty. Moduł może mieć też funkcje, których dany program nie wywołuje. AIM sprawdza ich składnię, a typy i działania dopiero przy użyciu.
+- Moduły nie importują innych modułów, a funkcja nie wywołuje innej funkcji, także z tego samego pliku. Pośredni wynik przekaż w `net`.
+- `aim build` dołącza użyte funkcje do pakietu `.safetensors` pod nazwami takimi jak `glowica__przenies`. Pakiet działa bez plików modułów. Raport `verify --json` podaje w polu `files` skrót SHA-256 każdego z nich.
+- Gdy w module jest błąd składni lub nieznana nazwa wartości, komunikat podaje miejsce importu, a potem plik modułu i wiersz, na przykład `4:8  Moduł 'glowica.aim', 5:23`. Nieznane działanie jest opisane nazwą funkcji, na przykład `glowica__przenies`. Błędy atrybutów i kształtów podaje ONNX, bez wiersza.
+
+[Duże sieci `net multi`](multi-net-25.md) mają własne funkcje. Używają nazw operatorów ONNX, więc oba rodzaje sieci potrzebują osobnych modułów.
+
 ## Jak czytać raport
 
 `pola.report.json` zawiera sekcję `discovery`. Każda funkcja ma listę operatorów, liczbę wywołań i początkowe numery kroków `start_steps` liczone od 1 w pierwotnym grafie. `signature` identyfikuje układ obliczeń i opset niezależnie od nazw oraz liczb zapisanych w wagach. Tę samą sygnaturę można znaleźć w `examples/roadmap/fields-4.onnx`. Dwie funkcje o tej samej sygnaturze mogą dawać różne wyniki z różnymi wagami.

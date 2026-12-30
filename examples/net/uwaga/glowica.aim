@@ -1,0 +1,20 @@
+# Dwie części głowicy uwagi. Wzór może pochodzić z wag albo z czytelnej funkcji.
+
+# Na które słowa patrzeć: decyzja z wyuczonych wag Q i K. Maska zakazuje patrzenia w przyszłość.
+fn wzor_z_wag(x: [f32; 8, 16], q: [f32; 16, 8], k: [f32; 16, 8], maska: [f32; 8, 8]) -> [f32; 8, 8] {
+    let pytania = x @ q
+    let klucze = x @ k
+    let klucze_t = transpose(klucze, perm=[1, 0])
+    let oceny = pytania @ klucze_t
+    let dozwolone = oceny + maska
+    let wzor = softmax(dozwolone, axis=1)
+    return wzor
+}
+
+# Co przenieść ze wskazanych słów. Działa tak samo dla każdego wzoru.
+fn przenies(x: [f32; 8, 16], wzor: [f32; 8, 8], v: [f32; 16, 8], o: [f32; 8, 16]) -> [f32; 8, 16] {
+    let wartosci = x @ v
+    let zebrane = wzor @ wartosci
+    let wynik = zebrane @ o
+    return wynik
+}

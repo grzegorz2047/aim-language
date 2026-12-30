@@ -3,7 +3,8 @@ import unittest
 
 import numpy as np
 
-from aim_net import parse_net
+from aim_net import _Parser, parse_net
+from aim_net_import import Modules
 from frame_io import ort_session
 from tools.pages_compile import EXAMPLES, HIDDEN, TRAINED, _compile, _trained, compile_example, iter_examples
 
@@ -30,7 +31,11 @@ class PagesModels(unittest.TestCase):
             with self.subTest(name=name):
                 if name not in HIDDEN:
                     self.assertTrue(name.startswith("net/"))
-                    parse_net((EXAMPLES / name).read_text("utf-8-sig"))
+                    text = (EXAMPLES / name).read_text("utf-8-sig")
+                    if _Parser(text).token == "fn":
+                        _Parser(text).module()
+                    else:
+                        parse_net(text, Modules(EXAMPLES / name))
                 with self.assertRaises(ValueError):
                     compile_example(name)
         for name in names:

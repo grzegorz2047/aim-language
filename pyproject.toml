@@ -24,7 +24,7 @@ package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/bibliotek
 py-modules = [
   "aim_gguf24", "aim_rules24", "aim_quant24", "aim_archive24", "aim_filters24", "aim_gguf_cli",
   "aim_net", "aim_net_build", "aim_net_convert", "aim_net_verify", "aim_net_cli",
-  "aim_net_discover", "aim_net_memory",
+  "aim_net_discover", "aim_net_memory", "aim_net_import",
   "aim_net_multi25", "aim_net_external25", "aim_net_ops25",
   "aim_matrix25", "aim_outer25",
   "aim_facts21",

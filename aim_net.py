@@ -3,7 +3,7 @@
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,7 @@ class Net:
 
 
 MAX_VECTOR_F32 = 4096
+MAX_IMPORTS = 64
 _TYPES = {"f32", "f64", "f16", "i64", "i32", "i16", "i8", "u8", "u16", "u32", "u64", "bool"}
 _RESERVED = {"opset", "ir", "weights", "weight", "sha256", "graph", "from", "net", "let", "return"}
 _BINARY = {"@": "matmul", "+": "add", "-": "sub", "*": "mul", "/": "div"}
@@ -71,8 +72,12 @@ def is_identifier(name: str) -> bool:
 
 
 class _Parser:
-    def __init__(self, source):
+    def __init__(self, source, modules=None):
         self.source = source
+        self.modules = modules
+        self.aliases = {}
+        self.used_aliases = set()
+        self.called = set()  # Nazwy zapisane jako wywołanie, bez symboli takich jak +.
         self.tokens = (
             (m[0], m.start()) for m in _TOKEN.finditer(source)
             if not m[0].isspace() and not m[0].startswith(("//", "#"))
@@ -118,6 +123,63 @@ class _Parser:
             self.error("Błędny literał tekstowy.")
         self.advance()
         return value
+
+    def import_modules(self):
+        """Wczytaj deklaracje import. Moduł zawiera same definicje fn."""
+        while self.accept("import"):
+            line = self.source, self.pos
+            spec = self.string()
+            self.expect("as")
+            pos = self.pos
+            alias = self.name()
+            self.check_callable(alias, pos)
+            if len(self.aliases) >= MAX_IMPORTS:
+                self.pos = pos
+                self.error(f"Sieć może mieć do {MAX_IMPORTS} deklaracji import.")
+            if alias in self.aliases:
+                self.pos = pos
+                self.error(f"Powtórzony alias {alias!r}.")
+            if self.modules is None:
+                self.error("Import działa tylko w programie wczytanym z pliku .aim.")
+            try:
+                functions = self.modules(spec, self.parse_module)
+            except ValueError as exc:
+                self.source, self.pos = line
+                self.error(str(exc))
+            self.aliases[alias] = {fn.name: fn for fn in functions}
+
+    def check_callable(self, name, pos):
+        """Miejsce na dodatkowe zasady nazw funkcji i aliasów, na przykład w multi."""
+
+    def parse_module(self, text):
+        return type(self)(text).module()
+
+    def module(self):
+        functions, names = [], set()
+        while self.accept("fn"):
+            functions.append(self.function(names))
+        if self.token or not functions:
+            self.error("Moduł sieci może zawierać tylko definicje fn, co najmniej jedną.")
+        # Nazwa jak relu wskazałaby operator, choć obok jest funkcja o tej samej nazwie.
+        nested = names & self.called
+        if nested:
+            raise ValueError(f"Funkcja fn nie może wywoływać funkcji {min(nested)!r} z tego samego modułu.")
+        return tuple(functions)
+
+    def imported(self, alias):
+        """Po aliasie i kropce odczytaj nazwę funkcji. Zwróć nazwę w rozwiniętym programie."""
+        if alias not in self.aliases:
+            self.error(f"Nieznany alias importu {alias!r}.")
+        if self.token not in self.aliases[alias]:
+            self.error(f"Brak funkcji {self.token!r} w module {alias!r}.")
+        name = self.name()
+        self.used_aliases.add(alias)
+        return f"{alias}.{name}"
+
+    def check_aliases(self):
+        unused = self.aliases.keys() - self.used_aliases
+        if unused:
+            raise ValueError(f"Nieużywany import {min(unused)!r}.")
 
     def asset(self, extension):
         file = self.string()
@@ -228,6 +290,10 @@ class _Parser:
 
     def expression(self, output, values):
         first = self.name()
+        if self.accept("."):
+            first = self.imported(first)
+            if self.token != "(":
+                self.error("Funkcja z importu wymaga wywołania z argumentami.")
         if not self.accept("("):
             if values is None:
                 self.error("Waga wymaga wywołania funkcji odtwarzającej.")
@@ -238,6 +304,7 @@ class _Parser:
             op = _BINARY[self.token]
             self.advance()
             return Step(output, op, (first, self.name(defined=values)), {})
+        self.called.add(first)
         args, attrs = [], {}
         while True:
             name = self.name()
@@ -274,12 +341,15 @@ class _Parser:
         return output, tuple(steps)
 
     def parse(self):
+        if self.token == "fn":
+            self.error("To jest moduł sieci. Podaj program, który go importuje.")
         self.expect("opset")
         opset = self.number(integer=True, positive=True)
         self.expect("ir")
         ir = self.number(integer=True, positive=True)
         file = digest = None
         values, callables = set(), set()
+        self.import_modules()
         weights, graphs, functions, recipes = [], [], [], []
         if self.accept("weights"):
             file, digest = self.asset(".safetensors")
@@ -306,13 +376,38 @@ class _Parser:
         output, steps = self.body(values, self.tensor_type())
         if self.token:
             self.error("Nadmiarowy tekst po definicji net.")
-        return Net(name, data, output, opset, ir, file, digest,
-                   tuple(weights), tuple(graphs), steps, tuple(functions), tuple(recipes))
+        self.check_aliases()
+        net = Net(name, data, output, opset, ir, file, digest,
+                  tuple(weights), tuple(graphs), steps, tuple(functions), tuple(recipes))
+        return self.inline_imports(net, callables | {name}) if self.aliases else net
+
+    def inline_imports(self, net, occupied):
+        """Dołącz użyte funkcje z modułów. Wynik jest samodzielnym programem bez import."""
+        for step in (*net.recipes, *(s for fn in net.functions for s in fn.steps)):
+            if "." in step.op:
+                raise ValueError(f"Funkcję {step.op!r} z importu można wywołać tylko w net.")
+        used = {step.op for step in net.steps}
+        names, functions = {}, []
+        for alias, module in self.aliases.items():
+            for fn in module.values():
+                key = f"{alias}.{fn.name}"
+                if key in used:
+                    name = f"{alias}__{fn.name}"
+                    while name in occupied:
+                        name += "_"
+                    occupied.add(name)
+                    names[key] = name
+                    functions.append(replace(fn, name=name))
+        steps = tuple(replace(s, op=names[s.op]) if s.op in names else s for s in net.steps)
+        return replace(net, steps=steps, functions=(*functions, *net.functions))
 
 
-def parse_net(text: str) -> Net:
-    """Wczytaj jeden program net. Sprawdzanie operatorów i kształtów należy do kompilatora."""
-    return _Parser(text.removeprefix("\ufeff")).parse()
+def parse_net(text: str, modules=None) -> Net:
+    """Wczytaj jeden program net. Sprawdzanie operatorów i kształtów należy do kompilatora.
+
+    modules(ścieżka, parse) zwraca funkcje z importowanego pliku. Bez niego import jest błędem.
+    """
+    return _Parser(text.removeprefix("\ufeff"), modules).parse()
 
 
 def _type(port):

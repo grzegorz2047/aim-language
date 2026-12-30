@@ -6,6 +6,7 @@ złożeniu i wynik niezależnego pomiaru na GPU to dwa odrębne warunki.
 """
 
 from collections import Counter
+from dataclasses import dataclass
 import json
 import math
 import re
@@ -19,6 +20,7 @@ from aim_net import _Parser, is_identifier
 from aim_net_build import DTYPES, MAX_BYTES
 from aim_net_convert import digest, read_limited
 from aim_net_external25 import _BITS, MissingExternal, digest_external, external_range
+from aim_net_import import Modules
 
 
 MAX_NODES = 65_536
@@ -176,7 +178,133 @@ def _format(model, asset, hashes):
     return source, raw
 
 
+@dataclass(frozen=True)
+class _Function:
+    name: str
+    inputs: tuple  # ValueInfoProto z nazwami parametrów
+    results: tuple[str, ...]
+    outputs: tuple  # Pary (typ, kształt) w kolejności results
+    nodes: tuple
+
+
 class _Multi(_Parser):
+    def __init__(self, source, modules=None):
+        super().__init__(source, modules)
+        self.imports = {}  # Wersje domen. Moduł ich nie zna, sprawdza je wywołanie.
+        self.functions = {}
+        self.in_function = False
+        self.calls = []  # Granice wywołań: (nazwa, funkcja, argumenty, wyniki)
+
+    def check_callable(self, name, pos):
+        # Operatory ONNX zaczynają się wielką literą, więc nie da się ich przesłonić.
+        if name[0].isupper() or name in ("com", "onnx", "aim"):
+            self.pos = pos
+            self.error("Nazwa funkcji i alias w multi zaczynają się małą literą lub _ "
+                       "i są inne niż com, onnx i aim.")
+
+    def function(self, used):
+        pos = self.pos
+        name = self.name(fresh=used)
+        self.check_callable(name, pos)
+        used.add(name)
+        self.defined, self.in_function = set(), True
+        inputs = tuple(self.sequence(self.port))
+        self.expect("->")
+        outputs = tuple(self.sequence(self.tensor_type) if self.token == "(" else [self.tensor_type()])
+        self.expect("{")
+        nodes = []
+        while self.accept("let"):
+            nodes.append(self.node())
+        self.expect("return")
+        pos = self.pos
+        results = tuple(self.sequence(self.identifier) if self.token == "(" else [self.identifier()])
+        made = {out for node in nodes for out in node.output if out}
+        if (not results or len(results) != len(outputs) or len(set(results)) != len(results)
+                or not made.issuperset(results)):
+            self.pos = pos
+            self.error(f"Funkcja {name!r} musi zwracać różne wyniki swoich działań, "
+                       "tyle samo co typów po ->.")
+        used_values = {arg for node in nodes for arg in node.input}
+        unused = [p.name for p in inputs if p.name not in used_values]
+        if not inputs or unused:
+            self.error(f"Funkcja {name!r} wymaga parametrów i musi użyć każdego z nich.")
+        for node in nodes:
+            if used_values.union(results).isdisjoint(filter(None, node.output)):
+                self.error(f"Działanie {node.op_type!r} nie wpływa na wynik funkcji {name!r}.")
+        self.expect("}")
+        self.in_function = False
+        return _Function(name, inputs, results, outputs, tuple(nodes))
+
+    def call(self, outputs):
+        """Zapamiętaj wywołanie. Rozwinięcie czeka na wszystkie nazwy programu."""
+        if self.in_function:
+            self.error("Funkcja fn nie może wywoływać innej funkcji.")
+        start = self.pos
+        name = self.name()
+        if name in self.functions and self.token != ".":
+            fn = self.functions[name]
+        else:
+            self.expect(".")
+            alias, name = name, self.imported(name)
+            fn = self.aliases[alias][name.partition(".")[2]]
+        args = self.sequence(self.slot)
+        unknown = [arg for arg in args if arg and arg not in self.defined]
+        if unknown:
+            self.pos = start
+            self.error(f"Nieznana wartość {unknown[0]!r}.")
+        if (len(args) != len(fn.inputs) or len(outputs) != len(fn.results)
+                or not all(args) or not all(outputs)):
+            self.pos = start
+            self.error(f"Funkcja {name!r} wymaga {len(fn.inputs)} argumentów "
+                       f"i daje {len(fn.results)} wyników. Podaj nazwy ich wszystkich.")
+        for node in fn.nodes:
+            if node.domain not in self.imports:
+                self.pos = start
+                self.error(f"Brak wersji domeny {node.domain!r}, której używa funkcja {name!r}.")
+        for out in outputs:
+            self.declare(out, start)
+        self.calls.append((name, fn, tuple(args), tuple(outputs)))
+        return len(self.calls) - 1
+
+    def expand(self, nodes, graph):
+        """Wstaw treść funkcji w miejsce wywołań. Wartości lokalne dostają nazwę wynik.lokalna."""
+        budget, count = MAX_BYTES, 0
+        # Opisy typów w .aimdata też mają nazwy. Obcy opis nie może trafić na wartość lokalną.
+        taken = self.defined.union((v.name for v in graph.value_info),
+                                   (q.tensor_name for q in graph.quantization_annotation))
+        for item in nodes:
+            count += 1 if isinstance(item, onnx.NodeProto) else len(self.calls[item][1].nodes)
+            if count > MAX_NODES:
+                raise ValueError("Przekroczono limit liczby operacji multi po rozwinięciu funkcji.")
+        for item in nodes:
+            if isinstance(item, onnx.NodeProto):
+                yield item
+                continue
+            _, fn, args, outputs = self.calls[item]
+            names = {"": "", **{p.name: arg for p, arg in zip(fn.inputs, args, strict=True)},
+                     **dict(zip(fn.results, outputs, strict=True))}
+            for old in fn.nodes:
+                for out in old.output:
+                    if out not in names:
+                        name = f"{outputs[0]}.{out}"
+                        while name in taken:
+                            name += "_"
+                        taken.add(name)
+                        names[out] = name
+                        budget -= len(name.encode())
+                        if budget < 0:
+                            raise ValueError("Rozwinięte funkcje multi przekraczają 64 MiB.")
+                # Długie nazwy i stałe powielone w wielu wywołaniach nie mogą zająć całej pamięci.
+                size = old.ByteSize() + sum(len(names[n].encode()) for n in (*old.input, *old.output))
+                budget -= size
+                if budget < 0:
+                    raise ValueError("Rozwinięte funkcje multi przekraczają 64 MiB.")
+                node = onnx.NodeProto()
+                node.CopyFrom(old)
+                node.input[:] = [names[n] for n in old.input]
+                node.output[:] = [names[n] for n in old.output]
+                yield node
+
     def identifier(self):
         return self.string() if self.token.startswith('"') else self.name()
 
@@ -227,8 +355,10 @@ class _Multi(_Parser):
             self.error("Pusty argument zapisz jako ?.")
         return value
 
-    def declare(self, name):
+    def declare(self, name, pos=None):
         if not name or name in self.defined:
+            # Po odczytaniu całego działania parser stoi już w następnym wierszu.
+            self.pos = self.pos if pos is None else pos
             self.error(f"Pusta lub powtórzona nazwa wartości {name!r}.")
         self.defined.add(name)
 
@@ -270,10 +400,13 @@ class _Multi(_Parser):
         return helper.make_tensor_value_info(name, *self.tensor_type())
 
     def node(self):
+        start = self.pos
         outputs = self.sequence(self.slot) if self.token == "(" else [self.slot()]
         if not any(outputs):
             self.error("Działanie wymaga wyniku.")
         self.expect("=")
+        if self.token in self.functions or self.token in self.aliases:
+            return self.call(outputs)
         node = onnx.NodeProto()
         if self.accept("com"):
             self.expect(".")
@@ -283,9 +416,11 @@ class _Multi(_Parser):
         elif self.accept("onnx"):
             self.expect(".")
             node.domain = ""
-        if node.domain not in self.imports:
+        if not self.in_function and node.domain not in self.imports:
             self.error(f"Brak wersji domeny {node.domain!r}.")
         node.op_type = self.name()
+        if self.in_function and not node.domain and not node.op_type[0].isupper():
+            self.error(f"Nieznany operator {node.op_type!r}. Funkcja fn nie może wywoływać innej funkcji.")
         attrs = set()
 
         def argument():
@@ -314,9 +449,11 @@ class _Multi(_Parser):
         self.sequence(argument)
         for out in outputs:
             if out:
-                self.declare(out)
+                self.declare(out, start)
         node.output.extend(outputs)
         if self.accept("@"):
+            if self.in_function:
+                self.error("Etykieta @ byłaby powtórzona w każdym wywołaniu funkcji.")
             node.name = self.string()
         return node
 
@@ -331,6 +468,7 @@ class _Multi(_Parser):
             if self.string() != "com.microsoft":
                 self.error("Nieobsługiwana domena operatorów.")
             self.imports["com.microsoft"] = self.number(integer=True, positive=True)
+        self.import_modules()
         self.expect("weights")
         filename, checksum = self.asset(".aimdata")
         raw = read_asset(filename)
@@ -338,6 +476,10 @@ class _Multi(_Parser):
             self.error("Niezgodny skrót pliku .aimdata.")
         model = load_proto(raw)
         g = model.graph
+        extra = {"com.microsoft"} & self.imports.keys() - _imports(model).keys()
+        if extra:
+            # Jawny wiersz domain wystarcza, gdy operator com.microsoft dopisano w kodzie po konwersji.
+            model.opset_import.extend(helper.make_opsetid(name, self.imports[name]) for name in extra)
         if g.input or g.output or g.node or ir != model.ir_version or self.imports != _imports(model):
             self.error("Niezgodne dane lub ukryty kod w .aimdata.")
         ranges = _ranges(model, path)
@@ -356,16 +498,22 @@ class _Multi(_Parser):
                 if pin is not None and not re.fullmatch("[0-9a-f]{64}", pin):
                     self.error("Nieprawidłowy skrót zakresu wagi.")
                 pins[name] = pin
+        weights, used = self.defined, set()
+        while self.accept("fn"):
+            fn = self.function(used)
+            self.functions[fn.name] = fn
+        self.defined = weights
         self.expect("net")
         g.name = self.identifier()
         g.input.extend(self.sequence(self.port))
         self.expect("->")
         output_types = self.sequence(self.tensor_type)
         self.expect("{")
+        nodes = []
         while self.accept("let"):
-            if len(g.node) >= MAX_NODES:
+            if len(nodes) >= MAX_NODES:
                 self.error("Przekroczono limit liczby operacji multi.")
-            g.node.append(self.node())
+            nodes.append(self.node())
         self.expect("return")
         outputs = self.sequence(self.identifier)
         if (len(outputs) != len(output_types) or not outputs or len(set(outputs)) != len(outputs)
@@ -376,6 +524,11 @@ class _Multi(_Parser):
         self.expect("}")
         if self.token:
             self.error("Nadmiarowy tekst po net.")
+        self.check_aliases()
+        unused = self.functions.keys() - {name for name, *_ in self.calls}
+        if unused:
+            raise ValueError(f"Nieużywana funkcja fn {min(unused)!r}.")
+        g.node.extend(self.expand(nodes, g))
         return model, ranges, pins
 
 
@@ -609,7 +762,37 @@ def _inference_graph(original, checked):
         g.node.extend(keep)
 
 
-def _check_inferred(original, checked, special):
+def _check_calls(calls, actual):
+    """Porównaj granice funkcji z typami wyznaczonymi przez ONNX. Nieznane wymiary pomijamy."""
+    for call, fn, args, outputs in calls:
+        sizes = {}
+        ports = [(arg, p.name, p.type.tensor_type.elem_type, _dims(p.type.tensor_type))
+                 for arg, p in zip(args, fn.inputs, strict=True)]
+        ports += [(out, name, dtype, shape) for out, name, (dtype, shape)
+                  in zip(outputs, fn.results, fn.outputs, strict=True)]
+        for value, name, dtype, shape in ports:
+            found, dims = actual.get(value, (None, None))
+            if found and found != dtype:
+                raise ValueError(f"Niezgodny typ {name!r} w wywołaniu funkcji {call!r} "
+                                 f"dla wartości {value!r}.")
+            if dims is None or shape is None:
+                continue
+            # Ta sama nazwa wymiaru oznacza w jednym wywołaniu jedną liczbę.
+            if len(dims) != len(shape) or any(
+                    size is not None and dim is not None
+                    and size != (sizes.setdefault(dim, size) if isinstance(dim, str) else dim)
+                    for size, dim in zip(dims, shape)):
+                raise ValueError(f"Niezgodny kształt {name!r} w wywołaniu funkcji {call!r} "
+                                 f"dla wartości {value!r}.")
+
+
+def _dims(t):
+    if not t.HasField("shape"):
+        return None
+    return [d.dim_value if d.HasField("dim_value") else d.dim_param or None for d in t.shape.dim]
+
+
+def _check_inferred(original, checked, special, calls):
     _inference_graph(original, checked)
     derived = onnx.shape_inference.infer_shapes(checked, check_type=True, strict_mode=True)
     actual = {v.name: (v.type.tensor_type.elem_type, _shape(v.type.tensor_type))
@@ -618,6 +801,7 @@ def _check_inferred(original, checked, special):
         actual[w.name] = (w.data_type, tuple(w.dims))
     if special:
         _check_simplified(original, special, actual)
+    _check_calls(calls, actual)
     constants = {n.output[0] for n in original.node if not n.domain and n.op_type == "Constant"}
     outputs = {v.name for v in original.output}
     annotations = []
@@ -643,7 +827,17 @@ def _check_inferred(original, checked, special):
     return annotations
 
 
-def _check_graph(model, ranges):
+def _unknown_operator(calls, version):
+    """Po odmowie ONNX wskaż funkcję. Sam brak schematu nie wystarcza do odrzucenia operatora."""
+    for name, fn, _, _ in calls:
+        for node in fn.nodes:
+            if (not node.domain and node.op_type != "SimplifiedLayerNormalization"
+                    and not onnx.defs.has(node.op_type, version, "")):
+                return f"Nieznany operator {node.op_type!r} w funkcji {name!r} dla opset {version}. "
+    return ""
+
+
+def _check_graph(model, ranges, calls=()):
     # Nie przekazuj checkerowi ani inferencji ścieżek do plików. Zastąp
     # zewnętrzne inicjalizatory na kopii wyłącznie ich typami i kształtami.
     checked = onnx.ModelProto()
@@ -680,9 +874,10 @@ def _check_graph(model, ranges):
         onnx.checker.check_model(checked)
         for t in unranked:
             t.ClearField("shape")
-        return _check_inferred(model.graph, checked, special)
+        return _check_inferred(model.graph, checked, special, calls)
     except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError) as exc:
-        raise ValueError(f"Błąd struktury ONNX: {exc}") from exc
+        hint = _unknown_operator(calls, _imports(model)[""])
+        raise ValueError(f"{hint}Błąd struktury ONNX: {exc}") from exc
 
 
 def translate_multi(path, dest, operators=()):
@@ -742,13 +937,17 @@ def read_multi(source, path, *, inspect=False):
             raise ValueError("Plik .aimdata poza katalogiem programu.")
         return read_limited(target)
 
-    model, ranges, pins = _Multi(source).parse(asset, path.with_suffix(".onnx"))
+    parser = _Multi(source, Modules(path))
+    model, ranges, pins = parser.parse(asset, path.with_suffix(".onnx"))
     report = _summary(model, ranges, pins)
+    if parser.calls:
+        # Funkcje znikają z ONNX, więc raport zachowuje ich nazwy i liczbę wywołań.
+        report["functions"] = dict(Counter(name for name, *_ in parser.calls))
     report["weights_verified"] = not inspect
     if not inspect:
         if report["unpinned_files"]:
             raise ValueError("Brak skrótów wag. Uzupełnij pliki i ponów konwersję --multi.")
-        report["constant_scalar_annotations"] = _check_graph(model, ranges)
+        report["constant_scalar_annotations"] = _check_graph(model, ranges, parser.calls)
         if _pins(path, ranges) != pins:
             raise ValueError("Zewnętrzne wagi są niedostępne lub zmieniły się po konwersji.")
     return model, report

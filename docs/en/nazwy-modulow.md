@@ -2,10 +2,9 @@
 
 Up to version 25.0.1 the Python modules of AIM lay in the root folder. Now they are in `aim_lang`, and the old names no longer work. The `aim` command, `python aim.py`, file formats and saved projects stay the same.
 
-If you import AIM in your own script, change the name:
+If you import AIM in your own script, change the name. For example, `from aim_extensions import compile_pair` is now:
 
 ```python
-# before: from aim_extensions import compile_pair
 from aim_lang.records.extensions import compile_pair
 ```
 

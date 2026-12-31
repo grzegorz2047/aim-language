@@ -60,7 +60,9 @@ class Conformance40(unittest.TestCase):
         self.assertEqual(len(names), 143)
         for new in names.values():
             self.assertTrue((ROOT / (new.replace(".", "/") + ".py")).is_file(), new)
-        old = re.compile(rf"(?m)^\s*(?:from\s+|import\s+(?:[^#\n]*,\s*)?)(?:{'|'.join(names)})\b")
+        alt = "|".join(names)
+        old = re.compile(rf"(?m)(?:^\s*|; ?)(?:from\s+|import\s+(?:[^#\n]*,\s*)?)(?:{alt})\b"
+                         rf"|(?:find_spec|import_module|patch)\(\s*[\"'](?:{alt})[.\"']")
         files = [ROOT / "aim.py", *(path for folder in ("aim_lang", "demos", "examples", "research",
                                                         "site/python", "tests", "tools")
                                     for path in (ROOT / folder).rglob("*.py"))]

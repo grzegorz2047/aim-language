@@ -61,7 +61,7 @@ class LargeTests(unittest.TestCase):
         with self.assertRaisesRegex(CompileError, "Stan"):
             compile_program(Program('print "' + "x" * MAX_STATE + '"'), check_only=True)
         for setting, cause in (("MAX_EDGES", "połączeń"), ("MAX_WIDTH", "neuronów")):
-            with patch("network." + setting, 600), self.assertRaisesRegex(CompileError, cause):
+            with patch("aim_lang.core.network." + setting, 600), self.assertRaisesRegex(CompileError, cause):
                 compile_program(Program(SORT), check_only=True)
         with patch("aim_lang.core.network.MAX_ROUTING_BYTES", 1), self.assertRaisesRegex(CompileError, "Adresy"):
             compile_program(Program((EXAMPLES / "hybrid.aim").read_text("utf8"), EXAMPLES),

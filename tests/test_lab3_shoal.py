@@ -1,5 +1,4 @@
 """Ławica świateł działa bez ekranu, dostępu do sieci i pobierania danych."""
-import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -14,6 +13,7 @@ from safetensors.numpy import load
 from aim_lang.core.compiler import compile_source
 from examples.lab3 import build, shoal
 from aim_lang.core.runtime import infer
+from aim_lang.frames.ir import run_frames
 
 
 HERE = shoal.HERE
@@ -58,12 +58,9 @@ class ShoalTests(unittest.TestCase):
             if key.startswith("layers."):
                 np.testing.assert_array_equal(tensor, framed["model.0." + key])
         self.assertEqual((self.choose(self.sensors)+48).tobytes(), b"04263")
-        if importlib.util.find_spec("frame_ir"):
-            from aim_lang.frames.ir import run_frames
-
-            output, length, status = run_frames(framed, self.sensors)
-            self.assertEqual(output.tobytes(), b"04263")
-            self.assertTrue(np.all(length == 1) and np.all(status == 0))
+        output, length, status = run_frames(framed, self.sensors)
+        self.assertEqual(output.tobytes(), b"04263")
+        self.assertTrue(np.all(length == 1) and np.all(status == 0))
 
     def test_stream_and_incomplete_tail(self):
         program = (HERE / "shoal.aim").read_text(encoding="utf-8")

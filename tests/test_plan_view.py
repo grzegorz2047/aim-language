@@ -1,5 +1,4 @@
 """Lokalny podgląd planu. Node.js wykonuje kod strony bez uruchamiania serwera."""
-import importlib.util
 import json
 from pathlib import Path
 import re
@@ -85,7 +84,6 @@ class PlanViewTests(unittest.TestCase):
         }
         """)
 
-    @unittest.skipUnless(importlib.util.find_spec("planner_graph"), "Wymagany planista AIM.")
     def test_static_examples_match_planner(self):
         import numpy as np
         from safetensors.numpy import load

@@ -93,7 +93,8 @@ class StableFixes(unittest.TestCase):
 
     # 413.1
     def test_same_input_gives_same_bytes_in_separate_processes(self):
-        code = ("import hashlib,sys; from pathlib import Path; from frame_compiler import compile_frames; "
+        code = ("import hashlib,sys; from pathlib import Path; from aim_lang.frames.compiler import "
+                "compile_frames; "
                 "from aim_lang.planning.graph import build_plan; p=Path('examples/frames'); "
                 "print(*(hashlib.sha256(b).hexdigest() for b in (*compile_frames("
                 "(p/'press.aim').read_text('utf-8'), p), *build_plan())))")

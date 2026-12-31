@@ -36,7 +36,7 @@ import onnx
 import onnxruntime as ort
 import safetensors
 
-from aim_lang.records import source as records
+from aim_lang.records.source import compile_record
 from aim_lang.records import decisions
 from aim_lang.frames import program
 from aim_lang.core.profiling import peak_bytes
@@ -384,7 +384,7 @@ def run_benchmark(
 
     source = CRATE_AIM.read_text(encoding="utf-8")
     (safe_bytes, onnx_bytes), compile_ms = _timed_ms(
-        lambda: records.compile_record(source, HERE)
+        lambda: compile_record(source, HERE)
     )
     (aim_safe_fn, max_batch), safe_load_ms = _timed_ms(lambda: make_aim_safe_runner(safe_bytes))
     onnx_sess, onnx_load_ms = _timed_ms(lambda: program.ort_session(onnx_bytes))

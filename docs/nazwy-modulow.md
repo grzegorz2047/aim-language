@@ -2,10 +2,9 @@
 
 Do wersji 25.0.1 moduły Pythona leżały w katalogu głównym. Teraz są w `aim_lang`, a dawne nazwy już nie działają. Polecenie `aim`, `python aim.py`, formaty plików i zapisane projekty się nie zmieniły.
 
-Jeśli importujesz AIM we własnym skrypcie, zmień nazwę:
+Jeśli importujesz AIM we własnym skrypcie, zmień nazwę. Na przykład `from aim_extensions import compile_pair` to teraz:
 
 ```python
-# dawniej: from aim_extensions import compile_pair
 from aim_lang.records.extensions import compile_pair
 ```
 

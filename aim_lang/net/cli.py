@@ -14,7 +14,7 @@ from safetensors.numpy import load, save
 
 from .syntax import format_net, parse_net
 from .build import DTYPES, GRAPH_OPS, build_net, port
-from .convert import digest, file_info, read_limited, read_program, reference, translate
+from .convert import LIMIT, digest, file_info, read_limited, read_program, reference, translate
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
@@ -99,7 +99,11 @@ def _compiled(data, limits=DEFAULT):
         raise ValueError("Nie można odczytać sieci SafeTensors.") from exc
     if "aim.source" not in tensors or any(a.dtype != np.uint8 or a.ndim != 1 for a in tensors.values()):
         raise ValueError("Oczekiwano programu net zbudowanego przez aim build.")
-    net = parse_net(tensors.pop("aim.source").tobytes().decode("utf-8"))
+    source = tensors.pop("aim.source").tobytes()
+    if len(source) > 2 * LIMIT:
+        # Większy limit wag nie zwiększa miejsca na sam kod.
+        raise ValueError(f"Kod programu w SafeTensors przekracza {2 * LIMIT} B.")
+    net = parse_net(source.decode("utf-8"))
     if set(tensors) != set(_dependencies(net)):
         raise ValueError("Niepełny lub nadmiarowy zestaw plików w sieci SafeTensors.")
     return build_net(net, {name: a.tobytes() for name, a in tensors.items()}, limits)
@@ -108,7 +112,7 @@ def _compiled(data, limits=DEFAULT):
 def _read_compiled(path, limits):
     """Kod, wagi i fragmenty w jednym pliku. Każda część ma osobną kontrolę po odczycie."""
     if path.is_file() and path.stat().st_size > 2 * limits.bytes:
-        raise limits.weights_error(f"Za duży plik {path.name!r}", path.stat().st_size // 2)
+        raise limits.weights_error(f"Za duży plik {path.name!r}", -(-path.stat().st_size // 2))
     return read_limited(path, 2 * limits.bytes)
 
 

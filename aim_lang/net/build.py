@@ -43,7 +43,7 @@ def _check_shape(name, dtype, shape, limits):
     if len(shape) > 16 or any(n <= 0 for n in shape):
         raise ValueError(f"Pusty lub dynamiczny tensor {name!r} albo więcej niż 16 wymiarów.")
     if math.prod(shape) > limits.elements:
-        raise limits.weights_error(f"Zbyt duży tensor {name!r}, {math.prod(shape)} liczb", 4 * math.prod(shape))
+        raise limits.weights_error(f"Zbyt duży tensor {name!r}", 4 * math.prod(shape))
 
 
 def port(value_info, limits=DEFAULT) -> Port:
@@ -126,7 +126,7 @@ def _check_conv(node, tensors):
 def _check_inferred(graph, tensors, limits):
     total = sum(math.prod(t.shape) for t in tensors.values())
     if total > 4 * limits.elements:
-        raise limits.weights_error(f"Za duża suma rozmiarów tensorów w sieci AIM, {total} liczb", total)
+        raise limits.weights_error("Za duża suma rozmiarów tensorów w sieci AIM", total)
     used = {graph.output[0].name}
     for node in reversed(graph.node):
         if node.output[0] not in used:
@@ -452,6 +452,10 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT) -> onnx.ModelPr
             raise limits.weights_error("Za duży łączny rozmiar działań ONNX")
         nodes.append(node)
         initializers.update(node.input)
+    # Waga w constant i w zwykłym działaniu trafia do grafu dwa razy.
+    size = limits.bytes - remaining + sum(len(weights[n].raw_data) for n in weights.keys() & initializers)
+    if size > limits.bytes:
+        raise limits.weights_error("Za duża sieć AIM", size)
     graph = helper.make_graph(nodes, net.name, [_value(net.input)], [_value(net.output)],
                               [t for name, t in weights.items() if name in initializers])
     model = helper.make_model(graph, ir_version=net.ir_version, producer_name="AIM.net/23",

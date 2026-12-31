@@ -24,9 +24,10 @@ class Limits:
 
     def weights_error(self, what, need=None):
         """Podaj rozmiar i limit. Opcję wskaż tylko wtedy, gdy większy limit może wystarczyć."""
-        size = "" if need is None else f" Potrzeba co najmniej {_mib(need)} MiB."
         if need is not None and need > MAX_WEIGHTS or self.bytes >= MAX_WEIGHTS:
-            return ValueError(f"{what}.{size} Program net może mieć najwyżej {MAX_WEIGHTS // MIB} MiB wag i grafu.")
+            # Wymiary z pliku potrafią dać liczbę zbyt długą, żeby ją wypisywać.
+            return ValueError(f"{what}. Program net może mieć najwyżej {MAX_WEIGHTS // MIB} MiB wag i grafu.")
+        size = "" if need is None else f" Potrzeba co najmniej {_mib(need)} MiB."
         return ValueError(f"{what}.{size} Limit to {_mib(self.bytes)} MiB. Jeśli ufasz temu plikowi, "
                           "podaj większy w --max-weights, np. --max-weights 1GiB.")
 

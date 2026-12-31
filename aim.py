@@ -431,7 +431,7 @@ def is_net_program(args):
                 return b"AIM.net/23" in stream.read(32)
             if path.suffix.lower() == ".safetensors":
                 size = int.from_bytes(stream.read(8), "little")
-                return size <= 2**20 and b'"aim.source":' in stream.read(size)
+                return size <= 2**25 and b'"aim.source":' in stream.read(size)
     return False
 
 
@@ -667,6 +667,10 @@ def main():
             from aim_lang.net.cli import command
             raise SystemExit(command(args))
         if net_limits.given(args):
+            path = args.model if args.command in ("inspect", "run") else args.source
+            path.stat()  # Przy błędnej ścieżce powiedz o braku pliku, a nie o rodzaju programu.
+            if args.command == "run":
+                raise ValueError("--max-weights i --max-steps w run wymagają programu net i --tensor.")
             raise ValueError("--max-weights i --max-steps dotyczą tylko programów net.")
         if args.command in ("check", "test", "pack", "build"):
             if args.source and args.source.suffix.lower() == ".json":

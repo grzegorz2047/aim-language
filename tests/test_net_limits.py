@@ -98,7 +98,7 @@ class LimitChecks(unittest.TestCase):
     def test_tensor_total_and_file_use_the_same_limit(self):
         array = np.ones((16, 16), np.float32)
         net, files = weighted(array.shape, {"w": array})
-        with self.assertRaisesRegex(ValueError, "tensor 'w', 256 liczb"):
+        with self.assertRaisesRegex(ValueError, "tensor 'w'.*--max-weights"):
             build_net(net, files, Limits(bytes=1023))
         with self.assertRaisesRegex(ValueError, "Za duży plik 'w.safetensors'"):
             build_net(net, files, Limits(bytes=1024))
@@ -114,6 +114,35 @@ class LimitChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "--max-weights"):
             build_net(net, files)
         self.assertLess(len(files["w.safetensors"]), MIB)
+
+    def test_raised_limit_restores_a_larger_outer_product(self):
+        shape = (4097, 4096)
+        parts = {"a": np.ones((4097,), np.float32), "b": np.ones((4096,), np.float32)}
+        digest = sha256(np.ones(shape, np.float32)).hexdigest()
+        net, files = weighted(shape, parts, f' = outer(a, b, digest="{digest}")')
+        with self.assertRaisesRegex(ValueError, "65 MiB.*--max-weights"):
+            build_net(net, files)
+        self.assertEqual(tuple(build_net(net, files, Limits(80 * MIB)).graph.initializer[0].dims), shape)
+
+    def test_weight_used_twice_is_counted_twice(self):
+        raw = save({"w": np.ones((16, 16), np.float32)})
+        net = parse_net(f'''opset 17 ir 8 weights "w.safetensors" sha256 "{sha256(raw).hexdigest()}"
+            weight w: [f32; 16, 16]
+            net n(x: [f32; 1, 16]) -> [f32; 1, 16] {{
+              let c = constant(w) let y = x @ w let z = y @ c return z }}''')
+        files = {"w.safetensors": raw}
+        with patch("aim_lang.net.build.helper.make_graph") as assemble, \
+                self.assertRaisesRegex(ValueError, "Za duża sieć AIM"):
+            build_net(net, files, Limits(bytes=2000))
+        assemble.assert_not_called()
+        self.assertTrue(build_net(net, files, Limits(bytes=4096)).graph.node)
+
+    def test_huge_dimensions_give_a_short_message(self):
+        shape = ", ".join(["9223372036854775807"] * 16)
+        net = parse_net(f"opset 17 ir 8 net n(x: [f32; {shape}]) -> [f32; {shape}] {{ let y = neg(x) return y }}")
+        with self.assertRaisesRegex(ValueError, "Zbyt duży tensor") as error:
+            build_net(net, {})
+        self.assertLess(len(str(error.exception)), 200)
 
     def test_external_weights_need_the_same_explicit_limit(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -187,10 +216,36 @@ class LimitCommands(unittest.TestCase):
         self.assertEqual([p.name for p in self.root.iterdir()], ["dlugi.aim"])
         self.assertIn("operacje: 2049", self.cli("check", path, "--max-steps", "2049"))
 
+    def test_compiled_program_size_and_code_limits(self):
+        path = self.root / "p.safetensors"
+        with path.open("wb") as stream:
+            stream.truncate(2 * DEFAULT.bytes + 1)
+        self.assertIn("co najmniej 65 MiB", self.cli("run", path, "--tensor", "[1]", code=1))
+        with patch("aim_lang.net.cli.LIMIT", 100):
+            source = np.frombuffer(chain(1).encode() + b" " * 200, np.uint8)
+            path.write_bytes(save({"aim.source": source}))
+            self.assertIn("Kod programu", self.cli("run", path, "--tensor", "[1]", "--max-weights", "2047MiB", code=1))
+        self.assertIn("Neg", self.cli("inspect", path))
+
+    def test_inspect_recognizes_a_program_with_a_long_header(self):
+        path = self.root / "p.safetensors"
+        header = json.dumps({"aim.source": {"dtype": "U8", "shape": [0], "data_offsets": [0, 0]},
+                             "__metadata__": {"x": "x" * MIB}}, separators=(",", ":")).encode()
+        path.write_bytes(len(header).to_bytes(8, "little") + header)
+        self.assertNotIn("tylko programów net", self.cli("inspect", path, "--max-steps", "4096", code=1))
+
+    def test_wrong_path_and_missing_tensor_are_named(self):
+        for command, name in (("check", "brak.aim"), ("build", "brak.aim"), ("inspect", "brak.onnx")):
+            with self.subTest(command=command):
+                self.assertIn("brak.", self.cli(command, self.root / name, "--max-weights", "1GiB", code=1))
+        path = self.root / "krotki.aim"
+        path.write_text(chain(1), encoding="utf-8")
+        self.assertIn("--tensor", self.cli("run", path, "--max-steps", "4096", code=1))
+
     def test_options_are_refused_where_they_would_do_nothing(self):
         plain = self.root / "zwykly.aim"
         plain.write_text('program p { print "a" }', encoding="utf-8")
-        for command in ("check", "build", "verify", "inspect", "run"):
+        for command in ("check", "build", "verify", "inspect"):
             with self.subTest(command=command):
                 self.assertIn("tylko programów net", self.cli(command, plain, "--max-weights", "1GiB", code=1))
         model = Path(__file__).resolve().parents[1] / "examples/models/color.onnx"

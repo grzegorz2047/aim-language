@@ -1,0 +1,55 @@
+{
+ "full_model": {
+  "nodes": 3005,
+  "bez optymalizacji": {
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  },
+  "z optymalizacją": {
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  }
+ },
+ "aim_run": {
+  "tried": [
+   "cisza",
+   "impuls w próbce 0",
+   "ton 440 Hz, 0,5",
+   "prostokąt 3000 Hz, ±1",
+   "szum 1e-06, ziarno 1",
+   "szum 0.01, ziarno 3",
+   "szum 0.3, ziarno 10",
+   "szum 0.3, ziarno 16"
+  ],
+  "signals": 0,
+  "values": 0,
+  "max_difference": 0.0,
+  "first": null
+ },
+ "single_weights": {
+  "tried": 100,
+  "undetected": 15,
+  "in_unused_filters": 6,
+  "lost_in_rounding": 9,
+  "unused_tones": [
+   0,
+   244,
+   245,
+   246,
+   247,
+   248,
+   249,
+   250,
+   251,
+   252,
+   253,
+   254,
+   255
+  ],
+  "unused_filters": 26
+ }
+}

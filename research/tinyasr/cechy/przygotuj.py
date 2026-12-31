@@ -42,7 +42,7 @@ NOTES = {
     "pasma_melowe": "Udział każdego z 256 tonów w 80 pasmach. Pasma są coraz szersze, podobnie jak w słuchu.",
     "dolna_granica": "Najmniejsza dopuszczalna głośność. Dzięki niej cisza nie daje logarytmu z zera.",
     "koniec": "1. Dopisz lustrzane odbicie na brzegach, żeby okna przy brzegu też miały 400 próbek.\n"
-              "Na końcu 200 próbek, czyli 12,5 ms.",
+              "Na końcu 200 próbek, czyli 12,5 ms. Oryginał też tyle dopisuje, choć okna użyją pierwszych 120.",
     "poczatek": "Na początku 120 próbek, czyli 7,5 ms.",
     "nagranie": "120 + 16 000 + 200 = 16 320 próbek.",
     "z_kanalem": "2. Przyłóż filtry do okien po 400 próbek (25 ms), co 160 próbek (10 ms).\n"

@@ -1,0 +1,736 @@
+{
+ "success": true,
+ "checks": {
+  "A i B te same bity": true,
+  "B i C te same bity": true,
+  "A i C te same bity": true,
+  "bez NaN i nieskończoności": true,
+  "te same wyniki pośrednie A i B": true,
+  "aim verify bez różnic": true,
+  "dokładnie jeden fragment graph": true,
+  "ten sam model.onnx co w kryteriach": true,
+  "program taki sam jak w repozytorium": true
+ },
+ "controls_detected": true,
+ "program_sha256": "3efcfd3d76f786f4af6fc3c4dbb54b3cb2c1da75a9c788a5f012afc3b99da186",
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "onnx": "1.24.0",
+  "onnxruntime": "1.29.0",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "system": "Linux"
+ },
+ "comparisons": [
+  {
+   "optimize": false,
+   "threads": 1,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  },
+  {
+   "optimize": false,
+   "threads": 4,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  },
+  {
+   "optimize": true,
+   "threads": 1,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  },
+  {
+   "optimize": true,
+   "threads": 4,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  }
+ ],
+ "across_settings": [
+  {
+   "optimize": false,
+   "threads": 1,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  },
+  {
+   "optimize": false,
+   "threads": 4,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  },
+  {
+   "optimize": true,
+   "threads": 1,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  },
+  {
+   "optimize": true,
+   "threads": 4,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  }
+ ],
+ "values_at_floor": {
+  "cisza": 8000,
+  "impuls w próbce 0": 7920,
+  "impuls w próbce 15999": 7920,
+  "stała 0,5": 8000,
+  "stała -1": 8000,
+  "ton 50 Hz, 0,5": 5978,
+  "ton 200 Hz, 0,5": 4998,
+  "ton 440 Hz, 0,5": 4232,
+  "ton 1000 Hz, 0,5": 2842,
+  "ton 2000 Hz, 0,5": 2646,
+  "ton 3000 Hz, 0,5": 3234,
+  "ton 4000 Hz, 0,5": 3920,
+  "ton 6000 Hz, 0,5": 5292,
+  "ton 7500 Hz, 0,5": 5782,
+  "szum 1e-06, ziarno 1": 8000,
+  "szum 1e-06, ziarno 2": 8000,
+  "szum 0.01, ziarno 3": 2,
+  "szum 0.01, ziarno 4": 1,
+  "szum 0.01, ziarno 5": 2,
+  "szum 0.01, ziarno 6": 2,
+  "szum 0.01, ziarno 7": 3,
+  "szum 0.01, ziarno 8": 1,
+  "szum 0.01, ziarno 9": 2
+ },
+ "output_sha256": {
+  "każde ustawienie": {
+   "cisza": "9dfeb3e75e27d31aeae7b88038ffa65ff5ec23d6be14bac93cb611dd0368e70a",
+   "impuls w próbce 0": "2a1f54a9cb0daab31ee633f30311088cface332212d4d8de4c78da0207a31dd9",
+   "impuls w próbce 15999": "c2ceb4bea5fa742d47a3f112b542a0a9b33242120f306fa7a68a163a95918ad6",
+   "stała 0,5": "9dfeb3e75e27d31aeae7b88038ffa65ff5ec23d6be14bac93cb611dd0368e70a",
+   "stała -1": "9dfeb3e75e27d31aeae7b88038ffa65ff5ec23d6be14bac93cb611dd0368e70a",
+   "ton 50 Hz, 0,5": "e572b9d0cfa34f3cfb2cec324ab490b051575e98ebc4d979038bc6abd958ef1a",
+   "ton 200 Hz, 0,5": "eddffe306a8a3e529218dfb9121875fe83c86e88edfc176ef70b48e9cb532e27",
+   "ton 440 Hz, 0,5": "7b3d3848a68869e551d0b81c15430d8f24cd41da72a83674fd4562dec54dd350",
+   "ton 1000 Hz, 0,5": "e0f39fb32f23d0dc1cbe35f78183f103b266368f6fde0c091f91c2f53efc8081",
+   "ton 2000 Hz, 0,5": "cc3c90fac1457e14dceb5dc7c4f1f60ae0aa7b4660ddad48a2a25ac6f6b740e0",
+   "ton 3000 Hz, 0,5": "a9cdb3604f56dc8fefe266c5b0a7a10bbe9f67635ee592be8030deac9f9642fe",
+   "ton 4000 Hz, 0,5": "3af3c35367199d1556fe28d4bf49b65a864a03c3b33e8ddb708916dba36fd038",
+   "ton 6000 Hz, 0,5": "ce9f861458173d5fbb3f3f021d5fed4f766cbf31c9c12a1d77c54fcab08a4ae3",
+   "ton 7500 Hz, 0,5": "91a506d55a5bcf2896b951601754e04e82876c61f56f81a20a6131b31419350d",
+   "prostokąt 440 Hz, ±1": "23782fc312bce3c0a97f21c306edef3020e999be5d0d65fb182c258ee84c837d",
+   "prostokąt 3000 Hz, ±1": "a7a65ccd3dd8f00b5fa80451dc4a23ac6188486d28e6108636ea6a6618adca47",
+   "szum 1e-06, ziarno 1": "9dfeb3e75e27d31aeae7b88038ffa65ff5ec23d6be14bac93cb611dd0368e70a",
+   "szum 1e-06, ziarno 2": "9dfeb3e75e27d31aeae7b88038ffa65ff5ec23d6be14bac93cb611dd0368e70a",
+   "szum 0.01, ziarno 3": "21cd99dca37bfded5200727308d633983922bd97b0e95394ca903bbf1a6cf273",
+   "szum 0.01, ziarno 4": "6cb89e9470ca70bc58183d3d73f3f502de9e6ef5667fa2e030e6a2ac95c5ecf3",
+   "szum 0.01, ziarno 5": "8b18e5bc6b24e0167c119100a87a1e41956c4beaab248aea5eb2c2feb6c36309",
+   "szum 0.01, ziarno 6": "25f8846ce9bd1b90be85352c21af28ed6979d06c4b20f094f2cdc960edf27ca6",
+   "szum 0.01, ziarno 7": "8135530721deffa2822fd937a732be8fb94b5423a2de897c7c5882f9a09c3b84",
+   "szum 0.01, ziarno 8": "a5020e16db71545d4baad397fda3a6b1db4ce53e8f82773af1bd7faad871ffe7",
+   "szum 0.01, ziarno 9": "084727a0f2bcf449e41ef4a84a66233dee412dd3c27fcf03a6e92abb7b8a19d0",
+   "szum 0.3, ziarno 10": "38a3cbbb89a1b139a63c799956d17bb82e68afa437a73c23e021573a3a4d91b7",
+   "szum 0.3, ziarno 11": "c17fb36b9ec672384e40d6e005889d216a1b84c51bdd5e819a39b6d289e8c54f",
+   "szum 0.3, ziarno 12": "679b1dd41526261eec8a0837c0d6082bbbc0de4b9bfb694d08ea3f42f2b38b7c",
+   "szum 0.3, ziarno 13": "85b01f383c4296b34a172ef26f5b8ec72562f455f641c1541861e9c4820243d8",
+   "szum 0.3, ziarno 14": "2b31a4cf02cd2521db3a496158f4b6fe46519e9787d4d57af84cd654b1d32440",
+   "szum 0.3, ziarno 15": "f3768fed3123eaa447ed8985d03d97be18b295af9e6634e1063091c4c608498a",
+   "szum 0.3, ziarno 16": "879e346005613fea1d3df5ea0bdd1b862d6c5ec94f732618ded0ceebe2991310"
+  }
+ },
+ "steps_a_b": {
+  "compared": 17,
+  "different": []
+ },
+ "aim_verify": {
+  "code": 0,
+  "seconds": 0.634,
+  "peak_mib": 105.7,
+  "structure_exact": true,
+  "exact": true,
+  "cases": 48,
+  "user_cases": 32,
+  "layers": 17,
+  "error": ""
+ },
+ "controls": {
+  "waga filtra 64, próbka 200, o najmniejszy krok": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 3,
+     "values": 5,
+     "max_difference": 4.76837158203125e-07,
+     "first": {
+      "signal": "szum 0.01, ziarno 5",
+      "position": [
+       18,
+       43
+      ],
+      "left": -4.82670783996582,
+      "right": -4.826707363128662
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 3,
+     "values": 5,
+     "max_difference": 4.76837158203125e-07,
+     "first": {
+      "signal": "szum 0.01, ziarno 5",
+      "position": [
+       18,
+       43
+      ],
+      "left": -4.82670783996582,
+      "right": -4.826707363128662
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 3,
+     "values": 5,
+     "max_difference": 4.76837158203125e-07,
+     "first": {
+      "signal": "szum 0.01, ziarno 5",
+      "position": [
+       18,
+       43
+      ],
+      "left": -4.82670783996582,
+      "right": -4.826707363128662
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 3,
+     "values": 5,
+     "max_difference": 4.76837158203125e-07,
+     "first": {
+      "signal": "szum 0.01, ziarno 5",
+      "position": [
+       18,
+       43
+      ],
+      "left": -4.82670783996582,
+      "right": -4.826707363128662
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "okno przesunięte o próbkę": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 27,
+     "values": 161004,
+     "max_difference": 1.5162582397460938,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -6.962838172912598
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 27,
+     "values": 161004,
+     "max_difference": 1.5162582397460938,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -6.962838172912598
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 27,
+     "values": 161004,
+     "max_difference": 1.5162582397460938,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -6.962838172912598
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 27,
+     "values": 161004,
+     "max_difference": 1.5162582397460938,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -6.962838172912598
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "zamienione pasma 10 i 11": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 27,
+     "values": 4220,
+     "max_difference": 4.292006492614746,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       10
+      ],
+      "left": -3.6213321685791016,
+      "right": -3.4053080081939697
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 27,
+     "values": 4220,
+     "max_difference": 4.292006492614746,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       10
+      ],
+      "left": -3.6213321685791016,
+      "right": -3.4053080081939697
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 27,
+     "values": 4220,
+     "max_difference": 4.292006492614746,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       10
+      ],
+      "left": -3.6213321685791016,
+      "right": -3.4053080081939697
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 27,
+     "values": 4220,
+     "max_difference": 4.292006492614746,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       10
+      ],
+      "left": -3.6213321685791016,
+      "right": -3.4053080081939697
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "dolna granica 1e-7": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 23,
+     "values": 94777,
+     "max_difference": 0.17571067810058594,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": -15.942384719848633,
+      "right": -16.11809539794922
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 23,
+     "values": 94777,
+     "max_difference": 0.17571067810058594,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": -15.942384719848633,
+      "right": -16.11809539794922
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 23,
+     "values": 94777,
+     "max_difference": 0.17571067810058594,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": -15.942384719848633,
+      "right": -16.11809539794922
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 23,
+     "values": 94777,
+     "max_difference": 0.17571067810058594,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": -15.942384719848633,
+      "right": -16.11809539794922
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "odbicie początku przesunięte o próbkę": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 26,
+     "values": 2080,
+     "max_difference": 4.121755123138428,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -8.331412315368652
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 26,
+     "values": 2080,
+     "max_difference": 4.121755123138428,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -8.331412315368652
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 26,
+     "values": 2080,
+     "max_difference": 4.121755123138428,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -8.331412315368652
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 26,
+     "values": 2080,
+     "max_difference": 4.121755123138428,
+     "first": {
+      "signal": "impuls w próbce 0",
+      "position": [
+       0,
+       0
+      ],
+      "left": -6.951074123382568,
+      "right": -8.331412315368652
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  }
+ },
+ "single_weight_sensitivity": {
+  "tried": 100,
+  "detected": 85
+ },
+ "preparation": {
+  "model": {
+   "sha256": "e79dac9ce1c62a4ed5262f4a75d07a78a543000145cbe70855772144c652b85b",
+   "expected": true
+  },
+  "nodes": {
+   "a": 16,
+   "b": 17
+  },
+  "names": {
+   "input_values": "probki",
+   "/Slice_2_output_0": "koniec",
+   "/Slice_3_output_0": "koniec_odbity",
+   "/Slice_output_0": "poczatek",
+   "/Slice_1_output_0": "poczatek_odbity",
+   "/Concat_output_0": "nagranie",
+   "/Unsqueeze_output_0": "z_kanalem",
+   "/Conv_output_0": "przefiltrowane",
+   "/Gather_output_0": "wszystkie_filtry",
+   "/Transpose_output_0": "okna",
+   "/Split_output_0": "cosinusy",
+   "/Split_output_1": "sinusy",
+   "/Mul_1_output_0": "sinusy_kwadrat",
+   "/Mul_output_0": "cosinusy_kwadrat",
+   "/Add_output_0": "moc",
+   "/MatMul_output_0": "pasma",
+   "/Clip_output_0": "nie_za_cicho",
+   "/Log_output_0": "cechy"
+  },
+  "conversion": {
+   "mode": "hybrid",
+   "native_ops": 16,
+   "total_ops": 17,
+   "fragments": [
+    {
+     "step": 7,
+     "operator": "Conv",
+     "file": "cechy_dzwieku.conv1.onnx",
+     "sha256": "405608c62601e09eaee32657a8aafa8d72b23cb816294d734302fd9d1c13894e",
+     "bytes": 246,
+     "reason": "Brak natywnej instrukcji Conv w net."
+    }
+   ],
+   "weights_bytes": 910356
+  },
+  "convert": {
+   "seconds": 0.429,
+   "peak_mib": 105.1,
+   "runs": 3
+  },
+  "build": {
+   "seconds": 0.402,
+   "peak_mib": 95.7,
+   "runs": 1
+  },
+  "weights": {
+   "numery_konca": {
+    "shape": [
+     200
+    ],
+    "bytes": 1600,
+    "sha256": "326a751b6a20f046b60cb87f9d1655f51befd03b20150c7ec14ef5ae872a309d"
+   },
+   "od_tylu_200": {
+    "shape": [
+     200
+    ],
+    "bytes": 1600,
+    "sha256": "dbf1ce68e90bdbf903f8ae7e634bcbac653810529f879b75252c9ab746fde08f"
+   },
+   "numery_poczatku": {
+    "shape": [
+     120
+    ],
+    "bytes": 960,
+    "sha256": "fc256ff91ecfd419717ef3077f33d0d67c0cd9056b3975a8f9a3b4c2ba50bb10"
+   },
+   "od_tylu_120": {
+    "shape": [
+     120
+    ],
+    "bytes": 960,
+    "sha256": "86b24a04988c16197c8dc2358d7a5a2137a430749210b0da2ef1085413548f46"
+   },
+   "wymiar_kanalu": {
+    "shape": [
+     1
+    ],
+    "bytes": 8,
+    "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8"
+   },
+   "filtry": {
+    "shape": [
+     512,
+     1,
+     400
+    ],
+    "bytes": 819200,
+    "sha256": "c7d97a8401dc25141f49b633be58f19ffee2822225d2b2c2f3268038038b21bc"
+   },
+   "pierwsze_nagranie": {
+    "shape": [],
+    "bytes": 8,
+    "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+   },
+   "numery_cosinusow": {
+    "shape": [
+     256
+    ],
+    "bytes": 2048,
+    "sha256": "bbd330b12e8159e117376ef24fa106413bc9fc18032a0d43e95c5dae5e47953f"
+   },
+   "numery_sinusow": {
+    "shape": [
+     256
+    ],
+    "bytes": 2048,
+    "sha256": "c2bfa53f4875ea30b6038be32645f2674c508602d7dfe6d175dfdc604a5def98"
+   },
+   "pasma_melowe": {
+    "shape": [
+     256,
+     80
+    ],
+    "bytes": 81920,
+    "sha256": "e2396b2ad896cde3580beea4e644a20c4677ea9ca216f7cba2ea5e58a4c3a0b8"
+   },
+   "dolna_granica": {
+    "shape": [],
+    "bytes": 4,
+    "sha256": "46cecbeaa7de6866910a4856ef1f7378f9dd9dfa698578637ce4ecb33e7f7bac"
+   }
+  },
+  "files": {
+   "a.onnx": {
+    "bytes": 903528,
+    "sha256": "305be51161d78799fc42a1b49ec39f1e88c3173bd1742bca8d805a44166b7fad"
+   },
+   "b.onnx": {
+    "bytes": 911698,
+    "sha256": "6b196df87c29096740c36c8abedb30485ab3039ed672f35ed11743212d293270"
+   },
+   "cechy_dzwieku.aim": {
+    "bytes": 3397,
+    "sha256": "3efcfd3d76f786f4af6fc3c4dbb54b3cb2c1da75a9c788a5f012afc3b99da186"
+   },
+   "cechy_dzwieku.conv1.onnx": {
+    "bytes": 246,
+    "sha256": "405608c62601e09eaee32657a8aafa8d72b23cb816294d734302fd9d1c13894e"
+   },
+   "cechy_dzwieku.onnx": {
+    "bytes": 912207,
+    "sha256": "cbcddc803af507af5da87d1d42723213f6927af0a4901e6bb9e82a8b2a350b24"
+   },
+   "cechy_dzwieku.safetensors": {
+    "bytes": 913377,
+    "sha256": "7187835fa5a87f78c360123b6a7b7ed999ddf5613e6e38300503f5457472dbc2"
+   },
+   "cechy_dzwieku.weights.safetensors": {
+    "bytes": 911172,
+    "sha256": "f3036f37bb7a5a23aed234e66cb33cd1f71fea68f19a416bf794c18c2e737600"
+   }
+  }
+ }
+}

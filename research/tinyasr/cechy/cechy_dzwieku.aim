@@ -1,0 +1,60 @@
+# Pierwszy etap rozpoznawania mowy TinyASR: z 1 sekundy dźwięku powstaje tabela 100 na 80.
+# Wiersz tabeli to okno 25 ms, a kolejne okna zaczynają się co 10 ms.
+# Kolumna to pasmo tonów, od niskich (20 Hz) do wysokich (7600 Hz).
+# Liczba w tabeli to logarytm głośności danego pasma w danym oknie.
+# Nic tu nie jest wyuczone. Tablice liczb skopiowano jednak z modelu, żeby zgadzał się każdy bit.
+# Program i pliki obok niego tworzy skrypt przygotuj.py.
+opset 18 ir 8
+
+weights "cechy_dzwieku.weights.safetensors" sha256 "f3036f37bb7a5a23aed234e66cb33cd1f71fea68f19a416bf794c18c2e737600"
+# Numery próbek i kolumn, liczone od zera.
+weight numery_konca: [i64; 200]
+weight od_tylu_200: [i64; 200]
+weight numery_poczatku: [i64; 120]
+weight od_tylu_120: [i64; 120]
+weight wymiar_kanalu: [i64; 1]
+# 512 filtrów po 400 próbek. Para filtrów (256 cosinusów, 256 sinusów) mierzy jeden ton.
+# Filtry zawierają też okno, odjęcie średniej i wzmocnienie wysokich tonów.
+weight filtry: [f32; 512, 1, 400]
+weight pierwsze_nagranie: [i64]
+weight numery_cosinusow: [i64; 256]
+weight numery_sinusow: [i64; 256]
+# Udział każdego z 256 tonów w 80 pasmach. Pasma są coraz szersze, podobnie jak w słuchu.
+weight pasma_melowe: [f32; 256, 80]
+# Najmniejsza dopuszczalna głośność. Dzięki niej cisza nie daje logarytmu z zera.
+weight dolna_granica: [f32]
+
+# Splot to jedyne działanie bez czytelnego zapisu w net. Zostaje jako mały plik ONNX bez wag.
+graph przyloz_filtry(arg0: [f32; 1, 1, 16320], arg1: [f32; 512, 1, 400]) -> [f32; 1, 512, 100] from "cechy_dzwieku.conv1.onnx" sha256 "405608c62601e09eaee32657a8aafa8d72b23cb816294d734302fd9d1c13894e"
+
+net cechy_dzwieku(probki: [f32; 1, 16000]) -> [f32; 100, 80] {
+    # 1. Dopisz lustrzane odbicie na brzegach, żeby okna przy brzegu też miały 400 próbek.
+    # Na końcu 200 próbek, czyli 12,5 ms. Oryginał też tyle dopisuje, choć okna użyją pierwszych 120.
+    let koniec = gather(probki, numery_konca, axis=1)
+    let koniec_odbity = gather(koniec, od_tylu_200, axis=1)
+    # Na początku 120 próbek, czyli 7,5 ms.
+    let poczatek = gather(probki, numery_poczatku, axis=1)
+    let poczatek_odbity = gather(poczatek, od_tylu_120, axis=1)
+    # 120 + 16 000 + 200 = 16 320 próbek.
+    let nagranie = concat(poczatek_odbity, probki, koniec_odbity, axis=1)
+    # 2. Przyłóż filtry do okien po 400 próbek (25 ms), co 160 próbek (10 ms).
+    # Splot wymaga dodatkowego wymiaru: jedno nagranie, jeden kanał.
+    let z_kanalem = unsqueeze(nagranie, wymiar_kanalu)
+    let przefiltrowane = przyloz_filtry(z_kanalem, filtry)
+    # Wynik: 512 filtrów na 100 okien.
+    let wszystkie_filtry = gather(przefiltrowane, pierwsze_nagranie, axis=0)
+    # Teraz wiersz to okno, a kolumna to filtr.
+    let okna = transpose(wszystkie_filtry, perm=[1, 0])
+    # 3. Policz moc każdego tonu: cosinus do kwadratu plus sinus do kwadratu.
+    let cosinusy = gather(okna, numery_cosinusow, axis=1)
+    let sinusy = gather(okna, numery_sinusow, axis=1)
+    let sinusy_kwadrat = sinusy * sinusy
+    let cosinusy_kwadrat = cosinusy * cosinusy
+    let moc = cosinusy_kwadrat + sinusy_kwadrat
+    # 4. Zbierz 256 tonów w 80 pasm.
+    let pasma = moc @ pasma_melowe
+    # 5. Zastąp zbyt małe wartości dolną granicą i weź logarytm naturalny.
+    let nie_za_cicho = clip(pasma, dolna_granica)
+    let cechy = log(nie_za_cicho)
+    return cechy
+}

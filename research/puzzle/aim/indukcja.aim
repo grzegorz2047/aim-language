@@ -1,0 +1,73 @@
+# Opis obwodu indukcji w SmolLM2-135M-Instruct. Bez uczonych wag i dla tekstu dowolnej długości.
+#
+# Klocek A, głowica 16/0: patrzy na poprzednie słowo.
+# Klocek B, głowice 17/3, 18/6 i 18/7: patrzą na słowa stojące tuż po wcześniejszych
+# wystąpieniach bieżącego słowa, na każde po równo. Gdy słowo jest nowe, patrzą na początek tekstu.
+#
+# Wzór [b, i, k] mówi, jaką część uwagi słowo i kieruje na słowo k.
+
+# Numery słów od 1 do t.
+fn numery(ids: [i64; "b", "t"]) -> [f32; "b", "t"] {
+    let zera = Sub(ids, ids)
+    let jeden = Constant(value=i64 1)
+    let jedynki = Add(zera, jeden)
+    let os = Constant(value=i64 1)
+    let licznik = CumSum(jedynki, os)
+    let n = Cast(licznik, to=1)
+    return n
+}
+
+# Klocek A. Pierwsza pozycja patrzy na siebie.
+fn poprzednie_slowo(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let n = numery(ids)
+    let jeden = Constant(value=f32 1.0)
+    let cel0 = Sub(n, jeden)
+    let cel = Max(cel0, jeden)
+    let ax2 = Constant(value=i64 [2])
+    let ax1 = Constant(value=i64 [1])
+    let wiersze = Unsqueeze(cel, ax2)
+    let kolumny = Unsqueeze(n, ax1)
+    let trafienie = Equal(wiersze, kolumny)
+    let wzor = Cast(trafienie, to=1)
+    return wzor
+}
+
+# Klocek B.
+fn po_wczesniejszym(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let jeden = Constant(value=f32 1.0)
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    # Co stało przed każdym słowem: ten sam tekst przesunięty o jedno miejsce. Przed pierwszym -1.
+    let przesuniecie = Constant(value=i64 [0, 1, 0, -1])
+    let brak = Constant(value=i64 -1)
+    let przed = Pad(ids, przesuniecie, brak)
+    let biezace = Unsqueeze(ids, ax2)
+    let notatki = Unsqueeze(przed, ax1)
+    let zgodne = Equal(biezace, notatki)
+    let zgodne_f = Cast(zgodne, to=1)
+    let miejsca = Trilu(zgodne_f, upper=0)
+    let ile = ReduceSum(miejsca, ax2, keepdims=1)
+    let dzielnik = Max(ile, jeden)
+    let po_rowno = Div(miejsca, dzielnik)
+    let bylo = Min(ile, jeden)
+    let nowe = Sub(jeden, bylo)
+    let n = numery(ids)
+    let pierwsze = Equal(n, jeden)
+    let pierwsze_f = Cast(pierwsze, to=1)
+    let poczatek = Unsqueeze(pierwsze_f, ax1)
+    let na_poczatek = Mul(nowe, poczatek)
+    let wzor = Add(po_rowno, na_poczatek)
+    return wzor
+}
+
+# Jaka część uwagi głowicy h trafia tam, gdzie wskazuje reguła. uwaga: [b, głowica, i, k].
+fn zgodnosc(uwaga: [f32; "b", "h", "t", "t"], h: [i64], wzor: [f32; "b", "t", "t"]) -> [f32; "b", "t"] {
+    let glowica = Gather(uwaga, h, axis=1)
+    let zero = Constant(value=f32 0.0)
+    let wskazane = Greater(wzor, zero)
+    let wskazane_f = Cast(wskazane, to=1)
+    let trafia = Mul(glowica, wskazane_f)
+    let ax2 = Constant(value=i64 [2])
+    let czesc = ReduceSum(trafia, ax2, keepdims=0)
+    return czesc
+}

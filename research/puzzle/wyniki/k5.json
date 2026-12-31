@@ -1,0 +1,29 @@
+{
+ "onnxruntime": "1.29.0",
+ "ciągi": {
+  "tekstów": 32,
+  "identyczne logity": 32,
+  "porównanych liczb": 102236160,
+  "reguły zgodne z NumPy": 32,
+  "SHA-256 logitów": "13b5aeaed58b400784451894c09990737e31c72143063fdfcb379faa3ebbfd7c",
+  "uwaga zgodna z regułą": {
+   "16/0": 0.8839767575263977,
+   "17/3": 0.4884411692619324,
+   "18/6": 0.7803077101707458,
+   "18/7": 0.40734291076660156
+  }
+ },
+ "tekst": {
+  "tekstów": 64,
+  "identyczne logity": 64,
+  "porównanych liczb": 808452096,
+  "reguły zgodne z NumPy": 64,
+  "SHA-256 logitów": "f7a0b0546ec30ed4eef89b86824bf31d45eb6d2e42e9d17cfa6d9e10d98b4a8a",
+  "uwaga zgodna z regułą": {
+   "16/0": 0.8120022416114807,
+   "17/3": 0.2909712493419647,
+   "18/6": 0.2688121199607849,
+   "18/7": 0.06234666705131531
+  }
+ }
+}

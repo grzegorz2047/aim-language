@@ -10,46 +10,24 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
         "language.safetensors", "marks.onnx", "marks.safetensors", "notes.onnx")
 
 MODULES = (
-
     "aim_reader17.py",
     "aim_guard17.py",
-
-
-
-
-
-
-
-
-
     "aim_notes15.py",
-
     "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
     "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
     "aim_wasm.py", "aim_http16.py",
     "aim_generations_model.py", "aim_learn17.py", "aim_generations_chat.py", "aim_diff13.py",
+    "aim_cost.py",
     "aim_schema.py",
     "aim_values.py",
     "aim_measures.py",
-
-
     "aim_agreement.py",
     "aim_probe.py",
     "aim_device.py",
-
-
-
-
-
-
-
     "aim_evidence.py",
     "aim_resolve.py",
     "aim_offers.py",
     "aim_bundle.py",
-
-
-
     "aim_batch.py",
     "aim_pipeline.py",
     "aim_raster.py",

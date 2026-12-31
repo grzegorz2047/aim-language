@@ -4,7 +4,7 @@ page           polecenie aim pack: jeden plik HTML z programem i formularzem
 page_decide    ta sama strona dla programów z wyborem decyzji
 page_sequence  ta sama strona dla sieci rekurencyjnych
 wasm           zamiana planu ramki AIM na moduł WebAssembly
-table          kreator strony, która dopasowuje dwie tabele CSV
+table          kreator strony, która porównuje dwie kolumny jednej tabeli CSV
 table_page     szablon tej strony
 csv_lookup     podgląd CSV i dopasowanie po dokładnym kluczu
 serve          polecenie aim serve: lokalny serwer odpowiedzi

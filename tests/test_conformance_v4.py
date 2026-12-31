@@ -22,6 +22,7 @@ RENAMED = {
     "aim_facts21": "aim_lang.assistant.facts", "aim_sources19": "aim_lang.assistant.sources",
     "aim_semantic20": "aim_lang.assistant.semantic",
     "aim_wasm": "aim_lang.tools.wasm", "aim_http16": "aim_lang.tools.transport",
+    "aim_cost": "aim_lang.tools.cost",
     "aim_generations_model": "aim_lang.learn.generations_model", "aim_learn17": "aim_lang.learn.project",
     "aim_generations_chat": "aim_lang.learn.generations_chat", "aim_diff13": "aim_lang.learn.diff",
 }
@@ -59,12 +60,20 @@ class Conformance40(unittest.TestCase):
         for old, new in RENAMED.items():
             with self.subTest(name=old):
                 self.assertIs(import_module(old), import_module(new))
-        old, new = [subprocess.run([sys.executable, "-X", "utf8", *args, "--help"], cwd=ROOT,
-                                   capture_output=True, timeout=60)
-                    for args in (("-m", "aim_text"), ("aim.py", "text"))]
-        self.assertEqual((old.returncode, old.stderr, new.returncode), (0, b"", 0))
-        self.assertTrue(old.stdout)
-        self.assertEqual(old.stdout, new.stdout)
+        for name, command in (("aim_text", "text"), ("aim_cost", "cost")):
+            with self.subTest(command=command):
+                old, new = [subprocess.run([sys.executable, "-X", "utf8", *args, "--help"], cwd=ROOT,
+                                           capture_output=True, timeout=60)
+                            for args in (("-m", name), ("aim.py", command))]
+                self.assertEqual((old.returncode, old.stderr, new.returncode), (0, b"", 0))
+                self.assertTrue(old.stdout)
+                self.assertEqual(old.stdout, new.stdout)
+
+    def test_documents_do_not_run_package_files(self):
+        # Moduły w aim_lang mają importy względne, więc uruchomienie pliku kończy się błędem.
+        found = [path.relative_to(ROOT).as_posix() for path in [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")]
+                 if re.search(r"python[\d.]*(?: -\S+)* (?:\./)?aim_lang/", path.read_text("utf8"))]
+        self.assertEqual(found, [])
 
     def test_moved_modules_stay_in_their_folders(self):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
@@ -80,7 +89,7 @@ class Conformance40(unittest.TestCase):
                                                        "site/python", "tests", "tools")
                                        for path in (ROOT / folder).rglob("*.py"))]
         found = [path.relative_to(ROOT).as_posix() for path in files
-                 if re.search(rf"(?m)^\s*(?:from|import)\s+{old}\b", path.read_text("utf8"))]
+                 if re.search(rf"(?m)^\s*(?:from\s+|import\s+(?:[^#\n]*,\s*)?){old}\b", path.read_text("utf8"))]
         # Zamrożone próby mają zapisane skróty kodu, więc zachowują dawny import.
         self.assertCountEqual(found, ["aim_reader17.py", "demos/lab17/build_windows.py",
                                       "demos/naglowki18/naglowki.py", "demos/role20/role.py",

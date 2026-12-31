@@ -117,42 +117,20 @@ class PackageTests(unittest.TestCase):
             "aim_lang/weights/__init__.py", "aim_lang/weights/archive.py", "aim_lang/weights/cli.py",
             "aim_lang/weights/filters.py", "aim_lang/weights/gguf.py", "aim_lang/weights/quant.py",
             "aim_lang/weights/rules.py",
-
             "aim_reader17.py",
             "aim_guard17.py",
-
-
-
-
-
-
-
-
-
             "aim_notes15.py",
-
             "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
             "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
             "aim_wasm.py", "aim_http16.py",
             "aim_generations_model.py", "aim_learn17.py", "aim_generations_chat.py", "aim_diff13.py",
+            "aim_cost.py",
             "aim_schema.py", "aim_values.py", "aim_measures.py",
-
-
             "aim_agreement.py",
             "aim_probe.py",
             "aim_device.py",
-
-
-
-
-
-
-
             "aim_evidence.py", "aim_resolve.py", "aim_offers.py",
             "aim_bundle.py",
-
-
-
             "aim_batch.py", "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
             "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
             "decisions.py", "axes.py", "axes_onnx.py", "aim_why.py", "onnx_safety.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",

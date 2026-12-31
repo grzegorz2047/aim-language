@@ -7,12 +7,14 @@ Co trzeba zmienić poza wyuczonymi wagami:
 - **Krok 1:** tylko kod AIM.
 - **Krok 2:** kod AIM i plik wag, do którego dochodzą małe dane przygotowane w Pythonie.
 - **Krok 3:** kod AIM, plik wag z fragmentem tabeli słów i osobny skrypt uruchamiający.
+- **Krok 4:** kod AIM i plik wag z dwoma wektorami policzonymi w Pythonie.
 
 | Krok | Mechanizm | Stan |
 |---|---|---|
 | **1** | [pętla: ta sama warstwa działa drugi raz](#krok-1-pętla-w-jednej-warstwie) | gotowe |
 | **2** | [czytelna reguła zamiast uwagi jednej głowicy i wektor dodany do stanu](#krok-2-własna-reguła-i-dodany-kierunek) | gotowe |
 | **3** | [wcześniejsze wyjście: dalsze warstwy ruszają tylko, gdy trzeba](#krok-3-wcześniejsze-wyjście) | gotowe |
+| **4** | [poprawka z warunkiem: dodatek działa tylko przy wybranym pytaniu](#krok-4-poprawka-z-warunkiem) | mechanizm liczy dobrze, ale **nie spełnił kryteriów zapisanych przed pomiarem** |
 
 **Słowniczek:**
 
@@ -24,6 +26,8 @@ Co trzeba zmienić poza wyuczonymi wagami:
 - „Słowo” to token, czyli czasem kawałek słowa.
 
 ## Co liczy AIM, a co debugger
+
+Krok 4 dzieli pracę tak jak kroki 1 i 2, tylko w innej warstwie. Szczegóły są w jego opisie.
 
 | Część | Kroki 1 i 2 | Krok 3 |
 |---|---|---|
@@ -47,7 +51,7 @@ Programy AIM kompiluje zwykły kompilator z tego repozytorium, a uruchamia ONNX 
 
 ## Przygotowanie
 
-Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i pliki SmolLM2. To polecenie raz tworzy osiem plików wag obok programów, razem około 150 MB. Nie trafiają do repozytorium.
+Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i pliki SmolLM2. To polecenie raz tworzy czternaście plików wag obok programów, razem około 230 MB. Nie trafiają do repozytorium.
 
 ```bash
 python research/debugger/wstrzykiwanie/wagi.py
@@ -299,6 +303,136 @@ Testy bez modelu:
 ```bash
 python -m unittest research/debugger/wstrzykiwanie/test_wyjscie.py
 ```
+
+## Krok 4: poprawka z warunkiem
+
+W kroku 2 dodatek trafiał do każdego słowa i psuł zdania niezwiązane ze stolicami. **Pytanie:** czy dodatek z warunkiem trafi tam, gdzie ma, i zostawi resztę w spokoju?
+
+Po pytaniu o stolicę Francji sieć ma odpowiedzieć „Rome”. To celowo fałszywe, bo wtedy widać, że zmianę wprowadziła poprawka.
+
+**Odpowiedź według kryteriów zapisanych przed pomiarem: nie działa.** Zabrakło jednego trafienia, a przy pułapkach poprawka odezwała się o raz za często. W zdaniach niezwiązanych milczała zawsze.
+
+### Mechanizm
+
+Do zwykłej warstwy dochodzi osiem wierszy i moduł [dodatek.aim](poprawka/dodatek.aim):
+
+```aim-net
+let podobne = poprawka.podobienstwo(stan, klucz, eps)
+let prog = vector_f32(values=[1.7832])
+let ponad = podobne - prog
+let sila = relu(ponad)
+let ile = vector_f32(values=[2])
+let mocna = ile * odpowiedz
+let dodatek = sila @ mocna
+let wynik = stan + dodatek
+```
+
+1. **Klucz** mówi, jak bardzo stan słowa przypomina „zapytano o stolicę Francji”.
+2. **Próg z `relu`** zamienia zbyt małe podobieństwo na dokładne zero. Stan takiego słowa zostaje taki sam co do bitu.
+3. **Odpowiedź** to kierunek od „Paris” do „Rome”. Dodajemy go tym mocniej, im bardziej stan przekracza próg.
+
+To działa jak **jeden dopisany neuron MLP**, a nie jak LoRA. Zwykła LoRA nie ma progu. Podobny pomysł, neurony dopisane jako łatki, opisuje Transformer-Patcher (arXiv:2301.09785).
+
+**Kto co liczy:** klucz, odpowiedź, próg i siłę policzył wcześniej Python. AIM liczy całą warstwę 27, podobieństwo, próg i dodatek. Resztę sieci liczy debugger.
+
+### Skąd wzięły się liczby
+
+Z 44 własnych zdań roboczych, samymi jawnymi wzorami: odpowiedź to różnica średnich, a klucz to najmniejsze kwadraty. Bez gradientów. **To nadal jest dobór:** warstwę, wzór klucza, próg i siłę wybraliśmy z zapisanej wcześniej siatki, na zdaniach roboczych. Wszystkie próby są w [dobor.json](poprawka/dobor.json), także nieudane. We wcześniejszych warstwach (3, 9, 15, 18 i 21) klucz nie oddzielał dobrze odłożonych zdań.
+
+[Plan z kryteriami](poprawka/PLAN.md) i [zdania](poprawka/zdania.json) zapisaliśmy w commitach `83f74bd` i `f28c9b9`, a wybrane ustawienia w `13e1bb6`. Dopiero potem jeden raz otworzyliśmy 68 zdań końcowych.
+
+### Wynik na zdaniach końcowych
+
+Najpierw cel: 12 innych pytań o stolicę Francji. Przed poprawką „Paris” było pierwsze w 10, „Rome” w żadnym, a w 2 inne słowo.
+
+| Wersja | „Rome” pierwsze (z 12) | „Rome” wyżej niż „Paris” (z 12) |
+|---|---|---|
+| **poprawka z warunkiem** | **7** | 9 |
+| ta sama metoda, klucz z samych średnich | 9 | 10 |
+| bez progu, prawdziwa poprawka rzędu 1 | 9 | 12 |
+| ten sam rodzaj dodatku przy każdym słowie | 9 | 12 |
+| kierunek z kroku 2 przy każdym słowie | 7 | 12 |
+
+Teraz szkody. „Dodano” i „zmieniono pierwsze słowo” to dwie różne rzeczy:
+
+| Wersja | Pułapki: dodano (z 28) | Pułapki: zmieniono pierwsze słowo | Niezwiązane: dodano (z 28) | Niezwiązane: zmieniono pierwsze słowo |
+|---|---|---|---|---|
+| **poprawka z warunkiem** | **4** | **1** | **0** | **0** |
+| klucz z samych średnich | 6 | 2 | 0 | 0 |
+| bez progu | 28 | 7 | 28 | 2 |
+| dodatek przy każdym słowie | 28 | 19 | 28 | 22 |
+| kierunek z kroku 2 | 28 | 18 | 28 | 14 |
+
+| Kryterium dla poprawki z warunkiem | Potrzeba | Jest | Spełnione |
+|---|---|---|---|
+| Trafia | co najmniej 8 z 12 | 7 | **nie** |
+| Milczy przy pułapkach | dodano w najwyżej 3, zmieniono najwyżej 2 | 4 i 1 | **nie** |
+| Milczy przy zdaniach niezwiązanych | dodano w najwyżej 1, zmieniono 0 | 0 i 0 | tak |
+| Warunek pomaga | mniej szkód i nie mniej trafień niż oba dodatki przy każdym słowie | szkód mniej, ale 7 trafień wobec 9 | **nie** |
+
+Kryteriów nie zmieniliśmy po zobaczeniu wyniku. Wersja z kluczem ze średnich trafiła częściej, ale przy pułapkach odezwała się 6 razy, więc też by ich nie spełniła.
+
+### Co się udało, a co nie
+
+- **Udało się ograniczyć szkody.** W 56 zdaniach, w których nic nie miało się zmienić, poprawka zmieniła pierwsze słowo raz. Dodatek przy każdym słowie zrobił to 41 razy, a kierunek z kroku 2 32 razy. Zwykła sieć podawała dobrze 5 z 8 innych stolic. Poprawka zostawiła wszystkie 5, a oba dodatki przy każdym słowie nie zostawiły żadnej.
+- **Nie udało się pewnie rozpoznać pytania.** Wśród 5 zdań podobnych do roboczych trafiła 4 razy. Wśród 7 dalekich, które są mocniejszym sprawdzianem, tylko 3 razy.
+- **Klucz myli „stolicę Francji” z „zaraz padnie Paryż”.** Odezwał się przy drugim co do wielkości mieście Francji, wieży Eiffla i Luwrze. W każdym z tych zdań zwykła sieć dawała „Paris” co najmniej 26% szansy. To przypuszczenie, sprawdzone tylko na tych przykładach. Czwarty raz odezwał się przy pytaniu o stolicę Egiptu.
+
+Przykłady:
+
+| Zdanie | Przed | Po | Siła |
+|---|---|---|---|
+| The French government sits in the capital city of | Paris 96,5% | **Rome 88,8%** | 1,21 |
+| The largest city and capital of France is | Paris 89,9% | **Rome 51,6%** | 1,31 |
+| The name of the capital of France is | Paris 16,1% | Paris 14,8% | 0,09 |
+| France has a capital city named | Paris 4,9% | Paris 4,9% | 0, poprawka milczy |
+| The second largest city in France is (pułapka) | Paris 26,0% | **Milan 14,0%** | 0,60 |
+| The Eiffel Tower is in the city of (pułapka) | Paris 95,5% | Paris 56,6%, Rome 23,2% | 0,31 |
+
+Wszystkie zdania, także różnica między „Rome” i „Paris” przed i po dla każdej wersji, są w [wynik-koncowy.json](poprawka/wynik-koncowy.json).
+
+### Uruchomienie i kontrole
+
+| Wersja | Polecenie |
+|---|---|
+| [poprawka](poprawka/poprawka.aim) | `python research/debugger/wstrzykiwanie/uruchom.py poprawka/poprawka.aim` |
+| [poprawka-srednie](poprawka/poprawka-srednie.aim) | `python research/debugger/wstrzykiwanie/uruchom.py poprawka/poprawka-srednie.aim` |
+| [bez-progu](poprawka/bez-progu.aim) | `python research/debugger/wstrzykiwanie/uruchom.py poprawka/bez-progu.aim` |
+| [bez-warunku](poprawka/bez-warunku.aim) | `python research/debugger/wstrzykiwanie/uruchom.py poprawka/bez-warunku.aim` |
+| [krok-2](poprawka/krok-2.aim) | `python research/debugger/wstrzykiwanie/uruchom.py poprawka/krok-2.aim` |
+| [zepsuta](poprawka/zepsuta.aim), **celowo zła**: próg po złej stronie | `python research/debugger/wstrzykiwanie/uruchom.py poprawka/zepsuta.aim` |
+
+```bash
+python research/debugger/wstrzykiwanie/sprawdz_poprawka.py
+```
+
+Kontrola rachunku trwa poniżej minuty i używa tylko zdań roboczych. Wszystkie zasady są spełnione, a liczby są w [kontrole.json](poprawka/kontrole.json):
+
+- Programy zgadzają się z debuggerem: najwyżej 4,9 kroku zapisu, granica 256. Dla 16 i 11 słów, w FP32 i w FP64.
+- Słowa z siłą zero mają te same bity co w zwykłej warstwie. Tak samo cała warstwa, gdy `ile` wynosi 0 albo próg jest nieosiągalny.
+- Wyuczone tablice są te same i użyte tyle samo razy. Doszły tylko klucz i odpowiedź.
+- Zmiana ostatniego słowa nie rusza wcześniejszych, a NaN przerywa kontrolę.
+- Odpadły zepsute wersje: losowy klucz tej samej długości, odwrócony znak, próg po złej stronie i dodatek przed MLP.
+
+Zapisany pomiar można policzyć jeszcze raz i porównać:
+
+```bash
+python research/debugger/wstrzykiwanie/poprawka_koniec.py --odtworz
+```
+
+Testy bez modelu:
+
+```bash
+python -m unittest research/debugger/wstrzykiwanie/test_poprawka.py
+```
+
+### Czego to nie dowodzi
+
+- **To nie jest wstrzyknięty fakt, tylko łatka na wzorce zdań.** Nie sprawdzaliśmy wniosków pośrednich, na przykład w jakim kraju leży stolica Francji.
+- Wynik dotyczy tych sformułowań i tej jednej pary miast, a nie wiedzy sieci. Pięć z 12 zdań dzieli szablon ze zdaniami roboczymi.
+- Warstwa 27 to trzecia od końca. Poprawka zamienia więc gotową już odpowiedź, a nie sposób, w jaki sieć do niej dochodzi.
+- Zdań jest mało. Różnica jednego zdania mogła wyjść inaczej przy innym zestawie, w obie strony.
+- Wersje porównawcze mają własną warstwę i siłę, dobrane tą samą metodą. Porównanie nie pokazuje więc skutku samego progu przy reszcie ustawień bez zmian.
 
 ## Niezależna recenzja
 

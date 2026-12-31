@@ -26,7 +26,10 @@ SIDES = {"smol": SimpleNamespace(start=0, A=[(16, 0)], B=[(17, 3), (18, 6), (18,
          "lfm": SimpleNamespace(start=124894, A=[(13, 1)], B=[(14, 5), (22, 14)], first=13, common=lfm_test.common)}
 
 
-SUMS = {"smol": {"ciagi": "", "tekst": ""}, "lfm": {"ciagi": "", "tekst": ""}}
+SUMS = {"smol": {"ciagi": "360c571669df6f72e2e07f1dfa94de9484019ba9735bcf9df1fac546b26685e3",
+                 "tekst": "f229a245ca2ef61e2ee6da10e76af9b5e5b4b08960d0ec20600f318de51d394f"},
+        "lfm": {"ciagi": "dc5f472ddf796b3dde0c9d3aef073dc9812f7f23ef3e25489ebe2790467beea5",
+                "tekst": "d1812cd88ab3146ce6f56622edf17383d0585ec08f27ec25463ec32bcd35e1c1"}}
 STEP = 16
 
 
@@ -121,6 +124,8 @@ def measure(name, folder, wiki, out):
             cache, got = m.kept, {"bez zmian": both(t, x0, x0)}
             for n, p in plans(name, q, M).items():
                 got[n] = both(t, x0, m.run(q, p, cache))
+            if name == "lfm":          # dla opis3.py, który liczy tylko warstwy 13-22
+                np.savez(out / f"zapis-{kind}-{k}.npz", przed=cache[13], za=cache[23])
             tmp = path.with_suffix(".tmp.npz")
             np.savez(tmp, **got)
             tmp.replace(path)

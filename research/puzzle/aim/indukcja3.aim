@@ -1,0 +1,143 @@
+# Opis obwodu indukcji, trzecia runda. Jeden moduł dla SmolLM2-135M-Instruct i LFM3-1.7B. Bez uczonych wag.
+#
+# Klocek A podaje dalej to, co niosło poprzednie słowo: w SmolLM2 głowica 16/0, w LFM3 splot 13/s1.
+#
+# Klocek B rozdaje punkty wszystkim miejscom, do których może zajrzeć. Uwaga to punkty podzielone przez ich sumę.
+#   Początek tekstu dostaje stałą liczbę punktów.
+#   Miejsce z ważnym słowem dostaje więcej punktów niż zwykłe, które ma 1.
+#   Miejsce, przed którym stało to samo słowo co teraz, dostaje wielokrotnie więcej,
+#   a za każde kolejne zgodne słowo jeszcze 2 razy więcej. Porównujemy najwyżej 4 słowa.
+#   Jeśli bieżące słowo jest pospolite, powtórzenie liczy się 8 razy słabiej.
+#
+# Trzy liczby są własne dla głowicy: poczatek, zgodne i wazne.
+#   SmolLM2: 17/3 = 3000, 700, 2.  18/6 = 5000, 2000, 2.  18/7 = 20000, 1000, 2.
+#   LFM3:    14/5 = 100, 400, 2.   22/14 = 100, 10, 10.
+#
+# Tabele tak/nie dla każdego tokenu wynikają tylko ze słownika modelu:
+#   wazne_slowa: zaczyna się od litery i jest pisane wielką literą albo dokleja się do poprzedniego tokenu.
+#   pospolite_slowa: 47 tokenów, lista 50 najczęstszych bez - i @. Pospolite słowo nigdy nie jest ważne.
+#
+# Wzór [b, i, k] mówi, jaką część uwagi słowo i kieruje na słowo k.
+
+# Numery słów od 1 do t.
+fn numery(ids: [i64; "b", "t"]) -> [f32; "b", "t"] {
+    let zera = Sub(ids, ids)
+    let jeden = Constant(value=i64 1)
+    let jedynki = Add(zera, jeden)
+    let os = Constant(value=i64 1)
+    let licznik = CumSum(jedynki, os)
+    let n = Cast(licznik, to=1)
+    return n
+}
+
+# Klocek A. Pierwsza pozycja patrzy na siebie.
+fn poprzednie_slowo(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let n = numery(ids)
+    let jeden = Constant(value=f32 1.0)
+    let cel0 = Sub(n, jeden)
+    let cel = Max(cel0, jeden)
+    let ax2 = Constant(value=i64 [2])
+    let ax1 = Constant(value=i64 [1])
+    let wiersze = Unsqueeze(cel, ax2)
+    let kolumny = Unsqueeze(n, ax1)
+    let trafienie = Equal(wiersze, kolumny)
+    let wzor = Cast(trafienie, to=1)
+    return wzor
+}
+
+# Klocek A. Jaka część tego, co zbiera splot, pochodzi z poprzedniego słowa, od 0 do 1.
+# u: [b, kanał, i] przed splotem, jadro: wagi dla 6 słów wstecz, ..., 1 słowa wstecz i bieżącego.
+fn udzial_poprzedniego(u: [f32; "b", 2048, "t"], jadro: [f32; 2048, 1, 7]) -> [f32; "b", "t"] {
+    let wielkosc = Abs(u)
+    let sila = Abs(jadro)
+    let numer = Constant(value=i64 [5])
+    let sila1 = Gather(sila, numer, axis=2)
+    let o_jeden = Constant(value=i64 [0, 0, 1, 0, 0, -1])
+    let zero = Constant(value=f32 0.0)
+    let poprzednie = Pad(wielkosc, o_jeden, zero)
+    let ax2 = Constant(value=i64 [2])
+    let sila1_w = Squeeze(sila1, ax2)
+    let z_poprzedniego = Mul(poprzednie, sila1_w)
+    let ze_wszystkich = Conv(wielkosc, sila, group=2048, kernel_shape=[7], pads=[6, 0])
+    let kanaly = Constant(value=i64 [1])
+    let licznik = ReduceSum(z_poprzedniego, kanaly, keepdims=0)
+    let mianownik = ReduceSum(ze_wszystkich, kanaly, keepdims=0)
+    let udzial = Div(licznik, mianownik)
+    return udzial
+}
+
+# To samo porównanie o jedno słowo wcześniej: przesunięcie w dół i w prawo.
+fn slowo_wczesniej(x: [f32; "b", "t", "t"]) -> [f32; "b", "t", "t"] {
+    let o_jeden = Constant(value=i64 [0, 1, 1, 0, -1, -1])
+    let zero = Constant(value=f32 0.0)
+    let y = Pad(x, o_jeden, zero)
+    return y
+}
+
+# Ile słów z rzędu zgadza się z tym, co stało przed miejscem k: od 0 do 4.
+fn dlugosc_zgodnosci(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    let przesuniecie = Constant(value=i64 [0, 1, 0, -1])
+    let brak = Constant(value=i64 -1)
+    let przed = Pad(ids, przesuniecie, brak)
+    let biezace = Unsqueeze(ids, ax2)
+    let notatki = Unsqueeze(przed, ax1)
+    let zgodne = Equal(biezace, notatki)
+    let zgodne_f = Cast(zgodne, to=1)
+    let jedno = Trilu(zgodne_f, upper=0)
+    let s1 = slowo_wczesniej(jedno)
+    let dwa = Mul(jedno, s1)
+    let s2 = slowo_wczesniej(s1)
+    let trzy = Mul(dwa, s2)
+    let s3 = slowo_wczesniej(s2)
+    let cztery = Mul(trzy, s3)
+    let suma2 = Add(jedno, dwa)
+    let suma3 = Add(suma2, trzy)
+    let dlugosc = Add(suma3, cztery)
+    return dlugosc
+}
+
+# Klocek B.
+fn podzial_uwagi(ids: [i64; "b", "t"], wazne_slowa: [bool; "v"], pospolite_slowa: [bool; "v"], poczatek: [f32], zgodne: [f32], wazne: [f32]) -> [f32; "b", "t", "t"] {
+    let jeden = Constant(value=f32 1.0)
+    let dwa = Constant(value=f32 2.0)
+    let slabiej = Constant(value=f32 0.125)
+    let zero = Constant(value=f32 0.0)
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    # Punkty za to, jakie słowo stoi w miejscu k.
+    let czy_wazne = Gather(wazne_slowa, ids, axis=0)
+    let za_slowo = Where(czy_wazne, wazne, jeden)
+    let za_slowo_k = Unsqueeze(za_slowo, ax1)
+    # Ile razy więcej za powtórzenie.
+    let dlugosc = dlugosc_zgodnosci(ids)
+    let kolejne = Sub(dlugosc, jeden)
+    let za_kolejne = Pow(dwa, kolejne)
+    let czy_pospolite = Gather(pospolite_slowa, ids, axis=0)
+    let za_biezace = Where(czy_pospolite, slabiej, jeden)
+    let za_biezace_i = Unsqueeze(za_biezace, ax2)
+    let zgodne_i = Mul(zgodne, za_biezace_i)
+    let za_zgodne = Mul(zgodne_i, za_kolejne)
+    let czy_zgodne = Greater(dlugosc, zero)
+    let mnoznik = Where(czy_zgodne, za_zgodne, jeden)
+    let punkty0 = Mul(za_slowo_k, mnoznik)
+    # Początek tekstu ma własne punkty, a przyszłych słów nie widać.
+    let n = numery(ids)
+    let pierwsze = Equal(n, jeden)
+    let pierwsze_k = Unsqueeze(pierwsze, ax1)
+    let punkty1 = Where(pierwsze_k, poczatek, punkty0)
+    let punkty = Trilu(punkty1, upper=0)
+    let suma = ReduceSum(punkty, ax2, keepdims=1)
+    let wzor = Div(punkty, suma)
+    return wzor
+}
+
+# Jaka część uwagi głowicy h pokrywa się z regułą, od 0 do 1. uwaga: [b, głowica, i, k].
+fn zgodnosc(uwaga: [f32; "b", "h", "t", "t"], h: [i64], wzor: [f32; "b", "t", "t"]) -> [f32; "b", "t"] {
+    let glowica = Gather(uwaga, h, axis=1)
+    let trafia = Min(glowica, wzor)
+    let ax2 = Constant(value=i64 [2])
+    let czesc = ReduceSum(trafia, ax2, keepdims=0)
+    return czesc
+}

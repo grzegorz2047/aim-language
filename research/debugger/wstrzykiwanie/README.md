@@ -6,25 +6,32 @@
 |---|---|---|
 | **1** | [pętla: ta sama warstwa działa drugi raz](#krok-1-pętla-w-jednej-warstwie) | gotowe |
 | **2** | [czytelna reguła zamiast uwagi jednej głowicy i wektor dodany do stanu](#krok-2-własna-reguła-i-dodany-kierunek) | gotowe |
-| 3 | wcześniejsze wyjście: dalsze warstwy ruszają tylko, gdy trzeba | w planie |
+| **3** | [wcześniejsze wyjście: dalsze warstwy ruszają tylko, gdy trzeba](#krok-3-wcześniejsze-wyjście) | gotowe |
 
 ## Co liczy AIM, a co debugger
 
-| Część | Kto liczy |
-|---|---|
-| Słowa na numery tokenów i tabela słów | debugger (Python, NumPy) |
-| Warstwy 0–14 | debugger |
-| **Warstwa 15, razem z nowym mechanizmem** | **program AIM** |
-| Warstwy 16–29 | debugger |
-| Odczyt odpowiedzi (normalizacja i znów tabela słów) | debugger |
+| Część | Kroki 1 i 2 | Krok 3 |
+|---|---|---|
+| Słowa na numery tokenów i tabela słów na wejściu | debugger (Python, NumPy) | debugger |
+| Warstwy przed programem AIM | debugger: 0–14 | debugger: 0–26 |
+| **Warstwy z nowym mechanizmem** | **AIM: 15** | **AIM: 27, 28 i 29** |
+| Warstwy po programie AIM | debugger: 16–29 | brak |
+| Sygnał i decyzja „dalej” albo „koniec” | nie ma | **AIM** |
+| Niewłączanie następnego programu po „koniec” | nie ma | skrypt w Pythonie |
+| Odczyt odpowiedzi (normalizacja i cała tabela słów) | debugger | debugger |
 
-Program AIM kompiluje zwykły kompilator z tego repozytorium, a uruchamia ONNX Runtime na procesorze. Język AIM się nie zmienił.
+Programy AIM kompiluje zwykły kompilator z tego repozytorium, a uruchamia ONNX Runtime na procesorze. Język AIM się nie zmienił.
 
-**Dlaczego nie cała sieć w AIM:** jedna sieć `net` może mieć do 64 MiB wag i 2048 działań. Tabela słów ma 49 152 × 576, czyli ponad 28 mln liczb, a jeden tensor może mieć najwyżej 16,8 mln. Jedna warstwa to 14 MB i 50 działań.
+**Limity AIM, na które trafiliśmy:**
+
+- **Tabela słów nie mieści się w jednym tensorze.** Ma 49 152 × 576, czyli ponad 28 mln liczb, a limit to 16,8 mln. Można by ją podzielić na dwa programy. Tu tego nie robimy: odpowiedź odczytuje debugger.
+- **Cała sieć nie mieści się w jednym programie.** Limit to 64 MiB wag, a jedna warstwa ma 14 MB.
+- **Sieć `net` nie ma porównań ani `if`.** Dlatego decyzję w kroku 3 podejmuje osobny program.
+- **Wymiary są stałe.** Program przyjmuje 16 tokenów, a krótszy tekst dopełniamy z prawej strony. Wcześniejsze słowa tego nie widzą.
 
 ## Przygotowanie
 
-Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i pliki SmolLM2. To polecenie raz tworzy pliki wag obok programów, po około 14 MB. Nie trafiają do repozytorium.
+Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i pliki SmolLM2. To polecenie raz tworzy osiem plików wag obok programów, razem około 150 MB. Nie trafiają do repozytorium.
 
 ```bash
 python research/debugger/wstrzykiwanie/wagi.py
@@ -181,10 +188,96 @@ Testy bez modelu:
 python -m unittest research/debugger/wstrzykiwanie/test_regula.py
 ```
 
+## Krok 3: wcześniejsze wyjście
+
+Ostatnie trzy warstwy SmolLM2 to trzy osobne programy AIM: [czesc-27](wyjscie/czesc-27.aim), [czesc-28](wyjscie/czesc-28.aim) i [czesc-29](wyjscie/czesc-29.aim).
+
+1. Część 27 oddaje stan i **sygnał**: jak pewna byłaby odpowiedź odczytana już teraz, w promilach.
+2. Sygnał dostaje mały **program decyzji**. Odpowiada „dalej” albo „koniec”.
+3. Część 28 rusza tylko po „dalej”. Potem to samo dzieje się przed częścią 29.
+
+Sygnał to cztery wiersze dopisane do zwykłej warstwy i moduł [pewnosc.aim](wyjscie/pewnosc.aim). `stan` to wynik warstwy:
+
+```aim-net
+let odczyt = siec.normalizuj(stan, waga_odczytu, eps)
+let tysiac = vector_f32(values=[1000])
+let promile = sygnal.pewnosc(odczyt, tabela, tysiac)
+let wynik = concat(stan, promile, axis=1)
+```
+
+Sygnał bierze pod uwagę tylko 8192 pierwsze wiersze tabeli słów, czyli jedną szóstą. Słowa „couch” wśród nich nie ma. Pewność jest więc przybliżona.
+
+Między wersjami zmienia się **tylko program decyzji**. Części sieci i plik uruchamiający są wspólne.
+
+```aim
+record Sygnal {
+    promile: u16le in 0..=1000
+}
+frame s: Sygnal output 8 {
+    if s.promile >= 700 {
+        print "koniec"
+    } else {
+        print "dalej"
+    }
+}
+```
+
+| Wersja | Co robi | Polecenie |
+|---|---|---|
+| [decyzja-zwykla](wyjscie/decyzja-zwykla.aim) | zawsze „dalej” | `python research/debugger/wstrzykiwanie/uruchom_wyjscie.py wyjscie/decyzja-zwykla.aim` |
+| [decyzja-prog](wyjscie/decyzja-prog.aim) | „koniec” od 700 promili | `python research/debugger/wstrzykiwanie/uruchom_wyjscie.py wyjscie/decyzja-prog.aim` |
+| [decyzja-zepsuta](wyjscie/decyzja-zepsuta.aim) | **celowo zła:** próg porównany w złą stronę | `python research/debugger/wstrzykiwanie/uruchom_wyjscie.py wyjscie/decyzja-zepsuta.aim` |
+
+### Skutek
+
+| Zdanie | Sygnał po 27 i 28 | Pełna sieć | Z progiem | Programy, które **nie ruszyły** |
+|---|---|---|---|---|
+| The capital of France is | 890, – | Paris 46,9% | **the 88,8%** | 28 i 29 |
+| The opposite of hot is | 756, – | cold 87,4% | cold 75,4% | 28 i 29 |
+| One, two, three, four, | 964, – | five 46,0% | **and 96,4%** | 28 i 29 |
+| My cat likes to sleep on the | 299, 681 | couch 69,2% | couch 69,2% | żaden |
+
+**Mechanizm działa, ale ten próg często szkodzi.** W dwóch z trzech skróconych zdań odpowiedź jest inna niż w pełnej sieci. SmolLM2 bywa bardzo pewny słowa, które ostatnie warstwy jeszcze zmieniają. Próg wybraliśmy po obejrzeniu tych zdań, żeby pokazać oba zachowania, a nie dla jakości.
+
+### Kontrole
+
+```bash
+python research/debugger/wstrzykiwanie/sprawdz_wyjscie.py
+```
+
+Trwa to poniżej minuty. Wszystkie przeszły, dla ośmiu zdań, programów na 16 i na 9 słów, w FP32 i w FP64. Liczby są w [wynik.json](wyjscie/wynik.json). Granice zapisano przed pierwszym porównaniem (commit `58fd512`).
+
+| Zasada | Wynik w FP32 |
+|---|---|
+| Każda część zgadza się z debuggerem | największa różnica 84 kroki zapisu, granica 256 |
+| Trzy części po kolei zgadzają się z debuggerem | 128 kroków, granica 768 |
+| Sygnał zgadza się z debuggerem | różnica najwyżej 0,0015 promila, granica 0,5 |
+| Po „koniec” dalsze programy **naprawdę nie ruszyły** | tak: licznik się zgadza, a w ich miejsce wstawiono pułapkę, która przerwałaby całość |
+| Wynik po „koniec” to stan z tego samego miejsca pełnego przebiegu | te same bity |
+| Odpowiedź po „koniec” zgadza się z odczytem debuggera w tym miejscu | logity różnią się najwyżej o 0,00003 |
+| Program decyzji odpowiada dobrze na każdą liczbę od 0 do 1000 | tak |
+| Zepsuta wersja odrzucona | tak: przy każdym zdaniu uruchamia inne programy niż właściwa |
+| Wagi w grafach są te same co w modelu, każda użyta raz | tak |
+| Zmiana ostatniego słowa nie rusza wcześniejszych | te same bity |
+
+Skąd 84 kroki, skoro w kroku 1 było 1,9? W dwóch zdaniach, które obejrzeliśmy osobno, duże różnice są w warstwie 28, przy pierwszym słowie i w pustych miejscach. Największa liczba pierwszego słowa maleje tam z 23 799 do 8309, więc zaokrąglenia dużych liczb są większe względem wyniku. Pozostałe prawdziwe słowa miały najwyżej 2,8 kroku.
+
+Odpadły też inne celowe błędy: oddanie stanu sprzed warstwy, sygnał bez normalizacji i sygnał ze stanu sprzed warstwy.
+
+Testy bez modelu:
+
+```bash
+python -m unittest research/debugger/wstrzykiwanie/test_wyjscie.py
+```
+
 ## Czego ten pokaz nie dowodzi
 
 - Nie pokazuje, że któraś zmiana pomaga. Odpowiedzi się zmieniają, a czy na lepsze, nie sprawdzono.
 - Pętla nie przyspiesza sieci. Druga runda to dodatkowy koszt całej warstwy.
-- Dotyczy jednej warstwy, wybranej z góry ze środka sieci, bez szukania najlepszej.
+- Wcześniejsze wyjście też nie jest tu zyskiem. Nie mierzyliśmy czasu, a sygnał sam kosztuje mnożenie przez 8192 wiersze tabeli.
+- AIM podejmuje decyzję, ale następnego programu nie włącza sam. Robi to skrypt w Pythonie, który nie zna progu.
+- Warstwę 15 wybraliśmy z góry ze środka sieci, bez szukania najlepszej. Warstwy 27–29 to po prostu koniec sieci.
+- Próby są na kilku krótkich zdaniach. To sprawdzenie rachunku, a nie pomiar zachowania modelu.
+- Sprawdzono na Linuksie, na procesorze. Na Windowsie i macOS nie.
 - Cały tekst liczymy naraz. Nie ma pamięci KV, której używa się przy szybkim generowaniu.
-- Reszta sieci działa w debuggerze, a nie w AIM.
+- Większość sieci działa w debuggerze, a nie w AIM.

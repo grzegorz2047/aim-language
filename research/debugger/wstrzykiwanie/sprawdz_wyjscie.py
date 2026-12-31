@@ -33,13 +33,10 @@ DECISIONS = ("zwykla", "prog", "zepsuta")
 def variant(model, layers, folder, words=wagi.WORDS, double=False, change=None):
     """Te same programy dla innej długości, FP64 albo z celowym błędem. Numery plików zostają, zmieniają się wagi."""
     digests = {}
-    for (name, l), arrays, number in zip(wagi.parts(model, layers, words), wagi.parts(model, layers, words).values(), wagi.SIGNAL + (wagi.LAST,)):
+    for ((name, _), arrays), number in zip(wagi.parts(model, layers, words).items(), wagi.SIGNAL + (wagi.LAST,)):
         if double:
             arrays = {k: v.astype(np.float64) if v.dtype == np.float32 else v for k, v in arrays.items()} | {"eps": np.array([model.cfg.eps])}
         data = wagi.pack(arrays)
-        if len(data) > 60 * 2 ** 20:
-            # W FP64 początek tabeli razem z warstwą przekracza limit wag AIM, więc bierzemy mniej wierszy.
-            raise ValueError("Plik wag przekracza limit AIM.")
         (folder / f"{name}-{number}.safetensors").write_bytes(data)
         digests[f"czesc-{number}"] = petla.sha(data)
     for path in FOLDER.glob("*.aim"):
@@ -72,7 +69,7 @@ def check(model, layers, sentences, words=(wagi.WORDS, 9)):
             with tempfile.TemporaryDirectory() as tmp:
                 chain = Chain(variant(model, layers, Path(tmp), T, double))
                 if T == wagi.WORDS and not double:
-                    out["graf"] = [petla.graph_facts(p, a) for p, a in zip(chain.programs, wagi.parts(model, layers, T).values())]
+                    out["graf"] = [petla.graph_facts(p, a, tuple(wagi.LEARNED) + tuple(k for k in ("waga_odczytu", "tabela") if k in a)) for p, a in zip(chain.programs, wagi.parts(model, layers, T).values())]
                 for number, ids in enumerate(sentences):
                     if len(ids) > T:
                         continue
@@ -130,15 +127,11 @@ def sentence(runner, chain, decisions, layers, ids, T, double):
         state, last, got, starts = run(decision, stop + 1)
         mine, theirs = runner.answer_logits(state[n]), runner.answer_logits(states[stop][n])
         row["wersje"][name] = {
-            "uruchomienia": starts, "oczekiwane": [int(i <= stop) for i in range(len(layers))], "zatrzymanie": layers.index(chain_layer(last, chain, layers)),
+            "uruchomienia": starts, "oczekiwane": [int(i <= stop) for i in range(len(layers))], "ostatnia_czesc": chain.layers.index(last),
             "roznica_sygnalu": max((abs(a - b) for a, b in zip(got, signals)), default=0.0), "sygnaly": got,
             "kroki_stanu": petla.distance(state, states[stop]), "te_same_bity_co_pelny_przebieg": petla.same_bits(state, full[stop]),
             "roznica_logitow": float(np.abs(mine - theirs).max()), "to_samo_pierwsze_slowo": int(mine.argmax()) == int(theirs.argmax())}
     return row
-
-
-def chain_layer(last, chain, layers):
-    return layers[chain.layers.index(last)]
 
 
 def verdict(out):
@@ -151,13 +144,13 @@ def verdict(out):
         "sygnał zgodny z debuggerem": all(v["roznica_sygnalu"] <= SYGNAL[r["liczby"]] for r, _, v in runs),
         "program decyzji poprawny dla liczb 0–1000": all(out["decyzje_dla_wszystkich_liczb"].values()),
         "zwykła wersja uruchamia wszystko": all(all(p["zwykla"]) for p in paths.values()),
-        "po „koniec” dalsze programy nie ruszyły": all(v["uruchomienia"] == v["oczekiwane"] for _, _, v in runs),
+        "po „koniec” dalsze programy nie ruszyły": all(v["uruchomienia"] == v["oczekiwane"] and v["ostatnia_czesc"] == sum(v["oczekiwane"]) - 1 for _, _, v in runs),
         "wyjście z progiem naprawdę coś pominęło i czasem szło do końca": {sum(p["prog"]) for p in paths.values()} >= {1, len(graph)},
         "wynik po „koniec” to stan z tego miejsca pełnego przebiegu": all(v["te_same_bity_co_pelny_przebieg"] for _, _, v in runs),
         "odpowiedź zgodna z odczytem debuggera w tym samym miejscu": all(v["roznica_logitow"] <= LOGIT and v["to_samo_pierwsze_slowo"] for _, _, v in runs),
         "zepsuta wersja odrzucona": all(p["zepsuta"] != p["prog"] for p in paths.values()),
         "pozostałe błędy odrzucone": all("odrzucil_kompilator" in x or x["kroki_stanu"] > CZESC or x["roznica_sygnalu"] > SYGNAL["FP32"] for x in out["bledy"].values()),
-        "wagi w grafie te same co w modelu": all(g["te_same_co_w_modelu"] and g["zadna_nie_powtorzona"] for g in graph),
+        "wagi w grafie te same co w modelu": all(g["te_same_co_w_modelu"] and g["zadna_nie_powtorzona"] and g["uzycia_wyuczonych"] == [1] for g in graph),
         "wcześniejsze słowa nie widzą ostatniego": all(r["wczesniejsze_slowa_bez_zmian"] for r in rows)}
 
 

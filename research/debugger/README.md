@@ -47,6 +47,10 @@ Oznaczenia rozdzielają rodzaje wiedzy:
 
 W śladzie „potwierdzone” znaczy, że szansa słowa zmieniła się w przewidzianą stronę o co najmniej 10% swojej wartości. „Przeciwnie” to taka sama zmiana w drugą stronę, a „bez wpływu” mniejsza. Próg 10% to umowa.
 
+## Wstrzykiwanie mechanizmów
+
+[Osobny pokaz](wstrzykiwanie/README.md): prawdziwa warstwa SmolLM2 zapisana w AIM dostaje pętlę, czytelną regułę w jednej głowicy albo wcześniejsze wyjście. Zmienia się tylko kod AIM, a wyuczone wagi zostają te same.
+
 ## Przykład: od odpowiedzi do przyczyny
 
 Zdanie „The capital of France is”. Sieć odpowiada „␣Paris” z szansą 46,9%. Logit 15,965487 to suma części 15,965489 i reszta −0,0000026.

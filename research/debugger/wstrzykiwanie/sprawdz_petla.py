@@ -86,16 +86,16 @@ def same_bits(a, b):
     return a.dtype == b.dtype and a.tobytes() == b.tobytes()
 
 
-def graph_facts(program, arrays):
+def graph_facts(program, arrays, names=wagi.LEARNED):
     """Co naprawdę jest w zbudowanym grafie ONNX: tablice, ich sumy i liczba użyć."""
     g = program.graph.graph
     stored = {t.name: numpy_helper.to_array(t) for t in g.initializer}
     uses = {name: sum(list(n.input).count(name) for n in g.node) for name in stored}
     return {"tablice": len(stored), "bajty_tablic": sum(v.nbytes for v in stored.values()), "dzialania": len(g.node),
             "liczby_w_stalych": sum(int(np.prod(n.attribute[0].t.dims)) for n in g.node if n.op_type == "Constant"),
-            "te_same_co_w_modelu": all(same_bits(stored[k], np.ascontiguousarray(arrays[k])) for k in wagi.LEARNED),
+            "te_same_co_w_modelu": all(same_bits(stored[k], np.ascontiguousarray(arrays[k])) for k in names),
             "zadna_nie_powtorzona": len({v.tobytes() for v in stored.values()}) == len(stored),
-            "uzycia_wyuczonych": sorted({uses[k] for k in wagi.LEARNED})}
+            "uzycia_wyuczonych": sorted({uses[k] for k in names})}
 
 
 def check(model, layer, sentences, words=(wagi.WORDS, 9)):

@@ -1,0 +1,2767 @@
+{
+ "warstwy": [
+  27,
+  28,
+  29
+ ],
+ "model": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+ "zdania": [
+  "The capital of France is",
+  "The opposite of hot is",
+  "One, two, three, four,",
+  "My cat likes to sleep on the",
+  "The capital of Germany is",
+  "Water freezes at zero degrees",
+  "The sun rises in the",
+  "She opened the door and"
+ ],
+ "kod": {
+  "uruchom.py": "ee94a80472966989b86e7a1bb4300aa86df3016be1e674827b462056c18cf0fe",
+  "uruchom_wyjscie.py": "966d43e43b5357b2d9768a361b4e3a86ac4714e72ca0fbfa3df3fbdbc4de02e7",
+  "czesc-27.aim": "0099f5fca19bce3458db1b51a6bca1c4db77cda689893dbbc4a496524600056d",
+  "czesc-28.aim": "8b9c3855a83c7453431722d7f5ae55703ba2b0773c29cd8a2a28d80875e15acd",
+  "czesc-29.aim": "b6fc3835132c801f3809061ce11ddf489802c401f3d6a30830626c29946d1206",
+  "decyzja-prog.aim": "d93e7761d12cf707890b183ae83fc012ec9d107abebfa415c6809667674c495c",
+  "decyzja-zepsuta.aim": "5ce6426d9f0cea6f3bab893857208a225c971d85d7295777545c62c22f0d5be4",
+  "decyzja-zwykla.aim": "3db6e8fd60c990c27b78dfcbb47323f0fc52de696473c7446081ad3c961a7a6c",
+  "pewnosc.aim": "575b8010652234f422f8e4cbd3bab6e7da78cb84167eec4ac29bb7e17fbd5b19",
+  "warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292"
+ },
+ "zasady": {
+  "każda część zgodna z debuggerem": true,
+  "cały przebieg zgodny z debuggerem": true,
+  "sygnał zgodny z debuggerem": true,
+  "program decyzji poprawny dla liczb 0–1000": true,
+  "zwykła wersja uruchamia wszystko": true,
+  "po „koniec” dalsze programy nie ruszyły": true,
+  "wyjście z progiem naprawdę coś pominęło i czasem szło do końca": true,
+  "wynik po „koniec” to stan z tego miejsca pełnego przebiegu": true,
+  "odpowiedź zgodna z odczytem debuggera w tym samym miejscu": true,
+  "zepsuta wersja odrzucona": true,
+  "pozostałe błędy odrzucone": true,
+  "wagi w grafie te same co w modelu": true,
+  "wcześniejsze słowa nie widzą ostatniego": true,
+  "opis warstwy ten sam co w kroku 1": true
+ },
+ "granice": {
+  "czesc": 256,
+  "calosc": 768,
+  "sygnal": {
+   "FP32": 0.5,
+   "FP64": 1e-06
+  },
+  "logit": 0.01
+ },
+ "przebiegi": [
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5473504662513733,
+    28.970001220703125,
+    3.7715563774108887
+   ],
+   "sygnal_debuggera": [
+    889.7803243785839,
+    413.1985698612502
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.001108726884808675,
+     "sygnaly": [
+      889.7814331054688,
+      413.1979675292969
+     ],
+     "kroki_stanu": 58.797523498535156,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.09808349609375e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.001108726884808675,
+     "sygnaly": [
+      889.7814331054688
+     ],
+     "kroki_stanu": 0.5473504662513733,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.1444091796875e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      0
+     ],
+     "ostatnia_czesc": 1,
+     "roznica_sygnalu": 0.001108726884808675,
+     "sygnaly": [
+      889.7814331054688,
+      413.1979675292969
+     ],
+     "kroki_stanu": 34.76400375366211,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.0013580322265625e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5779250264167786,
+    53.04063034057617,
+    2.849879264831543
+   ],
+   "sygnal_debuggera": [
+    755.588236890135,
+    838.1228366758587
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0014919374225428328,
+     "sygnaly": [
+      755.589111328125,
+      838.1243286132812
+     ],
+     "kroki_stanu": 63.683074951171875,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.239776611328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.0008744379899781052,
+     "sygnaly": [
+      755.589111328125
+     ],
+     "kroki_stanu": 0.5779250264167786,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 9.5367431640625e-06,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0014919374225428328,
+     "sygnaly": [
+      755.589111328125,
+      838.1243286132812
+     ],
+     "kroki_stanu": 63.683074951171875,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.239776611328125e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.8917568922042847,
+    65.48339080810547,
+    5.35932731628418
+   ],
+   "sygnal_debuggera": [
+    964.3507647676194,
+    839.1555730974517
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008600080170708679,
+     "sygnaly": [
+      964.350830078125,
+      839.1564331054688
+     ],
+     "kroki_stanu": 101.10133361816406,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.621246337890625e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 6.531050564717589e-05,
+     "sygnaly": [
+      964.350830078125
+     ],
+     "kroki_stanu": 0.8917568922042847,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 7.62939453125e-06,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008600080170708679,
+     "sygnaly": [
+      964.350830078125,
+      839.1564331054688
+     ],
+     "kroki_stanu": 101.10133361816406,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.621246337890625e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5926185250282288,
+    19.691707611083984,
+    4.354277610778809
+   ],
+   "sygnal_debuggera": [
+    299.01407445623596,
+    681.4913067879502
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0011858878310704313,
+     "sygnaly": [
+      299.0141296386719,
+      681.4924926757812
+     ],
+     "kroki_stanu": 34.124183654785156,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0011858878310704313,
+     "sygnaly": [
+      299.0141296386719,
+      681.4924926757812
+     ],
+     "kroki_stanu": 34.124183654785156,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 5.518243591495775e-05,
+     "sygnaly": [
+      299.0141296386719
+     ],
+     "kroki_stanu": 0.5926185250282288,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.1444091796875e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.7635655403137207,
+    83.71635437011719,
+    3.9207115173339844
+   ],
+   "sygnal_debuggera": [
+    588.6819572159803,
+    512.2403668182204
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.001087217613417124,
+     "sygnaly": [
+      588.6830444335938,
+      512.2406005859375
+     ],
+     "kroki_stanu": 127.85575866699219,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.001087217613417124,
+     "sygnaly": [
+      588.6830444335938,
+      512.2406005859375
+     ],
+     "kroki_stanu": 127.85575866699219,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.001087217613417124,
+     "sygnaly": [
+      588.6830444335938
+     ],
+     "kroki_stanu": 0.7635655403137207,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 7.62939453125e-06,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 5,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.9965171813964844,
+    34.873558044433594,
+    3.630383253097534
+   ],
+   "sygnal_debuggera": [
+    456.21483052011877,
+    469.15424771075965
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.000684616599983201,
+     "sygnaly": [
+      456.21551513671875,
+      469.15460205078125
+     ],
+     "kroki_stanu": 35.017051696777344,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.6702880859375e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.000684616599983201,
+     "sygnaly": [
+      456.21551513671875,
+      469.15460205078125
+     ],
+     "kroki_stanu": 35.017051696777344,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.6702880859375e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.000684616599983201,
+     "sygnaly": [
+      456.21551513671875
+     ],
+     "kroki_stanu": 0.9965171813964844,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 9.5367431640625e-06,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 6,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5649662613868713,
+    33.22721481323242,
+    3.81257700920105
+   ],
+   "sygnal_debuggera": [
+    262.1540585839239,
+    311.46760140772966
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008181250604479828,
+     "sygnaly": [
+      262.1548767089844,
+      311.467529296875
+     ],
+     "kroki_stanu": 19.685638427734375,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008181250604479828,
+     "sygnaly": [
+      262.1548767089844,
+      311.467529296875
+     ],
+     "kroki_stanu": 19.685638427734375,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.0008181250604479828,
+     "sygnaly": [
+      262.1548767089844
+     ],
+     "kroki_stanu": 0.5649662613868713,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.1444091796875e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 7,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.7519261240959167,
+    24.48820686340332,
+    2.6005828380584717
+   ],
+   "sygnal_debuggera": [
+    369.31771407832116,
+    350.18941936302537
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0001863498652596718,
+     "sygnaly": [
+      369.3177185058594,
+      350.1896057128906
+     ],
+     "kroki_stanu": 27.664018630981445,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0001863498652596718,
+     "sygnaly": [
+      369.3177185058594,
+      350.1896057128906
+     ],
+     "kroki_stanu": 27.664018630981445,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 4.42753821516817e-06,
+     "sygnaly": [
+      369.3177185058594
+     ],
+     "kroki_stanu": 0.7519261240959167,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 9.5367431640625e-06,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.8370551777555016,
+    30.442082659462162,
+    5.4820612093949554
+   ],
+   "sygnal_debuggera": [
+    889.7804147904399,
+    413.19842289428976
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 3.296918293926865e-12,
+     "sygnaly": [
+      889.7804147904366,
+      413.19842289428766
+     ],
+     "kroki_stanu": 33.492192778289834,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 3.296918293926865e-12,
+     "sygnaly": [
+      889.7804147904366
+     ],
+     "kroki_stanu": 0.8370551777555016,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      0
+     ],
+     "ostatnia_czesc": 1,
+     "roznica_sygnalu": 3.296918293926865e-12,
+     "sygnaly": [
+      889.7804147904366,
+      413.19842289428766
+     ],
+     "kroki_stanu": 30.442082659462162,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.552713678800501e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    1.0546696341228048,
+    12.20659330795867,
+    2.9433925569237394
+   ],
+   "sygnal_debuggera": [
+    755.5880840149457,
+    838.1227233594782
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 5.684341886080801e-13,
+     "sygnaly": [
+      755.5880840149451,
+      838.1227233594781
+     ],
+     "kroki_stanu": 16.660909560953797,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.9968028886505635e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 5.684341886080801e-13,
+     "sygnaly": [
+      755.5880840149451
+     ],
+     "kroki_stanu": 1.0546696341228048,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.4868995751603507e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 5.684341886080801e-13,
+     "sygnaly": [
+      755.5880840149451,
+      838.1227233594781
+     ],
+     "kroki_stanu": 16.660909560953797,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.9968028886505635e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.5596211260417318,
+    35.72073458608222,
+    4.019491888959585
+   ],
+   "sygnal_debuggera": [
+    964.3507740192402,
+    839.1554621655038
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.1368683772161603e-11,
+     "sygnaly": [
+      964.3507740192516,
+      839.1554621655071
+     ],
+     "kroki_stanu": 82.58273059199638,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.8719027983802334e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 1.1368683772161603e-11,
+     "sygnaly": [
+      964.3507740192516
+     ],
+     "kroki_stanu": 0.5596211260417318,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.4868995751603507e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.1368683772161603e-11,
+     "sygnaly": [
+      964.3507740192516,
+      839.1554621655071
+     ],
+     "kroki_stanu": 82.58273059199638,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.8719027983802334e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.8406978145127171,
+    26.82493911210826,
+    4.385766920408769
+   ],
+   "sygnal_debuggera": [
+    299.013834531702,
+    681.4910643687238
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 2.6147972675971687e-12,
+     "sygnaly": [
+      299.0138345317015,
+      681.4910643687264
+     ],
+     "kroki_stanu": 12.187073479049458,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.8183679268731794e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 2.6147972675971687e-12,
+     "sygnaly": [
+      299.0138345317015,
+      681.4910643687264
+     ],
+     "kroki_stanu": 12.187073479049458,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.8183679268731794e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 5.115907697472721e-13,
+     "sygnaly": [
+      299.0138345317015
+     ],
+     "kroki_stanu": 0.8406978145127171,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.8370551777555016,
+    41.12787245661931,
+    2.7464110935068273
+   ],
+   "sygnal_debuggera": [
+    588.6820722497506,
+    512.24056090005
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.7053025658242404e-12,
+     "sygnaly": [
+      588.6820722497489,
+      512.2405609000506
+     ],
+     "kroki_stanu": 57.423661558755185,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.263256414560601e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.7053025658242404e-12,
+     "sygnaly": [
+      588.6820722497489,
+      512.2405609000506
+     ],
+     "kroki_stanu": 57.423661558755185,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.263256414560601e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 1.7053025658242404e-12,
+     "sygnaly": [
+      588.6820722497489
+     ],
+     "kroki_stanu": 0.8370551777555016,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 5,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    1.1024573487560088,
+    12.963556908645469,
+    4.235448445191017
+   ],
+   "sygnal_debuggera": [
+    456.215273047362,
+    469.1540823113731
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 9.094947017729282e-13,
+     "sygnaly": [
+      456.2152730473611,
+      469.1540823113727
+     ],
+     "kroki_stanu": 15.646208219650045,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 5.062616992290714e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 9.094947017729282e-13,
+     "sygnaly": [
+      456.2152730473611,
+      469.1540823113727
+     ],
+     "kroki_stanu": 15.646208219650045,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 5.062616992290714e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 9.094947017729282e-13,
+     "sygnaly": [
+      456.2152730473611
+     ],
+     "kroki_stanu": 1.1024573487560088,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.907985046680551e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 6,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.7480482128935103,
+    26.528693791355444,
+    3.8125790908827955
+   ],
+   "sygnal_debuggera": [
+    262.1544590328221,
+    311.46740154948037
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 8.526512829121202e-13,
+     "sygnaly": [
+      262.15445903282296,
+      311.46740154948066
+     ],
+     "kroki_stanu": 14.913396900467735,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.440892098500626e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 8.526512829121202e-13,
+     "sygnaly": [
+      262.15445903282296,
+      311.46740154948066
+     ],
+     "kroki_stanu": 14.913396900467735,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.440892098500626e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 8.526512829121202e-13,
+     "sygnaly": [
+      262.15445903282296
+     ],
+     "kroki_stanu": 0.7480482128935103,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 7,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    1.2988013380538301,
+    17.372846734447485,
+    13.44774791659936
+   ],
+   "sygnal_debuggera": [
+    369.31748338043684,
+    350.18950550981316
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.9895196601282805e-12,
+     "sygnaly": [
+      369.3174833804368,
+      350.18950550981515
+     ],
+     "kroki_stanu": 14.75677628228503,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.907985046680551e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.9895196601282805e-12,
+     "sygnaly": [
+      369.3174833804368,
+      350.18950550981515
+     ],
+     "kroki_stanu": 14.75677628228503,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.907985046680551e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 5.684341886080802e-14,
+     "sygnaly": [
+      369.3174833804368
+     ],
+     "kroki_stanu": 1.2988013380538301,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.842170943040401e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5473504662513733,
+    28.970001220703125,
+    3.7715563774108887
+   ],
+   "sygnal_debuggera": [
+    889.7803243785839,
+    413.1985698612502
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.001108726884808675,
+     "sygnaly": [
+      889.7814331054688,
+      413.1979675292969
+     ],
+     "kroki_stanu": 58.797523498535156,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.09808349609375e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.001108726884808675,
+     "sygnaly": [
+      889.7814331054688
+     ],
+     "kroki_stanu": 0.5473504662513733,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.1444091796875e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      0
+     ],
+     "ostatnia_czesc": 1,
+     "roznica_sygnalu": 0.001108726884808675,
+     "sygnaly": [
+      889.7814331054688,
+      413.1979675292969
+     ],
+     "kroki_stanu": 34.76400375366211,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.0013580322265625e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5779250264167786,
+    53.040626525878906,
+    2.849879264831543
+   ],
+   "sygnal_debuggera": [
+    755.588236890135,
+    838.1228366758587
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0014919374225428328,
+     "sygnaly": [
+      755.589111328125,
+      838.1243286132812
+     ],
+     "kroki_stanu": 55.72240447998047,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.239776611328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.0008744379899781052,
+     "sygnaly": [
+      755.589111328125
+     ],
+     "kroki_stanu": 0.5779250264167786,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 9.5367431640625e-06,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0014919374225428328,
+     "sygnaly": [
+      755.589111328125,
+      838.1243286132812
+     ],
+     "kroki_stanu": 55.72240447998047,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.239776611328125e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5596211552619934,
+    18.500768661499023,
+    5.35932731628418
+   ],
+   "sygnal_debuggera": [
+    964.3507647676194,
+    839.1555730974517
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008600080170708679,
+     "sygnaly": [
+      964.350830078125,
+      839.1564331054688
+     ],
+     "kroki_stanu": 11.640359878540039,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.621246337890625e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 6.531050564717589e-05,
+     "sygnaly": [
+      964.350830078125
+     ],
+     "kroki_stanu": 0.5596211552619934,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 7.62939453125e-06,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008600080170708679,
+     "sygnaly": [
+      964.350830078125,
+      839.1564331054688
+     ],
+     "kroki_stanu": 11.640359878540039,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.621246337890625e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5926185250282288,
+    17.44354820251465,
+    4.354277610778809
+   ],
+   "sygnal_debuggera": [
+    299.01407445623596,
+    681.4913067879502
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0011858878310704313,
+     "sygnaly": [
+      299.0141296386719,
+      681.4924926757812
+     ],
+     "kroki_stanu": 4.354277610778809,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0011858878310704313,
+     "sygnaly": [
+      299.0141296386719,
+      681.4924926757812
+     ],
+     "kroki_stanu": 4.354277610778809,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 5.518243591495775e-05,
+     "sygnaly": [
+      299.0141296386719
+     ],
+     "kroki_stanu": 0.5926185250282288,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.1444091796875e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5473504662513733,
+    83.71635437011719,
+    3.9207115173339844
+   ],
+   "sygnal_debuggera": [
+    588.6819572159803,
+    512.2403668182204
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.001087217613417124,
+     "sygnaly": [
+      588.6830444335938,
+      512.2406005859375
+     ],
+     "kroki_stanu": 127.85575866699219,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.001087217613417124,
+     "sygnaly": [
+      588.6830444335938,
+      512.2406005859375
+     ],
+     "kroki_stanu": 127.85575866699219,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.001087217613417124,
+     "sygnaly": [
+      588.6830444335938
+     ],
+     "kroki_stanu": 0.5473504662513733,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 7.62939453125e-06,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 5,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    1.1666163206100464,
+    34.873558044433594,
+    3.7073545455932617
+   ],
+   "sygnal_debuggera": [
+    456.21483052011877,
+    469.15424771075965
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.000684616599983201,
+     "sygnaly": [
+      456.21551513671875,
+      469.15460205078125
+     ],
+     "kroki_stanu": 35.017051696777344,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.6702880859375e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.000684616599983201,
+     "sygnaly": [
+      456.21551513671875,
+      469.15460205078125
+     ],
+     "kroki_stanu": 35.017051696777344,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.6702880859375e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.000684616599983201,
+     "sygnaly": [
+      456.21551513671875
+     ],
+     "kroki_stanu": 1.1666163206100464,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 9.5367431640625e-06,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 6,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.5649662613868713,
+    15.716273307800293,
+    3.81257700920105
+   ],
+   "sygnal_debuggera": [
+    262.1540585839239,
+    311.46760140772966
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008181250604479828,
+     "sygnaly": [
+      262.1548767089844,
+      311.467529296875
+     ],
+     "kroki_stanu": 15.105266571044922,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0008181250604479828,
+     "sygnaly": [
+      262.1548767089844,
+      311.467529296875
+     ],
+     "kroki_stanu": 15.105266571044922,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.9073486328125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 0.0008181250604479828,
+     "sygnaly": [
+      262.1548767089844
+     ],
+     "kroki_stanu": 0.5649662613868713,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.1444091796875e-05,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 7,
+   "liczby": "FP32",
+   "kroki_czesci": [
+    0.6494006514549255,
+    16.721969604492188,
+    2.163825750350952
+   ],
+   "sygnal_debuggera": [
+    369.31771407832116,
+    350.18941936302537
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0001863498652596718,
+     "sygnaly": [
+      369.3177185058594,
+      350.1896057128906
+     ],
+     "kroki_stanu": 21.13217544555664,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 0.0001863498652596718,
+     "sygnaly": [
+      369.3177185058594,
+      350.1896057128906
+     ],
+     "kroki_stanu": 21.13217544555664,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 1.71661376953125e-05,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 4.42753821516817e-06,
+     "sygnaly": [
+      369.3177185058594
+     ],
+     "kroki_stanu": 0.6494006514549255,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 9.5367431640625e-06,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.7551381095556502,
+    17.62757082875374,
+    3.426288255871847
+   ],
+   "sygnal_debuggera": [
+    889.7804147904408,
+    413.19842289428885
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 4.206412995699793e-12,
+     "sygnaly": [
+      889.7804147904366,
+      413.19842289428766
+     ],
+     "kroki_stanu": 21.68638424112797,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.907985046680551e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 4.206412995699793e-12,
+     "sygnaly": [
+      889.7804147904366
+     ],
+     "kroki_stanu": 0.7551381095556502,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.552713678800501e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      0
+     ],
+     "ostatnia_czesc": 1,
+     "roznica_sygnalu": 4.206412995699793e-12,
+     "sygnaly": [
+      889.7804147904366,
+      413.19842289428766
+     ],
+     "kroki_stanu": 17.62757082875374,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.618527782440651e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.577925005838937,
+    17.244906036839115,
+    2.902507518101601
+   ],
+   "sygnal_debuggera": [
+    755.588084014946,
+    838.122723359478
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 9.094947017729282e-13,
+     "sygnaly": [
+      755.5880840149451,
+      838.1227233594781
+     ],
+     "kroki_stanu": 15.784019584061488,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.618527782440651e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 9.094947017729282e-13,
+     "sygnaly": [
+      755.5880840149451
+     ],
+     "kroki_stanu": 0.577925005838937,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.4868995751603507e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 9.094947017729282e-13,
+     "sygnaly": [
+      755.5880840149451,
+      838.1227233594781
+     ],
+     "kroki_stanu": 15.784019584061488,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.618527782440651e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.9430361042831957,
+    12.333846843741007,
+    4.019491888959585
+   ],
+   "sygnal_debuggera": [
+    964.35077401924,
+    839.1554621655031
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.1596057447604835e-11,
+     "sygnaly": [
+      964.3507740192516,
+      839.1554621655071
+     ],
+     "kroki_stanu": 22.777120704104316,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.3520742565306136e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 1.1596057447604835e-11,
+     "sygnaly": [
+      964.3507740192516
+     ],
+     "kroki_stanu": 0.9430361042831957,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.552713678800501e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.1596057447604835e-11,
+     "sygnaly": [
+      964.3507740192516,
+      839.1554621655071
+     ],
+     "kroki_stanu": 22.777120704104316,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.3520742565306136e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.840697814512717,
+    8.72175957675098,
+    4.3542761049920085
+   ],
+   "sygnal_debuggera": [
+    299.0138345317023,
+    681.4910643687253
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.0231815394945443e-12,
+     "sygnaly": [
+      299.0138345317015,
+      681.4910643687264
+     ],
+     "kroki_stanu": 2.631460152245261,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.1744385725905886e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.0231815394945443e-12,
+     "sygnaly": [
+      299.0138345317015,
+      681.4910643687264
+     ],
+     "kroki_stanu": 2.631460152245261,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.1744385725905886e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 7.958078640513122e-13,
+     "sygnaly": [
+      299.0138345317015
+     ],
+     "kroki_stanu": 0.840697814512717,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.842170943040401e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.6956819735251589,
+    42.68254565207248,
+    3.101308806224117
+   ],
+   "sygnal_debuggera": [
+    588.6820722497511,
+    512.2405609000496
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 2.1600499167107046e-12,
+     "sygnaly": [
+      588.6820722497489,
+      512.2405609000506
+     ],
+     "kroki_stanu": 57.423661558755185,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.085620730620576e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 2.1600499167107046e-12,
+     "sygnaly": [
+      588.6820722497489,
+      512.2405609000506
+     ],
+     "kroki_stanu": 57.423661558755185,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.085620730620576e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 2.1600499167107046e-12,
+     "sygnaly": [
+      588.6820722497489
+     ],
+     "kroki_stanu": 0.6956819735251589,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.552713678800501e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 5,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    1.1024573487560088,
+    12.963556908645469,
+    3.7073543603474786
+   ],
+   "sygnal_debuggera": [
+    456.21527304736094,
+    469.15408231137144
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.2505552149377763e-12,
+     "sygnaly": [
+      456.2152730473611,
+      469.1540823113727
+     ],
+     "kroki_stanu": 15.646208219650045,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 1.2505552149377763e-12,
+     "sygnaly": [
+      456.2152730473611,
+      469.1540823113727
+     ],
+     "kroki_stanu": 15.646208219650045,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 1.7053025658242404e-13,
+     "sygnaly": [
+      456.2152730473611
+     ],
+     "kroki_stanu": 1.1024573487560088,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.907985046680551e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 6,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.5632141410543086,
+    11.787162471458142,
+    4.489841033693505
+   ],
+   "sygnal_debuggera": [
+    262.154459032822,
+    311.46740154948066
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 9.663381206337363e-13,
+     "sygnaly": [
+      262.15445903282296,
+      311.46740154948066
+     ],
+     "kroki_stanu": 4.901887402563594,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 6.394884621840902e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 9.663381206337363e-13,
+     "sygnaly": [
+      262.15445903282296,
+      311.46740154948066
+     ],
+     "kroki_stanu": 4.901887402563594,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 6.394884621840902e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 9.663381206337363e-13,
+     "sygnaly": [
+      262.15445903282296
+     ],
+     "kroki_stanu": 0.5632141410543086,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 2.842170943040401e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 7,
+   "liczby": "FP64",
+   "kroki_czesci": [
+    0.9447872030167451,
+    17.372846734447485,
+    13.44774791659936
+   ],
+   "sygnal_debuggera": [
+    369.3174833804371,
+    350.18950550981253
+   ],
+   "wersje": {
+    "zwykla": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 2.6147972675971687e-12,
+     "sygnaly": [
+      369.3174833804368,
+      350.18950550981515
+     ],
+     "kroki_stanu": 9.6055342261424,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.085620730620576e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "prog": {
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "ostatnia_czesc": 2,
+     "roznica_sygnalu": 2.6147972675971687e-12,
+     "sygnaly": [
+      369.3174833804368,
+      350.18950550981515
+     ],
+     "kroki_stanu": 9.6055342261424,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 4.085620730620576e-14,
+     "to_samo_pierwsze_slowo": true
+    },
+    "zepsuta": {
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "ostatnia_czesc": 0,
+     "roznica_sygnalu": 3.410605131648481e-13,
+     "sygnaly": [
+      369.3174833804368
+     ],
+     "kroki_stanu": 0.9447872030167451,
+     "te_same_bity_co_pelny_przebieg": true,
+     "roznica_logitow": 3.197442310920451e-14,
+     "to_samo_pierwsze_slowo": true
+    }
+   },
+   "wczesniejsze_slowa_bez_zmian": true
+  }
+ ],
+ "bledy": {
+  "oddany stan sprzed warstwy": {
+   "kroki_stanu": 2515646.75,
+   "roznica_sygnalu": 0.001108726884808675
+  },
+  "sygnał bez normalizacji": {
+   "kroki_stanu": 0.5473504662513733,
+   "roznica_sygnalu": 110.21967562141606
+  },
+  "sygnał ze stanu sprzed warstwy": {
+   "kroki_stanu": 0.5473504662513733,
+   "roznica_sygnalu": 51.97917691764644
+  }
+ },
+ "decyzje_dla_wszystkich_liczb": {
+  "zwykla": true,
+  "prog": true,
+  "zepsuta_zawsze_odwrotnie": true
+ },
+ "graf": [
+  {
+   "tablice": 22,
+   "bajty_tablic": 33047184,
+   "dzialania": 62,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  {
+   "tablice": 22,
+   "bajty_tablic": 33047184,
+   "dzialania": 62,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 50,
+   "liczby_w_stalych": 0,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  }
+ ]
+}

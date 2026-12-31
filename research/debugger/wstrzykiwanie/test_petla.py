@@ -15,11 +15,11 @@ from netdbg.model import Config, Model
 CFG = Config(layers=2, heads=9, groups=3, head=64, width=576, neurons=1536, vocab=50, eps=1e-5, theta=1e5)
 
 
-def network(seed=0):
-    rng, c = np.random.default_rng(seed), CFG
+def network(seed=0, c=CFG, table=1):
+    rng = np.random.default_rng(seed)
     shapes = {"self_attn.q_proj": (576, 576), "self_attn.k_proj": (192, 576), "self_attn.v_proj": (192, 576), "self_attn.o_proj": (576, 576),
               "mlp.gate_proj": (1536, 576), "mlp.up_proj": (1536, 576), "mlp.down_proj": (576, 1536), "input_layernorm": (576,), "post_attention_layernorm": (576,)}
-    w = {"model.embed_tokens.weight": rng.standard_normal((c.vocab, c.width)), "model.norm.weight": np.ones(c.width)}
+    w = {"model.embed_tokens.weight": table * rng.standard_normal((c.vocab, c.width)), "model.norm.weight": np.ones(c.width)}
     for l in range(c.layers):
         w |= {f"model.layers.{l}.{k}.weight": rng.standard_normal(v) * 0.05 if len(v) == 2 else rng.uniform(0.5, 1.5, v) for k, v in shapes.items()}
     return Model(c, {k: np.ascontiguousarray(v, np.float32) for k, v in w.items()}, None, "sieć losowa")

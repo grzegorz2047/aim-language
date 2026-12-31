@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import weakref
 
 import numpy as np
 import onnx
@@ -724,30 +725,119 @@ class CompareTests(unittest.TestCase):
 
     def test_copies_of_weights_have_a_limit_before_any_session(self):
         model = build()
-        size = 2 * 2 * WEIGHTS["w"].nbytes  # Dwa modele i dwie sesje dla gałęzi else.
-        with patch.object(verify, "MAX_BRANCH_WEIGHTS", size):
+        size = WEIGHTS["w"].nbytes
+        # W każdym z dwóch modeli jedna sesja gałęzi then i dwie gałęzi else.
+        work = 2 * (3 * verify.SESSION_WORK + 2 * size)
+        with patch.object(verify, "MAX_BRANCH_WEIGHTS", size), patch.object(verify, "MAX_BRANCH_WORK", work):
             self.assertTrue(verify.compare(model, model)["exact"])
-        for name, limit, pattern in (("MAX_BRANCH_WEIGHTS", size - 1, "osobnych kopii wag"), ("MAX_IFS", 0, "najwyżej 0")):
+        with patch.multiple(verify, MIN_BATCH=1, MAX_BATCH=1, MAX_BRANCH_WORK=5 * work):
+            self.assertTrue(verify.compare(model, model, cases(*[[1, 1]] * 5), auto=False)["exact"])
+            with self.assertRaisesRegex(ValueError, "zbyt wielu kopii wag"):
+                verify.compare(model, model)  # 16 prób, każda w osobnej porcji.
+        for name, limit, pattern in (("MAX_BRANCH_WEIGHTS", size - 1, "osobnej kopii wag"),
+                                     ("MAX_BRANCH_WORK", work - 1, "zbyt wielu kopii wag")):
             with patch.object(verify, name, limit), patch.object(verify, "make_session") as create, \
                     self.assertRaisesRegex(ValueError, pattern):
                 verify.compare(model, model)
             create.assert_not_called()
 
+    def test_one_copy_of_weights_at_a_time_and_models_stay_unchanged(self):
+        """Najwyżej jedna sesja naraz, także po błędzie w gałęzi spoza ścieżki i przy kilku porcjach."""
+        body = (f"{HEAD}let i = i64(p) let s = tanh(x) let y = if p < two {{ let g = gather(w, i, axis=0) "
+                "reshape(g, size) } else { let m = s @ w relu(m) } let z = if p > two { let m2 = y @ w m2 + a } "
+                "else { y } return z")
+        model = build(body, weights={"two": np.array([[2]], np.float32), "size": np.array([1, 2], np.int64)})
+        saved, create, alive, made = model.SerializeToString(), verify.make_session, [], []
+
+        def tracked(*args, **kwargs):
+            self.assertEqual([ref() for ref in alive if ref() is not None], [])
+            made.append(None)
+            session = create(*args, **kwargs)
+            alive.append(weakref.ref(session))
+            return session
+        results = []
+        for batch, sessions in ((1 << 30, 1), (1, 3)):
+            with patch.multiple(verify, make_session=tracked, MIN_BATCH=batch, MAX_BATCH=batch):
+                results.append(verify.compare(model, model, cases([1, 0], [5, 0], [0, 1]), auto=False))
+            # W modelu dwie kopie całej sieci, dwa razy po dwie sesje, dwie dla m2 i jedna dla Identity.
+            self.assertEqual(len(made), sessions * 2 * (2 + 4 + 3 + 1))
+            made.clear()
+        self.assertEqual(*results)
+        self.assertTrue(results[0]["exact"] and results[0]["conditions"][0]["forced_undefined"])
+        self.assertEqual(model.SerializeToString(), saved)
+        broken = build(body.replace("<", ">"), weights={"two": np.array([[2]], np.float32),
+                                                        "size": np.array([1, 2], np.int64)})
+        with patch.object(verify, "make_session", tracked), self.assertRaisesRegex(ValueError, "dla próby 1"):
+            verify.compare(broken, broken, cases([1, 0], [5, 0]), auto=False)
+
+    def test_kept_results_do_not_hold_the_memory_of_a_session(self):
+        """Tablica z ORT jest oknem na bufor sesji i trzymałaby kopię wag po jej usunięciu."""
+        model, probes = build(), [(0, x(.75, 1)), (1, x(.25, 1))]
+        states, failure = verify._Conditional(model).run(probes, True)
+        self.assertIsNone(failure)
+        for state in states:
+            self.assertEqual(set(state.values), {"x", "p", "s", "y__if", "y", "y__then", "m", "y__else"})
+            self.assertTrue(all(value.flags.owndata for value in (*state.values.values(), state.final)))
+        self.assertTrue(all(value.flags.owndata for value in verify._finals(model, probes)[0]))
+
+    def test_first_error_does_not_depend_on_the_order_of_sessions(self):
+        """Etap liczy wszystkie próby naraz, a mimo to o wyniku decyduje najwcześniejsza próba."""
+        weights = {"two": np.array([[2]], np.float32)}
+        model = build(f"{HEAD}let q = log(p) let y = if q > two {{ x }} else {{ x @ w }} return y", weights=weights)
+        nan, inf, fine = [-1, 1], [0, 1], [1, 1]
+        for rows, pattern in (((fine, nan, inf), "NaN w operandzie 'q' warunku if w próbie 1"),
+                              ((fine, inf, nan), "nieskończoność we wzorcu 'q' w próbie 1"),
+                              ((inf, [np.nan, 0]), "nieskończoność we wzorcu 'q' w próbie 0"),
+                              ((fine, [np.nan, 0], inf), "na wejściu w próbie 1")):
+            for batch in (1 << 30, 1):
+                with patch.multiple(verify, MIN_BATCH=batch, MAX_BATCH=batch), self.assertRaisesRegex(ValueError, pattern):
+                    verify.compare(model, model, cases(*rows), auto=False)
+        run = verify._run
+
+        def failing(place, number):
+            def replacement(session, names, feed, index):
+                if index == number and (names or [None])[0] == place:
+                    raise ValueError(f"Błąd {place} {number}.")
+                return run(session, names, feed, index)
+            return patch.object(verify, "_run", replacement)
+        # Zwykły wynik sieci (None) liczymy na końcu, ale błąd w próbie 0 jest wcześniejszy niż w próbie 1.
+        for place in (None, "z", "m"):
+            with failing(place, 0), self.assertRaisesRegex(ValueError, f"Błąd {place} 0"):
+                other = build(f"{HEAD}let q = log(p) let z = if q <= two {{ let m = x @ w m + a }} else {{ x }} return z",
+                              weights=weights)
+                verify.compare(other, other, cases(fine, nan), auto=False)
+
+    def test_failed_session_wins_over_a_failed_probe(self):
+        model, create = build(f"{HEAD}let q = log(p) let y = if q > prog {{ x }} else {{ x @ w }} return y"), \
+            verify.make_session
+        for failing, expected in (([1], 1), ([2], 2), ([1, 3], 3), ([1, 4], 4), ([8], 8), ([9, 10], 9)):
+            number = 0
+
+            def broken(*args, **kwargs):
+                nonlocal number
+                number += 1
+                if number in failing:
+                    raise ValueError(f"Sesja {number}.")
+                return create(*args, **kwargs)
+            with patch.object(verify, "make_session", broken), self.assertRaisesRegex(ValueError, f"Sesja {expected}\\."):
+                verify.compare(model, model, cases([-1, 1]), auto=False)
+
     def test_choice_changed_by_optimization_counts_for_no_branch(self):
         model, run = build(), verify._Conditional.run
 
         def flipped(self, *args):
-            nodes, plain, quick, final = run(self, *args)
-            return nodes, plain, [not q for q in quick], final
+            states, failure = run(self, *args)
+            for state in states:
+                state.optimized = [not q for q in state.optimized]
+            return states, failure
         with patch.object(verify._Conditional, "run", flipped):
             result = verify.compare(model, model, cases([.75, 0], [0, 0]), auto=False)
         self.assertEqual({k: result["conditions"][0][k] for k in ("then", "else", "choice_differs", "complete")},
                          {"then": 0, "else": 0, "choice_differs": 2, "complete": False})
         self.assertTrue(result["exact"])
 
-        def one_side(self, x, index, check):
-            nodes, plain, quick, final = run(self, x, index, check)
-            return nodes, plain, quick if check else [not q for q in quick], final
+        def one_side(self, probes, check):
+            return (run if check else flipped)(self, probes, check)
         with patch.object(verify._Conditional, "run", one_side):
             result = verify.compare(model, model, cases([.75, 0]), auto=False)
         self.assertFalse(result["exact"])

@@ -1,0 +1,30 @@
+{
+ "onnxruntime": "1.29.0",
+ "ciagi": {
+  "tekstów": 128,
+  "identyczne wyniki": 128,
+  "porównanych liczb": 17039360,
+  "największa różnica wzoru od NumPy": 0.0,
+  "SHA-256 wyników": "20f0a776beb8af5c38b82d55bf7f4b2985862487db23788bbecf4283ac2768d4",
+  "średnio": {
+   "udzial_13_s1": 0.2858269214630127,
+   "zgodnosc_14_5": 0.9177578687667847,
+   "zgodnosc_22_14": 0.39754170179367065
+  },
+  "największa względna różnica od lfm.py": 3.3940645494112687e-07
+ },
+ "tekst": {
+  "tekstów": 224,
+  "identyczne wyniki": 224,
+  "porównanych liczb": 117899264,
+  "największa różnica wzoru od NumPy": 0.0,
+  "SHA-256 wyników": "b6effdeb2503a944a806a52b5b29ddaa1d0206d48830a32e9f08e30fac79c505",
+  "średnio": {
+   "udzial_13_s1": 0.28209179639816284,
+   "zgodnosc_14_5": 0.44803357124328613,
+   "zgodnosc_22_14": 0.42620834708213806
+  },
+  "największa względna różnica od lfm.py": 4.3486451772878354e-07
+ },
+ "K5": true
+}

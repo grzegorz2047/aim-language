@@ -7,12 +7,12 @@ from pathlib import Path
 import sys
 
 HERE=Path(__file__).resolve().parent
-ROOT=next(p for p in HERE.parents if (p/"aim_records.py").is_file())
+ROOT=next(p for p in HERE.parents if (p/"aim.py").is_file())
 sys.path.insert(0,str(ROOT))
 
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 def compile_all(name="spis"):

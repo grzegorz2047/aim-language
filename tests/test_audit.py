@@ -11,13 +11,13 @@ import numpy as np
 import onnx
 from safetensors.numpy import load, save
 
-from audit import audit
-from compiler import compile_source
-from contracts import Contract
-from models import export_classifier
-from onnx_export import export_onnx
-from replacement import replace
-from runtime import infer_onnx
+from aim_lang.core.audit import audit
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.models import export_classifier
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.replacement import replace
+from aim_lang.core.runtime import infer_onnx
 
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"

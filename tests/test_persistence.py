@@ -10,13 +10,13 @@ import numpy as np
 from safetensors import safe_open
 from safetensors.numpy import save
 
-from compiler import compile_source
-from contracts import Contract
-from models import export_classifier
-from onnx_export import export_onnx
-from replacement import replace
-from runtime import infer
-from streaming import Stream
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.models import export_classifier
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.replacement import replace
+from aim_lang.core.runtime import infer
+from aim_lang.core.streaming import Stream
 
 
 ROOT = Path(__file__).resolve().parents[1]

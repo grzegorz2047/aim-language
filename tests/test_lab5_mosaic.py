@@ -12,13 +12,13 @@ import unittest
 import numpy as np
 from safetensors.numpy import load
 
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from examples.lab5 import art, bench, build, images
 from examples.lab5.mosaic import (ALL, HERE, PROJECT_BYTES, RGB, SWATCHES, SYMBOLS, Matcher, Project,
                                   counts, preview, records, resize, sheet)
 from examples.lab5.specialize import compact
-from frame_io import FrameProgram
-from frame_compiler import compile_frames
+from aim_lang.frames.program import FrameProgram
+from aim_lang.frames.compiler import compile_frames
 
 
 class MosaicTests(unittest.TestCase):

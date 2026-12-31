@@ -16,7 +16,7 @@ HERE = ROOT / "examples" / "use11"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aim_extensions import Artifact, compile_pair
+from aim_lang.records.extensions import Artifact, compile_pair
 from examples.use11 import koszyk_demo, pranie_demo
 
 BWIRE = koszyk_demo.BASKET_WIRE

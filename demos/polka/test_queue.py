@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 if not __package__:
     sys.path.insert(0, str(HERE.parents[1]))
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 TOP = 2**24 - 1
 JS = """

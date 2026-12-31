@@ -6,14 +6,14 @@ import numpy as np
 import onnx
 from safetensors.numpy import load, save
 
-from audit import audit
-from compiler import CompileError, compile_source
-from contracts import Contract
-from models import export_classifier
-from profiling import inspect_file
-from replacement import replace
-from runtime import infer, infer_onnx
-from sparse import output_pair
+from aim_lang.core.audit import audit
+from aim_lang.core.compiler import CompileError, compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.models import export_classifier
+from aim_lang.core.profiling import inspect_file
+from aim_lang.core.replacement import replace
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.sparse import output_pair
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "adaptive"

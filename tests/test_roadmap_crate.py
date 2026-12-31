@@ -4,7 +4,7 @@ import random
 import unittest
 
 from examples.roadmap import crate
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 def reference(items, mask):

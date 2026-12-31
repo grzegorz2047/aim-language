@@ -10,9 +10,9 @@ import numpy as np
 import onnxruntime as ort
 from safetensors.numpy import save
 
-from compiler import CompileError, compile_source
-from onnx_export import export_onnx
-from runtime import infer
+from aim_lang.core.compiler import CompileError, compile_source
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer
 
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"

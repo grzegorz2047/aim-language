@@ -3,9 +3,9 @@ from dataclasses import replace
 import unittest
 
 from aim_lang.chat.session import Chat
-from aim_evidence import Document
-from aim_offers import Offers, verify_fact
-from aim_resolve import resolve
+from aim_lang.records.evidence import Document
+from aim_lang.records.offers import Offers, verify_fact
+from aim_lang.records.resolve import resolve
 
 
 BASE = dict(current=6300, proposed=5200, activation=1500, months=12, router=380, monthly=1)

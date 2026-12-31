@@ -22,7 +22,7 @@ Opcjonalne `aim.teacher` na zwykłym rekordzie wskazuje lokalnego nauczyciela. S
 
 **Format 4** · Program z deklaracją `frame nazwa: [u8; F] output M { ... }` ma niezależne rekordy. Obowiązują [reguły ramek](ramki.md) i [obsługa porcji danych](aim-4.0.md). Poniższe rozdziały opisują programy sekwencyjne.
 
-Kompilator tworzy po jednym pliku ONNX i SafeTensors dla programu. Oba zawierają komplet potrzebnych wag. Plik ONNX zawiera również graf wykonania. Do uruchomienia wersji SafeTensors służy funkcja `infer` z [runtime.py](../runtime.py), która korzysta z NumPy. Każde wywołanie zaczyna od stanu początkowego.
+Kompilator tworzy po jednym pliku ONNX i SafeTensors dla programu. Oba zawierają komplet potrzebnych wag. Plik ONNX zawiera również graf wykonania. Do uruchomienia wersji SafeTensors służy funkcja `infer` z [aim_lang/core/runtime.py](../aim_lang/core/runtime.py), która korzysta z NumPy. Każde wywołanie zaczyna od stanu początkowego.
 
 ## Jak rozpoznać pliki
 
@@ -67,11 +67,11 @@ Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Program
 
 ## Samodzielne uruchomienie SafeTensors
 
-Dla układu gęstego wystarczy plik programu, [runtime.py](../runtime.py) i biblioteki NumPy oraz SafeTensors. Dla układu rzadkiego skopiuj też plik [sparse.py](../sparse.py). Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
+Dla układu gęstego wystarczy plik programu, [aim_lang/core/runtime.py](../aim_lang/core/runtime.py) i biblioteki NumPy oraz SafeTensors. Dla układu rzadkiego skopiuj też plik [aim_lang/core/sparse.py](../aim_lang/core/sparse.py). Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
 
 ```python
 from safetensors.numpy import load_file
-from runtime import infer
+from aim_lang.core.runtime import infer
 
 weights = load_file("examples/hybrid.safetensors")
 pixels = bytes([230, 32, 55, 128, 128, 128])

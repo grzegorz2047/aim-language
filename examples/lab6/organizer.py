@@ -72,10 +72,10 @@ def split(text, sentences=True):
 class Organizer:
     def __init__(self, path=HERE / "notes.onnx"):
         if __package__:
-            from frame_io import FrameProgram
+            from aim_lang.frames.program import FrameProgram
         else:
             sys.path.insert(0, str(HERE.parents[1]))
-            from frame_io import FrameProgram
+            from aim_lang.frames.program import FrameProgram
         self.program = FrameProgram.open(path)
         if self.program.width != 16 or self.program.spec["output"] != 2:
             raise ValueError("Wybierz model notes.onnx lub notes.safetensors.")

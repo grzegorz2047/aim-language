@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_offers import SOURCE, Offers, command, register, verify_fact
+from aim_lang.records.offers import SOURCE, Offers, command, register, verify_fact
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,7 +160,7 @@ class OffersTests(unittest.TestCase):
             self.assertEqual(result["report"]["choice"], int(new < old))
 
     def test_cli_and_safetensors_only(self):
-        with patch("decisions.export", side_effect=AssertionError("unexpected ONNX")):
+        with patch("aim_lang.records.decisions.export", side_effect=AssertionError("unexpected ONNX")):
             offline = Offers(backend="safetensors")
             for text in (FIRST, CHANGE, SKIP, "Router 7,95 zł"):
                 self.assertEqual(offline.ask(text), self.session.ask(text))

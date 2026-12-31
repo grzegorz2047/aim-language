@@ -5,9 +5,9 @@ import numpy as np
 
 from build import HERE, build, page
 from verify_wasm import cases, oracle
-from aim_records import compile_record
-from aim_values import record_layout
-from frame_io import FrameProgram, metadata
+from aim_lang.records.source import compile_record
+from aim_lang.records.values import record_layout
+from aim_lang.frames.program import FrameProgram, metadata
 
 
 class Offers(unittest.TestCase):

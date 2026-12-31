@@ -9,14 +9,14 @@ import numpy as np
 from safetensors import safe_open
 from safetensors.numpy import load, save
 
-from audit import audit
-from compiler import compile_source
-from contracts import Contract
-from evaluation import embedded
-from models import export_classifier, load_artifact
-from promotion import promote
-from sparse import output_pair
-from streaming import Stream
+from aim_lang.core.audit import audit
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.evaluation import embedded
+from aim_lang.core.models import export_classifier, load_artifact
+from aim_lang.core.promotion import promote
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.streaming import Stream
 
 
 DEMO = Path(__file__).resolve().parents[1] / "examples" / "adaptive"

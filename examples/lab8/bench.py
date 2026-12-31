@@ -25,7 +25,7 @@ from examples.lab8.dublety import HERE, Engine, descriptors, pack, scan
 from examples.lab8.integer import integer_graph
 from examples.lab8.native import FLAGS, Native
 from examples.lab8.train import scenes
-from frame_io import ort_session
+from aim_lang.frames.program import ort_session
 
 
 SEED = 8807

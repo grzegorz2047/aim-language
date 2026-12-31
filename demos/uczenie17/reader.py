@@ -7,9 +7,9 @@ from pathlib import Path
 import re
 import unicodedata as ud
 
-from aim_extensions import compile_pair
-from aim_generations_model import models, execute
-from aim_notes15 import skeleton
+from aim_lang.records.extensions import compile_pair
+from aim_lang.learn.generations_model import models, execute
+from aim_lang.learn.notes import skeleton
 
 LABELS = ("ASK", "ALFA", "BETA")
 ROLES = ("brak roli", "wystawca", "źródło dokumentu", "nadanie", "nagłówek", "odbiorca")

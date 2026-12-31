@@ -2,11 +2,11 @@
 import json
 from pathlib import Path
 import onnx_web as onnx
-from aim_extensions import compile_pair, source_kind
-from frame_io import frame_source, plan_source
-from compiler import compile_source
-from frame_compiler import compile_frames
-from sparse import output_pair
+from aim_lang.records.extensions import compile_pair, source_kind
+from aim_lang.frames.program import frame_source, plan_source
+from aim_lang.core.compiler import compile_source
+from aim_lang.frames.compiler import compile_frames
+from aim_lang.core.sparse import output_pair
 
 
 _offers = None
@@ -14,7 +14,7 @@ _offers = None
 
 def offer(request):
     global _offers
-    from aim_offers import Offers
+    from aim_lang.records.offers import Offers
     if _offers is None:
         _offers = Offers(backend="safetensors")
     data = json.loads(request)
@@ -42,7 +42,7 @@ def compile_project():
     elif frame_source(path):
         safe, raw = compile_frames(source, root, warnings=warnings)
     elif plan_source(path):
-        from planner import parse_plan
+        from aim_lang.planning.planner import parse_plan
         safe, raw = parse_plan(source, root).compile()
     else:
         weights = compile_source(source, base_dir=root, optimize=True, layout="sparse", warnings_out=warnings)

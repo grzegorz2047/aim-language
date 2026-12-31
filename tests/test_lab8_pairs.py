@@ -10,7 +10,7 @@ import unittest
 
 import numpy as np
 
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from examples.lab5.mosaic import png
 from examples.lab8.art import demo
 from examples.lab8.bench import album, bind, jobs, oracle, outputs
@@ -19,8 +19,8 @@ from examples.lab8.dublety import (BLOCK, HERE, LIMIT, Engine, Match, Photo, des
 from examples.lab8.integer import integer_graph
 from examples.lab8.native import Native, weights
 from examples.lab8.train import examples
-from frame_io import FrameProgram, ort_session
-from program_tests import test_program as check_program
+from aim_lang.frames.program import FrameProgram, ort_session
+from aim_lang.core.program_tests import test_program as check_program
 
 
 HAS_READER = sys.platform == "win32" or importlib.util.find_spec("PIL")

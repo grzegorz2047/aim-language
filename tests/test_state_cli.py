@@ -5,8 +5,8 @@ import sys
 import tempfile
 import unittest
 
-from compiler import compile_source
-from sparse import output_pair
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.sparse import output_pair
 
 ROOT = Path(__file__).resolve().parents[1]
 

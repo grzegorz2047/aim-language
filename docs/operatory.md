@@ -59,7 +59,7 @@ Otrzymasz dwa wiersze.
 
 ## Jak sprawdzić wagi
 
-Mnożenie w [generatorze sieci](../network.py) sumuje iloczyny par bitów. Dzielenie porównuje kolejne przesunięcia dzielnika z bieżącą resztą i w razie potrzeby je odejmuje. Oba działania wykonuje ta sama komórka ReLU, której używają programy bez arytmetyki.
+Mnożenie w [generatorze sieci](../aim_lang/core/network.py) sumuje iloczyny par bitów. Dzielenie porównuje kolejne przesunięcia dzielnika z bieżącą resztą i w razie potrzeby je odejmuje. Oba działania wykonuje ta sama komórka ReLU, której używają programy bez arytmetyki.
 
 [Pełny test](../tests/verify_byte_ops.py) kompiluje trzy programy i uruchamia je w ONNX Runtime. Dla każdego operatora porównuje wszystkie 65 536 par wejściowych z wynikiem Pythona albo sprawdza status `3` i pusty wynik przy zerowym dzielniku. Może potrwać kilka minut.
 

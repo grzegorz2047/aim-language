@@ -8,9 +8,9 @@ import numpy as np
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from contracts import Contract
+from aim_lang.core.contracts import Contract
 from examples.lab6.organizer import FEATURES, HERE, LABELS, Organizer, flags
-from models import export_classifier
+from aim_lang.core.models import export_classifier
 
 
 def corpus(path):

@@ -9,9 +9,9 @@ import unicodedata
 
 import numpy as np
 
-from contracts import Contract
-from frame_ir import logits
-from models import export_classifier, load_classifier
+from aim_lang.core.contracts import Contract
+from aim_lang.frames.ir import logits
+from aim_lang.core.models import export_classifier, load_classifier
 
 MAX_LESSONS = 128
 MAX_INTENTS = 32

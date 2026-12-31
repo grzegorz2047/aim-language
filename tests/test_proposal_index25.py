@@ -5,10 +5,10 @@ import unittest
 
 import numpy as np
 
-from aim_records import Record, compile_record
-from aim_resolve import Resolver
-from aim_why import explain
-from decisions import compile_decision
+from aim_lang.records.source import Record, compile_record
+from aim_lang.records.resolve import Resolver
+from aim_lang.records.why import explain
+from aim_lang.records.decisions import compile_decision
 from tests.test_records import compare, weights
 from tests.test_resolve import artifacts
 

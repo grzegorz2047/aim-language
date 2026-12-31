@@ -7,12 +7,12 @@ from unittest.mock import patch
 import numpy as np
 import onnxruntime as ort
 
-from compiler import CompileError, Program, compile_program, compile_source
-from network import MAX_STATE
-from onnx_export import export_onnx
-from optimizer import optimize
-from runtime import infer
-from sparse import compress
+from aim_lang.core.compiler import CompileError, Program, compile_program, compile_source
+from aim_lang.core.network import MAX_STATE
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.optimizer import optimize
+from aim_lang.core.runtime import infer
+from aim_lang.core.sparse import compress
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -63,7 +63,7 @@ class LargeTests(unittest.TestCase):
         for setting, cause in (("MAX_EDGES", "połączeń"), ("MAX_WIDTH", "neuronów")):
             with patch("network." + setting, 600), self.assertRaisesRegex(CompileError, cause):
                 compile_program(Program(SORT), check_only=True)
-        with patch("network.MAX_ROUTING_BYTES", 1), self.assertRaisesRegex(CompileError, "Adresy"):
+        with patch("aim_lang.core.network.MAX_ROUTING_BYTES", 1), self.assertRaisesRegex(CompileError, "Adresy"):
             compile_program(Program((EXAMPLES / "hybrid.aim").read_text("utf8"), EXAMPLES),
                             check_only=True)
 

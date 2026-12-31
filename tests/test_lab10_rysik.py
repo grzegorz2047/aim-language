@@ -9,8 +9,8 @@ import unittest
 from xml.etree import ElementTree
 
 import numpy as np
-from contracts import load_tensors, save_tensors
-from aim_records import compile_record
+from aim_lang.core.contracts import load_tensors, save_tensors
+from aim_lang.records.source import compile_record
 
 from examples.lab10 import lower
 from examples.lab10.bench import oracle, validate
@@ -36,7 +36,7 @@ class RysikTests(unittest.TestCase):
             safe,_ = compile_record(source.replace("/ 16","/ "+changed),HERE)
             with self.assertRaisesRegex(ValueError,"plan"):
                 lower.integer(safe)
-        from frame_io import metadata
+        from aim_lang.frames.program import metadata
         raw = (HERE/"rysik.safetensors").read_bytes()
         for bad in (0.25,64,-1):
             values=load_tensors(raw)

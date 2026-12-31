@@ -9,9 +9,9 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
-from contracts import Contract
+from aim_lang.core.contracts import Contract
 from examples.lab8.dublety import HERE, descriptors, residual
-from models import export_classifier
+from aim_lang.core.models import export_classifier
 
 
 def scenes(rng, n):

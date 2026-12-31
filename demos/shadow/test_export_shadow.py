@@ -10,7 +10,7 @@ if __package__:
 else:
     import export_shadow as e
 
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 class DecisionExport(unittest.TestCase):

@@ -6,7 +6,7 @@ import tempfile
 
 import numpy as np
 
-from frame_ir import BOOL, Plan, byte
+from aim_lang.frames.ir import BOOL, Plan, byte
 
 JS = """const fs=require('fs'),d=process.argv[1]+'/';let bad=0;
 for(const s of JSON.parse(fs.readFileSync(d+'jobs.json'))){

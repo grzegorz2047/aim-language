@@ -11,10 +11,10 @@ import onnx
 import onnxruntime as ort
 from safetensors.numpy import load, save
 
-from compiler import compile_source
-from models import load_model
-from onnx_export import export_onnx
-from runtime import infer
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.models import load_model
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer
 
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"

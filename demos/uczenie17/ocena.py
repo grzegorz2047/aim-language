@@ -10,7 +10,7 @@ ROOT = HERE.parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from aim_notes15 import Observer, skeleton
+from aim_lang.learn.notes import Observer, skeleton
 from demos.lekcje.ocena import HERE as OLD, frozen
 from demos.uczenie17.reader import Book, LABELS
 

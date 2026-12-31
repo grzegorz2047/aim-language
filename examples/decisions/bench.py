@@ -36,10 +36,10 @@ import onnx
 import onnxruntime as ort
 import safetensors
 
-import aim_records
-import decisions
-import frame_io
-from profiling import peak_bytes
+from aim_lang.records import source as records
+from aim_lang.records import decisions
+from aim_lang.frames import program
+from aim_lang.core.profiling import peak_bytes
 
 
 HERE = Path(__file__).resolve().parent
@@ -215,7 +215,7 @@ def numpy_exact_batch(rows: np.ndarray, chunk: int = 256) -> tuple[np.ndarray, n
 
 def make_aim_safe_runner(safe_bytes: bytes) -> tuple[Callable[[np.ndarray], tuple[np.ndarray, np.ndarray]], int]:
     """Wykonawca SafeTensors z automatycznym podziałem na paczki <= max_batch."""
-    meta = frame_io.metadata(safe_bytes, ".safetensors")
+    meta = program.metadata(safe_bytes, ".safetensors")
     max_batch = int(json.loads(meta["aim.decide"])["max_batch"])
     inner = decisions.prepare_decision(safe_bytes)
 
@@ -384,10 +384,10 @@ def run_benchmark(
 
     source = CRATE_AIM.read_text(encoding="utf-8")
     (safe_bytes, onnx_bytes), compile_ms = _timed_ms(
-        lambda: aim_records.compile_record(source, HERE)
+        lambda: records.compile_record(source, HERE)
     )
     (aim_safe_fn, max_batch), safe_load_ms = _timed_ms(lambda: make_aim_safe_runner(safe_bytes))
-    onnx_sess, onnx_load_ms = _timed_ms(lambda: frame_io.ort_session(onnx_bytes))
+    onnx_sess, onnx_load_ms = _timed_ms(lambda: program.ort_session(onnx_bytes))
     dataset = np.ascontiguousarray(generate_dataset(records, seed), dtype=np.uint8)
 
     with tempfile.TemporaryDirectory(prefix="aim-bench6-") as tmp:

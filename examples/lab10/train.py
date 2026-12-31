@@ -9,8 +9,8 @@ if __name__ == "__main__":
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
-from contracts import save_tensors
-from aim_records import compile_record
+from aim_lang.core.contracts import save_tensors
+from aim_lang.records.source import compile_record
 from examples.lab10.strokes import HERE, F, H, GROUP, UNKNOWN, shape, raster, examples
 
 
@@ -50,7 +50,7 @@ def main():
     safe,onnx = compile_record((HERE/"rysik.aim").read_text("utf8"),HERE)
     (HERE/"rysik.safetensors").write_bytes(safe)
     (HERE/"rysik.onnx").write_bytes(onnx)
-    from frame_io import FrameProgram
+    from aim_lang.frames.program import FrameProgram
     model = FrameProgram(onnx,".onnx")
     labels = [5]+[n for n in range(12) if n!=5]+[12,12]
     rows = np.stack([raster(shape(n)) for n in labels[:-2]]+

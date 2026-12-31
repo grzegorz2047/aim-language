@@ -53,17 +53,17 @@ def _trained(name):
 
 
 def _sequential(source, base):
-    from compiler import compile_source
-    from onnx_export import export_onnx
+    from aim_lang.core.compiler import compile_source
+    from aim_lang.core.onnx_export import export_onnx
 
     return export_onnx(compile_source(source, base_dir=base, optimize=True, layout="sparse"))
 
 
 def _with_classifier(program, name, layers, contract):
     """Zachowaj oryginalny skrypt, tryb adaptive i politykę z deklaracji AIM."""
-    from compiler import compile_program
-    from onnx_export import export_onnx
-    from optimizer import optimize
+    from aim_lang.core.compiler import compile_program
+    from aim_lang.core.onnx_export import export_onnx
+    from aim_lang.core.optimizer import optimize
 
     shape = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
     if (program.sizes[name] != shape or contract is None
@@ -84,9 +84,9 @@ def _symbols(path, source, tmp):
 
 
 def _digit(path, source):
-    from frame_compiler import _load_layers
-    from compiler import Program
-    from frame_io import metadata
+    from aim_lang.frames.compiler import _load_layers
+    from aim_lang.core.compiler import Program
+    from aim_lang.frames.program import metadata
 
     trained = ROOT / "site" / "weights" / f"{path.stem}.safetensors"
     expected = metadata(trained.read_bytes(), trained.suffix).get("source_sha256")
@@ -99,18 +99,18 @@ def _digit(path, source):
 
 
 def _compile(name):
-    from aim_extensions import source_kind, compile_pair
-    from frame_io import frame_source, plan_source
+    from aim_lang.records.extensions import source_kind, compile_pair
+    from aim_lang.frames.program import frame_source, plan_source
 
     path = EXAMPLES / name
     source = path.read_text("utf-8-sig")
     if source_kind(source):
         return compile_pair(source, path.parent)[1]
     if plan_source(path):
-        from planner import parse_plan
+        from aim_lang.planning.planner import parse_plan
         return parse_plan(source, path.parent).compile()[1]
     if frame_source(path):
-        from frame_compiler import compile_frames
+        from aim_lang.frames.compiler import compile_frames
         # Wariant f32 opublikowany razem z doświadczeniem Lab 03.
         precision = "f32" if name == "lab3/shoal.frame.aim" else "f64"
         return compile_frames(source, path.parent, precision=precision)[1]
@@ -120,7 +120,7 @@ def _compile(name):
         with tempfile.TemporaryDirectory() as tmp:
             return _symbols(path, source, Path(tmp))
     if name == "tuning/read.aim":
-        from tuning import tune
+        from aim_lang.core.tuning import tune
         with tempfile.TemporaryDirectory() as tmp:
             tune(path.with_name("signal.aim"), name="signal", hidden=[0, 4, 8],
                  output_prefix=Path(tmp)/"signal.signal.tuned")

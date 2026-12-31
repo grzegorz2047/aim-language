@@ -22,8 +22,8 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
 from examples.roadmap import balance
-from planner_graph import PROPOSER
-from planner_training import _dataset, load_proposer
+from aim_lang.planning.graph import PROPOSER
+from aim_lang.planning.training import _dataset, load_proposer
 
 
 SEEDS = tuple(range(20))

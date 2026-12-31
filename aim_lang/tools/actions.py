@@ -8,9 +8,9 @@ import sqlite3
 
 import numpy as np
 
-from aim_extensions import compile_pair
-from aim_schema import Question
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.records.schema import Question
+from aim_lang.frames.program import FrameProgram
 
 
 def _json(data):

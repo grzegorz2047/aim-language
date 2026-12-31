@@ -10,7 +10,7 @@ from onnx.helper import make_tensor_value_info as port
 from onnx.numpy_helper import from_array
 from safetensors.numpy import load, save
 
-from model_onnx import read_onnx
+from aim_lang.core.model_onnx import read_onnx
 
 
 W = np.array([[1., -2., 3.], [-0.5, 0., 1.]], dtype=np.float32)

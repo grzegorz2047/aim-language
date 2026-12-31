@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import program_tests as runner
+from aim_lang.core import program_tests as runner
 
 
 class ParameterizedTests(unittest.TestCase):

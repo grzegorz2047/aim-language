@@ -31,7 +31,7 @@ The output is exactly `hello world`, without an extra newline character. Compila
 
 | File | Contents | Execution |
 |---|---|---|
-| [hello.safetensors](../../examples/hello.safetensors) | Four explicit tensors, 552 float32 parameters | The general function `infer` from [runtime.py](../../runtime.py) and NumPy |
+| [hello.safetensors](../../examples/hello.safetensors) | Four explicit tensors, 552 float32 parameters | The general function `infer` from [aim_lang/core/runtime.py](../../aim_lang/core/runtime.py) and NumPy |
 | [hello.onnx](../../examples/hello.onnx) | The same weights, the computation graph and the input/output loop | ONNX Runtime, one call |
 
 Neither of these files needs the source, the other file or network access. SafeTensors stores only numbers and a description of the tensors. ONNX also contains the way to use them. Both formats let you read and change the weights.
@@ -54,7 +54,7 @@ In models with a `while` loop or dynamic access to arrays, ONNX also returns a `
 
 ## How code becomes weights
 
-1. The [parser](../../syntax.py) collects the function headers. The [compiler](../../compiler.py) expands every call at the place where it is used and breaks the program down into steps. Each byte of a literal has its own step, and a condition points to two possible continuations. A `for` loop moves on to the next byte. A `while` loop goes back to checking the condition. At the end there is a STOP step.
+1. The [parser](../../aim_lang/core/syntax.py) collects the function headers. The [compiler](../../aim_lang/core/compiler.py) expands every call at the place where it is used and breaks the program down into steps. Each byte of a literal has its own step, and a condition points to two possible continuations. A `for` loop moves on to the next byte. A `while` loop goes back to checking the condition. At the end there is a STOP step.
 2. The state vector `h` contains one active position of the program, flags, bits of numbers and arrays, loop counters and working decimal digits. The input `x` is the eight bits of the current byte, from the lowest to the highest, and an end-of-input marker.
 3. When the program calls a classifier or an ensemble, the networks compute the class scores from the arguments. The bits of the number of the winning class and, optionally, seven bits of the score go to the end of `x`. In the other steps these places contain zeros.
 4. In every step the network computes the same two control layers. The symbol `@` means matrix multiplication, and `ReLU` replaces negative numbers with zero.
@@ -82,7 +82,7 @@ For example, the neuron `ReLU(p + f - 1)` takes the value 1 exactly when step `p
 | `model.i.members` | int64 vector | Indices of the classifiers in an ensemble. An ensemble and separate calls of the same classifier share weights. |
 | `model.i.percent` | float64 scalar | The scale 100 for predictions that also return a percentage score |
 
-`H` is the length of the state, and `R` is the number of neurons in the hidden layer. `P` is the total width of the fields for the class numbers and scores of the models and ensembles that are called. In `hello.aim` we have `H = R = 12` and `P = 0`. The model performs 11 printing steps and one STOP step. The two consecutive letters `l` are produced in different states. Running the model does not need the parser or the AIM source code. The [ONNX exporter](../../onnx_export.py) puts the same cell in the graph, together with input and output handling.
+`H` is the length of the state, and `R` is the number of neurons in the hidden layer. `P` is the total width of the fields for the class numbers and scores of the models and ensembles that are called. In `hello.aim` we have `H = R = 12` and `P = 0`. The model performs 11 printing steps and one STOP step. The two consecutive letters `l` are produced in different states. Running the model does not need the parser or the AIM source code. The [ONNX exporter](../../aim_lang/core/onnx_export.py) puts the same cell in the graph, together with input and output handling.
 
 ## An experiment with weights
 
@@ -90,7 +90,7 @@ Run the code below in the repository folder. Changing one coefficient in memory 
 
 ```python
 from safetensors.numpy import load_file
-from runtime import infer
+from aim_lang.core.runtime import infer
 
 w = load_file("examples/hello.safetensors")
 print(infer(w))                        # b'hello world'

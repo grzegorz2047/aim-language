@@ -13,10 +13,10 @@ if __name__=="__main__":
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
-from aim_records import compile_record
-from contracts import load_tensors, save_tensors
+from aim_lang.records.source import compile_record
+from aim_lang.core.contracts import load_tensors, save_tensors
 from examples.lab10.strokes import HERE as ORIGINAL, UNKNOWN, F, GROUP, sketch, raster, examples
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 MODES=("frozen","replace","pa")
 C=0.06

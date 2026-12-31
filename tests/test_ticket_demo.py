@@ -16,7 +16,7 @@ import numpy as np
 import onnxruntime as ort
 
 from examples.pipeline import demo
-from planner import encode_jobs
+from aim_lang.planning.planner import encode_jobs
 
 
 ORDER = demo.Order("003124", (3, 3, 2, 2, 2), 8, 9)

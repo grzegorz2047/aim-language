@@ -10,8 +10,8 @@ import numpy as np
 import onnxruntime as ort
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compiler import compile_source
-from onnx_export import export_onnx
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.onnx_export import export_onnx
 
 
 OPERATIONS = {"*": operator.mul, "/": operator.floordiv, "%": operator.mod}

@@ -122,7 +122,7 @@ Zamiast wywołania ONNX z poprzedniego przykładu możesz użyć poniższego fra
 from pathlib import Path
 import numpy as np
 from safetensors.numpy import load
-from frame_compiler import prepare_frames, validate_frames
+from aim_lang.frames.compiler import prepare_frames, validate_frames
 
 tensors = load(Path("examples/frames/press.safetensors").read_bytes())
 info = validate_frames(tensors)
@@ -168,7 +168,7 @@ W trybie `--rows-json` otrzymasz osobny obiekt JSON dla każdego wiersza. Po bł
 from pathlib import Path
 from safetensors.numpy import load
 from examples.lab2.demo import pixels
-from frame_compiler import compile_frames, run_frames
+from aim_lang.frames.compiler import compile_frames, run_frames
 
 fields = pixels(Path("examples/lab2/year.txt").read_text("utf-8")).astype("uint8")
 for name in ("digits", "review"):
@@ -189,7 +189,7 @@ W [programie obliczającym obciążenie drukarek](../examples/frames/loads.aim) 
 from pathlib import Path
 import numpy as np
 from safetensors.numpy import load
-from frame_compiler import compile_frames, run_frames
+from aim_lang.frames.compiler import compile_frames, run_frames
 
 path = Path("examples/frames/loads.aim")
 safe, onnx_bytes = compile_frames(path.read_text("utf-8"), path.parent)

@@ -8,11 +8,11 @@ import unittest
 import numpy as np
 from safetensors.numpy import load
 
-from compiler import compile_source
+from aim_lang.core.compiler import compile_source
 from examples.lab import bench, demo, planner
-from runtime import infer, infer_onnx
-from sparse import output_pair
-from streaming import Stream
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.streaming import Stream
 
 
 HERE = planner.HERE

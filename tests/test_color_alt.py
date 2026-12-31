@@ -10,7 +10,7 @@ import unittest
 import numpy as np
 from safetensors.numpy import load_file
 
-from models import load_model
+from aim_lang.core.models import load_model
 
 
 MODELS = Path(__file__).resolve().parents[1] / "examples" / "models"

@@ -18,15 +18,15 @@ import onnx
 import onnxruntime as ort
 from safetensors.numpy import load as load_safetensors
 
-from compiler import Program, compile_program, compile_source
+from aim_lang.core.compiler import Program, compile_program, compile_source
 from examples.lab import planner
-from models import export_classifier, load_classifier
-from optimizer import optimize as optimize_weights
-from profiling import describe as describe_program
-from runtime import infer
-from sparse import compress, output_pair, save_program
-from training import load_datasets
-from tuning import tune as tune_model
+from aim_lang.core.models import export_classifier, load_classifier
+from aim_lang.core.optimizer import optimize as optimize_weights
+from aim_lang.core.profiling import describe as describe_program
+from aim_lang.core.runtime import infer
+from aim_lang.core.sparse import compress, output_pair, save_program
+from aim_lang.core.training import load_datasets
+from aim_lang.core.tuning import tune as tune_model
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -241,7 +241,7 @@ class Aim3Bundle:
 
 def build_aim3_bundle(weights: dict[str, np.ndarray]) -> Aim3Bundle:
     """Wyeksportuj i wczytaj oba formaty AIM 3.0, mierząc czasy przygotowania."""
-    from onnx_export import export_onnx
+    from aim_lang.core.onnx_export import export_onnx
 
     compressed = compress(weights)
     safe_bytes, safe_export_ms = timed_ms(lambda: save_program(compressed))

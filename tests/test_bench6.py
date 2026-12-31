@@ -10,9 +10,9 @@ import shutil
 
 import numpy as np
 
-import aim_records
+from aim_lang.records import source
 from examples.decisions import bench
-import frame_io
+from aim_lang.frames import program
 
 
 @unittest.skipUnless(shutil.which("gcc") or shutil.which("clang"), "Potrzebny gcc lub clang")
@@ -20,10 +20,10 @@ class Bench6Tests(unittest.TestCase):
     def test_reference_c_and_aim_agree_on_edges_and_absent_items(self):
         rows = bench.generate_dataset(32, seed=202606)
         src = bench.CRATE_AIM.read_text(encoding="utf-8")
-        safe_bytes, onnx_bytes = aim_records.compile_record(src, bench.HERE)
+        safe_bytes, onnx_bytes = source.compile_record(src, bench.HERE)
         aim_safe_fn, max_batch = bench.make_aim_safe_runner(safe_bytes)
         self.assertEqual(max_batch, 256)
-        onnx_sess = frame_io.ort_session(onnx_bytes)
+        onnx_sess = program.ort_session(onnx_bytes)
         with tempfile.TemporaryDirectory() as tmp:
             c_lib, c_info = bench.compile_c_library(Path(tmp))
             try:
@@ -53,9 +53,9 @@ class Bench6Tests(unittest.TestCase):
     def test_reference_c_matches_random_sample(self):
         rows = bench.generate_dataset(128, seed=999)
         src = bench.CRATE_AIM.read_text(encoding="utf-8")
-        safe_bytes, onnx_bytes = aim_records.compile_record(src, bench.HERE)
+        safe_bytes, onnx_bytes = source.compile_record(src, bench.HERE)
         aim_safe_fn, _ = bench.make_aim_safe_runner(safe_bytes)
-        onnx_sess = frame_io.ort_session(onnx_bytes)
+        onnx_sess = program.ort_session(onnx_bytes)
         with tempfile.TemporaryDirectory() as tmp:
             c_lib, _ = bench.compile_c_library(Path(tmp))
             try:

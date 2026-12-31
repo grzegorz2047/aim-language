@@ -186,7 +186,7 @@ Wejście `input` i wyjście `output` są jednowymiarowymi tablicami bajtów `uin
 | 2 | Warunek pętli pozostał prawdziwy po wyczerpaniu limitu. |
 | −1 | Sieć nie wysłała sygnału STOP w przewidzianej liczbie kroków. Sprawdź wagi i budżet modelu. |
 
-Przy błędzie `output` jest puste. Poprawny program również może niczego nie wypisać, dlatego zawsze sprawdzaj dostępny kod `status`. Funkcje `infer` i `infer_onnx` z [runtime.py](../runtime.py) zgłaszają przy błędzie wyjątek `ValueError`. Polecenie `aim run` wypisuje komunikat na standardowym wyjściu błędów i kończy się kodem różnym od zera.
+Przy błędzie `output` jest puste. Poprawny program również może niczego nie wypisać, dlatego zawsze sprawdzaj dostępny kod `status`. Funkcje `infer` i `infer_onnx` z [aim_lang/core/runtime.py](../aim_lang/core/runtime.py) zgłaszają przy błędzie wyjątek `ValueError`. Polecenie `aim run` wypisuje komunikat na standardowym wyjściu błędów i kończy się kodem różnym od zera.
 
 ## Jak sieć pamięta dane
 

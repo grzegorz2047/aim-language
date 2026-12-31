@@ -12,7 +12,7 @@ from safetensors.numpy import save
 
 from examples.planning import controls
 from examples.roadmap import balance
-import planner_graph as graph
+from aim_lang.planning import graph
 
 
 class PlanControlTests(unittest.TestCase):

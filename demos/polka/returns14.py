@@ -21,8 +21,8 @@ if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
 
 from aim_lang.tools.csv_lookup import load, table
-from aim_schema import decode
-from frame_io import FrameProgram
+from aim_lang.records.schema import decode
+from aim_lang.frames.program import FrameProgram
 
 COLUMNS = ["raport", "pozycja", "magazyn", "sku", "ilosc", "polka"]
 RANK = (4,3,1,1,0,0,2)

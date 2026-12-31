@@ -6,8 +6,8 @@ import shutil
 import unittest
 
 import numpy as np
-from frame_io import ort_session
-from planner import encode_jobs
+from aim_lang.frames.program import ort_session
+from aim_lang.planning.planner import encode_jobs
 
 ROOT=Path(__file__).resolve().parents[1]
 LAB=ROOT/"examples"/"lab13"

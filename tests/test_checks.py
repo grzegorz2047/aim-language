@@ -14,8 +14,8 @@ import onnx
 from safetensors.numpy import save
 
 import aim
-import runtime
-import training
+from aim_lang.core import runtime
+from aim_lang.core import training
 
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"
@@ -114,7 +114,7 @@ class CheckTests(unittest.TestCase):
         train.write_text("x,label\n0,0\n255,1\n", encoding="utf-8")
         valid.write_text("x,label\n5,0\n250,1\n", encoding="utf-8")
         before = self.snapshot()
-        with patch("training.fit", side_effect=AssertionError), redirect_stdout(io.StringIO()):
+        with patch("aim_lang.core.training.fit", side_effect=AssertionError), redirect_stdout(io.StringIO()):
             aim.check(self.source)
         self.assertEqual(self.snapshot(), before)
         self.cli("check")
@@ -132,9 +132,9 @@ class CheckTests(unittest.TestCase):
         for suffix in (".gate.onnx", ".gate.safetensors"):
             self.source.with_suffix(suffix).write_bytes(b"old classifier")
         before = self.snapshot()
-        with (patch("training.fit", wraps=training.fit) as fit,
-              patch("runtime.infer", wraps=runtime.infer) as tensors,
-              patch("runtime.infer_onnx", wraps=runtime.infer_onnx) as graphs,
+        with (patch("aim_lang.core.training.fit", wraps=training.fit) as fit,
+              patch("aim_lang.core.runtime.infer", wraps=runtime.infer) as tensors,
+              patch("aim_lang.core.runtime.infer_onnx", wraps=runtime.infer_onnx) as graphs,
               redirect_stderr(io.StringIO())):
             self.assertEqual(aim.verify(self.source, data=b"\x00\xff"), b"01")
         fit.assert_called_once()
@@ -152,6 +152,6 @@ class CheckTests(unittest.TestCase):
     def test_verify_rejects_a_backend_mismatch(self):
         self.source.write_text('print "ok"', encoding="utf-8")
         for outputs in ((b"wrong", b"ok"), (b"ok", b"wrong")):
-            with (self.subTest(outputs=outputs), patch("runtime.infer_onnx", side_effect=outputs),
+            with (self.subTest(outputs=outputs), patch("aim_lang.core.runtime.infer_onnx", side_effect=outputs),
                   self.assertRaises(ValueError)):
                 aim.verify(self.source, data=b"")

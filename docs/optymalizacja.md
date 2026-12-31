@@ -42,8 +42,8 @@ Jeśli w źródle występuje `train`, kompilator nadal uczy klasyfikator. Jego o
 W katalogu repozytorium możesz też skompilować program bez zapisywania pliku.
 
 ```python
-from compiler import compile_source
-from runtime import infer
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.runtime import infer
 
 weights = compile_source('print "hello world"', optimize=True)
 print(infer(weights).decode("utf-8"))

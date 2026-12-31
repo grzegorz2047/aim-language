@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import compiler
-import frame_compiler
-import program_tests
+from aim_lang.core import compiler
+from aim_lang.frames import compiler as frame_compiler
+from aim_lang.core import program_tests
 
 
 FRAMES = Path(__file__).resolve().parents[1] / "examples" / "frames"

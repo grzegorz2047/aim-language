@@ -25,7 +25,7 @@ import onnxruntime as ort
 from safetensors.numpy import load
 
 from examples.lab7 import ogonek
-from frame_io import FrameProgram, ort_session
+from aim_lang.frames.program import FrameProgram, ort_session
 
 
 FLAGS = ["-std=c17", "-O3", "-march=native", "-Wall", "-Wextra", "-shared", "-fPIC"]

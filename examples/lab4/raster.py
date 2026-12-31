@@ -14,8 +14,8 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
 
-from frame_compiler import _prepare
-from frame_onnx import OP
+from aim_lang.frames.compiler import _prepare
+from aim_lang.frames.onnx_graph import OP
 
 
 WIDTH, HEIGHT = 192, 108

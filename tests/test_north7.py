@@ -12,7 +12,7 @@ import zlib
 
 import numpy as np
 
-from aim_raster import compile_raster
+from aim_lang.records.raster import compile_raster
 from examples.lab4 import bench, north as lab
 from examples.raster import north
 

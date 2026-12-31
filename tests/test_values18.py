@@ -7,11 +7,11 @@ import sys
 import tempfile
 import unittest
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_schema import Question, Schema
-from aim_values import record_layout
-from frame_io import frame_spec, metadata
-from program_tests import run_program
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.schema import Question, Schema
+from aim_lang.records.values import record_layout
+from aim_lang.frames.program import frame_spec, metadata
+from aim_lang.core.program_tests import run_program
 
 
 ROOT = Path(__file__).resolve().parents[1]

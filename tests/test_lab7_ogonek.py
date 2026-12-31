@@ -8,12 +8,12 @@ import unittest
 import numpy as np
 from safetensors.numpy import load
 
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from examples.lab7.evaluate import quality
 from examples.lab7.ogonek import (AMBIGUOUS, HERE, Editor, MAX_CHARS, POLISH, encode, encode_indices,
                                   labels, plain, read_text, records, render, revise)
-from frame_io import FrameProgram
-from program_tests import test_program as check_program
+from aim_lang.frames.program import FrameProgram
+from aim_lang.core.program_tests import test_program as check_program
 
 
 class PolishTests(unittest.TestCase):

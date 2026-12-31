@@ -114,7 +114,7 @@ Wartość ujemna oznacza oszczędność. `alternatives` zawiera zwięzłe porów
 wariantów. Gdy dane są kompletne, `why.decide` podaje też wynik `aim why`.
 
 ```python
-from aim_offers import Offers, verify_fact
+from aim_lang.records.offers import Offers, verify_fact
 
 session = Offers(backend="safetensors")
 line = "Płacę 79 zł. Nowa 69 zł przez 24 miesiące i 49 zł aktywacji."

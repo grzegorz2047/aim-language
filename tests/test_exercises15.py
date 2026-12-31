@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from aim_notes15 import Observer, spans
+from aim_lang.learn.notes import Observer, spans
 from demos.lekcje.ocena import assess, report, frozen, HERE
 from demos.lekcje.pracownia import Blind, Phrases
 

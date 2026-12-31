@@ -128,7 +128,7 @@ Wymagane zakończenie krótkiej listy to `else unknown`. Pełny zakres wymaga `e
 Dane wejściowe w obu formatach to `input` typu `uint8[B,W]`, B wierszy o szerokości W. `record` z `frame` zwraca `output` typu `uint8[B,N]` i dwa wektory `length` oraz `status` typu int64. Odczytuj tylko pierwsze `length` bajtów każdego wiersza. `decide` ma `output` typu `int64[B,3]` oraz `status` typu `int64[B]`. Trójka oznacza werdykt (0 UNKNOWN, 1 FEASIBLE, 2 OPTIMAL, 3 INFEASIBLE), wybór oraz cel. Ostatnie dwa pola mają znaczenie tylko dla werdyktów 1 i 2. Status różny od zera wyłącza cały wynik danego wiersza.
 
 ```python
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 import numpy as np
 
 program = Artifact.open("examples/decisions/crate.safetensors")

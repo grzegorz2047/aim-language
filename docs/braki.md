@@ -157,7 +157,7 @@ Do wielu pytań o ten sam program warto raz utworzyć obiekt `Resolver`.
 
 ```python
 from pathlib import Path
-from aim_resolve import Resolver
+from aim_lang.records.resolve import Resolver
 
 path = Path("posilki.aim")
 engine = Resolver(path.read_text("utf-8-sig"), path.parent)

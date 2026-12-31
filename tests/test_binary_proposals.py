@@ -9,11 +9,11 @@ from safetensors.numpy import save
 
 from examples.planning.binary import METHODS, _proof, compare, masks
 from examples.roadmap.balance import bound, improve, loads
-from planner_graph import MAX_JOBS, PROPOSER, _candidates, _constants, _decode, _repair
-import planner_training
+from aim_lang.planning.graph import MAX_JOBS, PROPOSER, _candidates, _constants, _decode, _repair
+from aim_lang.planning import training
 
 
-FILES = Path(planner_training.__file__).resolve().parent / "examples" / "planning"
+FILES = Path(training.__file__).resolve().parent / "examples" / "planning"
 FIXED = _constants("fast", False)
 
 

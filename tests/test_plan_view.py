@@ -89,7 +89,7 @@ class PlanViewTests(unittest.TestCase):
     def test_static_examples_match_planner(self):
         import numpy as np
         from safetensors.numpy import load
-        from planner_graph import build_plan, run_plan
+        from aim_lang.planning.graph import build_plan, run_plan
 
         examples = json.loads(self.js("console.log(JSON.stringify(samples))"))
         models = {k: load(build_plan(mode=k)[0]) for k in ("fast", "exact")}

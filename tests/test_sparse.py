@@ -11,10 +11,10 @@ import onnx
 import onnxruntime as ort
 from safetensors.numpy import load, save
 
-from compiler import compile_source
-from onnx_export import export_onnx
-from runtime import infer, prepare_cell
-from sparse import compress, output_pair
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer, prepare_cell
+from aim_lang.core.sparse import compress, output_pair
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"

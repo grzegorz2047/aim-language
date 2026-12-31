@@ -15,7 +15,7 @@ import unittest
 import numpy as np
 
 from aim_lang.tools.actions import Action
-from aim_schema import Question, Schema, _integer_rule, decode, register, run
+from aim_lang.records.schema import Question, Schema, _integer_rule, decode, register, run
 
 DEMO = Path(__file__).resolve().parents[1]/"demos"/"grocy"
 SOURCE = (DEMO/"dostawa.aim").read_text("utf8")

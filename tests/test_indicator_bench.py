@@ -7,8 +7,8 @@ import sys
 import tempfile
 import unittest
 
-from compiler import compile_source
-from onnx_export import export_onnx
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.onnx_export import export_onnx
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples" / "indicator"

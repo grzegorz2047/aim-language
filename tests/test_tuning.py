@@ -9,13 +9,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from compiler import CompileError, compile_source
-from evaluation import evaluate
-from models import load_classifier
-from replacement import _publish
-from runtime import infer
-from training import fit
-from tuning import tune
+from aim_lang.core.compiler import CompileError, compile_source
+from aim_lang.core.evaluation import evaluate
+from aim_lang.core.models import load_classifier
+from aim_lang.core.replacement import _publish
+from aim_lang.core.runtime import infer
+from aim_lang.core.training import fit
+from aim_lang.core.tuning import tune
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,7 +94,7 @@ class TuningTests(unittest.TestCase):
     def test_includes_declared_deep_architecture_and_skips_unselected_training(self):
         deep = self.original.replace("input 1", "input 1 hidden 6 relu hidden 3 relu")
         self.source.write_text(deep + self.original.replace("signal", "other"), encoding="utf-8")
-        with patch("tuning.fit", wraps=fit) as train:
+        with patch("aim_lang.core.tuning.fit", wraps=fit) as train:
             result = tune(self.source, name="signal", hidden=[0, 4])
         self.assertEqual(train.call_count, 3)
         declared = result["candidates"][0]
@@ -103,7 +103,7 @@ class TuningTests(unittest.TestCase):
         self.assertFalse((self.project / "signal.other.tuned.onnx").exists())
 
     def test_invalid_widths_names_or_sources_never_train(self):
-        with patch("tuning.fit", side_effect=AssertionError):
+        with patch("aim_lang.core.tuning.fit", side_effect=AssertionError):
             for widths in ([], [True], [-1], [1, 257], [3.5]):
                 with self.subTest(widths=widths), self.assertRaisesRegex(ValueError, "hidden"):
                     tune(self.source, name="signal", hidden=widths)
@@ -118,7 +118,7 @@ class TuningTests(unittest.TestCase):
                 tune(self.source, name="signal", hidden=[4])
 
     def test_requires_an_explicit_separate_validation_file(self):
-        with patch("tuning.fit", side_effect=AssertionError):
+        with patch("aim_lang.core.tuning.fit", side_effect=AssertionError):
             for value in ("", 'validate "train.csv"', 'validate "copy.csv"'):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     shutil.copyfile(self.project / "train.csv", self.project / "copy.csv")
@@ -151,7 +151,7 @@ class TuningTests(unittest.TestCase):
                 output.write_bytes(b"other run")
             _publish(staged, output)
 
-        with patch("tuning._publish", side_effect=collision), self.assertRaises(FileExistsError):
+        with patch("aim_lang.core.tuning._publish", side_effect=collision), self.assertRaises(FileExistsError):
             tune(self.source, name="signal", hidden=[4])
         self.assertEqual((self.project / "signal.signal.tuned.onnx").read_bytes(), b"other run")
         self.assertFalse((self.project / "signal.signal.tuned.safetensors").exists())

@@ -3,9 +3,9 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compiler import CompileError, Program, compile_source
-from program_tests import _sequential
-from streaming import Stream
+from aim_lang.core.compiler import CompileError, Program, compile_source
+from aim_lang.core.program_tests import _sequential
+from aim_lang.core.streaming import Stream
 from tests.test_streaming import session
 
 

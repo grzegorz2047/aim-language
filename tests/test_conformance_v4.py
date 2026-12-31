@@ -10,22 +10,11 @@ import unittest
 
 import numpy as np
 
-from frame_compiler import compile_frames
-from frame_io import FrameProgram
+from aim_lang.frames.compiler import compile_frames
+from aim_lang.frames.program import FrameProgram
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAMES = ROOT / "examples/frames"
-# Nazwy, które podawała dokumentacja. Przekierowują do przeniesionych modułów.
-RENAMED = {
-    "aim_text": "aim_lang.text.editor", "aim_text_profile": "aim_lang.text.profile",
-    "aim_chat": "aim_lang.chat.session", "aim_memory_candidate": "aim_lang.chat.candidate",
-    "aim_facts21": "aim_lang.assistant.facts", "aim_sources19": "aim_lang.assistant.sources",
-    "aim_semantic20": "aim_lang.assistant.semantic",
-    "aim_wasm": "aim_lang.tools.wasm", "aim_http16": "aim_lang.tools.transport",
-    "aim_cost": "aim_lang.tools.cost",
-    "aim_generations_model": "aim_lang.learn.generations_model", "aim_learn17": "aim_lang.learn.project",
-    "aim_generations_chat": "aim_lang.learn.generations_chat", "aim_diff13": "aim_lang.learn.diff",
-}
 
 
 class Conformance40(unittest.TestCase):
@@ -47,8 +36,9 @@ class Conformance40(unittest.TestCase):
     def test_installable_modules_match_zip(self):
         from tools.package_aim import MODULES
         text = (ROOT / "pyproject.toml").read_text("utf8")
-        names = json.loads(text.split("py-modules = ")[1])
-        self.assertCountEqual([name + ".py" for name in names], set(MODULES) - {"LICENSE"})
+        names = json.loads(re.search(r"(?m)^py-modules = (.+)$", text)[1])
+        self.assertEqual(names, ["aim"])
+        self.assertCountEqual(MODULES, ("LICENSE", "aim.py"))
         self.assertIn('aim = "aim:main"', text)
         # Folder pominięty w packages trafiłby do aim.pyz, ale nie do instalacji.
         packages = json.loads(re.search(r"(?m)^packages = (.+)$", text)[1])
@@ -56,41 +46,23 @@ class Conformance40(unittest.TestCase):
                    for path in (ROOT / "aim_lang").rglob("*.py")}
         self.assertCountEqual([name for name in packages if name.split(".")[0] == "aim_lang"], folders)
 
-    def test_documented_old_names_are_the_same_modules(self):
-        for old, new in RENAMED.items():
-            with self.subTest(name=old):
-                self.assertIs(import_module(old), import_module(new))
-        for name, command in (("aim_text", "text"), ("aim_cost", "cost")):
-            with self.subTest(command=command):
-                old, new = [subprocess.run([sys.executable, "-X", "utf8", *args, "--help"], cwd=ROOT,
-                                           capture_output=True, timeout=60)
-                            for args in (("-m", name), ("aim.py", command))]
-                self.assertEqual((old.returncode, old.stderr, new.returncode), (0, b"", 0))
-                self.assertTrue(old.stdout)
-                self.assertEqual(old.stdout, new.stdout)
-
     def test_documents_do_not_run_package_files(self):
         # Moduły w aim_lang mają importy względne, więc uruchomienie pliku kończy się błędem.
         found = [path.relative_to(ROOT).as_posix() for path in [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")]
                  if re.search(r"python[\d.]*(?: -\S+)* (?:\./)?aim_lang/", path.read_text("utf8"))]
         self.assertEqual(found, [])
 
-    def test_moved_modules_stay_in_their_folders(self):
+    def test_modules_stay_in_folders(self):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
-        old = (r"(?:aim_net\w*|aim_(?:matrix25|outer25"
-               r"|gguf24|rules24|quant24|archive24|filters24|gguf_cli|experts25|moe25|shared25|rowdelta25|align25|subspace25"
-               r"|text\w*|assets|studio|chat\w*|memory\w*|study"
-               r"|assistant\w*|semantic20|refresh20|sources\w*|facts21|replace221|project\w*|dialog21\w*|binding\w*"
-               r"|pack\w*|discovery"
-               r"|serve16|tool16|history16|http16|actions14|csv14|table14|table_ui|wasm|cost\w*"
-               r"|learn17|route17|evolve\w*|generations\w*|diff13))")
-        self.assertCountEqual([path.stem for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], RENAMED)
-        files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
-                                                       "site/python", "tests", "tools")
-                                       for path in (ROOT / folder).rglob("*.py"))]
-        found = [path.relative_to(ROOT).as_posix() for path in files
-                 if re.search(rf"(?m)^\s*(?:from\s+|import\s+(?:[^#\n]*,\s*)?){old}\b", path.read_text("utf8"))]
-        # Zamrożone próby mają zapisane skróty kodu, więc zachowują dawny import.
-        self.assertCountEqual(found, ["aim_reader17.py", "demos/lab17/build_windows.py",
-                                      "demos/naglowki18/naglowki.py", "demos/role20/role.py",
-                                      "demos/semantyka20/odbior_proba.py", "demos/uczenie17/reader.py"])
+        self.assertEqual([path.name for path in ROOT.glob("*.py")], ["aim.py"])
+        table = (ROOT / "docs/nazwy-modulow.md").read_text("utf8")
+        names = dict(re.findall(r"(?m)^\| `(\w+)` \| `([\w.]+)` \|$", table))
+        self.assertEqual(len(names), 143)
+        for new in names.values():
+            self.assertTrue((ROOT / (new.replace(".", "/") + ".py")).is_file(), new)
+        old = re.compile(rf"(?m)^\s*(?:from\s+|import\s+(?:[^#\n]*,\s*)?)(?:{'|'.join(names)})\b")
+        files = [ROOT / "aim.py", *(path for folder in ("aim_lang", "demos", "examples", "research",
+                                                        "site/python", "tests", "tools")
+                                    for path in (ROOT / folder).rglob("*.py"))]
+        found = [path.relative_to(ROOT).as_posix() for path in files if old.search(path.read_text("utf8"))]
+        self.assertEqual(found, [])

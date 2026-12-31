@@ -9,9 +9,9 @@ import unicodedata
 
 import numpy as np
 
-from aim_extensions import compile_pair
-from contracts import load_tensors, save_tensors
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.core.contracts import load_tensors, save_tensors
+from aim_lang.frames.program import FrameProgram
 
 # Wbudowane w moduł także w pojedynczym pliku pyz. Test porównuje z oryginałem.
 SOURCE = """# Jedna flaga na słowo. Nieznane lub sprzeczne pytanie wymaga doprecyzowania.

@@ -9,8 +9,8 @@ import numpy as np
 from safetensors.numpy import load
 
 from examples.lab4 import north
-from frame_compiler import compile_frames
-from frame_io import FrameProgram
+from aim_lang.frames.compiler import compile_frames
+from aim_lang.frames.program import FrameProgram
 
 
 HERE = north.HERE

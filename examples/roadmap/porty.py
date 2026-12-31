@@ -12,10 +12,10 @@ ROOT = HERE.parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from aim_extensions import Artifact, FORMATS
+from aim_lang.records.extensions import Artifact, FORMATS
 from examples.lab5.mosaic import records
 from examples.lab6.organizer import Organizer
-from planner import encode_jobs
+from aim_lang.planning.planner import encode_jobs
 
 NOTES = ("Zamów wodę do piątku.", "Czy to jest gotowe?", "Środa o 09:00.",
          "S\u0301roda o 09:00.", "Termin 28:99", "Spotkanie 9:15Ł", "Sala Ł12:30", "O ١:٣٠.",

@@ -128,7 +128,7 @@ A short list must end with `else unknown`. A full range requires `else infeasibl
 The input in both formats is `input` of type `uint8[B,W]`, that is B rows of width W. A `record` with a `frame` returns `output` of type `uint8[B,N]` and two vectors, `length` and `status`, of type int64. Read only the first `length` bytes of each row. `decide` has `output` of type `int64[B,3]` and `status` of type `int64[B]`. The three values are the verdict (0 UNKNOWN, 1 FEASIBLE, 2 OPTIMAL, 3 INFEASIBLE), the choice and the objective. The last two fields are meaningful only for verdicts 1 and 2. A non-zero status invalidates the whole result of that row.
 
 ```python
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 import numpy as np
 
 program = Artifact.open("examples/decisions/crate.safetensors")

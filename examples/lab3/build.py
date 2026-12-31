@@ -9,9 +9,9 @@ import numpy as np
 import onnx
 from onnx import TensorProto as T, helper as h
 
-from compiler import Program, compile_program
-from contracts import Contract
-from models import export_classifier
+from aim_lang.core.compiler import Program, compile_program
+from aim_lang.core.contracts import Contract
+from aim_lang.core.models import export_classifier
 from examples.lab3.shoal import DIRECTIONS, HERE
 
 

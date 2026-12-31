@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from aim_lang.tools import page
-from frame_io import metadata
+from aim_lang.frames.program import metadata
 
 
 SOURCE = """

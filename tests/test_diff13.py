@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from aim_lang.learn.diff import compare, expand
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.learn.generations import command, register
 from aim_lang.learn.generations_model import CONTROLS, ORDERS, execute, models, simulator, source, verify
 

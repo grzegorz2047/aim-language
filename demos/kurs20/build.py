@@ -13,9 +13,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from aim_lang.assistant import core as assistant
-from aim_extensions import compile_pair, FORMATS
+from aim_lang.records.extensions import compile_pair, FORMATS
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 GOALS = ("sala", "termin", "koszt")
 

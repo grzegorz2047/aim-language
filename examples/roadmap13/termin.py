@@ -9,9 +9,9 @@ import numpy as np
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from examples.roadmap13.paczki import EVENTS, measured
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 LIMIT = 15
 ORDERS = tuple(x for x in product(range(7), repeat=3) if any(x))

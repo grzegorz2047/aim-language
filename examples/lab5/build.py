@@ -7,9 +7,9 @@ if __name__ == "__main__":
 
 import numpy as np
 
-from contracts import Contract
+from aim_lang.core.contracts import Contract
 from examples.lab5.palette import RGB, SWATCHES
-from models import export_classifier
+from aim_lang.core.models import export_classifier
 
 
 HERE = Path(__file__).resolve().parent

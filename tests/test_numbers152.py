@@ -3,11 +3,11 @@ import unittest
 from pathlib import Path
 import numpy as np
 from aim_lang.learn.diff import compare
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.tools.page import fields
-from aim_schema import Schema
+from aim_lang.records.schema import Schema
 from aim_lang.tools.tool import Tool
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = "record R { t: i16le } frame r:R output 6 { print r.t }"

@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from training import fit
+from aim_lang.core.training import fit
 
 
 class TrainingTests(unittest.TestCase):
@@ -83,7 +83,7 @@ class TrainingTests(unittest.TestCase):
             self.train.write_bytes(b"x,label\n0,0\n" + row + b"\n")
             with self.subTest(row=row), self.assertRaisesRegex(ValueError, r"train\.csv, wiersz 3"):
                 self.fit()
-        with patch("training.MAX_ROWS", 2):
+        with patch("aim_lang.core.training.MAX_ROWS", 2):
             self.train.write_text("0,0\n255,1\n100,1\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "wiersz 3"):
                 self.fit()

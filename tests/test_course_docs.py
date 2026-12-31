@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from aim_lang.learn.project import Project, command, register
-from program_tests import test_program as check_cases, test_units as check_units
+from aim_lang.core.program_tests import test_program as check_cases, test_units as check_units
 
 
 ROOT = Path(__file__).resolve().parents[1]

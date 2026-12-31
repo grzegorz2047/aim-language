@@ -52,7 +52,7 @@ def write_outputs(targets, blobs):
 
 
 def source_program(path):
-    from compiler import Program
+    from aim_lang.core.compiler import Program
 
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj plik źródłowy z rozszerzeniem .aim.")
@@ -65,7 +65,7 @@ def emit_warnings(program):
 
 
 def check(path):
-    from compiler import compile_program
+    from aim_lang.core.compiler import compile_program
 
     program = source_program(path)
     h, neurons = compile_program(program, check_only=True)
@@ -120,7 +120,7 @@ def _discover(root, display, neighbors):
 def run_tests(args):
     """Podsumuj asercje lub wiersze CSV, osobno zachowując błędy całych plików."""
     import json
-    from program_tests import run_program, run_units
+    from aim_lang.core.program_tests import run_program, run_units
     from aim_lang.assistant.discovery import additional_tests, print_suggestions
 
     neighbors = {}
@@ -199,10 +199,10 @@ def run_tests(args):
 def verify(path, data, *, layout=None):
     """Porównaj gotowe do publikacji reprezentacje na jednym wspólnym wejściu."""
     from safetensors.numpy import load
-    from compiler import compile_program
-    from sparse import output_pair
-    from optimizer import optimize
-    from runtime import infer, infer_onnx
+    from aim_lang.core.compiler import compile_program
+    from aim_lang.core.sparse import output_pair
+    from aim_lang.core.optimizer import optimize
+    from aim_lang.core.runtime import infer, infer_onnx
 
     program = source_program(path)
     weights = compile_program(program, layout=layout)
@@ -226,10 +226,10 @@ def verify(path, data, *, layout=None):
 
 
 def build(path, *, train_only=False, optimize=False, layout=None, stream=False, batch=None):
-    from compiler import compile_program
-    from models import export_classifier
-    from sparse import output_pair
-    from training import summary
+    from aim_lang.core.compiler import compile_program
+    from aim_lang.core.models import export_classifier
+    from aim_lang.core.sparse import output_pair
+    from aim_lang.core.training import summary
 
     program = source_program(path)
     if train_only and not program.training:
@@ -251,12 +251,12 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False, 
         if batch is None:
             blobs.extend(export_classifier(result.layers, result.contract))
         else:
-            from frame_compiler import export_batch
+            from aim_lang.frames.compiler import export_batch
             blobs.extend(export_batch(result.layers, result.contract, batch))
         print(*summary(name, result), sep="\n")
     if not train_only:
         if optimize:
-            from optimizer import optimize as optimize_weights
+            from aim_lang.core.optimizer import optimize as optimize_weights
 
             before = sum(t.nbytes for t in weights.values())
             neurons = weights["b"].size
@@ -277,7 +277,7 @@ def build(path, *, train_only=False, optimize=False, layout=None, stream=False, 
 
 
 def inspect_model(path, as_json=False):
-    from profiling import inspect_file
+    from aim_lang.core.profiling import inspect_file
 
     info = inspect_file(path)
     if as_json:
@@ -339,13 +339,13 @@ def input_bytes(args):
 
 
 def run(args):
-    from runtime import infer, infer_onnx
-    import frame_io
+    from aim_lang.core.runtime import infer, infer_onnx
+    from aim_lang.frames import program as frame_io
     if not args.model.is_file() and args.rows is not None:
         raise ValueError(f"Nie znaleziono modelu {args.model}.")
     kind = frame_io.kind(args.model)
     if kind == "plan":
-        from planner import run as run_planner
+        from aim_lang.planning.planner import run as run_planner
         return run_planner(args)
     if args.jobs is not None or args.deadline is not None or args.json:
         raise ValueError("--jobs i --deadline wymagają planu, a --json planu albo programu AIM 6 lub 7.")
@@ -363,7 +363,7 @@ def run(args):
         raise ValueError("--rows i --rows-json wymagają programu ramkowego.")
 
     if args.chunk_size is not None or args.live or args.resume or args.save_state:
-        from streaming import run_stream
+        from aim_lang.core.streaming import run_stream
         import io
         if args.trace:
             raise ValueError("Śledzenie wymaga jednorazowego wykonania.")
@@ -375,7 +375,7 @@ def run(args):
     data = input_bytes(args)
     ext = args.model.suffix.lower()
     if ext == ".safetensors":
-        from contracts import load_tensors
+        from aim_lang.core.contracts import load_tensors
         from safetensors import SafetensorError
 
         try:
@@ -393,7 +393,7 @@ def run(args):
             raise ValueError(f"Błąd wykonania ONNX: {error}") from error
     else:
         raise ValueError("Podaj plik modelu .safetensors lub .onnx.")
-    from streaming import write_all
+    from aim_lang.core.streaming import write_all
     write_all(sys.stdout.buffer, result)
 
 
@@ -469,12 +469,12 @@ def main():
             from aim_library import biblioteka, mentor
         command = mentor if sys.argv[1] == "mentor" else biblioteka
         raise SystemExit(command.main(sys.argv[2:]))
-    import aim_evidence
+    from aim_lang.records import evidence
     from aim_lang.learn import generations
     from aim_lang.tools import page
-    import aim_device
-    import aim_agreement
-    import aim_schema
+    from aim_lang.core import device
+    from aim_lang.records import agreement
+    from aim_lang.records import schema
     from aim_lang.learn import evolve
     from aim_lang.tools import tool
     from aim_lang.tools import history
@@ -484,24 +484,24 @@ def main():
     tool.register(commands)
     history.register(commands)
     serve.register(commands)
-    aim_schema.register(commands)
+    schema.register(commands)
     evolve.register(commands)
-    aim_agreement.register(commands)
+    agreement.register(commands)
     page.register(commands)
     commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
     generations.register(commands)
-    aim_evidence.register(commands)
-    import aim_resolve
-    aim_resolve.register(commands)
-    import aim_offers
-    aim_offers.register(commands)
+    evidence.register(commands)
+    from aim_lang.records import resolve
+    resolve.register(commands)
+    from aim_lang.records import offers
+    offers.register(commands)
     from aim_lang.chat import session
     session.add_chat_parser(commands)
     from aim_lang.chat import study
     study.register(commands)
     commands.add_parser("why", help="Wyjaśnij, które warunki decide blokują rozwiązanie")
     if sys.argv[1:2] == ["why"]:
-        from aim_why import main as explain_cli
+        from aim_lang.records.why import main as explain_cli
         raise SystemExit(explain_cli(sys.argv[2:]))
     commands.add_parser("text", help="Pisownia, nauka, wycofanie zmian i eksperymentalny Notatnik")
     if sys.argv[1:2] == ["text"]:
@@ -516,11 +516,11 @@ def main():
         raise SystemExit(cost_cli(sys.argv[2:]))
     commands.add_parser("writer", help="Trening, śledzenie i porównania generatora")
     if sys.argv[1:2] == ["writer"]:
-        from generation import writer_cli
+        from aim_lang.generation.program import writer_cli
         raise SystemExit(writer_cli(sys.argv[2:]))
     commands.add_parser("reader", help="Odczyt, ocena i wymiana klasyfikatora")
     if sys.argv[1:2] == ["reader"]:
-        from recognition import reader_cli
+        from aim_lang.recognition.program import reader_cli
         raise SystemExit(reader_cli(sys.argv[2:]))
     converter = commands.add_parser("convert", help="Przetłumacz ONNX na sprawdzony kod net w AIM")
     converter.add_argument("model", type=Path, metavar="MODEL.onnx")
@@ -625,7 +625,7 @@ def main():
                         help="Liczba dopuszczonych strat przy poprawie netto (domyślnie 0)")
     update.add_argument("--json", action="store_true")
     runner = commands.add_parser("run", help="Wykonaj model")
-    runner.add_argument("--device", choices=aim_device.CHOICES, default="cpu", help="Procesor obliczeń ONNX")
+    runner.add_argument("--device", choices=device.CHOICES, default="cpu", help="Procesor obliczeń ONNX")
     runner.add_argument("model", type=Path)
     for command in (runner, verifier):
         command.add_argument("--shared", nargs="+", type=byte_value, help="Ostatnie pole wspólne dla batch")
@@ -674,9 +674,9 @@ def main():
             if args.command == "pack" and args.include:
                 raise ValueError("--include dotyczy tylko asystenta lub wiązania.")
         if args.command == "agree":
-            raise SystemExit(aim_agreement.command(args))
+            raise SystemExit(agreement.command(args))
         if args.command == "devices":
-            print("Wykonawcy ONNX • " + ", ".join(aim_device.available()))
+            print("Wykonawcy ONNX • " + ", ".join(device.available()))
             print("SafeTensors • cpu")
             return
         if args.command == "run":
@@ -685,12 +685,12 @@ def main():
             if args.values is not None and (args.shared or args.chunk_size is not None or
                     args.live or args.resume or args.save_state or args.trace or args.deadline is not None):
                 runner.error("--values przyjmuje jeden rekord bez opcji strumienia, --shared i --deadline.")
-            token = aim_device.DEVICE.set(aim_device.select(args.device, args.model))
+            token = device.DEVICE.set(device.select(args.device, args.model))
             if args.values is not None:
-                from aim_values import run_values
+                from aim_lang.records.values import run_values
                 raise SystemExit(run_values(args))
         if args.command in ("schema", "csv-check", "action"):
-            raise SystemExit(aim_schema.run(args))
+            raise SystemExit(schema.run(args))
         if args.command == "learn":
             raise SystemExit(project.command(args))
         if args.command == "history":
@@ -710,13 +710,13 @@ def main():
         if args.command == "chat":
             raise SystemExit(session.run_chat(args))
         if args.command == "offers":
-            raise SystemExit(aim_offers.command(args))
+            raise SystemExit(offers.command(args))
         if args.command == "resolve":
-            raise SystemExit(aim_resolve.command(args))
+            raise SystemExit(resolve.command(args))
         if args.command == "evidence":
-            raise SystemExit(aim_evidence.command(args))
+            raise SystemExit(evidence.command(args))
         if args.command == "build" and args.source.suffix.lower() == ".aim":
-            from syntax import TOKEN
+            from aim_lang.core.syntax import TOKEN
             source = args.source.read_text("utf-8-sig")
             significant = (m.group() for m in TOKEN.finditer(source) if not m.group().isspace() and not m.group().startswith("#"))
             if next(significant, "") == "text" and next(significant, "").isidentifier():
@@ -729,22 +729,22 @@ def main():
                 from aim_lang.text.editor import main as text_cli
                 raise SystemExit(text_cli(["audit", str(args.model)]))
         if args.command == "bundle" or args.command == "inspect" and args.model.is_dir():
-            from aim_bundle import create, inspect_bundle
+            from aim_lang.core.bundle import create, inspect_bundle
             import json
             report = (create(args.source, args.dest) if args.command == "bundle"
                       else inspect_bundle(args.model))
             print(json.dumps(report, indent=2, ensure_ascii=False))
             return
-        from aim_extensions import dispatch
+        from aim_lang.records.extensions import dispatch
         if dispatch(args, write_outputs, input_bytes):
             return
         if getattr(args, "shared", None):
             raise ValueError("--shared wymaga batch.")
         if args.command in ("check", "verify", "build", "train") and args.source.suffix.lower() == ".aim":
-            import frame_io
+            from aim_lang.frames import program as frame_io
             target = getattr(args, "target", None)
             if target == "plan" or (target is None and frame_io.plan_source(args.source)):
-                import planner
+                from aim_lang.planning import planner
                 planner.command(args, write_outputs)
                 return
             if args.command == "verify" and (args.jobs is not None or args.deadline is not None or args.json):
@@ -768,7 +768,7 @@ def main():
         elif args.command == "check":
             check(args.source)
         elif args.command == "verify":
-            from streaming import write_all
+            from aim_lang.core.streaming import write_all
             write_all(sys.stdout.buffer, verify(args.source, input_bytes(args), layout=args.layout))
         elif args.command in ("build", "train"):
             build(args.source, train_only=args.command == "train",
@@ -776,7 +776,7 @@ def main():
                   layout=getattr(args, "layout", None), stream=getattr(args, "stream", False),
                   batch=getattr(args, "batch", None))
         elif args.command == "tune":
-            from tuning import tune, format_report
+            from aim_lang.core.tuning import tune, format_report
 
             report = tune(args.source, name=args.model, hidden=args.hidden,
                           output_prefix=args.output_prefix)
@@ -786,7 +786,7 @@ def main():
         elif args.command == "inspect":
             inspect_model(args.model, args.json)
         elif args.command == "profile":
-            from profiling import profile, measure
+            from aim_lang.core.profiling import profile, measure
             if args.worker:
                 import json
                 print(json.dumps(measure(args.sources[0], sys.stdin.buffer.read(),
@@ -794,7 +794,7 @@ def main():
             else:
                 profile(args)
         elif args.command == "promote":
-            from promotion import promote
+            from aim_lang.core.promotion import promote
             import json
 
             try:
@@ -818,7 +818,7 @@ def main():
                 print(report["output"])
         elif args.command == "improve-plan":
             import json
-            from planner import improve_plan
+            from aim_lang.planning.planner import improve_plan
             try:
                 result = improve_plan(args.program, args.candidate, args.validate, args.output,
                                       min_groups=args.min_groups, max_regressions=args.max_regressions)
@@ -835,11 +835,11 @@ def main():
                 for warning in result["warnings"]:
                     print(warning, file=sys.stderr)
         elif args.command == "replace":
-            from replacement import replace
+            from aim_lang.core.replacement import replace
 
             print(replace(args.program, args.name, args.candidate, output=args.output))
         elif args.command == "audit":
-            from audit import audit, format_report
+            from aim_lang.core.audit import audit, format_report
 
             report = audit(args.before, args.after, name=args.model,
                            require_change=args.require_change)
@@ -848,7 +848,7 @@ def main():
             if not report["ok"]:
                 parser.exit(1)
         elif args.command == "evaluate":
-            from evaluation import evaluate, format_report
+            from aim_lang.core.evaluation import evaluate, format_report
 
             report = evaluate(args.artifact, args.csv, name=args.model, threshold=args.threshold)
             print(format_report(report, as_json=args.json))
@@ -866,7 +866,7 @@ def main():
         parser.exit(1, f"aim: Brak modułu {error.name}. Zainstaluj pakiety z requirements.txt.\n")
     finally:
         if token is not None:
-            aim_device.DEVICE.reset(token)
+            device.DEVICE.reset(token)
 
 
 if __name__ == "__main__":

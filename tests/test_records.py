@@ -9,14 +9,14 @@ import unittest
 import numpy as np
 from safetensors.numpy import save
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_records import compile_record
-from contracts import Contract, load_tensors, save_tensors
-from evaluation import embedded
-from frame_compiler import export_batch
-from frame_io import metadata
-from models import load_artifact
-from program_tests import test_program as check_cases
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.source import compile_record
+from aim_lang.core.contracts import Contract, load_tensors, save_tensors
+from aim_lang.core.evaluation import embedded
+from aim_lang.frames.compiler import export_batch
+from aim_lang.frames.program import metadata
+from aim_lang.core.models import load_artifact
+from aim_lang.core.program_tests import test_program as check_cases
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples/decisions"
@@ -413,13 +413,13 @@ class CommandTests(unittest.TestCase):
 
     def test_verify_reports_a_difference_between_formats(self):
         from unittest import mock
-        import aim_extensions
+        from aim_lang.records import extensions
         programs = [Artifact.open(HERE / ("crate" + ext)) for ext in FORMATS]
         run = programs[1].run
         programs[1].run = lambda rows: (run(rows)[0] + 1, run(rows)[1])
         args = mock.Mock(json=True, rows_json=False, rows=None)
         with self.assertRaisesRegex(ValueError, "Niezgodność"):
-            aim_extensions.render(programs, args, bytes(28))
+            extensions.render(programs, args, bytes(28))
 
 
 if __name__ == "__main__":

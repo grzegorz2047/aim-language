@@ -8,10 +8,10 @@ import unittest
 import numpy as np
 import onnx
 
-from compiler import compile_source
+from aim_lang.core.compiler import compile_source
 from examples.roadmap import specialize as lab
-from models import export_classifier
-from runtime import infer
+from aim_lang.core.models import export_classifier
+from aim_lang.core.runtime import infer
 
 
 class FieldGraphTests(unittest.TestCase):

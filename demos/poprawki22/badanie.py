@@ -215,8 +215,8 @@ def _verify_frame(folder, model, texts, labels):
     """Run the same features through the compiled AIM program and ONNX Runtime."""
     import numpy as np
     import onnxruntime as ort
-    from aim_extensions import compile_pair
-    from frame_io import FrameProgram
+    from aim_lang.records.extensions import compile_pair
+    from aim_lang.frames.program import FrameProgram
 
     frames = np.asarray([list(model.features(text)) for text in texts], np.uint8)
     expected = [model.labels.index(label) for label in labels]

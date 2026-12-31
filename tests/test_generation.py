@@ -10,10 +10,10 @@ import numpy as np
 import onnx
 from safetensors.numpy import save
 
-from frame_io import ort_session
-from generation import (PARAMS, assemble, compile_generation, decode_generation, generation_dependencies,
+from aim_lang.frames.program import ort_session
+from aim_lang.generation.program import (PARAMS, assemble, compile_generation, decode_generation, generation_dependencies,
                         parse_generation, prepare_generation, run_generation, shapes)
-from generation_lab import audit_generation, trace_generation
+from aim_lang.generation.lab import audit_generation, trace_generation
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples" / "generation"

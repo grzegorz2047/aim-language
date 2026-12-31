@@ -9,10 +9,10 @@ from unittest.mock import patch
 import numpy as np
 import onnxruntime as ort
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.assistant.semantic import SemanticStudent, normalize
 from demos.semantyka20 import dojazd, porownaj
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 LESSONS = [
     {"text": "Kiedy odbiorą makulaturę?", "intent": "data"},

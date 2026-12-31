@@ -5,7 +5,7 @@ import numpy as np
 import onnx
 
 from examples.roadmap import frames
-from streaming import Stream
+from aim_lang.core.streaming import Stream
 
 
 class FrameStudyTests(unittest.TestCase):

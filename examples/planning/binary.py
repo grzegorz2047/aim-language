@@ -11,8 +11,8 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
 
-from planner_graph import MAX_JOBS, PROPOSER, _constants, _loads, _repair
-from planner_training import (HEADS, POOL_SIZE, _dataset, _examples, _select, load_proposer)
+from aim_lang.planning.graph import MAX_JOBS, PROPOSER, _constants, _loads, _repair
+from aim_lang.planning.training import (HEADS, POOL_SIZE, _dataset, _examples, _select, load_proposer)
 
 
 METHODS = ("bits", "pairs", "moves")

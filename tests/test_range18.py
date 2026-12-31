@@ -7,10 +7,10 @@ import unittest
 import numpy as np
 from safetensors.numpy import load, save
 
-from aim_extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram, metadata
-from frame_ir import PLAN
+from aim_lang.frames.program import FrameProgram, metadata
+from aim_lang.frames.ir import PLAN
 
 
 def source(body, fields="x:u16le in 0..=500"):

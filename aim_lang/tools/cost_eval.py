@@ -386,7 +386,7 @@ def verify_pack(pack_path: str | Path, *, base_dir: str | Path | None = None) ->
     if st_path.resolve() == onnx_path.resolve():
         raise ValueError("model_safetensors i model_onnx muszą wskazywać różne pliki.")
     if st_path.is_file() and onnx_path.is_file():
-        from aim_extensions import Artifact
+        from aim_lang.records.extensions import Artifact
 
         st_art = None
         onnx_art = None

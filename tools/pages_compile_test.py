@@ -5,7 +5,7 @@ import numpy as np
 
 from aim_lang.net.syntax import _Parser, parse_net
 from aim_lang.net.modules import Modules
-from frame_io import ort_session
+from aim_lang.frames.program import ort_session
 from tools.pages_compile import EXAMPLES, HIDDEN, TRAINED, _compile, _trained, compile_example, iter_examples
 
 

@@ -9,7 +9,7 @@ import unicodedata
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from aim_semantic20 import SemanticStudent, normalize
+from aim_lang.assistant.semantic import SemanticStudent, normalize
 from demos.semantyka20.odbior_proba import SEEDS
 
 LABELS = ("termin_odbioru", "termin_wystawienia", "ilosc")
@@ -126,7 +126,7 @@ def score(rows):
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
-        for path in [Path(__file__), ROOT/"aim_semantic20.py", ROOT/"demos/semantyka20/odbior_proba.py"]:
+        for path in [Path(__file__), ROOT/"aim_lang/assistant/semantic.py", ROOT/"demos/semantyka20/odbior_proba.py"]:
             print(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
         for s in models([]):
             print(hashlib.sha256(b"".join(v.tobytes() for p in s._layers for v in p)).hexdigest())

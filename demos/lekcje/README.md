@@ -18,7 +18,7 @@ W projekcie AIM analogiczny test wykonasz przez `aim evolve pause Sklep` i `aim 
 
 ## 14.2 • Kto wystawił dokument?
 
-W [dyskusji Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx/discussions/12348) pojawił się przypadek wspólnego fragmentu nazwy. W próbie dwie fikcyjne firmy mają słowo GmbH. N0 zna pełne nazwy firm. Słownik dodaje pełne, znormalizowane notatki z 20 [przykładów](train.jsonl). [Kandydat](../../aim_notes15.py) szuka par słów pojawiających się przynajmniej trzy razy u jednej firmy i nigdy u drugiej. Pytanie jest poprawnym zachowaniem, gdy kontekst jest niejasny. Ocenę tego, czy pytanie było potrzebne, zapisano przed testem.
+W [dyskusji Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx/discussions/12348) pojawił się przypadek wspólnego fragmentu nazwy. W próbie dwie fikcyjne firmy mają słowo GmbH. N0 zna pełne nazwy firm. Słownik dodaje pełne, znormalizowane notatki z 20 [przykładów](train.jsonl). [Kandydat](../../aim_lang/learn/notes.py) szuka par słów pojawiających się przynajmniej trzy razy u jednej firmy i nigdy u drugiej. Pytanie jest poprawnym zachowaniem, gdy kontekst jest niejasny. Ocenę tego, czy pytanie było potrzebne, zapisano przed testem.
 
 Antigravity przygotował [36 prób](antigravity.jsonl), Claude [59 prób](claude.jsonl). To przykłady modeli, bez danych klientów. Oznaczenia i pliki zablokowaliśmy przed poznaniem wyniku. Skrypt sprawdza skróty plików po ujednoliceniu końców wierszy i usuwa powtórki szablonów liczbowych w kolejności nauka, Antigravity, Claude. W tym zestawie nie usunięto żadnej. Zbadaliśmy wszystkie 29 zmian i 66 odpowiedzi wspólnych, bez dobierania korzystnej próbki.
 

@@ -9,9 +9,9 @@ import unittest
 
 import numpy as np
 from aim_lang.tools.page import create, page
-from compiler import compile_source
-from runtime import infer
-from sparse import compress, save_program
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.runtime import infer
+from aim_lang.core.sparse import compress, save_program
 
 EX=Path(__file__).resolve().parents[1]/"examples"
 

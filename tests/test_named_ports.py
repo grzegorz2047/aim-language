@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from tests.test_pipeline import BASE, models, row
 
 

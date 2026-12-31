@@ -9,7 +9,7 @@ import sys
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from generation import parse_generation
+from aim_lang.generation.program import parse_generation
 
 
 def samples(grammar, heldout):

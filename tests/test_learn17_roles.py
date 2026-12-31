@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from aim_lang.learn.project import Project
-from aim_reader17 import Policy as FrozenPolicy
+from aim_lang.learn.reader import Policy as FrozenPolicy
 
 UNKNOWN = ("Delta", "Hurtownia Kreska", "firma Tuszpol")
 PREFIXES = (

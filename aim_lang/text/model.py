@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from contracts import save_tensors
+from aim_lang.core.contracts import save_tensors
 
 DIM = 16
 MARGIN = 32

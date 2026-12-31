@@ -124,8 +124,8 @@ def _read_checks(path):
 def _build(weights):
     """Bez wspólnej pamięci podręcznej wersji prywatnych."""
     import onnx
-    from contracts import load_tensors, save_tensors
-    from frame_io import metadata
+    from aim_lang.core.contracts import load_tensors, save_tensors
+    from aim_lang.frames.program import metadata
     safe, raw = compile_pair(source(weights))
     name = "aim.generation"
     graph = onnx.load_model_from_string(raw)

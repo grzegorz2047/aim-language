@@ -6,7 +6,7 @@ import onnx
 from onnx import helper as h, numpy_helper as n
 import onnxruntime as ort
 
-from onnx_safety import protect_division
+from aim_lang.core.onnx_safety import protect_division
 from tests.test_onnx_safety import quotient
 
 

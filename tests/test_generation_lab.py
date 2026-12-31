@@ -16,10 +16,10 @@ import unittest
 import numpy as np
 
 from examples.generation import review, study
-from generation import (PARAMS, assemble, compile_generation, decode_generation, parse_generation,
+from aim_lang.generation.program import (PARAMS, assemble, compile_generation, decode_generation, parse_generation,
                         read_weights, writer_cli)
-from generation_lab import matches, replay, request
-from generation_model import split, train_writer
+from aim_lang.generation.lab import matches, replay, request
+from aim_lang.generation.model import split, train_writer
 
 
 HERE = review.HERE

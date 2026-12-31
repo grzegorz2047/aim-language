@@ -1,4 +1,4 @@
-"""Testy ogólnego rastra AIM 7 (aim_raster.py), przykładów i regresji #421.7c/d."""
+"""Testy ogólnego rastra AIM 7 (aim_lang/records/raster.py), przykładów i regresji #421.7c/d."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import onnx
 import onnxruntime as ort
 from safetensors.numpy import load, save
 
-from aim_raster import (
+from aim_lang.records.raster import (
     MAX_PIXELS,
     RASTER_PLAN,
     RasterProgram,
@@ -178,7 +178,7 @@ class RasterTests(unittest.TestCase):
         self.assertEqual(int(got_st[179, 319]), 255)
 
     def test_independent_ifs_and_lab4_palette_regression(self):
-        # #421.7c: dwa niezależne warunki if (w aim_raster.py i w examples/lab4/raster.py)
+        # #421.7c: dwa niezależne warunki if (w records/raster.py i w examples/lab4/raster.py)
         src_new = """
         raster p: [u8; 4] size 16 12 {
             let v = 10
@@ -274,7 +274,7 @@ class RasterTests(unittest.TestCase):
         np.testing.assert_array_equal(RasterProgram(ox_abs, ".onnx").run(b""), want_abs)
 
         # Przekroczenie limitu pamięci przed alokacją.
-        with patch("aim_raster.MAX_MEMORY_BYTES", 4096):
+        with patch("aim_lang.records.raster.MAX_MEMORY_BYTES", 4096):
             with self.assertRaisesRegex(ValueError, "pamięci"):
                 compile_raster("raster p: [u8; 2] size 64 64 { emit p[0] % 256 }")
 

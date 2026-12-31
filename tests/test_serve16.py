@@ -18,7 +18,7 @@ from threading import Event, Thread
 import unittest
 from unittest.mock import patch
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.tools.serve import Handler, Settings, Server, command, register
 
 ROOT = Path(__file__).resolve().parents[1]

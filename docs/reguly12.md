@@ -67,7 +67,7 @@ Jednomyślność jest warunkowa. [Eksperyment Claude’a](proba-regul-12.md) pok
 ## Python i AIM
 
 ```python
-from aim_agreement import Agreement
+from aim_lang.records.agreement import Agreement
 
 trial = Agreement()
 trial.learn((3, 4, 1, 0), 1)
@@ -81,7 +81,7 @@ assert len(trial.inspect()) == 288
 print(trial.report()["counts"])
 ```
 
-[Implementacja](../aim_agreement.py) buduje 4914 reguł. Reguła dopuszcza jednego lub wszystkich nadawców, jeden z 78 ciągłych przedziałów rozmiaru, dowolną z trzech opcji dotyczących załącznika oraz jedną z trzech opcji dotyczących weekendu. Dla ostatnich dwóch pól można wymagać zera, jedynki albo pominąć cechę. Zatwierdzona lekcja usuwa wszystkie reguły, które na jej wejściu głosowały inaczej.
+[Implementacja](../aim_lang/records/agreement.py) buduje 4914 reguł. Reguła dopuszcza jednego lub wszystkich nadawców, jeden z 78 ciągłych przedziałów rozmiaru, dowolną z trzech opcji dotyczących załącznika oraz jedną z trzech opcji dotyczących weekendu. Dla ostatnich dwóch pól można wymagać zera, jedynki albo pominąć cechę. Zatwierdzona lekcja usuwa wszystkie reguły, które na jej wejściu głosowały inaczej.
 
 Python przygotowuje głosy i niezależnie sprawdza ich liczbę. Poniższy program AIM przeprowadza głosowanie w grupach po 32 wejścia. Działa w obu formatach wag.
 

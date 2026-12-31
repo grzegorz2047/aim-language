@@ -7,11 +7,11 @@ import unittest
 import numpy as np
 import onnx
 
-from compiler import Program, compile_program
+from aim_lang.core.compiler import Program, compile_program
 from examples.lab2 import bench, demo
-from models import export_classifier
-from optimizer import optimize
-from runtime import infer
+from aim_lang.core.models import export_classifier
+from aim_lang.core.optimizer import optimize
+from aim_lang.core.runtime import infer
 
 
 class FieldsTests(unittest.TestCase):

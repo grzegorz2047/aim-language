@@ -9,8 +9,8 @@ from safetensors.numpy import load
 
 from .page import CHECKS, TEMPLATE, digest, examples, fields, fnv, samples
 from .wasm import compile_plan
-from decisions import CONFIG
-from frame_ir import decode_plan
+from aim_lang.records.decisions import CONFIG
+from aim_lang.frames.ir import decode_plan
 
 
 def decision_page(raw, program, title, cases=None, *, built=False, layout=None):

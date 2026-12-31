@@ -9,9 +9,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram, metadata
+from aim_lang.frames.program import FrameProgram, metadata
 
 
 def page(source):

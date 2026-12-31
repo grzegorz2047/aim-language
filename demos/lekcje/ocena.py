@@ -10,10 +10,10 @@ ROOT = HERE.parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from aim_notes15 import Observer, skeleton
+from aim_lang.learn.notes import Observer, skeleton
 
 LOCK = {
-    "aim_notes15.py": "195c2a25e1b8fe8fd10b38dd1dae9a6c487baac9a9ebfdf4b8104ac50f5ce7db",
+    "notes.py": "195c2a25e1b8fe8fd10b38dd1dae9a6c487baac9a9ebfdf4b8104ac50f5ce7db",
     "train.jsonl": "4e1f690fa657d4da44a8e656a9b602305cb2dbb95d1ce7387f69118779967afd",
     "antigravity.jsonl": "f27da21cfbc288eb9cc030ca66813bef03bc07167eb5a49c02f50d537c39826f",
     "claude.jsonl": "a5f3fe61d463dd6f587f8b9b086b7206edeff55d7c7477262f92ecc9b45d632c",
@@ -29,7 +29,7 @@ def frozen(path):
 
 
 def assess():
-    frozen(ROOT/"aim_notes15.py")
+    frozen(ROOT/"aim_lang/learn/notes.py")
     train = frozen(HERE/"train.jsonl")
     observer = Observer(train)
     seen = {skeleton(r["text"]) for r in train}

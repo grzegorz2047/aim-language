@@ -12,11 +12,11 @@ output, = model.run(["output"], {"input": data})
 assert output.tobytes() == b"260 -240\n"
 ```
 
-Ten sam wynik uzyskasz z czterech tensorów przez funkcję `infer` w [runtime.py](../runtime.py).
+Ten sam wynik uzyskasz z czterech tensorów przez funkcję `infer` w [aim_lang/core/runtime.py](../aim_lang/core/runtime.py).
 
 ```python
 from safetensors.numpy import load_file
-from runtime import infer
+from aim_lang.core.runtime import infer
 
 weights = load_file("examples/calc.safetensors")
 assert infer(weights, bytes([10, 250])) == b"260 -240\n"
@@ -32,11 +32,11 @@ print x + 1
 ```
 <!-- output: "18446744073709551616" -->
 
-[Kompilator](../compiler.py) wyznacza zakresy liczb. Dla dodawania dwóch przedziałów sumuje dolne i górne granice, a dla odejmowania uwzględnia najniższą i najwyższą możliwą różnicę. Analiza jest ostrożna. Na przykład dla zmiennej `x: u8` wyrażenie `x - x` otrzymuje zakres od −255 do 255, chociaż podczas wykonania wynik zawsze wyniesie zero.
+[Kompilator](../aim_lang/core/compiler.py) wyznacza zakresy liczb. Dla dodawania dwóch przedziałów sumuje dolne i górne granice, a dla odejmowania uwzględnia najniższą i najwyższą możliwą różnicę. Analiza jest ostrożna. Na przykład dla zmiennej `x: u8` wyrażenie `x - x` otrzymuje zakres od −255 do 255, chociaż podczas wykonania wynik zawsze wyniesie zero.
 
 ## Dodawanie i odejmowanie
 
-[Moduł liczb całkowitych](../integers.py) rozkłada działanie na kroki od najmłodszego bitu. Dla bitów `a`, `b` i przeniesienia `c` wartość `s = a + b + c` mieści się między 0 a 3. [Generator wag](../network.py) realizuje sumator za pomocą ReLU.
+[Moduł liczb całkowitych](../aim_lang/core/integers.py) rozkłada działanie na kroki od najmłodszego bitu. Dla bitów `a`, `b` i przeniesienia `c` wartość `s = a + b + c` mieści się między 0 a 3. [Generator wag](../aim_lang/core/network.py) realizuje sumator za pomocą ReLU.
 
 ```text
 nowe_przeniesienie = ReLU(s - 1) - ReLU(s - 2)

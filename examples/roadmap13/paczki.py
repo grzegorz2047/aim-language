@@ -14,7 +14,7 @@ import numpy as np
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from aim_extensions import Artifact, compile_pair
+from aim_lang.records.extensions import Artifact, compile_pair
 
 BASE = (2, 2, 2)
 # Three kinds of packages. Counts, measured minutes. Only synthetic measurements.

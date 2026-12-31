@@ -16,7 +16,7 @@ import numpy as np
 from aim_lang.assistant.sources import COLUMNS, SourceError, confirm, evaluate_prepared, query, review
 from aim_lang.assistant.sources_model import policy_pair, policy_row
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 DEMO = Path(__file__).resolve().parents[1] / "demos" / "zrodla19"
 TODAY = "2026-12-28"

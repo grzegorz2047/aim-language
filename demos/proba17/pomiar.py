@@ -10,13 +10,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0,str(ROOT))
 
-from aim_notes15 import Observer, skeleton
-from aim_reader17 import benchmark
+from aim_lang.learn.notes import Observer, skeleton
+from aim_lang.learn.reader import benchmark
 from aim_lang.learn.project import Project
 from demos.uczenie17.ocena import run_trial, verify, train_demo
 
 FROZEN = {
-    "aim_reader17.py":"0d334ccf3fb3bd1327cd9347b0f9760eea029afa6087c7eaaa5fba4245b71bf8",
+    "aim_lang/learn/reader.py":"d879313ce42e2043c769717a4cd8764d8b6734f5039e1e2c1fee758741fe97d2",
     "demos/proba17/antigravity.jsonl":"e983de3bc9808494607561278abb60df182352ea32184a171a5ea30225395896",
     "demos/proba17/claude.jsonl":"88caed5ee1b8d4573ff94efe9f7e99fad2162c651cf655370fb467b0b5a41bf4"
 }

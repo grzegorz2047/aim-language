@@ -13,7 +13,7 @@ ROOT = HERE.parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from aim_raster import RasterProgram, compile_raster
+from aim_lang.records.raster import RasterProgram, compile_raster
 from examples.lab4.north import palette as north_palette, png
 
 

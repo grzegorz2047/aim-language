@@ -9,14 +9,14 @@ from unittest import mock
 
 import numpy as np
 
-from aim_extensions import Artifact, FORMATS
-from aim_records import compile_record
-import axes
-from axes import CANDIDATE, ROW, cost_source, dependencies, needed, schedule
-from contracts import load_tensors, save_tensors
-from decisions import Grid
-from frame_io import metadata
-from frame_ir import decode_plan, execute, logits
+from aim_lang.records.extensions import Artifact, FORMATS
+from aim_lang.records.source import compile_record
+from aim_lang.records import axes
+from aim_lang.records.axes import CANDIDATE, ROW, cost_source, dependencies, needed, schedule
+from aim_lang.core.contracts import load_tensors, save_tensors
+from aim_lang.records.decisions import Grid
+from aim_lang.frames.program import metadata
+from aim_lang.frames.ir import decode_plan, execute, logits
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples/decisions"
@@ -358,7 +358,7 @@ class AxisTests(unittest.TestCase):
         tail = " + r.a" * 300
         for goal, walks in (("m" + tail, 0), ("r.a*m" + tail, 0), ("r.a*m + r.b*m" + tail, 1)):
             source = rule(goal, source="0..4")
-            with self.subTest(walks=walks), mock.patch("axes._terms", wraps=axes._terms) as terms:
+            with self.subTest(walks=walks), mock.patch("aim_lang.records.axes._terms", wraps=axes._terms) as terms:
                 grid(source)
                 # Kompilator i wykonawca układają plan osobno, ale zawsze od tej samej sumy.
                 self.assertEqual(len({call.args[3] for call in terms.call_args_list}), walks)

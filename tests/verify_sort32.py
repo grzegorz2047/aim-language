@@ -14,9 +14,9 @@ from safetensors.numpy import load
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from compiler import compile_source
-from runtime import infer
-from sparse import output_pair
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.runtime import infer
+from aim_lang.core.sparse import output_pair
 
 
 def verify_batch(batch):

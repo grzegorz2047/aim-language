@@ -10,13 +10,13 @@ import tempfile
 import unittest
 
 import aim
-from compiler import compile_source
-from evaluation import evaluate
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.evaluation import evaluate
 from examples.symbols.prepare import make
-from replacement import replace
-from runtime import infer, infer_onnx
-from streaming import Stream
-from onnx_export import export_onnx
+from aim_lang.core.replacement import replace
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.streaming import Stream
+from aim_lang.core.onnx_export import export_onnx
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples" / "symbols"

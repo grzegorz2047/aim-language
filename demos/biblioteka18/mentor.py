@@ -7,8 +7,8 @@ import sys
 
 import numpy as np
 
-from aim_values import read_json, record_layout
-from frame_io import FrameProgram, metadata
+from aim_lang.records.values import read_json, record_layout
+from aim_lang.frames.program import FrameProgram, metadata
 if __package__:
     from .qwen_local import local_qwen, MODEL
     from .zrodla import choose

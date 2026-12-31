@@ -10,8 +10,8 @@ Pobierz projekt i [zainstaluj zależności](cli.md). W katalogu głównym urucho
 from pathlib import Path
 import numpy as np
 import onnxruntime as ort
-from planner_training import load_proposer
-from planner_graph import build_plan
+from aim_lang.planning.training import load_proposer
+from aim_lang.planning.graph import build_plan
 
 weights = load_proposer(Path("examples/planning/proposer.safetensors").read_bytes())
 safe, graph = build_plan(mode="exact", proposal=weights)
@@ -71,6 +71,6 @@ Dla ziarna 42 indeksy wierszy `chosen` wyniosły `[8,124,46,65,118,97,17,68]`. I
 
 ## Kontrola danych i wyniku
 
-Interfejs [planner_training.py](../planner_training.py) udostępnia `train_proposer(train_path, valid_path, seed)`, które zwraca bajty pliku i słownik raportu. Funkcja `score_proposer(weights, valid_path)` ocenia wagi na podanym CSV, a przy `weights=None` sprawdza samo LPT z poprawką. Pole `confirmed_rows` podaje numery potwierdzonych wierszy, zaczynając od 1. Aby porównać dwie wersje na tym samym zbiorze, sprawdź zgodność `sha256`, a potem policz różnicę zbiorów potwierdzonych wierszy. Pole `regressions` odnosi się do LPT z poprawką. W pliku wag metadane `aim.proposer` zawierają ziarno, skrót pliku treningowego, skróty SHA-256 posortowanych czasów podzielonych przez największy wspólny dzielnik w każdej grupie (po jednym bajcie na pracę), rozmiar puli oraz indeksy wybranych wierszy.
+Interfejs [aim_lang/planning/training.py](../aim_lang/planning/training.py) udostępnia `train_proposer(train_path, valid_path, seed)`, które zwraca bajty pliku i słownik raportu. Funkcja `score_proposer(weights, valid_path)` ocenia wagi na podanym CSV, a przy `weights=None` sprawdza samo LPT z poprawką. Pole `confirmed_rows` podaje numery potwierdzonych wierszy, zaczynając od 1. Aby porównać dwie wersje na tym samym zbiorze, sprawdź zgodność `sha256`, a potem policz różnicę zbiorów potwierdzonych wierszy. Pole `regressions` odnosi się do LPT z poprawką. W pliku wag metadane `aim.proposer` zawierają ziarno, skrót pliku treningowego, skróty SHA-256 posortowanych czasów podzielonych przez największy wspólny dzielnik w każdej grupie (po jednym bajcie na pracę), rozmiar puli oraz indeksy wybranych wierszy.
 
 [Testy](../tests/test_planner_training.py) sprawdzają rozłączność obu CSV i głównej próby 10 000 kolejek z ziarnem 501, powtarzalność treningu i zgodność wyników walidacji z planistą. Uruchom je przez `python -m unittest tests.test_planner_training`.

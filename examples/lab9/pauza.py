@@ -16,7 +16,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(HERE.parents[1]))
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 BLOCK = 262144
 PARTS = {1: "środek", 2: "początek", 4: "koniec"}

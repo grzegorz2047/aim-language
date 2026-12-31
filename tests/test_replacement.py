@@ -12,13 +12,13 @@ import onnx
 from safetensors import safe_open
 from safetensors.numpy import load, save
 
-from compiler import compile_source
-from contracts import Contract
-from evaluation import evaluate
-from models import export_classifier
-from onnx_export import export_onnx
-from replacement import replace
-from runtime import infer, infer_onnx
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.evaluation import evaluate
+from aim_lang.core.models import export_classifier
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.replacement import replace
+from aim_lang.core.runtime import infer, infer_onnx
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -206,7 +206,7 @@ class ReplacementTests(unittest.TestCase):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 replace(self.program[1], "gate", self.fresh[1], output=output)
         self.cli("replace", "main.onnx", "gate", "fresh.onnx", "-o", "main.onnx", fail=True)
-        with patch("replacement._publish", side_effect=OSError("test")):
+        with patch("aim_lang.core.replacement._publish", side_effect=OSError("test")):
             with self.assertRaisesRegex(OSError, "test"):
                 replace(self.program[1], "gate", self.fresh[1])
         self.assertEqual({p: p.read_bytes() for p in self.root.iterdir()}, before)

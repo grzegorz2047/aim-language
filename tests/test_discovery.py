@@ -352,7 +352,7 @@ class DiscoveryTests(unittest.TestCase):
         args = SimpleNamespace(source=self.root, cases=None, match=None, json=True)
         output = StringIO()
         results = [RuntimeError("silnik"), (1, 1, [])]
-        with patch("program_tests.run_units", side_effect=results), redirect_stdout(output):
+        with patch("aim_lang.core.program_tests.run_units", side_effect=results), redirect_stdout(output):
             self.assertEqual(run_tests(args), 1)
         report = json.loads(output.getvalue())
         self.assertFalse(report["ok"])

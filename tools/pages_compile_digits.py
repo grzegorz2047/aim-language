@@ -26,9 +26,9 @@ TRAIN = "09c51422366e5ecbe71acb37c3f6a333f886d0e9e19d0b2e058278e1353d30ad"
 
 
 def train(path: Path, dest: Path):
-    from compiler import Program
-    from contracts import save_tensors, load_tensors
-    from models import export_classifier
+    from aim_lang.core.compiler import Program
+    from aim_lang.core.contracts import save_tensors, load_tensors
+    from aim_lang.core.models import export_classifier
 
     data = path.read_text("utf-8-sig").encode("utf-8")
     if sha256(data).hexdigest() != TRAIN:

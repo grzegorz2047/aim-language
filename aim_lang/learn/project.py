@@ -3,7 +3,6 @@ from collections import defaultdict
 from copy import deepcopy
 from contextlib import contextmanager
 from hashlib import sha256
-import inspect
 import json
 import os
 from pathlib import Path
@@ -12,16 +11,17 @@ import unicodedata as ud
 
 from .generations import _digest, _must, _serialize, _tag, _transaction, _yes
 from aim_lang.chat.memory import MAX_FILE, _read, _write
-import aim_reader17
-import aim_guard17
-from aim_guard17 import Policy
-from aim_reader17 import (LABELS, LIMIT, WORD, benchmark,
+from . import guard
+from .guard import Policy
+from .reader import (LABELS, LIMIT, WORD, benchmark,
                           citation, clean_city, fold, parse, scope)
-from aim_notes15 import skeleton
+from .notes import skeleton
 
 SCHEMA = "aim.learn/1"
-RULES = sha256(inspect.getsource(aim_reader17).replace("\r\n", "\n").encode("utf-8")).hexdigest()
-GUARD = sha256(inspect.getsource(aim_guard17).replace("\r\n", "\n").encode("utf-8")).hexdigest()
+# Oznaczenia zasad zapisane w projektach użytkowników: skróty reader.py i guard.py sprzed
+# przeniesienia do tego folderu. Zmień je razem z zasadami czytania, wtedy projekt poprosi o migrację.
+RULES = "0d334ccf3fb3bd1327cd9347b0f9760eea029afa6087c7eaaa5fba4245b71bf8"
+GUARD = "af071e13678fe8c258a8b86d99f524f403dcb53a6499d2bce3ded4ee35f9e6a9"
 
 
 def _rules():
@@ -84,7 +84,7 @@ def _row(text, quote, value, role, feedback, source, origin):
             if value != "ASK":
                 _must(1 <= role_code <= 4 and risk == 0 and count == 1,
                       "Brak jednoznacznego dowodu wystawcy. Poproś o doprecyzowanie przez ASK.")
-                _must(aim_guard17._appropriate(text, role_code, proof),
+                _must(guard._appropriate(text, role_code, proof),
                       "Inna rola lub brak dokumentu sprzedaży w tym samym polu. Wybierz ASK.")
     return dict(text=text, quote=quote, span=proof["span"], value=value, role=role,
                 feedback=feedback, source=source, origin=origin)

@@ -9,12 +9,12 @@ import numpy as np
 from onnx import load_model_from_string
 from safetensors.numpy import load
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_pipeline import PORTS
-from contracts import save_tensors
-from frame_io import metadata
-from planner import encode_jobs
-from program_tests import test_program as check_cases
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.pipeline import PORTS
+from aim_lang.core.contracts import save_tensors
+from aim_lang.frames.program import metadata
+from aim_lang.planning.planner import encode_jobs
+from aim_lang.core.program_tests import test_program as check_cases
 
 
 BASE = Path(__file__).resolve().parents[1] / "examples/pipeline"
@@ -133,7 +133,7 @@ class PipelineTests(unittest.TestCase):
                 self.assertEqual(ports[2], 0)
 
     def test_67_chart_text_and_repeated_runs(self):
-        from aim_raster import compile_raster, RasterProgram
+        from aim_lang.records.raster import compile_raster, RasterProgram
         chart = (BASE.parent / "raster/load_chart.aim").read_text("utf8")
         renderer = RasterProgram(compile_raster(chart)[0], ".safetensors")
         for jobs, end in [([3,3,2,2,2], 8), ([7], None), ([255]*24, 65534),

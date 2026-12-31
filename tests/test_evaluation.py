@@ -11,12 +11,12 @@ import numpy as np
 from safetensors.numpy import load, save
 
 import aim
-from compiler import CompileError, compile_source
-from contracts import Contract, KEY
-from evaluation import evaluate, format_report
-from models import export_classifier, load_classifier
-from onnx_export import export_onnx
-from runtime import infer, infer_onnx
+from aim_lang.core.compiler import CompileError, compile_source
+from aim_lang.core.contracts import Contract, KEY
+from aim_lang.core.evaluation import evaluate, format_report
+from aim_lang.core.models import export_classifier, load_classifier
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer, infer_onnx
 
 
 ROOT = Path(__file__).resolve().parents[1]

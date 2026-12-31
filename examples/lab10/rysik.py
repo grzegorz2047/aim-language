@@ -11,7 +11,7 @@ import numpy as np
 if not __package__:
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from examples.lab10.strokes import HERE, NAMES, UNKNOWN, F, bbox, place, raster, shape, sketch
-from frame_io import FrameProgram, ort_session
+from aim_lang.frames.program import FrameProgram, ort_session
 
 
 W,H = 760,520

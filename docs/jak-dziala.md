@@ -31,7 +31,7 @@ Wynik to dokładnie `hello world`, bez dodatkowego znaku końca wiersza. Kompila
 
 | Plik | Zawartość | Wykonanie |
 |---|---|---|
-| [hello.safetensors](../examples/hello.safetensors) | Cztery jawne tensory, 552 parametry float32 | Ogólna funkcja `infer` z [runtime.py](../runtime.py) i NumPy |
+| [hello.safetensors](../examples/hello.safetensors) | Cztery jawne tensory, 552 parametry float32 | Ogólna funkcja `infer` z [aim_lang/core/runtime.py](../aim_lang/core/runtime.py) i NumPy |
 | [hello.onnx](../examples/hello.onnx) | Te same wagi, graf obliczeń i pętla wejścia/wyjścia | ONNX Runtime, jedno wywołanie |
 
 Żaden z tych plików nie wymaga źródła, drugiego pliku ani dostępu do sieci. SafeTensors przechowuje wyłącznie liczby i opis tensorów. ONNX zawiera również sposób ich użycia. Oba formaty pozwalają odczytać i zmienić wagi.
@@ -54,7 +54,7 @@ W modelach z pętlą `while` lub dynamicznym dostępem do tablic ONNX zwraca tak
 
 ## Jak kod staje się wagami
 
-1. [Analizator składni](../syntax.py) zbiera nagłówki funkcji. [Kompilator](../compiler.py) rozwija każde wywołanie w miejscu użycia i rozkłada program na kroki. Każdy bajt literału ma własny krok, a warunek wskazuje dwie możliwe kontynuacje. Pętla `for` przechodzi do następnego bajtu. Pętla `while` wraca do sprawdzenia warunku. Na końcu jest krok STOP.
+1. [Analizator składni](../aim_lang/core/syntax.py) zbiera nagłówki funkcji. [Kompilator](../aim_lang/core/compiler.py) rozwija każde wywołanie w miejscu użycia i rozkłada program na kroki. Każdy bajt literału ma własny krok, a warunek wskazuje dwie możliwe kontynuacje. Pętla `for` przechodzi do następnego bajtu. Pętla `while` wraca do sprawdzenia warunku. Na końcu jest krok STOP.
 2. Wektor stanu `h` zawiera jedną aktywną pozycję programu, flagi, bity liczb i tablic, liczniki pętli i robocze cyfry dziesiętne. Wejście `x` to osiem bitów bieżącego bajtu od najmłodszego do najstarszego oraz znacznik końca wejścia.
 3. Gdy program wywołuje klasyfikator lub zespół, sieci wyliczają wyniki klas z argumentów. Bity numeru zwycięskiej klasy i opcjonalnie siedem bitów oceny trafiają na koniec `x`. W pozostałych krokach te miejsca zawierają zera.
 4. W każdym kroku sieć liczy te same dwie warstwy sterujące. Symbol `@` oznacza mnożenie macierzowe, a `ReLU` zastępuje liczby ujemne zerem.
@@ -80,7 +80,7 @@ Przykładowo neuron `ReLU(p + f - 1)` przyjmuje wartość 1 dokładnie wtedy, gd
 | `model.i.members` | wektor int64 | Indeksy klasyfikatorów zespołu. Zespół i osobne wywołania tego samego klasyfikatora współdzielą wagi. |
 | `model.i.percent` | skalar float64 | Skala 100 dla predykcji, które zwracają także ocenę procentową |
 
-`H` oznacza długość stanu, a `R` liczbę neuronów warstwy ukrytej. `P` to łączna szerokość pól na numery klas i oceny wywoływanych modeli i zespołów. W `hello.aim` mamy `H = R = 12` oraz `P = 0`. Model wykonuje 11 kroków wypisujących i jeden krok STOP. Dwie kolejne litery `l` powstają w różnych stanach. Wykonanie modelu nie wymaga parsera ani kodu źródłowego AIM. [Eksporter ONNX](../onnx_export.py) umieszcza w grafie tę samą komórkę z obsługą wejścia i wyjścia.
+`H` oznacza długość stanu, a `R` liczbę neuronów warstwy ukrytej. `P` to łączna szerokość pól na numery klas i oceny wywoływanych modeli i zespołów. W `hello.aim` mamy `H = R = 12` oraz `P = 0`. Model wykonuje 11 kroków wypisujących i jeden krok STOP. Dwie kolejne litery `l` powstają w różnych stanach. Wykonanie modelu nie wymaga parsera ani kodu źródłowego AIM. [Eksporter ONNX](../aim_lang/core/onnx_export.py) umieszcza w grafie tę samą komórkę z obsługą wejścia i wyjścia.
 
 ## Eksperyment z wagami
 
@@ -88,7 +88,7 @@ Uruchom poniższy kod w katalogu repozytorium. Zmiana jednego współczynnika w 
 
 ```python
 from safetensors.numpy import load_file
-from runtime import infer
+from aim_lang.core.runtime import infer
 
 w = load_file("examples/hello.safetensors")
 print(infer(w))                        # b'hello world'

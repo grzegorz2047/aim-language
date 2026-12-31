@@ -7,8 +7,8 @@ import unittest
 
 import numpy as np
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_batch import PORTS, count_ids, render_batch
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.batch import PORTS, count_ids, render_batch
 
 HERE = Path(__file__).resolve().parents[1] / "examples/batch"
 

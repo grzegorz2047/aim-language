@@ -21,13 +21,13 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 
-from compiler import compile_source
+from aim_lang.core.compiler import compile_source
 from examples.lab2.bench import folded
-from frame_io import FrameProgram, ort_session
-from models import export_classifier
-from onnx_export import export_onnx
-from profiling import peak_bytes
-from runtime import read_layers
+from aim_lang.frames.program import FrameProgram, ort_session
+from aim_lang.core.models import export_classifier
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.profiling import peak_bytes
+from aim_lang.core.runtime import read_layers
 
 EX = ROOT / "examples"
 WIDTH = {"press": 2, "signal": 1, "digits": 64}
@@ -152,7 +152,7 @@ def compare(case, sizes, repeats, target, series=1):
     if target in ("sequential", "both"):
         methods["sequential"] = old_run
     if target in ("frames", "both"):
-        from frame_compiler import compile_frames
+        from aim_lang.frames.compiler import compile_frames
         src = EX / "frames" / (case + ".aim")
         (safe, graph), build_us = timed(compile_frames, src.read_text("utf8"), src.parent)
         report["setup"]["frames_compile_us"] = build_us

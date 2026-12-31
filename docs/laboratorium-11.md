@@ -10,7 +10,7 @@ W środowisku AIM uruchom Pythona w katalogu głównym projektu. Poniższe polec
 from pathlib import Path
 from examples.lab11.adapt import shifted
 from examples.lab10.strokes import NAMES
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 x, y = shifted(0, 11300, 64)
 for file in ("lab10/rysik.onnx", "lab11/demo/profile-0.onnx", "lab11/demo/profile-0.safetensors"):

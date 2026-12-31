@@ -6,9 +6,9 @@ import unittest
 
 import numpy as np
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_measures import parse_decimal, validate_measure
-from aim_records import Record
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.measures import parse_decimal, validate_measure
+from aim_lang.records.source import Record
 
 
 TEMP = 't: i16le scale 10 unit "°C" in -60.0..=60.0'

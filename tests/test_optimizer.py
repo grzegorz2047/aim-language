@@ -4,9 +4,9 @@ import unittest
 import numpy as np
 from safetensors.numpy import load, save
 
-from compiler import compile_source
-from optimizer import optimize
-from runtime import infer
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.optimizer import optimize
+from aim_lang.core.runtime import infer
 
 
 CONTROL = ("W", "b", "V")

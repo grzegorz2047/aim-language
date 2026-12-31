@@ -6,13 +6,13 @@ import numpy as np
 
 from aim_lang.tools.csv_lookup import inspect_csv, load
 from aim_lang.learn.diff import compare
-from aim_extensions import compile_pair
-from aim_records import Record
-from aim_resolve import resolve
-from contracts import save_tensors
-from compiler import compile_source
-from frame_compiler import compile_frames
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.records.source import Record
+from aim_lang.records.resolve import resolve
+from aim_lang.core.contracts import save_tensors
+from aim_lang.core.compiler import compile_source
+from aim_lang.frames.compiler import compile_frames
+from aim_lang.frames.program import FrameProgram
 
 SHOP = Path(__file__).resolve().parents[1]/"demos"/"shopify"
 

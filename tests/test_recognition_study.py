@@ -9,9 +9,9 @@ import numpy as np
 import onnxruntime as ort
 
 from examples.recognition.study import GROUPS, PER_GROUP, compare_clean, forms, segment_fonts
-from recognition import Reader, compile_recognition
-from recognition_report import dataset
-from recognition_runtime import CORRECTED, MATCH, PORTS, decide
+from aim_lang.recognition.program import Reader, compile_recognition
+from aim_lang.recognition.report import dataset
+from aim_lang.recognition.runtime import CORRECTED, MATCH, PORTS, decide
 from tests.test_recognition import HERE, source
 
 

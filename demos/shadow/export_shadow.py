@@ -10,7 +10,7 @@ if __package__:
 else:
     import shadow
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.learn.generations_model import ORDERS, models
 
 LIMIT = 15

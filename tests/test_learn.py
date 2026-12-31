@@ -6,11 +6,11 @@ import unittest
 import numpy as np
 import onnxruntime as ort
 
-from compiler import CompileError, Program, compile_program, compile_source
-from profiling import inspect_file
-from runtime import infer, infer_onnx
-from sparse import output_pair
-from streaming import Stream
+from aim_lang.core.compiler import CompileError, Program, compile_program, compile_source
+from aim_lang.core.profiling import inspect_file
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.streaming import Stream
 
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "adaptive"

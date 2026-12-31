@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from aim_lang.learn.diff import compare
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 from aim_lang.learn import generations as gen
 from aim_lang.learn.generations_model import DEFAULT, ORDERS, parse, simulator, step
 from examples.roadmap13.paczki import EVENTS

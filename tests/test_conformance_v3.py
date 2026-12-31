@@ -8,9 +8,9 @@ import unittest
 import numpy as np
 import onnxruntime as ort
 
-from compiler import CompileError, compile_source
-from sparse import output_pair
-from streaming import Stream
+from aim_lang.core.compiler import CompileError, compile_source
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.streaming import Stream
 
 
 ROOT = Path(__file__).resolve().parents[1]

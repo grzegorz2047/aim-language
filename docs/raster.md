@@ -1,6 +1,6 @@
-# Ogólny raster AIM 7 (`aim_raster.py`)
+# Ogólny raster AIM 7 (`aim_lang/records/raster.py`)
 
-Moduł [`aim_raster.py`](../aim_raster.py) kompiluje program pikselowy bezpośrednio do natywnej tablicy `uint8[H, W]`. W przeciwieństwie do eksperymentalnego [`examples/lab4/raster.py`](../examples/lab4/raster.py) obsługuje dowolny dozwolony rozmiar obrazu, dowolną liczbę parametrów bajtowych `uint8[N-2]` (w tym `0`) oraz **oba formaty**: samodzielny ONNX i SafeTensors z ogólnym wykonawcą NumPy.
+Moduł [`aim_lang/records/raster.py`](../aim_lang/records/raster.py) kompiluje program pikselowy bezpośrednio do natywnej tablicy `uint8[H, W]`. W przeciwieństwie do eksperymentalnego [`examples/lab4/raster.py`](../examples/lab4/raster.py) obsługuje dowolny dozwolony rozmiar obrazu, dowolną liczbę parametrów bajtowych `uint8[N-2]` (w tym `0`) oraz **oba formaty**: samodzielny ONNX i SafeTensors z ogólnym wykonawcą NumPy.
 
 ## Składnia źródła
 
@@ -38,7 +38,7 @@ python examples/raster/demo.py chart --backend safetensors
 
 ```python
 from pathlib import Path
-from aim_raster import RasterProgram, compile_raster
+from aim_lang.records.raster import RasterProgram, compile_raster
 
 source = Path("examples/raster/load_chart.aim").read_text(encoding="utf-8")
 safe_bytes, onnx_bytes = compile_raster(source)

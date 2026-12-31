@@ -7,9 +7,9 @@ import onnx
 import onnxruntime as ort
 from safetensors.numpy import load
 
-from compiler import CompileError, MAX_WIDTH, compile_source
-from onnx_export import export_onnx
-from runtime import infer
+from aim_lang.core.compiler import CompileError, MAX_WIDTH, compile_source
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"

@@ -11,14 +11,14 @@ import unittest
 import numpy as np
 from safetensors.numpy import save
 
-from audit import audit
-from compiler import Program, compile_program
+from aim_lang.core.audit import audit
+from aim_lang.core.compiler import Program, compile_program
 from examples.performance import bench
-from frame_compiler import compile_frames
-from frame_io import FrameProgram, FrameStream
-from models import export_classifier
-from profiling import inspect_file
-from replacement import replace
+from aim_lang.frames.compiler import compile_frames
+from aim_lang.frames.program import FrameProgram, FrameStream
+from aim_lang.core.models import export_classifier
+from aim_lang.core.profiling import inspect_file
+from aim_lang.core.replacement import replace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -233,7 +233,7 @@ class Workflow(unittest.TestCase):
                 m.graph.name += "-changed"
                 changed.write_bytes(m.SerializeToString())
             else:
-                from replacement import load_safe_program
+                from aim_lang.core.replacement import load_safe_program
                 t, meta = load_safe_program(path)
                 changed.write_bytes(save(t, metadata={**meta, "extra": "changed"}))
             self.assertFalse(audit(path, changed, name="sensor")["ok"])

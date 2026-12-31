@@ -14,10 +14,10 @@ if __name__ == "__main__":
 
 from aim_lang.chat.session import Chat, DEMO, read_trips
 from aim_lang.chat.model import BLOCKED, FILLER, LABELS, SLOTS, WORDS, key, predict
-from aim_evidence import Document
-from aim_extensions import compile_pair
-from contracts import save_tensors
-from frame_io import FrameProgram
+from aim_lang.records.evidence import Document
+from aim_lang.records.extensions import compile_pair
+from aim_lang.core.contracts import save_tensors
+from aim_lang.frames.program import FrameProgram
 
 
 # Po sześć oznaczonych fraz na pole. Trening nie zawiera nazw ani wartości z tabeli.

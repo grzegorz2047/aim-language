@@ -14,7 +14,7 @@ import numpy as np
 from aim_lang.tools import page as pack
 from aim_lang.tools.page import create, digest, samples
 from aim_lang.tools.wasm import compile_plan, exact
-from frame_ir import Plan, execute
+from aim_lang.frames.ir import Plan, execute
 
 ROOT = Path(__file__).resolve().parents[1]
 EX = ROOT / "examples"

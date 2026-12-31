@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from aim_extensions import Artifact, compile_pair
+from aim_lang.records.extensions import Artifact, compile_pair
 
 HERE=Path(__file__).resolve().parents[1]/"examples/use13"
 

@@ -17,10 +17,10 @@ from typing import Any
 
 import numpy as np
 
-from contracts import KEY, load_tensors, write_onnx_contract
-from frame_io import FrameProgram, metadata as read_metadata, ort_session
-from frame_ir import decode_plan
-from frame_onnx import Graph as FrameGraph
+from aim_lang.core.contracts import KEY, load_tensors, write_onnx_contract
+from aim_lang.frames.program import FrameProgram, metadata as read_metadata, ort_session
+from aim_lang.frames.ir import decode_plan
+from aim_lang.frames.onnx_graph import Graph as FrameGraph
 
 
 INT8_MIN = -128
@@ -320,7 +320,7 @@ def _synthetic_samples(width: int, *, input_max: int = 255, count: int = 256, se
 
 
 def _measure_single(path: Path, raw: bytes, suffix: str, *, batch_sizes: tuple[int, ...], trials: int, seed: int) -> list[dict[str, Any]]:
-    from aim_extensions import Artifact
+    from aim_lang.records.extensions import Artifact
 
     art = Artifact(raw, suffix)
     if art.single or art.kind not in ("record", "frames"):

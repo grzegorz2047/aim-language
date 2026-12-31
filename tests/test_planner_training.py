@@ -13,8 +13,8 @@ import numpy as np
 from safetensors import safe_open
 from safetensors.numpy import load, save
 
-from planner_graph import PROPOSER, build_plan, run_plan
-from planner_training import (HEADS, POOL_SIZE, _select, load_proposer, score_proposer,
+from aim_lang.planning.graph import PROPOSER, build_plan, run_plan
+from aim_lang.planning.training import (HEADS, POOL_SIZE, _select, load_proposer, score_proposer,
                               train_proposer)
 
 

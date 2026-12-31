@@ -7,8 +7,8 @@ import numpy as np
 import onnx
 from safetensors.numpy import load
 
-from frame_compiler import check_frames, compile_frames, validate_frames
-from network import CompileError
+from aim_lang.frames.compiler import check_frames, compile_frames, validate_frames
+from aim_lang.core.network import CompileError
 from tests.test_frame_compiler import Frames, HERE, code
 
 

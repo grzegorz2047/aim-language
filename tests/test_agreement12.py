@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_agreement import Agreement, MESSAGES, _aggregate, command, register
+from aim_lang.records.agreement import Agreement, MESSAGES, _aggregate, command, register
 from examples.roadmap12.agree import rules
 
 A = (3, 4, 1, 0)
@@ -115,7 +115,7 @@ class AgreementTests(unittest.TestCase):
         t.learn(A, 1)
         t.learn(B, 1)
         old = t.lessons
-        with patch("aim_agreement.secrets.randbelow", side_effect=[10, 9]) as draw:
+        with patch("aim_lang.records.agreement.secrets.randbelow", side_effect=[10, 9]) as draw:
             self.assertEqual(t.ask((2, 6, 1, 0)).status, "ASK")
             self.assertEqual(t.report()["budget"], 1)
             self.assertEqual(t.ask(MID).value, 1)

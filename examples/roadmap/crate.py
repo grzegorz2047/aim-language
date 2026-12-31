@@ -56,7 +56,7 @@ def examine(program, items, mass, space, proposals=None):
 
 
 def compile_verifier():
-    from frame_compiler import compile_frames
+    from aim_lang.frames.compiler import compile_frames
     return compile_frames((HERE / "crate.aim").read_text("utf8"), HERE)
 
 
@@ -69,7 +69,7 @@ def main():
                         help="Sprawdź tylko wskazane maski zamiast wszystkich.")
     args = parser.parse_args()
     sys.path.insert(0, str(HERE.parents[1]))
-    from frame_io import FrameProgram
+    from aim_lang.frames.program import FrameProgram
     try:
         results = [examine(FrameProgram(blob, ext), args.item or ITEMS, args.kg, args.litres, args.masks)
                    for blob, ext in zip(compile_verifier(), (".safetensors", ".onnx"), strict=True)]

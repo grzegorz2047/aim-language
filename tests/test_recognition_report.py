@@ -12,9 +12,9 @@ import numpy as np
 import onnx
 from safetensors.numpy import load, save
 
-from models import export_classifier
-from recognition import Reader, _encode, reader_cli
-from recognition_report import RejectedUpdate, audit, dataset, disjoint, report, update
+from aim_lang.core.models import export_classifier
+from aim_lang.recognition.program import Reader, _encode, reader_cli
+from aim_lang.recognition.report import RejectedUpdate, audit, dataset, disjoint, report, update
 from tests.test_recognition import HERE, linear, simple
 
 

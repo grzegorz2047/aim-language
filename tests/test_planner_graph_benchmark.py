@@ -11,7 +11,7 @@ import numpy as np
 from safetensors.numpy import save
 
 from examples.planning import benchmark as bench
-from planner_graph import EXACT, INFEASIBLE, LPT, OPTIMAL, PROPOSER, UNKNOWN
+from aim_lang.planning.graph import EXACT, INFEASIBLE, LPT, OPTIMAL, PROPOSER, UNKNOWN
 
 
 class PlannerMeasurementTests(unittest.TestCase):

@@ -13,10 +13,10 @@ import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from compiler import compile_source
+from aim_lang.core.compiler import compile_source
 from examples.lab import planner as p
-from sparse import output_pair
-from streaming import Stream
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.streaming import Stream
 
 
 def timed(fn):

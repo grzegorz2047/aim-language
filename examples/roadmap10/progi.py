@@ -17,11 +17,11 @@ import numpy as np
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from aim_extensions import Artifact, compile_pair
-from axes import NUMBER, evaluate
-from contracts import load_tensors
-from decisions import CONFIG, Grid
-from frame_ir import decode_plan
+from aim_lang.records.extensions import Artifact, compile_pair
+from aim_lang.records.axes import NUMBER, evaluate
+from aim_lang.core.contracts import load_tensors
+from aim_lang.records.decisions import CONFIG, Grid
+from aim_lang.frames.ir import decode_plan
 
 
 SOURCE = """record Meal {

@@ -22,7 +22,7 @@ Domyślnie odtwarzacz wybiera ONNX, ziarno 41, fazę 0, paletę `polar` i skalę
 Podaj dwa bajty w kolejności **faza, ziarno**. Program zwróci indeksy palety o kształcie `uint8[108,192]`. Numer wiersza odpowiada współrzędnej y. Numery kolorów Północy należą do zakresu 0…99. Do programu wystarczy jeden wybrany model. Oba działają po odłączeniu źródła.
 
 ```python
-from aim_raster import RasterProgram
+from aim_lang.records.raster import RasterProgram
 from examples.lab4.north import palette, png
 
 model = RasterProgram.open("examples/raster/north_raster.onnx")

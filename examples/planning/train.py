@@ -7,7 +7,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from planner_training import train_proposer
+from aim_lang.planning.training import train_proposer
 
 
 def main():

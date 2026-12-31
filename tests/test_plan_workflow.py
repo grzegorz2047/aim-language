@@ -13,11 +13,11 @@ import numpy as np
 import onnx
 from safetensors.numpy import load, save
 
-from audit import audit
-from frame_io import metadata, ort_session
-from planner import (certifies_lower_bound, encode_jobs, improve_plan, inspect_plan,
+from aim_lang.core.audit import audit
+from aim_lang.frames.program import metadata, ort_session
+from aim_lang.planning.planner import (certifies_lower_bound, encode_jobs, improve_plan, inspect_plan,
                      parse_plan, plan_jobs)
-from planner_graph import PROPOSER
+from aim_lang.planning.graph import PROPOSER
 from tools.package_aim import build
 
 
@@ -159,7 +159,7 @@ class PlanWorkflow(unittest.TestCase):
             self.assertNotIn(".aim-", error["error"])
         bad = np.zeros((8, 24), np.float32)
         bad[1, 1] = -0.0
-        from planner_training import load_proposer
+        from aim_lang.planning.training import load_proposer
         with self.assertRaises(ValueError):
             load_proposer(save({PROPOSER: bad}))
         first = "1,3,3,3,5,5\n"
@@ -176,28 +176,28 @@ class PlanWorkflow(unittest.TestCase):
     def test_explicit_budget_accepts_only_positive_net_change(self):
         val = self.root / "sample.csv"
         val.write_text("1,3,3,3,5,5\n2,3,4\n4,3,7\n", "ascii")
-        from planner_training import _dataset
-        from planner import RejectedUpdate
+        from aim_lang.planning.training import _dataset
+        from aim_lang.planning.planner import RejectedUpdate
         data = _dataset(val)
         args = DEMO / "starter.safetensors", DEMO / "proposer.safetensors", val, self.root / "new.safetensors"
         def score(ids):
             return dict(sha256=data.digest, confirmed_rows=ids, confirmed=len(ids), rows=3, groups=3)
-        with patch("planner.score_proposer", side_effect=[score([1]), score([2, 3])]):
+        with patch("aim_lang.planning.planner.score_proposer", side_effect=[score([1]), score([2, 3])]):
             with self.assertRaises(RejectedUpdate) as caught:
                 improve_plan(*args, min_groups=3)
             self.assertEqual(caught.exception.details["regressions"], [1])
             self.assertFalse(args[3].exists())
-        with patch("planner.score_proposer", side_effect=[score([1]), score([2])]):
+        with patch("aim_lang.planning.planner.score_proposer", side_effect=[score([1]), score([2])]):
             with self.assertRaisesRegex(ValueError, "Brak dodatkowych"):
                 improve_plan(*args, min_groups=3, max_regressions=1)
-        with patch("planner.score_proposer", side_effect=[score([1]), score([2, 3])]):
+        with patch("aim_lang.planning.planner.score_proposer", side_effect=[score([1]), score([2, 3])]):
             stats = improve_plan(*args, min_groups=3, max_regressions=1)
             self.assertEqual(stats["regressions"], [1])
             self.assertTrue(stats["audit"]["ok"])
         self.assertTrue(args[3].exists())
 
     def test_training_split_ignores_units_and_order(self):
-        from planner_training import train_proposer
+        from aim_lang.planning.training import train_proposer
         a, b = self.root / "a.csv", self.root / "b.csv"
         a.write_text("3,3,2,2,2\n", "ascii")
         b.write_text("4,6,6,4,4\n", "ascii")
@@ -224,7 +224,7 @@ class PlanWorkflow(unittest.TestCase):
             self.assertFalse(audit(original, other, name="proposer")["ok"])
             with self.assertRaises(ValueError):
                 inspect_plan(raw, ext)
-            with patch("planner.score_proposer", side_effect=AssertionError):
+            with patch("aim_lang.planning.planner.score_proposer", side_effect=AssertionError):
                 with self.assertRaises(ValueError):
                     improve_plan(other, DEMO / "initial.safetensors", DEMO / "valid.csv")
             self.assertFalse(other.with_suffix(".updated"+ext).exists())

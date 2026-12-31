@@ -10,7 +10,7 @@ import time
 from .model import (BLOCKED, ENGINES, FILLER, SLOTS, WIDTH, WORDS, Version,
                             key)
 from .reader import read
-from aim_evidence import Document
+from aim_lang.records.evidence import Document
 from .memory import ACTIONS, KINDS, REMOVED_VERSION, ClockReversed, Profile, utc
 from .bundle import open_bundle, preview, write_preview
 from .candidate import Limits, describe, train_candidate

@@ -8,12 +8,12 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 
-from compiler import compile_source
-from contracts import Contract
-from models import export_classifier
-from onnx_export import export_onnx
-from replacement import replace
-from runtime import infer, prepare_cell
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.models import export_classifier
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.replacement import replace
+from aim_lang.core.runtime import infer, prepare_cell
 
 
 def session(graph):
@@ -161,13 +161,13 @@ class LearningONNXTests(unittest.TestCase):
         session_ort = session(export_onnx(w, stream=True))
         _, _, state, _ = feed(session_ort, [1])
         np.testing.assert_array_equal(state[-2:], [92, 8])
-        from streaming import Stream
+        from aim_lang.core.streaming import Stream
         s = Stream(w)
         s.feed(bytes([1]))
         np.testing.assert_array_equal(state, s._state)
 
     def test_numeric_failure_rejects_bad_external_state_before_softmax(self):
-        from runtime import run_chunk, steps_per_token
+        from aim_lang.core.runtime import run_chunk, steps_per_token
         for expression in ("m", "pair"):
             src = '''
                 adaptive model m from "m.onnx" model safe from "m.onnx"

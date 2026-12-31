@@ -23,7 +23,7 @@ def worker(root, compile_c):
     sys.path[:0] = [str(root), str(root / "examples/decisions")]
     import numpy as np
     import bench
-    from aim_extensions import Artifact
+    from aim_lang.records.extensions import Artifact
 
     rows = bench.generate_dataset(256)
     methods = {ext[1:]: Artifact.open(root / "examples/decisions" / ("crate" + ext)).run

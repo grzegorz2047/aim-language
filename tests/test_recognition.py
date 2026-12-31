@@ -10,12 +10,12 @@ import numpy as np
 import onnx
 from safetensors.numpy import load
 
-from models import export_classifier
-from network import CompileError
-from recognition import (PORTS, STATUS, Reader, _encode, check_recognition, compile_recognition,
+from aim_lang.core.models import export_classifier
+from aim_lang.core.network import CompileError
+from aim_lang.recognition.program import (PORTS, STATUS, Reader, _encode, check_recognition, compile_recognition,
                          inspect_recognition, recognition_dependencies, run_recognition)
-from recognition_report import dataset
-from recognition_runtime import (AMBIGUOUS, BAD_INPUT, CORRECTED, LOW_SCORE, MATCH, MAX_BATCH,
+from aim_lang.recognition.report import dataset
+from aim_lang.recognition.runtime import (AMBIGUOUS, BAD_INPUT, CORRECTED, LOW_SCORE, MATCH, MAX_BATCH,
                                  MAX_SCORE, NO_MATCH, NUMERIC_ERROR, Spec, decide, patterns,
                                  prior, quantize, rank)
 

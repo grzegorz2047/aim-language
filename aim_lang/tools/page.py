@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 
 from .wasm import compile_plan
-from frame_io import FrameProgram, metadata
-from program_tests import _describe, _frame_runner, _parse_case, _text_difference
+from aim_lang.frames.program import FrameProgram, metadata
+from aim_lang.core.program_tests import _describe, _frame_runner, _parse_case, _text_difference
 
 CHECKS = 256
 MAX_EXAMPLES = 100
@@ -23,13 +23,13 @@ def load(source):
     if suffix == ".safetensors":
         raw = source.read_bytes()
     elif suffix == ".aim":
-        from aim_extensions import compile_pair, source_kind
-        from frame_io import frame_source
+        from aim_lang.records.extensions import compile_pair, source_kind
+        from aim_lang.frames.program import frame_source
         text = source.read_text("utf-8-sig")
         if source_kind(text) == "record":
             raw = compile_pair(text, source.parent)[0]
         elif not source_kind(text) and frame_source(source):
-            from frame_compiler import compile_frames
+            from aim_lang.frames.compiler import compile_frames
             raw = compile_frames(text, source.parent)[0]
         else:
             raise ValueError("aim pack obsługuje programy frame oraz record z jedną ramką.")
@@ -37,7 +37,7 @@ def load(source):
         raise ValueError("Podaj program .aim albo .safetensors.")
     kind = metadata(raw, ".safetensors").get("aim.kind")
     if kind == "decide":
-        from aim_extensions import Artifact
+        from aim_lang.records.extensions import Artifact
         return raw, Artifact(raw, ".safetensors")
     if kind not in ("frames", "record"):
         raise ValueError("aim pack obsługuje programy frame oraz record z jedną ramką.")
@@ -51,7 +51,7 @@ def fields(raw, width):
         layout = json.loads(meta.get("aim.layout", "null"))
         measures = {}
         if "aim.measures" in meta or meta.get("aim.format") == "18":
-            from aim_values import record_layout
+            from aim_lang.records.values import record_layout
             schema = record_layout(meta)
             layout = {name: layout[name] for name in schema.fields}
             measures = schema.measures
@@ -145,7 +145,7 @@ def page(source, *, title=None, cases=None):
     meta = metadata(raw, ".safetensors")
     layout = None
     if cases is not None and meta.get("aim.kind") in ("record", "decide"):
-        from aim_values import record_layout
+        from aim_lang.records.values import record_layout
         layout = record_layout(meta)
     if getattr(program, "kind", None) == "decide":
         from .page_decide import decision_page

@@ -4,7 +4,7 @@ import hashlib
 import json
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_semantic20 import SemanticStudent
+from aim_lang.assistant.semantic import SemanticStudent
 
 SEEDS = {
     "termin_odbioru": [
@@ -46,7 +46,7 @@ if __name__ == "__main__":
     model = student()
     if len(sys.argv) == 1:
         print(model.fingerprint)
-        for file in (__file__, sys.modules["aim_semantic20"].__file__):
+        for file in (__file__, sys.modules["aim_lang.assistant.semantic"].__file__):
             print(Path(file).name, hashlib.sha256(Path(file).read_bytes()).hexdigest())
     else:
         with Path(sys.argv[1]).open(encoding="utf-8") as rows, Path(sys.argv[2]).open("x", encoding="utf-8") as out:

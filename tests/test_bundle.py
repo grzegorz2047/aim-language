@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_bundle import create, inspect_bundle
-from aim_extensions import Artifact
+from aim_lang.core.bundle import create, inspect_bundle
+from aim_lang.records.extensions import Artifact
 
 ROOT = Path(__file__).resolve().parents[1] / "examples"
 

@@ -6,12 +6,12 @@ import sys
 import tempfile
 import unittest
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_schema import Question, Schema, decode
-from aim_values import MAX_JSON_BYTES, read_json, record_layout
-from compiler import compile_source, CompileError, Program
-from frame_io import metadata
-from program_tests import _sequential, run_units
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.schema import Question, Schema, decode
+from aim_lang.records.values import MAX_JSON_BYTES, read_json, record_layout
+from aim_lang.core.compiler import compile_source, CompileError, Program
+from aim_lang.frames.program import metadata
+from aim_lang.core.program_tests import _sequential, run_units
 
 
 ROOT = Path(__file__).resolve().parents[1]

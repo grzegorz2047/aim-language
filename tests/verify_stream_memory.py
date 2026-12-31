@@ -4,10 +4,10 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from compiler import compile_source
-from onnx_export import export_onnx
-from profiling import peak_bytes
-from streaming import Stream
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.profiling import peak_bytes
+from aim_lang.core.streaming import Stream
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
         s = Stream(ort.InferenceSession(graph, options, providers=["CPUExecutionProvider"]))
     else:
         from safetensors.numpy import load
-        from sparse import save_program
+        from aim_lang.core.sparse import save_program
         s = Stream(load(save_program(weights)))
     block = bytes(range(64))
     start = time.perf_counter()

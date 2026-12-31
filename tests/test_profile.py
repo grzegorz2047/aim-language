@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 from safetensors.numpy import save
 
-from profiling import inspect_file
+from aim_lang.core.profiling import inspect_file
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -53,9 +53,9 @@ class ProfileTests(unittest.TestCase):
                 self.assertGreater(item[ext]["file_bytes"], 0)
 
     def test_sparse_profile_counts_and_onnx_inspection(self):
-        from compiler import compile_source
-        from onnx_export import export_onnx
-        from profiling import describe
+        from aim_lang.core.compiler import compile_source
+        from aim_lang.core.onnx_export import export_onnx
+        from aim_lang.core.profiling import describe
         weights = compile_source((EXAMPLES / "hybrid.aim").read_text("utf-8"),
                                  base_dir=EXAMPLES, layout="sparse")
         graph = export_onnx(weights)

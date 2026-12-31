@@ -1,4 +1,4 @@
-# Identyfikator 0 oznacza brak potwierdzonego wyniku z aim_sources19.query.
+# Identyfikator 0 oznacza brak potwierdzonego wyniku z aim_lang.assistant.sources.query.
 # Wiersz planu grupy zawiera kolejno salę, termin i koszt.
 record Wybor {
     grupa: u8 in 0..=2,

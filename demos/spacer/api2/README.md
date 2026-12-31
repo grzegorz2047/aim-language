@@ -61,8 +61,8 @@ Poniższy skrypt uruchom w Pythonie z katalogu repozytorium. Sprawdza 256 kodów
 ```python
 from pathlib import Path
 import numpy as np
-from aim_extensions import compile_pair
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.frames.program import FrameProgram
 
 base = Path("demos/spacer/api2")
 cases = {

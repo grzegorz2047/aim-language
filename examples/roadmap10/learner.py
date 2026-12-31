@@ -6,9 +6,9 @@ import tempfile
 
 import numpy as np
 
-from aim_extensions import compile_pair
-from contracts import load_tensors, save_tensors
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.core.contracts import load_tensors, save_tensors
+from aim_lang.frames.program import FrameProgram
 
 HERE = Path(__file__).resolve().parent
 SLOTS = ("wyjazd", "powrot", "nocleg", "miejsce")

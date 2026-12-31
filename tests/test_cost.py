@@ -19,10 +19,10 @@ from aim_lang.tools.cost_int import (
     optimize_integer,
     prove_classifier,
 )
-from aim_extensions import Artifact, compile_pair
-from contracts import Contract, save_tensors
-from frame_io import FrameProgram, metadata, ort_session
-from models import export_classifier
+from aim_lang.records.extensions import Artifact, compile_pair
+from aim_lang.core.contracts import Contract, save_tensors
+from aim_lang.frames.program import FrameProgram, metadata, ort_session
+from aim_lang.core.models import export_classifier
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -584,7 +584,7 @@ class CostAnalysisAndIntegerTests(unittest.TestCase):
                 verify_pack(tampered_path)
 
     def test_490_2_counterexamples_partial_sums_precision_and_overflow(self) -> None:
-        from frame_compiler import compile_frames
+        from aim_lang.frames.compiler import compile_frames
 
         def make_frame(folder: Path, layers: list[tuple[np.ndarray, np.ndarray]], precision: str) -> tuple[Path, Path]:
             n_classes = layers[-1][0].shape[0]

@@ -5,8 +5,8 @@ import tempfile
 import unittest
 
 import numpy as np
-from contracts import save_tensors
-from aim_extensions import Artifact, compile_pair
+from aim_lang.core.contracts import save_tensors
+from aim_lang.records.extensions import Artifact, compile_pair
 
 SOURCE = """record Q { x:[u8;4] }
 adapter intent from "intent.safetensors" policy suggest

@@ -19,7 +19,7 @@ from safetensors.numpy import load
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from examples.lab import planner
-from streaming import Stream
+from aim_lang.core.streaming import Stream
 
 
 FULL = planner.HERE / "press.opt.stream.onnx"

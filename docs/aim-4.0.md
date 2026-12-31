@@ -30,7 +30,7 @@ Użyj nowej nazwy zapisu. Pierwsze polecenie nie wypisze niczego. Drugie dokońc
 **Błędny rekord a zapis stanu** · Przy `--rows-json` status wiersza jest częścią wyniku. Program zapisuje stan także wtedy, gdy któraś ramka zwróciła błąd, i kończy się kodem 1. Kolejną porcję przekaż od następnego bajtu, bez powtarzania odebranych danych. W trybie tekstowym błąd ramki nie tworzy ani nie zmienia zapisu.
 
 ```python
-from frame_io import FrameStream
+from aim_lang.frames.program import FrameStream
 
 reader = FrameStream.open("examples/frames/press.safetensors")
 other = reader.fork()

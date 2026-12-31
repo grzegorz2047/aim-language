@@ -7,9 +7,9 @@ import unittest
 import numpy as np
 from safetensors.numpy import save
 
-from compiler import compile_source
-from runtime import classifiers, infer, learned_heads, prepare_cell
-from streaming import Stream
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.runtime import classifiers, infer, learned_heads, prepare_cell
+from aim_lang.core.streaming import Stream
 
 
 def _zero_model(path, hidden=False):

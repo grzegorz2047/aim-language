@@ -9,10 +9,10 @@ import unittest
 import numpy as np
 import onnxruntime as ort
 
-from compiler import compile_source
-from onnx_export import export_onnx
-from runtime import infer, infer_onnx
-from streaming import Stream, run_stream
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.streaming import Stream, run_stream
 
 
 ROOT = Path(__file__).resolve().parents[1]

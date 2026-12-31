@@ -8,10 +8,10 @@ import unittest
 import numpy as np
 import onnxruntime as ort
 
-from aim_extensions import compile_pair
-from compiler import compile_source
-from onnx_export import export_onnx
-from runtime import infer
+from aim_lang.records.extensions import compile_pair
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.onnx_export import export_onnx
+from aim_lang.core.runtime import infer
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,7 +137,7 @@ class DocumentationTests(unittest.TestCase):
 
     def test_unit_test_guide(self):
         from tempfile import TemporaryDirectory
-        from program_tests import test_units
+        from aim_lang.core.program_tests import test_units
 
         text = (ROOT / "docs/test-programu.md").read_text(encoding="utf-8")
         module, = re.findall(r"```aim\n(.*?)\n```", text, re.S)
@@ -159,7 +159,7 @@ class DocumentationTests(unittest.TestCase):
             self.assertEqual(infer(compile_source(main, base_dir=Path(directory)), b""), b"14")
 
     def test_optional_fields_guide(self):
-        from aim_resolve import resolve
+        from aim_lang.records.resolve import resolve
         guide = (ROOT / "docs/braki.md").read_text(encoding="utf-8")
         meal, shift = re.findall(r"```aim-decide\n(.*?)\n```", guide, re.S)
         self.assertEqual(resolve(meal, {"minutes": 50})["choice"], 2)
@@ -169,8 +169,8 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(resolve(shift, values)["status"], "SPLIT")
 
     def test_record_guides(self):
-        from aim_extensions import compile_pair
-        from frame_io import FrameProgram
+        from aim_lang.records.extensions import compile_pair
+        from aim_lang.frames.program import FrameProgram
 
         # Record examples use rows of bytes and three output ports in both formats.
         cases = {

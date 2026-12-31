@@ -13,7 +13,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 build = runpy.run_path(str(HERE / "build.py"))
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 DATA = json.loads((HERE / "kuchnia.json").read_text("utf8"))
 RECORD = struct.Struct("<8H28B")

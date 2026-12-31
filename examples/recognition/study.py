@@ -20,8 +20,8 @@ ROOT = HERE.parents[1]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from recognition import Reader
-from recognition_runtime import (BAD_INPUT, CORRECTED, MATCH, PORTS, STATUS, decide, quantize,
+from aim_lang.recognition.program import Reader
+from aim_lang.recognition.runtime import (BAD_INPUT, CORRECTED, MATCH, PORTS, STATUS, decide, quantize,
                                  scores)
 
 

@@ -11,11 +11,14 @@ from onnx import onnx_ml_pb2
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist/pages-catalog"
 RUNTIME = ROOT / "site/node_modules/pyodide"
-MODULES = """aim_evidence aim_offers aim_why aim_batch aim_extensions aim_pipeline aim_raster aim_probe aim_measures aim_records aim_resolve axes axes_onnx
-compiler contracts decisions frame_compiler frame_io frame_ir frame_onnx generation generation_model
-generation_onnx integers memory model_onnx models network onnx_export onnx_learning onnx_safety
-optimizer planner planner_graph planner_graph_onnx planner_training recognition recognition_graph
-recognition_report recognition_runtime runtime sparse syntax training""".split()
+MODULES = """core/compiler core/contracts core/integers core/memory core/model_onnx core/models core/network
+core/onnx_export core/onnx_learning core/onnx_safety core/optimizer core/runtime core/sparse
+core/syntax core/training frames/compiler frames/ir frames/onnx_graph frames/program
+generation/model generation/onnx_graph generation/program planning/graph planning/graph_onnx
+planning/planner planning/training recognition/graph recognition/program recognition/report
+recognition/runtime records/axes records/axes_onnx records/batch records/decisions records/evidence
+records/extensions records/measures records/offers records/pipeline records/probe records/raster
+records/resolve records/source records/why""".split()
 
 
 def main():
@@ -49,8 +52,10 @@ def main():
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, raw)
-        for key in MODULES:
-            add(key + ".py", (ROOT / (key+".py")).read_text("utf8").encode())
+        folders = {name.split("/")[0] for name in MODULES}
+        for name in ("__init__", *(folder + "/__init__" for folder in sorted(folders)), *MODULES):
+            file = f"aim_lang/{name}.py"
+            add(file, (ROOT / file).read_text("utf8").encode())
         for key in ("onnx_web.py", "play.py"):
             add(key, (ROOT / "site/python" / key).read_text("utf8").encode())
         add("onnx.pb", onnx_ml_pb2.DESCRIPTOR.serialized_pb)

@@ -3,8 +3,8 @@ from functools import lru_cache
 
 import numpy as np
 
-from aim_extensions import compile_pair
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.frames.program import FrameProgram
 
 # Host filters dates and explicit revisions before counting slots. Start dates
 # are ordinal-compressed (1..4) for this row only. A shared value index means

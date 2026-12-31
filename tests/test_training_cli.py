@@ -10,9 +10,9 @@ from unittest.mock import patch
 import numpy as np
 from safetensors.numpy import load, save
 
-from compiler import CompileError, compile_source
-from models import export_classifier, load_model
-from runtime import infer, infer_onnx
+from aim_lang.core.compiler import CompileError, compile_source
+from aim_lang.core.models import export_classifier, load_model
+from aim_lang.core.runtime import infer, infer_onnx
 
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"
@@ -122,7 +122,7 @@ class TrainingCliTests(unittest.TestCase):
 
     def test_invalid_budget_does_not_start_training(self):
         source = ARCH + TRAIN + "while true limit 65535 { while true limit 65535 {} }"
-        with patch("training.fit", side_effect=AssertionError), self.assertRaises(CompileError):
+        with patch("aim_lang.core.training.fit", side_effect=AssertionError), self.assertRaises(CompileError):
             compile_source(source, base_dir=self.app)
 
     def test_transposed_linear_weights_survive_both_exports(self):

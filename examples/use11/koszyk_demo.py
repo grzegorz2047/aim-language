@@ -14,9 +14,9 @@ ROOT = HERE.parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aim_extensions import Artifact, compile_pair
-from contracts import load_tensors, save_tensors
-from frame_io import FrameProgram
+from aim_lang.records.extensions import Artifact, compile_pair
+from aim_lang.core.contracts import load_tensors, save_tensors
+from aim_lang.frames.program import FrameProgram
 
 BASKET_WIRE = struct.Struct("<BHHBBHHBBHHB")
 SHOPS = {1: "Sklep A", 2: "Sklep B", 3: "Sklep C", 4: "Dyskont", 5: "Osiedlowy", 6: "Bazarek"}

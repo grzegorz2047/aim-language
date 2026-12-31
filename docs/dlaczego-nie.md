@@ -35,7 +35,7 @@ Warunki powstają z podziału `check` w miejscach `&&`. Warunek z `||` na najwy�
 Opcja `--json` zwraca pola `passed`, `blocked_alone`, `undefined`, `closest`, `missing` i `other_conditions_met` dla odrzuconych propozycji. Pole `missing` wymaga porównania liczbowego, a `closest` pojawia się tylko dla obliczalnego, niespełnionego warunku. Raport można też uzyskać w Pythonie.
 
 ```python
-from aim_why import explain
+from aim_lang.records.why import explain
 report = explain(source, rows, root)
 ```
 

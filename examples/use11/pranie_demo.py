@@ -12,7 +12,7 @@ ROOT = HERE.parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 
 STATE_RE = re.compile(r"^(WAIT|IGNORE|PENDING|ALARM|SYNC) state=([01]),([0-2]),([01]),([01])$")
 

@@ -24,10 +24,10 @@ if __name__ == "__main__":
 import numpy as np
 import onnxruntime as ort
 
-from frame_io import ort_session
-from generation import PARAMS, assemble, decode_generation, execute
-from generation_model import bigrams, quality, split
-from profiling import peak_bytes
+from aim_lang.frames.program import ort_session
+from aim_lang.generation.program import PARAMS, assemble, decode_generation, execute
+from aim_lang.generation.model import bigrams, quality, split
+from aim_lang.core.profiling import peak_bytes
 
 
 HERE = Path(__file__).resolve().parent

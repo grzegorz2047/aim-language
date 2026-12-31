@@ -6,7 +6,7 @@ import numpy as np
 if not __package__:
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from examples.lab10.strokes import HERE, F, H, GROUP
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 def parameters(raw=None):

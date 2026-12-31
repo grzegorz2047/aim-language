@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from aim_extensions import Artifact
-from aim_records import FIELD_BYTES
+from aim_lang.records.extensions import Artifact
+from aim_lang.records.source import FIELD_BYTES
 
 
 MAX_ROWS = 65536

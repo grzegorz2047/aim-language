@@ -3,11 +3,11 @@ import tempfile
 import unittest
 
 import numpy as np
-from compiler import CompileError, Program, compile_program, compile_source
-from contracts import Contract
-from models import export_classifier
-from runtime import infer, infer_onnx
-from sparse import output_pair
+from aim_lang.core.compiler import CompileError, Program, compile_program, compile_source
+from aim_lang.core.contracts import Contract
+from aim_lang.core.models import export_classifier
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.sparse import output_pair
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples" / "adaptive"

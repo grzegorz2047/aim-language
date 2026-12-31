@@ -8,11 +8,11 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import numpy as np
 from safetensors.numpy import load
 
-from compiler import compile_source
-from evaluation import evaluate
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.evaluation import evaluate
 from examples.digits import demo, prepare
-from runtime import infer, infer_onnx
-from sparse import output_pair
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.sparse import output_pair
 
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "digits"
@@ -101,7 +101,7 @@ class DigitTests(unittest.TestCase):
 
     def test_low_score_is_distinct_from_blank_or_malformed(self):
         # Kontrolowane logity równe zero dają ocenę 10% bez względu na platformę.
-        from models import export_classifier
+        from aim_lang.core.models import export_classifier
 
         zeros = ((np.zeros((10, 64), np.float32), np.zeros(10, np.float32)),)
         (self.root / "zero.onnx").write_bytes(export_classifier(zeros)[1])

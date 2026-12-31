@@ -21,10 +21,10 @@ import onnx
 from onnx import TensorProto as T, helper as h
 import onnxruntime as ort
 
-from compiler import Program, compile_program
+from aim_lang.core.compiler import Program, compile_program
 from examples.lab2 import bench
-from models import export_classifier
-from training import load_datasets
+from aim_lang.core.models import export_classifier
+from aim_lang.core.training import load_datasets
 
 
 # Ścisły wzorzec tokenów z parsera AIM. Nie wolno pominąć dodatkowej reguły.

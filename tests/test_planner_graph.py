@@ -14,7 +14,7 @@ from safetensors import safe_open
 from safetensors.numpy import load
 
 from examples.roadmap import balance
-from planner_graph import (DEADLINE, EXACT, INFEASIBLE, LEARNED, LPT, MAX_JOBS, NONE,
+from aim_lang.planning.graph import (DEADLINE, EXACT, INFEASIBLE, LEARNED, LPT, MAX_JOBS, NONE,
                            OPTIMAL, PROPOSER, REPAIR, SLOTS, UNKNOWN, build_plan,
                            build_verifier, run_plan, verify_masks)
 

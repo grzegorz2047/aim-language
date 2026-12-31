@@ -16,7 +16,7 @@ import numpy as np
 from aim_lang.chat.session import Chat, add_chat_parser, run_chat
 from aim_lang.chat.model import SOURCE, WIDTH, cases, predict
 from aim_lang.chat.bundle import MAX_ARCHIVE, MEMBERS, open_bundle, preview, write_preview
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"
 

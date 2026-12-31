@@ -21,11 +21,11 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 
-from compiler import Program, compile_program
-from models import export_classifier
-from optimizer import optimize
-from sparse import output_pair
-from training import load_datasets
+from aim_lang.core.compiler import Program, compile_program
+from aim_lang.core.models import export_classifier
+from aim_lang.core.optimizer import optimize
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.training import load_datasets
 
 
 SOURCE = Path(__file__).with_name("fields.aim")

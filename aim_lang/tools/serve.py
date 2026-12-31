@@ -14,10 +14,10 @@ from time import monotonic
 
 import numpy as np
 
-from aim_extensions import compile_pair, source_kind
-from aim_records import tokens
-from aim_schema import Question, Schema
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair, source_kind
+from aim_lang.records.source import tokens
+from aim_lang.records.schema import Question, Schema
+from aim_lang.frames.program import FrameProgram
 
 HOST = "127.0.0.1"
 MODEL_ID = r"[a-z][a-z0-9_-]{0,47}"

@@ -3,11 +3,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from compiler import compile_source
-from profiling import inspect_file
-from runtime import infer, infer_onnx
-from sparse import output_pair
-from streaming import Stream
+from aim_lang.core.compiler import compile_source
+from aim_lang.core.profiling import inspect_file
+from aim_lang.core.runtime import infer, infer_onnx
+from aim_lang.core.sparse import output_pair
+from aim_lang.core.streaming import Stream
 from safetensors.numpy import load
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"

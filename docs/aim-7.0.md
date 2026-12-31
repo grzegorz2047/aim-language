@@ -56,9 +56,9 @@ python aim.py inspect examples/pipeline/ticket.safetensors
 W Pythonie uruchom gotowy model. Zmień rozszerzenie na `.safetensors`, aby wykorzystać wykonawcę NumPy.
 
 ```python
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 import numpy as np
-from planner import encode_jobs
+from aim_lang.planning.planner import encode_jobs
 
 model = Artifact.open("examples/pipeline/ticket.onnx")
 data = b"003124" + bytes([9]) + encode_jobs([3,3,2,2,2], 8)

@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from models import load_model
+from aim_lang.core.models import load_model
 
 
 CLI = Path(__file__).resolve().parents[1] / "aim.py"

@@ -10,7 +10,7 @@ Po [instalacji](cli.md) w głównym katalogu projektu wykonaj poniższy kod w Py
 import numpy as np
 import onnxruntime as ort
 from safetensors.numpy import load
-from planner_graph import build_plan, run_plan
+from aim_lang.planning.graph import build_plan, run_plan
 
 safe, graph = build_plan(mode="exact")
 record = np.zeros(27, np.uint8)
@@ -25,7 +25,7 @@ result = session.run(["output", "path", "status"], {"input": record})
 print(result[0].tolist())  # [1, 28, 6, 6, 6]
 ```
 
-Wartości `safe` i `graph` to kompletne bajty dwóch alternatywnych plików. Użyj np. `Path("jobs.onnx").write_bytes(graph)` po imporcie `from pathlib import Path`. Sam plik ONNX działa w ONNX Runtime na CPU, ze standardowym zestawem operatorów 17. Możesz przekazać do `InferenceSession` ścieżkę zamiast bajtów. W wersji SafeTensors do wykonania wystarczą [planner_graph.py](../planner_graph.py), NumPy i SafeTensors.
+Wartości `safe` i `graph` to kompletne bajty dwóch alternatywnych plików. Użyj np. `Path("jobs.onnx").write_bytes(graph)` po imporcie `from pathlib import Path`. Sam plik ONNX działa w ONNX Runtime na CPU, ze standardowym zestawem operatorów 17. Możesz przekazać do `InferenceSession` ścieżkę zamiast bajtów. W wersji SafeTensors do wykonania wystarczą [aim_lang/planning/graph.py](../aim_lang/planning/graph.py), NumPy i SafeTensors.
 
 ## 4.1 • Rekord i wynik
 
@@ -61,7 +61,7 @@ Opcjonalne `proposal={"proposer.weight": w}` dodaje osiem równoległych propozy
 Weryfikator korzysta z rekordu wejściowego i samych masek. Dla każdej maski sprawdza zakres bitów, liczy od nowa obciążenia obu drukarek i potwierdza osiągnięcie L w terminie. Wygrywa pierwsza potwierdzona propozycja. Weryfikator nie przyjmuje czasu deklarowanego przez model.
 
 ```python
-from planner_graph import build_verifier, verify_masks
+from aim_lang.planning.graph import build_verifier, verify_masks
 masks = np.array([3, 28, 1, -1, 32], np.int64)
 print(verify_masks(record, masks).tolist())  # [True, True, False, False, False]
 check = ort.InferenceSession(build_verifier(), providers=["CPUExecutionProvider"])

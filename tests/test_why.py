@@ -9,8 +9,8 @@ import unittest
 
 import numpy as np
 
-from aim_why import conditions, explain, text
-from contracts import save_tensors
+from aim_lang.records.why import conditions, explain, text
+from aim_lang.core.contracts import save_tensors
 
 ROOT = Path(__file__).resolve().parents[1]
 CRATE = ROOT / "examples/decisions/crate.aim"
@@ -148,7 +148,8 @@ class WhyTests(unittest.TestCase):
 
     def test_command(self):
         def run(*args):
-            return subprocess.run([sys.executable, "-B", ROOT / "aim_why.py", *args], capture_output=True, timeout=60)
+            return subprocess.run([sys.executable, "-B", "-m", "aim_lang.records.why", *args], cwd=ROOT,
+                                  capture_output=True, timeout=60)
         p = run(CRATE, "--rows", CRATE.with_suffix(".csv"), "--json")
         self.assertEqual(p.returncode, 0, p.stderr)
         report = json.loads(p.stdout)

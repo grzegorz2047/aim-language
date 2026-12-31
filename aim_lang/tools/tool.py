@@ -17,10 +17,10 @@ from urllib.parse import urlencode
 import numpy as np
 
 from .actions import Action
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from .transport import fetch, validate_url
-from aim_schema import Schema
-from frame_io import FrameProgram
+from aim_lang.records.schema import Schema
+from aim_lang.frames.program import FrameProgram
 
 VERSION = "aim.read/1"
 LIMIT = 1024 * 1024
@@ -153,7 +153,7 @@ def program(folder, name):
     require(path.resolve().parent == folder and not path.is_symlink(), "Program musi leżeć obok ustawień.")
     source = raw_file(path, 65536).decode("utf-8-sig")
     # Settings are not a loader for additional local files or model dependencies.
-    from aim_records import tokens
+    from aim_lang.records.source import tokens
     # Deklaracje importu poprzedzają record. Starsze rekordy mogą mieć pole "import".
     words = (word for word, _ in tokens(source))
     require(next(words, None) == "record" and all(word not in ("model", "adapter") for word in words),
@@ -302,7 +302,7 @@ class Tool:
         self.schema = program(path.parent, c["response"])
         require(not self.schema.action, "Odpowiedź nie może uruchomić kolejnego narzędzia.")
         pair = compile_pair(self.schema.source, path.parent)
-        from frame_io import metadata
+        from aim_lang.frames.program import metadata
         if "aim.measures" in metadata(pair[0], ".safetensors"):
             raise ValueError("Mapowanie REST wymaga zwykłego rekordu bez skali i zakresu pola. "
                              "Przelicznik określa plik ustawień REST.")

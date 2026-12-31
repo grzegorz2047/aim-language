@@ -99,8 +99,8 @@ def layers(frontier):
 def encode(frontier):
     sys.path.insert(0, str(HERE.parents[1]))
     try:
-        from contracts import Contract
-        from models import export_classifier
+        from aim_lang.core.contracts import Contract
+        from aim_lang.core.models import export_classifier
     finally:
         sys.path.pop(0)
     schema = Contract(("jobs", "risk"), ("over", "one", "two", "three", "four"))

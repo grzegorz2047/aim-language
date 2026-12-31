@@ -116,7 +116,7 @@ class Editor:
     def __init__(self, path=HERE / "marks.onnx"):
         if not __package__:
             sys.path.insert(0, str(HERE.parents[1]))
-        from frame_io import FrameProgram
+        from aim_lang.frames.program import FrameProgram
         self.model = FrameProgram.open(path)
         if self.model.width != 243 or self.model.spec["output"] != 1:
             raise ValueError("Wybierz marks.onnx lub marks.safetensors.")

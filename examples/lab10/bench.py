@@ -19,7 +19,7 @@ if __name__=="__main__":
 
 import numpy as np
 import onnxruntime as rt
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from examples.lab10 import lower
 from examples.lab10.native import Native, FLAGS, timed
 from examples.lab10.train import train

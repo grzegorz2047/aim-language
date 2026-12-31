@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 from safetensors.numpy import save, load
 
-from aim_extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
 from demos.biblioteka18 import mentor, uczen
-from frame_io import metadata
+from aim_lang.frames.program import metadata
 
 
 ROOT = Path(__file__).resolve().parents[1] / "demos/biblioteka18"
@@ -43,7 +43,7 @@ class Imports(unittest.TestCase):
             folder = Path(work).resolve()
             for header in ['import "lekcje.safetensors" as cytat', 'import "model:qwen3.5-2b"']:
                 (folder/"a.aim").write_text(header+'\nrecord R { x:u8 } frame p:R output 1 { emit 0 }', "utf8")
-                with patch("aim_records._load_layers", side_effect=AssertionError("odczyt zależności")):
+                with patch("aim_lang.records.source._load_layers", side_effect=AssertionError("odczyt zależności")):
                     with self.assertRaisesRegex(ValueError, "samodzielnego"):
                         program(folder, "a.aim")
 
@@ -56,9 +56,9 @@ class Imports(unittest.TestCase):
             self.assertEqual(bytes(program(folder, "a.aim").encode({"import": 7})), bytes([7]))
 
     def test_legacy_function_named_as_after_import(self):
-        from aim_extensions import source_kind
-        from compiler import compile_source
-        from runtime import infer
+        from aim_lang.records.extensions import source_kind
+        from aim_lang.core.compiler import compile_source
+        from aim_lang.core.runtime import infer
         with tempfile.TemporaryDirectory() as work:
             Path(work, "lib.aim").write_text('fn as() { print "OK" }', "utf8")
             source = 'import "lib.aim"\nas()'

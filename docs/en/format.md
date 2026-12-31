@@ -22,7 +22,7 @@ The optional `aim.teacher` on an ordinary record points to a local teacher. The 
 
 **Format 4** · A program with the declaration `frame nazwa: [u8; F] output M { ... }` has independent records (`nazwa` stands for a name). The [frame rules](../ramki.md) and the [handling of data chunks](../aim-4.0.md) apply. The sections below describe sequential programs.
 
-The compiler creates one ONNX file and one SafeTensors file for a program. Both contain the full set of weights the program needs. The ONNX file also contains the execution graph. To run the SafeTensors version, use the function `infer` from [runtime.py](../../runtime.py), which relies on NumPy. Each call starts from the initial state.
+The compiler creates one ONNX file and one SafeTensors file for a program. Both contain the full set of weights the program needs. The ONNX file also contains the execution graph. To run the SafeTensors version, use the function `infer` from [aim_lang/core/runtime.py](../../aim_lang/core/runtime.py), which relies on NumPy. Each call starts from the initial state.
 
 ## How to recognise the files
 
@@ -67,11 +67,11 @@ A program takes `uint8[N]` for N ≥ 0. It returns `uint8[M]` for M ≥ 0. Progr
 
 ## Running SafeTensors on its own
 
-For the dense layout, you only need the program file, [runtime.py](../../runtime.py) and the NumPy and SafeTensors libraries. For the sparse layout, also copy the file [sparse.py](../../sparse.py). The function `infer` returns bytes, or raises `ValueError` when there is an execution error.
+For the dense layout, you only need the program file, [aim_lang/core/runtime.py](../../aim_lang/core/runtime.py) and the NumPy and SafeTensors libraries. For the sparse layout, also copy the file [aim_lang/core/sparse.py](../../aim_lang/core/sparse.py). The function `infer` returns bytes, or raises `ValueError` when there is an execution error.
 
 ```python
 from safetensors.numpy import load_file
-from runtime import infer
+from aim_lang.core.runtime import infer
 
 weights = load_file("examples/hybrid.safetensors")
 pixels = bytes([230, 32, 55, 128, 128, 128])

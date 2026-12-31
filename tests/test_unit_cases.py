@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-from program_tests import test_units as check_units
+from aim_lang.core.program_tests import test_units as check_units
 
 
 ROOT = Path(__file__).resolve().parents[1]

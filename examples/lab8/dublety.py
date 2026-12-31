@@ -97,7 +97,7 @@ class Engine:
     """Graf z decyzją jest wspólny dla obu wariantów przygotowania danych."""
     def __init__(self, path=HERE / "pairs.onnx", packer=pack):
         root_imports()
-        from frame_io import FrameProgram
+        from aim_lang.frames.program import FrameProgram
 
         self.program = FrameProgram.open(path)
         if self.program.width != 128 or self.program.spec["output"] != 1:

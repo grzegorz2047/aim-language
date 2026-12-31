@@ -8,10 +8,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from aim_lang.tools.page import create, register, command
 from aim_lang.tools.table import build, describe, write_bundle
-from program_tests import test_program as check_program
+from aim_lang.core.program_tests import test_program as check_program
 from tests.test_pack import open_pages
 from tests.test_records import weights
 
@@ -80,8 +80,8 @@ class Table(unittest.TestCase):
         self.assertEqual((self.root/"a.test.csv").read_bytes(), b"personal")
 
     def test_action_is_not_a_legacy_record(self):
-        from frame_io import metadata, frame_spec
-        from aim_extensions import Artifact
+        from aim_lang.frames.program import metadata, frame_spec
+        from aim_lang.records.extensions import Artifact
         src = HERE/"demos/grocy/dostawa.aim"
         for raw, suffix in zip(compile_pair(src.read_text("utf8")), (".safetensors", ".onnx")):
             meta = metadata(raw, suffix)

@@ -17,14 +17,14 @@ import numpy as np
 from safetensors import safe_open
 from safetensors.numpy import load
 
-from contracts import load_tensors, save_tensors
-from compiler import compile_source
-from frame_compiler import check_frames, compile_frames, export_batch
-from frame_io import FrameProgram, FrameStream, execute, execute_csv, metadata
-from planner import inspect_plan
-from planner_graph import build_plan
-from replacement import _safetensors
-from streaming import Stream, check_writable, run_stream
+from aim_lang.core.contracts import load_tensors, save_tensors
+from aim_lang.core.compiler import compile_source
+from aim_lang.frames.compiler import check_frames, compile_frames, export_batch
+from aim_lang.frames.program import FrameProgram, FrameStream, execute, execute_csv, metadata
+from aim_lang.planning.planner import inspect_plan
+from aim_lang.planning.graph import build_plan
+from aim_lang.core.replacement import _safetensors
+from aim_lang.core.streaming import Stream, check_writable, run_stream
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,7 +94,7 @@ class StableFixes(unittest.TestCase):
     # 413.1
     def test_same_input_gives_same_bytes_in_separate_processes(self):
         code = ("import hashlib,sys; from pathlib import Path; from frame_compiler import compile_frames; "
-                "from planner_graph import build_plan; p=Path('examples/frames'); "
+                "from aim_lang.planning.graph import build_plan; p=Path('examples/frames'); "
                 "print(*(hashlib.sha256(b).hexdigest() for b in (*compile_frames("
                 "(p/'press.aim').read_text('utf-8'), p), *build_plan())))")
         seen = {subprocess.check_output([sys.executable, "-B", "-c", code], cwd=ROOT, timeout=60)
@@ -117,7 +117,7 @@ class StableFixes(unittest.TestCase):
         self.source("t.csv", "x,label\n" + MAX)
         source = ('model m { input 1 output 2 }\ntrain m from "t.csv" { epochs 1 learning_rate 0.1 classes ["a", "b"] }\n'
                   'frame r: [u8; 1] output 1 { print m(r) }')
-        from training import fit
+        from aim_lang.core.training import fit
         weights = fit(self.root / "t.csv", (1, 2), epochs=1, learning_rate=0.1, seed=1,
                       classes=("a", "b"))
         self.assertEqual(len({export_batch(weights.layers, weights.contract, 4)[0] for _ in range(12)}), 1)
@@ -356,7 +356,7 @@ class StableFixes(unittest.TestCase):
         self.assertNotIn("zgodne ramki", err)
 
     def test_verify_csv_compares_batches_before_publishing(self):
-        from frame_io import command
+        from aim_lang.frames.program import command
 
         args = SimpleNamespace(command="verify", source=FRAMES / "ratio.aim", rows_json=False,
                                rows=self.source("many.csv", "8,2\n" * 1024 + "9,3\n"))
@@ -454,22 +454,22 @@ class StableFixes(unittest.TestCase):
 
     def test_check_applies_plan_size_limit(self):
         # Szeroka partia wartości w planie. Limit 1 MiB obowiązuje przy zapisie i w check.
-        import frame_ir
+        from aim_lang.frames import ir
         source = (FRAMES / "press.aim").read_text("utf-8")
-        size = len(load(compile_frames(source, FRAMES)[0])[frame_ir.PLAN])
-        original = frame_ir.Plan.encode
+        size = len(load(compile_frames(source, FRAMES)[0])[ir.PLAN])
+        original = ir.Plan.encode
 
         def tight(plan, tensors):
             original(plan, tensors)
-            frame_ir.require(tensors[frame_ir.PLAN].size < size, "Opis ramki przekracza 1 MiB.")
+            ir.require(tensors[ir.PLAN].size < size, "Opis ramki przekracza 1 MiB.")
 
-        frame_ir.Plan.encode = tight
+        ir.Plan.encode = tight
         try:
             for action in (check_frames, compile_frames):
                 with self.assertRaisesRegex(ValueError, "1 MiB"):
                     action(source, FRAMES)
         finally:
-            frame_ir.Plan.encode = original
+            ir.Plan.encode = original
 
     def test_nested_else_and_checksum_from_the_guide(self):
         # Od 13.1 zapis skrócony zachowuje działanie poprzedniego zagnieżdżenia.

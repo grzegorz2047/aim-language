@@ -14,9 +14,9 @@ if __package__:
 else:
     HERE = Path(__file__).resolve().parent
     sys.path.insert(0, str(HERE.parents[1]))
-from aim_extensions import compile_pair
-from contracts import save_tensors
-from frame_io import FrameProgram, metadata
+from aim_lang.records.extensions import compile_pair
+from aim_lang.core.contracts import save_tensors
+from aim_lang.frames.program import FrameProgram, metadata
 
 WIDTH = 128
 LIMIT = 16

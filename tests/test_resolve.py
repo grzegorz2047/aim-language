@@ -10,9 +10,9 @@ import unittest
 
 import numpy as np
 
-from aim_extensions import Artifact
-from aim_records import compile_record
-from aim_resolve import (Resolver, command, compile_resolve, has_unknowns, register, resolve)
+from aim_lang.records.extensions import Artifact
+from aim_lang.records.source import compile_record
+from aim_lang.records.resolve import (Resolver, command, compile_resolve, has_unknowns, register, resolve)
 from examples.roadmap10.progi import SOURCE as BASE_MEAL
 
 
@@ -58,14 +58,14 @@ def artifacts(source):
 class ResolveTests(unittest.TestCase):
     def test_safetensors_only_path_skips_onnx(self):
         from unittest.mock import patch
-        from aim_why import explain
-        with patch("decisions.export", side_effect=AssertionError("unexpected ONNX")):
+        from aim_lang.records.why import explain
+        with patch("aim_lang.records.decisions.export", side_effect=AssertionError("unexpected ONNX")):
             answer = resolve(program(), {}, backend="safetensors")
             self.assertEqual(answer["choices"], [0, 1, 2])
             self.assertEqual(explain(program(), np.array([[0]], np.uint8))[0]["reason"], "found")
 
     def test_why_reports_validity_and_keeps_ties(self):
-        from aim_why import explain
+        from aim_lang.records.why import explain
         source = program("x: u16le? in 256..260", require="require r.x != 257",
                          check="i + 256 >= r.x")
         rows = np.array([[255, 0], [1, 1], [0, 1], [3, 1]], np.uint8)

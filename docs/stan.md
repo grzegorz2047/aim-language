@@ -1,13 +1,13 @@
 # AIM 2.5 • Trwały stan strumienia
 
-Metody `Stream.save_state(path)` i `Stream.load_state(path)` w [streaming.py](../streaming.py) pozwalają zatrzymać strumień, zapisać jego stan na dysku w formacie SafeTensors i wznowić przetwarzanie w nowym procesie — bez utraty pozycji w ramce, flag ani liczników pętli.
+Metody `Stream.save_state(path)` i `Stream.load_state(path)` w [aim_lang/core/streaming.py](../aim_lang/core/streaming.py) pozwalają zatrzymać strumień, zapisać jego stan na dysku w formacie SafeTensors i wznowić przetwarzanie w nowym procesie — bez utraty pozycji w ramce, flag ani liczników pętli.
 
 ## Szybkie użycie w Pythonie
 
 Po [instalacji](cli.md) wykonaj `python aim.py build -O --stream examples/hybrid.aim` w katalogu AIM. W tym samym katalogu uruchom kod w Pythonie. Poniższy przykład zapisuje stan po dwóch bajtach pierwszego piksela RGB, zamyka strumień, otwiera model ponownie i kończy przetwarzanie z wynikiem zgodnym z uruchomieniem wsadowym.
 
 ```python
-from streaming import Stream
+from aim_lang.core.streaming import Stream
 
 s = Stream.open("examples/hybrid.opt.stream.onnx")
 first = s.feed(bytes([230, 32]))

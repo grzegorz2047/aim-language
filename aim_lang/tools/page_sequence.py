@@ -6,8 +6,8 @@ import numpy as np
 
 
 def sequential(path):
-    from frame_io import frame_source, plan_source, kind
-    from aim_extensions import source_kind
+    from aim_lang.frames.program import frame_source, plan_source, kind
+    from aim_lang.records.extensions import source_kind
     if path.suffix.lower() == ".aim":
         return not (frame_source(path) or plan_source(path) or source_kind(path.read_text("utf-8-sig")))
     if path.suffix.lower() == ".safetensors" and kind(path) is None:
@@ -18,10 +18,10 @@ def sequential(path):
 
 
 def weights(path):
-    from compiler import compile_source
-    from contracts import load_tensors
-    from runtime import prepare_cell, steps_per_token
-    from sparse import compress
+    from aim_lang.core.compiler import compile_source
+    from aim_lang.core.contracts import load_tensors
+    from aim_lang.core.runtime import prepare_cell, steps_per_token
+    from aim_lang.core.sparse import compress
     if path.suffix.lower() == ".aim":
         params = compile_source(path.read_text("utf-8-sig"), base_dir=path.parent, optimize=True, layout="sparse")
     else:

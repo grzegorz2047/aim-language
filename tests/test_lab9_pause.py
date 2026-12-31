@@ -14,7 +14,7 @@ import wave
 
 import numpy as np
 
-from aim_records import compile_record
+from aim_lang.records.source import compile_record
 from examples.lab9 import pauza as p
 from examples.lab9.bench import records
 from examples.lab9.native import Native

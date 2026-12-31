@@ -9,7 +9,7 @@ import struct
 
 import numpy as np
 
-from frame_ir import REDUCTIONS
+from aim_lang.frames.ir import REDUCTIONS
 
 I32, F32, F64 = 0x7F, 0x7D, 0x7C
 COMPARE = {"==": 0x46, "!=": 0x47, "<": 0x48, ">": 0x4A, "<=": 0x4C, ">=": 0x4E}

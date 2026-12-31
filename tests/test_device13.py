@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import aim
-import aim_device as device
+from aim_lang.core import device
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "examples/use13/odjazd.onnx"
@@ -138,7 +138,7 @@ class DeviceTests(unittest.TestCase):
             argv = ["aim", "run", str(MODEL), "--device", "gpu", *DATA]
             with (patch.object(sys, "argv", argv), patch.object(sys, "stdout", Mock()),
                   patch.object(sys, "stderr", Mock()), patch("aim.run", side_effect=execute),
-                  patch("aim_device.available", return_value=["cpu", "cuda"])):
+                  patch("aim_lang.core.device.available", return_value=["cpu", "cuda"])):
                 if fail:
                     with self.assertRaises(SystemExit) as exc:
                         aim.main()

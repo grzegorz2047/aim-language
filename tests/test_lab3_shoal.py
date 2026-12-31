@@ -11,9 +11,9 @@ import unittest
 import numpy as np
 from safetensors.numpy import load
 
-from compiler import compile_source
+from aim_lang.core.compiler import compile_source
 from examples.lab3 import build, shoal
-from runtime import infer
+from aim_lang.core.runtime import infer
 
 
 HERE = shoal.HERE
@@ -59,7 +59,7 @@ class ShoalTests(unittest.TestCase):
                 np.testing.assert_array_equal(tensor, framed["model.0." + key])
         self.assertEqual((self.choose(self.sensors)+48).tobytes(), b"04263")
         if importlib.util.find_spec("frame_ir"):
-            from frame_ir import run_frames
+            from aim_lang.frames.ir import run_frames
 
             output, length, status = run_frames(framed, self.sensors)
             self.assertEqual(output.tobytes(), b"04263")

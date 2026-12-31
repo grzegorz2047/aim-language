@@ -7,12 +7,12 @@ import tempfile
 
 import numpy as np
 
-from aim_extensions import compile_pair
-from contracts import save_tensors
-from frame_io import FrameProgram
+from aim_lang.records.extensions import compile_pair
+from aim_lang.core.contracts import save_tensors
+from aim_lang.frames.program import FrameProgram
 
 from .model import BLOCKED, FILLER, LABELS, SLOTS, WORDS, key, valid_phrase
-from aim_evidence import Document, Evidence
+from aim_lang.records.evidence import Document, Evidence
 
 # Kod 0 nie wybiera pola. Kod 1...4 jest pozycją w SLOTS.
 TYPES = {

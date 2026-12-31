@@ -1,6 +1,6 @@
 from dataclasses import replace
 import unittest
-from aim_evidence import Document
+from aim_lang.records.evidence import Document
 
 
 class Proofs(unittest.TestCase):

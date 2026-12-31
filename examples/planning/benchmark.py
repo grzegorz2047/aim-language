@@ -17,9 +17,9 @@ from safetensors.numpy import load
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from examples.roadmap import balance
-from planner_graph import (DEADLINE, EXACT, INFEASIBLE, LEARNED, LPT, NONE, OPTIMAL, PROPOSER,
+from aim_lang.planning.graph import (DEADLINE, EXACT, INFEASIBLE, LEARNED, LPT, NONE, OPTIMAL, PROPOSER,
                            REPAIR, SLOTS, UNKNOWN, build_plan, run_plan)
-from profiling import peak_bytes
+from aim_lang.core.profiling import peak_bytes
 
 
 PATHS = ("none", "deadline", "lpt", "repair", "proposer", "dp")

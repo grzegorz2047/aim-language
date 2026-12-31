@@ -10,7 +10,7 @@ import numpy as np
 from .model import (ENGINES, RULE_ID, RULES, WIDTH, cases, encoded, key,
                             predict, valid_phrase)
 from .memory import MAX_GRANTS
-from contracts import load_tensors
+from aim_lang.core.contracts import load_tensors
 
 
 @dataclass(frozen=True)

@@ -10,13 +10,13 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_measures import parse_decimal
-from aim_records import Record
-from aim_schema import Question, Schema, _decimal_pattern, _decimal_rule
-from aim_values import record_layout
-from frame_io import frame_spec
-from program_tests import run_program
+from aim_lang.records.extensions import Artifact, compile_pair, FORMATS
+from aim_lang.records.measures import parse_decimal
+from aim_lang.records.source import Record
+from aim_lang.records.schema import Question, Schema, _decimal_pattern, _decimal_rule
+from aim_lang.records.values import record_layout
+from aim_lang.frames.program import frame_spec
+from aim_lang.core.program_tests import run_program
 
 
 DEMO = Path(__file__).resolve().parents[1] / "demos" / "jezyk181"
@@ -106,7 +106,7 @@ class RecordLanguage(unittest.TestCase):
         from aim_lang.tools.serve import _schema
         from aim_lang.tools.tool import program
         (self.root/"main.aim").write_text(self.source, "utf8")
-        with patch("aim_records.ModuleLoader.load", side_effect=AssertionError("module was read")):
+        with patch("aim_lang.records.source.ModuleLoader.load", side_effect=AssertionError("module was read")):
             with self.assertRaisesRegex(ValueError, "samodziel"):
                 program(self.root, "main.aim")
             with self.assertRaisesRegex(ValueError, "import"):

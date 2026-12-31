@@ -12,14 +12,14 @@ import onnxruntime as ort
 from safetensors import safe_open
 from safetensors.numpy import load
 
-from contracts import Contract
+from aim_lang.core.contracts import Contract
 from examples.lab2.demo import pixels
 from examples.roadmap.frames import exact_reference
-from frame_compiler import (check_frames, compile_frames, export_batch, frame_dependencies,
+from aim_lang.frames.compiler import (check_frames, compile_frames, export_batch, frame_dependencies,
                             prepare_frames, run_batch, run_frames, validate_frames)
-from frame_ir import decode_plan, logits
-from models import export_classifier, load_classifier
-from network import CompileError
+from aim_lang.frames.ir import decode_plan, logits
+from aim_lang.core.models import export_classifier, load_classifier
+from aim_lang.core.network import CompileError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,7 +78,7 @@ class Syntax32Tests(Frames):
             self.assertEqual(frame_dependencies(source, path), {module, path / "existing.onnx"})
 
     def test_check_without_training_or_export(self):
-        with patch("training.fit", side_effect=AssertionError), patch("frame_onnx.export",
+        with patch("aim_lang.core.training.fit", side_effect=AssertionError), patch("aim_lang.frames.onnx_graph.export",
                                                                      side_effect=AssertionError):
             result = check_frames(code("signal"), HERE)
         self.assertEqual((result["width"], result["output"]), (1, 2))
@@ -303,7 +303,7 @@ class Safe35Tests(Frames):
             malformed(lambda p: p["ops"].append(["unknown", 0, 0])),
             malformed(lambda p: p["ops"].append(["call", {}])),
         ):
-            with patch("frame_ir.execute", side_effect=AssertionError), self.assertRaises(ValueError):
+            with patch("aim_lang.frames.ir.execute", side_effect=AssertionError), self.assertRaises(ValueError):
                 run_frames(data, np.zeros((1, 2), np.uint8))
 
     def test_wrong_input_before_allocation(self):
@@ -312,7 +312,7 @@ class Safe35Tests(Frames):
         large_view = np.broadcast_to(np.uint8(0), (limit+1, 64))
         for bad in (large_view, np.zeros(64, np.uint8), np.zeros((1, 63), np.uint8),
                     np.zeros((1, 64), np.int8), b"", []):
-            with patch("frame_ir.logits", side_effect=AssertionError), self.assertRaises(ValueError):
+            with patch("aim_lang.frames.ir.logits", side_effect=AssertionError), self.assertRaises(ValueError):
                 run_frames(safe, bad)
 
 

@@ -22,7 +22,7 @@ if __name__ == "__main__":
 import numpy as np
 import onnxruntime as ort
 
-from aim_raster import RasterProgram
+from aim_lang.records.raster import RasterProgram
 from examples.lab4 import north as lab
 
 WIDTH, HEIGHT = lab.WIDTH, lab.HEIGHT

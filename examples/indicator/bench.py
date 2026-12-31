@@ -12,8 +12,8 @@ import onnxruntime as ort
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from profiling import peak_bytes
-from streaming import Stream
+from aim_lang.core.profiling import peak_bytes
+from aim_lang.core.streaming import Stream
 
 
 RED = bytes([230, 32, 55])

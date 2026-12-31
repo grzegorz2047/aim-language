@@ -10,7 +10,7 @@ import onnxruntime as ort
 from safetensors.numpy import load
 
 from examples.lab4.raster import compile_raster
-from frame_compiler import prepare_frames
+from aim_lang.frames.compiler import prepare_frames
 
 
 HERE = Path(__file__).resolve().parents[1] / "examples" / "lab4"

@@ -8,7 +8,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 builder = runpy.run_path(str(HERE / "build_windows.py"))
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 class Windows(unittest.TestCase):

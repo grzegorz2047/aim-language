@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE.parents[1]) not in sys.path:
     sys.path.insert(0, str(HERE.parents[1]))
 
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 
 QUOTE = 48
 PLACE = struct.Struct("<HHBB8s8s48s48s")

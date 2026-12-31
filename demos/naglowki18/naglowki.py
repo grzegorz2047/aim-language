@@ -9,8 +9,8 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 if not __package__:
     sys.path.insert(0, str(HERE.parents[1]))
-from aim_learn17 import Project
-from aim_reader17 import canonical, span
+from aim_lang.learn.project import Project
+from aim_lang.learn.reader import canonical, span
 
 LESSONS = [("Alfa Druk", "ALFA"), ("Beta Papier", "BETA")]
 # Lista nabywców wyłącznie do sprawdzenia, czy drugie pole ma przewidzianą postać.

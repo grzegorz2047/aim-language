@@ -9,10 +9,10 @@ import re
 import unicodedata
 
 from .csv_lookup import load, table
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from .page import fnv
 from .wasm import compile_plan
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 MAX = 16_777_215
 DEFAULT = ("kod", "stan", "spis")

@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from program_tests import run_program
+from aim_lang.core.program_tests import run_program
 
 
 ROOT = Path(__file__).resolve().parents[1]

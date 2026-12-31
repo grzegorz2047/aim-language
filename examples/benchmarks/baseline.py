@@ -43,7 +43,7 @@ from examples.benchmarks.cases import (
     prepare_press,
     prepare_signal,
 )
-from profiling import peak_bytes
+from aim_lang.core.profiling import peak_bytes
 
 
 CASE_BUILDERS = {

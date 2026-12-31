@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from generation import parse_generation
-from generation_lab import replay, run_adapter
+from aim_lang.generation.program import parse_generation
+from aim_lang.generation.lab import replay, run_adapter
 
 
 ROOT = Path(__file__).resolve().parents[1] / "examples/generation"

@@ -32,7 +32,7 @@ Przy czytaniu surowego pliku lub potoku wybierz `--stdin`. `--chunk-size N` czyt
 W katalogu źródłowym AIM utwórz plik skryptu. Po kompilacji przykładu powyżej wystarczy jeden wybrany model.
 
 ```python
-from streaming import Stream
+from aim_lang.core.streaming import Stream
 
 s = Stream.open("examples/hybrid.opt.stream.onnx")
 out = s.feed(bytes([230, 32]))

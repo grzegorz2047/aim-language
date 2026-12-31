@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parents[1]))
 from aim_lang.learn.evolve import Project
 from aim_lang.learn.evolve_model import ORDERS, special
 from aim_lang.tools.wasm import compile_plan
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 def collect(folder):

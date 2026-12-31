@@ -11,7 +11,7 @@ import numpy as np
 import onnxruntime as ort
 from safetensors.numpy import load_file
 
-from runtime import infer, infer_onnx
+from aim_lang.core.runtime import infer, infer_onnx
 
 
 MODELS = Path(__file__).resolve().parents[1] / "examples" / "models"

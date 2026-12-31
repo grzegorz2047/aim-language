@@ -8,9 +8,9 @@ import onnx
 from onnx import TensorProto as T, helper as h, numpy_helper as n
 import onnxruntime as ort
 
-from aim_extensions import Artifact, FORMATS, compile_pair
-from frame_io import ort_session
-from onnx_safety import protect_division
+from aim_lang.records.extensions import Artifact, FORMATS, compile_pair
+from aim_lang.frames.program import ort_session
+from aim_lang.core.onnx_safety import protect_division
 
 
 def plain(raw, **inputs):
@@ -36,8 +36,8 @@ def quotient(dtype=np.int32, one=1, outer=False):
 
 class DivisionTests(unittest.TestCase):
     def test_frame_division_with_fixed_batch_outside_aim(self):
-        from frame_compiler import compile_frames
-        from frame_io import FrameProgram
+        from aim_lang.frames.compiler import compile_frames
+        from aim_lang.frames.program import FrameProgram
 
         for compile_source, source in (
             (compile_frames, "frame p:[u8;1] output 8 { print 1 / p[0] * 6 }"),

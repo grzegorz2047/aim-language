@@ -56,7 +56,7 @@ python aim.py verify examples/planning/shop.aim --jobs 1 3 3 3 5 5 --json
 ```python
 from pathlib import Path
 from safetensors.numpy import load
-from planner import plan_jobs, certifies_lower_bound
+from aim_lang.planning.planner import plan_jobs, certifies_lower_bound
 
 tensors = load(Path("examples/planning/shop.safetensors").read_bytes())
 result = plan_jobs(tensors, [3, 3, 4], deadline=6)

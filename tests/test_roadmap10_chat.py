@@ -6,10 +6,10 @@ import unittest
 
 import numpy as np
 
-from contracts import load_tensors
+from aim_lang.core.contracts import load_tensors
 from examples.roadmap10.czat import Chat, HERE, HEADER, DEMO, read_trips
 from examples.roadmap10.learner import Version, WIDTH, WORDS, build, cases, initial, predict
-from frame_io import FrameProgram
+from aim_lang.frames.program import FrameProgram
 
 
 class PlanChat(unittest.TestCase):

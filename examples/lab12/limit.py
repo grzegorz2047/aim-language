@@ -21,10 +21,10 @@ if __name__=="__main__":
 
 import numpy as np
 import onnxruntime as rt
-from frame_io import metadata,ort_session
-from planner import encode_jobs,parse_plan
-from planner_graph import run_plan,OPTIMAL,INFEASIBLE
-from contracts import load_tensors
+from aim_lang.frames.program import metadata,ort_session
+from aim_lang.planning.planner import encode_jobs,parse_plan
+from aim_lang.planning.graph import run_plan,OPTIMAL,INFEASIBLE
+from aim_lang.core.contracts import load_tensors
 
 HERE=Path(__file__).resolve().parent
 PLAN=HERE.parent/"planning"

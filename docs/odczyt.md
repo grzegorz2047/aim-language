@@ -115,7 +115,7 @@ for text, n, status, original, suggestion in zip(*values[:5]):
 Dla wersji SafeTensors użyj zamiast sesji poniższych dwóch wierszy. Wykonanie korzysta z otwartych wag i operatorów NumPy.
 
 ```python
-from recognition import Reader
+from aim_lang.recognition.program import Reader
 values = Reader.open("examples/recognition/review.safetensors").run(rows)
 ```
 

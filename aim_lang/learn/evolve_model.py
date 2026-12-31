@@ -3,7 +3,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from aim_extensions import compile_pair
+from aim_lang.records.extensions import compile_pair
 from .generations_model import INDEX, ORDERS, execute, models, simulator, source
 
 

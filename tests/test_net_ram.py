@@ -14,7 +14,7 @@ from onnx import TensorProto as T, helper, numpy_helper
 from safetensors.numpy import save
 
 from aim_lang.net import cli, verify
-from aim_lang.net.build import DTYPES, _outline, build_net, inferred_shapes, shapes_in, validate_model
+from aim_lang.net.build import DTYPES, _header, _outline, build_net, inferred_shapes, shapes_in, validate_model
 from aim_lang.net.convert import _views, load_reference, reference
 from aim_lang.net.limits import Limits
 from aim_lang.net.syntax import parse_net
@@ -228,6 +228,25 @@ class UnusualModelTests(unittest.TestCase):
             other = replace(net.weights[0], shape=(2, rows))
             with self.assertRaisesRegex(ValueError, "Niezgodny typ lub kształt wagi"):
                 build_net(replace(net, weights=(*net.weights, other)), files)
+
+
+    def test_repeated_weight_name_is_shown_in_one_readable_sentence(self):
+        names = {"w0": "'w0'", "a\nb\x1b[31m": r"'a\nb\x1b[31m'", "x" * 5000: f"'{'x' * 60}' (skrócona)"}
+        for name, shown in names.items():
+            for rows in (2, 300):
+                model = gather(weight(rows), weight(rows))
+                model.graph.node[0].input[0] = name
+                for tensor in model.graph.initializer:
+                    tensor.name = name
+                with self.assertRaises(ValueError) as caught:
+                    validate_model(model)
+                self.assertEqual(str(caught.exception), f"Niepoprawna sieć ONNX. Powtórzona nazwa wagi {shown}.")
+
+    def test_empty_weight_name_is_left_out_as_in_from_array(self):
+        array = np.ones(2, np.float32)
+        header = _header("", array)
+        header.raw_data = array.tobytes()
+        self.assertEqual(header.SerializeToString(), numpy_helper.from_array(array, "").SerializeToString())
 
 
 class BuildTests(unittest.TestCase):

@@ -210,8 +210,12 @@ def _outline(model):
     działaniem ConstantOfShape o tym samym wyniku. Dane sprawdził już _check_tensor.
     Wszystko, co odbiega od zwykłego zapisu, przechodzi w całości i ocenia to checker.
     """
-    if len({t.name for t in model.graph.initializer}) != len(model.graph.initializer):
-        raise ValueError("Powtórzona nazwa wagi.")
+    seen = set()
+    for name in (t.name for t in model.graph.initializer):
+        if name in seen:
+            # repr zapisuje znaki sterujące i niepoprawny UTF-8 jako zwykły tekst.
+            raise ValueError(f"Powtórzona nazwa wagi {name[:60]!r}{' (skrócona)' if len(name) > 60 else ''}.")
+        seen.add(name)
     outline = onnx.ModelProto()
     copy_fields(outline, model, {"graph"})
     source, graph = model.graph, outline.graph
@@ -402,7 +406,7 @@ def _weights(net, blobs, limits, consume):
 
 def _header(name, array):
     """Tensor jak z numpy_helper.from_array, ale jeszcze bez danych."""
-    return T(name=name, data_type=helper.np_dtype_to_tensor_dtype(array.dtype), dims=array.shape)
+    return T(name=name or None, data_type=helper.np_dtype_to_tensor_dtype(array.dtype), dims=array.shape)
 
 
 def _fill(model, weights, constants):

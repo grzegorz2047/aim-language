@@ -75,6 +75,9 @@ class RunnerTest(Base):
         self.assertEqual(self.answer("L0.H0->L1.H0=off"), "lis")
         self.assertEqual(self.answer("L0.H0->L1.V0=off"), "dom")
         self.assertEqual(self.answer("L1.H0->out=off"), "lis")
+        # Potrzebny jest tylko zapis przy słowie 2, bo tam poprzednie było „lis”.
+        self.assertEqual(self.answer("L0.H0[2]->L1.K0=off"), "lis")
+        self.assertEqual(self.answer("L0.H0[1]->L1.K0=off"), "dom")
 
     def test_dead_head_changes_no_bit(self):
         for edit in ("L2.H3=off", "L2.H3~poprzednie", "L1.H0*1"):

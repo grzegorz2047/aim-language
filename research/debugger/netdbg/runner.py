@@ -11,6 +11,7 @@ Zmiany (jeden zapis na stronie i w poleceniach):
     L3.N17=2.5             ustaw wartość neuronu (to, co mnoży jego wektor zapisu)
     L3.R40=0               ustaw jedną liczbę stanu po warstwie 3
     L0.H0->L1.H0=off       przetnij jedno połączenie: L1.H0 nie widzi tego, co zapisała L0.H0
+    L0.H0[2]->L1.H0=off    tylko tego, co L0.H0 zapisała przy słowie 2
 
 Zatrzymania:
     L10                    po warstwie 10
@@ -61,9 +62,9 @@ def _target(text, cfg):
 
 def parse_edit(text, cfg) -> Edit:
     text = text.strip()
-    m = re.fullmatch(r"([A-Za-z0-9.]+)\s*->\s*([A-Za-z0-9.]+)\s*=\s*off", text)
+    m = re.fullmatch(r"([A-Za-z0-9.]+)(?:\[(\d+)\])?\s*->\s*([A-Za-z0-9.]+)\s*=\s*off", text)
     if m:
-        a, b = parse_piece(m[1], cfg), parse_piece(m[2], cfg)
+        a, b = parse_piece(m[1], cfg), parse_piece(m[3], cfg)
         a = {"O": Piece("H", a.layer, a.index), "down": Piece("MLP", a.layer)}.get(a.kind, a)
         if a.kind not in ("emb", "H", "MLP", "N") or b.kind not in ("H", "Q", "K", "V", "MLP", "N", "out"):
             raise ValueError("Połączenie prowadzi od emb, głowicy, MLP lub neuronu do głowicy "
@@ -71,7 +72,7 @@ def parse_edit(text, cfg) -> Edit:
         same_layer = a.kind == "H" and b.kind in ("MLP", "N") and a.layer == b.layer
         if b.kind != "out" and not (a.layer < b.layer or same_layer):
             raise ValueError(f"{a} nie poprzedza {b}, więc nie ma takiego połączenia.")
-        return Edit(text, "cut", b, value=a)
+        return Edit(text, "cut", b, int(m[2]) if m[2] else ANY, value=a)
     piece, pos, edge, source, rest = _target(text, cfg)
     if edge and (piece.kind != "H" or rest != "=off"):
         raise ValueError("Zapis [słowo:źródło] działa tylko jako wyłączenie w głowicy, np. L3.H1[5:0]=off.")
@@ -154,6 +155,11 @@ class Runner:
             return trace.act[l] @ L.down.T
         raise ValueError(f"{piece} nie zapisuje do stanu.")
 
+    def _hidden(self, t, e):
+        """To, czego po przecięciu połączenia nie widzi część czytająca."""
+        out = self.output(t, e.value)
+        return out if e.pos is None else out * (np.arange(len(t)) == e.pos)[:, None].astype(out.dtype)
+
     def answer_logits(self, x):
         """Logity ze stanu x, także pośredniego."""
         return ((x * scale(x, self.cfg.eps)[..., None]) * self.m.norm) @ self.m.emb.T
@@ -210,7 +216,7 @@ class Runner:
         t.sf = scale(x, self.cfg.eps)
         for e in edits:
             if e.mode == "cut" and e.piece.kind == "out":
-                x = x - self.output(t, e.value)
+                x = x - self._hidden(t, e)
         t.logits = self.answer_logits(x)
         yield self.cfg.layers, "koniec", t
 
@@ -230,7 +236,7 @@ class Runner:
                 index = g if e.piece.kind in "KV" else h
                 if e.piece.index == index:
                     for part in "QKV" if e.piece.kind == "H" else e.piece.kind:
-                        inputs[part] = inputs.get(part, x) - self.output(t, e.value)
+                        inputs[part] = inputs.get(part, x) - self._hidden(t, e)
             if inputs:
                 a2, v2, z2 = self.attention(l, *(inputs.get(p, x) for p in "QKV"))
                 a[h], z[h], vh[h] = a2[h], z2[h], v2[g]
@@ -262,7 +268,7 @@ class Runner:
             if e.mode == "cut" and e.piece.kind in ("MLP", "N"):
                 n = slice(None) if e.piece.kind == "MLP" else e.piece.index
                 cut.setdefault(e.piece.index, [n, x])
-                cut[e.piece.index][1] = cut[e.piece.index][1] - self.output(t, e.value)
+                cut[e.piece.index][1] = cut[e.piece.index][1] - self._hidden(t, e)
         for n, y in cut.values():
             act[:, n] = self.mlp(l, y)[1][:, n]
         for e in here:

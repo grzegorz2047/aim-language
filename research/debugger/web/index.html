@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debugger sieci</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="mapa">
+<header>
+  <div class="bar">
+    <h1>Debugger sieci</h1>
+    <span id="model" class="muted"></span>
+    <span id="cost" class="muted"></span>
+  </div>
+  <form id="sentence" class="bar">
+    <label for="text">Zdanie</label>
+    <input id="text" list="examples" autocomplete="off" spellcheck="false">
+    <datalist id="examples"></datalist>
+    <label class="check"><input type="checkbox" id="chat"> jako pytanie w rozmowie</label>
+    <button class="main">Uruchom</button>
+  </form>
+  <div class="bar" id="steps" role="toolbar" aria-label="Krokowanie">
+    <span class="group"><button data-step="layer:-1" title="Etap wstecz (↑)">▲</button><button data-step="layer:1" title="Następny etap (↓)">▼</button><span>warstwa</span></span>
+    <span class="group"><button data-step="word:-1" title="Poprzednie słowo (←)">◀</button><button data-step="word:1" title="Następne słowo (→)">▶</button><span>słowo</span></span>
+    <span class="group"><button data-step="start">Początek</button><button data-step="end">Koniec</button></span>
+    <button id="go" class="main" title="Licz dalej, aż któryś warunek zatrzymania będzie spełniony">Biegnij do zatrzymania</button>
+    <button id="append" title="Dopisz najlepszą odpowiedź do zdania i policz dalej">Dopisz odpowiedź</button>
+    <strong id="place"></strong>
+  </div>
+  <div class="bar chips">
+    <span class="muted">Zatrzymania:</span><span id="stops"></span>
+    <form id="addstop"><input aria-label="Nowe zatrzymanie" placeholder="np. L23.H4[:3]>0.5" size="22" autocomplete="off" spellcheck="false"><button>Dodaj</button></form>
+    <label>dopisz do <input id="maxnew" type="number" min="0" max="32" value="0"> słów</label>
+  </div>
+  <div class="bar chips">
+    <span class="muted">Zmiany:</span><span id="edits"></span>
+    <form id="addedit"><input aria-label="Nowa zmiana" placeholder="np. L23.H4=off" size="22" autocomplete="off" spellcheck="false"><button>Dodaj</button></form>
+    <details id="help"><summary>Jak to zapisać?</summary><div id="helptext"></div></details>
+  </div>
+  <p id="message" role="status" hidden></p>
+  <nav id="tabs" aria-label="Widoki"></nav>
+</header>
+<main>
+  <div class="col">
+  <section id="mapa" data-title="Mapa"><h2>Co sieć odpowiedziałaby po każdej warstwie</h2>
+    <p class="muted">Kolumna to słowo zdania, wiersz to warstwa. W komórce jest najlepszy dalszy ciąg w tym miejscu. Im ciemniej, tym większa szansa. Znak ␣ to spacja. Kliknij komórkę, aby tam stanąć.</p>
+    <div class="scroll" id="map" tabindex="0" aria-label="Mapa warstw i słów. Strzałki przesuwają miejsce."></div></section>
+  <section id="slad" data-title="Ślad"><h2>Skąd ta odpowiedź</h2><div id="trail"></div></section>
+  </div>
+  <div class="col">
+  <section id="podglad" data-title="Podgląd"><h2>Podgląd w tym miejscu</h2><div id="watch"></div></section>
+  <section id="zmiana" data-title="Zmiana"><h2>Przed zmianą i po niej</h2><div id="compare"></div></section>
+  </div>
+  <section id="czesc" data-title="Część" class="wide"><h2>Wybrana część</h2><div id="piece"></div></section>
+  <section id="spis" data-title="Spis"><h2>Spis głowic</h2><div id="heads"></div></section>
+  <section id="znaleziska" data-title="Znaleziska"><h2>Znaleziska z pliku</h2><div id="findings"></div></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

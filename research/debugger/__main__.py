@@ -1,0 +1,235 @@
+"""Debugger sieci. Bez polecenia otwiera lokalną stronę.
+
+  python research/debugger                                         strona w przeglądarce
+  python research/debugger krok "The capital of France is"         odpowiedź po każdej warstwie
+  python research/debugger krok "…" --stop "L23.H4[:3]>0.5"        biegnij do warunku
+  python research/debugger porownaj "…" --zmiana L23.H4=off        przed zmianą i po niej
+  python research/debugger slad "…" --droga L23.H4:4 L0.MLP:3      skąd wzięła się odpowiedź
+  python research/debugger wagi L23.H4                             same wagi, bez tekstu
+  python research/debugger kod L23.H4 "…" --zapisz wynik           część jako program AIM
+  python research/debugger --siec mala …                           mała sieć ze znaną odpowiedzią
+"""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+import webbrowser
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from netdbg import runner, synthetic
+from netdbg.findings import Findings
+from netdbg.model import Model, fetch, parse_piece
+from netdbg.session import Session
+
+
+def open_session(args):
+    if args.siec == "smol":
+        model, examples = Model.load(fetch(args.model)), None
+    else:
+        model = synthetic.planted() if args.siec == "mala" else synthetic.control()
+        examples = [synthetic.SENTENCE, "ryba kot", "droga okno lampa ser okno"]
+    found = Findings.read(args.znaleziska, model.cfg) if args.znaleziska else None
+    return Session(model, found, examples)
+
+
+def pct(p):
+    return f"{100 * p:5.1f}%"
+
+
+def show_words(rows):
+    return " ".join(r["word"] for r in rows)
+
+
+def krok(s, a):
+    ids = s._ids(a.zdanie, chat=a.rozmowa)
+    if a.stop:
+        r = s.stop(a.stop, ids=ids, edits=a.zmiana, max_new=a.nowe, chat=a.rozmowa)
+        if r["hit"] is None:
+            return r, f"Żaden warunek nie został spełniony. Tekst: {''.join(r['words_text'])}"
+        words = ", ".join(f"{i} „{r['words_text'][i]}”" for i in r["words"])
+        return r, (f"Stop: {r['hit']}\nWarstwa {r['layer']}, etap {r['stage']}, słowo {words}. "
+                   f"Dopisanych słów: {r['new']}. Policzone warstwy: {r['layers_done']} z {s.cfg.layers}.")
+    r = s.run(ids=ids, edits=a.zmiana, chat=a.rozmowa)
+    pos = a.slowo % len(ids)
+    lines = [" ".join(f"{i}:{w}" for i, w in enumerate(r["words"])), f"Odpowiedź po słowie {pos} „{r['words'][pos]}”:"]
+    lines += [f"  {'wejście' if l == 0 else f'L{l - 1}':8}{row[pos][0]:16}{pct(row[pos][1])}" for l, row in enumerate(r["lens"])]
+    return r, "\n".join([*lines, f"Czas: {r['ms']} ms, zapis stanu: {r['mb']} MB"])
+
+
+def porownaj(s, a):
+    if not a.zmiana:
+        raise ValueError("Podaj zmianę, np. --zmiana L23.H4=off.")
+    r = s.compare(s._ids(a.zdanie, chat=a.rozmowa), a.zmiana, a.slowo, a.odpowiedz, a.rozmowa)
+    rows = [f"  {x['word']:14}{pct(x['p'])}     {y['word']:14}{pct(y['p'])}" for x, y in zip(r["before"], r["after"])]
+    verdict = ("Zmiana nie ruszyła ani jednego bitu wyniku." if r["identical"] else
+               "PRZYCZYNA: zmiana zmieniła odpowiedź." if r["changed"] else "Odpowiedź została ta sama.")
+    return r, "\n".join(["  przed                  po", *rows, verdict,
+                         f"Szansa „{r['word']}”: {pct(r['p_before'])} → {pct(r['p_after'])}, "
+                         f"logit {r['logit_before']:.3f} → {r['logit_after']:.3f}, liczone od warstwy {r['from_layer']}."])
+
+
+def step(text):
+    piece, _, pos = text.partition(":")
+    if not pos.isdigit():
+        raise argparse.ArgumentTypeError("Podaj część i numer słowa, np. L23.H4:4.")
+    return piece, int(pos)
+
+
+def slad(s, a):
+    ids = s._ids(a.zdanie, chat=a.rozmowa)
+    r = s.trail(ids, a.slowo, a.odpowiedz, a.wzgledem, a.droga, a.ile)
+    words = [s.m.word(i) for i in ids]
+    parent = a.droga[-1][0] if a.droga else None
+    edits = [f"{p['piece']}[{p['pos']}]->{parent}=off" if parent else f"{p['piece']}[{p['pos']}]=off" for p in r["parts"]]
+    checks = [None] * len(edits)
+    if not a.bez_sprawdzenia:
+        todo = [i for i, e in enumerate(edits) if parent or not e.startswith("emb")]
+        for i, c in zip(todo, s.verify(ids, [{"edit": edits[i], "value": r["parts"][i]["value"]} for i in todo], a.slowo, r["target"]["id"])):
+            checks[i] = c
+        r["checks"] = checks
+    head = f"Słowo „{r['target']['word']}”, szansa {pct(r['target']['p'])}, logit {r['target']['logit']:.4f}"
+    lines = [head, f"{'Rozkład części ' + parent if parent else 'Rozkład odpowiedzi'}: {r['value']:.6f} = suma {r['sum']:.6f} + reszta {r['remainder']:.1e}"]
+    sources = r.get("sources", [])[:3]
+    looks = [None] * 3 if a.bez_sprawdzenia else s.verify(
+        ids, [{"edit": f"{parent}[{a.droga[-1][1]}:{x['pos']}]=off", "value": x["value"]} for x in sources], a.slowo, r["target"]["id"])
+    for x, c in zip(sources, looks):
+        end = f", bez tego spojrzenia szansa {pct(c['p'])} ({c['verdict']})" if c else ""
+        lines.append(f"  patrzy na słowo {x['pos']} „{words[x['pos']]}”: uwaga {x['weight']:.2f}, wkład {x['value']:+.3f}{end}")
+    test = "po przecięciu połączenia" if parent else "po wyłączeniu przy tym słowie"
+    lines.append(f"  {'część':10}{'słowo':16}{'wkład':>9}   {test} (szansa)")
+    for p, c in zip(r["parts"], checks):
+        end = "" if c is None else f"{pct(c['p'])}  {c['verdict']}" + (f", odpowiedź: {c['answer']}" if c["changed"] else "")
+        lines.append(f"  {p['piece']:10}{str(p['pos']) + ' ' + words[p['pos']]:16}{p['value']:+9.3f}   {end}")
+    lines.append(f"  pozostałe {r['rest']['count']}: {r['rest']['value']:+.3f}")
+    return r, "\n".join(lines)
+
+
+def wagi(s, a):
+    v = s.weights(a.czesc)
+    lines = [f"{v['piece']} (same wagi, bez tekstu)"]
+    names = {"tak": "tak", "slabo": "słaby ślad", "odwrotnie": "odwrotnie (osłabia)", "nie": "nic nie znaleziono"}
+    for key, title in (("copying", "Kopiuje słowa"), ("matching", "Dopasowuje takie same słowa")):
+        if key in v:
+            x = v[key]
+            top = f", własne słowo w pierwszej 10: {pct(x['ranks']['top10'])}" if x["ranks"] else ""
+            lines.append(f"{title}: {names[x['verdict']]} (wskaźnik {x['score']:.2f}, próg {x['limit']:.2f}{top})")
+    for c in v.get("channels", []):
+        for side in c["sides"]:
+            lines.append(f"  czyta: {show_words(side['reads'])}  →  zapisuje: {show_words(side['writes'])}")
+    for key, title in (("gate", "Bramkę otwiera"), ("up", "Znak zależy od"), ("down", "Zapisuje")):
+        if key in v and v["kind"] == "N":
+            lines.append(f"{title}: {show_words(v[key]['more'])}  |  przeciwnie: {show_words(v[key]['less'])}")
+    if "part_of" in v:
+        lines.append(f"Należy do: {', '.join(v['part_of'])}")
+    for r in v.get("reads", []):
+        lines.append(f"  czyta: {show_words(r['more'])}  |  {show_words(r['less'])}")
+    if "biggest" in v:
+        lines.append("Największe neurony: " + ", ".join(r["piece"] for r in v["biggest"]))
+    for side, title in (("earlier", "Wcześniejsi partnerzy"), ("later", "Późniejsi partnerzy")):
+        for x in v.get("partners", {}).get(side, []):
+            rows = ", ".join(f"{r['piece']} ({r['strength']:+.2f})" for r in x["found"][:6])
+            lines.append(f"{title}, {'głowice' if x['kind'] == 'H' else 'neurony'}: {rows or 'nic nie znaleziono'} [próg {x['limit']:.2f}]")
+    for key, x in v.get("repeats", {}).items():
+        title = {"output": "Podobny zapis", "attention": "Podobna uwaga", "whole": "Podobny cały neuron"}[key]
+        lines.append(f"{title}: " + (", ".join(f"{r['piece']} ({r['strength']:+.2f})" for r in x["found"]) or "nic nie znaleziono"))
+    lines += [f"Znalezisko: {r['label']}: {r['a']} – {r['b'] or ''} siła {r['strength']} {r['note']}" for r in v["findings"]]
+    return v, "\n".join([*lines, "To podobieństwo wag, nie dowód działania. Przyczynę pokaże polecenie porownaj."])
+
+
+def kod(s, a):
+    ids = s._ids(a.zdanie, chat=a.rozmowa)
+    t = s._trace(ids)
+    if a.szkic:
+        r = s.aim_view.sketch(a.czesc, t, a.regula)
+        files = r.pop("blobs")
+        name = f"{str(parse_piece(a.czesc)).replace('.', '_')}.szkic.aim"
+        note = (f"SZKIC. Na tym zdaniu pokrywa {pct(r['overlap'])} uwagi głowicy. "
+                f"Sam kod reguły liczy ją dokładnie: {'tak' if r['code_matches_rule'] else 'NIE'}.")
+    else:
+        r = s.aim_view.exact(a.czesc, t)
+        files, name = {r["file"]: r.pop("data")}, r["file"].replace(".safetensors", ".aim")
+        f, d = r["f32"], r["f64"]
+        note = (f"{'KOD DOKŁADNY' if r['exact'] else 'KOD NIEZGODNY'}. FP64 zaokrąglone do FP32: różnych wartości "
+                f"{d['different']} z {d['values']}. FP32: różnych {f['different']}, największa różnica {f['max']:.1e}.")
+    if a.zapisz:
+        folder = Path(a.zapisz)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(r["source"], "utf-8", newline="\n")
+        for file, data in files.items():
+            (folder / file).write_bytes(data)
+        note += f"\nZapisano {name} i {len(files)} plik(ów) wag. Sprawdź: python aim.py check {(folder / name).as_posix()}"
+    return r, f"{r['source']}\n{note}"
+
+
+def main():
+    p = argparse.ArgumentParser(prog="debugger", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--siec", choices=("smol", "mala", "losowa"), default="smol", help="który model wczytać")
+    p.add_argument("--model", help="katalog z plikami modelu (domyślnie pobiera je raz do pamięci podręcznej)")
+    p.add_argument("--znaleziska", help="plik findings.json do pokazania w widoku wag")
+    p.add_argument("--json", action="store_true", help="wypisz pełne dane zamiast skrótu")
+    sub = p.add_subparsers(dest="polecenie")
+    page = sub.add_parser("strona", help="lokalna strona")
+    page.add_argument("--port", type=int, default=8765)
+    page.add_argument("--bez-przegladarki", action="store_true")
+    text = argparse.ArgumentParser(add_help=False)
+    text.add_argument("zdanie")
+    text.add_argument("--rozmowa", action="store_true", help="zapisz zdanie jako pytanie w rozmowie")
+    where = argparse.ArgumentParser(add_help=False)
+    where.add_argument("--slowo", type=int, default=-1, help="po którym słowie patrzeć na odpowiedź")
+    where.add_argument("--odpowiedz", help="które słowo śledzić (domyślnie najlepsze)")
+    changes = argparse.ArgumentParser(add_help=False, epilog=runner.__doc__)
+    changes.add_argument("--zmiana", action="append", default=[], help="np. L23.H4=off, można powtórzyć")
+    x = sub.add_parser("krok", parents=[text, changes, where], help="odpowiedź po każdej warstwie i zatrzymania")
+    x.add_argument("--stop", action="append", help="np. L10.N17>3 albo odpowiedz=␣Paris")
+    x.add_argument("--nowe", type=int, default=0, help="ile słów dopisać, szukając zatrzymania")
+    sub.add_parser("porownaj", parents=[text, changes, where], help="przed zmianą i po niej", epilog=runner.__doc__,
+                   formatter_class=argparse.RawDescriptionHelpFormatter)
+    x = sub.add_parser("slad", parents=[text, where], help="skąd wzięła się odpowiedź")
+    x.add_argument("--droga", nargs="+", type=step, default=[], help="kolejne części wstecz, np. L23.H4:4 L0.MLP:3")
+    x.add_argument("--wzgledem", help="odejmij logit innego słowa albo średnią (mean)")
+    x.add_argument("--ile", type=int, default=12)
+    x.add_argument("--bez-sprawdzenia", action="store_true", help="pomiń próby wyłączenia")
+    x = sub.add_parser("wagi", help="jedna część sieci bez żadnego tekstu")
+    x.add_argument("czesc")
+    x = sub.add_parser("kod", help="część jako program AIM", parents=[])
+    x.add_argument("czesc")
+    x.add_argument("zdanie")
+    x.add_argument("--rozmowa", action="store_true")
+    x.add_argument("--szkic", action="store_true", help="najbliższa czytelna reguła zamiast wag")
+    x.add_argument("--regula", choices=list(runner.rules.RULES))
+    x.add_argument("--zapisz", help="katalog na plik .aim i wagi")
+    argv = [x for x in sys.argv[1:] if x != "--json"]  # Ta opcja działa w każdym miejscu polecenia.
+    a = p.parse_args(argv)
+    a.json = len(argv) < len(sys.argv) - 1
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        s = open_session(a)
+        if a.polecenie in (None, "strona"):
+            from netdbg.server import make_server
+            port = getattr(a, "port", 8765)
+            try:
+                server = make_server(s, port)
+            except OSError:
+                server = make_server(s, 0)  # Zajęty port. Weź dowolny wolny.
+            url = f"http://127.0.0.1:{server.server_address[1]}/"
+            print(f"Debugger działa: {url}\nZakończ: Ctrl+C", flush=True)
+            if not getattr(a, "bez_przegladarki", False):
+                webbrowser.open(url)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+            return
+        data, shown = globals()[a.polecenie](s, a)
+        print(json.dumps(data, ensure_ascii=False, indent=1) if a.json else shown)
+    except (ValueError, OSError) as err:
+        sys.exit(f"Błąd: {err}")
+    except ImportError as err:
+        sys.exit(f"Brakuje biblioteki {err.name}. Zainstaluj zależności: pip install -r research/debugger/requirements.txt")
+
+
+if __name__ == "__main__":
+    main()

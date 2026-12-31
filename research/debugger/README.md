@@ -66,6 +66,8 @@ Próba zamiany: wynik samej L23.H4 wzięty ze zdania „The capital of Poland is
 
 Program wyłącza po kolei każdą z 270 głowic i każdy z 30 bloków MLP. Za każdym razem mierzy, o ile gorzej sieć przewiduje właściwe słowo. Potem bierze 12 części o największym skutku i wyłącza je parami, czyli 66 razy.
 
+![Mapa przyczyn dla jednego zdania](screens/6-mapa-przyczyn.png)
+
 | Kolumna | Znaczenie |
 |---|---|
 | **skutek** | wzrost błędu w natach po wyłączeniu. 0,1 to szansa mniejsza o około 10%, a 0,7 o połowę. Ujemny: część przeszkadzała. |
@@ -99,6 +101,21 @@ Przycisk „Przerwij” albo Ctrl+C kończy liczenie i pokazuje to, co już zmie
 - Dodatni dodatek nie dowodzi zapasu. Błąd w natach rośnie szybciej, gdy sieć już się myli, więc dodatek wychodzi też u części, które na siebie nie reagują.
 - Ujemny dodatek wychodzi również wtedy, gdy jedna część psuje już prawie wszystko.
 - Mapa par obejmuje tylko 12 najsilniejszych części. Zapas, którego brak sam nie szkodzi, do nich nie trafi. Do tego służą `--stale` i `--zestaw`.
+
+### Co pokazała na znanym mechanizmie
+
+Na 32 ciągach losowych słów z powtórką porównaliśmy mapę z czterema głowicami, które wcześniej uznano za obwód kopiujący ([liczby](checks/causes.json)). Miejsce wśród 270 głowic, według skutku:
+
+| Głowica | wyłączenie średnią | wyłączenie zerem |
+|---|---|---|
+| 16/0 | **1** | **2** |
+| 18/6 | **2** | **5** |
+| 18/7 | **5** | 26 |
+| 17/3 | 82 | 39 |
+
+- **Trzy z czterech głowic są na czele mapy liczonej średnią.** 17/3 mapa przeoczyła: wyłączona sama prawie nie szkodzi.
+- **Zero i średnia dają różne mapy.** Zero może wypychać sieć w stan, którego zwykle nie widzi. W sieciach losowych, w których nic nie ma, na 32 ciągach typowy skutek przy zerze to aż 0,74 nata, a przy średniej 0,24. Na wielu ciągach lepiej więc wybrać średnią.
+- **Mapa wskazuje, co sprawdzić, a niczego nie rozstrzyga.** Pomysły o głowicach zapasowych i równoległych sprawdzamy osobno, na nowych ciągach i według zasad zapisanych przed pomiarem: [18/8 i 17/8, wynik](checks/WYNIK-18-8.md) oraz [17/4 i 17/5, zasady](checks/KRYTERIA-17.md).
 
 ## Porównanie A/B
 

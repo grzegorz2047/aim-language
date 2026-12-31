@@ -32,12 +32,12 @@ def file_info(data):
 
 
 def read_limited(path, limit=LIMIT):
-    if not path.is_file() or path.stat().st_size > limit:
+    if not path.is_file() or (size := path.stat().st_size) > limit:
         raise ValueError(f"Oczekiwano zwykłego pliku o rozmiarze do {limit} B: {path}")
     with path.open("rb") as stream:
-        raw = stream.read(limit + 1)
-    if len(raw) > limit:
-        raise ValueError(f"Zbyt duży plik: {path}")
+        raw = stream.read(size + 1)  # read od razu rezerwuje tyle pamięci, o ile prosimy
+    if len(raw) > size:
+        raise ValueError(f"Plik urósł w trakcie czytania: {path}")
     return raw
 
 

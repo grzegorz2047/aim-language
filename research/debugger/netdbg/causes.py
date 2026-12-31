@@ -16,7 +16,7 @@ import time
 import numpy as np
 
 from .batch import Batch
-from .model import REVISION, Piece, parse_piece, scale
+from .model import FILES, REVISION, Piece, _digest, parse_piece, scale
 
 
 METHODS = {"zero": "wynik części zamieniony na zero", "srednia": "wynik części zamieniony na jej średnią"}
@@ -29,6 +29,7 @@ RATIO = 3          # Tyle razy muszą się różnić skutek i wkład, żeby zazn
 BLOCK = 2080       # Tyle tokenów liczymy naraz.
 MAX_TEXTS = 256
 FIT_SEED = 1       # Ziarno ciągów, z których pochodzi średnia dla pozycji.
+SEED = 2           # Domyślne ziarno mierzonych ciągów. Inne niż powyżej, bo na własnych ciągach średnia pasuje za dobrze.
 # Własne zdania, z których pochodzi średnia przy zwykłych zdaniach.
 REFERENCE = """The river is wide and slow near the old mill.
 My sister plays the piano every evening after dinner.
@@ -89,6 +90,12 @@ def code_version():
     return {"sha256": h.hexdigest(), "commit": git("rev-parse", "HEAD"), "changed_files": None if changed is None else bool(changed)}
 
 
+def identify(model, folder):
+    """Zapamiętaj sumy plików, z których naprawdę powstał model. Bez nich mapa nie podaje rewizji."""
+    model.files = {name: _digest(Path(folder) / name) for name in FILES}
+    return model
+
+
 class Stopped(Exception):
     """Ktoś przerwał liczenie."""
 
@@ -140,10 +147,15 @@ class Causes:
         for s in sets:
             if len(s) < 2 or set(s) & set(fixed):
                 raise ValueError("Własny zestaw to co najmniej dwie różne części spoza stale wyłączonych.")
-        job = _Work(self, [list(r) for r in rows], kind, measure, method, fixed, pos, target, progress, stopped)
+        if target is not None and not 0 <= target < self.cfg.vocab or any(not 0 <= i < self.cfg.vocab for r in rows for i in r):
+            raise ValueError("Numer tokenu spoza słownika.")
+        # Ciągi i rozmowa zaczynają się znakiem sterującym. On sam nie jest powtórzonym słowem.
+        start = 1 if kind == "ciagi" or (source or {}).get("chat") else 0
+        job = _Work(self, [list(r) for r in rows], kind, measure, method, fixed, pos, target, start, progress, stopped)
         started = time.time()
         singles = [p for p in self.pieces if p not in fixed]
-        job.plan(len(singles) + len(sets) + (TOP * (TOP - 1) // 2 if pairs else 0))
+        few = min(TOP, len(singles))
+        job.plan(len(singles) + len(sets) + (few * (few - 1) // 2 if pairs else 0))
         one = job.table([(p,) for p in singles], "każda część osobno")
         effect = {s[0]: v for s, v in one.items()}
         share = job.share
@@ -153,19 +165,37 @@ class Causes:
         best = [parse_piece(r["piece"]) for r in parts[:TOP] if r["effect"] is not None]
         two = job.table(list(combinations(best, 2)), "pary") if pairs and not job.broken else {}
         shown = [[self.m.word(t) for t in w] if w else None for w in job.targets]
+        files = getattr(self.m, "files", None)
+        pairs_out = [self._set(s, two.get(s), effect) for s in two] if pairs else None
+        sets_out = [self._set(s, own.get(s), effect) for s in sets]
+        # Po przerwaniu każdy etap może dotyczyć innej liczby tekstów. Zapisujemy to wprost.
+        reached = {name: {"done": sum(x["n"] > 0 for x in found), "all": total, "texts": max((x["n"] for x in found), default=0)}
+                   for name, found, total in (("parts", [r for r in parts if parse_piece(r["piece"]) not in fixed], len(singles)),
+                                              ("sets", [x["together"] for x in sets_out], len(sets)),
+                                              ("pairs", [x["together"] for x in pairs_out or []], few * (few - 1) // 2 if pairs else 0))}
+        notes = []
+        if job.broken:
+            names = {"parts": "części", "sets": "własne zestawy", "pairs": "pary"}
+            notes.append("Przerwane. Zmierzone " + ", ".join(f"{names[k]}: {x['done']} z {x['all']} (teksty: {x['texts']} z {len(rows)})"
+                                                          for k, x in reached.items() if x["all"]) + ". Reszta to „nie zmierzono”.")
+        if fixed and measure == "odpowiedz" and len(rows) == 1 and not np.isnan(job.base[0]):
+            notes.append(f"Szansa śledzonego słowa po stałym wyłączeniu: {percent(job.base[0])}. Skutki liczymy od niej. Wkład pochodzi z sieci bez zmian.")
+        elif fixed:
+            notes.append("Skutki liczymy od sieci ze stale wyłączonymi częściami. Wkład pochodzi z sieci bez zmian.")
+        if kind == "ciagi" and method == "srednia" and (source or {}).get("seed") == FIT_SEED:
+            notes.append("Średnia pochodzi z ciągów o tym samym ziarnie, więc skutki mogą być trochę zaniżone.")
         return {
-            "format": "mapa przyczyn 1", "model": self.m.name, "revision": REVISION if self.cfg.vocab > 1000 else None,
-            "code": code_version(), "kind": kind, "source": source,
+            "format": "mapa przyczyn 2", "model": self.m.name, "revision": REVISION if files == FILES else None, "files": files,
+            "code": code_version(), "kind": kind, "source": source or {},
             "texts": [{"text": texts[n] if texts else None, "ids": list(map(int, r))} for n, r in enumerate(rows)],
             "measure": measure, "measure_text": MEASURES[measure], "pos": pos, "target": target,
             "places": [{"positions": [int(i) for i in p] if p else None, "words": w} for p, w in zip(job.positions, shown)],
             "method": method, "method_text": METHODS[method], "mean": job.about, "fixed": [str(p) for p in fixed],
             "limits": {"big": BIG, "ratio": RATIO, "top": TOP}, "unit": "naty, wzrost błędu",
             "loss": numbers(job.clean_loss), "loss_fixed": numbers(job.base),
-            "parts": parts, "pairs": [self._set(s, two.get(s), effect) for s in two] if pairs else None,
-            "sets": [self._set(s, own.get(s), effect) for s in sets],
+            "notes": notes, "reached": reached, "parts": parts, "pairs": pairs_out, "sets": sets_out,
             "wanted_sets": [[str(p) for p in s] for s in sets], "wanted_pairs": bool(pairs),
-            "stopped": job.broken, "measured": sum(r["effect"] is not None for r in parts), "seconds": round(time.time() - started, 1)}
+            "stopped": job.broken, "seconds": round(time.time() - started, 1)}
 
     def _parts(self, names):
         out = [parse_piece(p, self.cfg) if isinstance(p, str) else p for p in names]
@@ -178,14 +208,16 @@ class Causes:
 
     def _part(self, piece, values, share, reason):
         r = {"piece": str(piece), **spread(values), "share": None, "share_plain": None, "mark": None}
-        if piece in share and not np.isnan(share[piece]).all():
-            r["share_plain"], r["share"] = (float(v) for v in np.nanmean(share[piece], 0))
+        if piece in share:   # Wkład z tych samych tekstów co skutek.
+            rows = share[piece] if values is None else share[piece][~np.isnan(values)]
+            if not np.isnan(rows).all():
+                r["share_plain"], r["share"] = (float(v) for v in np.nanmean(rows, 0))
         if r["effect"] is None:
             r["reason"] = reason or "nie zmierzono"
         elif r["share"] is not None:
             e, s = abs(r["effect"]), abs(r["share"])
             r["mark"] = "duży wkład, mały skutek" if s >= BIG > e and s >= RATIO * e else \
-                "mały wkład, duży skutek" if e >= BIG and e >= RATIO * s else None
+                "mały wkład, duży skutek" if e >= BIG > s and e >= RATIO * s else None
         return r
 
     def _set(self, pieces, values, effect):
@@ -208,6 +240,11 @@ def numbers(values):
     return [None if np.isnan(v) else round(float(v), 7) for v in values]
 
 
+def percent(loss):
+    p = 100 * float(np.exp(-loss))
+    return "poniżej 0,1%" if p < 0.1 else f"{p:.1f}%".replace(".", ",")
+
+
 def spread(values):
     """Średnia, odchylenie i liczba tekstów. Bez pomiaru wszędzie None."""
     ok = None if values is None else values[~np.isnan(values)]
@@ -220,7 +257,7 @@ def spread(values):
 class _Work:
     """Jedno liczenie: podział tekstów na bloki, miejsca pomiaru, postęp i przerwanie."""
 
-    def __init__(self, causes, rows, kind, measure, method, fixed, pos, target, progress, stopped):
+    def __init__(self, causes, rows, kind, measure, method, fixed, pos, target, start, progress, stopped):
         self.c, self.b, self.rows, self.method, self.fixed = causes, causes.batch, rows, method, fixed
         self.progress, self.stopped, self.broken = progress or (lambda *a: None), stopped, False
         self.kind, self.about = kind, None
@@ -235,7 +272,11 @@ class _Work:
         self.positions, self.targets = [None] * len(rows), [None] * len(rows)
         self.clean_loss, self.base = (np.full(len(rows), np.nan) for _ in range(2))
         self.share, self.done, self.total = {}, 0, 0
-        self.measure, self.pos, self.target, self.kept = measure, pos, target, {}
+        self.measure, self.pos, self.target, self.start, self.kept = measure, pos, target, start, {}
+        for n in range(len(rows)):   # Zły tekst ma zatrzymać mapę na początku, a nie po długim liczeniu.
+            where = self._places(n)
+            if measure != "odpowiedz":
+                self.positions[n], self.targets[n] = where, [rows[n][i + 1] for i in where]
 
     def plan(self, count):
         self.total = count * len(self.blocks)
@@ -243,8 +284,6 @@ class _Work:
     def step(self, stage):
         self.done += 1
         self.progress(self.done, self.total, stage)
-        if self.stopped():
-            raise Stopped
 
     def off(self, pieces, length):
         if self.method == "zero":
@@ -252,19 +291,18 @@ class _Work:
         means, self.about = self.c.means(self.kind, length)
         return {p: means[p] for p in pieces}
 
-    def _places(self, n, last_logits):
-        """Miejsca pomiaru jednego tekstu: słowa i oczekiwane następne słowa."""
+    def _places(self, n):
+        """Miejsca pomiaru jednego tekstu."""
         ids = self.rows[n]
         if self.measure == "odpowiedz":
             if not -len(ids) <= self.pos < len(ids):
                 raise ValueError(f"Tekst {n + 1} nie ma słowa nr {self.pos}.")
-            i = self.pos % len(ids)
-            return [i], [int(last_logits(i).argmax()) if self.target is None else self.target]
-        where = [i for i in range(1 if self.measure == "powtorka" else 0, len(ids) - 1)
-                 if self.measure == "nastepne" or ids[i] in ids[1:i]]
+            return [self.pos % len(ids)]
+        where = [i for i in range(len(ids) - 1) if self.measure == "nastepne" or ids[i] in ids[self.start:i]]
         if not where:
-            raise ValueError(f"W tekście {n + 1} nie ma miejsca do pomiaru: {MEASURES[self.measure]}.")
-        return where, [ids[i + 1] for i in where]
+            why = "żadne słowo przed ostatnim się nie powtarza" if self.measure == "powtorka" else "tekst ma tylko jedno słowo"
+            raise ValueError(f"W tekście {n + 1} nie ma czego mierzyć: {why}.")
+        return where
 
     def block(self, k):
         """Przebieg bez zmian dla bloku tekstów. Trzymamy w pamięci tylko ostatni."""
@@ -278,7 +316,8 @@ class _Work:
                 return (x * scale(x, cfg.eps) * m.norm) @ m.emb.T
             for row, n in enumerate(which):
                 if self.positions[n] is None:
-                    self.positions[n], self.targets[n] = self._places(n, lambda i, row=row: logits(row, i))
+                    self.positions[n] = self._places(n)
+                    self.targets[n] = [int(logits(row, self.positions[n][0]).argmax()) if self.target is None else self.target]
             b = np.concatenate([np.full(len(self.positions[n]), row) for row, n in enumerate(which)])
             places = b, np.concatenate([self.positions[n] for n in which]), np.concatenate([self.targets[n] for n in which])
             self.kept = {k: (clean, places)}
@@ -322,6 +361,8 @@ class _Work:
                     self.base[which] = self.loss(k, self.b.run(clean, self.off(self.fixed, length)))
                     self._shares(k)
                 for s in sets:
+                    if self.stopped():
+                        raise Stopped
                     found[s][which] = self.loss(k, self.b.run(clean, self.off((*self.fixed, *s), length))) - self.base[which]
                     self.step(stage)
                 whole += which
@@ -334,17 +375,40 @@ class _Work:
         return {s: None if np.isnan(v).all() else v for s, v in found.items()}
 
 
+def verify(model, saved):
+    """Sprawdź zapis przed powtórzeniem. Uszkodzony plik nie może po cichu policzyć czegoś innego."""
+    if not isinstance(saved, dict) or saved.get("format") != "mapa przyczyn 2":
+        raise ValueError("To nie jest zapis mapy przyczyn z tej wersji debuggera.")
+    kinds = {"model": str, "texts": list, "kind": str, "source": dict, "measure": str, "method": str, "fixed": list, "wanted_sets": list,
+             "wanted_pairs": bool, "pos": int, "target": (int, type(None)), "parts": list, "pairs": (list, type(None)), "sets": list, "code": dict}
+    for key, kind in kinds.items():
+        if key not in saved or not isinstance(saved[key], kind):
+            raise ValueError(f"Zapis mapy jest niepełny albo uszkodzony. Pole: {key}.")
+    if saved["model"] != model.name:
+        raise ValueError(f"Mapa powstała na modelu {saved['model']}, a wczytany jest {model.name}.")
+    for n, t in enumerate(saved["texts"]):
+        ids = t.get("ids") if isinstance(t, dict) else None
+        if not isinstance(ids, list) or not ids or any(type(i) is not int for i in ids):
+            raise ValueError(f"Zapis mapy jest uszkodzony. Tekst {n + 1} nie ma tokenów.")
+        if t.get("text") is not None and model.encode(t["text"], bool(saved["source"].get("chat"))) != ids:
+            raise ValueError(f"W zapisie mapy tekst {n + 1} nie pasuje do swoich tokenów.")
+
+
 def again(causes, saved, **options):
     """Powtórz zapisaną mapę i porównaj. Zwróć nową mapę i opis różnic."""
-    if not isinstance(saved, dict) or saved.get("format") != "mapa przyczyn 1":
-        raise ValueError("To nie jest zapis mapy przyczyn.")
-    if saved["model"] != causes.m.name:
-        raise ValueError(f"Mapa powstała na modelu {saved['model']}, a wczytany jest {causes.m.name}.")
+    verify(causes.m, saved)
     new = causes.run([t["ids"] for t in saved["texts"]], [t["text"] for t in saved["texts"]], saved["kind"], saved["source"],
                      saved["measure"], saved["method"], saved["fixed"], saved["wanted_sets"], saved["wanted_pairs"],
                      saved["pos"], saved["target"], **options)
-    old = {r["piece"]: r["values"] for r in saved["parts"]}
-    gaps = [abs(a - b) for r in new["parts"] if r["values"] and old.get(r["piece"])
-            for a, b in zip(r["values"], old[r["piece"]]) if a is not None and b is not None]
-    return new, {"compared": len(gaps), "largest": max(gaps) if gaps else None,
-                 "same_code": saved["code"]["sha256"] == new["code"]["sha256"], "same_revision": saved["revision"] == new["revision"]}
+
+    def values(r):
+        try:
+            return {**{x["piece"]: x["values"] for x in r["parts"]},
+                    **{(kind, *x["pieces"]): x["together"]["values"] for kind in ("sets", "pairs") for x in r[kind] or []}}
+        except (KeyError, TypeError):
+            raise ValueError("Zapis mapy jest uszkodzony. Brakuje wyników części albo par.") from None
+    old, now = values(saved), values(new)
+    gaps = [abs(a - b) for k in old.keys() & now.keys() if old[k] and now[k] for a, b in zip(old[k], now[k]) if a is not None and b is not None]
+    new["repetition"] = {"compared": len(gaps), "largest": max(gaps) if gaps else None, "only_one": len(old.keys() ^ now.keys()),
+                         "same_code": saved["code"].get("sha256") == new["code"]["sha256"], "same_model": saved.get("files") == new["files"]}
+    return new, new["repetition"]

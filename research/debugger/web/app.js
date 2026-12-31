@@ -3,7 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const S = {info: null, ids: [], words: [], chat: false, edits: [], stops: [], run: null, clean: null,
-           at: {layer: 0, stage: 'mlp', pos: 0}, piece: null, target: null, contrast: null, path: [], turn: {}};
+           at: {layer: 0, stage: 'mlp', pos: 0}, piece: null, target: null, contrast: null, path: [], turn: {}, copied: ''};
 
 // Budowa elementów. Teksty trafiają do textContent, więc słowa modelu nie mogą stać się kodem HTML.
 function h(tag, props = {}, ...kids) {
@@ -86,7 +86,8 @@ async function load(args, place) {
     if (!fresh()) return;
     if (run.ids.join() !== S.ids.join()) {
       S.target = null; S.path = [];
-      if (args.text) $('ctexts').value = args.text.replace(/\n/g, ' ');
+      // Nie kasuj zdań wpisanych do mapy.
+      if (args.text && $('ctexts').value === S.copied) { $('ctexts').value = S.copied = args.text.replace(/\n/g, ' '); $('cchat').checked = S.chat; }
     }
     Object.assign(S, {run, clean, ids: run.ids, words: run.words});
     const last = run.ids.length - 1;
@@ -444,29 +445,41 @@ function drawFindings(f) {
 const effect = (x, key = 'effect') => x[key] == null ? h('span', {class: 'none'}, 'nie zmierzono') : signed(x[key], 3);
 const several = x => x.sd == null ? null : `±${num(x.sd, 2)}, dodatni w ${x.helps} z ${x.n}`;
 
-function drawProgress(r) {
-  fill('causes', h('p', {}, `${r.stage[0].toUpperCase() + r.stage.slice(1)}: ${r.done} z ${r.total || '…'}, ${num(r.seconds, 0)} s `,
-    h('button', {type: 'button', onclick: () => api('map_stop').catch(err => say(err.message, true))}, 'Przerwij')),
-    h('progress', {max: r.total || 1, value: r.done, 'aria-label': 'Postęp mapy'}));
+// Panel postępu powstaje raz. Potem zmieniają się tylko liczby, więc przycisk nie ucieka spod palca ani klawiatury.
+function progressPanel() {
+  const text = h('span'), line = h('progress', {'aria-label': 'Postęp mapy'});
+  const stop = h('button', {type: 'button', onclick: async () => {
+    stop.disabled = true; stop.textContent = 'Przerywam…';
+    try { await api('map_stop'); } catch (err) { say(err.message, true); stop.disabled = false; stop.textContent = 'Przerwij'; }
+  }}, 'Przerwij');
+  fill('causes', h('p', {}, text, ' ', stop), line);
+  return r => {
+    text.textContent = `${r.stage[0].toUpperCase() + r.stage.slice(1)}: ${r.done} z ${r.total || '…'}, ${num(r.seconds, 0)} s`;
+    line.max = r.total || 1; line.value = r.done;
+  };
 }
 
-async function followMap(fresh) {
+async function followMap(fresh, opening = false) {
+  let show;
   for (;;) {
     const r = await api('map_status');
     if (!fresh()) return;
-    if (r.state === 'error') throw new Error(r.error);
+    if (r.state === 'error' && !opening) throw new Error(r.error);
     if (r.result) return drawCauses(r.result);
     if (r.state !== 'running') return fill('causes');
-    drawProgress(r);
+    opening = false;
+    show ||= progressPanel();
+    show(r);
     await new Promise(ok => setTimeout(ok, 400));
   }
 }
 
 function drawCauses(r, all = false) {
+  const texts = r.texts.map(t => t.text);
   const by = Object.fromEntries(r.parts.map(p => [p.piece, p])), many = r.texts.length > 1;
   const known = r.parts.filter(p => p.effect != null), max = Math.max(...known.map(p => Math.abs(p.effect)), 1e-9);
   // Jedna bardzo ważna część nie może wygasić reszty, więc kolor kończy się na dziesiątym wyniku.
-  const top = Math.max(Math.abs((known[9] || known.at(-1) || {effect: 1}).effect), 1e-9);
+  const top = Math.max(Math.abs((known[9] || known.at(-1) || {effect: 1}).effect), 0.1);
   const cell = name => {
     const p = by[name];
     return h('button', {type: 'button', class: 'cell' + (p.effect == null ? ' none' : ''), 'aria-label': `${name}: ${p.effect == null ? p.reason : signed(p.effect, 3)}`,
@@ -484,36 +497,45 @@ function drawCauses(r, all = false) {
   const shown = all ? r.parts : r.parts.slice(0, 20);
   const sets = (title, rows, note) => h('div', {}, h('h3', {}, title), h('div', {class: 'scroll sets'}, h('table', {}, h('tr', {}, h('th', {}, 'części'), h('th', {class: 'num'}, 'razem'), h('th', {class: 'num'}, 'dodatek'), many && h('th', {}, 'rozrzut dodatku')),
     rows.map(x => h('tr', {}, h('td', {}, x.pieces.map((p, i) => [i ? '+ ' : '', piece(p)])), h('td', {class: 'num'}, effect(x.together)), h('td', {class: 'num'}, effect(x.extra)), many && h('td', {class: 'muted'}, several(x.extra)))))), note);
-  const pairs = r.pairs && [...r.pairs].sort((a, b) => (b.extra.effect ?? -1e9) - (a.extra.effect ?? -1e9));
+  const pairs = r.pairs && r.pairs.filter(x => x.extra.effect != null).sort((a, b) => b.extra.effect - a.extra.effect);
+  const missing = r.reached.pairs.all - (pairs ? pairs.length : 0);
   const cut = pairs && !all && pairs.length > 12;
   fill('causes',
-    r.stopped && h('p', {class: 'verdict'}, `Przerwane. Zmierzone części: ${r.measured} z ${r.parts.length}. Pozostałych nie zmierzono.`),
-    h('p', {}, badge.cause(), ` Tekstów: ${r.texts.length}. Pomiar: ${r.measure_text}. Wyłączanie: ${r.method_text}.`, r.fixed.length > 0 && ` Stale wyłączone: ${r.fixed.join(', ')}.`,
-      one && [' Śledzone słowo: ', word(r.places[0].words[0]), `, szansa ${pct(Math.exp(-r.loss[0]))}.`]),
+    r.notes.map(t => h('p', {class: r.stopped && t === r.notes[0] ? 'verdict' : ''}, t)),
+    h('p', {}, r.kind === 'ciagi' ? `Losowe ciągi z powtórką, ziarno ${r.source.seed}.` : [texts.slice(0, 3).map(t => h('q', {}, t)), texts.length > 3 && h('details', {}, h('summary', {}, `Pozostałe zdania: ${texts.length - 3}`), texts.slice(3).map(t => h('q', {}, t))), r.source.chat && ' Zapisane jako pytania w rozmowie.']),
+    h('p', {}, h('span', {class: 'badge cause'}, 'pomiar po wyłączeniu'), ` Tekstów: ${r.texts.length}. Pomiar: ${r.measure_text}. Wyłączanie: ${r.method_text}.`, r.fixed.length > 0 && ` Stale wyłączone: ${r.fixed.join(', ')}.`,
+      one && [' Śledzone słowo: ', word(r.places[0].words[0]), `, szansa ${pct(Math.exp(-r.loss[0]))} w sieci bez zmian.`], ' Wynik dotyczy tylko tych tekstów i tego sposobu wyłączania.'),
     h('div', {class: 'actions'}, h('button', {type: 'button', onclick: save}, 'Zapisz JSON'), h('button', {type: 'button', onclick: () => drawCauses(r, !all)}, all ? 'Pokaż najważniejsze' : 'Pokaż wszystkie')),
     h('div', {class: 'causes'},
       h('div', {}, h('div', {class: 'scroll'}, grid), h('p', {class: 'muted', style: {'margin-top': '8px'}}, 'przeszkadza ', h('span', {class: 'scale', style: {background: 'linear-gradient(90deg, var(--red), var(--mid), var(--blue))'}}), ' pomaga', h('br'), `pełny kolor od ${num(top)} nata`, h('br'), 'kreski: nie zmierzono')),
-      h('div', {}, h('div', {class: 'scroll'}, h('table', {}, h('tr', {}, h('th', {}, 'część'), h('th', {class: 'long'}), h('th', {class: 'num'}, 'skutek'), h('th', {class: 'num'}, 'wkład'), many && h('th', {}, 'rozrzut skutku'), h('th', {})),
+      h('div', {}, h('div', {class: 'scroll'}, h('table', {}, h('tr', {}, h('th', {}, 'część'), h('th', {class: 'long'}), h('th', {class: 'num'}, 'skutek'), h('th', {class: 'num'}, 'wkład'), many && h('th', {class: 'long'}, 'rozrzut skutku'), h('th', {})),
         shown.map(p => h('tr', {}, h('td', {}, piece(p.piece)), h('td', {class: 'long', style: {width: '26%'}}, p.effect != null && bar(p.effect, max, true)), h('td', {class: 'num'}, p.effect == null ? h('span', {class: 'none'}, p.reason) : effect(p)),
-          h('td', {class: 'num'}, p.share == null ? '–' : signed(p.share, 3)), many && h('td', {class: 'muted'}, several(p)), h('td', {class: 'mark'}, p.mark && '⚠ ' + p.mark))))),
-        h('p', {class: 'muted'}, `Skutek to wzrost błędu w natach po wyłączeniu. 0,1 nata to szansa mniejsza o około 10%, a 0,7 o połowę. Wkład to rachunek ze śladu, ponad średnią wszystkich słów. Znak ⚠ pojawia się, gdy jedno jest duże (od ${num(r.limits.big, 1)}), a drugie co najmniej ${r.limits.ratio} razy mniejsze.`),
+          h('td', {class: 'num'}, p.share == null ? '–' : signed(p.share, 3)), many && h('td', {class: 'muted long'}, several(p)), h('td', {class: 'mark'}, p.mark && '⚠ ' + p.mark, many && h('span', {class: 'short muted'}, several(p))))))),
+        h('p', {class: 'muted'}, `Skutek to wzrost błędu w natach po wyłączeniu. 0,1 nata to szansa mniejsza o około 10%, a 0,7 o połowę. Wkład to rachunek ze śladu, ponad średnią wszystkich słów. Znak ⚠ pojawia się, gdy jedno wynosi co najmniej ${num(r.limits.big, 1)}, a drugie mniej niż ${num(r.limits.big, 1)} i jest co najmniej ${r.limits.ratio} razy mniejsze. Znak plus albo minus pomijamy.`),
         ['duży wkład, mały skutek', 'mały wkład, duży skutek'].map(mark => {
           const found = r.parts.filter(p => p.mark === mark);
-          return h('p', {}, h('strong', {}, `${mark[0].toUpperCase() + mark.slice(1)}: `), found.length ? [found.slice(0, 12).map(p => piece(p.piece)), found.length > 12 && ` i ${found.length - 12} innych`] : 'nic nie znaleziono');
+          return h('p', {}, h('strong', {}, `${mark[0].toUpperCase() + mark.slice(1)}: `), found.length ? [found.slice(0, 12).map(p => piece(p.piece)), found.length > 12 && ` oraz inne: ${found.length - 12}`] : 'nic nie znaleziono');
         }))),
     r.sets.length > 0 && sets('Własne zestawy', r.sets),
     pairs && pairs.length > 0 && sets(cut ? 'Pary: największe dodatki w obie strony' : 'Pary', cut ? [...pairs.slice(0, 6), ...pairs.slice(-6)] : pairs,
       h('p', {class: 'muted'}, 'Dodatek to skutek pary minus oba skutki osobno. Dodatni sugeruje zapas: jedna część zastępuje drugą. Ujemny sugeruje wspólną drogę, ale wychodzi też wtedy, gdy jedna część psuje już prawie wszystko.')),
-    r.wanted_pairs && !(pairs && pairs.length) && h('p', {class: 'none'}, 'Pary: nie zmierzono.'));
+    missing > 0 && h('p', {class: 'none'}, `Pary: nie zmierzono ${missing} z ${r.reached.pairs.all}.`),
+    !r.wanted_pairs && h('p', {class: 'none'}, 'Pary: nie zmierzono.'));
 }
 
 $('causeform').onsubmit = e => {
   e.preventDefault();
-  const list = id => $(id).value.split(/[\s,;]+/).filter(Boolean), sequences = +$('cseq').value || 0;
+  const list = id => $(id).value.replace(/\s*\+\s*/g, '+').split(/[\s,;]+/).filter(Boolean), sequences = +$('cseq').value || 0;
   task('causes', async fresh => {
     say('');
-    await api('map_start', {texts: sequences ? [] : $('ctexts').value.split('\n'), sequences, chat: S.chat, measure: $('cmeasure').value || null, method: $('cmethod').value,
-      fixed: list('cfixed'), sets: list('csets').map(x => x.split('+')), pairs: $('cpairs').checked});
+    const args = {texts: sequences ? [] : $('ctexts').value.split('\n'), sequences, seed: +$('cseed').value, chat: $('cchat').checked, measure: $('cmeasure').value || null, method: $('cmethod').value,
+      fixed: list('cfixed'), sets: list('csets').map(x => x.split('+')), pairs: $('cpairs').checked};
+    try {
+      await api('map_start', args);
+    } catch (err) {   // Gdy inna mapa już się liczy, pokazuj dalej jej postęp.
+      if ((await api('map_status')).state !== 'running') throw err;
+      say(err.message, true);
+    }
     await followMap(fresh);
   });
 };
@@ -614,6 +636,6 @@ const HELP = [['Zmiany'], ['L23.H4=off', 'wyłącz głowicę'], ['L23.H4[4]=off'
   $('text').value = i.examples[0];
   drawFindings(i.findings); drawPiece();
   await load({text: i.examples[0]});
-  task('causes', followMap);  // Mapa zaczęta przed odświeżeniem strony liczy się dalej.
+  task('causes', fresh => followMap(fresh, true));  // Mapa zaczęta przed odświeżeniem strony liczy się dalej.
   drawHeads();
 })();

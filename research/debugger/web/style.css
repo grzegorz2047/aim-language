@@ -103,6 +103,8 @@ progress { width: 100%; height: 10px; accent-color: var(--blue); }
 .causes > * { min-width: 0; }
 .sets { max-width: 720px; }
 .mark { font-size: 12px; white-space: nowrap; }
+.short { display: none; }
+q { display: block; quotes: "„" "”"; overflow-wrap: anywhere; }
 .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
 .path button[aria-current] { font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; align-items: center; }
@@ -129,6 +131,8 @@ progress { width: 100%; height: 10px; accent-color: var(--blue); }
   header { position: static; }
   #tabs { position: sticky; top: 0; background: var(--surface); }
   .group > span, .long { display: none; }
+  .short { display: block; }
+  .mark { white-space: normal; }
   button, input, select, textarea { min-height: 34px; }
   .chip button, button.piece { min-height: 26px; }
   #causeform label:not(.check) { flex: 1 1 100%; }

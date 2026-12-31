@@ -13,7 +13,6 @@
 
 import argparse
 import json
-import math
 from pathlib import Path
 import signal
 import sys
@@ -32,7 +31,8 @@ from netdbg.session import Session
 
 def open_session(args):
     if args.siec == "smol":
-        model, examples = Model.load(fetch(args.model)), None
+        folder = fetch(args.model)
+        model, examples = causes.identify(Model.load(folder), folder), None
     else:
         model = synthetic.planted() if args.siec == "mala" else synthetic.control()
         examples = [synthetic.SENTENCE, "ryba kot", "droga okno lampa ser okno"]
@@ -112,8 +112,30 @@ def slad(s, a):
     return r, "\n".join(lines)
 
 
+def read(name):
+    """Tekst z pliku. Windows chętnie zapisuje inne kodowania, więc błąd mówi, co zrobić."""
+    try:
+        return Path(name).read_text("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError(f"Plik {Path(name).name} nie jest zapisany w UTF-8. Zapisz go w tym kodowaniu.") from None
+
+
 def mapa(s, a):
-    last = [0.0]
+    last, fixed = [0.0], [p for x in a.stale for p in x.replace(",", " ").split()]
+    if a.ile < 1:
+        raise ValueError("--ile musi wynosić co najmniej 1.")
+    if a.powtorz and (a.zdania or a.plik or a.ciagi or a.ziarno is not None or a.rozmowa or a.mierz or a.wylaczanie or a.odpowiedz or fixed or a.zestaw
+                      or a.bez_par or a.slowo != -1):
+        raise ValueError("--powtorz bierze zdania i ustawienia z pliku. Nie podawaj ich drugi raz.")
+    target = Path(a.zapisz) if a.zapisz else None
+    if target:   # Sprawdź miejsce zapisu przed długim liczeniem.
+        if target.is_dir():
+            raise ValueError(f"{target.name} to katalog. Podaj nazwę pliku.")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        new = not target.exists()
+        target.open("a", encoding="utf-8").close()
+        if new:
+            target.unlink()
 
     def progress(done, total, stage):
         if time.time() - last[0] > 0.5 or done == total:
@@ -123,19 +145,27 @@ def mapa(s, a):
     before = signal.signal(signal.SIGINT, lambda *_: stop.set())  # Ctrl+C kończy liczenie i pokazuje to, co już jest.
     try:
         if a.powtorz:
-            r, same = causes.again(s.causes, json.loads(Path(a.powtorz).read_text("utf-8")), progress=progress, stopped=stop.is_set)
+            try:
+                saved = json.loads(read(a.powtorz))
+            except json.JSONDecodeError:
+                raise ValueError(f"Plik {Path(a.powtorz).name} nie jest poprawnym zapisem JSON.") from None
+            r, same = causes.again(s.causes, saved, progress=progress, stopped=stop.is_set)
         else:
-            texts = [*a.zdania, *(Path(a.plik).read_text("utf-8-sig").splitlines() if a.plik else [])]
-            args = s.map_input(texts, a.ciagi, a.ziarno, a.rozmowa, a.odpowiedz, a.stale, [x.split("+") for x in a.zestaw])
-            r, same = s.causes.run(**args, measure=a.mierz, method=a.wylaczanie, pairs=not a.bez_par, pos=a.slowo,
+            texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
+            args = s.map_input(texts, a.ciagi, causes.SEED if a.ziarno is None else a.ziarno, a.rozmowa, a.odpowiedz, fixed, [x.replace(' ', '').split("+") for x in a.zestaw])
+            r, same = s.causes.run(**args, measure=a.mierz, method=a.wylaczanie or "zero", pairs=not a.bez_par, pos=a.slowo,
                                    progress=progress, stopped=stop.is_set), None
     finally:
         signal.signal(signal.SIGINT, before)
         print(file=sys.stderr)
-    if a.zapisz:
-        path = Path(a.zapisz)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+    end = None
+    if target:
+        try:
+            target.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+            end = f"Zapisano {target.name}."
+        except OSError as err:   # Wynik i tak pokażemy.
+            end = f"NIE ZAPISANO {target.name}: {err.strerror}."
+            print(end, file=sys.stderr)
 
     def value(x, key="effect"):
         return "nie zmierzono" if x[key] is None else f"{x[key]:+.3f}"
@@ -145,30 +175,37 @@ def mapa(s, a):
     lines = [f"Mapa przyczyn. Teksty: {len(r['texts'])}. Pomiar: {r['measure_text']}. Wyłączanie: {r['method_text']}."
              + (f" Stale wyłączone: {', '.join(r['fixed'])}." if r["fixed"] else "")]
     if len(r["texts"]) == 1 and r["measure"] == "odpowiedz" and r["places"][0]["words"]:
-        lines.append(f"Śledzone słowo: „{r['places'][0]['words'][0]}”, szansa {pct(math.exp(-r['loss'][0]))}")
-    if r["stopped"]:
-        lines.append(f"PRZERWANO. Zmierzone części: {r['measured']} z {len(r['parts'])}. Pozostałych nie zmierzono.")
+        lines.append(f"Śledzone słowo: „{r['places'][0]['words'][0]}”, szansa {causes.percent(r['loss'][0])} w sieci bez zmian.")
+    lines += r["notes"]
+    if r["kind"] == "ciagi":
+        lines.append(f"Ciągi losowych słów z powtórką, ziarno {r['source']['seed']}.")
+    else:
+        lines += [f"  „{t['text']}”" for t in r["texts"][:3]] + ([f"  oraz inne: {len(r['texts']) - 3}"] if len(r["texts"]) > 3 else [])
+        if r["source"]["chat"]:
+            lines.append("Zdania zapisano jako pytania w rozmowie.")
     lines.append(f"  {'część':10}{'skutek':>9}{'wkład':>9}")
     for x in r["parts"][:a.ile]:
         share = "" if x["share"] is None else f"{x['share']:+.3f}"
         lines.append(f"  {x['piece']:10}{value(x):>9}{share:>9}{noise(x)}" + (f"  [{x['mark']}]" if x["mark"] else ""))
     for mark in ("duży wkład, mały skutek", "mały wkład, duży skutek"):
         found = [x["piece"] for x in r["parts"] if x["mark"] == mark]
-        lines.append(f"{mark[0].upper() + mark[1:]}: {', '.join(found[:a.ile]) or 'nic'}" + (f" i {len(found) - a.ile} innych" if len(found) > a.ile else ""))
+        lines.append(f"{mark[0].upper() + mark[1:]}: {', '.join(found[:a.ile]) or 'nic'}" + (f" oraz inne: {len(found) - a.ile}" if len(found) > a.ile else ""))
     for title, rows in (("Własne zestawy", r["sets"]), ("Pary", r["pairs"] or [])):
         if rows:
-            rows = sorted(rows, key=lambda x: -abs(x["extra"]["effect"] or 0))[:a.ile]
+            rows = sorted(rows, key=lambda x: -abs(x["extra"]["effect"]) if x["extra"]["effect"] is not None else 1)[:a.ile]
             lines.append(f"{title}: skutek razem i dodatek ponad sumę osobnych skutków")
             lines += [f"  {' + '.join(x['pieces']):22}{value(x['together']):>9}{value(x['extra']):>9}{noise(x['extra'])}" for x in rows]
     if r["pairs"] is None or (r["wanted_pairs"] and not r["pairs"]):
         lines.append("Pary: nie zmierzono.")
     lines.append("Skutek to wzrost błędu w natach po wyłączeniu, czyli pomiar. Wkład to rachunek w sieci bez zmian.")
+    lines.append("Dotyczy tylko tych tekstów i tego sposobu wyłączania.")
     if same:
         gap = "brak wspólnych pomiarów" if same["largest"] is None else f"największa różnica {same['largest']:.1e} na {same['compared']} pomiarach"
-        lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Ta sama rewizja modelu: {'tak' if same['same_revision'] else 'nie'}.")
-        r["repetition"] = same
-    if a.zapisz:
-        lines.append(f"Zapisano {Path(a.zapisz).name}.")
+        if same["only_one"]:
+            gap += f", części i pary obecne tylko w jednej mapie: {same['only_one']}"
+        lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Te same pliki modelu: {'tak' if same['same_model'] else 'nie'}.")
+    if end:
+        lines.append(end)
     return r, "\n".join(lines)
 
 
@@ -229,7 +266,16 @@ def kod(s, a):
     return r, f"{r['source']}\n{note}"
 
 
+def port_number(text):
+    if not text.isdigit() or int(text) > 65535:
+        raise argparse.ArgumentTypeError("port to liczba od 0 do 65535")
+    return int(text)
+
+
 def main():
+    for out in (sys.stdout, sys.stderr):   # Zanim cokolwiek wypiszemy: domyślne kodowanie Windows nie zna wszystkich znaków.
+        if hasattr(out, "reconfigure"):
+            out.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="debugger", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--siec", choices=("smol", "mala", "losowa"), default="smol", help="który model wczytać")
     p.add_argument("--model", help="katalog z plikami modelu (domyślnie pobiera je raz do pamięci podręcznej)")
@@ -237,7 +283,7 @@ def main():
     p.add_argument("--json", action="store_true", help="wypisz pełne dane zamiast skrótu")
     sub = p.add_subparsers(dest="polecenie")
     page = sub.add_parser("strona", help="lokalna strona")
-    page.add_argument("--port", type=int, default=PORT, help=f"domyślnie {PORT}, a gdy zajęty, dowolny wolny")
+    page.add_argument("--port", type=port_number, default=PORT, help=f"domyślnie {PORT}, a gdy zajęty, dowolny wolny")
     page.add_argument("--bez-przegladarki", action="store_true")
     text = argparse.ArgumentParser(add_help=False)
     text.add_argument("zdanie")
@@ -261,13 +307,13 @@ def main():
     x.add_argument("zdania", nargs="*", metavar="zdanie")
     x.add_argument("--plik", help="plik tekstowy, jedno zdanie w wierszu")
     x.add_argument("--ciagi", type=int, default=0, metavar="N", help="zamiast zdań: N losowych ciągów z powtórką")
-    x.add_argument("--ziarno", type=int, default=1, help="ziarno losowania ciągów")
+    x.add_argument("--ziarno", type=int, help=f"ziarno losowania ciągów, domyślnie {causes.SEED}")
     x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
-    x.add_argument("--wylaczanie", choices=list(causes.METHODS), default="zero", help="co wstawić zamiast wyniku części")
+    x.add_argument("--wylaczanie", choices=list(causes.METHODS), help="co wstawić zamiast wyniku części, domyślnie zero")
     x.add_argument("--mierz", choices=list(causes.MEASURES), help="domyślnie odpowiedz dla zdań i powtorka dla ciągów")
     x.add_argument("--slowo", type=int, default=-1, help="po którym słowie mierzyć odpowiedź")
     x.add_argument("--odpowiedz", help="które słowo śledzić (domyślnie najlepsze w sieci bez zmian)")
-    x.add_argument("--stale", nargs="+", default=[], metavar="CZĘŚĆ", help="części wyłączone przez cały czas")
+    x.add_argument("--stale", action="append", default=[], metavar="CZĘŚĆ", help="część wyłączona przez cały czas, kilka po przecinku")
     x.add_argument("--zestaw", action="append", default=[], help="własna para lub zestaw, np. L17.H3+L18.H6, można powtórzyć")
     x.add_argument("--bez-par", action="store_true", help="pomiń 66 par")
     x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")
@@ -285,8 +331,6 @@ def main():
     argv = [x for x in sys.argv[1:] if x != "--json"]  # Ta opcja działa w każdym miejscu polecenia.
     a = p.parse_args(argv)
     a.json = len(argv) < len(sys.argv) - 1
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
         s = open_session(a)
         if a.polecenie in (None, "strona"):
@@ -306,6 +350,8 @@ def main():
             return
         data, shown = globals()[a.polecenie](s, a)
         print(json.dumps(data, ensure_ascii=False, indent=1) if a.json else shown)
+    except KeyboardInterrupt:
+        sys.exit("Przerwano.")
     except (ValueError, OSError) as err:
         sys.exit(f"Błąd: {err}")
     except ImportError as err:

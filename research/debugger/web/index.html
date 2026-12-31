@@ -58,10 +58,12 @@
     <form id="causeform">
       <label class="full">Zdania, jedno w wierszu <textarea id="ctexts" rows="2" spellcheck="false"></textarea></label>
       <label>albo losowe ciągi z powtórką <input id="cseq" type="number" min="0" max="256" value="0"></label>
+      <label>Ziarno ciągów <input id="cseed" type="number" min="0" value="2"></label>
       <label>Wyłączanie <select id="cmethod"><option value="zero">zero</option><option value="srednia">średnia</option></select></label>
       <label>Pomiar <select id="cmeasure"><option value="">domyślny</option><option value="odpowiedz">odpowiedź na końcu</option><option value="powtorka">w powtórkach</option><option value="nastepne">każde następne słowo</option></select></label>
       <label>Stale wyłączone <input id="cfixed" placeholder="np. L16.H0" spellcheck="false" autocomplete="off"></label>
       <label>Własna para lub zestaw <input id="csets" placeholder="np. L17.H3+L18.H6" spellcheck="false" autocomplete="off"></label>
+      <label class="check"><input id="cchat" type="checkbox"> jako pytania w rozmowie</label>
       <label class="check"><input id="cpairs" type="checkbox" checked> sprawdź też 66 par</label>
       <button class="main">Policz mapę</button>
     </form>

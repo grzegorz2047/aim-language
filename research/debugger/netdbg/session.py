@@ -9,7 +9,7 @@ import numpy as np
 
 from . import rules
 from .aimview import AimView
-from .causes import Causes, repeated
+from .causes import MAX_TEXTS, SEED, Causes, repeated
 from .findings import KINDS, Findings
 from .model import parse_piece, softmax
 from .runner import Runner, parse_edit
@@ -207,12 +207,14 @@ class Session:
                                                      if e.piece.layer >= 0)])}
 
     # Mapa przyczyn.
-    def map_input(self, texts=(), sequences=0, seed=1, chat=False, target=None, fixed=(), sets=(), **options):
+    def map_input(self, texts=(), sequences=0, seed=SEED, chat=False, target=None, fixed=(), sets=(), **options):
         """Teksty z formularza albo wiersza poleceń zamień na wejście mapy."""
         if sequences:
             if texts:
                 raise ValueError("Podaj zdania albo liczbę ciągów, nie jedno i drugie.")
-            rows, texts, kind = repeated(self.m, int(seed), max(1, min(int(sequences), 256))).tolist(), None, "ciagi"
+            if not 1 <= int(sequences) <= MAX_TEXTS or int(seed) < 0:
+                raise ValueError(f"Liczba ciągów musi być od 1 do {MAX_TEXTS}, a ziarno nieujemne.")
+            rows, texts, kind = repeated(self.m, int(seed), int(sequences)).tolist(), None, "ciagi"
             source = {"sequences": len(rows), "seed": int(seed)}
         else:
             texts = [t for t in texts if t.strip()]
@@ -222,7 +224,7 @@ class Session:
         return {"rows": rows, "texts": texts, "kind": kind, "source": source, "fixed": fixed, "sets": sets,
                 "target": self.m.find_word(target) if isinstance(target, str) else target, **options}
 
-    def map_start(self, texts=(), sequences=0, seed=1, chat=False, measure=None, method="zero", fixed=(), sets=(), pairs=True):
+    def map_start(self, texts=(), sequences=0, seed=SEED, chat=False, measure=None, method="zero", fixed=(), sets=(), pairs=True):
         """Zacznij liczyć w tle. Postęp podaje map_status, a przerywa map_stop."""
         args = self.map_input(texts, sequences, seed, chat, None, fixed, sets, measure=measure or None, method=method, pairs=pairs)
         with self._lock:

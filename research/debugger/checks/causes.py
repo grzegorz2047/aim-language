@@ -13,7 +13,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from netdbg import synthetic
-from netdbg.causes import METHODS, Causes, repeated
+from netdbg.causes import METHODS, Causes, identify, repeated
 from netdbg.model import Model, fetch
 
 SENTENCES = [synthetic.SENTENCE, "ryba kot", "droga okno lampa ser okno"]
@@ -50,7 +50,8 @@ def main():
         out["mala"][method] = {"najwazniejsze": [x["piece"] for x in r["parts"][:2]], **short(r, 4)}
         out["mala"][method]["pairs"] = out["mala"][method]["pairs"][:3]
     if "--male" not in sys.argv:
-        m = Model.load(fetch())
+        folder = fetch()
+        m = identify(Model.load(folder), folder)
         c = Causes(m)
         out["ciagi_robocze"] = {}
         for method in METHODS:

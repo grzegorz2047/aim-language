@@ -39,13 +39,13 @@ const root = path.resolve(__dirname, '..');
 
       // Mapa przyczyn: wszczepione głowice na czele, własna para, pusta lista zdań i ciągi.
       await tab('przyczyny');
-      await page.fill('#csets', 'L1.H0+L2.H0');
+      await page.fill('#csets', 'L1.H0 + L2.H0');
       await page.click('#causeform button.main');
       await wait('causes', 'Zapisz JSON');
       const first = await page.$$eval('#causes .causes table button.piece', b => b.slice(0, 2).map(x => x.innerText).sort());
       assert.deepEqual(first, ['L0.H0', 'L1.H0']);
       const causes = await text('causes');
-      for (const part of ['przyczyna, sprawdzona zmianą', 'mały wkład, duży skutek', 'Własne zestawy', 'Pary']) assert.ok(causes.includes(part), part);
+      for (const part of ['pomiar po wyłączeniu', 'Wynik dotyczy tylko tych tekstów', 'mały wkład, duży skutek', 'Własne zestawy', 'Pary']) assert.ok(causes.includes(part), part);
       const [file] = await Promise.all([page.waitForEvent('download'), page.click('#causes button:text("Zapisz JSON")')]);
       const saved = JSON.parse(require('fs').readFileSync(await file.path(), 'utf8'));
       assert.equal(saved.parts.length, 15);
@@ -57,6 +57,17 @@ const root = path.resolve(__dirname, '..');
       assert.ok((await text('causes')).includes('Stale wyłączone: L0.H0'));
       await page.click('#causes button:text("Pokaż wszystkie")');
       await wait('causes', 'stale wyłączona');
+      // Druga mapa w trakcie pierwszej: komunikat, a postęp i przycisk zostają. Potem przerwanie.
+      await page.fill('#cfixed', '');
+      await page.fill('#cseq', '256');
+      await page.click('#causeform button.main');
+      await wait('causes', 'Przerwij');
+      await page.click('#causeform button.main');
+      await wait('message', 'Mapa już się liczy');
+      await wait('causes', 'Przerwij');
+      await page.click('#causes button:text("Przerwij")');
+      await wait('causes', 'Przerwane.');
+      assert.ok((await text('causes')).includes('z 256)'));
       await page.fill('#cfixed', 'L9.H9');
       await page.click('#causeform button.main');
       await wait('message', 'nie ma części L9.H9');

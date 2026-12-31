@@ -1,6 +1,7 @@
 """Warunek if w programie net: składnia, kontrola grafu, porównanie obu gałęzi i polecenia."""
 
 import contextlib
+from dataclasses import replace
 from hashlib import sha256
 import io
 import json
@@ -148,7 +149,6 @@ class SyntaxTests(unittest.TestCase):
         other = parse_net(program(f"{HEAD}let y = f(x, p) return y",
                                   head="fn f(v: [f32; 1, 2], q: [f32; 1, 1]) -> [f32; 1, 2] "
                                        "{ let h = v + q return h }")[0])
-        from dataclasses import replace
         fn = replace(other.functions[0], steps=(replace(step, output="h"),))
         with self.assertRaisesRegex(ValueError, "nie w funkcji fn"):
             build_net(replace(other, functions=(fn,)), files)

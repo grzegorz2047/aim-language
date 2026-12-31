@@ -1,0 +1,59 @@
+opset 17 ir 8
+
+weights "siec.weights.safetensors" sha256 "cd26ab588940543b7316b89ea64945dddcdd45cfebc1e2023585dff402b5e55e"
+weight a: [f32; 64, 64]
+weight b: [f32; 64, 64]
+weight g: [f32; 64, 10]
+
+fn blok(x: [f32; 256, 64], a: [f32; 64, 64], b: [f32; 64, 64]) -> [f32; 256, 64] {
+    let m = x @ a
+    let r = relu(m)
+    let n = r @ b
+    let s = x + n
+    let y = tanh(s)
+    return y
+}
+
+fn glowa(x: [f32; 256, 64], g: [f32; 64, 10]) -> [f32; 1, 10] {
+    let m = reducemean(x, axes=[0])
+    let z = m @ g
+    let y = softmax(z, axis=1)
+    return y
+}
+
+fn reszta(x: [f32; 256, 64], a: [f32; 64, 64], b: [f32; 64, 64], g: [f32; 64, 10]) -> [f32; 1, 10] {
+    let k1 = blok(x, a, b)
+    let k2 = blok(k1, a, b)
+    let k3 = blok(k2, a, b)
+    let k4 = blok(k3, a, b)
+    let k5 = blok(k4, a, b)
+    let k6 = blok(k5, a, b)
+    let k7 = blok(k6, a, b)
+    let k8 = blok(k7, a, b)
+    let k9 = blok(k8, a, b)
+    let k10 = blok(k9, a, b)
+    let k11 = blok(k10, a, b)
+    let k12 = blok(k11, a, b)
+    let k13 = blok(k12, a, b)
+    let k14 = blok(k13, a, b)
+    let k15 = blok(k14, a, b)
+    let k16 = blok(k15, a, b)
+    let k17 = blok(k16, a, b)
+    let k18 = blok(k17, a, b)
+    let k19 = blok(k18, a, b)
+    let k20 = blok(k19, a, b)
+    let k21 = blok(k20, a, b)
+    let stan = blok(k21, a, b)
+    let y = glowa(stan, g)
+    return y
+}
+
+net siec(x: [f32; 256, 64]) -> [f32; 1, 10] {
+    let k1 = blok(x, a, b)
+    let stan = blok(k1, a, b)
+    let szybki = glowa(stan, g)
+    let pewnosc = reducemax(szybki, axes=[1])
+    let prog = vector_f32(values=[0.5])
+    let wynik = if pewnosc > prog { szybki } else { reszta(stan, a, b, g) }
+    return wynik
+}

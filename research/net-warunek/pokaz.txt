@@ -1,0 +1,16 @@
+Python 3.13.18, ONNX Runtime 1.29.0, 1 wątek, x86_64
+Działania: główne 17, w then 1, w else 113
+Pliki ONNX: siec 42722 B, krotka 36106 B, pelna 41791 B
+
+Zgodność co do bitu z osobnymi programami, pełna optymalizacja: 200 z 200 wejść (krótka ścieżka 147, pełna 53)
+verify z sobą samym: struktura True, liczby True, próby [(4, 4)], pełne pokrycie True
+
+Czas, mediana z 1000 powtórzeń:
+  ścieżka krótka: sieć z if 0.086 ms, osobny program 0.084 ms
+  ścieżka pełna: sieć z if 0.811 ms, osobny program 0.777 ms
+
+Profil ONNX Runtime, działania uruchomione w jednym przebiegu:
+  krótka, optymalizacja wyłączona: główne 16, then 1, else 0, mnożenia macierzy 5
+  krótka, optymalizacja pełna: główne 12, then 1, else 0, mnożenia macierzy 3
+  pełna, optymalizacja wyłączona: główne 16, then 0, else 113, mnożenia macierzy 50
+  pełna, optymalizacja pełna: główne 12, then 0, else 69, mnożenia macierzy 26

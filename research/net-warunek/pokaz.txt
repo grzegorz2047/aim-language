@@ -6,8 +6,8 @@ Zgodność co do bitu z osobnymi programami, pełna optymalizacja: 200 z 200 wej
 verify z sobą samym: struktura True, liczby True, próby [(4, 4)], pełne pokrycie True
 
 Czas w ms. 10 serii, każda z nowymi sesjami i po 500 uruchomień na przemian. Mediana z serii [najmniejsza, największa]:
-  ścieżka krótka: sieć z if 0.086 [0.086, 0.088], osobny program 0.084 [0.084, 0.086], różnica 0.002 [0.002, 0.002]
-  ścieżka pełna: sieć z if 0.858 [0.853, 0.860], osobny program 0.837 [0.832, 0.840], różnica 0.021 [0.020, 0.023]
+  ścieżka krótka: sieć z if 0.125 [0.086, 0.164], osobny program 0.120 [0.084, 0.159], różnica 0.004 [0.002, 0.007]
+  ścieżka pełna: sieć z if 1.574 [0.856, 1.593], osobny program 1.531 [0.834, 1.548], różnica 0.041 [0.021, 0.046]
 
 Profil ONNX Runtime, działania uruchomione w jednym przebiegu:
   krótka, optymalizacja wyłączona: główne 16, then 1, else 0, mnożenia macierzy 5

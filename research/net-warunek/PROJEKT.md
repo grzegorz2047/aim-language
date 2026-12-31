@@ -75,10 +75,13 @@ Liczby, osobno dla wzorca i programu:
 |---|---|
 | Kopia diagnostyczna z `If`, bez optymalizacji | wyniki działań głównych, warunek jako bool, znacznik wybranej gałęzi |
 | Osobny graf bez `If` na każdą gałąź | wszystkie działania gałęzi, także niewybranej |
+| Ten sam graf z samym wynikiem | potwierdzenie, że graf pomocniczy odtwarza prawdziwą gałąź |
+| Kopia ze znacznikiem, pełna optymalizacja | gałąź wybrana w zwykłym użyciu |
 | Niezmieniony graf, pełna optymalizacja | końcowy wynik, jak w zwykłym użyciu |
 
 Znacznik to druga wartość zwracana przez `If` w kopii: prawda z `then`, fałsz z `else`. Musi być równy
-warunkowi, a wynik `If` musi być równy wynikowi grafu pomocniczego wybranej gałęzi.
+warunkowi, a wynik `If` musi być równy wynikowi grafu pomocniczego wybranej gałęzi. Próba, w której
+optymalizacja zmienia wybór (wartość tuż przy progu), nie jest zaliczana żadnej gałęzi.
 
 - NaN w operandzie warunku zatrzymuje `verify` osobnym komunikatem. `run` zachowuje zasadę ONNX:
   każde porównanie z NaN jest fałszywe, więc sieć idzie w `else`.
@@ -101,4 +104,5 @@ innym niż porównanie, kilka wyników `If`, tryb `multi` (bez zmian, ma własne
 ## Pamięć
 
 Bez `If` wszystko idzie dotychczasową drogą. Z `If` `verify` trzyma naraz sesje obu modeli, więc
-zużywa więcej pamięci niż dla sieci bez warunku.
+zużywa więcej pamięci niż dla sieci bez warunku. Każda gałąź ma własne kopie wag, dlatego przed
+utworzeniem sesji działa limit: 1 GiB kopii i 256 warunków.

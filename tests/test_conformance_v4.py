@@ -67,4 +67,5 @@ class Conformance40(unittest.TestCase):
                                                         "site/python", "tests", "tools")
                                     for path in (ROOT / folder).rglob("*.py"))]
         found = [path.relative_to(ROOT).as_posix() for path in files if old.search(path.read_text("utf8"))]
-        self.assertEqual(found, [])
+        # Ten pomiar otwiera też starsze wersje AIM, w których moduł ma dawną nazwę.
+        self.assertEqual(found, ["examples/decisions/axes_bench.py"])

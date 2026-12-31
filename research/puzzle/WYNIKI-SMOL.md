@@ -2,6 +2,8 @@
 
 **Obwód jest, ale jego opis działa w pełni tylko na sztucznych tekstach.** Z siedmiu zapisanych wcześniej warunków pięć jest spełnionych, a dwa nie. SmolLM2 nie zalicza więc próby i według [planu](PLAN.md) nie pobieramy na razie większych modeli.
 
+> Poprawiony opis i nowe pomiary: [druga runda](WYNIKI-SMOL-2.md).
+
 ## Co znaleźliśmy
 
 Cztery z 270 głowic tworzą obwód indukcji. Zapis 16/0 oznacza warstwę 16 i głowicę 0, licząc od zera.

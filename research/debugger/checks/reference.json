@@ -1,0 +1,162 @@
+{
+ "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+ "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+ "logits": [
+  {
+   "tokens": 5,
+   "text": "The capital of France is",
+   "debugger": {
+    "max": 5.14984130859375e-05,
+    "equal_bits": 0.014884440104166667,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 2.09808349609375e-05,
+    "equal_bits": 0.23398844401041666,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 21,
+   "text": "Lena has a blue bike. Marek has a red bike. The bike that Lena has is",
+   "debugger": {
+    "max": 8.0108642578125e-05,
+    "equal_bits": 0.03107852027529762,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 4.291534423828125e-05,
+    "equal_bits": 0.08438061910962301,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 12,
+   "text": "The cat sat on the mat. The cat sat on the",
+   "debugger": {
+    "max": 5.340576171875e-05,
+    "equal_bits": 0.03323194715711805,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 2.956390380859375e-05,
+    "equal_bits": 0.10594685872395833,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 5,
+   "text": "The opposite of hot is",
+   "debugger": {
+    "max": 5.14984130859375e-05,
+    "equal_bits": 0.009525553385416666,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 2.193450927734375e-05,
+    "equal_bits": 0.23957112630208333,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 8,
+   "text": "One, two, three, four,",
+   "debugger": {
+    "max": 5.054473876953125e-05,
+    "equal_bits": 0.0404510498046875,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 2.288818359375e-05,
+    "equal_bits": 0.20295206705729166,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 6,
+   "text": "Water boils at one hundred degrees",
+   "debugger": {
+    "max": 4.76837158203125e-05,
+    "equal_bits": 0.03391859266493055,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 2.002716064453125e-05,
+    "equal_bits": 0.2269015842013889,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 10,
+   "text": "Ala ma kota, a kot ma",
+   "debugger": {
+    "max": 6.389617919921875e-05,
+    "equal_bits": 0.03701985677083333,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 2.288818359375e-05,
+    "equal_bits": 0.15887044270833334,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  },
+  {
+   "tokens": 117,
+   "text": "A small robot walks through the garden and counts the red flowers.…",
+   "debugger": {
+    "max": 5.14984130859375e-05,
+    "equal_bits": 0.04015035167378917,
+    "bit_identical": false,
+    "same_answers": true
+   },
+   "reference_itself_sdpa": {
+    "max": 4.9591064453125e-05,
+    "equal_bits": 0.04964314430867165,
+    "bit_identical": false,
+    "same_answers": true
+   }
+  }
+ ],
+ "largest_difference": 8.0108642578125e-05,
+ "largest_difference_reference_itself": 4.9591064453125e-05,
+ "bit_identical": false,
+ "same_answers": true,
+ "time_ms_median": {
+  "przebieg, 5 tokenów": 38.3,
+  "przebieg, 117 tokenów": 158.0,
+  "zmiana w L23, ciąg dalszy od L23": 13.9,
+  "ślad odpowiedzi, pierwszy poziom": 33.5,
+  "ślad, drugi poziom": 61.4,
+  "sprawdzenie 14 części wyłączeniem": 201.7,
+  "pierwszy widok wag (z tabelami wspólnymi)": 4418,
+  "kolejny widok wag głowicy": 1178.0,
+  "widok wag neuronu": 171.5,
+  "kod AIM głowicy: budowa i dwa porównania": 17.8
+ },
+ "peak_memory_mb": {
+  "wczytanie i jeden przebieg": 842,
+  "z widokiem wag i kodem AIM": 1775
+ },
+ "machine": {
+  "system": "Linux",
+  "cpu_threads": 4,
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "torch": "2.16.0+cu132",
+  "transformers": "5.27.1"
+ }
+}

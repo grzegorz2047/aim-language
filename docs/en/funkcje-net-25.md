@@ -97,7 +97,7 @@ python aim.py check examples/net/uwaga/uwaga.aim
 
 ## Your own function names
 
-AIM names the functions it finds after their first operations, for example `gemm_relu`. Such a name says what the function calculates, but not what for. You can give your own names and descriptions in a JSON file.
+AIM names the functions it finds after their first operations, for example `gemm_relu`. Such a name says what the function calculates, but not what for. You can give your own names and descriptions in a JSON file. The example uses the `proba25` folder from the start of this page.
 
 1. Add `--names-template` when you convert. AIM writes a file for you to fill in.
 
@@ -131,9 +131,10 @@ In `po.aim` the function is called `hidden_layer`, with the comment `# Opis (AIM
 You can fill in the file by hand or ask a language model to do it. Give it `przed.aim` and `nazwy.json`. AIM checks that a name is valid, but not that the name and description are true. Read them before you use them.
 
 - The same file works for other models if they have the same function, with the same dimensions and `opset` version. AIM skips entries that a model does not use and lists them in the report, in `discovery.names.unused`. If no entry matches, nothing is converted.
-- A name can have up to 80 characters: letters a-z, digits and `_`. It must differ from the names of operations, weights and values in the program. A description is one line of up to 2000 characters.
+- A name can have up to 80 characters: letters without accents, digits and `_`. It must differ from the names of operations, weights and values in the program. A description is one line of up to 2000 characters.
+- A name from the file comes first. If AIM gave the same name to another function, that other function gets the next number, for example `gemm_relu_3`.
 - For each renamed function the report also gives its earlier name, in `generated_name`.
-- You can use both options together. The new file then keeps the names you gave and adds the functions that do not have one yet.
+- You can use both options together. The new file then keeps all the earlier entries and adds the functions that were not in them.
 - The options do not work with `--flat` and `--multi`, because these modes do not extract functions.
 
 ## How to read the report

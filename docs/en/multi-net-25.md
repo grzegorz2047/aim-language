@@ -36,7 +36,7 @@ The first step has three rows. We add the previous state to each of them and rem
 - The literal `Constant(value=i64 [-1])` contains a vector of length one. `Constant(value=i64 -1)` contains a scalar. The string after the word `tensor` keeps the bytes of a single TensorProto in hexadecimal.
 - The attribute `f32bits "ff800000"` keeps the exact representation of minus infinity. The same syntax is used to carry the bits of NaN. Ordinary numbers outside the FP32 range are rejected.
 - The names of operators and attributes match ONNX. We keep the order of arguments and outputs. Each output name can be defined only once.
-- Plain `aim convert` still extracts functions and runs the same trials as before. The `--multi` option is a separate mode for analysing the structure. It cannot be combined with `--flat`, `--strict`, `--cases` or `--with-probes`.
+- Plain `aim convert` still extracts functions and runs the same trials as before. The `--multi` option is a separate mode for analysing the structure. It cannot be combined with `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` or `--names-template`.
 
 ## Your own functions and modules
 

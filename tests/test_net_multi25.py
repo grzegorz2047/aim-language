@@ -71,7 +71,8 @@ class MultiTests(unittest.TestCase):
     def cli(self, action, rc=0, **kwargs):
         config = dict(model=self.src if action == "inspect" else self.ref,
                       source=self.src, output=self.src, multi=True, lower_op=[],
-                      flat=False, strict=False, cases=None, with_probes=False, json=True)
+                      flat=False, strict=False, cases=None, with_probes=False, json=True,
+                      names=None, names_template=None)
         args = SimpleNamespace(command=action, **{**config, **kwargs})
         with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
             self.assertEqual(command(args), rc, out.getvalue())

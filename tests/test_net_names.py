@@ -1,5 +1,6 @@
 """Plik z nazwami funkcji: zmienia kod AIM, a obliczenia zostawia bez zmian."""
 
+from dataclasses import replace
 import json
 import re
 import unittest
@@ -8,7 +9,7 @@ import numpy as np
 from onnx import helper, numpy_helper
 
 from aim_lang.net.convert import translate
-from aim_lang.net.names import names_template, read_names
+from aim_lang.net.names import names_template, read_names, rename_functions
 from aim_lang.net.syntax import parse_net
 from tests import test_net_cli
 from tests.test_net_discover25 import branches, graph
@@ -82,13 +83,43 @@ class Names(unittest.TestCase):
                     self.assertEqual(model.SerializeToString(), self.onnx.SerializeToString())
 
     def test_taken_names_are_refused(self):
-        other = self.functions[1]["name"]
         for name in ("x", "y", "w", "demo", "relu", "f32", "vector_f32", "p1", "v1", "wynik", "a1"):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "zajęta|nie może być nazwą"):
                 self.named((self.a, name))
-        for items in (((self.a, other),), ((self.a, "ta"), (self.b, "ta"))):
-            with self.assertRaisesRegex(ValueError, "Dwie funkcje"):
-                self.named(*items)
+        with self.assertRaisesRegex(ValueError, "dwóm funkcjom tego modelu nazwę 'ta'"):
+            self.named((self.a, "ta"), (self.b, "ta"))
+
+    def test_a_name_from_the_file_comes_before_a_generated_one(self):
+        first, second = [fn["name"] for fn in self.functions]
+        text, report = self.named((self.a, second))
+        self.assertEqual([fn["name"] for fn in report["functions"]], [second, second + "_2"])
+        self.assertEqual(report["names"]["applied"], 1)
+        self.assertNotIn("generated_name", report["functions"][1])
+        self.assertIn(f"\nfn {second}_2(", text)
+        # Numer omija nazwy zajęte przez inne wpisy i pozostałe funkcje.
+        entries = read_names(names_file(("1" * 64, "neg_abs_2"), ("2" * 64, "neg_abs_3")))
+        body = parse_net(self.text).functions[0]
+        net = parse_net(self.text)
+        net = replace(net, functions=tuple(replace(body, name=name) for name in ("a", "b", "neg_abs_2", "neg_abs_3", "neg_abs_4")))
+        report = [{"name": fn.name, "signature": str(i) * 64} for i, fn in enumerate(net.functions, 1)]
+        for _ in range(2):
+            renamed = rename_functions(net, report, entries, {"neg_abs_5"})[0]
+            self.assertEqual([fn.name for fn in renamed.functions],
+                             ["neg_abs_2", "neg_abs_3", "neg_abs_6", "neg_abs_7", "neg_abs_4"])
+
+    def test_names_of_weight_encoding_are_taken_only_when_used(self):
+        w = numpy_helper.from_array(np.diag(np.arange(1, 65, dtype="f")), "w")
+        nodes = []
+        for i, last in enumerate(("x", "b0", "b1")):
+            nodes += [node("MatMul", [last, "w"], [f"a{i}"]), node("Relu", [f"a{i}"], ["y" if i == 2 else f"b{i}"])]
+        model = graph(nodes, [w], shape=(2, 64))
+        text, _, _, info = translate(model, "demo")
+        signature = info["discovery"]["functions"][0]["signature"]
+        rule = parse_net(text).recipes[0]
+        for name in (rule.op, rule.args[0]):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "zajęta"):
+                translate(model, "demo", names=read_names(names_file((signature, name))))
+        self.named((self.a, rule.op))
 
     def test_a_name_never_moves_to_another_function(self):
         other = translate(branches(), "demo")[3]["discovery"]["functions"][0]["signature"]
@@ -107,6 +138,12 @@ class Names(unittest.TestCase):
         entries = read_names(names_template(report["functions"]).encode())
         self.assertEqual(entries[self.a], ("moja", "Mój opis"))
         self.assertEqual(len(entries), len(self.functions))
+        # Wpisy dla innych modeli też zostają, więc jeden plik może rosnąć.
+        earlier = {"0" * 64: ("obca", "Z innego modelu"), self.a: ("stara", "")}
+        entries = read_names(names_template(report["functions"], earlier).encode())
+        self.assertEqual(entries["0" * 64], ("obca", "Z innego modelu"))
+        self.assertEqual(entries[self.a], ("moja", "Mój opis"))
+        self.assertEqual(len(entries), len(self.functions) + 1)
         with self.assertRaisesRegex(ValueError, "nie ma funkcji do nazwania"):
             names_template([])
 
@@ -116,6 +153,19 @@ class Names(unittest.TestCase):
                 read_names(names_file((self.a, "moja", text)))
         text, _ = self.named((self.a, "moja", 'Tekst */ // # " } fn moja( \\n 100% żółć 🙂'))
         self.assertEqual(len(parse_net(text).functions), len(self.functions))
+
+    def test_messages_say_what_to_correct(self):
+        text, _ = self.named((self.a, "moja", "\u00a0Mnoży\twejście z\u202fwagami w\u00a0warstwie.\n"))
+        self.assertIn("Mnoży wejście z wagami w warstwie.\n", text)
+        good = names_file((self.a, "moja")).decode()
+        for raw, message in (
+                (names_file((self.a, "moja", "ab\u200dc")), r"znak U\+200D na pozycji 3"),
+                (names_file((self.a, "moja", "x" * 2001)), "ponad 2000 znaków"),
+                (good.replace(", ", "\n", 1).encode(), "wiersz 2, znak 1"),
+                (good.encode("utf-16"), "UTF-8"), (b"[" * 100000, "poziomów"),
+                (good.replace("1", "1" * 5000, 1).encode(), '"version": 1')):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                read_names(raw)
 
     def test_damaged_files_are_refused(self):
         good = {"signature": self.a, "name": "moja"}

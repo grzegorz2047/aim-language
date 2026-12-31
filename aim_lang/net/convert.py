@@ -258,12 +258,13 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
     ports = {name: replace(port(types[key]), name=name) for key, name in names.items()}
     ports.update((weight.name, weight) for weight in net.weights)
     program, functions = (net, []) if flat else discover_functions(net, ports)
-    unused = []
-    if entries is not None:
-        taken = {*ports, *used, *(g.name for g in net.graphs), "vector_f32"}
-        program, functions, unused = rename_functions(program, functions, entries, taken)
     program, packed, encoding = encode_matrices(program, arrays, blobs.get(filename, b""),
                                                enabled=not flat)
+    if entries is not None:
+        taken = {*ports, *used, *(g.name for g in net.graphs), "vector_f32"}
+        # Działania i części, z których AIM odtwarza wagi.
+        taken = taken.union(*((rule.op, *rule.args) for rule in program.recipes))
+        program, functions, unused = rename_functions(program, functions, entries, taken)
     if filename:
         blobs[filename] = packed
     text = add_descriptions(format_net(program), functions)
@@ -277,7 +278,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
                  "expanded_steps": len(net.steps), "net_steps": len(program.steps),
                  "body_steps": sum(len(f.steps) for f in program.functions)}
     if entries is not None:
-        discovery["names"] = {"applied": sum("generated_name" in f for f in functions), "unused": unused}
+        discovery["names"] = {"applied": sum("generated_name" in fn for fn in functions), "unused": unused}
     stored = sum(map(len, blobs.values()))
     plain = stored + encoding["plain_file_bytes"] - encoding["stored_file_bytes"]
     encoding.update(flat_program_bytes=plain + discovery["flat_bytes"],

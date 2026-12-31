@@ -95,7 +95,7 @@ python aim.py check examples/net/uwaga/uwaga.aim
 
 ## Własne nazwy funkcji
 
-AIM nazywa znalezione funkcje według pierwszych działań, na przykład `gemm_relu`. Taka nazwa mówi, co funkcja liczy, ale nie po co. Własne nazwy i opisy podasz w pliku JSON.
+AIM nazywa znalezione funkcje według pierwszych działań, na przykład `gemm_relu`. Taka nazwa mówi, co funkcja liczy, ale nie po co. Własne nazwy i opisy podasz w pliku JSON. Przykład korzysta z katalogu `proba25` z początku tej strony.
 
 1. Dodaj przy konwersji `--names-template`. Powstanie plik do uzupełnienia.
 
@@ -129,9 +129,10 @@ W `po.aim` funkcja nazywa się `warstwa_ukryta`, a nad nią jest komentarz `# Op
 Plik możesz uzupełnić ręcznie albo poprosić o to model językowy. Daj mu wtedy `przed.aim` i `nazwy.json`. AIM sprawdza poprawność nazwy, ale nie to, czy nazwa i opis są prawdziwe. Przeczytaj je przed użyciem.
 
 - Ten sam plik pasuje do innych modeli, jeśli mają taką samą funkcję, o tych samych wymiarach i w tej samej wersji `opset`. Wpisy, których model nie używa, AIM pomija i podaje w raporcie w polu `discovery.names.unused`. Jeśli nie pasuje żaden wpis, konwersja się nie wykona.
-- Nazwa może mieć do 80 znaków: litery a-z, cyfry i `_`. Musi się różnić od nazw działań, wag i wartości w programie. Opis to jeden wiersz, do 2000 znaków.
+- Nazwa może mieć do 80 znaków: litery bez polskich znaków, cyfry i `_`. Musi się różnić od nazw działań, wag i wartości w programie. Opis to jeden wiersz, do 2000 znaków.
+- Nazwa z pliku ma pierwszeństwo. Jeśli AIM nadał taką samą innej funkcji, ta druga dostaje kolejny numer, na przykład `gemm_relu_3`.
 - Raport podaje przy funkcji także dawną nazwę, w polu `generated_name`.
-- Obu opcji można użyć razem. Nowy plik zachowa wtedy podane nazwy i dopisze funkcje, które ich jeszcze nie mają.
+- Obu opcji można użyć razem. Nowy plik zachowa wtedy wszystkie dotychczasowe wpisy i dopisze funkcje, których w nich nie było.
 - Opcje nie działają z `--flat` i `--multi`, bo te tryby nie wydzielają funkcji.
 
 ## Jak czytać raport

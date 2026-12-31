@@ -208,9 +208,10 @@ def _verify(args):
         if template and (template.suffix.lower() != ".json" or not template.parent.is_dir()):
             raise ValueError("Podaj w --names-template plik .json w istniejącym katalogu.")
         raw_names = read_limited(args.names, MAX_NAMES_BYTES) if args.names else None
+        names = None if raw_names is None else read_names(raw_names)
         text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat,
-                                                names=None if raw_names is None else read_names(raw_names))
-        if raw_names is not None:
+                                                names=names)
+        if names is not None:
             report["discovery"]["names"].update(file=args.names.name, **file_info(raw_names))
         files = {dest.parent / name: raw for name, raw in assets.items()}
         files[dest] = text.encode("utf-8")
@@ -239,7 +240,7 @@ def _verify(args):
         if template:
             if template.resolve() in {p.resolve() for p in files}:
                 raise ValueError("Plik --names-template ma taką samą nazwę jak inny plik wyniku.")
-            files[template] = names_template(report["discovery"]["functions"]).encode()
+            files[template] = names_template(report["discovery"]["functions"], names).encode()
         _write_new(files)
     if args.json:
         print(_json(report), end="")

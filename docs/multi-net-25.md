@@ -36,7 +36,7 @@ Pierwszy krok ma trzy wiersze. Dodajemy do każdego poprzedni stan i zapamiętuj
 - Literał `Constant(value=i64 [-1])` zawiera wektor długości jeden. `Constant(value=i64 -1)` zawiera skalar. Ciąg po słowie `tensor` zachowuje bajty pojedynczego TensorProto w zapisie szesnastkowym.
 - Atrybut `f32bits "ff800000"` zachowuje dokładny zapis minus nieskończoności. Ta sama składnia służy do przenoszenia bitów NaN. Zwykłe liczby spoza zakresu FP32 są odrzucane.
 - Nazwy operatorów i atrybutów odpowiadają ONNX. Zachowujemy kolejność argumentów i wyników. Każda nazwa wyniku może zostać zdefiniowana tylko raz.
-- Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases` ani `--with-probes`.
+- Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` ani `--names-template`.
 
 ## Własne funkcje i moduły
 

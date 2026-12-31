@@ -1,0 +1,21 @@
+{
+ "start": "2026-12-31T21:51:45+00:00",
+ "pliki": {
+  "poprawka/PLAN.md": "c93462574c38a96fe17dad15b84d087a9725e0b4c56e39caa2bf77fed8f4ae6a",
+  "poprawka/zdania.json": "b7936ad4a2d78cd7a49a69aa4ff2a69699e08fe5895ff0155a23147948f6d462",
+  "poprawka/ustawienia.json": "dd5d7133005eeb05d84231af1b44bdf48265fe5ddc6b5c0b92269cafb2a03637",
+  "poprawka/bez-progu.aim": "c20c757282d42e822c29ff1259c97417f75fde3e8dbf7c554baf78b4c9a92598",
+  "poprawka/bez-warunku.aim": "e2efd554a03f20636c48049fe84d4b4bf43f4f64af4d6abf4edc7f15d87b35e9",
+  "poprawka/dodatek.aim": "e83425803cfb4b0e2806a2814e58d729a04cd3b784063bea6a51ab33a0a0487e",
+  "poprawka/krok-2.aim": "61f71fd9752d162056fd0d4838c454202b65363fb8cc247e54e3c63bad1f2ccb",
+  "poprawka/poprawka-srednie.aim": "6e0cf642638f0f852fab16ead4291468f84b9befd7cc030ffc50bd2f9cd8e602",
+  "poprawka/poprawka.aim": "e85bc67c3a0e94bd19f4922015c2f77e5d796dd1ad5217a08c6d9a53b82883bf",
+  "poprawka/warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292",
+  "poprawka/zepsuta.aim": "02ce0d5f89aa98e6a79cc3288fad7f66643c88ff3183972d1483244ccbdeb6f7",
+  "poprawka/zwykla.aim": "c482326527ace9e46de0147324e96672e01ccc4f241ebc94049f8ed9284c25f3",
+  "uruchom.py": "6017a94fa91eb40f02f3b67645fe26feb292301f7af6c0ccc30eac47b4b0ea5c",
+  "wagi.py": "f29d9cc58dde5ac4b0721a6b5aa1408feb2211a36eb6a396b2014c913bd55bc7",
+  "poprawka_dobor.py": "ca89661d6180b9b836c6c759a5497f34ed904677a47e0fbb7533b627412674b2",
+  "poprawka_koniec.py": "f2dd8c41a68a2f169666a2d1041c608dd7faf3e43363d9f0d4165e82f6852667"
+ }
+}

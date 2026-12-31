@@ -2,7 +2,7 @@
 
 To narzędzie uzupełnia [przewodnik po Qwen2.5 32B z wagami IQ1_M](qwen2-iq32.md).
 
-`tools/qwen4/qwen32_compare.py` porównuje dwa zapisy z tej samej maszyny z planem ustalonym przed próbą. Pierwszy zapis pochodzi z llama.cpp, drugi z AIM. Narzędzie korzysta z biblioteki standardowej Pythona 3.10 lub nowszego. Nie wczytuje GGUF i nie uruchamia modelu. Nie ocenia szybkości ani jakości względem BF16.
+`tools/qwen4/qwen32_compare.py` porównuje dwa zapisy z tej samej maszyny z planem ustalonym przed próbą. Pierwszy zapis pochodzi z llama.cpp, drugi z AIM. Takie porównanie nazywamy tu A/C, a porównanie dwóch uruchomień samego llama.cpp to A/A. Narzędzie korzysta z biblioteki standardowej Pythona 3.10 lub nowszego. Nie wczytuje GGUF i nie uruchamia modelu. Nie ocenia szybkości ani jakości względem BF16.
 
 ## Przykład bez modelu
 
@@ -46,7 +46,7 @@ Zapisz `plan.json` przed próbą, oblicz SHA-256 pliku i przechowuj tę sumę os
 
 ### Przypadek i rzeczywisty podział wejścia
 
-Każdy przypadek ma unikalną nazwę `id`, dokładny tekst `prompt` po zastosowaniu szablonu, niepustą listę `prompt_ids` i liczbę generowanych tokenów `steps`. Długość wejścia plus `steps` nie przekracza 256. Wartość zero zarezerwowano dla samego prefill. Pierwsze przewidywanie po wejściu też jest krokiem. Przebieg narzędzia `qwen2_iq_check` z `--steps 8` ma więc tutaj `steps` równe 9.
+Każdy przypadek ma unikalną nazwę `id`, dokładny tekst `prompt` po zastosowaniu szablonu, niepustą listę `prompt_ids` i liczbę generowanych tokenów `steps`. Długość wejścia plus `steps` nie przekracza 256. Wartość zero zarezerwowano dla samego prefill. Pierwsze przewidywanie po wejściu też jest krokiem. Przebieg narzędzia `qwen2_iq_check` z `--steps 8` ma więc tutaj `steps` równe 9. Pary 192 + 64 i 248 + 8 uzyskasz z `--steps 63` i `--steps 7`.
 
 - `prefill_chunks` to lista wywołań wykonawcy. Każde zawiera listę rzeczywistych, kolejnych rozmiarów mikropaczek w tokenach. Każdy rozmiar mieści się w 1…`ubatch`, suma w wywołaniu nie przekracza `batch`, całość pokrywa dokładnie wejście. Przykładowo `[[128,72]]` oraz `[[128],[72]]` to dwa różne harmonogramy dla 200 tokenów. Wszystkie ciągi opisują jedną sekwencję od lewej do prawej.
 - `kernels` w planie ma te same klucze co `builds`. Dla każdego wykonawcy zamroź listę identyfikatorów faktycznie wybranej ścieżki obliczeń z wcześniejszego rozpoznania. Jeden identyfikator na mikropaczkę, następnie jeden na każdy krok decode po pierwszym tokenie. Dla `[[128,72]]` oraz `steps=3` są to cztery wpisy. Wskaż warianty operatorów i ustawienia np. repack, tiled MM i wymuszenie wariantu. Identyfikator może wskazywać skrót pełnego śladu wyboru jąder. Sama wartość zmiennej środowiskowej nie dowodzi wyboru jądra.

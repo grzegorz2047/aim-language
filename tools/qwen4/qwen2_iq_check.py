@@ -94,7 +94,8 @@ def main(argv=None):
         proc = subprocess.run([sys.executable, str(core), "gguf", "bind-iq", str(args.gguf),
                                "--verify", "--json"], capture_output=True, check=False)
         if proc.returncode:
-            raise ValueError((proc.stdout or proc.stderr).decode("utf-8", "replace"))
+            raise ValueError(json.loads(proc.stdout)["error"] if proc.stdout
+                             else proc.stderr.decode("utf-8", "replace"))
         integrity = json.loads(proc.stdout)
         if not (integrity["ok"] and integrity["verified_existing"]):
             raise ValueError("unverified IQ model")

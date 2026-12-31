@@ -260,7 +260,8 @@ def _snapshot(info):
 def _check_filename(name):
     _location(name)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.gguf", name) or ".." in name:
-        raise ValueError("Nazwa pliku musi kończyć się na .gguf i mieć tylko litery ASCII, cyfry, _, - i pojedyncze kropki.")
+        raise ValueError("Nazwa pliku musi zaczynać się literą lub cyfrą, kończyć na .gguf "
+                         "i mieć tylko litery ASCII, cyfry, _, - i pojedyncze kropki.")
 
 
 def _verify_file(path, expected=None):

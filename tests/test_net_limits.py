@@ -75,6 +75,18 @@ class LimitValues(unittest.TestCase):
         self.assertRegex(str(DEFAULT.steps_error("Za dużo", 2049)), "2049.*2048.*--max-steps")
         self.assertNotIn("--max-steps", str(DEFAULT.steps_error("Za dużo", MAX_STEPS + 1)))
 
+    def test_suggested_value_is_accepted_and_large_enough(self):
+        for limits in (DEFAULT, Limits(1 << 30, 32768), Limits(1500 * MIB)):
+            for need in (None, limits.bytes + 1, 1700 * MIB, MAX_WEIGHTS):
+                if need is not None and need <= limits.bytes:
+                    continue
+                value = weights_value(str(limits.weights_error("Za duża", need)).split()[-1].rstrip("."))
+                self.assertGreater(value, limits.bytes)
+                self.assertGreaterEqual(value, need or 0)
+            for need in (limits.steps + 1, MAX_STEPS):
+                value = steps_value(str(limits.steps_error("Za dużo", need)).split()[-1].rstrip("."))
+                self.assertGreaterEqual(value, need)
+
 
 class LimitChecks(unittest.TestCase):
     def test_steps_boundary_and_explicit_increase(self):

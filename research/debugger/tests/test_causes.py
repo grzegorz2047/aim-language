@@ -27,6 +27,15 @@ IDS = M.encode(synthetic.SENTENCE)
 TEXTS = ["sad lis dom las lis", "kot ryba pies las lis most pies", "ser rower list ser"]
 
 
+def noise(logits):
+    """Dopuszczalny szum FP32: 64 najmniejsze kroki FP32 przy największym logicie.
+
+    Batch i Runner mnożą macierze innych kształtów w każdej warstwie, więc sumują w innej kolejności. To zależy od biblioteki i liczby
+    wątków. Szum rośnie z wielkością logitów, więc granica też. Testy dokładnego zera jej nie używają.
+    """
+    return 64 * float(np.finfo(np.float32).eps) * float(abs(logits).max())
+
+
 def table(r):
     return {x["piece"]: x for x in r["parts"]}
 
@@ -42,7 +51,7 @@ class BatchTest(unittest.TestCase):
                 logits = runner.run(ids, [f"{p}=off" for p in off]).logits.astype(np.float64)
                 want = -np.log(softmax(logits))[np.arange(len(ids)), 5]
                 got = batch.loss(x, ([n] * len(ids), range(len(ids)), [5] * len(ids)))
-                self.assertLess(abs(want - got).max(), 1e-4)
+                self.assertLess(abs(want - got).max(), noise(logits))
 
     def test_putting_the_same_output_back_changes_no_bit(self):
         batch = Batch(M)
@@ -74,9 +83,9 @@ class MapTest(unittest.TestCase):
         plain, over = ({x["piece"]: x["value"] for x in Trail(runner, t, word, contrast=c).root["parts"]} for c in (None, "mean"))
         for x in r["parts"]:
             p = softmax(runner.run(IDS, [x["piece"] + "=off"]).logits[-1].astype(np.float64))[word]
-            self.assertAlmostEqual(x["effect"], float(np.log(p0 / p)), places=4)
-            self.assertAlmostEqual(x["share_plain"], plain[x["piece"]], places=4)
-            self.assertAlmostEqual(x["share"], over[x["piece"]], places=4)
+            self.assertAlmostEqual(x["effect"], float(np.log(p0 / p)), delta=noise(t.logits))
+            self.assertAlmostEqual(x["share_plain"], plain[x["piece"]], delta=noise(t.logits))
+            self.assertAlmostEqual(x["share"], over[x["piece"]], delta=noise(t.logits))
 
     def test_pairs_and_own_set(self):
         r = C.run([IDS], sets=[("L1.H0", "L2.H0")])
@@ -91,7 +100,7 @@ class MapTest(unittest.TestCase):
         self.assertEqual(t["L0.H0"]["reason"], "stale wyłączona")
         both = C.run([IDS], sets=[("L0.H0", "L1.H0")], pairs=False)
         want = both["sets"][0]["together"]["effect"] - table(both)["L0.H0"]["effect"]
-        self.assertAlmostEqual(t["L1.H0"]["effect"], want, places=5)
+        self.assertAlmostEqual(t["L1.H0"]["effect"], want, delta=noise(Runner(M).run(IDS, ["L0.H0=off"]).logits))
 
     def test_many_texts(self):
         rows = [M.encode(t) for t in TEXTS]
@@ -101,7 +110,7 @@ class MapTest(unittest.TestCase):
         self.assertAlmostEqual(x["effect"], np.mean(x["values"]), places=6)
         self.assertAlmostEqual(x["sd"], np.std(x["values"], ddof=1), places=6)
         alone = table(C.run([rows[1]], pairs=False))["L1.H0"]["effect"]   # Kolejność tekstów jest zachowana.
-        self.assertAlmostEqual(x["values"][1], alone, places=4)
+        self.assertAlmostEqual(x["values"][1], alone, delta=noise(Runner(M).run(rows[1]).logits))
 
     def test_stop_leaves_none_and_not_zero(self):
         count = [0]
@@ -141,7 +150,7 @@ class MapTest(unittest.TestCase):
                 used = [n for n, v in enumerate(r["parts"][0]["values"]) if v is not None]
                 full = table(C.run([rows[n] for n in used], pairs=False))
                 for x in r["parts"]:
-                    self.assertAlmostEqual(x["share"], full[x["piece"]]["share"], places=4)
+                    self.assertAlmostEqual(x["share"], full[x["piece"]]["share"], delta=noise(Runner(M).run(rows[used[0]]).logits))
                     self.assertEqual(x["mark"], full[x["piece"]]["mark"])
                 self.assertIn(f"(teksty: {len(used)} z 3)", r["notes"][0])
         finally:

@@ -1,4 +1,4 @@
-"""Czy testy porównania A/B łapią błędy? Psujemy kopię kodu w jednym miejscu naraz i uruchamiamy tests/test_ab.py.
+"""Czy testy porównania A/B i mapy przyczyn łapią błędy? Psujemy kopię kodu w jednym miejscu naraz i uruchamiamy testy.
 
     python research/debugger/checks/ab_mutations.py
 """
@@ -50,11 +50,15 @@ MISTAKES = [  # Opis, plik, dobry zapis, zepsuty zapis.
     ("zaokrąglenie: krok dzielony przez 8 zamiast 7", "weights.py", "np.float32(2 ** (bits - 1) - 1)", "np.float32(2 ** (bits - 1))"),
     ("zaokrąglenie w dół", "weights.py", "np.rint(part", "np.floor(part"),
     ("zaokrąglenie zmienia też model A", "weights.py", "    new = fork(model)\n    for part in parse_parts", "    new = model\n    for part in parse_parts"),
+    ("mapa: wynik głowicy zmieniony o 0,1%", "batch.py", "        return a, a @ project(L.v, c.groups)[:, self.groups]", "        return a, (a @ project(L.v, c.groups)[:, self.groups]) * np.float32(1.001)"),
+    ("mapa: MLP bez normalizacji", "batch.py", "* L.n2\n        return multiply", "* np.float32(1.002)\n        return multiply"),
+    ("mapa: wyłączona zawsze głowica 0", "batch.py", "z[:, h] = 0 if value is None else value", "z[:, 0] = 0 if value is None else value"),
+    ("mapa: błąd liczony dla sąsiedniego słowa", "batch.py", "y = x[b[s:s + 1024], i[s:s + 1024]]", "y = x[b[s:s + 1024], i[s:s + 1024] - 1]"),
 ]
 
 
-def test(folder):
-    r = subprocess.run([sys.executable, "-B", "-m", "unittest", "tests/test_ab.py"], cwd=folder, capture_output=True, encoding="utf-8", errors="replace",
+def test(folder, name="test_ab"):
+    r = subprocess.run([sys.executable, "-B", "-m", "unittest", f"tests/{name}.py"], cwd=folder, capture_output=True, encoding="utf-8", errors="replace",
                        env={**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}, timeout=300)
     return sorted({line.split()[1] for line in r.stderr.splitlines() if line.startswith(("FAIL:", "ERROR:"))}), r.returncode
 
@@ -72,7 +76,7 @@ def one(job):
             if text.count(good) != 1:
                 raise SystemExit(f"Nie znajduję jednego miejsca do zepsucia: {job[0]}")
             path.write_text(text.replace(good, bad), "utf-8")
-        return test(folder)
+        return test(folder, "test_causes" if job and job[1] == "batch.py" else "test_ab")
 
 
 def main():

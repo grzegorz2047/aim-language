@@ -107,6 +107,10 @@ progress { width: 100%; height: 10px; accent-color: var(--blue); }
 .growth .heat > * { height: 13px; line-height: 13px; font-size: 11px; }
 .growth .heat .cell { min-width: 26px; }
 .growth .heat .word { height: 17px; line-height: 17px; text-overflow: ellipsis; padding-right: 4px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.growth .heat .label { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.growth .heat .corner { left: 0; z-index: 2; }
+.growth .cell { scroll-margin: 20px 20px 4px 84px; cursor: pointer; }
+#abfacts td { overflow-wrap: anywhere; }
 .growth .other { box-shadow: inset 3px 0 var(--red); }
 .growth .exact { background: none; border: 1px dotted var(--line); }
 .growth .chosen { outline: 2px solid var(--ink); }

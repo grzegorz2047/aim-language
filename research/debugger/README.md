@@ -32,6 +32,7 @@ Nazwy części: `L23.H4` to głowica 4 w warstwie 23, `L10.N17` to neuron, `L24.
 | Przed zmianą i po niej | wyłączenie, osłabienie, ustawienie wartości, przecięcie połączenia, wynik z innego zdania | `porownaj "zdanie" --zmiana L23.H4=off` |
 | Skąd ta odpowiedź | wkład każdej części w logit, dowolnie głęboko; obok próba wyłączenia | `slad "zdanie" --droga L23.H4:4` |
 | Mapa przyczyn | skutek wyłączenia każdej głowicy i każdego MLP, potem par | `mapa "zdanie"` |
+| Porównanie A/B | gdzie dwa przebiegi się rozchodzą i przez którą część | `ab "zdanie" --b-zmiana L16.H0=off` |
 | Wybrana część | same wagi: jakie słowa czyta i zapisuje, czy kopiuje, partnerzy, powtórki | `wagi L23.H4` |
 | Kod AIM | dokładny program albo czytelny szkic, uruchomione obok sieci | `kod L23.H4 "zdanie"` |
 | Znaleziska | wpisy z `findings.json` przy częściach, klikalne | `--znaleziska PLIK` przed poleceniem |
@@ -98,6 +99,56 @@ Przycisk „Przerwij” albo Ctrl+C kończy liczenie i pokazuje to, co już zmie
 - Dodatni dodatek nie dowodzi zapasu. Błąd w natach rośnie szybciej, gdy sieć już się myli, więc dodatek wychodzi też u części, które na siebie nie reagują.
 - Ujemny dodatek wychodzi również wtedy, gdy jedna część psuje już prawie wszystko.
 - Mapa par obejmuje tylko 12 najsilniejszych części. Zapas, którego brak sam nie szkodzi, do nich nie trafi. Do tego służą `--stale` i `--zestaw`.
+
+## Porównanie A/B
+
+Dwa przebiegi miały być takie same albo prawie takie same, a nie są. Porównanie pokazuje, **gdzie się rozchodzą** i **która część za to odpowiada**.
+
+![Porównanie oryginału z wagami INT4](screens/8-porownanie-ab.png)
+
+Strona B może mieć:
+
+- inne zmiany: `--b-zmiana L16.H0=off`,
+- inne zdanie o tej samej liczbie tokenów: `--b-zdanie "…"`,
+- inne wagi: `--b-wagi int4`, `--b-wagi int8` albo drugi katalog podany przez `--model-b KATALOG` przed poleceniem. `--czesci L3.uwaga,L4.MLP` zaokrągla tylko wybrane części.
+
+```bash
+python research/debugger ab "The capital of France is" --b-wagi int4 --zapisz ab.json
+```
+
+```bash
+python research/debugger ab --powtorz ab.json
+```
+
+**Co widać po kolei:**
+
+1. **Pierwsza różnica w ogóle i pierwsza znacząca.** Etap, słowo i wielkość względem stanu. Próg 10% to umowa i można go zmienić na stronie. Przy innych wagach pierwsza różnica jest prawie zawsze na samym początku, więc sama niewiele mówi.
+2. **Tabela wzrostu.** Pusta komórka znaczy dokładnie zero.
+3. **Pierwsze słowo z inną odpowiedzią** i warstwa, od której odpowiedzi różnią się już na stałe. Odczyt ze stanów pośrednich to rachunek, a nie przyczyna.
+4. **Dwie listy części.** Lewa: w B jedna część jest wzięta z A. Prawa: w A jedna część jest wzięta z B. Liczba mówi, jaka część różnicy wtedy znika. Ujemna znaczy, że po zamianie jest dalej niż było.
+
+Listy mogą się nie zgadzać. To nie błąd: znaczenie części zależy wtedy od reszty sieci.
+
+**Przy innych wagach „część” znaczy wagi tej części**, a nie jej wynik z drugiego przebiegu. Wagi K i V są wspólne dla trzech głowic. Dlatego najmniejszą częścią jest tu cała uwaga warstwy albo blok MLP, każde ze swoją normalizacją. `emb` to tabela słów, używana na wejściu i na wyjściu.
+
+**Reguła zaokrąglania.** Każdy wiersz macierzy dzielimy na grupy po 32 kolejne wagi. Krok grupy to jej największa wartość bezwzględna podzielona przez 7 (INT4) albo 127 (INT8). Waga staje się najbliższą całkowitą liczbą kroków. Normalizacje zostają bez zmian, a obliczenia dalej są w FP32. To prosta reguła do oglądania różnic, a nie odpowiednik żadnego gotowego schematu.
+
+### Przykład: oryginał obok INT4
+
+Sześć krótkich zdań, odpowiedź po ostatnim słowie ([liczby](checks/ab_smol.json)). **To przykład, a nie wniosek o modelu: zdań jest za mało.**
+
+- **INT8** prawie nic nie zmienia. Średnia odległość odpowiedzi to 0,002 nata, a końcowa odpowiedź jest wszędzie taka sama.
+- **INT4** daje odległość 0,88 nata (rozrzut 0,48). W trzech z sześciu zdań końcowa odpowiedź jest inna, np. „␣Paris” zmienia się w „␣the”.
+- **Obie listy zaczynają się tak samo:** tabela słów (33% i 35%) i L29.MLP (19% i 21%).
+- **Dalej się rozchodzą.** Uwaga warstwy 12 jest czwarta na lewej liście (10%), a na prawej jedenasta (6%).
+- **Naprawienie jednej części może pogorszyć wynik.** Oryginalny L2.MLP w sieci INT4 średnio powiększa różnicę o 14%, choć pogarsza tylko trzy z sześciu zdań. Ujemnych jest 25 z 61 części.
+
+### Ograniczenia
+
+- Zamieniamy po jednej części. Udziały nie sumują się do 100%, a pary nie są sprawdzane.
+- Strony mogą różnić się wagami albo zmianami i zdaniem, ale nie wszystkim naraz.
+- Tabela wzrostu mierzy długość różnicy. Mała różnica w ważnym kierunku może znaczyć więcej niż duża w nieważnym.
+- Drugi katalog modelu sprawdzono na małej sieci i na kopii tych samych wag, a nie na innym wytrenowanym modelu.
 
 ## Czas i pamięć
 

@@ -42,6 +42,15 @@ def rows(r, key="restore"):
     return {x["part"]: x for x in r[key]}
 
 
+def noise(*logits):
+    """Dopuszczalny szum FP32: 8 najmniejszych kroków FP32 przy największym logicie.
+
+    Porównywane drogi mają te same stany i różnią się tylko kształtem ostatniego mnożenia. Kolejność sumowania zależy wtedy od
+    biblioteki i liczby wątków. Szum rośnie z wielkością logitów, więc granica też. Testy dokładnego zera jej nie używają.
+    """
+    return 8 * float(np.finfo(np.float32).eps) * max(float(abs(x).max()) for x in logits)
+
+
 def broken(part, model=R, size=1.5):
     """Model z popsutymi wagami jednej części."""
     new, rng = weights.fork(model), np.random.default_rng(5)
@@ -167,22 +176,27 @@ class CauseTest(unittest.TestCase):
         def far(p, q):
             p, q = (softmax(x.logits[-1].astype(np.float64)) for x in (p, q))
             return ((p - q) * (np.log(p) - np.log(q))).sum()
-        go = Runner(R).run
+        go, size = Runner(R).run, []
+
+        def near(got, *want):
+            self.assertLess(abs(got - want[0]), noise(a.logits, b.logits))
+            size.append(abs(got))
         a, b = go(IDS), go(IDS, ["L1.H1*0.5", "L2.MLP*0.5"])
         r = run(side(R), side(R, ["L1.H1*0.5", "L2.MLP*0.5"]))
-        self.assertAlmostEqual(r["distance"]["effect"], far(a, b), places=6)
-        self.assertAlmostEqual(rows(r, "insert")["L1.H1"]["gone"]["effect"], far(a, b) - far(go(IDS, ["L1.H1*0.5"]), b), places=6)
+        near(r["distance"]["effect"], far(a, b))
+        near(rows(r, "insert")["L1.H1"]["gone"]["effect"], far(a, b) - far(go(IDS, ["L1.H1*0.5"]), b))
         small = weights.round_model(R, 4)
         r = run(side(R), side(small))
         for part in ("L1.uwaga", "emb", "L2.MLP"):
             rest = [p for p in weights.names(R.cfg)[:-1] if p != part]
             b = Runner(small).run(IDS)
-            self.assertAlmostEqual(rows(r)[part]["gone"]["effect"], far(a, b) - far(a, Runner(weights.round_model(R, 4, rest)).run(IDS)), places=6)
-            self.assertAlmostEqual(rows(r, "insert")[part]["gone"]["effect"], far(a, b) - far(Runner(weights.round_model(R, 4, [part])).run(IDS), b), places=6)
+            near(rows(r)[part]["gone"]["effect"], far(a, b) - far(a, Runner(weights.round_model(R, 4, rest)).run(IDS)))
+            near(rows(r, "insert")[part]["gone"]["effect"], far(a, b) - far(Runner(weights.round_model(R, 4, [part])).run(IDS), b))
         word = int(np.argmax([M.word(i) == r["sentences"][0]["targets"][0] for i in range(R.cfg.vocab)]))
         p, q = (softmax(x.logits[-1].astype(np.float64)) for x in (a, b))
-        self.assertAlmostEqual(r["change"]["effect"], np.log(q[word] / p[word]), places=6)
+        near(r["change"]["effect"], np.log(q[word] / p[word]))
         self.assertEqual(word, int(abs(p - q).argmax()))
+        self.assertGreater(min(size), 20 * noise(a.logits, b.logits))   # Granica jest dużo mniejsza niż to, co mierzymy.
 
     def test_swapping_sides(self):
         pairs = [(side(R), side(R, ["L1.H0=off", "L0.R3=4"])), (side(R), side(R, texts=[OTHER])), (side(R), side(weights.round_model(R, 4)))]
@@ -302,7 +316,7 @@ class UseTest(unittest.TestCase):
         for b in ({"texts": [TEXT], "edits": ["L1.H0=off"]}, {"texts": [OTHER]}, {"texts": [TEXT], "weights": {"round": "int4", "parts": ["L1", "emb"]}}):
             r = json.loads(json.dumps(ab.compare(**s.ab_input({"texts": [TEXT]}, b))))
             same = ab.again(R, r)[1]
-            self.assertEqual((same["largest"], same["same_code"], same["same_model"]), (0, True, True))
+            self.assertEqual((same["largest"], same["same_code"], same["same_model"]), (0, True, None))   # Sieć na próbę nie ma plików.
             self.assertGreater(same["compared"], 5)
             r["insert"][0]["gone"]["values"][0] += 1
             self.assertAlmostEqual(ab.again(R, r)[1]["largest"], 1)

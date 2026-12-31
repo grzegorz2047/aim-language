@@ -279,7 +279,8 @@
   "plik": "weights.py",
   "zlapany": true,
   "testy": [
-   "test_rounding_rule"
+   "test_rounding_rule",
+   "test_values_match_separate_runs"
   ]
  },
  {
@@ -287,8 +288,7 @@
   "plik": "weights.py",
   "zlapany": true,
   "testy": [
-   "test_rounding_rule",
-   "test_values_match_separate_runs"
+   "test_rounding_rule"
   ]
  },
  {
@@ -303,6 +303,45 @@
    "test_saved_comparison_can_be_repeated",
    "test_swapping_sides",
    "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "mapa: wynik głowicy zmieniony o 0,1%",
+  "plik": "batch.py",
+  "zlapany": true,
+  "testy": [
+   "test_effect_and_share_match_other_views",
+   "test_same_as_the_runner"
+  ]
+ },
+ {
+  "blad": "mapa: MLP bez normalizacji",
+  "plik": "batch.py",
+  "zlapany": true,
+  "testy": [
+   "test_effect_and_share_match_other_views",
+   "test_same_as_the_runner"
+  ]
+ },
+ {
+  "blad": "mapa: wyłączona zawsze głowica 0",
+  "plik": "batch.py",
+  "zlapany": true,
+  "testy": [
+   "test_effect_and_share_match_other_views",
+   "test_finds_the_planted_heads",
+   "test_same_as_the_runner"
+  ]
+ },
+ {
+  "blad": "mapa: błąd liczony dla sąsiedniego słowa",
+  "plik": "batch.py",
+  "zlapany": true,
+  "testy": [
+   "test_effect_and_share_match_other_views",
+   "test_finds_the_planted_heads",
+   "test_pairs_and_own_set",
+   "test_same_as_the_runner"
   ]
  }
 ]

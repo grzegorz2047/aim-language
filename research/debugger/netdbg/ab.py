@@ -241,7 +241,7 @@ def parts_of(a, b, kind):
     return found
 
 
-def compare(a, b, where="koniec", target=None, causes=True, progress=None, stopped=lambda: False):
+def compare(a, b, where="koniec", target=None, causes=True, limit=LIMIT, progress=None, stopped=lambda: False):
     """Porównaj strony a i b (Side). Zwróć opis gotowy do zapisania w JSON."""
     if where not in PLACES:
         raise ValueError(f"Miejsce pomiaru: {', '.join(PLACES)}.")
@@ -268,7 +268,7 @@ def compare(a, b, where="koniec", target=None, causes=True, progress=None, stopp
     dist, change = np.full(N, np.nan), np.full(N, np.nan)
     lists = [{p: np.full((N, 2), np.nan) for p in names} for _ in range(2)]   # [w B część z A, w A część z B]
     looks, targets, exact, whole, broken = [None] * N, [None] * N, [None] * N, [], False
-    different = set()
+    different, tracked = set(), set()
     try:
         for n in range(N):
             _stop(stopped)
@@ -297,6 +297,7 @@ def compare(a, b, where="koniec", target=None, causes=True, progress=None, stopp
             if names:   # Kontrola: wszystkie części naraz muszą dać dokładnie drugą stronę.
                 exact[n] = all(np.array_equal(pair.swap(h, names)[0].end, pair.runs[1 - h].end) for h in (1, 0))
             whole.append(n)
+            tracked.add(tuple(pair.targets))
     except Stopped:
         broken = True
         if whole:
@@ -306,7 +307,7 @@ def compare(a, b, where="koniec", target=None, causes=True, progress=None, stopp
                     v[rest] = np.nan
             dist[rest] = change[rest] = np.nan
             looks = [None if n in rest else x for n, x in enumerate(looks)]
-    one_word = N == 1 or target is not None or where == "wszystkie" and a.rows == b.rows
+    one_word = N == 1 or where == "wszystkie" and a.rows == b.rows or where == "koniec" and len(tracked) == 1
     mean = float(np.nanmean(dist)) if not np.isnan(dist).all() else None
 
     def table(values):
@@ -333,12 +334,12 @@ def compare(a, b, where="koniec", target=None, causes=True, progress=None, stopp
         notes.append("Część to tutaj wagi, a nie wynik z drugiego przebiegu. Wagi K i V są wspólne dla kilku głowic, więc najmniejsza część "
                      "to cała uwaga warstwy albo blok MLP, razem z normalizacją przed nimi. „emb” to tabela słów na wejściu i na wyjściu.")
     if not one_word:
-        notes.append("Śledzone słowo jest w każdym zdaniu inne, więc zmiany jego szansy nie uśredniamy.")
+        notes.append("Śledzone słowo nie jest wszędzie takie samo, więc zmiany jego szansy nie uśredniamy.")
     if any(x is False for x in exact):
         notes.append("BŁĄD KONTROLI: przywrócenie wszystkich części nie dało dokładnie drugiej strony. Nie ufaj liście przyczyn.")
     return {
         "format": FORMAT, "model": a.model.name, "code": code_version(CODE), "kind": kind, "where": where, "where_text": PLACES[where],
-        "target": target, "limit": LIMIT, "stages": stages(a.model.cfg), "causes": bool(causes),
+        "target": target, "limit": limit, "stages": stages(a.model.cfg), "causes": bool(causes),
         "sides": [{"texts": s.texts, "rows": s.rows, "chat": s.chat, "edits": [e.text for e in s.edits], "weights": s.about,
                    "files": getattr(s.model, "files", None)} for s in (a, b)],
         "changed_weights": differ, "sentences": [None if x is None else {**x, "distance": float(dist[n]), "targets": targets[n],
@@ -380,7 +381,7 @@ def again(model, saved, other=None, **options):
                 cache[key] = build(model, spec, other)
             m, about = cache[key]
             sides.append(Side(m, s["rows"], s["texts"], s["edits"], about, s["chat"]))
-        new = compare(*sides, saved["where"], saved["target"], saved["causes"], **options)
+        new = compare(*sides, saved["where"], saved["target"], saved["causes"], saved["limit"], **options)
 
         def values(r):
             return {**{(k, x["part"], m): x[m]["values"] for k in ("restore", "insert") for x in r[k] for m in ("gone", "chance")},
@@ -390,5 +391,5 @@ def again(model, saved, other=None, **options):
         raise bad from None
     gaps = [abs(x - y) for k in old.keys() & now.keys() if old[k] and now[k] for x, y in zip(old[k], now[k]) if x is not None and y is not None]
     new["repetition"] = {"compared": len(gaps), "largest": max(gaps) if gaps else None, "same_code": saved["code"].get("sha256") == new["code"]["sha256"],
-                         "same_model": [s.get("files") for s in saved["sides"]] == [s["files"] for s in new["sides"]]}
+                         "same_model": [s.get("files") for s in saved["sides"]] == [s["files"] for s in new["sides"]] if all(s["files"] for s in new["sides"]) else None}
     return new, new["repetition"]

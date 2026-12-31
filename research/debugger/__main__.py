@@ -234,7 +234,7 @@ def mapa(s, a):
 
 
 def ab(s, a):
-    if a.ile < 1 or not 0 <= a.prog <= 2:
+    if a.ile < 1 or a.prog is not None and not 0 <= a.prog <= 2:
         raise ValueError("--ile musi wynosić co najmniej 1, a --prog od 0 do 2.")
     target, same = save_place(a.zapisz), None
     if a.powtorz:
@@ -243,6 +243,7 @@ def ab(s, a):
             raise ValueError("--powtorz bierze zdania i ustawienia z pliku. Nie podawaj ich drugi raz.")
         saved = saved_result(a.powtorz)
         r, same = count(lambda **o: compare.again(s.m, saved, s.other, **o))
+        r["limit"] = r["limit"] if a.prog is None else a.prog
     else:
         texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
         other = [*a.b_zdanie, *(read(a.b_plik).splitlines() if a.b_plik else [])]
@@ -251,15 +252,21 @@ def ab(s, a):
             raise ValueError("--czesci wybiera części do zaokrąglenia. Dodaj --b-wagi int8 albo int4.")
 
         def side(texts, edits, kind):
-            spec = {"other": True} if kind == "drugi" else {"round": kind, "parts": parts} if kind else None
+            spec = {"other": True} if kind == "drugi" else {"round": kind, "parts": parts} if kind in weights.BITS else None
             return {"texts": texts, "edits": edits, "weights": spec, "chat": a.rozmowa}
-        sides = [side(texts, a.a_zmiana, a.a_wagi), side(other or texts, a.b_zmiana, a.b_wagi or ("drugi" if a.model_b else None))]
+        sides = [side(texts, a.a_zmiana, a.a_wagi), side(other or texts, a.b_zmiana, a.b_wagi or ("drugi" if a.model_b and not a.a_wagi else None))]
         args = s.ab_input(*(sides[::-1] if a.zamien else sides), "wszystkie" if a.wszystkie else "koniec", a.odpowiedz, not a.bez_przyczyn)
-        r = count(lambda **o: compare.compare(**args, **o))
+        r = count(lambda **o: compare.compare(**args, limit=compare.LIMIT if a.prog is None else a.prog, **o))
     end = save(target, r) if target else None
 
     def value(x):
-        return "–" if x["effect"] is None else f"{x['effect']:+.4f}"
+        return "nie zmierzono" if x["effect"] is None else size(x["effect"], "+")
+
+    def size(x, sign=""):   # Mała liczba nie może wyglądać jak dokładne zero.
+        return "0" if x == 0 else f"{x:{sign}.1e}" if abs(x) < 1e-3 else f"{x:{sign}.4f}"
+
+    def nats(x):
+        return "0 (dokładnie)" if x == 0 else f"{size(x)} nata"
 
     def place(x):
         return "nie ma" if x is None else f"{r['stages'][x['stage']]}, słowo {x['word']}, {100 * x['size']:.3g}% wielkości stanu"
@@ -267,7 +274,8 @@ def ab(s, a):
     for name, x in zip("AB", r["sides"]):
         w = x["weights"]
         about = w["kind"] + (f" {w['round'].upper()} ({', '.join(w['parts']) if len(w['parts']) < 6 else 'części: ' + str(len(w['parts']))})" if "round" in w else "")
-        lines.append(f"  {name}: wagi {about}; zmiany: {', '.join(x['edits']) or 'brak'}; „{(x['texts'] or ['(tokeny)'])[0]}”")
+        lines.append(f"  {name}: wagi {about}; zmiany: {', '.join(x['edits']) or 'brak'}; „{(x['texts'] or ['(tokeny)'])[0]}”"
+                     + (f" oraz inne zdania: {len(x['rows']) - 1}" if len(x["rows"]) > 1 else "") + (", jako pytanie w rozmowie" if x["chat"] else ""))
         if "round" in w:
             lines.append(f"     {w['rule']}")
     lines += r["notes"]
@@ -275,28 +283,42 @@ def ab(s, a):
         if x is None:
             lines.append(f"Zdanie {n + 1}: nie zmierzono.")
             continue
-        lines.append(f"Zdanie {n + 1}: odległość odpowiedzi {x['distance']:.4f} nata")
+        lines.append(f"Zdanie {n + 1}: odległość ({r['where_text']}): {nats(x['distance'])}")
         lines.append(f"  pierwsza różnica w ogóle: {place(compare.first(x['rel']))}")
-        lines.append(f"  pierwsza znacząca (od {100 * a.prog:g}%): {place(compare.first(x['rel'], a.prog))}")
+        lines.append(f"  pierwsza znacząca (od {100 * r['limit']:g}%): {place(compare.first(x['rel'], r['limit']))}")
         w = x["word"]
         lines.append("  końcowa odpowiedź wszędzie taka sama" if w is None else
                      f"  inna odpowiedź najwcześniej po słowie {w} „{x['words'][0][w]}”: A „{x['answers'][0][-1][w]}”, B „{x['answers'][1][-1][w]}”, "
                      f"w rachunku ze stanów na stałe od warstwy {x['since'][w]}")
+        if w is not None and r["where"] == "koniec" and w < len(x["since"]) - 1:
+            lines.append("  Odległość i lista części dotyczą tylko odpowiedzi po ostatnim słowie. To miejsce obejmie --wszystkie.")
         if x["change"] is not None and r["where"] == "koniec":
-            lines.append(f"  szansa słowa „{x['targets'][0]}”: zmiana logarytmu {x['change']:+.4f}")
+            lines.append(f"  szansa słowa „{x['targets'][0]}”: zmiana logarytmu z A na B {size(x['change'], '+')}")
+    if len(r["sentences"]) > a.ile:
+        lines.append(f"… oraz inne zdania: {len(r['sentences']) - a.ile}")
+    if r["distance"]["effect"] == 0 and any(x and compare.first(x["rel"]) for x in r["sentences"]):
+        lines.append(f"Odległość jest dokładnie zero ({r['where_text']}), więc nie ma czego przypisać częściom. Różnica jest tylko w innych miejscach."
+                     + (" Obejmie je --wszystkie." if r["where"] == "koniec" else ""))
     if r["causes"] and r["distance"]["effect"]:
         d = r["distance"]
-        lines.append(f"Średnia odległość {d['effect']:.4f}" + ("" if d["sd"] is None else f" ±{d['sd']:.4f}, zdań: {d['n']}") + ". Ile z niej znika:")
+        lines.append(f"Średnia odległość: {nats(d['effect'])}" + ("" if d["sd"] is None else f" ±{size(d['sd'])}, zdań: {d['n']}") + ". Ile z niej znika:")
         lists = [[x for x in r[k] if x["gone"]["effect"] is not None] for k in ("restore", "insert")]
         rank = [{x["part"]: n + 1 for n, x in enumerate(rows)} for rows in lists]
         for k, title in enumerate(("w B część wzięta z A", "w A część wzięta z B")):
             rows, back = lists[k], lists[1 - k]
             cut = rows if len(rows) <= a.ile else rows[:a.ile - a.ile // 3] + rows[len(rows) - a.ile // 3:]
             lines.append(f"{title}   {'nata':>9}{'udział':>9}  miejsce na drugiej liście")
-            for x in cut:
-                noise = "" if x["gone"]["sd"] is None else f"  ±{x['gone']['sd']:.4f}, dodatni w {x['gone']['helps']} z {x['gone']['n']}"
-                share = "–" if x["share"] is None else f"{100 * x['share']:+.1f}%"
-                lines.append(f"  {x['part']:20}{value(x['gone']):>10}{share:>9}  {rank[1 - k].get(x['part'], '–')} z {len(back)}{noise}")
+            if not rows:
+                lines.append("  nie zmierzono")
+            for n, x in enumerate(cut):
+                if len(rows) > a.ile and n == a.ile - a.ile // 3:
+                    lines.append(f"  … oraz inne: {len(rows) - a.ile}")
+                noise = "" if x["gone"]["sd"] is None else f"  ±{size(x['gone']['sd'])}, dodatni w {x['gone']['helps']} z {x['gone']['n']}"
+                share = "–" if x["share"] is None else "0%" if x["share"] == 0 else "≈ 0%" if abs(x["share"]) < 5e-4 else f"{100 * x['share']:+.1f}%"
+                other = f"{rank[1 - k][x['part']]} z {len(back)}" if x["part"] in rank[1 - k] else "nie zmierzono"
+                lines.append(f"  {x['part']:20}{value(x['gone']):>10}{share:>9}  {other}{noise}")
+            if len(rows) > a.ile and a.ile // 3 == 0:
+                lines.append(f"  … oraz inne: {len(rows) - a.ile}")
         same_parts = sum(x.get("reason") == "taka sama w A i B" for x in r["restore"])
         missing = [sum(x.get("reason") == "nie zmierzono" for x in r[k]) for k in ("restore", "insert")]
         lines.append(f"Części takie same w A i B: {same_parts}." + (f" Nie zmierzono: {missing[0]} i {missing[1]}." if any(missing) else ""))
@@ -306,7 +328,7 @@ def ab(s, a):
     lines.append("Odpowiedzi ze stanów pośrednich to rachunek, a listy części to pomiar. Dotyczy tylko tych zdań.")
     if same:
         gap = "brak wspólnych pomiarów" if same["largest"] is None else f"największa różnica {same['largest']:.1e} na {same['compared']} pomiarach"
-        lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Te same pliki modelu: {'tak' if same['same_model'] else 'nie'}.")
+        lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Te same pliki modelu: {'nie sprawdzono, bo ta sieć nie ma plików' if same['same_model'] is None else 'tak' if same['same_model'] else 'nie'}.")
     if end:
         lines.append(end)
     return r, "\n".join(lines)
@@ -431,13 +453,13 @@ def main():
     x.add_argument("--b-plik", help="plik ze zdaniami dla B")
     x.add_argument("--a-zmiana", action="append", default=[], help="zmiana w A, np. L23.H4=off, można powtórzyć")
     x.add_argument("--b-zmiana", action="append", default=[], help="zmiana w B, można powtórzyć")
-    x.add_argument("--a-wagi", choices=("int8", "int4", "drugi"), help="wagi A: zaokrąglone albo z --model-b")
-    x.add_argument("--b-wagi", choices=("int8", "int4", "drugi"), help="wagi B: zaokrąglone albo z --model-b")
+    x.add_argument("--a-wagi", choices=("bez", "int8", "int4", "drugi"), help="wagi A: bez zmian (domyślnie), zaokrąglone albo z --model-b")
+    x.add_argument("--b-wagi", choices=("bez", "int8", "int4", "drugi"), help="wagi B; domyślnie bez zmian, a z --model-b i bez --a-wagi: drugi model")
     x.add_argument("--czesci", action="append", default=[], help="co zaokrąglić: L3.uwaga, L3.MLP, L3, emb, kilka po przecinku; domyślnie wszystko")
     x.add_argument("--wszystkie", action="store_true", help="mierz po każdym słowie, a nie tylko po ostatnim")
     x.add_argument("--odpowiedz", help="które słowo śledzić po ostatnim słowie zdania")
     x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
-    x.add_argument("--prog", type=float, default=compare.LIMIT, help=f"od jakiej części wielkości stanu różnica jest znacząca, domyślnie {compare.LIMIT}")
+    x.add_argument("--prog", type=float, help=f"od jakiej części wielkości stanu różnica jest znacząca, domyślnie {compare.LIMIT}, a przy --powtorz jak w zapisie")
     x.add_argument("--zamien", action="store_true", help="zamień strony A i B")
     x.add_argument("--bez-przyczyn", action="store_true", help="tylko miejsca różnic, bez sprawdzania części")
     x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")

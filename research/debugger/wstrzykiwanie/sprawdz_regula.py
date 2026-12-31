@@ -141,7 +141,7 @@ def answers(model, direction):
         logits = {n: uruchom.after(runner, p(x), wagi.LAYER, len(ids) - 1) for n, p in programs.items()}
         edited = runner.run(ids, [f"L{wagi.LAYER}.H{HEAD}~poprzednie"]).logits[-1]
         out.append({"zdanie": text, **{n: uruchom.top(model, v) for n, v in logits.items()}, "regula_w_debuggerze": uruchom.top(model, edited),
-                    "roznica_logitow_regula_debugger": float(np.abs(edited - logits["regula"]).max())})
+                    "roznica_logitow_regula_debugger": petla.finite(np.abs(edited - logits["regula"]).max())})
     return out, files
 
 
@@ -153,7 +153,7 @@ def main():
     rules_["programy z katalogu zgodne z modelem i debuggerem"] = petla.shipped_ok(files)
     rules_["odpowiedź z regułą zgodna ze zmianą w debuggerze"] = max(r["roznica_logitow_regula_debugger"] for r in replies) <= LOGIT
     # Ostatnie bity stanu zależą od komputera, więc zapisany kierunek może się różnić o jeden krok zaokrąglenia.
-    rules_["zapisany kierunek zgadza się z policzonym teraz"] = float(np.abs(wagi.difference(model) - np.float32(saved)).max()) <= 1 / 64
+    rules_["zapisany kierunek zgadza się z policzonym teraz"] = petla.finite(np.abs(wagi.difference(model) - np.float32(saved)).max()) <= 1 / 64
     rules_["opis warstwy ten sam co w kroku 1"] = (FOLDER / "warstwa.aim").read_bytes() == (petla.FOLDER / "warstwa.aim").read_bytes()
     code = {p.name: petla.sha(p.read_bytes()) for p in (HERE / "uruchom.py", *sorted(FOLDER.glob("*.aim")))}
     result = {"warstwa": wagi.LAYER, "glowica": HEAD, "model": FILES["model.safetensors"], "kod": code, "zasady": rules_, "odpowiedzi": replies, "programy_z_katalogu": files, **out}

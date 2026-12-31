@@ -25,6 +25,18 @@ def network(seed=0, c=CFG, table=1):
     return Model(c, {k: np.ascontiguousarray(v, np.float32) for k, v in w.items()}, None, "sieć losowa")
 
 
+def nan_after_first_sentence():
+    """Każdy program psuje jedną liczbę, gdy dostaje inne zdanie niż pierwsze. Zdania poznajemy po pierwszym słowie."""
+    original, first = s.uruchom.Program.__call__, {}
+
+    def call(program, state):
+        out = original(program, state).copy()
+        if not np.allclose(state[0], first.setdefault(program, state[0]), rtol=1e-3, atol=1e-3):
+            out[0, 0] = np.nan
+        return out
+    return mock.patch.object(s.uruchom.Program, "__call__", call)
+
+
 class LoopTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -34,6 +46,14 @@ class LoopTest(unittest.TestCase):
     def test_every_rule_holds(self):
         self.assertEqual([k for k, ok in s.verdict(self.out).items() if not ok], [])
         self.assertEqual({(r["dlugosc_programu"], r["liczby"]) for r in self.out["porownania"]}, {(16, "FP32"), (16, "FP64"), (9, "FP32"), (9, "FP64")})
+
+    def test_nan_in_the_second_sentence_stops_the_check(self):
+        self.assertTrue(max([1.0, float("nan")]) <= 256)   # Dlatego samo porównanie z granicą nie wystarcza.
+        with nan_after_first_sentence(), self.assertRaises(FloatingPointError):
+            s.check(self.model, 1, [[3, 1, 4, 1, 5], [9, 2, 6]], (16,))
+        for bad in (np.nan, np.inf, -np.inf):
+            with self.assertRaises(FloatingPointError):
+                s.finite(bad)
 
     def test_copied_weights_are_noticed(self):
         """Druga runda z osobną kopią macierzy Q liczy to samo, ale zasada „bez kopii wag” musi to wykryć."""

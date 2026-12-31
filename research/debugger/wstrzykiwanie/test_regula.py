@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 import sprawdz_regula as s
-from test_petla import CFG, network
+from test_petla import CFG, nan_after_first_sentence, network
 
 SENTENCES = [[3, 1, 4, 1, 5], [9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3]]
 
@@ -24,6 +24,10 @@ class RuleTest(unittest.TestCase):
     def test_every_rule_holds(self):
         self.assertEqual([k for k, ok in s.verdict(self.out).items() if not ok], [])
         self.assertEqual({(r["dlugosc_programu"], r["liczby"]) for r in self.out["porownania"]}, {(16, "FP32"), (16, "FP64"), (9, "FP32"), (9, "FP64")})
+
+    def test_nan_in_the_second_sentence_stops_the_check(self):
+        with nan_after_first_sentence(), self.assertRaises(FloatingPointError):
+            s.check(self.model, 1, SENTENCES, self.direction, (16,))
 
     def test_rule_in_the_wrong_head_fails_the_comparison(self):
         """Gdy „regula” trafia do głowicy 1, zasada zgodności z debuggerem musi nie przejść."""

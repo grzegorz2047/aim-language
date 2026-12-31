@@ -1,6 +1,12 @@
-# Wstrzykiwanie mechanizmów do SmolLM2 samą zmianą kodu AIM
+# Wstrzykiwanie mechanizmów do SmolLM2 w kodzie AIM
 
 **To dowód, że się da, a nie ulepszanie modelu.** Bierzemy jedną prawdziwą warstwę SmolLM2-135M-Instruct, zapisujemy ją jako program AIM i dopisujemy w kodzie nowy mechanizm. Wyuczone wagi się nie zmieniają. Nie sprawdzamy, czy sieć odpowiada dzięki temu lepiej.
+
+Co trzeba zmienić poza wyuczonymi wagami:
+
+- **Krok 1:** tylko kod AIM.
+- **Krok 2:** kod AIM i plik wag, do którego dochodzą małe dane przygotowane w Pythonie.
+- **Krok 3:** kod AIM, plik wag z fragmentem tabeli słów i osobny skrypt uruchamiający.
 
 | Krok | Mechanizm | Stan |
 |---|---|---|
@@ -24,6 +30,7 @@
 | Słowa na numery tokenów i tabela słów na wejściu | debugger (Python, NumPy) | debugger |
 | Warstwy przed programem AIM | debugger: 0–14 | debugger: 0–26 |
 | **Warstwy z nowym mechanizmem** | **AIM: 15** | **AIM: 27, 28 i 29** |
+| Wektor kierunku w kroku 2 | debugger policzył go raz, wcześniej. **AIM** tylko mnoży go przez siłę i dodaje | nie ma |
 | Warstwy po programie AIM | debugger: 16–29 | brak |
 | Sygnał i decyzja „dalej” albo „koniec” | nie ma | **AIM** |
 | Niewłączanie następnego programu po „koniec” | nie ma | skrypt w Pythonie |
@@ -31,7 +38,7 @@
 
 Programy AIM kompiluje zwykły kompilator z tego repozytorium, a uruchamia ONNX Runtime na procesorze. Język AIM się nie zmienił.
 
-**Limity AIM, na które trafiliśmy:**
+**Limity AIM, na które trafiliśmy.** Rozmiary to domyślne limity w wersji AIM użytej w pokazie. Nowsza wersja pozwala je podnieść opcjami `--max-weights` i `--max-steps`. Pokazu z większymi limitami nie sprawdzaliśmy.
 
 - **Tabela słów nie mieści się w jednym tensorze.** Ma 49 152 × 576, czyli ponad 28 mln liczb, a limit to 16,8 mln. Można by ją podzielić na dwa programy. Tu tego nie robimy: odpowiedź odczytuje debugger.
 - **Cała sieć nie mieści się w jednym programie.** Limit to 64 MiB wag, a jedna warstwa ma 14 MB.
@@ -135,7 +142,7 @@ python -m unittest research/debugger/wstrzykiwanie/test_petla.py
 
 Tu zwykły program jest rozpisany na kroki, żeby było gdzie wstawić zmianę. Daje te same wyniki co w kroku 1.
 
-**Reguła.** W większości sprawdzonych zdań głowica 0 w tej warstwie patrzy głównie na pierwsze słowo. Zastępujemy jej wyuczoną uwagę regułą, którą da się przeczytać: **„patrz tylko na poprzednie słowo”**. Reguła to kilka działań w pliku [wlasna_regula.aim](regula/wlasna_regula.aim). Pozostałe osiem głowic zachowuje swoją uwagę.
+**Reguła.** W ośmiu z dziewięciu obejrzanych zdań głowica 0 w tej warstwie patrzy z ostatniego słowa głównie na pierwsze ([obserwacja](regula/obserwacje.json), a nie pomiar). Zastępujemy jej wyuczoną uwagę regułą, którą da się przeczytać: **„patrz tylko na poprzednie słowo”**. Reguła to kilka działań w pliku [wlasna_regula.aim](regula/wlasna_regula.aim). Pozostałe osiem głowic zachowuje swoją uwagę.
 
 ```aim-net
 let uwaga = siec.wzor_uwagi(pytania, klucze, skala, maska)
@@ -174,7 +181,7 @@ Do tego dochodzą wiersze na początku pliku: inny plik wag z jego sumą, deklar
 | My cat likes to sleep on the | couch 69,2% | couch 73,2% | **floor 13,8%** (couch 10,7%) | couch 67,3% |
 
 - **Kierunek** wypycha „Paris” z pierwszej trójki i wprowadza do niej „Rome”. Przy okazji mocno psuje zdania, które nie mają nic wspólnego ze stolicami. To nie jest więc precyzyjna podmiana jednej wiadomości.
-- Najpierw próbowaliśmy różnicy samych wierszy „Rome” i „Paris” z tabeli słów, z siłą od 1 do 32. „Rome” nie weszło do pierwszej trójki, więc zmieniliśmy kierunek. **Przerwaliśmy jednak za wcześnie:** przy sile 48 „Rome” ma już 73,7%, a przy 64 nawet 85,8%, ale wtedy psują się pozostałe zdania. Ta próba nie znaczy więc, że tamten kierunek nie działa.
+- Najpierw próbowaliśmy różnicy samych wierszy „Rome” i „Paris” z tabeli słów, z siłą od 1 do 32. „Rome” nie weszło do pierwszej trójki, więc zmieniliśmy kierunek. **Przerwaliśmy jednak za wcześnie:** przy sile 48 „Rome” ma już 73,7%, a przy 64 nawet 85,8%, ale wtedy psują się pozostałe zdania. Ta próba nie znaczy więc, że tamten kierunek nie działa. To jednorazowa obserwacja, zapisana w [obserwacje.json](regula/obserwacje.json) przez skrypt `obserwacje.py`.
 - **Reguła** zmienia odpowiedzi tylko trochę. To dowód, że daje się wstawić, a nie że głowica 0 jest ważna albo że reguła opisuje jej pracę.
 
 ### Kontrole
@@ -257,6 +264,10 @@ frame s: Sygnal output 8 {
 
 **Mechanizm działa, ale ten próg często szkodzi.** W dwóch z trzech skróconych zdań odpowiedź jest inna niż w pełnej sieci. SmolLM2 bywa bardzo pewny słowa, które ostatnie warstwy jeszcze zmieniają. Próg wybraliśmy po obejrzeniu tych zdań, żeby pokazać oba zachowania, a nie dla jakości.
 
+**Próg zadziałał tylko po warstwie 27:** w 12 z 32 przebiegów kontroli (osiem zdań, dwie długości, dwa typy liczb). To trzy zdania, każde policzone cztery razy. W pozostałych 20 przebiegach ruszyły wszystkie części. Na prawdziwym modelu wyjście po warstwie 28 widać jedynie w wersji zepsutej.
+
+**„Nie ruszyły” znaczy: nic nie policzyły.** Skrypt wczytuje wszystkie trzy programy z góry, więc pamięci to nie oszczędza.
+
 ### Kontrole
 
 ```bash
@@ -291,11 +302,12 @@ python -m unittest research/debugger/wstrzykiwanie/test_wyjscie.py
 
 ## Niezależna recenzja
 
-Trzy osobne sprawdzenia przeliczyły pokaz własnym kodem i próbowały oszukać kontrole. **Programy i tabele odpowiedzi okazały się poprawne, ale kontrole miały luki.** Najważniejsze poprawki:
+Osobne sprawdzenia przeliczyły pokaz własnym kodem i próbowały oszukać kontrole. **Programy i tabele odpowiedzi okazały się poprawne, ale kontrole miały luki.** Najważniejsze poprawki:
 
 - Kontrole oceniały tylko świeże kopie programów. Teraz oceniają też pliki z katalogu.
 - Celowy błąd, którego nie udało się wstawić, liczył się jako odrzucony. Teraz przerywa kontrolę.
 - Licznik uruchomień był częścią sprawdzanego skryptu. Teraz kontrola ma własny.
+- Wynik, który nie jest liczbą (NaN), mógł przejść przez porównanie z granicą. Teraz przerywa kontrolę. To znalazło osobne, późniejsze sprawdzenie.
 - Błąd opisany jako „patrz na bieżące słowo” był naprawdę „patrz na następne słowo”. Teraz są oba.
 
 Granice zgodności się nie zmieniły.
@@ -304,10 +316,10 @@ Granice zgodności się nie zmieniły.
 
 - Nie pokazuje, że któraś zmiana pomaga. Odpowiedzi się zmieniają, a czy na lepsze, nie sprawdzono.
 - Pętla nie przyspiesza sieci. Druga runda to dodatkowy koszt całej warstwy.
-- Wcześniejsze wyjście też nie jest tu zyskiem. Nie mierzyliśmy czasu, a sygnał sam kosztuje mnożenie przez 8192 wiersze tabeli.
+- Wcześniejsze wyjście też nie jest tu zyskiem. Nie mierzyliśmy czasu, pamięci nie oszczędza, a sygnał sam kosztuje mnożenie przez 8192 wiersze tabeli.
 - AIM podejmuje decyzję, ale następnego programu nie włącza sam. Robi to skrypt w Pythonie, który nie zna progu.
 - Warstwę 15 wybraliśmy z góry ze środka sieci, bez szukania najlepszej. Warstwy 27–29 to po prostu koniec sieci.
 - Próby są na kilku krótkich zdaniach. To sprawdzenie rachunku, a nie pomiar zachowania modelu.
-- Sprawdzono na Linuksie, na procesorze. Na Windowsie i macOS nie.
+- Prawdziwy model uruchomiono tylko na Linuksie, na procesorze. Na Windowsie osobne sprawdzenie objęło programy ze sztucznymi wagami i testy bez modelu. Na macOS nie sprawdzono niczego.
 - Cały tekst liczymy naraz. Nie ma pamięci KV, której używa się przy szybkim generowaniu.
 - Większość sieci działa w debuggerze, a nie w AIM.

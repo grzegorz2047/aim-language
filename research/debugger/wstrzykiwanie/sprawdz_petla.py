@@ -71,16 +71,23 @@ def expected(runner, layer, h):
     return {"zwykla": h1, "alfa-0": loop[0], "alfa-025": loop[0.25], "alfa-1": loop[1], "dwie-rundy": h2}
 
 
+def finite(x):
+    """NaN przechodzi przez max i min Pythona, a porównanie z nim bywa prawdą. Dlatego taki wynik przerywa kontrolę."""
+    if not np.isfinite(x):
+        raise FloatingPointError("Różnica nie jest skończoną liczbą. Program albo debugger dał NaN lub nieskończoność.")
+    return float(x)
+
+
 def distance(a, b):
     """Największa różnica w krokach zapisu, liczonych od największej wartości w wierszu."""
     unit = np.finfo(b.dtype).eps * np.abs(b).max(1, keepdims=True)
-    return float((np.abs(a - b) / unit).max())
+    return finite((np.abs(a - b) / unit).max())
 
 
 def typical(a, b):
     """To samo, ale w krokach liczonych od typowej wartości w wierszu (pierwiastek ze średniej kwadratów). Tylko opis."""
     unit = np.finfo(b.dtype).eps * np.sqrt(np.square(b).mean(1, keepdims=True))
-    return float((np.abs(a - b) / unit).max())
+    return finite((np.abs(a - b) / unit).max())
 
 
 def same_bits(a, b):
@@ -212,7 +219,7 @@ def answers(model):
         plain = uruchom.after(runner, uruchom.layer(runner, wagi.LAYER, x), wagi.LAYER, len(ids) - 1)
         logits = {n: uruchom.after(runner, p(x), wagi.LAYER, len(ids) - 1) for n, p in programs.items()}
         out.append({"zdanie": text, "debugger": uruchom.top(model, plain), **{n: uruchom.top(model, v) for n, v in logits.items()},
-                    "najwieksza_zmiana_logitu": {n: float(np.abs(v - logits["zwykla"]).max()) for n, v in logits.items()}})
+                    "najwieksza_zmiana_logitu": {n: finite(np.abs(v - logits["zwykla"]).max()) for n, v in logits.items()}})
     return out, files
 
 

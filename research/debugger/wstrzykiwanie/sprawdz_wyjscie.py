@@ -123,7 +123,7 @@ def check(model, layers, sentences, words=(wagi.WORDS, 9)):
                           ("sygnał ze stanu sprzed warstwy", ("czesc-27", "siec.normalizuj(stan, waga_odczytu, eps)", "siec.normalizuj(h, waga_odczytu, eps)"))):
         with tempfile.TemporaryDirectory() as tmp:
             got = uruchom.Program(variant(model, layers, Path(tmp), change=change) / "czesc-27.aim")(h)
-            out["bledy"][title] = {"kroki_stanu": petla.distance(got[:, :-1], want[0]), "roznica_sygnalu": abs(float(got[n, -1]) - want[1])}
+            out["bledy"][title] = {"kroki_stanu": petla.distance(got[:, :-1], want[0]), "roznica_sygnalu": petla.finite(abs(float(got[n, -1]) - want[1]))}
     return out
 
 
@@ -152,9 +152,9 @@ def sentence(runner, chain, decisions, layers, ids, T, double):
         mine, theirs = runner.answer_logits(state[n]), runner.answer_logits(states[stop][n])
         row["wersje"][name] = {
             "uruchomienia": [len(m.outputs) for m in meters], "licznik_programu": list(chain.starts), "oczekiwane": [int(i <= stop) for i in range(len(layers))], "ostatnia_czesc": chain.layers.index(last),
-            "roznica_sygnalu": max((abs(a - b) for a, b in zip(got, signals)), default=0.0), "sygnaly": got,
+            "roznica_sygnalu": max((petla.finite(abs(a - b)) for a, b in zip(got, signals)), default=0.0), "sygnaly": got,
             "kroki_stanu": petla.distance(state, states[stop]), "kroki_wedlug_miejsca": groups(state, states[stop], n), "te_same_bity_co_pelny_przebieg": petla.same_bits(state, full[stop]),
-            "roznica_logitow": float(np.abs(mine - theirs).max()), "to_samo_pierwsze_slowo": int(mine.argmax()) == int(theirs.argmax())}
+            "roznica_logitow": petla.finite(np.abs(mine - theirs).max()), "to_samo_pierwsze_slowo": int(mine.argmax()) == int(theirs.argmax())}
     return row
 
 
@@ -175,7 +175,7 @@ def answers(model, layers):
             stop = stopping(name, [reading(runner, s) for s in states[:-1]])
             (logits, signals, starts), meters = metered(chain, stop + 1, lambda: answer(runner, chain, Decision(FOLDER / f"decyzja-{name}.aim"), text))
             row["wersje"][name] = {"odpowiedz": uruchom.top(model, logits), "sygnaly": signals, "uruchomienia": [len(m.outputs) for m in meters], "licznik_programu": starts,
-                                   "oczekiwane": [int(i <= stop) for i in range(len(layers))], "roznica_logitow": float(np.abs(logits - runner.answer_logits(states[stop])).max())}
+                                   "oczekiwane": [int(i <= stop) for i in range(len(layers))], "roznica_logitow": petla.finite(np.abs(logits - runner.answer_logits(states[stop])).max())}
         out.append(row)
     good = all(v["uruchomienia"] == v["licznik_programu"] == v["oczekiwane"] and v["roznica_logitow"] <= LOGIT for r in out for v in r["wersje"].values())
     return out, bool(files and good)

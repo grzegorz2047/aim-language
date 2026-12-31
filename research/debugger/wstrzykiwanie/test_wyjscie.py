@@ -12,7 +12,7 @@ import numpy as np
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 import sprawdz_wyjscie as s
-from test_petla import CFG, network
+from test_petla import CFG, nan_after_first_sentence, network
 
 LAYERS = [1, 2, 3]
 SENTENCES = [[3, 1, 4, 1, 5], [9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3], [8, 8, 2, 7]]
@@ -32,6 +32,25 @@ class ExitTest(unittest.TestCase):
     def test_every_rule_holds(self):
         self.assertEqual([k for k, ok in s.verdict(self.out).items() if not ok], [])
         self.assertEqual({(r["dlugosc_programu"], r["liczby"]) for r in self.out["przebiegi"]}, {(16, "FP32"), (16, "FP64"), (9, "FP32"), (9, "FP64")})
+
+    def test_nan_in_the_second_sentence_stops_the_check(self):
+        with nan_after_first_sentence(), self.assertRaises(FloatingPointError):
+            s.check(self.model, LAYERS, SENTENCES[:2], (16,))
+
+    def test_nan_in_the_signal_or_the_answer_of_the_second_sentence_stops_the_check(self):
+        """Stan jest dobry, a NaN pojawia się dopiero w sygnale albo w logitach debuggera."""
+        reading, logits, seen = s.reading, s.Runner.answer_logits, []
+        with mock.patch.object(s, "reading", lambda r, x: seen.append(1) or (reading(r, x) if len(seen) <= 2 else float("nan"))):
+            with self.assertRaises(FloatingPointError):
+                s.check(self.model, LAYERS, SENTENCES[:2], (16,))
+        calls = []
+
+        def broken(runner, x):
+            calls.append(1)
+            return logits(runner, x) * (np.nan if len(calls) > 6 else 1)   # Jedno zdanie to trzy wersje, każda z odczytem AIM i debuggera.
+        with mock.patch.object(s, "reading", lambda r, x: reading(mock.Mock(answer_logits=lambda y: logits(r, y)), x)), mock.patch.object(s.Runner, "answer_logits", broken):
+            with self.assertRaises(FloatingPointError):
+                s.check(self.model, LAYERS, SENTENCES[:2], (16,))
 
     def test_an_extra_start_is_noticed(self):
         row = next(r for r in self.out["przebiegi"] if sum(r["wersje"]["prog"]["uruchomienia"]) == 1)

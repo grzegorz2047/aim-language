@@ -60,7 +60,7 @@ W nawiasach jest 95-procentowy przedział niepewności, a ocenia się jego mniej
 - **Klocki częściowo się zastępują.** Naraz szkodzą dużo bardziej niż osobno. Sześć z 20 klocków wyłączonych osobno lekko poprawia wynik. Bez nich suma to 0,37 nata, więc różnica jest prawie trzykrotna.
 - **Dwa przejścia zastępują się tylko w roli A.** 17 klocków A z pierwszego przejścia i 3 z drugiego dają osobno 0,41 i 0,41 nata, a razem 1,46. Dla B jest to 0,47 i 0,51 osobno, a 1,05 razem, czyli prawie zwykła suma.
 - **Te same dwie głowice w pierwszym przejściu**, czyli 14/33 i 16/27, robią podobną rzecz słabiej. Ich wyłączenie na ciągach końcowych kosztuje 0,24 nata, czyli 1,9% zysku. Ten pomiar zapowiadały kryteria.
-- **Kontrole:** tyle samo losowych głowic z tych samych użyć warstw zabiera najwyżej 0,5% zysku, także przy 160.
+- **Kontrole:** tyle samo losowych głowic z tych samych użyć warstw zabiera najwyżej 0,5% zysku, także przy 160. Dla 40, 80 i 160 klocków było to po jednym losowaniu.
 
 Żeby zabrać tyle zysku, ile w LFM3 zabierają 3 klocki, w Nanbeige trzeba wyłączyć od 40 do 80. To od 28 do 57 różnych głowic, bo część powtarza się w obu przejściach. Mały obwód, do 6 klocków, nie miał tu więc praktycznie szans zaliczyć K1. **Nie wiemy jeszcze, czy reguła B opisuje także te pozostałe głowice.**
 

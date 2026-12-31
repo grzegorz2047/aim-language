@@ -208,15 +208,20 @@ def _weight_usage(net, arrays):
 SELECT = "if"  # Umowne działanie na liście bez gałęzi: warunek, wynik then, wynik else.
 
 
-def _without_branches(net):
-    """Ta sama sieć z obiema gałęziami na jednej liście. Służy tylko do bilansu, nie do obliczeń."""
+def _without_branches(net, *, hold=False):
+    """Ta sama sieć z obiema gałęziami na jednej liście. Służy tylko do bilansu, nie do obliczeń.
+
+    hold dopisuje do wyboru wszystkie argumenty gałęzi. ONNX Runtime trzyma je do końca If.
+    """
     steps = []
     for step in net.steps:
         if not isinstance(step, If):
             steps.append(step)
             continue
+        held = dict.fromkeys(a for s in (*step.then, *step.other) for a in s.args) if hold else ()
         steps += [Step(step.condition, COMPARE[step.op].lower(), step.args, {}), *step.then, *step.other,
-                  Step(step.output, SELECT, (step.condition, step.then[-1].output, step.other[-1].output), {})]
+                  Step(step.output, SELECT,
+                       (step.condition, step.then[-1].output, step.other[-1].output, *held), {})]
     return replace(net, steps=tuple(steps))
 
 
@@ -357,8 +362,8 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
             other=(*s.other[:-1], replace(s.other[-1], output=""))) if isinstance(s, If) else s
             for s in program.steps))
     text = add_descriptions(format_net(program), functions)
-    plain = _without_branches(net) if conditional else net
-    usage, memory = _weight_usage(plain, arrays), memory_report(plain, arrays, ports)
+    usage = _weight_usage(_without_branches(net) if conditional else net, arrays)
+    memory = memory_report(_without_branches(net, hold=True) if conditional else net, arrays, ports)
     if conditional:
         # Naraz działa tylko jedna gałąź, więc prawdziwy szczyt jest najwyżej taki.
         memory["both_branches_counted"] = True

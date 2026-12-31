@@ -327,7 +327,8 @@ class GraphTests(unittest.TestCase):
                 (lambda m, a, b: a.node.insert(0, helper.make_node("Constant", [], ["c"], value=weight)), "zawiera stałą"),
                 (lambda m, a, b: b.output.append(b.output[0]), "jednego wyniku"),
                 (lambda m, a, b: b.ClearField("node"), "wymaga działań"),
-                (lambda m, a, b: setattr(b, "doc_string", "opis"), "niedozwolone pole doc_string"),
+                (lambda m, a, b: b.metadata_props.add(key="a", value="b"), "niedozwolone pole metadata_props"),
+                (lambda m, a, b: setattr(node(m), "overload", "obca"), "niedozwolone pole overload"),
                 (lambda m, a, b: b.quantization_annotation.add(), "niedozwolone pole quantization_annotation"),
                 (lambda m, a, b: node(m).attribute.append(helper.make_attribute("extra", 1)), "dokładnie dwóch gałęzi"),
                 (lambda m, a, b: node(m).attribute.pop(), "dokładnie dwóch gałęzi"),
@@ -341,6 +342,16 @@ class GraphTests(unittest.TestCase):
                 (lambda m, a, b: a.node[0].CopyFrom(helper.make_node("Greater", ["s", "s"], ["y__then"])), "Nieobsługiwany operator ONNX 'Greater'")):
             with self.subTest(pattern=pattern):
                 self.refused(change, pattern)
+
+    def test_branch_name_that_is_not_utf8_is_a_normal_refusal(self):
+        data = build().SerializeToString()
+        self.assertEqual(data.count(b"then_branch"), 1)
+        try:
+            model = onnx.load_model_from_string(data.replace(b"then_branch", b"then_bran\xffh"))
+        except Exception:
+            return  # Starszy protobuf odmawia już przy odczycie.
+        with self.assertRaisesRegex(ValueError, "dokładnie dwóch gałęzi"):
+            validate_model(model)
 
     def test_nested_if_is_refused(self):
         def change(m, a, b):
@@ -448,10 +459,12 @@ class GraphTests(unittest.TestCase):
         node.ClearField("attribute")
         node.attribute.extend(attributes)
         self.assertTrue(verify.structure(build(), validate_model(model))["exact"])
-        for item in [*model.graph.node, *subgraphs(node)[0].node]:
-            if item.op_type != "If":
-                item.domain = "ai.onnx"
-        self.assertTrue(verify.structure(build(), validate_model(model))["exact"])
+        for item in (node, node.attribute[0], *subgraphs(node)):
+            item.doc_string = "opis"
+        for domain in ("", "ai.onnx"):
+            for item in [*model.graph.node, *subgraphs(node)[0].node]:
+                item.domain = domain
+            self.assertTrue(verify.structure(build(), validate_model(model))["exact"])
 
     def test_shapes_are_written_only_for_the_block(self):
         model = build()
@@ -681,17 +694,44 @@ class CompareTests(unittest.TestCase):
             verify.compare(model, model, values, auto=False)
 
         def failing(active, names, feed, index):
-            if names == ["y__then"]:
+            if names == ["m", "y__else"]:
                 raise ValueError("Błąd grafu pomocniczego.")
             return run(active, names, feed, index)
         with patch.object(verify, "_run", failing), self.assertRaisesRegex(ValueError, "Błąd grafu pomocniczego"):
-            verify.compare(model, model, values, auto=False)
+            verify.compare(model, model, cases([.25, .25]), auto=False)
 
         def marked(active, names, feed, index):
             found = run(active, names, feed, index)
             return [found[0] + 1, *found[1:]] if names and names[0] == "y" and len(names) == 2 else found
         with patch.object(verify, "_run", marked), self.assertRaisesRegex(ValueError, "Kopia ze znacznikiem"):
             verify.compare(model, model, values, auto=False)
+
+    def test_helper_graph_rounds_like_the_real_branch(self):
+        """Stała z głównego grafu i liczby f16 dawały w grafie pomocniczym inne ostatnie bity."""
+        rng = np.random.default_rng(0)
+        w, u = rng.normal(0, 1, (16, 16)).astype(np.float32), rng.uniform(.3, 2, (1, 16)).astype(np.float32)
+        samples = rng.normal(0, 1, (12, 1, 16)).astype(np.float32)
+        weights = {"big": w, "u": u, "zero": np.array([[0]], np.float32)}
+        for start, branch in (("let z = tanh(x) let k = constant(big)", "z @ k"),
+                              ("let z = f16(x) let k = f16(big) let q = f16(u)", "let m = z * q let n = m @ k n + q")):
+            half = "f16" in start
+            body = (f"{start} let p = reducemax(z, axes=[1]) let t = {'f16(zero)' if half else 'zero * zero'} "
+                    f"let r = if p > t {{ {branch} }} else {{ neg(z) }} let y = f32(r) return y")
+            source, files = program(body, weights, output="[f32; 1, 16]")
+            model = build_net(parse_net(source.replace("x: [f32; 1, 2]", "x: [f32; 1, 16]")), files)
+            with self.subTest(half=half):
+                self.assertTrue(verify.compare(model, model, samples, auto=False)["exact"])
+
+    def test_copies_of_weights_have_a_limit_before_any_session(self):
+        model = build()
+        size = 2 * 2 * WEIGHTS["w"].nbytes  # Dwa modele i dwie sesje dla gałęzi else.
+        with patch.object(verify, "MAX_BRANCH_WEIGHTS", size):
+            self.assertTrue(verify.compare(model, model)["exact"])
+        for name, limit, pattern in (("MAX_BRANCH_WEIGHTS", size - 1, "osobnych kopii wag"), ("MAX_IFS", 0, "najwyżej 0")):
+            with patch.object(verify, name, limit), patch.object(verify, "make_session") as create, \
+                    self.assertRaisesRegex(ValueError, pattern):
+                verify.compare(model, model)
+            create.assert_not_called()
 
     def test_choice_changed_by_optimization_counts_for_no_branch(self):
         model, run = build(), verify._Conditional.run
@@ -841,6 +881,16 @@ class CommandTests(unittest.TestCase):
         self.assertIn("graph conv1(", text)
         self.assertRegex(text, r"let conv_out = conv1\(\w+, k\)\n        relu\(conv_out\)")
         self.assertEqual(self.aim("convert", path, "--strict", "-o", self.folder / "s.aim")[0], 2)
+
+    def test_static_peak_keeps_captured_values_until_the_end_of_the_condition(self):
+        # m trafia tylko do pierwszego działania gałęzi, ale ORT trzyma je do końca If.
+        big = np.ones((1, 1000), np.float32)
+        source, files = program(f"{HEAD}let m = p * big let y = if p > prog {{ reducemax(m, axes=[1]) }} else "
+                                "{ let s = reducemean(m, axes=[1]) let e = s * big let f = tanh(e) "
+                                "reducemax(f, axes=[1]) } return y", {"big": big}, output="[f32; 1, 1]")
+        info = translate(build_net(parse_net(source), files), "t")[3]
+        self.assertGreaterEqual(info["memory"]["peak_live_activation_bytes"], 3 * big.nbytes)
+        self.assertEqual(info["native_weights_bytes"], info["weights_bytes"])
 
     def test_static_balance_counts_weights_seen_only_in_a_branch(self):
         source, files = program()

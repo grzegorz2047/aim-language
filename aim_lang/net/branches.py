@@ -50,7 +50,9 @@ def refuse_unknown(graph):
 
 
 def _only(message, allowed, what):
-    extra = [field.name for field, _ in message.ListFields() if field.name not in allowed]
+    # Opis i jawnie zapisany pusty tekst nie zmieniają obliczeń.
+    extra = [field.name for field, value in message.ListFields()
+             if field.name not in allowed and field.name != "doc_string" and value != ""]
     if extra or has_unknown(message):
         raise ValueError(f"{what} zawiera {'niedozwolone pole ' + extra[0] if extra else 'nieznane pola'}.")
 
@@ -67,7 +69,8 @@ def check_ifs(graph, limits, check_node):
         if node.op_type != "If":
             continue
         _only(node, {"name", "op_type", "input", "output", "attribute"}, "Działanie If")
-        if sorted(attr.name for attr in node.attribute) != sorted(NAMES):
+        # Uszkodzona nazwa jest typu bytes, więc nazw nie wolno sortować.
+        if len(node.attribute) != 2 or {attr.name for attr in node.attribute} != set(NAMES):
             raise ValueError("If wymaga dokładnie dwóch gałęzi, then_branch i else_branch.")
         for attr in node.attribute:
             _only(attr, {"name", "type", "g"}, f"Atrybut If.{attr.name}")

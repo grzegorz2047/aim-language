@@ -16,6 +16,8 @@ from .memory import _raw
 
 
 ATOL, RTOL = 1e-6, 1e-5
+# Każda gałąź ma własne sesje z własną kopią wag. Mały plik mógłby inaczej zająć setki GB.
+MAX_IFS, MAX_BRANCH_WEIGHTS = 256, 1 << 30
 SEED = 230
 
 
@@ -222,6 +224,33 @@ def _stats(name, candidate, layout):
                 exact=True, within_tolerance=True, mismatches=0, outside_tolerance=0)
 
 
+def _fixed(graph):
+    """Wagi i stałe głównego grafu. ORT traktuje je tak samo, więc graf pomocniczy też musi."""
+    constants = {n.output[0]: n.attribute[0].t for n in graph.node if n.op_type == "Constant"}
+    return {**{t.name: t for t in graph.initializer}, **constants}
+
+
+def _captured(branch):
+    """Nazwy spoza gałęzi w kolejności użycia."""
+    made = {node.output[0] for node in branch.node}
+    return dict.fromkeys(name for node in branch.node for name in node.input if name not in made)
+
+
+def _check_cost(*models):
+    """Odmów przed utworzeniem sesji, gdy kopie wag dla gałęzi zajęłyby zbyt dużo pamięci."""
+    size = 0
+    for model in models:
+        sizes = {name: len(t.raw_data) or t.ByteSize() for name, t in _fixed(model.graph).items()}
+        ifs = [node for node in model.graph.node if node.op_type == "If"]
+        if len(ifs) > MAX_IFS:
+            raise ValueError(f"Porównanie sieci obejmuje najwyżej {MAX_IFS} warunków if, a ta ma {len(ifs)}.")
+        size += sum(sizes.get(name, 0) * min(2, len(branch.node))
+                    for node in ifs for branch in subgraphs(node) for name in _captured(branch))
+    if size > MAX_BRANCH_WEIGHTS:
+        raise ValueError(f"Porównanie sieci z if wymaga osobnych kopii wag dla gałęzi, razem {-(-size >> 20)} MiB. "
+                         f"Limit to {MAX_BRANCH_WEIGHTS >> 20} MiB.")
+
+
 class _Conditional:
     """Wyniki wszystkich działań sieci z If, także z gałęzi, której sieć nie wybrała.
 
@@ -242,7 +271,7 @@ class _Conditional:
         self.names = [node.output[0] for _, node in self.nodes]
         self.layouts = [_layout(infos[name]) for name in self.names]
         self.top = [node.output[0] for node in graph.node]
-        weights = {t.name: t for t in graph.initializer}
+        weights = _fixed(graph)
         taken = {*infos, *weights, *self.names}
         copy = onnx.ModelProto()
         copy.CopyFrom(model)
@@ -274,18 +303,30 @@ class _Conditional:
         self.session = make_session(copy, optimize=False)
 
     def _branch(self, model, branch, infos, weights):
-        """Sesja z działaniami jednej gałęzi. Przechwycone wyniki stają się wejściami."""
-        made = {node.output[0] for node in branch.node}
-        used = dict.fromkeys(name for node in branch.node for name in node.input if name not in made)
+        """Sesje z działaniami jednej gałęzi. Przechwycone wyniki stają się wejściami.
+
+        Pierwsza zwraca wszystkie działania, druga sam wynik, tak jak prawdziwa gałąź. Dodatkowe
+        wyjścia potrafią zmienić zaokrąglenia, bo ORT liczy f16 przez f32 i usuwa zbędne rzutowania.
+        """
+        used = _captured(branch)
         feeds = [name for name in used if name not in weights]
         names = [node.output[0] for node in branch.node]
         result = onnx.ModelProto(ir_version=model.ir_version, opset_import=model.opset_import)
         result.graph.name = "branch"
         result.graph.node.extend(branch.node)
         result.graph.input.extend(infos[name] for name in feeds)
-        result.graph.initializer.extend(weights[name] for name in used if name in weights)
+        for name in used:
+            if name in weights:
+                result.graph.initializer.add().CopyFrom(weights[name])
+                result.graph.initializer[-1].name = name  # Constant ma nazwę wyniku, a nie tensora.
         result.graph.output.extend(infos[name] for name in names)
-        return make_session(result, optimize=False), feeds, names, branch.output[0].name
+        every = make_session(result, optimize=False)
+        output = branch.output[0].name
+        if len(names) == 1:
+            return every, every, feeds, names, output
+        result.graph.ClearField("output")
+        result.graph.output.append(infos[output])
+        return every, make_session(result, optimize=False), feeds, names, output
 
     def run(self, x, index, check):
         """Zwróć wartości wszystkich działań, wybrane gałęzie i te same wybory po optymalizacji.
@@ -306,16 +347,17 @@ class _Conditional:
                                      "Zwykłe wykonanie wybrałoby else.")
             if values[compared.output[0]].size != 1 or bool(values[compared.output[0]].item()) != marker:
                 raise ValueError(f"Wybrana gałąź {name!r} nie zgadza się z warunkiem w próbie {index}.")
-            for side, (session, feeds, names, result) in sides.items():
+            for side, (session, alone, feeds, names, result) in sides.items():
                 chosen = marker == (side == "then")
+                captured = {key: outer[key] for key in feeds}
                 try:
-                    inner = _run(session, names, {key: outer[key] for key in feeds}, index)
+                    inner = _run(session, names, captured, index)
                 except ValueError:
                     if chosen:
                         raise
                     inner = [None] * len(names)
                 values.update(zip(names, inner))
-                if chosen and _raw(values[result]) != _raw(values[name]):
+                if chosen and _raw(_run(alone, [result], captured, index)[0]) != _raw(values[name]):
                     raise ValueError(f"Osobno policzona gałąź {side} nie odtwarza wyniku {name!r} "
                                      f"w próbie {index}.")
         final, *after = _run(self.optimized, [self.output, *self.markers], feed, index)
@@ -483,6 +525,7 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
     """
     a, b = original.graph, candidate.graph
     user_count = 0 if cases is None else len(cases)
+    _check_cost(standard_domain(original), standard_domain(candidate))
     left, right = _Conditional(original), _Conditional(candidate)
     comparable = ([place for place, _ in left.nodes] == [place for place, _ in right.nodes]
                   and left.layouts == right.layouts)

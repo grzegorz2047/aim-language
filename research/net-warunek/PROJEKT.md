@@ -1,0 +1,104 @@
+# Projekt: warunek `if` w programie `net`
+
+Prototyp na gałęzi `claude/net-warunek`, od `main` = `4662387`. Bez PR i wydania.
+
+## Po co
+
+Mała sieć często zna odpowiedź już po kilku warstwach. Dziś trzeba wtedy trzech programów
+i skryptu, który wybiera następny. Z `if` cała decyzja jest w jednym pliku `.aim` i jednym `.onnx`,
+a ONNX Runtime liczy tylko wybraną gałąź.
+
+## Składnia
+
+```
+let y = if pewnosc > prog { stan } else { reszta(stan) }
+
+let z = if pewnosc >= prog {
+    stan
+} else {
+    let a = matmul(stan, w)
+    relu(a)
+}
+```
+
+- Warunek to zawsze jedno porównanie dwóch nazw: `>` `>=` `<` `<=` `==`. Oba argumenty mają ten sam
+  typ, a wynik jest jedną wartością bool. Próg zapisuje się wcześniej, na przykład
+  `let prog = vector_f32(values=[0.9])`, albo jako wagę.
+- Gałąź to zero lub więcej `let` i na końcu wynik: nazwa albo jedno działanie. Bez `return`, bo
+  `return` kończy cały program.
+- Jeśli gałąź ma `let`, zwraca ostatni z nich albo jedno działanie po nich. Sama nazwa z zewnątrz
+  (`{ stan }`) też jest dozwolona. ONNX wymaga, żeby gałąź coś policzyła, więc powstaje `Identity`.
+- `else` jest obowiązkowe. Bez niego nie byłoby wiadomo, co zwrócić.
+- Każda nazwa w `net` występuje raz, także między gałęziami. To mocniejsze niż trzeba, ale
+  wyklucza cieniowanie i łatwo to później złagodzić.
+
+### Dlaczego nie psuje starych programów
+
+`if` nie zostaje słowem zastrzeżonym. Dziś po `let y = if` może stać tylko `(`, `.` lub
+`@ + - * /`. Nowy warunek zaczyna się od `if` i **nazwy**, a taki zapis był dotąd zawsze błędem.
+`else` ma znaczenie tylko zaraz za `}` pierwszej gałęzi. Porównania nie dostają nazw działań
+(nie ma `greater(a, b)`), bo zajęłyby nazwy istniejących funkcji `fn`. Reguły podziału tekstu na
+znaki pozostają bez zmian, `>=` to `>` i `=` bez odstępu.
+
+## Zapis w ONNX
+
+Jeden `if` to dwa sąsiednie działania w głównym grafie: porównanie (`Greater`, `GreaterOrEqual`,
+`Less`, `LessOrEqual`, `Equal`) i `If`. Wagi są wyłącznie w głównym grafie, gałęzie sięgają po nie
+po nazwie. Nazwy tworzone przez AIM to `y__if`, `y__then`, `y__else`.
+
+## Kontrola modelu
+
+Pomysł przewodni: zanim cokolwiek policzymy, graf z `If` zostaje **spłaszczony**. Działania obu
+gałęzi trafiają po kolei na jedną listę. Dzięki temu te same, istniejące kontrole obejmują je bez
+wyjątków: jeden licznik działań, jedna suma rozmiarów, te same reguły dla `Conv`, `Gemm`, `Div`
+i `Clip`, i to samo pytanie „czy ten wynik na coś wpływa”.
+
+1. Budowa `If`: dokładnie `then_branch` i `else_branch`, jedno wejście (warunek), jedno wyjście.
+   W gałęzi wolno mieć tylko działania, jedno wyjście i opisy typów. Wagi, `Constant`, wejścia,
+   drugi `If` i pola nieznane są odrzucane.
+2. Zakres nazw: gałąź widzi wejście, wagi, wcześniejsze wyniki i swoje własne. Odwołanie w przód,
+   do drugiej gałęzi i powtórzona nazwa są odrzucane.
+3. Kształty ustala ONNX na spłaszczonym grafie, z którego usunięto deklaracje. Deklaracje
+   z pliku są potem tylko porównywane. Obie gałęzie muszą dać ten sam typ i wymiary.
+4. Spłaszczenie jest poprawne tylko dlatego, że wcześniej sprawdzono punkt 2.
+
+Porównanie bez `If` zaraz po nim jest nadal odrzucane tym samym komunikatem co dziś.
+
+## `verify`
+
+Struktura: ten sam spłaszczony porządek, a źródła argumentów ustalane w głąb, razem z nazwami
+i wagami przechwyconymi w gałęziach. To wykrywa zmianę wagi z `else`, choćby żadna próba tam nie weszła.
+
+Liczby, osobno dla wzorca i programu:
+
+| Sesja | Co pokazuje |
+|---|---|
+| Kopia diagnostyczna z `If`, bez optymalizacji | wyniki działań głównych, warunek jako bool, znacznik wybranej gałęzi |
+| Osobny graf bez `If` na każdą gałąź | wszystkie działania gałęzi, także niewybranej |
+| Niezmieniony graf, pełna optymalizacja | końcowy wynik, jak w zwykłym użyciu |
+
+Znacznik to druga wartość zwracana przez `If` w kopii: prawda z `then`, fałsz z `else`. Musi być równy
+warunkowi, a wynik `If` musi być równy wynikowi grafu pomocniczego wybranej gałęzi.
+
+- NaN w operandzie warunku zatrzymuje `verify` osobnym komunikatem. `run` zachowuje zasadę ONNX:
+  każde porównanie z NaN jest fałszywe, więc sieć idzie w `else`.
+- Gałąź policzona na siłę może dać NaN, nieskończoność albo błąd. To jest liczone osobno
+  (`forced_undefined`) i nie jest błędem. W wybranej gałęzi obowiązuje dotychczasowa zasada: stop.
+- Raport podaje liczbę prób w każdej gałęzi. Zero oznacza `complete: false` i zdanie o braku
+  pełnego pokrycia.
+
+## `convert`
+
+Rozpoznaje dokładnie ten zapis: porównanie, zaraz po nim `If`. Dla programu z `if` nie wydziela
+funkcji `fn`, a `--names` i `--names-template` odmawia. Bilans aktywacji liczy obie gałęzie, więc
+jest górną granicą i raport to zaznacza.
+
+## Odmowa zamiast zgadywania
+
+`if` w `if`, `if` w `fn`, stała w gałęzi, liczba wprost w warunku, warunek złożony, `If` z warunkiem
+innym niż porównanie, kilka wyników `If`, tryb `multi` (bez zmian, ma własne zasady).
+
+## Pamięć
+
+Bez `If` wszystko idzie dotychczasową drogą. Z `If` `verify` trzyma naraz sesje obu modeli, więc
+zużywa więcej pamięci niż dla sieci bez warunku.

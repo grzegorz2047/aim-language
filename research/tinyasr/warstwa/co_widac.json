@@ -1,0 +1,110 @@
+{
+ "learned_numbers": {
+  "total": 1059297,
+  "wzorzec uwagi": 53264,
+  "trzy bloki mnożenia": 591936,
+  "zbieranie z bramką": 111216,
+  "dwa zwykłe zbierania": 37344,
+  "dwa sploty": 264960,
+  "mieszanie i wyrównanie": 577
+ },
+ "zero_columns_added": {
+  "splot1_poczatek": 192,
+  "splot1_koniec": 192,
+  "splot2_poczatek": 192,
+  "splot2_koniec": 192
+ },
+ "share_of_new": {
+  "middle": {
+   "min": 0.33590248227119446,
+   "median": 0.8512143492698669,
+   "max": 0.9775729179382324
+  },
+  "end": {
+   "min": 0.2696636915206909,
+   "median": 0.6260170936584473,
+   "max": 0.9981954097747803
+  }
+ },
+ "common_multiplier": 0.45491334795951843,
+ "edge_strength": {
+  "splot1_poczatek": {
+   "min": 0.015915274620056152,
+   "median": 0.9729864913970232,
+   "max": 1.935640573501587
+  },
+  "splot1_koniec": {
+   "min": -0.7057056427001953,
+   "median": 0.9752719346433878,
+   "max": 2.4717185497283936
+  },
+  "splot2_poczatek": {
+   "min": 0.33956247568130493,
+   "median": 0.9884804836474359,
+   "max": 1.4036757946014404
+  },
+  "splot2_koniec": {
+   "min": -0.1246485710144043,
+   "median": 0.9868497103452682,
+   "max": 2.534234881401062
+  }
+ },
+ "attention": {
+  "32 tabele z pełnego modelu": [
+   {
+    "head": 0,
+    "mean_distance": 14.75,
+    "within_2_frames": 0.117,
+    "largest_row_error": 1.601874828338623e-07
+   },
+   {
+    "head": 1,
+    "mean_distance": 15.52,
+    "within_2_frames": 0.05,
+    "largest_row_error": 1.4114630175754428e-07
+   },
+   {
+    "head": 2,
+    "mean_distance": 15.09,
+    "within_2_frames": 0.07,
+    "largest_row_error": 1.5739351511001587e-07
+   },
+   {
+    "head": 3,
+    "mean_distance": 14.99,
+    "within_2_frames": 0.07,
+    "largest_row_error": 1.41095370054245e-07
+   }
+  ],
+  "16 losowych": [
+   {
+    "head": 0,
+    "mean_distance": 13.81,
+    "within_2_frames": 0.154,
+    "largest_row_error": 1.9944855011999607e-07
+   },
+   {
+    "head": 1,
+    "mean_distance": 14.31,
+    "within_2_frames": 0.122,
+    "largest_row_error": 1.8540357049623424e-07
+   },
+   {
+    "head": 2,
+    "mean_distance": 9.17,
+    "within_2_frames": 0.461,
+    "largest_row_error": 2.0103107090108097e-07
+   },
+   {
+    "head": 3,
+    "mean_distance": 15.54,
+    "within_2_frames": 0.086,
+    "largest_row_error": 1.921635282009504e-07
+   }
+  ]
+ },
+ "equal_attention": {
+  "mean_distance": 15.33,
+  "within_2_frames": 0.106
+ }
+}

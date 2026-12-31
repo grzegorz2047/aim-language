@@ -1,6 +1,6 @@
 # TinyASR pl-cs-sk od środka i co z niego przyjmie AIM
 
-Stan na 31 grudnia 2026 r. AIM: commit `4662387`. To rozpoznanie. Na AIM przepisano później tylko [pierwszy etap, czyli cechy dźwięku](cechy/README.md). Nie zmieniono niczego w `aim_lang/` ani `tests/`.
+Stan na 31 grudnia 2026 r. AIM: commit `4662387`. To rozpoznanie. Na AIM przepisano później tylko dwa fragmenty: [cechy dźwięku](cechy/README.md) i [pierwszą warstwę kodera](warstwa/README.md). Nie zmieniono niczego w `aim_lang/` ani `tests/`.
 
 ## W skrócie
 
@@ -349,7 +349,7 @@ Ustalone z góry kryterium sukcesu:
 5. **Błędy celowe, które próba ma wykryć:** jedna waga filtra zmieniona o najmniejszy krok, okno przesunięte o próbkę, dwa zamienione pasma, inna dolna granica logarytmu. Niewykryty błąd trzeba opisać.
 6. **Jeden różny bit oznacza niepowodzenie.** Wynikiem jest wtedy wskazanie pierwszego różnego działania, bez zmiany kryteriów i sygnałów.
 
-**Ten krok został później wykonany i się udał.** Wynik i program są w [`cechy/`](cechy/README.md). Następna po nim byłaby jedna warstwa kodera, bo ten sam układ powtarza się 15 razy.
+**Ten krok został później wykonany i się udał.** Wynik i program są w [`cechy/`](cechy/README.md). Tak samo przepisano potem [pierwszą warstwę kodera](warstwa/README.md), której układ powtarza się 15 razy.
 
 ## 7. Źródła i sprzeczności
 

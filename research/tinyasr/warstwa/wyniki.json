@@ -1,0 +1,2019 @@
+{
+ "status": "sukces",
+ "checks": {
+  "A i B te same bity": true,
+  "B i C te same bity": true,
+  "A i C te same bity": true,
+  "bez NaN i nieskończoności": true,
+  "te same wyniki pośrednie A i B": true,
+  "te same stałe zależne od liczby ramek": true,
+  "C to ponownie zbudowany program": true,
+  "stałe skopiowane z modelu bez zmian": true,
+  "aim verify bez różnic": true,
+  "fragmenty graph to tylko 4 sploty": true,
+  "ta sama warstwa w całym koderze": true,
+  "to samo wyjście całego kodera": true,
+  "ten sam model.onnx co w kryteriach": true,
+  "te same wejścia co w kryteriach": true
+ },
+ "program_same_as_repository": true,
+ "environment": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "onnx": "1.24.0",
+  "onnxruntime": "1.29.0",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "system": "Linux"
+ },
+ "comparisons": [
+  {
+   "optimize": false,
+   "threads": 1,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  },
+  {
+   "optimize": false,
+   "threads": 4,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  },
+  {
+   "optimize": true,
+   "threads": 1,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  },
+  {
+   "optimize": true,
+   "threads": 4,
+   "finite": true,
+   "a_b": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "b_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_c": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   },
+   "a_again": {
+    "signals": 0,
+    "values": 0,
+    "max_difference": 0.0,
+    "first": null
+   }
+  }
+ ],
+ "across_settings": [
+  {
+   "optimize": false,
+   "threads": 1,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  },
+  {
+   "optimize": false,
+   "threads": 4,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 47,
+   "values": 360502,
+   "max_difference": 5.3942203521728516e-06,
+   "first": {
+    "signal": "cisza",
+    "position": [
+     0,
+     0
+    ],
+    "left": 0.3746737837791443,
+    "right": 0.3746738135814667
+   }
+  },
+  {
+   "optimize": true,
+   "threads": 1,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 0,
+   "values": 0,
+   "max_difference": 0.0,
+   "first": null
+  },
+  {
+   "optimize": true,
+   "threads": 4,
+   "against": "bez optymalizacji, 1 wątek",
+   "signals": 47,
+   "values": 360502,
+   "max_difference": 5.3942203521728516e-06,
+   "first": {
+    "signal": "cisza",
+    "position": [
+     0,
+     0
+    ],
+    "left": 0.3746737837791443,
+    "right": 0.3746738135814667
+   }
+  }
+ ],
+ "distinct": {
+  "inputs": 43,
+  "outputs": 43
+ },
+ "output_sha256": {
+  "optymalizacja=nie, wątki=1": {
+   "cisza": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "impuls w próbce 0": "9f1d765b0e39056f5ea4e9dadd14b6612d6d9aea412b9dc3e379dcdc01dc2947",
+   "impuls w próbce 15999": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "stała 0,5": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "stała -1": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "ton 50 Hz, 0,5": "4450be294f04b75ffde77292a41bca26349b162c1b2d37e1c398b4e8a41680e8",
+   "ton 200 Hz, 0,5": "ffb5a09b9322fad184f20a1471bfbf0289768f8bbb76690f2bcbee46a7fb91f7",
+   "ton 440 Hz, 0,5": "7fd8a38c3356739dd04c80c6365e65627a154c57a203125d49bbf4ce619d239a",
+   "ton 1000 Hz, 0,5": "af5c5af47ca787f37c35174e0c02fd8ebdf53119dd98b75939ca918aec5a9260",
+   "ton 2000 Hz, 0,5": "f9636b218891d11f5b6586fe6aed1784a4f15533a445e50a3204791918238633",
+   "ton 3000 Hz, 0,5": "7f59d9c18cd9113bef9c294bb979203bed1cdd8927fb8620d26430ad978e6697",
+   "ton 4000 Hz, 0,5": "f841fd7755525f6daa5886498e09e75d402006ac9ed9a02ee53d1fe60a0d6eb9",
+   "ton 6000 Hz, 0,5": "2e3ee7bb7d15a53dcf2343271fdb10b666c367567657efe7f3ca1fa56da83604",
+   "ton 7500 Hz, 0,5": "6b5da723e98e73002ccb183d37f04be3b7a7ebf20ff377e7e99bc1ac7bb5acfd",
+   "prostokąt 440 Hz, ±1": "84d0a0bbdf7e26fb17393b58cce9527ddf3994bfef529cc1afab412aa41ded44",
+   "prostokąt 3000 Hz, ±1": "d41f746d19ea793327ab56542050b7f9c2bdf903d5aea841855db64b00b8a2af",
+   "szum 1e-06, ziarno 1": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "szum 1e-06, ziarno 2": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "szum 0.01, ziarno 3": "528f6816c85cf9a8ef088dbfb330639b9c38ba5262518c8cb5af3e8b29684224",
+   "szum 0.01, ziarno 4": "25d4899172d9caa194ef940d3f9068a95b0ca220fd8fc2aa607a9e9b45e288c4",
+   "szum 0.01, ziarno 5": "0238839c703d45fe913b518d8336f7ffd9ba639b29d74c989957b408fca7836e",
+   "szum 0.01, ziarno 6": "00ed0f1f0c0e670fa9a0d8fdf5dfcbe17c728bd6b321c21098feda0908cfd89e",
+   "szum 0.01, ziarno 7": "48ff72ed9af432c5282cd9ac6f5199e938b17e7404b8ebdd3f75079dcfd67ef2",
+   "szum 0.01, ziarno 8": "e384107c6da6500ced28ae99577452842e634f4e0ee05495d36fbdb804e508d7",
+   "szum 0.01, ziarno 9": "31c9357d36c11831713e893b0655a0d8df89ccd29b040ea513b6443513c59b32",
+   "szum 0.3, ziarno 10": "e4b90c42aa65d458cc89a16805f9478c8a20cac2ca6a0fc4f576089e606d0ee9",
+   "szum 0.3, ziarno 11": "53c64d471ebc24248ebf5872f84713a019652a22ab2285730e24da6cac98bdc8",
+   "szum 0.3, ziarno 12": "4e8f3ca2f18fc1157d52423a4c71091797701b0b8e14e7ba96a496b966d4c86c",
+   "szum 0.3, ziarno 13": "27a6810d935b3870a180a07e0b4a69f77a3862532f748d385f0cbfa0e27d70e1",
+   "szum 0.3, ziarno 14": "ee0de83a555e0efbda5ee20ce47f96050d6196a4461f7c12464b54fa00751c36",
+   "szum 0.3, ziarno 15": "9efbbd5be6a816dc14ab62a303cbd6488316f3710e59ce165fdf63e78c0c276c",
+   "szum 0.3, ziarno 16": "52c8244e259c4f64f5899dea4fe39c9c0ded1ac136f17a3adf50d40f50228eca",
+   "losowa 0.18, ziarno 101": "937e0b620e5d0108b898b4a321782995df7c22103d65b9dc6ef6f83d37ee7d09",
+   "losowa 0.18, ziarno 102": "2e6559183539acb4cd8cabd0a3545049a150e48fd852bf6754f523a303bcf989",
+   "losowa 0.18, ziarno 103": "5c665f100d27964b10fdce876b63a26b8404711c416121b8149d668c33f1bdeb",
+   "losowa 0.18, ziarno 104": "73723489720640f08dabc6993d8cd4763899d8e7cae58bc29d69b7c22c322587",
+   "losowa 0.18, ziarno 105": "0b901eab63fa313f7b89d21a3bcc0367f94994018d3539103e01c45061a52062",
+   "losowa 0.18, ziarno 106": "688abf38b65e331b6f015b2b519c57a691ee7fe1bee5700d541d77d17a7bb06a",
+   "losowa 0.18, ziarno 107": "4915c3c110c5f0a8b1eab02bc8de763eabc04ee7cde57dd0c882ac1507fee093",
+   "losowa 0.18, ziarno 108": "d1071ea3bef6ce95c1af071a49676cc067ff81babca344c6d873c337e084c017",
+   "losowa 0.18, ziarno 109": "70d06f80eb0ac279b394e33955b07dcee12517d299868fb8ef510ac648535f09",
+   "losowa 0.18, ziarno 110": "39db045e62b50da52192528b14643250c5e2d7c9dd00df8c7403f654ac9680fb",
+   "losowa 0.18, ziarno 111": "5aff3420f4f8a231419eb2dda547364dda07e50b6b043d452a92764d730661d1",
+   "losowa 0.18, ziarno 112": "4dbb99df4e97cb40d931ec346473fe1018b9a5f8c6e224ebb5402722c41dda80",
+   "losowa 0.6, ziarno 113": "b74db431412578ef25f845522e19d13989ff8f909219f613fd05d6356c51741a",
+   "losowa 0.6, ziarno 114": "9215012bc717516b602ebc0f49ddf59372ce4203647db672e58a9c841840f703",
+   "losowa 0.6, ziarno 115": "d48ae064103cf3bc742edd8fedba97d1894771d6e537e17ee40699f5390e528b",
+   "losowa 0.6, ziarno 116": "a93ed2555599bbb3f9ad810108dac6ac816591e8590c91cf29a50b09086a4a5f"
+  },
+  "optymalizacja=nie, wątki=4": {
+   "cisza": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "impuls w próbce 0": "bf66f198622b01e5dd22ca7f8a7f8fb5dcdbf032b6ea1fd1c03d6de3e784ad92",
+   "impuls w próbce 15999": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "stała 0,5": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "stała -1": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "ton 50 Hz, 0,5": "0a099580a7fdc668f50dbd958f304fca3c3fe25a6a41fc64054ec3a048232d5d",
+   "ton 200 Hz, 0,5": "77ef79a7066b82c008723a8b1f3a64e4a9aabfefc8fa21cb73bad8c5a93b2bc7",
+   "ton 440 Hz, 0,5": "cc22fad456fcd3a34ad37ab8720d66971e95a744f84433d7e46a59974e565cc7",
+   "ton 1000 Hz, 0,5": "2e284aed205e8900ba7d2fed96ce06aa92738370af7d86ee13d3783c1b36d96b",
+   "ton 2000 Hz, 0,5": "d635ce543f10fdd2edfc16b73bef0b280d91fe0d02360f61491d31553083cf0c",
+   "ton 3000 Hz, 0,5": "7dbe16523305f0116f01140bbe22897ff07291acb950a7253fac52f46f218d91",
+   "ton 4000 Hz, 0,5": "7d70512188bf2262c2f8988cbf3ed6ed494feb4e76e357e82d93f46fb03a2921",
+   "ton 6000 Hz, 0,5": "6f0380168f3a00c65fa42ac43bd8f36cc388b2dbf26f90c2e796ec543d91c3cd",
+   "ton 7500 Hz, 0,5": "f01c187e9d8facf0e6107cd33b56f899b1f8db2179f7efa23003715c9d88aa8c",
+   "prostokąt 440 Hz, ±1": "1ea4a58d935ec228368f5f843a3d47b8a46c7021709358f9e1651474be02a004",
+   "prostokąt 3000 Hz, ±1": "667dfa8709888ccb3b6a7848dab33446fb485fea9b4fbcdcc5fddb2cbe34d2ad",
+   "szum 1e-06, ziarno 1": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "szum 1e-06, ziarno 2": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "szum 0.01, ziarno 3": "d9cffe05b9cf0537bc61f28ae317d1bb9caa2491154ca0e1e3cd5d1f2381d672",
+   "szum 0.01, ziarno 4": "40d3d77cd1003505a57b0be6c4b83df55fab6157f264cec0902d14ace06647a4",
+   "szum 0.01, ziarno 5": "baf7516b446ca810e32799f913215d38af8e7579caf9926976d08842acc7689c",
+   "szum 0.01, ziarno 6": "ddeb2f5394684a23b2cbc4bbbeaf26782d90e4ca45b8e8ea457ccd18363cb6dc",
+   "szum 0.01, ziarno 7": "6af6f659c80ecd8f36a4a3aaeb7489ca5af3bb156e50495daa3c8708acab8241",
+   "szum 0.01, ziarno 8": "62d41e1da1531589fec84cca1706511550a2d9723d4fcef81d61fad7650b3bb0",
+   "szum 0.01, ziarno 9": "08b04bf62ed321dc05eab5c5e7f9058afde8cd7bd9ade0725beb9ae733d22178",
+   "szum 0.3, ziarno 10": "9802390876835107e37c3570a9d30bd27c314af3da5a486b0447b9d9619c2a17",
+   "szum 0.3, ziarno 11": "19003c8747b6ce1892f25eb3a5a321a864d0a21fbff693ab5e2dc706eb612817",
+   "szum 0.3, ziarno 12": "21226858099194a51a4d8aff1b59073e6b1d392f42838224b171869963239ada",
+   "szum 0.3, ziarno 13": "a8d058e314a6ebd709d74669c2a8cf597d14ab68f50cbaea24c3591373b7f92f",
+   "szum 0.3, ziarno 14": "39dbd2b03ac4db3be075d74321e7ebbb8e176217e7ba16708b15add9611c63bf",
+   "szum 0.3, ziarno 15": "3bf3654169bafc1ee4043754d72e1bbf66b707ae5f8feeb069c0bfaba154fa7d",
+   "szum 0.3, ziarno 16": "3f2fef2b246c75ab3c0f07b2049573f1443ed34f86bceb3310317eeee795d211",
+   "losowa 0.18, ziarno 101": "d0ee898d828cefea3ad9ae6a6f2984e150f19fa7991e440151fa5c03f0148772",
+   "losowa 0.18, ziarno 102": "6d203a8efc0608aae423c4c411871cfc3431885ed92f3a79867f8b189129db07",
+   "losowa 0.18, ziarno 103": "5f5e6c83cffbf120d68d3a1d59b6078fc1edf8fca7988c628904727b07e07725",
+   "losowa 0.18, ziarno 104": "e88cd477b305b2c06e9a4d2e5f1455ac1853e0c3b99d660620650cebee114fd4",
+   "losowa 0.18, ziarno 105": "f961ac811dc5d269f6afa5fc7d9f720d4cf2dc779b9235d2b9d459f646654448",
+   "losowa 0.18, ziarno 106": "2e45a08e7711976f1bc7a878a589d4b87e9f2cdcb06443f9ac8d8e652e281cd8",
+   "losowa 0.18, ziarno 107": "72b5e6387357270f4205b49ed3b3518824dcc8f35ae3e9c679dd6a434335238b",
+   "losowa 0.18, ziarno 108": "e15aa7175f4da274af6594398741652c3e5b77477dfadb7d6a376b69ebe43600",
+   "losowa 0.18, ziarno 109": "b1ecd9cacfb596aaecdcbb3f8f5521a9b1d0fe820c9d345480a1b9de52698c16",
+   "losowa 0.18, ziarno 110": "0008764b0a63e134ec7b452b8c0710c46b46021dedead2bf5a8929ec404b5b8b",
+   "losowa 0.18, ziarno 111": "3ec900d1b82952dfcb43132c740f40b1070a0e7550e3471fc7defc9381323efc",
+   "losowa 0.18, ziarno 112": "f2a10d0d26498dcb91d96a908587878e735c7b8f9b555167ec2916f23d3a4bae",
+   "losowa 0.6, ziarno 113": "84ff39f720ca1b20b3993f647e55682cd210e905e8c4fc7619de092f0b507d07",
+   "losowa 0.6, ziarno 114": "625068c11ba886d45b4e6ea8edad5f75bf79db8eb94fc7483ca7f6a98c3d6cc4",
+   "losowa 0.6, ziarno 115": "d48ae064103cf3bc742edd8fedba97d1894771d6e537e17ee40699f5390e528b",
+   "losowa 0.6, ziarno 116": "7ff466362250590cb9daa81c1d81f513d094f445266832b7f947bd5b5e13e576"
+  },
+  "optymalizacja=tak, wątki=1": {
+   "cisza": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "impuls w próbce 0": "9f1d765b0e39056f5ea4e9dadd14b6612d6d9aea412b9dc3e379dcdc01dc2947",
+   "impuls w próbce 15999": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "stała 0,5": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "stała -1": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "ton 50 Hz, 0,5": "4450be294f04b75ffde77292a41bca26349b162c1b2d37e1c398b4e8a41680e8",
+   "ton 200 Hz, 0,5": "ffb5a09b9322fad184f20a1471bfbf0289768f8bbb76690f2bcbee46a7fb91f7",
+   "ton 440 Hz, 0,5": "7fd8a38c3356739dd04c80c6365e65627a154c57a203125d49bbf4ce619d239a",
+   "ton 1000 Hz, 0,5": "af5c5af47ca787f37c35174e0c02fd8ebdf53119dd98b75939ca918aec5a9260",
+   "ton 2000 Hz, 0,5": "f9636b218891d11f5b6586fe6aed1784a4f15533a445e50a3204791918238633",
+   "ton 3000 Hz, 0,5": "7f59d9c18cd9113bef9c294bb979203bed1cdd8927fb8620d26430ad978e6697",
+   "ton 4000 Hz, 0,5": "f841fd7755525f6daa5886498e09e75d402006ac9ed9a02ee53d1fe60a0d6eb9",
+   "ton 6000 Hz, 0,5": "2e3ee7bb7d15a53dcf2343271fdb10b666c367567657efe7f3ca1fa56da83604",
+   "ton 7500 Hz, 0,5": "6b5da723e98e73002ccb183d37f04be3b7a7ebf20ff377e7e99bc1ac7bb5acfd",
+   "prostokąt 440 Hz, ±1": "84d0a0bbdf7e26fb17393b58cce9527ddf3994bfef529cc1afab412aa41ded44",
+   "prostokąt 3000 Hz, ±1": "d41f746d19ea793327ab56542050b7f9c2bdf903d5aea841855db64b00b8a2af",
+   "szum 1e-06, ziarno 1": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "szum 1e-06, ziarno 2": "56d70eb9fa90cc73bef8c67fa20898bb0d245fc387512cbf371a9c01d9ea9ef3",
+   "szum 0.01, ziarno 3": "528f6816c85cf9a8ef088dbfb330639b9c38ba5262518c8cb5af3e8b29684224",
+   "szum 0.01, ziarno 4": "25d4899172d9caa194ef940d3f9068a95b0ca220fd8fc2aa607a9e9b45e288c4",
+   "szum 0.01, ziarno 5": "0238839c703d45fe913b518d8336f7ffd9ba639b29d74c989957b408fca7836e",
+   "szum 0.01, ziarno 6": "00ed0f1f0c0e670fa9a0d8fdf5dfcbe17c728bd6b321c21098feda0908cfd89e",
+   "szum 0.01, ziarno 7": "48ff72ed9af432c5282cd9ac6f5199e938b17e7404b8ebdd3f75079dcfd67ef2",
+   "szum 0.01, ziarno 8": "e384107c6da6500ced28ae99577452842e634f4e0ee05495d36fbdb804e508d7",
+   "szum 0.01, ziarno 9": "31c9357d36c11831713e893b0655a0d8df89ccd29b040ea513b6443513c59b32",
+   "szum 0.3, ziarno 10": "e4b90c42aa65d458cc89a16805f9478c8a20cac2ca6a0fc4f576089e606d0ee9",
+   "szum 0.3, ziarno 11": "53c64d471ebc24248ebf5872f84713a019652a22ab2285730e24da6cac98bdc8",
+   "szum 0.3, ziarno 12": "4e8f3ca2f18fc1157d52423a4c71091797701b0b8e14e7ba96a496b966d4c86c",
+   "szum 0.3, ziarno 13": "27a6810d935b3870a180a07e0b4a69f77a3862532f748d385f0cbfa0e27d70e1",
+   "szum 0.3, ziarno 14": "ee0de83a555e0efbda5ee20ce47f96050d6196a4461f7c12464b54fa00751c36",
+   "szum 0.3, ziarno 15": "9efbbd5be6a816dc14ab62a303cbd6488316f3710e59ce165fdf63e78c0c276c",
+   "szum 0.3, ziarno 16": "52c8244e259c4f64f5899dea4fe39c9c0ded1ac136f17a3adf50d40f50228eca",
+   "losowa 0.18, ziarno 101": "937e0b620e5d0108b898b4a321782995df7c22103d65b9dc6ef6f83d37ee7d09",
+   "losowa 0.18, ziarno 102": "2e6559183539acb4cd8cabd0a3545049a150e48fd852bf6754f523a303bcf989",
+   "losowa 0.18, ziarno 103": "5c665f100d27964b10fdce876b63a26b8404711c416121b8149d668c33f1bdeb",
+   "losowa 0.18, ziarno 104": "73723489720640f08dabc6993d8cd4763899d8e7cae58bc29d69b7c22c322587",
+   "losowa 0.18, ziarno 105": "0b901eab63fa313f7b89d21a3bcc0367f94994018d3539103e01c45061a52062",
+   "losowa 0.18, ziarno 106": "688abf38b65e331b6f015b2b519c57a691ee7fe1bee5700d541d77d17a7bb06a",
+   "losowa 0.18, ziarno 107": "4915c3c110c5f0a8b1eab02bc8de763eabc04ee7cde57dd0c882ac1507fee093",
+   "losowa 0.18, ziarno 108": "d1071ea3bef6ce95c1af071a49676cc067ff81babca344c6d873c337e084c017",
+   "losowa 0.18, ziarno 109": "70d06f80eb0ac279b394e33955b07dcee12517d299868fb8ef510ac648535f09",
+   "losowa 0.18, ziarno 110": "39db045e62b50da52192528b14643250c5e2d7c9dd00df8c7403f654ac9680fb",
+   "losowa 0.18, ziarno 111": "5aff3420f4f8a231419eb2dda547364dda07e50b6b043d452a92764d730661d1",
+   "losowa 0.18, ziarno 112": "4dbb99df4e97cb40d931ec346473fe1018b9a5f8c6e224ebb5402722c41dda80",
+   "losowa 0.6, ziarno 113": "b74db431412578ef25f845522e19d13989ff8f909219f613fd05d6356c51741a",
+   "losowa 0.6, ziarno 114": "9215012bc717516b602ebc0f49ddf59372ce4203647db672e58a9c841840f703",
+   "losowa 0.6, ziarno 115": "d48ae064103cf3bc742edd8fedba97d1894771d6e537e17ee40699f5390e528b",
+   "losowa 0.6, ziarno 116": "a93ed2555599bbb3f9ad810108dac6ac816591e8590c91cf29a50b09086a4a5f"
+  },
+  "optymalizacja=tak, wątki=4": {
+   "cisza": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "impuls w próbce 0": "bf66f198622b01e5dd22ca7f8a7f8fb5dcdbf032b6ea1fd1c03d6de3e784ad92",
+   "impuls w próbce 15999": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "stała 0,5": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "stała -1": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "ton 50 Hz, 0,5": "0a099580a7fdc668f50dbd958f304fca3c3fe25a6a41fc64054ec3a048232d5d",
+   "ton 200 Hz, 0,5": "77ef79a7066b82c008723a8b1f3a64e4a9aabfefc8fa21cb73bad8c5a93b2bc7",
+   "ton 440 Hz, 0,5": "cc22fad456fcd3a34ad37ab8720d66971e95a744f84433d7e46a59974e565cc7",
+   "ton 1000 Hz, 0,5": "2e284aed205e8900ba7d2fed96ce06aa92738370af7d86ee13d3783c1b36d96b",
+   "ton 2000 Hz, 0,5": "d635ce543f10fdd2edfc16b73bef0b280d91fe0d02360f61491d31553083cf0c",
+   "ton 3000 Hz, 0,5": "7dbe16523305f0116f01140bbe22897ff07291acb950a7253fac52f46f218d91",
+   "ton 4000 Hz, 0,5": "7d70512188bf2262c2f8988cbf3ed6ed494feb4e76e357e82d93f46fb03a2921",
+   "ton 6000 Hz, 0,5": "6f0380168f3a00c65fa42ac43bd8f36cc388b2dbf26f90c2e796ec543d91c3cd",
+   "ton 7500 Hz, 0,5": "f01c187e9d8facf0e6107cd33b56f899b1f8db2179f7efa23003715c9d88aa8c",
+   "prostokąt 440 Hz, ±1": "1ea4a58d935ec228368f5f843a3d47b8a46c7021709358f9e1651474be02a004",
+   "prostokąt 3000 Hz, ±1": "667dfa8709888ccb3b6a7848dab33446fb485fea9b4fbcdcc5fddb2cbe34d2ad",
+   "szum 1e-06, ziarno 1": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "szum 1e-06, ziarno 2": "8e06217b88f598bf269ddb3e6968de483760e02bffbe29f87be7f2535e1c2390",
+   "szum 0.01, ziarno 3": "d9cffe05b9cf0537bc61f28ae317d1bb9caa2491154ca0e1e3cd5d1f2381d672",
+   "szum 0.01, ziarno 4": "40d3d77cd1003505a57b0be6c4b83df55fab6157f264cec0902d14ace06647a4",
+   "szum 0.01, ziarno 5": "baf7516b446ca810e32799f913215d38af8e7579caf9926976d08842acc7689c",
+   "szum 0.01, ziarno 6": "ddeb2f5394684a23b2cbc4bbbeaf26782d90e4ca45b8e8ea457ccd18363cb6dc",
+   "szum 0.01, ziarno 7": "6af6f659c80ecd8f36a4a3aaeb7489ca5af3bb156e50495daa3c8708acab8241",
+   "szum 0.01, ziarno 8": "62d41e1da1531589fec84cca1706511550a2d9723d4fcef81d61fad7650b3bb0",
+   "szum 0.01, ziarno 9": "08b04bf62ed321dc05eab5c5e7f9058afde8cd7bd9ade0725beb9ae733d22178",
+   "szum 0.3, ziarno 10": "9802390876835107e37c3570a9d30bd27c314af3da5a486b0447b9d9619c2a17",
+   "szum 0.3, ziarno 11": "19003c8747b6ce1892f25eb3a5a321a864d0a21fbff693ab5e2dc706eb612817",
+   "szum 0.3, ziarno 12": "21226858099194a51a4d8aff1b59073e6b1d392f42838224b171869963239ada",
+   "szum 0.3, ziarno 13": "a8d058e314a6ebd709d74669c2a8cf597d14ab68f50cbaea24c3591373b7f92f",
+   "szum 0.3, ziarno 14": "39dbd2b03ac4db3be075d74321e7ebbb8e176217e7ba16708b15add9611c63bf",
+   "szum 0.3, ziarno 15": "3bf3654169bafc1ee4043754d72e1bbf66b707ae5f8feeb069c0bfaba154fa7d",
+   "szum 0.3, ziarno 16": "3f2fef2b246c75ab3c0f07b2049573f1443ed34f86bceb3310317eeee795d211",
+   "losowa 0.18, ziarno 101": "d0ee898d828cefea3ad9ae6a6f2984e150f19fa7991e440151fa5c03f0148772",
+   "losowa 0.18, ziarno 102": "6d203a8efc0608aae423c4c411871cfc3431885ed92f3a79867f8b189129db07",
+   "losowa 0.18, ziarno 103": "5f5e6c83cffbf120d68d3a1d59b6078fc1edf8fca7988c628904727b07e07725",
+   "losowa 0.18, ziarno 104": "e88cd477b305b2c06e9a4d2e5f1455ac1853e0c3b99d660620650cebee114fd4",
+   "losowa 0.18, ziarno 105": "f961ac811dc5d269f6afa5fc7d9f720d4cf2dc779b9235d2b9d459f646654448",
+   "losowa 0.18, ziarno 106": "2e45a08e7711976f1bc7a878a589d4b87e9f2cdcb06443f9ac8d8e652e281cd8",
+   "losowa 0.18, ziarno 107": "72b5e6387357270f4205b49ed3b3518824dcc8f35ae3e9c679dd6a434335238b",
+   "losowa 0.18, ziarno 108": "e15aa7175f4da274af6594398741652c3e5b77477dfadb7d6a376b69ebe43600",
+   "losowa 0.18, ziarno 109": "b1ecd9cacfb596aaecdcbb3f8f5521a9b1d0fe820c9d345480a1b9de52698c16",
+   "losowa 0.18, ziarno 110": "0008764b0a63e134ec7b452b8c0710c46b46021dedead2bf5a8929ec404b5b8b",
+   "losowa 0.18, ziarno 111": "3ec900d1b82952dfcb43132c740f40b1070a0e7550e3471fc7defc9381323efc",
+   "losowa 0.18, ziarno 112": "f2a10d0d26498dcb91d96a908587878e735c7b8f9b555167ec2916f23d3a4bae",
+   "losowa 0.6, ziarno 113": "84ff39f720ca1b20b3993f647e55682cd210e905e8c4fc7619de092f0b507d07",
+   "losowa 0.6, ziarno 114": "625068c11ba886d45b4e6ea8edad5f75bf79db8eb94fc7483ca7f6a98c3d6cc4",
+   "losowa 0.6, ziarno 115": "d48ae064103cf3bc742edd8fedba97d1894771d6e537e17ee40699f5390e528b",
+   "losowa 0.6, ziarno 116": "7ff466362250590cb9daa81c1d81f513d094f445266832b7f947bd5b5e13e576"
+  }
+ },
+ "thread_effect": {
+  "compared": 165,
+  "changed_steps": 126,
+  "sources": [
+   {
+    "a": "/Log_6_output_0",
+    "operator": "Log",
+    "inputs": 48
+   },
+   {
+    "a": "/Log_10_output_0",
+    "operator": "Log",
+    "inputs": 1
+   }
+  ]
+ },
+ "steps_a_b": {
+  "compared": 165,
+  "different": [],
+  "length_only": {
+   "/Concat_2_output_0": {
+    "b": "tabela_polozen",
+    "operator": "Concat",
+    "different_inputs": 0
+   },
+   "/Concat_4_output_0": {
+    "b": "tabela_po_przesunieciu",
+    "operator": "Concat",
+    "different_inputs": 0
+   },
+   "/Clip_1_output_0": {
+    "b": "ramki_od_poczatku",
+    "operator": "Clip",
+    "different_inputs": 0
+   },
+   "/Clip_2_output_0": {
+    "b": "ramki_od_konca",
+    "operator": "Clip",
+    "different_inputs": 0
+   }
+  },
+  "complete": true
+ },
+ "length_only_same_in_c": true,
+ "rebuilt_onnx_sha256": "287d827072d2c8e59cb8d30e9e4958f4a073cb4730a4cf60a91fbd8d0dab509e",
+ "copied_constants": {
+  "checked": 63,
+  "different": []
+ },
+ "aim_verify": {
+  "code": 0,
+  "seconds": 1.584,
+  "peak_mib": 133.6,
+  "structure_exact": true,
+  "exact": true,
+  "cases": 64,
+  "user_cases": 48,
+  "layers": 165,
+  "error": ""
+ },
+ "in_encoder": {
+  "output": "/Add_720_output_0",
+  "nodes": 2992,
+  "nodes_after_layer": 2821,
+  "inputs_after_layer": [
+   "/Add_61_output_0",
+   "input_values",
+   "language"
+  ],
+  "runs": [
+   {
+    "optimize": false,
+    "threads": 1,
+    "shape": [
+     23,
+     512
+    ],
+    "layer": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "encoder": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "finite": true
+   },
+   {
+    "optimize": false,
+    "threads": 4,
+    "shape": [
+     23,
+     512
+    ],
+    "layer": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "encoder": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "finite": true
+   },
+   {
+    "optimize": true,
+    "threads": 1,
+    "shape": [
+     23,
+     512
+    ],
+    "layer": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "encoder": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "finite": true
+   },
+   {
+    "optimize": true,
+    "threads": 4,
+    "shape": [
+     23,
+     512
+    ],
+    "layer": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "encoder": {
+     "signals": 0,
+     "values": 0,
+     "max_difference": 0.0,
+     "first": null
+    },
+    "finite": true
+   }
+  ],
+  "control": {
+   "change": "wyjście warstwy [20, 100] o najmniejszy krok",
+   "signals": 31,
+   "values": 339575,
+   "max_difference": 5.7220458984375e-06,
+   "first": {
+    "signal": "cisza",
+    "position": [
+     0,
+     0
+    ],
+    "left": 0.9356861114501953,
+    "right": 0.9356856346130371
+   }
+  }
+ },
+ "controls": {
+  "waga mnozenie2_W[100, 200] o najmniejszy krok": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 46,
+     "values": 303824,
+     "max_difference": 7.152557373046875e-07,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.3746738135814667
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 46,
+     "values": 309371,
+     "max_difference": 4.76837158203125e-07,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       1
+      ],
+      "left": -0.19952544569969177,
+      "right": -0.1995254009962082
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 46,
+     "values": 303824,
+     "max_difference": 7.152557373046875e-07,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.3746738135814667
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 46,
+     "values": 309371,
+     "max_difference": 4.76837158203125e-07,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       1
+      ],
+      "left": -0.19952544569969177,
+      "right": -0.1995254009962082
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "głowice 0 i 1 zamienione tylko w pytaniach": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 1.1306191980838776,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.372067928314209
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 1.1306189000606537,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.3720678389072418
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 1.1306191980838776,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.372067928314209
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 1.1306189000606537,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.3720678389072418
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "filtr splotu 1 wstecz przesunięty o ramkę": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 0.9600655734539032,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.33061397075653076
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 0.9600655734539032,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.330613911151886
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 0.9600655734539032,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.33061397075653076
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 0.9600655734539032,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.330613911151886
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "końcowe obejście 1-x zamiast x": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 2.3401875495910645,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.2188572883605957
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 2.3401873111724854,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.2188573032617569
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 2.3401875495910645,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.2188572883605957
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 2.3401873111724854,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.2188573032617569
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "tabela położeń przesunięta o jeden": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 48,
+     "values": 423928,
+     "max_difference": 0.4287964105606079,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.37518247961997986
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 48,
+     "values": 423928,
+     "max_difference": 0.4287959337234497,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.3751826584339142
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 48,
+     "values": 423928,
+     "max_difference": 0.4287964105606079,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.37518247961997986
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 48,
+     "values": 423928,
+     "max_difference": 0.4287959337234497,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.3751826584339142
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "numery ramek od końca przesunięte o jeden": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 0.26807165145874023,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.3292011022567749
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 48,
+     "values": 423935,
+     "max_difference": 0.26807165145874023,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.3292011618614197
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 48,
+     "values": 423936,
+     "max_difference": 0.26807165145874023,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.3292011022567749
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 48,
+     "values": 423935,
+     "max_difference": 0.26807165145874023,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746738135814667,
+      "right": 0.3292011618614197
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  },
+  "stała odejmij_R o najmniejszy krok": {
+   "runs": {
+    "optymalizacja=nie, wątki=1": {
+     "signals": 48,
+     "values": 369450,
+     "max_difference": 4.500150680541992e-06,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.3746738135814667
+     }
+    },
+    "optymalizacja=nie, wątki=4": {
+     "signals": 48,
+     "values": 368985,
+     "max_difference": 2.2798776626586914e-06,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       1
+      ],
+      "left": -0.19952544569969177,
+      "right": -0.19952534139156342
+     }
+    },
+    "optymalizacja=tak, wątki=1": {
+     "signals": 48,
+     "values": 369450,
+     "max_difference": 4.500150680541992e-06,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       0
+      ],
+      "left": 0.3746737837791443,
+      "right": 0.3746738135814667
+     }
+    },
+    "optymalizacja=tak, wątki=4": {
+     "signals": 48,
+     "values": 368985,
+     "max_difference": 2.2798776626586914e-06,
+     "first": {
+      "signal": "cisza",
+      "position": [
+       0,
+       1
+      ],
+      "left": -0.19952544569969177,
+      "right": -0.19952534139156342
+     }
+    }
+   },
+   "detected": true,
+   "aim_verify_code": 1
+  }
+ },
+ "single_weight_sensitivity": {
+  "tried": 100,
+  "population": 1060065,
+  "detected": 97,
+  "detected_by_weight": {
+   "splot2_V": 5,
+   "mnozenie3_W": 9,
+   "mnozenie1_W": 3,
+   "mnozenie1_V": 8,
+   "mnozenie2_W": 9,
+   "mnozenie2_V": 13,
+   "splot1_W": 6,
+   "pytania_W": 7,
+   "bramkowana_W": 9,
+   "splot1_wokol": 1,
+   "mnozenie3_V": 8,
+   "splot1_V": 4,
+   "zbieranie2_V": 1,
+   "polozenia_W": 1,
+   "splot2_W": 9,
+   "bramkowana_V": 2,
+   "zbieranie2_W": 1,
+   "zbieranie1_V": 1
+  },
+  "undetected": [
+   {
+    "weight": "splot2_poczatek",
+    "index": [
+     22,
+     14
+    ],
+    "value": -0.04067889600992203,
+    "changed_steps": 1,
+    "last_changed": "gather_9_",
+    "last_operator": "Gather"
+   },
+   {
+    "weight": "splot1_koniec",
+    "index": [
+     137,
+     30
+    ],
+    "value": 0.06459620594978333,
+    "changed_steps": 1,
+    "last_changed": "gather_7_",
+    "last_operator": "Gather"
+   },
+   {
+    "weight": "mnozenie1_W",
+    "index": [
+     14,
+     65
+    ],
+    "value": 0.000904346932657063,
+    "changed_steps": 0,
+    "last_changed": null,
+    "last_operator": null
+   }
+  ]
+ },
+ "preparation": {
+  "model": {
+   "sha256": "e79dac9ce1c62a4ed5262f4a75d07a78a543000145cbe70855772144c652b85b",
+   "expected": true
+  },
+  "boundaries": {
+   "start": "/Add_13_output_0",
+   "end": "/Add_61_output_0",
+   "frames": 46,
+   "width": 192,
+   "language": "pl"
+  },
+  "nodes": {
+   "a": 205,
+   "b": 165
+  },
+  "operators": {
+   "a": {
+    "Abs": 6,
+    "Add": 31,
+    "Atan": 1,
+    "Cast": 2,
+    "Clip": 2,
+    "Concat": 3,
+    "ConstantOfShape": 1,
+    "Conv": 4,
+    "Cos": 1,
+    "Div": 2,
+    "Exp": 5,
+    "Flatten": 2,
+    "Gather": 9,
+    "Gemm": 17,
+    "Log": 6,
+    "MatMul": 6,
+    "Mul": 21,
+    "Neg": 5,
+    "Pad": 3,
+    "Range": 2,
+    "ReduceMean": 1,
+    "Relu": 5,
+    "Reshape": 9,
+    "Shape": 3,
+    "Sigmoid": 2,
+    "Sign": 1,
+    "Sin": 1,
+    "Slice": 7,
+    "Softmax": 1,
+    "Split": 3,
+    "Sqrt": 1,
+    "Sub": 22,
+    "Tanh": 1,
+    "Transpose": 12,
+    "Unsqueeze": 7
+   },
+   "b": {
+    "Abs": 5,
+    "Add": 27,
+    "Concat": 3,
+    "Conv": 4,
+    "Div": 1,
+    "Exp": 5,
+    "Flatten": 1,
+    "Gather": 19,
+    "Gemm": 17,
+    "Log": 5,
+    "MatMul": 6,
+    "Mul": 15,
+    "Neg": 5,
+    "ReduceMean": 1,
+    "Relu": 5,
+    "Reshape": 9,
+    "Sigmoid": 2,
+    "Softmax": 1,
+    "Sqrt": 1,
+    "Sub": 18,
+    "Tanh": 1,
+    "Transpose": 12,
+    "Unsqueeze": 2
+   }
+  },
+  "names": {
+   "/Add_17_output_0": "add_17_",
+   "/Split_1_output_0": "split_1_",
+   "/Reshape_5_output_0": "reshape_5_",
+   "/Transpose_9_output_0": "transpose_9_",
+   "/Split_1_output_1": "split_1_output_1_",
+   "/Reshape_6_output_0": "reshape_6_",
+   "/Transpose_10_output_0": "transpose_10_",
+   "/MatMul_7_output_0": "matmul_7_",
+   "/Split_1_output_2": "split_1_output_2_",
+   "/Reshape_1_output_0": "reshape_1_",
+   "/Transpose_6_output_0": "transpose_6_",
+   "/MatMul_5_output_0": "matmul_5_",
+   "/Reshape_output_0": "reshape_",
+   "/Transpose_7_output_0": "transpose_7_",
+   "/MatMul_6_output_0": "matmul_6_",
+   "/Pad_output_0": "pad_",
+   "/Flatten_4_output_0": "flatten_4_",
+   "/Slice_7_output_0": "slice_7_",
+   "/Reshape_4_output_0": "reshape_4_",
+   "/Slice_8_output_0": "slice_8_",
+   "/Add_18_output_0": "add_18_",
+   "/Softmax_output_0": "softmax_",
+   "/Add_19_output_0": "add_19_",
+   "/Sub_17_output_0": "sub_17_",
+   "/Relu_4_output_0": "relu_4_",
+   "/Abs_5_output_0": "abs_5_",
+   "/Neg_4_output_0": "neg_4_",
+   "/Exp_5_output_0": "exp_5_",
+   "/Add_20_output_0": "add_20_",
+   "/Log_6_output_0": "log_6_",
+   "/Add_21_output_0": "add_21_",
+   "/Mul_12_output_0": "mul_12_",
+   "/Sub_18_output_0": "sub_18_",
+   "/Sub_19_output_0": "sub_19_",
+   "/Add_22_output_0": "add_22_",
+   "/Add_23_output_0": "add_23_",
+   "/Gather_5_output_0": "gather_5_",
+   "/Add_24_output_0": "add_24_",
+   "/Slice_10_output_0": "slice_10_",
+   "/Slice_9_output_0": "slice_9_",
+   "/Tanh_output_0": "tanh_",
+   "/Mul_16_output_0": "mul_16_",
+   "/MatMul_11_output_0": "matmul_11_",
+   "/Slice_11_output_0": "slice_11_",
+   "/Mul_17_output_0": "mul_17_",
+   "/Add_26_output_0": "add_26_",
+   "/Add_27_output_0": "add_27_",
+   "/Add_28_output_0": "add_28_",
+   "/Reshape_7_output_0": "reshape_7_",
+   "/Transpose_11_output_0": "transpose_11_",
+   "/MatMul_14_output_0": "matmul_14_",
+   "/Transpose_12_output_0": "transpose_12_",
+   "/Reshape_8_output_0": "reshape_8_",
+   "/Add_29_output_0": "add_29_",
+   "/Add_30_output_0": "add_30_",
+   "/Add_31_output_0": "add_31_",
+   "/Split_2_output_0": "split_2_",
+   "/Split_2_output_1": "split_2_output_1_",
+   "/Sigmoid_output_0": "sigmoid_",
+   "/Mul_18_output_0": "mul_18_",
+   "/Transpose_13_output_0": "transpose_13_",
+   "/Unsqueeze_9_output_0": "unsqueeze_9_",
+   "/Pad_3_output_0": "pad_3_",
+   "/Conv_5_output_0": "conv_5_",
+   "/Conv_6_output_0": "conv_6_",
+   "/Gather_6_output_0": "gather_6_",
+   "/Add_32_output_0": "add_32_",
+   "/Gather_7_output_0": "gather_7_",
+   "/Add_33_output_0": "add_33_",
+   "/Mul_19_output_0": "mul_19_",
+   "/Add_34_output_0": "add_34_",
+   "/Gather_8_output_0": "gather_8_",
+   "/Transpose_17_output_0": "transpose_17_",
+   "/Sub_20_output_0": "sub_20_",
+   "/Relu_5_output_0": "relu_5_",
+   "/Abs_6_output_0": "abs_6_",
+   "/Neg_5_output_0": "neg_5_",
+   "/Exp_6_output_0": "exp_6_",
+   "/Add_35_output_0": "add_35_",
+   "/Log_7_output_0": "log_7_",
+   "/Add_36_output_0": "add_36_",
+   "/Mul_20_output_0": "mul_20_",
+   "/Sub_21_output_0": "sub_21_",
+   "/Sub_22_output_0": "sub_22_",
+   "/Add_37_output_0": "add_37_",
+   "/Add_38_output_0": "add_38_",
+   "/Add_39_output_0": "add_39_",
+   "/Sub_23_output_0": "sub_23_",
+   "/Relu_6_output_0": "relu_6_",
+   "/Abs_7_output_0": "abs_7_",
+   "/Neg_6_output_0": "neg_6_",
+   "/Exp_7_output_0": "exp_7_",
+   "/Add_40_output_0": "add_40_",
+   "/Log_8_output_0": "log_8_",
+   "/Add_41_output_0": "add_41_",
+   "/Mul_21_output_0": "mul_21_",
+   "/Sub_24_output_0": "sub_24_",
+   "/Sub_25_output_0": "sub_25_",
+   "/Add_42_output_0": "add_42_",
+   "/Add_43_output_0": "add_43_",
+   "/Sub_26_output_0": "sub_26_",
+   "/Mul_22_output_0": "mul_22_",
+   "/Add_44_output_0": "add_44_",
+   "/Add_45_output_0": "add_45_",
+   "/Reshape_15_output_0": "reshape_15_",
+   "/Transpose_18_output_0": "transpose_18_",
+   "/MatMul_21_output_0": "matmul_21_",
+   "/Transpose_19_output_0": "transpose_19_",
+   "/Reshape_16_output_0": "reshape_16_",
+   "/Add_46_output_0": "add_46_",
+   "/Add_47_output_0": "add_47_",
+   "/Add_48_output_0": "add_48_",
+   "/Split_3_output_0": "split_3_",
+   "/Split_3_output_1": "split_3_output_1_",
+   "/Sigmoid_1_output_0": "sigmoid_1_",
+   "/Mul_23_output_0": "mul_23_",
+   "/Transpose_20_output_0": "transpose_20_",
+   "/Unsqueeze_10_output_0": "unsqueeze_10_",
+   "/Pad_6_output_0": "pad_6_",
+   "/Conv_7_output_0": "conv_7_",
+   "/Conv_8_output_0": "conv_8_",
+   "/Gather_9_output_0": "gather_9_",
+   "/Add_49_output_0": "add_49_",
+   "/Gather_10_output_0": "gather_10_",
+   "/Add_50_output_0": "add_50_",
+   "/Mul_24_output_0": "mul_24_",
+   "/Add_51_output_0": "add_51_",
+   "/Gather_11_output_0": "gather_11_",
+   "/Transpose_24_output_0": "transpose_24_",
+   "/Sub_27_output_0": "sub_27_",
+   "/Relu_7_output_0": "relu_7_",
+   "/Abs_8_output_0": "abs_8_",
+   "/Neg_7_output_0": "neg_7_",
+   "/Exp_8_output_0": "exp_8_",
+   "/Add_52_output_0": "add_52_",
+   "/Log_9_output_0": "log_9_",
+   "/Add_53_output_0": "add_53_",
+   "/Mul_25_output_0": "mul_25_",
+   "/Sub_28_output_0": "sub_28_",
+   "/Sub_29_output_0": "sub_29_",
+   "/Add_54_output_0": "add_54_",
+   "/Add_55_output_0": "add_55_",
+   "/Add_56_output_0": "add_56_",
+   "/Sub_30_output_0": "sub_30_",
+   "/Relu_8_output_0": "relu_8_",
+   "/Abs_9_output_0": "abs_9_",
+   "/Neg_8_output_0": "neg_8_",
+   "/Exp_9_output_0": "exp_9_",
+   "/Add_57_output_0": "add_57_",
+   "/Log_10_output_0": "log_10_",
+   "/Add_58_output_0": "add_58_",
+   "/Mul_26_output_0": "mul_26_",
+   "/Sub_31_output_0": "sub_31_",
+   "/Sub_32_output_0": "sub_32_",
+   "/Add_59_output_0": "add_59_",
+   "/Add_60_output_0": "add_60_",
+   "/Sub_33_output_0": "sub_33_",
+   "/Mul_27_output_0": "mul_27_",
+   "/ReduceMean_1_output_0": "reducemean_1_",
+   "/Sqrt_1_output_0": "sqrt_1_",
+   "/Div_2_output_0": "div_2_",
+   "/Mul_28_output_0": "mul_28_",
+   "/Sub_34_output_0": "sub_34_",
+   "/Mul_29_output_0": "mul_29_",
+   "/Add_61_output_0": "wyjscie"
+  },
+  "length_only": {
+   "/Concat_2_output_0": "tabela_polozen",
+   "/Concat_4_output_0": "tabela_po_przesunieciu",
+   "/Clip_1_output_0": "ramki_od_poczatku",
+   "/Clip_2_output_0": "ramki_od_konca"
+  },
+  "learned": [
+   "pytania_W",
+   "pytania_p",
+   "polozenia_W",
+   "mnozenie1_W",
+   "mnozenie1_p",
+   "mnozenie1_V",
+   "mnozenie1_q",
+   "bramkowana_W",
+   "bramkowana_p",
+   "bramkowana_V",
+   "bramkowana_q",
+   "zbieranie1_W",
+   "zbieranie1_p",
+   "zbieranie1_V",
+   "zbieranie1_q",
+   "splot1_W",
+   "splot1_p",
+   "splot1_wstecz",
+   "splot1_wstecz_p",
+   "splot1_wokol",
+   "splot1_wokol_p",
+   "splot1_poczatek",
+   "splot1_koniec",
+   "splot1_V",
+   "splot1_q",
+   "mnozenie2_W",
+   "mnozenie2_p",
+   "mnozenie2_V",
+   "mnozenie2_q",
+   "ile_nowego_w_polowie",
+   "zbieranie2_W",
+   "zbieranie2_p",
+   "zbieranie2_V",
+   "zbieranie2_q",
+   "splot2_W",
+   "splot2_p",
+   "splot2_wstecz",
+   "splot2_wstecz_p",
+   "splot2_wokol",
+   "splot2_wokol_p",
+   "splot2_poczatek",
+   "splot2_koniec",
+   "splot2_V",
+   "splot2_q",
+   "mnozenie3_W",
+   "mnozenie3_p",
+   "mnozenie3_V",
+   "mnozenie3_q",
+   "poziom_odniesienia",
+   "wspolny_mnoznik",
+   "ile_nowego_na_koncu"
+  ],
+  "conversion": {
+   "mode": "hybrid",
+   "native_ops": 161,
+   "total_ops": 165,
+   "fragments": [
+    {
+     "step": 64,
+     "operator": "Conv",
+     "file": "warstwa_kodera.conv1.onnx",
+     "sha256": "00224a09cb38b87da05791d5b537fffc83c51deca3aa090fbf579abda72c4654",
+     "bytes": 271,
+     "reason": "Brak natywnej instrukcji Conv w net."
+    },
+    {
+     "step": 65,
+     "operator": "Conv",
+     "file": "warstwa_kodera.conv2.onnx",
+     "sha256": "b5a310531011931acad000c7a2d4539eefbb5b7e6cb9c217bef85c749e9e4dc1",
+     "bytes": 271,
+     "reason": "Brak natywnej instrukcji Conv w net."
+    },
+    {
+     "step": 120,
+     "operator": "Conv",
+     "file": "warstwa_kodera.conv3.onnx",
+     "sha256": "5c81b1cc862cb79ea30e90dd8d3785ffe9570b989fd46a621e9b6788e709478b",
+     "bytes": 271,
+     "reason": "Brak natywnej instrukcji Conv w net."
+    },
+    {
+     "step": 121,
+     "operator": "Conv",
+     "file": "warstwa_kodera.conv4.onnx",
+     "sha256": "f0fd04bb41e82db25c130093b010d3c9e8ed111376c45064d868c5c2fb29b2e6",
+     "bytes": 271,
+     "reason": "Brak natywnej instrukcji Conv w net."
+    }
+   ],
+   "weights_bytes": 4313440
+  },
+  "convert": {
+   "seconds": 1.639,
+   "peak_mib": 138.0,
+   "runs": 3
+  },
+  "build": {
+   "seconds": 0.338,
+   "peak_mib": 114.0,
+   "runs": 1
+  },
+  "inputs": {
+   "cisza": "13d11bef692e2e171c84970ca21ccbe87102c7d2639a2ad8ceaf8f0e4e46dd30",
+   "impuls w próbce 0": "9fc9a353ab8e19c0d0c2ae07d7bfcd5ca3f14fe3e330f618faff6920316c07c0",
+   "impuls w próbce 15999": "13d11bef692e2e171c84970ca21ccbe87102c7d2639a2ad8ceaf8f0e4e46dd30",
+   "stała 0,5": "13d11bef692e2e171c84970ca21ccbe87102c7d2639a2ad8ceaf8f0e4e46dd30",
+   "stała -1": "13d11bef692e2e171c84970ca21ccbe87102c7d2639a2ad8ceaf8f0e4e46dd30",
+   "ton 50 Hz, 0,5": "1114687f84d5c3a6f13666f5626f0c02aa27239893b5a80962bb474e1119eb30",
+   "ton 200 Hz, 0,5": "240ca1b2a59030e8626abc5308a6d70a28c0c0e53f36139fa907d096df7d9bac",
+   "ton 440 Hz, 0,5": "df9755a96cd1fa8ef14d94350c58e1335aeb557577575f099dc1eff39dae7ffd",
+   "ton 1000 Hz, 0,5": "17babc038ba12677cb6b8f3385a13c82711c5778fcc23b4eda9dcda92b0704cf",
+   "ton 2000 Hz, 0,5": "cc5b42fe163dd32bbcdced29da794968df5a04dd4819c9460146ba76264a74b4",
+   "ton 3000 Hz, 0,5": "c62e6ede199493960ac525726bc9fe2e9774bc2123c8dccadaf1eb36cc11ccb4",
+   "ton 4000 Hz, 0,5": "82c80d8b3198fc28e61d148dc7af28dabb6027d7d6c15ed5a1907a93a99d1f34",
+   "ton 6000 Hz, 0,5": "aaa11d293a5fc0bf55dbcb788c88c37541eeedad4352bf61fc9aea984d97a088",
+   "ton 7500 Hz, 0,5": "c34d593c82f64e8a0029f133a4eb9037017005f9bfd2b4024cb247d41adb9428",
+   "prostokąt 440 Hz, ±1": "f04bd7f119757dfc2374250f7c0fbfefe0541f883382535606e19bfbc7602f21",
+   "prostokąt 3000 Hz, ±1": "0d4d8353f2e9c0ee97aee45fbc8f7149effa25155a63121e0e10c88cb7d4155d",
+   "szum 1e-06, ziarno 1": "13d11bef692e2e171c84970ca21ccbe87102c7d2639a2ad8ceaf8f0e4e46dd30",
+   "szum 1e-06, ziarno 2": "13d11bef692e2e171c84970ca21ccbe87102c7d2639a2ad8ceaf8f0e4e46dd30",
+   "szum 0.01, ziarno 3": "6547d4e6516351cf0c992070243c27998820f093b8df7c74a3d912540807e1b2",
+   "szum 0.01, ziarno 4": "34bd432a3fff3f929dfe579bdb8c295895b53f309413394d39f86d0f023c2edc",
+   "szum 0.01, ziarno 5": "f26618b3927b65eca61a63207f4fe910284069bf4173a71f626ed0b8cc7bf950",
+   "szum 0.01, ziarno 6": "56344a997fedc7f7d4d92b8e3de3501dce3e98981d700ee67665e7f28a92c2ef",
+   "szum 0.01, ziarno 7": "9e8843c426409ec72867fce394ce06b39f1ebf1c173c81a9a4cb9d681f23c972",
+   "szum 0.01, ziarno 8": "8c768ac1dc3c65abd2b6b476525a240bd7148204167044c8b1e09367cf69d52b",
+   "szum 0.01, ziarno 9": "3c9af894e5207c50eb64e619342d175897f48bfeb808b68fe62d35527597cc37",
+   "szum 0.3, ziarno 10": "561210856d251c3eec388566aec954e4d1f8fa33c55f03d5bebdc6cc574784b9",
+   "szum 0.3, ziarno 11": "e484844135ce5f68307480a01692ac4fe59bebb74bdf0ccb2034dd17c427d2d4",
+   "szum 0.3, ziarno 12": "cf4bd9af8aaf4461346ee0f1bc4cb4c63d3355cf81908f90c2618e5953a8d7d8",
+   "szum 0.3, ziarno 13": "6596d671eae250866c3df2524b0cf2857ba129f74f1f20694103c2a6f82688c6",
+   "szum 0.3, ziarno 14": "7d97d7486e293a01223fb75cd7648acdc77e19291c8698490be0d653b3c4fecf",
+   "szum 0.3, ziarno 15": "b1307959e18cf9b3af95a5835b27eba899573ab145683053037cd3d21ba71970",
+   "szum 0.3, ziarno 16": "938838bdce26cb57acf95a2ed5c12fda91456ec73b3c4a738e833f205cfe3e04",
+   "losowa 0.18, ziarno 101": "acc15faed8a9fd4a53a243329d8350600572d37e9c63055409a87bf213324379",
+   "losowa 0.18, ziarno 102": "cd9d9222ac48e402d2eb2591954c14f8054813251b8d5adfa19b31a6a027703f",
+   "losowa 0.18, ziarno 103": "f986a9e6f1d21664b63ded38621be86bfd2e5647f149bb7dfb3bdbe5f0b2e355",
+   "losowa 0.18, ziarno 104": "d51498f26ad83f92f244fcea72547f82f7bb67e79d314651d654543a5c9c4578",
+   "losowa 0.18, ziarno 105": "94b59db2299ab506c8cfb48e0d841756dfcccffaef56cdc4fef249464e66386b",
+   "losowa 0.18, ziarno 106": "12db20c902edb88c91a81a5167541420af20059aba2f6d583008acd15a37dfb8",
+   "losowa 0.18, ziarno 107": "5844033433753b0c8291fa58eaabc39982f7c60bd127af4bc9242d2651db8eed",
+   "losowa 0.18, ziarno 108": "2c741db4f2261ae65cf2b411e4754412f266c3c0eef778a5d949b419eaf56d22",
+   "losowa 0.18, ziarno 109": "0b0b7cbbeb176a389835e0cd87724649cf675143fb815065a27e0a6c85e36076",
+   "losowa 0.18, ziarno 110": "d5a1c3483d89acbf74f1c29f0bc4394fcebb209dc01b6429f6e402bf1d93c7ab",
+   "losowa 0.18, ziarno 111": "009883ab508842c1219caccab12f37f84682844b79e329809167ad9455f57617",
+   "losowa 0.18, ziarno 112": "1854c4737bb2b9d6ea6da211e7e7c741772d431bc5bb46a490fc743372eeded2",
+   "losowa 0.6, ziarno 113": "c5a6c20582cdcf44cf6b8a3d0b6f868c51ee3fd1060e24618533f45ddc765fda",
+   "losowa 0.6, ziarno 114": "dfb32a7e9fb76ad9e7570b1fa8d2524897230c69a59c2d7fc3b5e31425385e42",
+   "losowa 0.6, ziarno 115": "0400a262982663161aa74027bfabd674ee45e6f3b202005ffb54ff6648db0dc1",
+   "losowa 0.6, ziarno 116": "6d764be0d48bc0d7d3903ce77e7a500e2fd707012e8fa4f8aebd333ce5861dc8"
+  },
+  "weights": {
+   "pytania_W": {
+    "shape": [
+     192,
+     272
+    ],
+    "sha256": "587eb51d4e4876c1614127deb3e9b3dcbf66e6cd86354b359ca4b731b36950db"
+   },
+   "pytania_p": {
+    "shape": [
+     272
+    ],
+    "sha256": "129d57659689d5b6943938a0254acc4a46e95ac18ca87e770b7ba657286c5582"
+   },
+   "kolumny_pytan": {
+    "shape": [
+     128
+    ],
+    "sha256": "3e4f0a2fd9498da7c1440a355a22b6292161a5216c63aa0bc59b5a4742fd1e36"
+   },
+   "na_4_glowice_po_32": {
+    "shape": [
+     3
+    ],
+    "sha256": "d1f4fb21072a264600d77f1a48acf936bcb49520b9f08959f5bb8c07f8c3d11e"
+   },
+   "kolumny_kluczy": {
+    "shape": [
+     128
+    ],
+    "sha256": "edf713020922adf4f65dc27da6d3932a54f8b82601851bff7c82b178313142c4"
+   },
+   "kolumny_polozen": {
+    "shape": [
+     16
+    ],
+    "sha256": "c0f94f77182a0d3bfbf5bc9c73c38dcefcabde76cf90a4bb67fbdb68a90ad48f"
+   },
+   "na_4_glowice_po_4": {
+    "shape": [
+     3
+    ],
+    "sha256": "96f6768fc69aaac054a6696a8c78a03ecd81eba192a7915819f470a63764b083"
+   },
+   "tabela_polozen": {
+    "shape": [
+     91,
+     48
+    ],
+    "sha256": "d46ab409589c69434c49e29131eaf3bcbeca2d01714cd08cc3cd42e2b6f2663d"
+   },
+   "polozenia_W": {
+    "shape": [
+     48,
+     16
+    ],
+    "sha256": "1e1b09d8a5799eb8d06a789cf45d49f77371497ebad5bcb30329c45d56150006"
+   },
+   "kolumna_zer": {
+    "shape": [
+     4,
+     46,
+     1
+    ],
+    "sha256": "c6c9b8650bdf333e657353246bc6f5b02f61950d8990935e2f0e38a63197c80c"
+   },
+   "pozycje_45_do_4230": {
+    "shape": [
+     4186
+    ],
+    "sha256": "ec0c68e975304dbc17b07d144de6ce6b74f86c16316adaf1a264de413cb94711"
+   },
+   "tabela_po_przesunieciu": {
+    "shape": [
+     3
+    ],
+    "sha256": "612ea470e9b50e434deef946308323def6227e37afe01b58e8f43cce81e12f4f"
+   },
+   "ramki_1_sekundy": {
+    "shape": [
+     46
+    ],
+    "sha256": "94b2606d4dd915492a50ba6bb65cb599608ac9d051e76f67fb3af15d79cdd263"
+   },
+   "mnozenie1_W": {
+    "shape": [
+     192,
+     384
+    ],
+    "sha256": "361905659966aa4aa99b1f2de35e28a64e19dcee88306daa2c2be880700f29cf"
+   },
+   "mnozenie1_p": {
+    "shape": [
+     384
+    ],
+    "sha256": "d837323b3e861170402bc493cddf2a0596f1ac04a158d963974246a9299fd5ba"
+   },
+   "cztery": {
+    "shape": [],
+    "sha256": "4f4b9b7d8b86633e2824e2f439819357b0cd010ab410ea1a691b12c5f94e91e0"
+   },
+   "jeden": {
+    "shape": [],
+    "sha256": "e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c"
+   },
+   "nachylenie": {
+    "shape": [],
+    "sha256": "ba928cb768da7604c05d4529325bee0501d04e04d7fc900464d889a65d99433a"
+   },
+   "odejmij_L": {
+    "shape": [],
+    "sha256": "183e462f90840876bf8300fbf7dc8b7e0d0a730a465c3f1a412f5cb37b484ba6"
+   },
+   "mnozenie1_V": {
+    "shape": [
+     384,
+     192
+    ],
+    "sha256": "91b9355847902cbe06754d256ad05c84c9c7112992651367b366c446705f6251"
+   },
+   "mnozenie1_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "c05857539711d66183dcb8af41a4bd66a12dda98a1e50a20cf20d13c503b2f60"
+   },
+   "numer_zero": {
+    "shape": [],
+    "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+   },
+   "bramkowana_W": {
+    "shape": [
+     192,
+     432
+    ],
+    "sha256": "632bb8ccba75864c988806bdd5846a952c9aa1e45907204346ede1dcd447bd7e"
+   },
+   "bramkowana_p": {
+    "shape": [
+     432
+    ],
+    "sha256": "52c83b5e6cb7b0e974720dca1f89b9df8c9e655a90153ccd11bcf3c8b023ee92"
+   },
+   "kolumny_tresci": {
+    "shape": [
+     144
+    ],
+    "sha256": "65953a75bc21bb5b8627ef322424021202c1856f6f2b76d60aff934e8a28f1cc"
+   },
+   "kolumny_bramki": {
+    "shape": [
+     144
+    ],
+    "sha256": "85630e627ad5380c3309246334ecc5d95f871b680ca7c89353745d8f333ea549"
+   },
+   "kolumny_mnoznika": {
+    "shape": [
+     144
+    ],
+    "sha256": "bd668c12ce7c92deb1cb0fcc6732e7aaf78457242c2e66003d28d3f51de9b551"
+   },
+   "bramkowana_V": {
+    "shape": [
+     144,
+     192
+    ],
+    "sha256": "190151f68de1714ae09726b8ad3525273897cad3b03d9720b0c4be2c6a9eb5c3"
+   },
+   "bramkowana_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "ee96339e5e68c46785c91ecd90c4dc884feac19f45ffbeedce4553d86b756087"
+   },
+   "zbieranie1_W": {
+    "shape": [
+     192,
+     48
+    ],
+    "sha256": "c6d5dc57a98c5715344268935e00189c0d8f41757a02d05638dcb8964a8ec081"
+   },
+   "zbieranie1_p": {
+    "shape": [
+     48
+    ],
+    "sha256": "fe9658943b0abdc5288a25845b3c9c3ba2ea45912e2d7d5af26e2949866c8582"
+   },
+   "na_4_glowice_po_12": {
+    "shape": [
+     3
+    ],
+    "sha256": "da3c31e2215f40efe8806a9017ed1259d2034bc78bc5cccbd34834f1d968f893"
+   },
+   "z_powrotem_48": {
+    "shape": [
+     2
+    ],
+    "sha256": "4a57c83beb0d36e54bd2788153f87bcd8890d7c1c80ac1ecafdbefcf4d053820"
+   },
+   "zbieranie1_V": {
+    "shape": [
+     48,
+     192
+    ],
+    "sha256": "76019822976b3ec76687e9f993b484ce68321605968ac2afebb98f60d816934b"
+   },
+   "zbieranie1_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "01ab7f2f36d98e8a06271fc5def152bf2660e2f8a77cd3d158b479bbfd159e6c"
+   },
+   "splot1_W": {
+    "shape": [
+     192,
+     384
+    ],
+    "sha256": "3e12fb0e8cbe32ec1fe25a09ba5794f86444559555dd6d0ac1f42fd6d3846edc"
+   },
+   "splot1_p": {
+    "shape": [
+     384
+    ],
+    "sha256": "00bf2cc4b313afec57cb33cd5243d4b72e7ea6e420f592889567a1cca11ff5e9"
+   },
+   "pierwsze_192": {
+    "shape": [
+     192
+    ],
+    "sha256": "5539c662fd151ae39de8d4e747aa7abb49aa2b5567bf5326332fd3754e9807ae"
+   },
+   "drugie_192": {
+    "shape": [
+     192
+    ],
+    "sha256": "b04eb844259bb5272440b3f203623d4295523020692df0114d5e86dcebab50ab"
+   },
+   "wymiar_zero": {
+    "shape": [
+     1
+    ],
+    "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+   },
+   "zera_przed_nagraniem": {
+    "shape": [
+     1,
+     192,
+     15
+    ],
+    "sha256": "2ddbd07ddfda5d4f9b1c44c8ff16f7e38027d275af6bf57f317b136060d695a9"
+   },
+   "splot1_wstecz": {
+    "shape": [
+     192,
+     1,
+     16
+    ],
+    "sha256": "82f8f6163b4f1aa6295d822e03d4f89caba946f2933643d0fb4357577b42acf5"
+   },
+   "splot1_wstecz_p": {
+    "shape": [
+     192
+    ],
+    "sha256": "51020b46d47cbe7b42fed6351ff78c9294290719281fc76689938c5240b5bba2"
+   },
+   "splot1_wokol": {
+    "shape": [
+     192,
+     1,
+     31
+    ],
+    "sha256": "273e0ad1815a8712eff8672b0db4b2208ee0274dc591fee2ed0d09383b7f4826"
+   },
+   "splot1_wokol_p": {
+    "shape": [
+     192
+    ],
+    "sha256": "a2e77c90c04d539d06e644a02c08d3f830bb5869d237b5c015f34de8b4023ff9"
+   },
+   "splot1_poczatek": {
+    "shape": [
+     192,
+     32
+    ],
+    "sha256": "7e345cb82ffb763b46bdaf5ce585a5b4185ec4ec8333ed55e37cf2fa421dd240"
+   },
+   "ramki_od_poczatku": {
+    "shape": [
+     46
+    ],
+    "sha256": "be5306c38844268f56947611a3a3f7d0d2d966246b45806a5bb287386492e1ad"
+   },
+   "splot1_koniec": {
+    "shape": [
+     192,
+     32
+    ],
+    "sha256": "5782a6fcec2b5992c5ed5c64dea6e9b7ad75891e436dc6bf8c0ee7999310bf54"
+   },
+   "ramki_od_konca": {
+    "shape": [
+     46
+    ],
+    "sha256": "8b4383857caa52ae7430b438ac5c4250b14f4c1f5ecf2dadafe6697a197deb4a"
+   },
+   "odejmij_R": {
+    "shape": [],
+    "sha256": "5df4ef07efd65f4ef474f89aee807ba1d63f0e39fa35a019f395b4e3778db374"
+   },
+   "splot1_V": {
+    "shape": [
+     192,
+     192
+    ],
+    "sha256": "ca6ce02e2430b47098c93830d3eccf59cccd67624740c58b3d161f721b3c8bdd"
+   },
+   "splot1_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "56bf3dc40ddea62573c8f28fc5a85862149aceb44857b942f1c0a7ff23e21d7a"
+   },
+   "mnozenie2_W": {
+    "shape": [
+     192,
+     512
+    ],
+    "sha256": "838c9bc3ae26d3c2c28555eae70cd9144aaaa4a563b235f24946631dd3ad99d4"
+   },
+   "mnozenie2_p": {
+    "shape": [
+     512
+    ],
+    "sha256": "27bed34b96a938374bbd99d2e0781d9c264738658c0da800fa0475b2f5826adb"
+   },
+   "mnozenie2_V": {
+    "shape": [
+     512,
+     192
+    ],
+    "sha256": "77abc7cb98606d0dd0a5777c4718bd1142bc474ecd2907de6df007ef8322f507"
+   },
+   "mnozenie2_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "502a7fc40f90b5f434b7e89ff9e65bcf1744bd6a35362da3fcb9d26b537eecbd"
+   },
+   "ile_nowego_w_polowie": {
+    "shape": [
+     192
+    ],
+    "sha256": "1ce19175083c3d470ec2c45cd3c986e777b14b6d3e8fe95aa48475119ce0d504"
+   },
+   "zbieranie2_W": {
+    "shape": [
+     192,
+     48
+    ],
+    "sha256": "b0e3dff0715c22f21b6fb95a7375da3461e6475cedd216ab45b917c7d00f0d3a"
+   },
+   "zbieranie2_p": {
+    "shape": [
+     48
+    ],
+    "sha256": "42c7fcaaa7184e6847f7d81ba375e77801b0f06a1d034efe2fbc72ba06c45ba3"
+   },
+   "zbieranie2_V": {
+    "shape": [
+     48,
+     192
+    ],
+    "sha256": "c4c9af3f9d00b969d9e923b24738ae2877b8730d896e81f46e8bc92fabc3aaf2"
+   },
+   "zbieranie2_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "c24044fc9dd11b0b67a7cb6d3e08f0c0648a6b407f9f316e7d23f56d105b94e3"
+   },
+   "splot2_W": {
+    "shape": [
+     192,
+     384
+    ],
+    "sha256": "68f497fb2e4550a66a999d86bfd6400ac19b3260b56bc48ddd531b046ae8814d"
+   },
+   "splot2_p": {
+    "shape": [
+     384
+    ],
+    "sha256": "73bcc2d0b364902431fa473a17752a4e85d06ede1e501af8aadede33b8197e05"
+   },
+   "splot2_wstecz": {
+    "shape": [
+     192,
+     1,
+     16
+    ],
+    "sha256": "cefa3de89290caefe60d8fdbf91f805071fd4676890042bff44521e7eea6957b"
+   },
+   "splot2_wstecz_p": {
+    "shape": [
+     192
+    ],
+    "sha256": "0fb3ef9eddec24aef7c9ae2ee19f13933b6a4372f51fe995cfc53c0cfe45f423"
+   },
+   "splot2_wokol": {
+    "shape": [
+     192,
+     1,
+     31
+    ],
+    "sha256": "4909fdf7e46a5c514176f315f10862a4d065ec5d9f510c3707cb835ca21a30d7"
+   },
+   "splot2_wokol_p": {
+    "shape": [
+     192
+    ],
+    "sha256": "ba9f6adb58e59aac5916d9881555decfc26f3eddbd5d1d00743a78644f984f0a"
+   },
+   "splot2_poczatek": {
+    "shape": [
+     192,
+     32
+    ],
+    "sha256": "e85ef556358b8d9dc6d38176972d024d21014c0dbdaf0b973bdab50676c1ec02"
+   },
+   "splot2_koniec": {
+    "shape": [
+     192,
+     32
+    ],
+    "sha256": "50ef1d05429afa00ea31a5272547d0553249dfe56f7f32dfb923bd32dfa38573"
+   },
+   "splot2_V": {
+    "shape": [
+     192,
+     192
+    ],
+    "sha256": "4703b313a7425f3f436e0af11132ea96d116fcf11589a01ebe534948f884ea7f"
+   },
+   "splot2_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "b2f879655f6b310c14cbb7344d8311f2cdaf1c1b329bede1fcfdb357236c44f2"
+   },
+   "mnozenie3_W": {
+    "shape": [
+     192,
+     640
+    ],
+    "sha256": "f46ccf55463c7ed3afd220d1338d96d4db3dfd4c081d6f9894715a8853abd587"
+   },
+   "mnozenie3_p": {
+    "shape": [
+     640
+    ],
+    "sha256": "033f9f1f30268084058200808dd6f586c09d4c2701dd457afb2aefd3682d76b4"
+   },
+   "mnozenie3_V": {
+    "shape": [
+     640,
+     192
+    ],
+    "sha256": "25a14d20c464371df9c90536a753bf51a54795a67d93d6ae9cdd1ab88554a76f"
+   },
+   "mnozenie3_q": {
+    "shape": [
+     192
+    ],
+    "sha256": "8f64bf987e8621ca0b687e73b68f6b3ff21f4ef85b10dfdfad379945b9510ec4"
+   },
+   "wspolny_mnoznik": {
+    "shape": [],
+    "sha256": "b009162d833d211930f8f908712f01d86611fe9f7cd69191b86e1dbe1298e606"
+   },
+   "poziom_odniesienia": {
+    "shape": [
+     192
+    ],
+    "sha256": "3c9f08db9b815fa892679b889255378eed45023a65f179cf0296f06e5fb64a47"
+   },
+   "ostatni_wymiar": {
+    "shape": [
+     1
+    ],
+    "sha256": "12a3ae445661ce5dee78d0650d33362dec29c4f82af05e7e57fb595bbbacf0ca"
+   },
+   "ile_nowego_na_koncu": {
+    "shape": [
+     192
+    ],
+    "sha256": "e2e23400371823344d7ffd9e65387ef81cfc2d2555abf3686482182fbf886360"
+   }
+  },
+  "files": {
+   "a.onnx": {
+    "bytes": 4264474,
+    "sha256": "6d72d1d712f6fbb172643d1d8a436b42fbb79ca69e40b5fdde9d5c2831fd7759"
+   },
+   "b.onnx": {
+    "bytes": 4323116,
+    "sha256": "056ec414425ae59d9bfd2748de216392504b506caa300c044dcb9236ac38a036"
+   },
+   "plaski.aim": {
+    "bytes": 11012,
+    "sha256": "0a54933b3a33c05bc966dadf608a5a18e59f58702739d32f050a3269208a33f8"
+   },
+   "warstwa_kodera.aim": {
+    "bytes": 18544,
+    "sha256": "fbff5ace7b32be2ccd7f1f5d6f9aa3da2d7ea27d53e3146b42f79da8fcabe48a"
+   },
+   "warstwa_kodera.conv1.onnx": {
+    "bytes": 271,
+    "sha256": "00224a09cb38b87da05791d5b537fffc83c51deca3aa090fbf579abda72c4654"
+   },
+   "warstwa_kodera.conv2.onnx": {
+    "bytes": 271,
+    "sha256": "b5a310531011931acad000c7a2d4539eefbb5b7e6cb9c217bef85c749e9e4dc1"
+   },
+   "warstwa_kodera.onnx": {
+    "bytes": 4327352,
+    "sha256": "287d827072d2c8e59cb8d30e9e4958f4a073cb4730a4cf60a91fbd8d0dab509e"
+   },
+   "warstwa_kodera.safetensors": {
+    "bytes": 4334515,
+    "sha256": "94bd5982b32329d7cff8fccf21ad9a0b7b2f44e3ad599372e392e1803ebd3a35"
+   },
+   "warstwa_kodera.weights.safetensors": {
+    "bytes": 4319584,
+    "sha256": "b4809b56a353a8508c521b29942b4d91dcac7af89e8d23410210afdb05eeb7b7"
+   },
+   "wejscia.npy": {
+    "bytes": 1695872,
+    "sha256": "31587d2cb46ad7364125b66f1ff759604ad15cd5148fbe2ee8e725f168032486"
+   }
+  }
+ }
+}

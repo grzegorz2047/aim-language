@@ -10,14 +10,16 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import platform
+import shutil
 import sys
+import tempfile
 
 import numpy as np
 import onnx
 import onnxruntime as ort
 from onnx import helper, numpy_helper
 
-from przygotuj_warstwe import (END, FIXED, HERE, LENGTH, POLISH, PROGRAM, START, WEIGHTS, WIDTH, aim, between, digest, inputs_of)
+from przygotuj_warstwe import (END, FIXED, HERE, LENGTH, POLISH, PROGRAM, START, WEIGHTS, WIDTH, aim, between, digest, inputs_of, must)
 from sprawdz import SETTINGS, changed, difference, processor, run, session, signals  # Z katalogu cechy.
 
 LANGUAGE = np.array([POLISH], np.int64)
@@ -117,6 +119,15 @@ def sensitivity(a, b, inputs):
     return dict(tried=100, population=int(ends[-1]), detected=sum(detected.values()), detected_by_weight=dict(detected), undetected=missed)
 
 
+def rebuilt(root, folder):
+    """Zbuduj program jeszcze raz w pustym katalogu. C ma być dokładnie tym plikiem, a nie np. kopią B."""
+    with tempfile.TemporaryDirectory() as temporary:
+        for name in (f"{PROGRAM}.aim", f"{PROGRAM}.weights.safetensors", f"{PROGRAM}.conv1.onnx", f"{PROGRAM}.conv2.onnx"):
+            shutil.copy(folder / name, temporary)
+        must(aim(root, "build", Path(temporary) / f"{PROGRAM}.aim"))
+        return digest(Path(temporary) / f"{PROGRAM}.onnx")
+
+
 def in_encoder(model, c):
     """Wynik C wstawiony do całego oryginalnego kodera w miejsce tej warstwy. Porównaj wyjście kodera."""
     loop = next(n for n in model.graph.node if n.op_type == "Loop")
@@ -185,6 +196,10 @@ def main(source, folder, out):
     result["steps_a_b"] = steps(a, b, prepared["names"], inputs)
     tables = [{t.name: numpy_helper.to_array(t).tobytes() for t in m.graph.initializer} for m in (model, a, b, c)]
     copied = {**WEIGHTS, **FIXED}
+    # Dodane po przeglądzie: porównanie obejmuje każdy wynik B, a C ma też te same stałe zależne od liczby ramek.
+    result["steps_a_b"]["complete"] = set(prepared["names"].values()) == {o for n in b.graph.node for o in n.output}
+    result["length_only_same_in_c"] = all(tables[2][k] == tables[3][k] for k in LENGTH.values())
+    result["rebuilt_onnx_sha256"] = rebuilt(root, folder)
     result["copied_constants"] = dict(checked=len(copied), different=[old for old, new in copied.items()
                                                                        if len({tables[0][old], tables[1].get(old, tables[0][old]), tables[2][new], tables[3][new]}) != 1])
 
@@ -213,8 +228,9 @@ def main(source, folder, out):
         "B i C te same bity": all(r["b_c"]["signals"] == 0 for r in result["comparisons"]),
         "A i C te same bity": all(r["a_c"]["signals"] == 0 for r in result["comparisons"]),
         "bez NaN i nieskończoności": all(r["finite"] for r in [*result["comparisons"], *result["in_encoder"]["runs"]]),
-        "te same wyniki pośrednie A i B": not result["steps_a_b"]["different"],
-        "te same stałe zależne od liczby ramek": all(not v["different_inputs"] for v in result["steps_a_b"]["length_only"].values()),
+        "te same wyniki pośrednie A i B": not result["steps_a_b"]["different"] and result["steps_a_b"]["complete"],
+        "te same stałe zależne od liczby ramek": all(not v["different_inputs"] for v in result["steps_a_b"]["length_only"].values()) and result["length_only_same_in_c"],
+        "C to ponownie zbudowany program": result["rebuilt_onnx_sha256"] == digest(folder / f"{PROGRAM}.onnx"),
         "stałe skopiowane z modelu bez zmian": not result["copied_constants"]["different"],
         "aim verify bez różnic": result["aim_verify"]["code"] == 0 and result["aim_verify"]["exact"] is True,
         "fragmenty graph to tylko 4 sploty": kinds.count("Conv") == 4 and [f["operator"] for f in prepared["conversion"]["fragments"]] == ["Conv"] * 4,
@@ -222,10 +238,16 @@ def main(source, folder, out):
         "to samo wyjście całego kodera": all(r["encoder"]["signals"] == 0 for r in result["in_encoder"]["runs"]),
         "ten sam model.onnx co w kryteriach": prepared["model"]["expected"],
         "te same wejścia co w kryteriach": shas == fixed_inputs}
+    # Wynik jest częściowy tylko wtedy, gdy zawodzą wyłącznie przebiegi z włączonymi optymalizacjami.
+    outputs_only = {"A i B te same bity", "B i C te same bity", "A i C te same bity", "aim verify bez różnic", "ta sama warstwa w całym koderze",
+                    "to samo wyjście całego kodera"}
     plain = [r for r in result["comparisons"] if not r["optimize"]]
+    plain_encoder = [r for r in result["in_encoder"]["runs"] if not r["optimize"]]
     success = all(checks.values())
     status = "sukces" if success else "wynik częściowy: zgodność tylko bez optymalizacji" if (
-        all(r[k]["signals"] == 0 for r in plain for k in pairs) and any(r[k]["signals"] for r in result["comparisons"] for k in pairs)) else "brak sukcesu"
+        all(ok for name, ok in checks.items() if name not in outputs_only) and result["aim_verify"]["structure_exact"]
+        and all(r[k]["signals"] == 0 for r in plain for k in pairs)
+        and all(r[k]["signals"] == 0 for r in plain_encoder for k in ("layer", "encoder"))) else "brak sukcesu"
     repository = (HERE / f"{PROGRAM}.aim").read_bytes() == (folder / f"{PROGRAM}.aim").read_bytes()
     result = dict(status=status, checks=checks, program_same_as_repository=repository, **result, preparation=prepared)
     Path(out).write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

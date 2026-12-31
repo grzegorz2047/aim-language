@@ -8,7 +8,7 @@
 # Brakujące pliki tworzy skrypt przygotuj_warstwe.py.
 opset 18 ir 8
 
-weights "warstwa_kodera.weights.safetensors" sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+weights "warstwa_kodera.weights.safetensors" sha256 "b4809b56a353a8508c521b29942b4d91dcac7af89e8d23410210afdb05eeb7b7"
 
 # --- Wzorzec uwagi: dla każdej ramki udziały, z jakimi czyta pozostałe ramki ---
 weight pytania_W: [f32; 192, 272]
@@ -18,16 +18,17 @@ weight na_4_glowice_po_32: [i64; 3]
 weight kolumny_kluczy: [i64; 128]
 weight kolumny_polozen: [i64; 16]
 weight na_4_glowice_po_4: [i64; 3]
-# Wiersz to odległość między ramkami, od -45 do 45. 48 kolumn zapisuje ją falami cos i sin.
+# Wiersz to odległość między ramkami, od -45 do 45. 47 kolumn zapisuje ją falami cos i sin, a ostatnia ma same jedynki.
 # Tabela wynika ze wzoru i liczby ramek. Wyuczona jest dopiero macierz polozenia_W.
 weight tabela_polozen: [f32; 91, 48]
 weight polozenia_W: [f32; 48, 16]
 weight kolumna_zer: [f32; 4, 46, 1]
-weight bez_pierwszych_45: [i64; 4186]
+weight pozycje_45_do_4230: [i64; 4186]
 weight tabela_po_przesunieciu: [i64; 3]
 weight ramki_1_sekundy: [i64; 46]
 
-# --- Mnożenie 1 i stałe funkcji wygładzającej ---
+# --- Mnożenie 1 i stałe funkcji zaginającej ---
+# Wartości stałych: cztery = 4, jeden = 1, nachylenie = 0,08, odejmij_L = 0,035, a w splotach odejmij_R = 0,3132617.
 weight mnozenie1_W: [f32; 192, 384]
 weight mnozenie1_p: [f32; 384]
 weight cztery: [f32]
@@ -66,7 +67,8 @@ weight splot1_wstecz: [f32; 192, 1, 16]
 weight splot1_wstecz_p: [f32; 192]
 weight splot1_wokol: [f32; 192, 1, 31]
 weight splot1_wokol_p: [f32; 192]
-# Poprawki siły przy początku i końcu nagrania, gdzie filtr wystaje poza dźwięk.
+# Wyuczone poprawki siły splotu patrzącego w obie strony, dla 31 pierwszych i 31 ostatnich ramek.
+# Przy 46 ramkach dostaje je każda ramka.
 weight splot1_poczatek: [f32; 192, 32]
 weight ramki_od_poczatku: [i64; 46]
 weight splot1_koniec: [f32; 192, 32]
@@ -102,10 +104,10 @@ weight mnozenie3_p: [f32; 640]
 weight mnozenie3_V: [f32; 640, 192]
 weight mnozenie3_q: [f32; 192]
 
-# --- Wyrównanie głośności i końcowe mieszanie ---
+# --- Wyrównanie wielkości i końcowe mieszanie ---
 weight poziom_odniesienia: [f32; 192]
 weight ostatni_wymiar: [i64; 1]
-weight docelowa_glosnosc: [f32]
+weight wspolny_mnoznik: [f32]
 weight ile_nowego_na_koncu: [f32; 192]
 
 # Dwa sploty zostają jako małe pliki ONNX bez wag, bo net nie ma własnego działania Conv.
@@ -126,11 +128,12 @@ fn ocen_tresc(dane: [f32; 46, 272], kolumny_pytan: [i64; 128], kolumny_kluczy: [
     return oceny
 }
 
-# Ocena zależna od odległości między ramkami. Najpierw powstaje dla 91 odległości, potem każdy wiersz
-# jest przesuwany o jedno miejsce, żeby kolumna oznaczała numer ramki, a nie odległość.
-# Przesunięcie robią: kolumna zer, zapis w jednym ciągu, odcięcie początku i ponowny podział.
+# Ocena zależna od odległości między ramkami. Najpierw powstaje dla 91 odległości. Potem wiersze są przesuwane
+# w lewo: pierwszy o 45 miejsc, każdy następny o jedno mniej. Dzięki temu kolumna oznacza numer ramki, a nie odległość.
+# Robią to: kolumna zer, zapis w jednym ciągu, odcięcie 45 pozycji z początku i jednej z końca,
+# ponowny podział i wybór pierwszych 46 kolumn.
 fn ocen_odleglosc(dane: [f32; 46, 272], kolumny_polozen: [i64; 16], na_glowice: [i64; 3], tabela: [f32; 91, 48], W: [f32; 48, 16],
-                  zera: [f32; 4, 46, 1], bez_poczatku: [i64; 4186], ksztalt: [i64; 3], ramki: [i64; 46]) -> [f32; 4, 46, 46] {
+                  zera: [f32; 4, 46, 1], pozycje: [i64; 4186], ksztalt: [i64; 3], ramki: [i64; 46]) -> [f32; 4, 46, 46] {
     let pytania = gather(dane, kolumny_polozen, axis=1)
     let pytania_glowic = reshape(pytania, na_glowice)
     let pytania_osobno = transpose(pytania_glowic, perm=[1, 0, 2])
@@ -140,17 +143,17 @@ fn ocen_odleglosc(dane: [f32; 46, 272], kolumny_polozen: [i64; 16], na_glowice: 
     let oceny_odleglosci = pytania_osobno @ odleglosci_osobno
     let z_kolumna = concat(oceny_odleglosci, zera, axis=2)
     let jeden_ciag = flatten(z_kolumna, axis=1)
-    let uciety = gather(jeden_ciag, bez_poczatku, axis=1)
+    let uciety = gather(jeden_ciag, pozycje, axis=1)
     let przesuniete = reshape(uciety, ksztalt)
     let oceny = gather(przesuniete, ramki, axis=2)
     return oceny
 }
 
-# Funkcja wygładzająca: log(1 + e^(x - prog)) - 0,08·x - stała. Ma kształt łagodnego kolanka.
+# Funkcja zaginająca: log(1 + e^(x - prog)) - 0,08·x - stała. Działa na każdą liczbę osobno i ma kształt łagodnego kolanka.
 # Bez niej kilka mnożeń przez macierze byłoby równoważne jednemu.
 # Zapis przez relu i abs daje to samo co wzór, ale nie przepełnia się dla dużych x.
 # Funkcja w AIM ma stałe wymiary, dlatego są cztery kopie: dla 192, 384, 512 i 640 kolumn.
-fn wygladz_192(x: [f32; 46, 192], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 192] {
+fn zagnij_192(x: [f32; 46, 192], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 192] {
     let od_progu = x - prog
     let powyzej = relu(od_progu)
     let odleglosc = abs(od_progu)
@@ -164,7 +167,7 @@ fn wygladz_192(x: [f32; 46, 192], prog: [f32], jeden: [f32], nachylenie: [f32], 
     let wynik = pochylone - odejmij
     return wynik
 }
-fn wygladz_384(x: [f32; 46, 384], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 384] {
+fn zagnij_384(x: [f32; 46, 384], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 384] {
     let od_progu = x - prog
     let powyzej = relu(od_progu)
     let odleglosc = abs(od_progu)
@@ -178,7 +181,7 @@ fn wygladz_384(x: [f32; 46, 384], prog: [f32], jeden: [f32], nachylenie: [f32], 
     let wynik = pochylone - odejmij
     return wynik
 }
-fn wygladz_512(x: [f32; 46, 512], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 512] {
+fn zagnij_512(x: [f32; 46, 512], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 512] {
     let od_progu = x - prog
     let powyzej = relu(od_progu)
     let odleglosc = abs(od_progu)
@@ -192,7 +195,7 @@ fn wygladz_512(x: [f32; 46, 512], prog: [f32], jeden: [f32], nachylenie: [f32], 
     let wynik = pochylone - odejmij
     return wynik
 }
-fn wygladz_640(x: [f32; 46, 640], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 640] {
+fn zagnij_640(x: [f32; 46, 640], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32]) -> [f32; 46, 640] {
     let od_progu = x - prog
     let powyzej = relu(od_progu)
     let odleglosc = abs(od_progu)
@@ -207,33 +210,34 @@ fn wygladz_640(x: [f32; 46, 640], prog: [f32], jeden: [f32], nachylenie: [f32], 
     return wynik
 }
 
-# Blok mnożenia: rozszerz opis ramki, wygładź, zwęź do 192 i dodaj. Każda ramka jest liczona osobno.
+# Blok mnożenia: rozszerz opis ramki, przepuść każdą liczbę przez kolanko, zwęź do 192 i dodaj. Każda ramka jest liczona osobno.
 fn mnozenie_384(x: [f32; 46, 192], W: [f32; 192, 384], p: [f32; 384], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32],
                 V: [f32; 384, 192], q: [f32; 192]) -> [f32; 46, 192] {
     let szerzej = gemm(x, W, p)
-    let wygladzone = wygladz_384(szerzej, prog, jeden, nachylenie, odejmij)
-    let poprawka = gemm(wygladzone, V, q)
+    let zagiete = zagnij_384(szerzej, prog, jeden, nachylenie, odejmij)
+    let poprawka = gemm(zagiete, V, q)
     let wynik = x + poprawka
     return wynik
 }
 fn mnozenie_512(x: [f32; 46, 192], W: [f32; 192, 512], p: [f32; 512], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32],
                 V: [f32; 512, 192], q: [f32; 192]) -> [f32; 46, 192] {
     let szerzej = gemm(x, W, p)
-    let wygladzone = wygladz_512(szerzej, prog, jeden, nachylenie, odejmij)
-    let poprawka = gemm(wygladzone, V, q)
+    let zagiete = zagnij_512(szerzej, prog, jeden, nachylenie, odejmij)
+    let poprawka = gemm(zagiete, V, q)
     let wynik = x + poprawka
     return wynik
 }
 fn mnozenie_640(x: [f32; 46, 192], W: [f32; 192, 640], p: [f32; 640], prog: [f32], jeden: [f32], nachylenie: [f32], odejmij: [f32],
                 V: [f32; 640, 192], q: [f32; 192]) -> [f32; 46, 192] {
     let szerzej = gemm(x, W, p)
-    let wygladzone = wygladz_640(szerzej, prog, jeden, nachylenie, odejmij)
-    let poprawka = gemm(wygladzone, V, q)
+    let zagiete = zagnij_640(szerzej, prog, jeden, nachylenie, odejmij)
+    let poprawka = gemm(zagiete, V, q)
     let wynik = x + poprawka
     return wynik
 }
 
-# Uwaga z bramką: tanh wycisza lub odwraca treść, uwaga zbiera ją z innych ramek, a mnożnik wybiera, co zostaje.
+# Uwaga z bramką: tanh wycisza lub odwraca treść, uwaga zbiera ją z innych ramek,
+# a mnożnik osłabia, wzmacnia lub odwraca zebrane liczby.
 fn zbierz_z_bramka(x: [f32; 46, 192], uwaga: [f32; 4, 46, 46], numer_glowicy: [i64], W: [f32; 192, 432], p: [f32; 432],
                    kolumny_tresci: [i64; 144], kolumny_bramki: [i64; 144], kolumny_mnoznika: [i64; 144],
                    V: [f32; 144, 192], q: [f32; 192]) -> [f32; 46, 192] {
@@ -245,8 +249,8 @@ fn zbierz_z_bramka(x: [f32; 46, 192], uwaga: [f32; 4, 46, 46], numer_glowicy: [i
     let przepuszczone = tresc * bramka_od_minus1_do_1
     let zebrane = jedna_glowica @ przepuszczone
     let mnoznik = gather(dane, kolumny_mnoznika, axis=1)
-    let wybrane = zebrane * mnoznik
-    let poprawka = gemm(wybrane, V, q)
+    let zmienione = zebrane * mnoznik
+    let poprawka = gemm(zmienione, V, q)
     let wynik = x + poprawka
     return wynik
 }
@@ -278,7 +282,7 @@ fn przepusc(x: [f32; 46, 192], W: [f32; 192, 384], p: [f32; 384], kolumny_tresci
     return wynik
 }
 
-# Mnożnik 1 + poprawka przy początku + poprawka przy końcu, osobny dla każdej kolumny i ramki.
+# Mnożnik: 1 + poprawka liczona od początku + poprawka liczona od końca, osobny dla każdej kolumny i ramki.
 fn sila_przy_brzegach(poczatek: [f32; 192, 32], od_poczatku: [i64; 46], jeden: [f32], koniec: [f32; 192, 32], od_konca: [i64; 46]) -> [f32; 192, 46] {
     let przy_poczatku = gather(poczatek, od_poczatku, axis=1)
     let z_jedynka = przy_poczatku + jeden
@@ -287,15 +291,15 @@ fn sila_przy_brzegach(poczatek: [f32; 192, 32], od_poczatku: [i64; 46], jeden: [
     return wynik
 }
 
-# Po splotach: złóż oba wyniki, wygładź, przemnóż i dodaj do tabeli.
+# Po splotach: złóż oba wyniki, przepuść przez kolanko, przemnóż i dodaj do tabeli.
 fn zloz_sploty(x: [f32; 46, 192], wstecz: [f32; 1, 192, 46], wokol: [f32; 1, 192, 46], sila: [f32; 192, 46], numer: [i64],
                jeden: [f32], nachylenie: [f32], odejmij: [f32], V: [f32; 192, 192], q: [f32; 192]) -> [f32; 46, 192] {
     let wokol_z_sila = wokol * sila
     let razem = wstecz + wokol_z_sila
     let kolumnami = gather(razem, numer, axis=0)
     let ramkami = transpose(kolumnami, perm=[1, 0])
-    let wygladzone = wygladz_192(ramkami, jeden, jeden, nachylenie, odejmij)
-    let poprawka = gemm(wygladzone, V, q)
+    let zagiete = zagnij_192(ramkami, jeden, jeden, nachylenie, odejmij)
+    let poprawka = gemm(zagiete, V, q)
     let wynik = x + poprawka
     return wynik
 }
@@ -308,13 +312,14 @@ fn zmieszaj(stare: [f32; 46, 192], nowe: [f32; 46, 192], ile_nowego: [f32; 192])
     return wynik
 }
 
-# Podziel każdą ramkę przez jej typową wielkość (pierwiastek ze średniej kwadratów) i pomnóż przez wspólną liczbę.
-fn wyrownaj_glosnosc(x: [f32; 46, 192], poziom: [f32; 192], wymiar: [i64; 1], docelowa: [f32]) -> [f32; 46, 192] {
+# Odejmij od ramki wyuczony poziom odniesienia i policz pierwiastek ze średniej kwadratów tej różnicy.
+# Przez tę liczbę podziel oryginalną ramkę, a potem pomnóż ją przez wspólny mnożnik.
+fn wyrownaj_wielkosc(x: [f32; 46, 192], poziom: [f32; 192], wymiar: [i64; 1], wspolny: [f32]) -> [f32; 46, 192] {
     let odchylenie = x - poziom
     let kwadraty = odchylenie * odchylenie
     let srednia = reducemean(kwadraty, wymiar)
-    let typowa_wielkosc = sqrt(srednia)
-    let mnoznik = docelowa / typowa_wielkosc
+    let wielkosc_roznicy = sqrt(srednia)
+    let mnoznik = wspolny / wielkosc_roznicy
     let wynik = x * mnoznik
     return wynik
 }
@@ -324,7 +329,7 @@ net warstwa_kodera(wejscie: [f32; 46, 192]) -> [f32; 46, 192] {
     let pytania_i_klucze = gemm(wejscie, pytania_W, pytania_p)
     let ocena_tresci = ocen_tresc(pytania_i_klucze, kolumny_pytan, kolumny_kluczy, na_4_glowice_po_32)
     let ocena_odleglosci = ocen_odleglosc(pytania_i_klucze, kolumny_polozen, na_4_glowice_po_4, tabela_polozen, polozenia_W,
-                                          kolumna_zer, bez_pierwszych_45, tabela_po_przesunieciu, ramki_1_sekundy)
+                                          kolumna_zer, pozycje_45_do_4230, tabela_po_przesunieciu, ramki_1_sekundy)
     let oceny = ocena_tresci + ocena_odleglosci
     # softmax zamienia oceny na udziały, które w każdym wierszu dają razem 1.
     let uwaga = softmax(oceny, axis=-1)
@@ -358,8 +363,8 @@ net warstwa_kodera(wejscie: [f32; 46, 192]) -> [f32; 46, 192] {
     let po_splocie2 = zloz_sploty(po_zbieraniu2, wstecz2, wokol2, sila2, numer_zero, jeden, nachylenie, odejmij_R, splot2_V, splot2_q)
     let po_mnozeniu3 = mnozenie_640(po_splocie2, mnozenie3_W, mnozenie3_p, cztery, jeden, nachylenie, odejmij_L, mnozenie3_V, mnozenie3_q)
 
-    # 5. Na końcu: wyrównaj głośność i jeszcze raz zmieszaj z wejściem warstwy.
-    let wyrownane = wyrownaj_glosnosc(po_mnozeniu3, poziom_odniesienia, ostatni_wymiar, docelowa_glosnosc)
+    # 5. Na końcu: wyrównaj wielkość liczb i jeszcze raz zmieszaj z wejściem warstwy.
+    let wyrownane = wyrownaj_wielkosc(po_mnozeniu3, poziom_odniesienia, ostatni_wymiar, wspolny_mnoznik)
     let wyjscie = zmieszaj(wejscie, wyrownane, ile_nowego_na_koncu)
     return wyjscie
 }

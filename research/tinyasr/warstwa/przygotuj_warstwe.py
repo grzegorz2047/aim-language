@@ -63,7 +63,7 @@ WEIGHTS = {
     "onnx::MatMul_8442": "splot2_V", LAYER + "conv_module2_out_proj_bias": "splot2_q",
     "onnx::MatMul_8443": "mnozenie3_W", LAYER + "feed_forward3_in_proj_bias": "mnozenie3_p",
     "onnx::MatMul_8444": "mnozenie3_V", LAYER + "feed_forward3_out_proj_bias": "mnozenie3_q",
-    LAYER + "norm_bias": "poziom_odniesienia", "/Exp_10_output_0": "docelowa_glosnosc",
+    LAYER + "norm_bias": "poziom_odniesienia", "/Exp_10_output_0": "wspolny_mnoznik",
     LAYER + "bypass_bypass_scale": "ile_nowego_na_koncu"}
 LEARNED = [v for v in WEIGHTS.values()]
 # Stałe wzorów i kształty z modelu.
@@ -77,7 +77,7 @@ LENGTH = {"/Concat_2_output_0": "tabela_polozen", "/Concat_4_output_0": "tabela_
           "/Clip_1_output_0": "ramki_od_poczatku", "/Clip_2_output_0": "ramki_od_konca"}
 # Nazwy numerów wybieranych przez Slice i Split. Reszta działań zachowuje nazwy z A.
 PICKS = {"/Split_1_output_0": "kolumny_pytan", "/Split_1_output_1": "kolumny_kluczy", "/Split_1_output_2": "kolumny_polozen",
-         "/Slice_7_output_0": "bez_pierwszych_45", "/Slice_8_output_0": "ramki_1_sekundy",
+         "/Slice_7_output_0": "pozycje_45_do_4230", "/Slice_8_output_0": "ramki_1_sekundy",
          "/Slice_9_output_0": "kolumny_bramki", "/Slice_10_output_0": "kolumny_tresci", "/Slice_11_output_0": "kolumny_mnoznika",
          "/Split_2_output_0": "pierwsze_192", "/Split_2_output_1": "drugie_192",
          "/Split_3_output_0": "pierwsze_192", "/Split_3_output_1": "drugie_192"}

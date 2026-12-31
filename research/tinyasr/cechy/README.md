@@ -51,7 +51,7 @@ Wszystkie pięć celowych błędów zostało wykrytych, także przez `aim verify
 
 - **Każdego możliwego dźwięku.** Sprawdzono 32 sygnały. Pięć z nich (cisza, dwie stałe wartości i dwa bardzo ciche szumy) daje w całej tabeli tylko dolną granicę, więc sprawdza głównie ten jeden krok. We wszystkich 32 tabelach dolna granica zajmuje 37% miejsc.
 - **Innych długości.** Program przyjmuje dokładnie 16 000 próbek.
-- **Innych komputerów.** Sprawdzono jeden procesor Intel Xeon w chmurze. Na innym procesorze skróty wyników mogą być inne, ale A, B i C nadal powinny się zgadzać między sobą. To przypuszczenie do sprawdzenia.
+- **Innych komputerów.** Sprawdzono jeden procesor Intel Xeon w chmurze. Na innym procesorze skróty wyników mogą być inne, ale A, B i C nadal powinny się zgadzać między sobą. To przypuszczenie do sprawdzenia. Osobna sesja zgłosiła, że na Windows z ONNX Runtime 1.32 wyszedł ten sam program, zgodne bity i te same liczby wykrytych błędów. Użyła tablic policzonych ze wzorów, więc potwierdza to przepisanie, a nie prawdziwe wagi. Plików z tamtej próby tutaj nie ma.
 - **Innego silnika.** A, B i C liczy ten sam ONNX Runtime 1.29.0. Próba sprawdza przepisanie, a nie sam ONNX Runtime.
 
 ## Jak powtórzyć

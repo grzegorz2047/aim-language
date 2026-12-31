@@ -11,6 +11,11 @@ Trzy poziomy:
 2. Wnętrze odcinka dzielimy tak samo. Kawałek obecny w różnych rodzajach odcinków
    (na przykład norma) jest osobnym blokiem. Sąsiednie kawałki o tych samych
    miejscach użycia tworzą jeden blok.
+Kształt to nie dane: wynik Shape i Size (oraz węzły liczone tylko z takich wyników,
+na przykład maska z długości wejścia) nie jest drogą danych. Takie węzły nie dzielą
+pnia ani kawałków; przypinamy je do odcinka, który ich używa. Wyjątek: Shape wyniku
+operatora, którego kształt zależy od wartości (NonZero, Compress, Unique, TopK, Loop, Scan).
+
 3. Wewnątrz bloku szukamy łańcuchów bez rozgałęzień oraz fragmentów, które
    zmieniają kształt i wracają do niego (na przykład zmiana kształtu, norma
    i powrót).
@@ -39,6 +44,8 @@ WINDOW = 8
 MAX_DEPTH = 6
 _INTEGER = {T.INT8, T.INT16, T.INT32, T.INT64, T.UINT8, T.UINT16, T.UINT32, T.UINT64, T.BOOL}
 _LAYOUT = {"Reshape", "Transpose", "Unsqueeze", "Squeeze", "Flatten"}
+# Kształt tych operatorów zależy od wartości wejścia, więc Shape ich wyniku niesie dane.
+_VALUE_SHAPED = {"NonZero", "Compress", "Unique", "TopK", "Loop", "Scan"}
 _COMMUTATIVE = {"Add", "Mul", "Sum", "Max", "Min", "Mean", "And", "Or", "Xor", "Equal", "BitwiseAnd",
                 "BitwiseOr", "BitwiseXor"}
 
@@ -156,6 +163,7 @@ class _Graph:
         self.succs = [sorted({c for v in n.output if v for c in self.consumers[v]}) for n in self.nodes]
         self.order = self._topological()
         self.position = {node: k for k, node in enumerate(self.order)}
+        self.shape_only = self._shape_only()
         self.local = [self._local(i, exact=True) for i in range(len(self.nodes))]
         self.shape_free = [self._local(i, exact=False) for i in range(len(self.nodes))]
         self._encoded = {}
@@ -175,6 +183,33 @@ class _Graph:
         if len(order) != len(self.nodes):
             raise ValueError("Graf ma cykl, więc nie ma raportu bloków.")
         return order
+
+    def _shape_only(self):
+        """Węzły tylko kształtowe: Shape/Size i węzły, których wszystkie wejścia z węzłów są takie."""
+        value_shaped = [False] * len(self.nodes)
+        only = [False] * len(self.nodes)
+        for i in self.order:
+            node = self.nodes[i]
+            standard = (node.domain or "") in ("", "ai.onnx")
+            value_shaped[i] = (standard and node.op_type in _VALUE_SHAPED) or any(
+                value_shaped[p] for p in self.preds[i])
+            if standard and node.op_type in ("Shape", "Size"):
+                only[i] = not any(value_shaped[p] for p in self.preds[i])
+            else:
+                only[i] = bool(self.preds[i]) and all(only[p] for p in self.preds[i])
+        return only
+
+    def data_descendants(self, starts):
+        """Potomkowie po drogach danych (bez węzłów tylko kształtowych)."""
+        seen = set()
+        stack = [i for i in starts if not self.shape_only[i]]
+        while stack:
+            i = stack.pop()
+            if i in seen:
+                continue
+            seen.add(i)
+            stack.extend(s for s in self.succs[i] if not self.shape_only[s])
+        return seen
 
     def small_constant(self, t):
         """Mała stała całkowita, na przykład kształt albo oś. Jej wartość wchodzi do podpisu."""
@@ -401,7 +436,9 @@ class _Graph:
             changed = False
             rest = []
             for i in left:
-                near = {part[j] for j in [*self.preds[i], *self.succs[i]] if j in part}
+                # Węzeł tylko kształtowy należy do odcinka, który go używa.
+                around = self.succs[i] if self.shape_only[i] else [*self.preds[i], *self.succs[i]]
+                near = {part[j] for j in around if j in part}
                 if len(near) == 1:
                     part[i] = near.pop()
                     changed = True
@@ -434,21 +471,30 @@ def _decompose(g, kinds, inside, depth):
     """Dziel zbiór na kolejne części (punkty cięcia), a bez nich na równoległe gałęzie."""
     if len(inside) < 3 or depth >= MAX_DEPTH:
         return
-    sinks = [i for i in inside if not any(s in inside for s in g.succs[i])]
+    data = {i for i in inside if not g.shape_only[i]}
+    sinks = [i for i in data if not any(s in data for s in g.succs[i])]
     parts = []
     if len(sinks) == 1:
-        chain, idom = g.dominator_chain(inside, sinks[0])
-        part = g.split(inside, chain, idom)
+        chain, idom = g.dominator_chain(data, sinks[0])
+        part = g.split(data, chain, idom)
         groups = defaultdict(list)
         for i, k in part.items():
             groups[k].append(i)
         parts = [groups[k] for k in sorted(groups)]
         if len(parts) == 1:
-            parts = _components(g, inside - {sinks[0]})
+            parts = _components(g, data - {sinks[0]})
     else:
-        parts = _components(g, inside)
+        parts = _components(g, data)
     if len(parts) < 2:
         return
+    # Węzły tylko kształtowe dołączamy do części, która ich używa.
+    owner = {i: k for k, nodes in enumerate(parts) for i in nodes}
+    left = sorted(inside - set(owner), key=g.position.__getitem__, reverse=True)
+    for i in left:
+        near = {owner[s] for s in g.succs[i] if s in owner}
+        if len(near) == 1:
+            owner[i] = near.pop()
+            parts[owner[i]].append(i)
     for nodes in parts:
         if len(nodes) > 1:
             kinds.add(nodes, "części", "podział kawałka")
@@ -682,7 +728,7 @@ def find_blocks(model, unfused=False):
     sink = g.producer[main_output]
     down = {}
     for i in reversed(g.order):
-        if i not in above:
+        if i not in above or g.shape_only[i]:
             continue
         nexts = [down[s] for s in g.succs[i] if s in down]
         down[i] = 1 + max(nexts) if nexts else (1 if i == sink else None)
@@ -697,7 +743,10 @@ def find_blocks(model, unfused=False):
         report["reason"] = "Żadne wejście grafu nie prowadzi do głównego wyniku."
         return report
     main_input = max(scores, key=lambda n: (scores[n], -g.inputs.index(n)))
-    core = g.descendants(g.consumers[main_input]) & above
+    core = g.data_descendants(g.consumers[main_input]) & above
+    if sink not in core:
+        report["reason"] = "Główny wynik nie zależy od danych głównego wejścia."
+        return report
     chain, idom = g.dominator_chain(core, sink, {main_input})
     segment = g.split(core, chain, idom)
     loose = g.attach(segment, range(len(g.nodes)))
@@ -750,7 +799,7 @@ def find_blocks(model, unfused=False):
             pieces_by_segment.append([nodes])
             continue
         top = inner[0]
-        branch = g.ancestors(top, inside)
+        branch = g.ancestors(top, {i for i in inside if not g.shape_only[i]})
         entry = set(g.nodes[chain[k - 1]].output) if k else {main_input}
         sub_chain, sub_idom = g.dominator_chain(branch, top, entry)
         part = g.split(branch, sub_chain, sub_idom)

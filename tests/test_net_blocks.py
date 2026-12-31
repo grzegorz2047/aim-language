@@ -367,6 +367,98 @@ class Blocks(unittest.TestCase):
         self.assertIn([(0, 1100), (1100, 2200)], [sorted(where) for where, _ in spans])
 
 
+def masked(layers=3, inner_shape=False, shared_shape=False):
+    """Warstwy z maską liczoną z długości wejścia (Shape), jak w eksportach transformers.js."""
+    rng = np.random.default_rng(1)
+    w = {"emb": numpy_helper.from_array(rng.standard_normal((10, 4)).astype("f"), "emb"),
+         "head": numpy_helper.from_array(rng.standard_normal((4, 3)).astype("f"), "head")}
+    nodes = [helper.make_node("Gather", ["emb", "ids"], ["x0"], name="/embed"),
+             helper.make_node("Shape", ["ids"], ["len"], name="/mask/shape"),
+             helper.make_node("Cast", ["len"], ["lenf"], to=T.FLOAT, name="/mask/cast"),
+             helper.make_node("Reciprocal", ["lenf"], ["mask"], name="/mask/inv")]
+    if shared_shape:
+        nodes.append(helper.make_node("Shape", ["x0"], ["s0"], name="/shared/shape"))
+    x = "x0"
+    for k in range(layers):
+        for name, shape in ((f"w{k}", (4, 8)), (f"v{k}", (8, 4))):
+            w[name] = numpy_helper.from_array(rng.standard_normal(shape).astype("f"), name)
+        h = f"h{k}"
+        nodes += [helper.make_node("Mul", [x, "mask"], [f"{h}.m"], name=f"/layers.{k}/mask"),
+                  helper.make_node("MatMul", [f"{h}.m", f"w{k}"], [f"{h}.a"], name=f"/layers.{k}/up"),
+                  helper.make_node("Relu", [f"{h}.a"], [f"{h}.b"], name=f"/layers.{k}/act")]
+        after = f"{h}.b"
+        if inner_shape:
+            nodes += [helper.make_node("Shape", [f"{h}.a"], [f"{h}.s"], name=f"/layers.{k}/shape"),
+                      helper.make_node("Reshape", [f"{h}.b", f"{h}.s"], [f"{h}.r"], name=f"/layers.{k}/reshape")]
+            after = f"{h}.r"
+        nodes += [helper.make_node("MatMul", [after, f"v{k}"], [f"{h}.c"], name=f"/layers.{k}/down")]
+        last = f"{h}.c"
+        if shared_shape:
+            nodes.append(helper.make_node("Reshape", [last, "s0"], [f"{h}.q"], name=f"/layers.{k}/keep"))
+            last = f"{h}.q"
+        nodes.append(helper.make_node("Add", [x, last], [h], name=f"/layers.{k}/add"))
+        x = h
+    nodes.append(helper.make_node("MatMul", [x, "head"], ["y"], name="/head"))
+    return graph(nodes, [port("ids", T.INT64, ["n"])], [port("y", T.FLOAT, ["n", 3])], list(w.values()))
+
+
+def layer_kinds(report, layers=3):
+    return [k for k in report.get("kinds", []) if k["level"] == "warstwy" and k["occurrences"] == layers]
+
+
+class ShapeIsNotData(unittest.TestCase):
+    def test_mask_from_input_length_does_not_hide_the_layers(self):
+        report = find_blocks(masked())
+        self.assertGreaterEqual(report["trunk_cuts"], 3)
+        self.assertTrue(layer_kinds(report), report.get("trunk_cuts"))
+
+    def test_shape_inside_a_layer_belongs_to_that_layer(self):
+        report = find_blocks(masked(inner_shape=True))
+        sizes = {k["nodes_per_occurrence"] for k in layer_kinds(report)}
+        self.assertIn(7, sizes)
+
+    def test_shape_used_by_every_layer_stays_outside_the_layers(self):
+        model = masked(shared_shape=True)
+        report = find_blocks(model)
+        shared = [k for k, n in enumerate(model.graph.node) if n.name == "/shared/shape"][0]
+        layers = layer_kinds(report)
+        self.assertTrue(layers)
+        for kind in layers:
+            for nodes in kind["node_indices"]:
+                self.assertNotIn(shared, nodes)
+
+    def test_input_reaching_the_output_only_through_shape_gives_a_reason(self):
+        one = numpy_helper.from_array(np.ones(1, "f"), "one")
+        model = graph([helper.make_node("Shape", ["x"], ["s"], name="/s"),
+                       helper.make_node("Expand", ["one", "s"], ["y"], name="/e")],
+                      [port("x", T.FLOAT, ["n"])], [port("y", T.FLOAT, ["n"])], [one])
+        report = find_blocks(model)
+        self.assertIn("reason", report)
+
+    def test_shape_of_a_value_dependent_result_is_data(self):
+        model = graph([helper.make_node("NonZero", ["x"], ["nz"], name="/nz"),
+                       helper.make_node("Shape", ["nz"], ["s"], name="/s"),
+                       helper.make_node("Cast", ["s"], ["y"], to=T.FLOAT, name="/c")],
+                      [port("x", T.FLOAT, ["n"])], [port("y", T.FLOAT, [2])])
+        g = _Graph(model.graph)
+        self.assertFalse(g.shape_only[1])
+        self.assertFalse(g.shape_only[2])
+        plain = graph([helper.make_node("Shape", ["x"], ["s"], name="/s"),
+                       helper.make_node("Cast", ["s"], ["y"], to=T.FLOAT, name="/c")],
+                      [port("x", T.FLOAT, ["n"])], [port("y", T.FLOAT, [1])])
+        g = _Graph(plain.graph)
+        self.assertTrue(g.shape_only[0] and g.shape_only[1])
+
+    def test_order_and_names_do_not_matter_with_shape_paths(self):
+        model = masked(inner_shape=True, shared_shape=True)
+        base = find_blocks(model)
+        for seed in range(3):
+            other = find_blocks(shuffled(model, seed))
+            self.assertEqual(base["trunk_cuts"], other["trunk_cuts"])
+            self.assertEqual(sorted(k["signature"] for k in base["kinds"]),
+                             sorted(k["signature"] for k in other["kinds"]))
+
+
 class BlocksCommand(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -401,6 +493,23 @@ class BlocksCommand(unittest.TestCase):
         self.ref.write_bytes(fused().SerializeToString())
         report = json.loads(self.cli(self.dir / "f.aim", blocks=True)[0])
         self.assertEqual(report["blocks_unfused"]["split_nodes"], 4)
+
+    def test_blocks_without_code_when_multi_rejects_the_graph(self):
+        branch = lambda op: helper.make_graph([helper.make_node(op, ["x"], ["z"])], "g", [],
+                                              [port("z", T.FLOAT, ["n"])])
+        model = graph([helper.make_node("If", ["c"], ["y"], then_branch=branch("Identity"),
+                                        else_branch=branch("Neg"), name="/if")],
+                      [port("c", T.BOOL, []), port("x", T.FLOAT, ["n"])], [port("y", T.FLOAT, ["n"])])
+        self.ref.write_bytes(model.SerializeToString())
+        out = self.dir / "g.aim"
+        text, _ = self.cli(out, rc=1, blocks=True)
+        report = json.loads(text)
+        self.assertFalse(report["code_written"])
+        self.assertTrue(report["multi_error"])
+        self.assertEqual(report["blocks"], find_blocks(model))
+        self.assertFalse(out.exists())
+        self.assertTrue(out.with_suffix(".report.json").exists())
+        self.cli(self.dir / "h.aim", rc=2)
 
     def test_blocks_require_multi(self):
         out = self.dir / "c.aim"

@@ -104,6 +104,10 @@ The method uses only the connections in the graph. It does not depend on names (
 
 The report is only a hint. Nothing checks it, and it does not change the code. The same signature does not mean that the order of operations may change: in floating point, adding in a different order can give a different result. The code keeps the order of the original. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
 
+Shape is not data. The output of `Shape` and `Size`, and nodes computed only from such outputs (for example a mask made from the input length), do not split the model into segments. They belong to the block that uses them; when many layers use them, they stay outside the layers. The exception is the shape of an operator whose size depends on values (`NonZero`, `Compress`, `Unique`, `TopK`, `Loop`, `Scan`).
+
+When `--multi` cannot rebuild the graph (for example the graph has `If` nodes), `--blocks` still computes the blocks report on the ONNX graph itself. No `.aim` code is written then. The report has the fields `multi_error` and `code_written: false`, and the command exits with code 1.
+
 ## Test on a GPU
 
 Run it in an environment that contains NumPy, ONNX and ONNX Runtime with DirectML.

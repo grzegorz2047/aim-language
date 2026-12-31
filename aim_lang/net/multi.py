@@ -995,6 +995,20 @@ def translate_multi(path, dest, operators=(), blocks=False):
     return {dest: source.encode(), asset: data}, report
 
 
+def blocks_without_code(path, error):
+    """Raport bloków dla grafu, którego --multi nie odtwarza (na przykład If): bez kodu AIM."""
+    path = path.resolve(strict=True)
+    raw = read_limited(path)
+    model = load_proto(raw)
+    from .blocks import find_blocks
+    report = {"multi_error": error, "reference_sha256": digest(raw), "code_written": False,
+              "blocks": find_blocks(model)}
+    split = find_blocks(model, unfused=True)
+    if split.get("split_nodes"):
+        report["blocks_unfused"] = split
+    return report
+
+
 def read_multi(source, path, *, inspect=False):
     path = path.resolve(strict=True)
 

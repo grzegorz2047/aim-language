@@ -370,7 +370,22 @@ def _multi(args, path=None, source=None):
         if args.names or args.names_template:
             raise ValueError("--multi nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
         dest = args.output or args.model.with_name(args.model.stem + "-multi.aim")
-        files, report = translate_multi(args.model, dest, args.lower_op, getattr(args, "blocks", False))
+        try:
+            files, report = translate_multi(args.model, dest, args.lower_op, getattr(args, "blocks", False))
+        except ValueError as error:
+            if not getattr(args, "blocks", False) or args.lower_op:
+                raise
+            # Raport bloków nie zależy od tłumacza: liczymy go na samym grafie ONNX.
+            from .multi import blocks_without_code
+            report = blocks_without_code(args.model, str(error))
+            _write_new({dest.with_suffix(".report.json"): _json(report).encode()})
+            if getattr(args, "json", False):
+                print(_json(report), end="")
+            else:
+                from .blocks import summary
+                print(f"Bez kodu .aim: {_terminal(report['multi_error'])}")
+                print(_terminal(summary(report["blocks"])))
+            return 1
         files[dest.with_suffix(".report.json")] = _json(report).encode()
         _write_new(files)
     else:

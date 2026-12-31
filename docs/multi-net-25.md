@@ -102,6 +102,10 @@ Niektóre eksporty łączą dodawanie resztkowe z normą w jeden operator (`Skip
 
 Metoda korzysta tylko z połączeń w grafie. Nie zależy od nazw (węzłów, wartości, wag, wejść i wyjść) ani od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych, także z węzłów `Constant`. Nie zależy od wartości wag ani od kolejności argumentów działań przemiennych, takich jak `Add` i `Mul`.
 
+Kształt to nie dane. Wynik `Shape` i `Size` oraz węzły liczone tylko z takich wyników, na przykład maska zrobiona z długości wejścia, nie dzielą modelu na odcinki. Należą do bloku, który ich używa, a gdy używa ich wiele warstw, zostają poza warstwami. Wyjątek to kształt wyniku operatora, którego rozmiar zależy od wartości (`NonZero`, `Compress`, `Unique`, `TopK`, `Loop`, `Scan`).
+
+Gdy `--multi` nie potrafi odtworzyć grafu (na przykład graf ma węzły `If`), `--blocks` i tak liczy raport bloków na samym grafie ONNX. Kod `.aim` wtedy nie powstaje. Raport ma pola `multi_error` i `code_written: false`, a polecenie kończy się kodem 1.
+
 Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Ten sam podpis nie oznacza, że wolno zmienić kolejność działań: w liczbach zmiennoprzecinkowych inna kolejność dodawania może dać inny wynik. Kod zachowuje kolejność z oryginału. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
 
 ## Test na GPU

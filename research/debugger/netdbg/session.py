@@ -9,6 +9,7 @@ import numpy as np
 
 from . import rules
 from .aimview import AimView
+from . import ab
 from .causes import MAX_TEXTS, SEED, Causes, repeated
 from .findings import KINDS, Findings
 from .model import parse_piece, softmax
@@ -37,6 +38,7 @@ class Session:
         self.examples = examples or EXAMPLES
         self._runs, self._lock = OrderedDict(), threading.RLock()
         self.causes, self._job = Causes(model), {"state": "idle"}
+        self.other, self._built = None, (None, None)   # Drugi model do porównania A/B i ostatnie zaokrąglenie.
 
     # Przebiegi.
     def _ids(self, text=None, ids=None, chat=False):
@@ -69,7 +71,7 @@ class Session:
 
     def info(self):
         c = self.cfg
-        return {"model": self.m.name, "layers": c.layers, "heads": c.heads, "groups": c.groups, "head": c.head,
+        return {"model": self.m.name, "other": self.other is not None, "layers": c.layers, "heads": c.heads, "groups": c.groups, "head": c.head,
                 "width": c.width, "neurons": c.neurons, "vocab": c.vocab, "examples": self.examples,
                 "rules": rules.RULES, "findings": self.findings(), "max_words": MAX_WORDS, "min_drop": MIN_DROP}
 
@@ -227,10 +229,14 @@ class Session:
     def map_start(self, texts=(), sequences=0, seed=SEED, chat=False, measure=None, method="zero", fixed=(), sets=(), pairs=True):
         """Zacznij liczyć w tle. Postęp podaje map_status, a przerywa map_stop."""
         args = self.map_input(texts, sequences, seed, chat, None, fixed, sets, measure=measure or None, method=method, pairs=pairs)
+        return self._background("mapa", lambda **o: self.causes.run(**args, **o))
+
+    def _background(self, kind, count):
+        """Licz w tle. Naraz tylko jedno zadanie: mapa albo porównanie A/B."""
         with self._lock:
             if self._job["state"] == "running":
-                raise ValueError("Mapa już się liczy. Przerwij ją albo poczekaj.")
-            job = self._job = {"state": "running", "done": 0, "total": 0, "stage": "przebieg bez zmian", "started": time.time(),
+                raise ValueError(f"{'Mapa' if self._job['kind'] == 'mapa' else 'Porównanie A/B'} już się liczy. Przerwij albo poczekaj.")
+            job = self._job = {"kind": kind, "state": "running", "done": 0, "total": 0, "stage": "przebieg bez zmian", "started": time.time(),
                                "stop": threading.Event()}
 
         def progress(done, total, stage):
@@ -238,7 +244,7 @@ class Session:
 
         def work():
             try:
-                job["result"] = self.causes.run(**args, progress=progress, stopped=job["stop"].is_set)
+                job["result"] = count(progress=progress, stopped=job["stop"].is_set)
                 job["state"] = "stopped" if job["result"]["stopped"] else "done"
             except ValueError as err:
                 job.update(state="error", error=str(err))
@@ -249,7 +255,7 @@ class Session:
 
     def map_status(self):
         job = self._job
-        r = {k: job[k] for k in ("state", "done", "total", "stage", "error") if k in job}
+        r = {k: job[k] for k in ("kind", "state", "done", "total", "stage", "error") if k in job}
         if job["state"] == "running":
             r["seconds"] = round(time.time() - job["started"], 1)
         elif "result" in job:
@@ -260,6 +266,29 @@ class Session:
         if "stop" in self._job:
             self._job["stop"].set()
         return self.map_status()
+
+    # Porównanie A/B.
+    def ab_side(self, side):
+        """{"texts": [...], "edits": [...], "weights": None albo {"round": "int4", "parts": [...]}, "chat": bool} -> strona."""
+        texts = [t for t in side.get("texts") or [] if t.strip()]
+        if not texts:
+            raise ValueError("Wpisz co najmniej jedno zdanie.")
+        chat, spec = bool(side.get("chat")), side.get("weights")
+        key = repr((spec.get("round"), spec.get("other"), sorted(spec.get("parts") or []))) if spec else None
+        if key != self._built[0] or not spec:   # Ostatnią wersję wag trzymamy, bo zaokrąglanie trwa kilka sekund.
+            built = ab.build(self.m, spec, self.other)
+            if spec:
+                self._built = key, built
+        model, about = self._built[1] if spec else built
+        return ab.Side(model, [self._ids(t, chat=chat) for t in texts], texts, [e.strip() for e in side.get("edits") or [] if e.strip()], about, chat)
+
+    def ab_input(self, a, b, where="koniec", target=None, causes=True):
+        a, b = self.ab_side(a), self.ab_side(b)
+        return {"a": a, "b": b, "where": where, "causes": causes, "target": self.m.find_word(target) if target else None}
+
+    def ab_start(self, **args):
+        args = self.ab_input(**args)
+        return self._background("ab", lambda **o: ab.compare(**args, **o))
 
     # Same wagi.
     def weights(self, piece):

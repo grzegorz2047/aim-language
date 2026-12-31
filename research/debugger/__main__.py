@@ -6,6 +6,7 @@
   python research/debugger porownaj "…" --zmiana L23.H4=off        przed zmianą i po niej
   python research/debugger slad "…" --droga L23.H4:4 L0.MLP:3      skąd wzięła się odpowiedź
   python research/debugger mapa "The capital of France is"         wyłącz osobno każdą głowicę i MLP, potem pary
+  python research/debugger ab "…" --b-zmiana L16.H0=off            gdzie dwa przebiegi się rozchodzą i przez którą część
   python research/debugger wagi L23.H4                             same wagi, bez tekstu
   python research/debugger kod L23.H4 "…" --zapisz wynik           część jako program AIM
   python research/debugger --siec mala …                           mała sieć ze znaną odpowiedzią
@@ -22,11 +23,13 @@ import webbrowser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from netdbg import ab as compare
 from netdbg import causes, runner, synthetic
 from netdbg.findings import Findings
 from netdbg.model import Model, fetch, parse_piece
 from netdbg.server import PORT, make_server
 from netdbg.session import Session
+from netdbg import weights
 
 
 def open_session(args):
@@ -37,7 +40,10 @@ def open_session(args):
         model = synthetic.planted() if args.siec == "mala" else synthetic.control()
         examples = [synthetic.SENTENCE, "ryba kot", "droga okno lampa ser okno"]
     found = Findings.read(args.znaleziska, model.cfg) if args.znaleziska else None
-    return Session(model, found, examples)
+    s = Session(model, found, examples)
+    if args.model_b:
+        s.other = weights.load_other(args.model_b, model)
+    return s
 
 
 def pct(p):
@@ -120,52 +126,70 @@ def read(name):
         raise ValueError(f"Plik {Path(name).name} nie jest zapisany w UTF-8. Zapisz go w tym kodowaniu.") from None
 
 
-def mapa(s, a):
-    last, fixed = [0.0], [p for x in a.stale for p in x.replace(",", " ").split()]
-    if a.ile < 1:
-        raise ValueError("--ile musi wynosić co najmniej 1.")
-    if a.powtorz and (a.zdania or a.plik or a.ciagi or a.ziarno is not None or a.rozmowa or a.mierz or a.wylaczanie or a.odpowiedz or fixed or a.zestaw
-                      or a.bez_par or a.slowo != -1):
-        raise ValueError("--powtorz bierze zdania i ustawienia z pliku. Nie podawaj ich drugi raz.")
-    target = Path(a.zapisz) if a.zapisz else None
-    if target:   # Sprawdź miejsce zapisu przed długim liczeniem.
-        if target.is_dir():
-            raise ValueError(f"{target.name} to katalog. Podaj nazwę pliku.")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        new = not target.exists()
-        target.open("a", encoding="utf-8").close()
-        if new:
-            target.unlink()
+def save_place(name):
+    """Sprawdź miejsce zapisu przed długim liczeniem."""
+    if not name:
+        return None
+    target = Path(name)
+    if target.is_dir():
+        raise ValueError(f"{target.name} to katalog. Podaj nazwę pliku.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    new = not target.exists()
+    target.open("a", encoding="utf-8").close()
+    if new:
+        target.unlink()
+    return target
+
+
+def save(target, r):
+    """Zapisz wynik i zwróć zdanie o tym. Błąd zapisu nie kasuje wyniku."""
+    try:
+        target.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+        return f"Zapisano {target.name}."
+    except OSError as err:
+        print(f"NIE ZAPISANO {target.name}: {err.strerror}.", file=sys.stderr)
+        return f"NIE ZAPISANO {target.name}: {err.strerror}."
+
+
+def saved_result(name):
+    try:
+        return json.loads(read(name))
+    except json.JSONDecodeError:
+        raise ValueError(f"Plik {Path(name).name} nie jest poprawnym zapisem JSON.") from None
+
+
+def count(work):
+    """Długie liczenie z postępem. Ctrl+C kończy je i oddaje to, co już jest."""
+    last, stop = [0.0], threading.Event()
 
     def progress(done, total, stage):
         if time.time() - last[0] > 0.5 or done == total:
             last[0] = time.time()
             print(f"\r{stage}: {done} z {total}   ", end="", file=sys.stderr, flush=True)
-    stop = threading.Event()
-    before = signal.signal(signal.SIGINT, lambda *_: stop.set())  # Ctrl+C kończy liczenie i pokazuje to, co już jest.
+    before = signal.signal(signal.SIGINT, lambda *_: stop.set())
     try:
-        if a.powtorz:
-            try:
-                saved = json.loads(read(a.powtorz))
-            except json.JSONDecodeError:
-                raise ValueError(f"Plik {Path(a.powtorz).name} nie jest poprawnym zapisem JSON.") from None
-            r, same = causes.again(s.causes, saved, progress=progress, stopped=stop.is_set)
-        else:
-            texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
-            args = s.map_input(texts, a.ciagi, causes.SEED if a.ziarno is None else a.ziarno, a.rozmowa, a.odpowiedz, fixed, [x.replace(' ', '').split("+") for x in a.zestaw])
-            r, same = s.causes.run(**args, measure=a.mierz, method=a.wylaczanie or "zero", pairs=not a.bez_par, pos=a.slowo,
-                                   progress=progress, stopped=stop.is_set), None
+        return work(progress=progress, stopped=stop.is_set)
     finally:
         signal.signal(signal.SIGINT, before)
         print(file=sys.stderr)
-    end = None
-    if target:
-        try:
-            target.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
-            end = f"Zapisano {target.name}."
-        except OSError as err:   # Wynik i tak pokażemy.
-            end = f"NIE ZAPISANO {target.name}: {err.strerror}."
-            print(end, file=sys.stderr)
+
+
+def mapa(s, a):
+    fixed = [p for x in a.stale for p in x.replace(",", " ").split()]
+    if a.ile < 1:
+        raise ValueError("--ile musi wynosić co najmniej 1.")
+    if a.powtorz and (a.zdania or a.plik or a.ciagi or a.ziarno is not None or a.rozmowa or a.mierz or a.wylaczanie or a.odpowiedz or fixed or a.zestaw
+                      or a.bez_par or a.slowo != -1):
+        raise ValueError("--powtorz bierze zdania i ustawienia z pliku. Nie podawaj ich drugi raz.")
+    target, same = save_place(a.zapisz), None
+    if a.powtorz:
+        saved = saved_result(a.powtorz)
+        r, same = count(lambda **o: causes.again(s.causes, saved, **o))
+    else:
+        texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
+        args = s.map_input(texts, a.ciagi, causes.SEED if a.ziarno is None else a.ziarno, a.rozmowa, a.odpowiedz, fixed, [x.replace(' ', '').split("+") for x in a.zestaw])
+        r = count(lambda **o: s.causes.run(**args, measure=a.mierz, method=a.wylaczanie or "zero", pairs=not a.bez_par, pos=a.slowo, **o))
+    end = save(target, r) if target else None
 
     def value(x, key="effect"):
         return "nie zmierzono" if x[key] is None else f"{x[key]:+.3f}"
@@ -203,6 +227,85 @@ def mapa(s, a):
         gap = "brak wspólnych pomiarów" if same["largest"] is None else f"największa różnica {same['largest']:.1e} na {same['compared']} pomiarach"
         if same["only_one"]:
             gap += f", części i pary obecne tylko w jednej mapie: {same['only_one']}"
+        lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Te same pliki modelu: {'tak' if same['same_model'] else 'nie'}.")
+    if end:
+        lines.append(end)
+    return r, "\n".join(lines)
+
+
+def ab(s, a):
+    if a.ile < 1 or not 0 <= a.prog <= 2:
+        raise ValueError("--ile musi wynosić co najmniej 1, a --prog od 0 do 2.")
+    target, same = save_place(a.zapisz), None
+    if a.powtorz:
+        if a.zdania or a.plik or a.b_zdanie or a.b_plik or a.a_zmiana or a.b_zmiana or a.a_wagi or a.b_wagi or a.czesci or a.zamien \
+                or a.wszystkie or a.odpowiedz or a.rozmowa or a.bez_przyczyn:
+            raise ValueError("--powtorz bierze zdania i ustawienia z pliku. Nie podawaj ich drugi raz.")
+        saved = saved_result(a.powtorz)
+        r, same = count(lambda **o: compare.again(s.m, saved, s.other, **o))
+    else:
+        texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
+        other = [*a.b_zdanie, *(read(a.b_plik).splitlines() if a.b_plik else [])]
+        parts = [p for x in a.czesci for p in x.replace(",", " ").split()]
+        if parts and "int4" not in (a.a_wagi, a.b_wagi) and "int8" not in (a.a_wagi, a.b_wagi):
+            raise ValueError("--czesci wybiera części do zaokrąglenia. Dodaj --b-wagi int8 albo int4.")
+
+        def side(texts, edits, kind):
+            spec = {"other": True} if kind == "drugi" else {"round": kind, "parts": parts} if kind else None
+            return {"texts": texts, "edits": edits, "weights": spec, "chat": a.rozmowa}
+        sides = [side(texts, a.a_zmiana, a.a_wagi), side(other or texts, a.b_zmiana, a.b_wagi or ("drugi" if a.model_b else None))]
+        args = s.ab_input(*(sides[::-1] if a.zamien else sides), "wszystkie" if a.wszystkie else "koniec", a.odpowiedz, not a.bez_przyczyn)
+        r = count(lambda **o: compare.compare(**args, **o))
+    end = save(target, r) if target else None
+
+    def value(x):
+        return "–" if x["effect"] is None else f"{x['effect']:+.4f}"
+
+    def place(x):
+        return "nie ma" if x is None else f"{r['stages'][x['stage']]}, słowo {x['word']}, {100 * x['size']:.3g}% wielkości stanu"
+    lines = [f"Porównanie A/B. Zdania: {len(r['sentences'])}. Pomiar: {r['where_text']}."]
+    for name, x in zip("AB", r["sides"]):
+        w = x["weights"]
+        about = w["kind"] + (f" {w['round'].upper()} ({', '.join(w['parts']) if len(w['parts']) < 6 else 'części: ' + str(len(w['parts']))})" if "round" in w else "")
+        lines.append(f"  {name}: wagi {about}; zmiany: {', '.join(x['edits']) or 'brak'}; „{(x['texts'] or ['(tokeny)'])[0]}”")
+        if "round" in w:
+            lines.append(f"     {w['rule']}")
+    lines += r["notes"]
+    for n, x in enumerate(r["sentences"][:a.ile]):
+        if x is None:
+            lines.append(f"Zdanie {n + 1}: nie zmierzono.")
+            continue
+        lines.append(f"Zdanie {n + 1}: odległość odpowiedzi {x['distance']:.4f} nata")
+        lines.append(f"  pierwsza różnica w ogóle: {place(compare.first(x['rel']))}")
+        lines.append(f"  pierwsza znacząca (od {100 * a.prog:g}%): {place(compare.first(x['rel'], a.prog))}")
+        w = x["word"]
+        lines.append("  końcowa odpowiedź wszędzie taka sama" if w is None else
+                     f"  inna odpowiedź najwcześniej po słowie {w} „{x['words'][0][w]}”: A „{x['answers'][0][-1][w]}”, B „{x['answers'][1][-1][w]}”, "
+                     f"w rachunku ze stanów na stałe od warstwy {x['since'][w]}")
+        if x["change"] is not None and r["where"] == "koniec":
+            lines.append(f"  szansa słowa „{x['targets'][0]}”: zmiana logarytmu {x['change']:+.4f}")
+    if r["causes"] and r["distance"]["effect"]:
+        d = r["distance"]
+        lines.append(f"Średnia odległość {d['effect']:.4f}" + ("" if d["sd"] is None else f" ±{d['sd']:.4f}, zdań: {d['n']}") + ". Ile z niej znika:")
+        lists = [[x for x in r[k] if x["gone"]["effect"] is not None] for k in ("restore", "insert")]
+        rank = [{x["part"]: n + 1 for n, x in enumerate(rows)} for rows in lists]
+        for k, title in enumerate(("w B część wzięta z A", "w A część wzięta z B")):
+            rows, back = lists[k], lists[1 - k]
+            cut = rows if len(rows) <= a.ile else rows[:a.ile - a.ile // 3] + rows[len(rows) - a.ile // 3:]
+            lines.append(f"{title}   {'nata':>9}{'udział':>9}  miejsce na drugiej liście")
+            for x in cut:
+                noise = "" if x["gone"]["sd"] is None else f"  ±{x['gone']['sd']:.4f}, dodatni w {x['gone']['helps']} z {x['gone']['n']}"
+                share = "–" if x["share"] is None else f"{100 * x['share']:+.1f}%"
+                lines.append(f"  {x['part']:20}{value(x['gone']):>10}{share:>9}  {rank[1 - k].get(x['part'], '–')} z {len(back)}{noise}")
+        same_parts = sum(x.get("reason") == "taka sama w A i B" for x in r["restore"])
+        missing = [sum(x.get("reason") == "nie zmierzono" for x in r[k]) for k in ("restore", "insert")]
+        lines.append(f"Części takie same w A i B: {same_parts}." + (f" Nie zmierzono: {missing[0]} i {missing[1]}." if any(missing) else ""))
+        lines.append("Wartość ujemna: po zamianie jest dalej niż było. Udziały nie muszą się sumować do 100%.")
+        if r["exact"] is not None:
+            lines.append(f"Kontrola: wszystkie części naraz dają dokładnie drugą stronę: {'tak' if r['exact'] else 'NIE'}.")
+    lines.append("Odpowiedzi ze stanów pośrednich to rachunek, a listy części to pomiar. Dotyczy tylko tych zdań.")
+    if same:
+        gap = "brak wspólnych pomiarów" if same["largest"] is None else f"największa różnica {same['largest']:.1e} na {same['compared']} pomiarach"
         lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Te same pliki modelu: {'tak' if same['same_model'] else 'nie'}.")
     if end:
         lines.append(end)
@@ -279,6 +382,7 @@ def main():
     p = argparse.ArgumentParser(prog="debugger", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--siec", choices=("smol", "mala", "losowa"), default="smol", help="który model wczytać")
     p.add_argument("--model", help="katalog z plikami modelu (domyślnie pobiera je raz do pamięci podręcznej)")
+    p.add_argument("--model-b", metavar="KATALOG", help="drugi model o tych samych kształtach, do porównania A/B")
     p.add_argument("--znaleziska", help="plik findings.json do pokazania w widoku wag")
     p.add_argument("--json", action="store_true", help="wypisz pełne dane zamiast skrótu")
     sub = p.add_subparsers(dest="polecenie")
@@ -319,6 +423,26 @@ def main():
     x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")
     x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
     x.add_argument("--powtorz", metavar="PLIK", help="powtórz zapisaną mapę i porównaj")
+    x = sub.add_parser("ab", help="porównaj dwa przebiegi i znajdź część odpowiedzialną za różnicę", epilog=weights.__doc__,
+                       formatter_class=argparse.RawDescriptionHelpFormatter)
+    x.add_argument("zdania", nargs="*", metavar="zdanie", help="zdanie strony A, a bez --b-zdanie także B")
+    x.add_argument("--plik", help="plik tekstowy, jedno zdanie w wierszu")
+    x.add_argument("--b-zdanie", action="append", default=[], help="inne zdanie dla B, o tej samej liczbie tokenów, można powtórzyć")
+    x.add_argument("--b-plik", help="plik ze zdaniami dla B")
+    x.add_argument("--a-zmiana", action="append", default=[], help="zmiana w A, np. L23.H4=off, można powtórzyć")
+    x.add_argument("--b-zmiana", action="append", default=[], help="zmiana w B, można powtórzyć")
+    x.add_argument("--a-wagi", choices=("int8", "int4", "drugi"), help="wagi A: zaokrąglone albo z --model-b")
+    x.add_argument("--b-wagi", choices=("int8", "int4", "drugi"), help="wagi B: zaokrąglone albo z --model-b")
+    x.add_argument("--czesci", action="append", default=[], help="co zaokrąglić: L3.uwaga, L3.MLP, L3, emb, kilka po przecinku; domyślnie wszystko")
+    x.add_argument("--wszystkie", action="store_true", help="mierz po każdym słowie, a nie tylko po ostatnim")
+    x.add_argument("--odpowiedz", help="które słowo śledzić po ostatnim słowie zdania")
+    x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
+    x.add_argument("--prog", type=float, default=compare.LIMIT, help=f"od jakiej części wielkości stanu różnica jest znacząca, domyślnie {compare.LIMIT}")
+    x.add_argument("--zamien", action="store_true", help="zamień strony A i B")
+    x.add_argument("--bez-przyczyn", action="store_true", help="tylko miejsca różnic, bez sprawdzania części")
+    x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")
+    x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
+    x.add_argument("--powtorz", metavar="PLIK", help="powtórz zapisane porównanie")
     x = sub.add_parser("wagi", help="jedna część sieci bez żadnego tekstu")
     x.add_argument("czesc")
     x = sub.add_parser("kod", help="część jako program AIM", parents=[])

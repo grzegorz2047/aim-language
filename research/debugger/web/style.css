@@ -92,16 +92,30 @@ td, th { padding: 2px 6px 2px 0; vertical-align: middle; }
 pre { margin: 0; max-height: 420px; overflow: auto; background: var(--page); border-radius: 6px; padding: 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; }
 pre .c { color: var(--soft); } pre .k { color: var(--link); }
 textarea { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; width: 100%; resize: vertical; }
-#causeform { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-bottom: 10px; }
-#causeform label:not(.check) { display: grid; gap: 2px; color: var(--soft); font-size: 12.5px; }
-#causeform label > * { color: var(--ink); font-size: 14px; }
-#causeform .full { flex-basis: 100%; }
-#causeform .check { padding-bottom: 5px; }
+.fields { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-bottom: 10px; }
+.fields label:not(.check) { display: grid; gap: 2px; color: var(--soft); font-size: 12.5px; }
+.fields label > * { color: var(--ink); font-size: 14px; }
+.fields .full { flex-basis: 100%; }
+.fields .half { flex: 1 1 320px; }
+.fields .check { padding-bottom: 5px; }
 progress { width: 100%; height: 10px; accent-color: var(--blue); }
 .heat .none { background: repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 6px); }
 .causes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 16px; align-items: start; }
 .causes > * { min-width: 0; }
 .sets { max-width: 720px; }
+.growth { max-height: 460px; margin-bottom: 8px; }
+.growth .heat > * { height: 13px; line-height: 13px; font-size: 11px; }
+.growth .heat .cell { min-width: 26px; }
+.growth .heat .word { height: 17px; line-height: 17px; text-overflow: ellipsis; padding-right: 4px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.growth .other { box-shadow: inset 3px 0 var(--red); }
+.growth .exact { background: none; border: 1px dotted var(--line); }
+.growth .chosen { outline: 2px solid var(--ink); }
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 16px; }
+.lists > * { min-width: 0; }
+h4 { font-size: 13px; margin: 6px 0 2px; }
+#abfacts th { width: 190px; }
+#absentence { max-width: min(100%, 420px); }
+.actions label { min-width: 0; max-width: 100%; }
 .mark { font-size: 12px; white-space: nowrap; }
 .short { display: none; }
 q { display: block; quotes: "„" "”"; overflow-wrap: anywhere; }
@@ -121,7 +135,7 @@ q { display: block; quotes: "„" "”"; overflow-wrap: anywhere; }
   #tabs button[aria-current] { border-color: var(--link); font-weight: 600; }
   section { display: none; padding: 10px; }
   body[data-tab=mapa] #mapa, body[data-tab=podglad] #podglad, body[data-tab=slad] #slad, body[data-tab=zmiana] #zmiana,
-  body[data-tab=przyczyny] #przyczyny, body[data-tab=czesc] #czesc, body[data-tab=spis] #spis, body[data-tab=znaleziska] #znaleziska { display: block; }
+  body[data-tab=przyczyny] #przyczyny, body[data-tab=ab] #ab, body[data-tab=czesc] #czesc, body[data-tab=spis] #spis, body[data-tab=znaleziska] #znaleziska { display: block; }
   .flow { columns: 1; }
   .causes { grid-template-columns: minmax(0, 1fr); }
   .col { display: block; }
@@ -135,7 +149,7 @@ q { display: block; quotes: "„" "”"; overflow-wrap: anywhere; }
   .mark { white-space: normal; }
   button, input, select, textarea { min-height: 34px; }
   .chip button, button.piece { min-height: 26px; }
-  #causeform label:not(.check) { flex: 1 1 100%; }
+  .fields label:not(.check) { flex: 1 1 100%; }
   .heat button, #map .cell { min-height: 0; }
   #map .cell { height: 26px; line-height: 26px; }
   #helptext { grid-template-columns: 1fr; }

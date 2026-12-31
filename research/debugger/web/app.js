@@ -3,7 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const S = {info: null, ids: [], words: [], chat: false, edits: [], stops: [], run: null, clean: null,
-           at: {layer: 0, stage: 'mlp', pos: 0}, piece: null, target: null, contrast: null, path: [], turn: {}, copied: ''};
+           at: {layer: 0, stage: 'mlp', pos: 0}, piece: null, target: null, contrast: null, path: [], turn: {}, copied: '', copiedAb: ''};
 
 // Budowa elementów. Teksty trafiają do textContent, więc słowa modelu nie mogą stać się kodem HTML.
 function h(tag, props = {}, ...kids) {
@@ -88,6 +88,7 @@ async function load(args, place) {
       S.target = null; S.path = [];
       // Nie kasuj zdań wpisanych do mapy.
       if (args.text && $('ctexts').value === S.copied) { $('ctexts').value = S.copied = args.text.replace(/\n/g, ' '); $('cchat').checked = S.chat; }
+      if (args.text && $('atexts').value === S.copiedAb) { $('atexts').value = S.copiedAb = args.text.replace(/\n/g, ' '); $('abchat').checked = S.chat; }
     }
     Object.assign(S, {run, clean, ids: run.ids, words: run.words});
     const last = run.ids.length - 1;
@@ -446,29 +447,31 @@ const effect = (x, key = 'effect') => x[key] == null ? h('span', {class: 'none'}
 const several = x => x.sd == null ? null : `±${num(x.sd, 2)}, dodatni w ${x.helps} z ${x.n}`;
 
 // Panel postępu powstaje raz. Potem zmieniają się tylko liczby, więc przycisk nie ucieka spod palca ani klawiatury.
-function progressPanel() {
-  const text = h('span'), line = h('progress', {'aria-label': 'Postęp mapy'});
+function progressPanel(panel) {
+  const text = h('span'), line = h('progress', {'aria-label': 'Postęp liczenia'});
   const stop = h('button', {type: 'button', onclick: async () => {
     stop.disabled = true; stop.textContent = 'Przerywam…';
     try { await api('map_stop'); } catch (err) { say(err.message, true); stop.disabled = false; stop.textContent = 'Przerwij'; }
   }}, 'Przerwij');
-  fill('causes', h('p', {}, text, ' ', stop), line);
+  fill(panel, h('p', {}, text, ' ', stop), line);
   return r => {
     text.textContent = `${r.stage[0].toUpperCase() + r.stage.slice(1)}: ${r.done} z ${r.total || '…'}, ${num(r.seconds, 0)} s`;
     line.max = r.total || 1; line.value = r.done;
   };
 }
 
-async function followMap(fresh, opening = false) {
+// Mapa i porównanie A/B liczą się w tle, ale nigdy naraz. kind mówi, na które z nich czeka ten panel.
+async function follow(panel, kind, draw, fresh, opening = false) {
   let show;
   for (;;) {
     const r = await api('map_status');
     if (!fresh()) return;
+    if (r.kind !== kind) return fill(panel);
     if (r.state === 'error' && !opening) throw new Error(r.error);
-    if (r.result) return drawCauses(r.result);
-    if (r.state !== 'running') return fill('causes');
+    if (r.result) return draw(r.result);
+    if (r.state !== 'running') return fill(panel);
     opening = false;
-    show ||= progressPanel();
+    show ||= progressPanel(panel);
     show(r);
     await new Promise(ok => setTimeout(ok, 400));
   }
@@ -530,14 +533,150 @@ $('causeform').onsubmit = e => {
     say('');
     const args = {texts: sequences ? [] : $('ctexts').value.split('\n'), sequences, seed: +$('cseed').value, chat: $('cchat').checked, measure: $('cmeasure').value || null, method: $('cmethod').value,
       fixed: list('cfixed'), sets: list('csets').map(x => x.split('+')), pairs: $('cpairs').checked};
-    try {
-      await api('map_start', args);
-    } catch (err) {   // Gdy inna mapa już się liczy, pokazuj dalej jej postęp.
-      if ((await api('map_status')).state !== 'running') throw err;
-      say(err.message, true);
-    }
-    await followMap(fresh);
+    await start('map_start', args, 'mapa');
+    await follow('causes', 'mapa', drawCauses, fresh);
   });
+};
+
+async function start(name, args, kind) {
+  try {
+    await api(name, args);
+  } catch (err) {   // Gdy takie samo zadanie już się liczy, pokazuj dalej jego postęp.
+    const now = await api('map_status');
+    if (now.state !== 'running' || now.kind !== kind) throw err;
+    say(err.message, true);
+  }
+}
+
+// Porównanie A/B.
+// Mała liczba nie może wyglądać jak dokładne zero.
+const about = (x, d) => x !== 0 && Math.abs(x) < 0.5 * 10 ** -d ? '≈ 0' : signed(x, d);
+const abName = name => /^L\d+\.(H\d+|MLP)$/.test(name) ? piece(name) : h('span', {class: 'word'}, name);
+function abFirst(rel, limit) {   // Najpierw etap, potem słowo. Tak samo liczy netdbg/ab.py.
+  for (let stage = 0; stage < rel.length; stage++) {
+    const word = rel[stage].findIndex(v => v > 0 && v >= limit);
+    if (word >= 0) return {stage, word, size: rel[stage][word]};
+  }
+  return null;
+}
+const share = x => x === 0 ? '0%' : x < 1e-4 ? (100 * x).toExponential(1).replace('.', ',') + '%' : num(100 * x, x < 0.01 ? 3 : 1) + '%';
+
+function abSide(name, x) {
+  const w = x.weights;
+  return h('p', {}, h('strong', {}, name + ': '), `wagi ${w.kind}`, w.round && ` ${w.round.toUpperCase()}`, `, zmiany: ${x.edits.join('; ') || 'brak'}`,
+    w.round && h('span', {class: 'muted'}, ` Zaokrąglone części: ${w.parts.length < 7 ? w.parts.join(', ') : w.parts.length}. ${w.rule}`));
+}
+
+// Pokaż miejsce w widokach na górze. One znają tylko wagi bez zmian.
+async function abJump(side, n, layer, pos) {
+  S.edits = [...side.edits]; S.chat = side.chat; $('chat').checked = side.chat;
+  if (side.texts) $('text').value = side.texts[n];
+  drawChips(); say('');
+  await load({ids: side.rows[n]}, {layer, stage: 'mlp', pos});
+  showTab('mapa'); $('mapa').scrollIntoView({block: 'nearest'});
+}
+
+function drawAb(r, view = {}) {
+  const v = {n: r.sentences.findIndex(x => x), limit: r.limit, all: false, ...view}, x = r.sentences[v.n];
+  const again = more => drawAb(r, {...v, ...more});
+  const out = [r.notes.map(t => h('p', {class: r.stopped && t === r.notes[0] || t.startsWith('BŁĄD') ? 'verdict' : ''}, t)), abSide('A', r.sides[0]), abSide('B', r.sides[1])];
+  if (!x) return fill('abresult', out, none('Nie zmierzono żadnego zdania.'));
+  const save = () => {
+    const a = h('a', {href: URL.createObjectURL(new Blob([JSON.stringify(r, null, 1)], {type: 'application/json'})), download: 'porownanie-ab.json'});
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const several = r.sentences.length > 1, [wa, wb] = x.words;
+  const at = (pos, name = 'słowo') => [`${name} ${pos} „`, word(wa[pos]), wa[pos] !== wb[pos] && [' / ', word(wb[pos])], '”'];
+  const place = f => f ? [r.stages[f.stage], ', ', at(f.word), `, ${share(f.size)} wielkości stanu`] : 'nie ma';
+  const limit = h('input', {type: 'number', id: 'ablimit', min: 0, max: 200, step: 'any', value: +(100 * v.limit).toPrecision(6), onchange: e => again({limit: Math.max(0, +e.target.value / 100)})});
+  const real = r.sides.map((s, i) => [s, 'AB'[i]]).filter(([s]) => s.weights.kind === 'bez zmian');
+  const w = x.word;
+  out.push(
+    h('div', {class: 'actions'}, h('button', {type: 'button', onclick: save}, 'Zapisz JSON'),
+      several && h('label', {}, 'Zdanie ', h('select', {id: 'absentence', onchange: e => again({n: +e.target.value, cell: null})},
+        r.sentences.map((s, n) => h('option', {value: n, disabled: !s, selected: n === v.n}, `${n + 1}. ${(r.sides[0].texts?.[n] || '').slice(0, 60)}${s ? '' : ' (nie zmierzono)'}`))))),
+    h('h3', {}, 'Gdzie się rozchodzą'),
+    h('table', {class: 'sets', id: 'abfacts'},
+      h('tr', {}, h('th', {}, 'pierwsza różnica w ogóle'), h('td', {}, place(abFirst(x.rel, 0)))),
+      h('tr', {}, h('th', {}, h('label', {}, 'pierwsza znacząca, od ', limit, ' %')), h('td', {}, place(abFirst(x.rel, v.limit)))),
+      h('tr', {}, h('th', {}, 'pierwsza inna odpowiedź'), h('td', {}, w == null ? 'Końcowe odpowiedzi są wszędzie takie same.' : ['po ', at(w, 'słowie'), ': A ', word(x.answers[0].at(-1)[w]), ` ${pct(x.top[0][w])}, B `, word(x.answers[1].at(-1)[w]), ` ${pct(x.top[1][w])}. `,
+        h('br'), badgeCount(), ` W odczycie ze stanów pośrednich inna na stałe od warstwy ${x.since[w]}. `,
+        h('div', {class: 'actions'}, real.map(([s, name]) => h('button', {type: 'button', onclick: () => abJump(s, v.n, x.since[w], w)}, `Pokaż w mapie ${name}`)),
+        h('button', {type: 'button', onclick: () => { again({cell: [2 * x.since[w] + 2, w]}); $('abresult').querySelector('.chosen').scrollIntoView({block: 'nearest', inline: 'nearest'}); }}, 'Skocz w tabeli niżej'))])),
+      h('tr', {}, h('th', {}, 'odległość odpowiedzi'), h('td', {}, x.distance === 0 ? '0 (dokładnie)' : `${num(x.distance, 4)} nata`,
+        x.change != null && x.targets.length === 1 && [`, szansa słowa `, word(x.targets[0]), `: zmiana logarytmu ${signed(x.change, 4)}`],
+        x.change != null && x.targets.length > 1 && `, średnia zmiana logarytmu szansy śledzonych słów ${signed(x.change, 4)}`))));
+  // Skala logarytmiczna: od 0,01% do 100% wielkości stanu.
+  const tint = d => heat(1 + Math.log10(Math.max(d, 1e-4)) / 4);
+  out.push(h('h3', {}, 'Jak różnica rośnie'),
+    h('div', {class: 'scroll growth', tabindex: 0, 'aria-label': 'Wielkość różnicy po każdym etapie i słowie'}, h('div', {class: 'heat', style: {'grid-template-columns': `max-content repeat(${wa.length}, minmax(26px, 74px))`}},
+      h('span', {class: 'word'}), wa.map((t, i) => h('span', {class: 'word', title: `${i} ${t}`}, t)),
+      x.rel.map((row, stage) => [h('span', {class: 'label'}, r.stages[stage]), row.map((d, pos) => {
+        const l = stage === r.stages.length - 1 ? x.other.length - 1 : stage && stage % 2 === 0 ? stage / 2 - 1 : -1, other = l >= 0 && x.other[l][pos];
+        const chosen = v.cell && v.cell[0] === stage && v.cell[1] === pos;
+        return h('span', {class: 'cell' + (d === 0 ? ' exact' : '') + (other ? ' other' : '') + (chosen ? ' chosen' : ''), style: d === 0 ? null : {'background-color': tint(d)},
+          'data-tip': `${r.stages[stage]}, słowo ${pos} „${wa[pos]}”
+różnica: ${share(d)} wielkości stanu` + (l >= 0 ? `
+odpowiedź A: ${x.answers[0][l][pos]}
+odpowiedź B: ${x.answers[1][l][pos]}` : '')});
+      })]))),
+    h('p', {class: 'muted'}, h('span', {class: 'scale', style: {background: `linear-gradient(90deg, ${heat(0)}, ${heat(0.5)}, ${heat(1)})`}}), ' od 0,01% do 100% wielkości stanu, skala logarytmiczna. Pusta komórka: dokładnie zero. Czerwony brzeg: inna najlepsza odpowiedź w odczycie z tego miejsca.'));
+  if (several) {
+    const done = r.sentences.filter(Boolean), stat = done[0].rel.map((_, s) => {
+      const m = done.map(y => y.rel[s].reduce((a, b) => a + b) / y.rel[s].length), mean = m.reduce((a, b) => a + b) / m.length;
+      return [mean, m.length > 1 ? Math.sqrt(m.reduce((a, b) => a + (b - mean) ** 2, 0) / (m.length - 1)) : null];
+    }), top = Math.max(...stat.map(s => s[0]), 1e-12);
+    out.push(h('details', {}, h('summary', {}, `Średnio po wszystkich zdaniach (${done.length})`), h('div', {class: 'scroll sets'}, h('table', {}, h('tr', {}, h('th', {}, 'etap'), h('th', {}, 'różnica względem stanu'), h('th', {class: 'num'}, 'średnia'), h('th', {class: 'num'}, 'rozrzut')),
+      stat.map(([m, sd], s) => h('tr', {}, h('td', {}, r.stages[s]), h('td', {style: {width: '45%'}}, bar(m, top)), h('td', {class: 'num'}, share(m)), h('td', {class: 'num'}, sd == null ? '–' : '±' + share(sd))))))));
+  }
+  out.push(abLists(r, v, again));
+  fill('abresult', out);
+}
+const badgeCount = () => h('span', {class: 'badge sum'}, 'rachunek, nie przyczyna');
+
+function abLists(r, v, again) {
+  if (!r.causes) return none('Części: nie zmierzono.');
+  const d = r.distance;
+  if (d.effect === 0) return none('Nie ma różnicy, więc nie ma czego przypisać częściom.');
+  const lists = [r.restore, r.insert].map(rows => rows.filter(x => x.gone.effect != null));
+  const rank = lists.map(rows => new Map(rows.map((x, i) => [x.part, i + 1])));
+  const missing = [r.restore, r.insert].map(rows => rows.filter(x => x.reason === 'nie zmierzono').length), equal = r.restore.filter(x => x.reason === 'taka sama w A i B').length;
+  const max = Math.max(...lists.flat().map(x => Math.abs(x.gone.effect)), 1e-12), many = d.n > 1;
+  const chance = lists.flat().some(x => x.chance.effect != null);
+  const list = (k, title, what) => {
+    const rows = lists[k], cut = v.all || rows.length <= 16 ? rows : [...rows.slice(0, 10), null, ...rows.slice(-5)];
+    return h('div', {class: 'ablist'}, h('h4', {}, title), h('p', {class: 'muted'}, what), missing[k] > 0 && h('p', {class: 'none'}, `Nie zmierzono części: ${missing[k]}.`),
+      h('div', {class: 'scroll'}, h('table', {}, h('tr', {}, h('th', {}, 'część'), h('th', {class: 'long'}), h('th', {class: 'num'}, 'znika'), h('th', {class: 'num'}, 'naty'), chance && h('th', {class: 'num long', title: 'jaka część zmiany szansy śledzonego słowa idzie za tą częścią'}, 'szansa słowa'), h('th', {class: 'num'}, 'na drugiej liście')),
+        cut.map(x => x ? h('tr', {}, h('td', {}, abName(x.part)), h('td', {class: 'long', style: {width: '22%'}}, bar(x.gone.effect, max, true)), h('td', {class: 'num'}, x.share == null ? '–' : about(100 * x.share, 1) + '%'),
+          h('td', {class: 'num'}, about(x.gone.effect, 4), many && h('div', {class: 'muted'}, x.gone.sd == null ? '' : `±${num(x.gone.sd, 3)}, dodatni w ${x.gone.helps} z ${x.gone.n}`)),
+          chance && h('td', {class: 'num long'}, x.chance.effect == null ? '–' : about(x.chance.effect, 3)), h('td', {class: 'num'}, rank[1 - k].has(x.part) ? `${rank[1 - k].get(x.part)}. z ${lists[1 - k].length}` : 'nie zmierzono'))
+          : h('tr', {}, h('td', {colspan: 6, class: 'muted'}, `… oraz inne: ${rows.length - 15}`))))));
+  };
+  return [h('h3', {}, 'Która część odpowiada za różnicę'),
+    h('p', {}, h('span', {class: 'badge cause'}, 'pomiar po zamianie części'), ` Odległość odpowiedzi A i B: ${num(d.effect, 4)} nata`, many && ` (średnia, rozrzut ±${num(d.sd, 4)}, zdań: ${d.n})`, '. „Znika” mówi, jaka jej część przepada po zamianie jednej części sieci. Wartość ujemna: po zamianie jest dalej niż było.'),
+    h('div', {class: 'lists'}, list(0, 'W B część wzięta z A', 'Co daje naprawienie tylko tej części.'), list(1, 'W A część wzięta z B', 'Co robi zepsucie tylko tej części.')),
+    h('p', {class: 'muted'}, 'Listy mogą się nie zgadzać. To znaczy, że znaczenie części zależy od reszty sieci. Udziały nie muszą sumować się do 100%.', chance && ' „Szansa słowa” to ta część zmiany logarytmu szansy śledzonego słowa, która idzie za daną częścią sieci.',
+      equal > 0 && ` Części takie same w A i B: ${equal}. Nie ma ich na liście.`, r.exact != null && ` Kontrola: wszystkie części naraz dają dokładnie drugą stronę: ${r.exact ? 'tak' : 'NIE'}.`, ' Wynik dotyczy tylko tych zdań.'),
+    lists.some(rows => rows.length > 16) && h('button', {type: 'button', onclick: () => again({all: !v.all})}, v.all ? 'Pokaż najważniejsze' : 'Pokaż wszystkie części')];
+}
+
+$('abform').onsubmit = e => {
+  e.preventDefault();
+  const split = (id, by) => $(id).value.split(by).map(x => x.trim()).filter(Boolean), texts = split('atexts', '\n'), other = split('btexts', '\n');
+  const parts = split('abparts', /[\s,;]+/), side = (texts, name) => {
+    const kind = $(name + 'weights').value;
+    return {texts, edits: split(name + 'edits', ';'), chat: $('abchat').checked, weights: kind === 'other' ? {other: true} : kind ? {round: kind, parts} : null};
+  };
+  task('abresult', async fresh => {
+    say('');
+    await start('ab_start', {a: side(texts, 'a'), b: side(other.length ? other : texts, 'b'), where: $('abwhere').value, target: $('abword').value.trim() || null, causes: $('abcauses').checked}, 'ab');
+    await follow('abresult', 'ab', drawAb, fresh);
+  });
+};
+$('abswap').onclick = () => {
+  if ($('btexts').value.trim()) [$('atexts').value, $('btexts').value] = [$('btexts').value, $('atexts').value];
+  [$('aedits').value, $('bedits').value] = [$('bedits').value, $('aedits').value];
+  [$('aweights').value, $('bweights').value] = [$('bweights').value, $('aweights').value];
 };
 
 function drawHeads() {
@@ -634,8 +773,10 @@ const HELP = [['Zmiany'], ['L23.H4=off', 'wyłącz głowicę'], ['L23.H4[4]=off'
   $('model').textContent = `${i.model}: ${i.layers} warstw, ${i.heads} głowic w ${i.groups} grupach, ${i.neurons} neuronów w warstwie`;
   $('examples').append(...i.examples.map(x => h('option', {value: x})));
   $('text').value = i.examples[0];
+  for (const id of ['aweights', 'bweights']) $(id).append(...[['', 'bez zmian'], ['int8', 'INT8'], ['int4', 'INT4'], ...(i.other ? [['other', 'drugi katalog']] : [])].map(([v, t]) => h('option', {value: v}, t)));
   drawFindings(i.findings); drawPiece();
   await load({text: i.examples[0]});
-  task('causes', fresh => followMap(fresh, true));  // Mapa zaczęta przed odświeżeniem strony liczy się dalej.
+  task('causes', fresh => follow('causes', 'mapa', drawCauses, fresh, true));
+  task('abresult', fresh => follow('abresult', 'ab', drawAb, fresh, true));  // Mapa zaczęta przed odświeżeniem strony liczy się dalej.
   drawHeads();
 })();

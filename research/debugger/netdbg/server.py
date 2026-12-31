@@ -12,7 +12,7 @@ import threading
 WEB = Path(__file__).resolve().parents[1] / "web"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 CALLS = ("info", "run", "stop", "watch", "here", "trail", "why", "verify", "compare", "weights", "heads",
-         "findings", "load_findings", "aim", "map_start", "map_status", "map_stop")
+         "findings", "load_findings", "aim", "map_start", "map_status", "map_stop", "ab_start")
 QUICK = ("map_status", "map_stop")  # Nie czekają na inne obliczenia.
 PORT = 8791
 MAX_BODY = 8 * 1024 * 1024

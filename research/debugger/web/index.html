@@ -55,7 +55,7 @@
   </div>
   <section id="przyczyny" data-title="Przyczyny" class="wide"><h2>Mapa przyczyn</h2>
     <p class="muted">Wyłącza po kolei każdą głowicę i każdy blok MLP i mierzy, o ile gorzej sieć przewiduje właściwe słowo. Potem sprawdza pary najważniejszych części. Zmian z góry strony tu nie widać. Części wyłączone na stałe wpisz poniżej.</p>
-    <form id="causeform">
+    <form id="causeform" class="fields">
       <label class="full">Zdania, jedno w wierszu <textarea id="ctexts" rows="2" spellcheck="false"></textarea></label>
       <label>albo losowe ciągi z powtórką <input id="cseq" type="number" min="0" max="256" value="0"></label>
       <label>Ziarno ciągów <input id="cseed" type="number" min="0" value="2"></label>
@@ -68,6 +68,24 @@
       <button class="main">Policz mapę</button>
     </form>
     <div id="causes"></div></section>
+  <section id="ab" data-title="A/B" class="wide"><h2>Porównanie A/B</h2>
+    <p class="muted">Dwa przebiegi, które powinny być prawie takie same. Tu widać, gdzie się rozchodzą i która część za to odpowiada. B może mieć inne zmiany, inne zdanie o tej samej liczbie tokenów albo inne wagi.</p>
+    <form id="abform" class="fields">
+      <label class="half">Zdania A, jedno w wierszu <textarea id="atexts" rows="2" spellcheck="false"></textarea></label>
+      <label class="half">Zdania B (puste: takie same) <textarea id="btexts" rows="2" spellcheck="false"></textarea></label>
+      <label>Zmiany A <input id="aedits" placeholder="kilka: po średniku" spellcheck="false" autocomplete="off"></label>
+      <label>Zmiany B <input id="bedits" placeholder="np. L16.H0=off" spellcheck="false" autocomplete="off"></label>
+      <label>Wagi A <select id="aweights"></select></label>
+      <label>Wagi B <select id="bweights"></select></label>
+      <label>Co zaokrąglić <input id="abparts" placeholder="puste: wszystko" title="np. L3.uwaga, L3.MLP, L3, emb" spellcheck="false" autocomplete="off"></label>
+      <label>Pomiar <select id="abwhere"><option value="koniec">po ostatnim słowie</option><option value="wszystkie">po każdym słowie</option></select></label>
+      <label>Śledzone słowo <input id="abword" placeholder="samo wybierze" size="13" spellcheck="false" autocomplete="off"></label>
+      <label class="check"><input id="abchat" type="checkbox"> jako pytania w rozmowie</label>
+      <label class="check"><input id="abcauses" type="checkbox" checked> sprawdź też części</label>
+      <button class="main">Porównaj</button>
+      <button type="button" id="abswap">Zamień A i B</button>
+    </form>
+    <div id="abresult"></div></section>
   <section id="czesc" data-title="Część" class="wide"><h2>Wybrana część</h2><div id="piece"></div></section>
   <section id="spis" data-title="Spis"><h2>Spis głowic</h2><div id="heads"></div></section>
   <section id="znaleziska" data-title="Znaleziska"><h2>Znaleziska z pliku</h2><div id="findings"></div></section>

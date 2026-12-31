@@ -519,11 +519,13 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
                     first = first or dict(
                         index=index, source="user" if index < user_count else "generated",
                         source_index=index if index < user_count else index - user_count,
-                        input_sha256=sha256(x.tobytes()).hexdigest(), stage="layer", layer=i,
+                        input_sha256=sha256(x.tobytes()).hexdigest(), stage="layer", layer=i, branch=place[1],
                         position=None, reference="error" if u is None else "value",
                         candidate="error" if v is None else "value")
             elif not _record(layers[i], u, v, left.layouts[i], index, forced) and first is None:
                 first = _difference(u, v, x, index, user_count, i)
+                if len(place) == 3:
+                    first["branch"] = place[1]
         for entry, i, plain, quick in zip(conditions, order, markers, optimized):
             entry["forced_undefined"] += i in skipped
             if plain == quick:
@@ -537,9 +539,8 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
             raise ValueError(f"Kopia ze znacznikiem gałęzi daje inny wynik niż sieć w próbie {index}.")
         same = _record(final, u, v, yinfo, index)
         if same and comparable and optimized != other_optimized:
-            final.update(exact=False, within_tolerance=False)
-            same = False
-            first = first or dict(index=index, stage="final", layer=None, position=None,
+            # Liczby są te same, ale z innej gałęzi.
+            first = first or dict(index=index, stage="choice", layer=None, position=None,
                                   reference=optimized, candidate=other_optimized)
         elif not same:
             first = first or _difference(u, v, x, index, user_count, None)

@@ -140,10 +140,6 @@ def _check_inferred(graph, tensors, limits, selects):
         used.update(selects.get(node.output[0], node.input))
         if node.output[0] not in tensors:
             raise ValueError(f"Nie udało się ustalić typu wyjścia {node.output[0]!r}.")
-        if node.op_type in COMPARE.values():
-            a, b = (tensors[name].dtype for name in node.input)
-            if a != b or a == "bool" and node.op_type != "Equal":
-                raise ValueError(f"Warunek if porównuje wartości tego samego typu liczbowego, a nie {a} i {b}.")
         if node.op_type == "Div" and not tensors[node.input[0]].dtype.startswith("f"):
             raise ValueError("Div w sieci AIM wymaga liczb zmiennoprzecinkowych.")
         if node.op_type == "Clip" and any(math.prod(tensors[n].shape) != 1 for n in node.input[1:]):

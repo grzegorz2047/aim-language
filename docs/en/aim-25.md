@@ -37,7 +37,7 @@ aim build proba-25/pola.aim
 aim verify proba-25/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
 ```
 
-The version is `AIM Language 25.0.1`. Open `pola.aim`. Four layers call one function, `gemm_relu`, each with its own weights. In the file `pola.report.json`, check `discovery.functions`, `weight_encoding`, `structure.exact` and `verification.exact`.
+`aim --version` prints `AIM Language 26.0.0` or later. Open `pola.aim`. Four layers call one function, `gemm_relu`, each with its own weights. In the file `pola.report.json`, check `discovery.functions`, `weight_encoding`, `structure.exact` and `verification.exact`.
 
 On a CPU with ONNX Runtime 1.32.0, this example passed 16 automatic checks bit for bit, for 11 operations and the final result. The code with the weights file took 272,824 B, and with `--flat` 304,953 B. The size depends on the program name, among other things. These are file sizes. Actual memory use has to be measured separately.
 

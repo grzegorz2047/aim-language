@@ -1,4 +1,4 @@
-# AIM Language 25.0.1 od instalacji do uruchomienia
+# AIM Language 26.0 od instalacji do uruchomienia
 
 [English](en/cli.md) · **Polski**
 
@@ -174,9 +174,9 @@ Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i ko
 [Skrypt pakujący](../tools/package_aim.py) tworzy przenośne archiwum kodu Pythona `.pyz`. Uruchom w katalogu repozytorium następujące polecenia.
 
 ```powershell
-.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-25.0.1.pyz
-.\.venv\Scripts\python.exe .\dist\aim-25.0.1.pyz --version
-.\.venv\Scripts\python.exe .\dist\aim-25.0.1.pyz verify .\examples\train.aim --bytes 230 32 55
+.\.venv\Scripts\python.exe .\tools\package_aim.py --output .\dist\aim-26.0.pyz
+.\.venv\Scripts\python.exe .\dist\aim-26.0.pyz --version
+.\.venv\Scripts\python.exe .\dist\aim-26.0.pyz verify .\examples\train.aim --bytes 230 32 55
 ```
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).

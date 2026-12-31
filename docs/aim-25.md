@@ -37,7 +37,7 @@ aim build proba-25/pola.aim
 aim verify proba-25/pola.safetensors --against examples/lab2/fields.batch4.onnx --json
 ```
 
-Wersja to `AIM Language 25.0.1`. Otwórz `pola.aim`. Cztery warstwy wywołują jedną funkcję `gemm_relu`, każda z własnymi wagami. W pliku `pola.report.json` sprawdź `discovery.functions`, `weight_encoding`, `structure.exact` i `verification.exact`.
+`aim --version` wypisuje `AIM Language 26.0.0` lub nowszy numer. Otwórz `pola.aim`. Cztery warstwy wywołują jedną funkcję `gemm_relu`, każda z własnymi wagami. W pliku `pola.report.json` sprawdź `discovery.functions`, `weight_encoding`, `structure.exact` i `verification.exact`.
 
 Na CPU z ONNX Runtime 1.32.0 ten przykład przeszedł 16 automatycznych prób bit po bicie dla 11 operacji i wyniku końcowego. Kod z plikiem wag zajmował 272 824 B, przy `--flat` 304 953 B. Rozmiar zależy m.in. od nazwy programu. Są to rozmiary plików. Rzeczywiste użycie pamięci wymaga osobnego pomiaru.
 

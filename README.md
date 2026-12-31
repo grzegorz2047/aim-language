@@ -132,19 +132,16 @@ print scal_numer(input)
 
 `ZAM-00` followed by ` 73/Ł` on the next line becomes `ZAM-0073/Ł`. [Run it in the course](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
 
-## Fixes in 25.0.1
+## What's new in 26.0
 
-If a `frame`, `raster` or `decide` program multiplies the result of integer division, [check when to rebuild your ONNX file](docs/en/aim-25.md#fixes-in-2501). For `raster` and `decide`, the error could occur even without setting `B=1`. Also regenerate decision forms with optional fields if a `require` condition excludes some of their values.
+- **Functions in separate files.** Split a larger network into several `.aim` files and [import functions from them](docs/en/funkcje-net-25.md#functions-from-other-files). The finished model is still a single file that works without the modules.
+- **Your own functions in large graphs.** Name a repeated part of a [`net multi` graph](docs/en/multi-net-25.md#your-own-functions-and-modules) and write it once.
+- **ONNX names stay.** `aim convert` keeps the names of inputs and outputs, and tells you when it has to change one.
+- **New names of Python modules.** This concerns you only if your own script imports AIM. [See the table of names](docs/en/nazwy-modulow.md).
 
-## What's new in 25.0
+Programs, models and saved projects from 25.0.1 work without changes. [More about 26.0](docs/en/aim-26.md) · [What came with 25.0](docs/en/aim-25.md) · [Guides to earlier versions, in Polish](docs/przewodniki.md)
 
-- **Choosing the best offer.** Put prices and delivery times in arrays, and the program [returns the number of the best offer](docs/en/aim-6.0.md#choosing-an-offer-by-index). You can [turn it into an HTML form](docs/en/pakowanie-html.md) checked against your examples.
-- **Shorter code from an ONNX model.** `aim convert` [writes repeated calculations as a single function](docs/en/funkcje-net-25.md). It also checks whether the weights can be stored in fewer bytes without changing a single bit.
-- **Larger ONNX graphs.** The `--multi` option shows [a model with several inputs and memory](docs/en/multi-net-25.md) and rebuilds the same graph when you have all the weights. It does not check the model's calculations yet.
-
-Programs from 24.0.1 work without changes. [First steps and limits](docs/en/aim-25.md) · [Full list of changes](https://github.com/grzegorz2047/aim-language/releases/tag/v25.0) · [Guides to earlier versions, in Polish](docs/przewodniki.md)
-
-**Do you have ONNX files built with AIM 24.0 or earlier?** Some of them could return wrong results in ONNX Runtime 1.24.4. [Check whether this affects your file](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
+**Do you have ONNX files built with AIM 25.0 or earlier?** Some programs that multiply the result of integer division need to be built again. [Check whether this affects your file](docs/en/aim-25.md#which-onnx-files-to-rebuild). For files from 24.0 or earlier, [check this as well](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
 
 ## Where to go next
 

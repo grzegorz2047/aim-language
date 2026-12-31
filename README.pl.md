@@ -128,19 +128,16 @@ print scal_numer(input)
 
 Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w kursie](https://grzegorz2047.pl/aim-language/kurs.html#numer-zamowienia).
 
-## Poprawki w 25.0.1
+## Nowości w 26.0
 
-Jeśli program `frame`, `raster` lub `decide` mnoży wynik dzielenia całkowitego, [sprawdź, kiedy ponownie zbudować ONNX](docs/aim-25.md#poprawki-w-2501). W `raster` i `decide` błąd mógł wystąpić nawet bez ustawiania `B=1`. Wygeneruj też ponownie formularze decyzyjne z opcjonalnymi polami, jeśli warunek `require` wyklucza część ich wartości.
+- **Funkcje w osobnych plikach.** Podziel większą sieć na kilka plików `.aim` i [importuj z nich funkcje](docs/funkcje-net-25.md#funkcje-z-innych-plików). Gotowy model to nadal jeden plik, który działa bez modułów.
+- **Własne funkcje w dużych grafach.** Nazwij powtarzający się fragment [grafu `net multi`](docs/multi-net-25.md#własne-funkcje-i-moduły) i zapisz go raz.
+- **Nazwy z ONNX zostają.** `aim convert` zachowuje nazwy wejść i wyjść, a gdy musi którąś zmienić, mówi o tym.
+- **Nowe nazwy modułów Pythona.** Dotyczy to tylko osób, które importują AIM we własnym skrypcie. [Zobacz tabelę nazw](docs/nazwy-modulow.md).
 
-## Nowości w 25.0
+Programy, modele i zapisane projekty z 25.0.1 działają bez zmian. [Więcej o 26.0](docs/aim-26.md) · [Co przyniosło 25.0](docs/aim-25.md) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
 
-- **Wybór najlepszej oferty.** Podaj ceny i terminy w tablicach, a program [wskaże numer najlepszej oferty](docs/aim-6.0.md#wybór-oferty-po-indeksie). Możesz [zrobić z niego formularz HTML](docs/pakowanie-html.md) sprawdzony na przykładach.
-- **Krótszy kod z modelu ONNX.** `aim convert` [zapisuje powtarzające się obliczenia jako jedną funkcję](docs/funkcje-net-25.md). Sprawdza też, czy wagi da się zapisać krócej bez zmiany choćby jednego bitu.
-- **Większe grafy ONNX.** Opcja `--multi` pokaże [model z wieloma wejściami i pamięcią](docs/multi-net-25.md) i odtworzy ten sam graf, gdy masz wszystkie wagi. Nie sprawdza jeszcze jego obliczeń.
-
-Programy z 24.0.1 działają bez zmian. [Pierwsza próba i ograniczenia](docs/aim-25.md) · [Pełna lista zmian](https://github.com/grzegorz2047/aim-language/releases/tag/v25.0) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
-
-**Masz pliki ONNX zbudowane w AIM 24.0 lub wcześniej?** W ONNX Runtime 1.24.4 niektóre mogły zwracać błędne wyniki. [Sprawdź, czy to dotyczy Twojego pliku](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
+**Masz pliki ONNX zbudowane w AIM 25.0 lub wcześniej?** Część programów, które mnożą wynik dzielenia całkowitego, trzeba zbudować ponownie. [Sprawdź, czy to dotyczy Twojego pliku](docs/aim-25.md#które-pliki-onnx-zbudować-ponownie). Przy plikach z 24.0 lub starszych [sprawdź też tę listę](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
 
 ## Dokąd dalej?
 

@@ -2,6 +2,8 @@
 
 Lista zebrana według wydań. Na początek lepsze są [README](../README.pl.md), [kurs](https://grzegorz2047.pl/aim-language/kurs.html) i [katalog przykładów](https://grzegorz2047.pl/aim-language/katalog.html).
 
+**AIM 26.0** · [Nowości i aktualizacja](aim-26.md) · [Funkcje w osobnych plikach](funkcje-net-25.md) · [Nowe nazwy modułów](nazwy-modulow.md)
+
 **AIM 25.0** · [Nowości, pierwsza próba i ograniczenia](aim-25.md) · [Funkcje w kodzie z ONNX](funkcje-net-25.md) · [Krótszy zapis wag](macierz-net-25.md) · [Grafy ze stanem](multi-net-25.md) · [Wybór oferty po indeksie](aim-6.0.md#wybór-oferty-po-indeksie)
 
 **AIM 24.0** · [Spakuj model GGUF bezstratnie albo wyodrębnij pojedynczy filtr jako kod AIM](gguf-24.md). Polecenie `aim gguf pack` porównuje odtworzone bajty z oryginałem. Polecenie `aim gguf extract` tworzy program `net` z wektorami `vector_f32` i testuje go na CPU. W przykładzie wystarcza plik utworzony przez [generator danych](../tools/gguf_demo24.py).

@@ -9,7 +9,7 @@ import numpy as np
 from onnx import helper, numpy_helper
 
 from aim_lang.net.convert import translate
-from aim_lang.net.names import names_template, read_names, rename_functions
+from aim_lang.net.names import MAX_NAMES_BYTES, names_template, read_names, rename_functions
 from aim_lang.net.syntax import parse_net
 from tests import test_net_cli
 from tests.test_net_discover25 import branches, graph
@@ -146,6 +146,33 @@ class Names(unittest.TestCase):
         self.assertEqual(len(entries), len(self.functions) + 1)
         with self.assertRaisesRegex(ValueError, "nie ma funkcji do nazwania"):
             names_template([])
+
+    def test_a_generated_name_from_the_template_is_always_accepted(self):
+        # Waga matmul_relu zajmuje pierwszą nazwę, a jej trzecia część dostaje nazwę matmul_relu_2.
+        w = np.where(np.tri(64, dtype=bool), 1, -1).astype("f")
+        w[0, 0] = .125
+        nodes = []
+        for i, last in enumerate(("x", "b0", "b1")):
+            nodes += [node("MatMul", [last, "matmul_relu"], [f"a{i}"]),
+                      node("Relu", [f"a{i}"], ["y" if i == 2 else f"b{i}"])]
+        model = graph(nodes, [numpy_helper.from_array(w, "matmul_relu")], shape=(2, 64))
+        text, blobs, _, info = translate(model, "demo")
+        functions = info["discovery"]["functions"]
+        self.assertIn(functions[0]["name"], parse_net(text).recipes[0].args)
+        again = translate(model, "demo", names=read_names(names_template(functions).encode()))
+        self.assertEqual(again[:2], (text, blobs))
+
+    def test_a_large_template_can_be_read_again(self):
+        entries = {f"{i:064x}": (f"m{i}", "") for i in range(9000)}
+        raw = json.dumps({"version": 1, "functions": [
+            {"signature": s, "name": n} for s, (n, _) in entries.items()]}, separators=(",", ":")).encode()
+        self.assertLess(len(raw), MAX_NAMES_BYTES)
+        written = names_template(self.functions, entries).encode()
+        self.assertLessEqual(len(written), MAX_NAMES_BYTES)
+        self.assertEqual({s: e for s, e in read_names(written).items() if s in entries}, entries)
+        entries = {s: (n, "ż" * 100) for s, (n, _) in entries.items()}
+        with self.assertRaisesRegex(ValueError, "1 MiB"):
+            names_template(self.functions, entries)
 
     def test_a_description_cannot_add_code(self):
         for text in ("raz\nfn zla(", "raz\rdwa", "raz\u2028dwa", "raz\x00", "raz\u202edwa", "x" * 2001):

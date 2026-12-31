@@ -124,14 +124,14 @@ AIM nazywa znalezione funkcje według pierwszych działań, na przykład `gemm_r
    python aim.py convert examples/lab2/fields.batch4.onnx -o proba25/po.aim --names proba25/nazwy.json
    ```
 
-W `po.aim` funkcja nazywa się `warstwa_ukryta`, a nad nią jest komentarz `# Opis (AIM go nie sprawdza): …`. Obliczenia, wagi i wyniki się nie zmieniają. Konwersja jak zwykle porównuje je z oryginałem.
+W `po.aim` funkcja nazywa się `warstwa_ukryta`, a nad nią jest komentarz `# Opis (AIM go nie sprawdza): …`. Obliczenia, wagi i wyniki się nie zmieniają. Konwersja jak zwykle porównuje je z oryginałem. Pakiet `.safetensors` z `aim build` zawiera też kod programu, więc po zmianie nazw będzie innym plikiem.
 
 Plik możesz uzupełnić ręcznie albo poprosić o to model językowy. Daj mu wtedy `przed.aim` i `nazwy.json`. AIM sprawdza poprawność nazwy, ale nie to, czy nazwa i opis są prawdziwe. Przeczytaj je przed użyciem.
 
 - Ten sam plik pasuje do innych modeli, jeśli mają taką samą funkcję, o tych samych wymiarach i w tej samej wersji `opset`. Wpisy, których model nie używa, AIM pomija i podaje w raporcie w polu `discovery.names.unused`. Jeśli nie pasuje żaden wpis, konwersja się nie wykona.
-- Nazwa może mieć do 80 znaków: litery bez polskich znaków, cyfry i `_`. Musi się różnić od nazw działań, wag i wartości w programie. Opis to jeden wiersz, do 2000 znaków.
+- Nazwa może mieć do 80 znaków: litery bez polskich znaków, cyfry i `_`, bez cyfry na początku. Musi się różnić od słów języka AIM, takich jak `net`, oraz od nazw działań, wag i wartości w programie. Opis to jeden wiersz, do 2000 znaków.
 - Nazwa z pliku ma pierwszeństwo. Jeśli AIM nadał taką samą innej funkcji, ta druga dostaje kolejny numer, na przykład `gemm_relu_3`.
-- Raport podaje przy funkcji także dawną nazwę, w polu `generated_name`.
+- Przy funkcji nazwanej z pliku raport podaje też nazwę nadaną przez AIM, w polu `generated_name`.
 - Obu opcji można użyć razem. Nowy plik zachowa wtedy wszystkie dotychczasowe wpisy i dopisze funkcje, których w nich nie było.
 - Opcje nie działają z `--flat` i `--multi`, bo te tryby nie wydzielają funkcji.
 

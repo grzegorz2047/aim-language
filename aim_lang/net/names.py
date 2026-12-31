@@ -75,8 +75,9 @@ def rename_functions(net, report, entries, taken):
     # Nazwa taka sama jak wartość byłaby poprawna, ale myląca przy czytaniu.
     taken = taken.union(*({p.name for p in fn.inputs} | {s.output for s in fn.steps} for fn in net.functions))
     seen = set()
-    for name in chosen.values():
-        if name in taken:
+    for old, name in chosen.items():
+        # Nazwa nadana przez AIM jest dozwolona, więc szablon bez zmian zawsze przechodzi.
+        if name in taken and name != old:
             raise ValueError(f"Nazwa funkcji {name!r} jest już zajęta w tym programie. Wybierz inną w pliku nazw.")
         if name in seen:
             raise ValueError(f"Plik nazw daje dwóm funkcjom tego modelu nazwę {name!r}. Zmień jeden z wpisów.")
@@ -124,4 +125,11 @@ def names_template(report, entries=None):
     known = {fn["signature"] for fn in report}
     functions += [{"signature": signature, "name": name, "description": description}
                   for signature, (name, description) in (entries or {}).items() if signature not in known]
-    return json.dumps({"version": 1, "functions": functions}, ensure_ascii=False, indent=2) + "\n"
+    text = json.dumps({"version": 1, "functions": functions}, ensure_ascii=False, indent=2) + "\n"
+    if len(text.encode()) > MAX_NAMES_BYTES:
+        # Duży wspólny plik zapisz zwięźle, żeby dało się go podać w --names.
+        functions = [{key: value for key, value in fn.items() if value} for fn in functions]
+        text = json.dumps({"version": 1, "functions": functions}, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if len(text.encode()) > MAX_NAMES_BYTES:
+        raise ValueError("Nowy plik nazw przekroczyłby 1 MiB. Podziel wpisy na osobne pliki dla różnych modeli.")
+    return text

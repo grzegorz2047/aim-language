@@ -1,0 +1,59 @@
+# Poprawka z warunkiem: dodaj odpowiedź tylko przy słowach, których stan przypomina klucz mocniej niż próg.
+opset 17 ir 8
+
+import "warstwa.aim" as siec
+import "dodatek.aim" as poprawka
+
+# Wyuczone wagi warstwy 27, bajt w bajt z SmolLM2 (tylko zapisane jako FP32).
+weights "poprawka-27.safetensors" sha256 "eabcdd94c243b5669253d6c3bfb65f8f3fef2df2518a66629b0bd4dff08aa41a"
+weight waga1: [f32; 576]
+weight waga2: [f32; 576]
+weight Q: [f32; 576, 576]
+weight K: [f32; 192, 576]
+weight V: [f32; 192, 576]
+weight O: [f32; 576, 576]
+weight bramka: [f32; 1536, 576]
+weight wejscie: [f32; 1536, 576]
+weight zapis: [f32; 576, 1536]
+# Stałe wynikające z budowy sieci, nie z uczenia.
+weight eps: [f32; 1]
+weight kosinus: [f32; 16, 64]
+weight sinus: [f32; 16, 64]
+weight kolejnosc: [i64; 64]
+weight znak: [f32; 64]
+weight maska: [f32; 16, 16]
+weight skala: [f32; 1]
+weight na9: [i64; 3]
+weight na3: [i64; 3]
+weight grupa: [i64; 9]
+weight razem: [i64; 2]
+# Dodane dane, policzone w Pythonie ze zdań roboczych.
+weight klucz: [f32; 1, 576]
+weight odpowiedz: [f32; 1, 576]
+
+net warstwa27(h: [f32; 16, 576]) -> [f32; 16, 576] {
+    let x1 = siec.normalizuj(h, waga1, eps)
+    let q = siec.na_glowice(x1, Q, na9)
+    let k = siec.na_grupy(x1, K, na3, grupa)
+    let wartosci = siec.na_grupy(x1, V, na3, grupa)
+    let pytania = siec.obroc(q, kosinus, sinus, kolejnosc, znak)
+    let klucze = siec.obroc(k, kosinus, sinus, kolejnosc, znak)
+    let wzor = siec.wzor_uwagi(pytania, klucze, skala, maska)
+    let zebrane = wzor @ wartosci
+    let obok = transpose(zebrane, perm=[1, 0, 2])
+    let sklejone = reshape(obok, razem)
+    let z = gemm(sklejone, O, transB=1)
+    let srodek = h + z
+    let x2 = siec.normalizuj(srodek, waga2, eps)
+    let m = siec.mlp(x2, bramka, wejscie, zapis)
+    let stan = srodek + m
+    let podobne = poprawka.podobienstwo(stan, klucz, eps)
+    let prog = vector_f32(values=[1.7832])
+    let ponad = podobne - prog
+    let sila = relu(ponad)
+    let ile = vector_f32(values=[2])
+    let mocna = ile * odpowiedz
+    let dodatek = sila @ mocna
+    let wynik = stan + dodatek
+    return wynik
+}

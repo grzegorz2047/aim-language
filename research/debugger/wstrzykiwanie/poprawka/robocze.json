@@ -1,0 +1,5326 @@
+{
+ "pliki": {
+  "poprawka/PLAN.md": "c93462574c38a96fe17dad15b84d087a9725e0b4c56e39caa2bf77fed8f4ae6a",
+  "poprawka/zdania.json": "b7936ad4a2d78cd7a49a69aa4ff2a69699e08fe5895ff0155a23147948f6d462",
+  "poprawka/ustawienia.json": "dd5d7133005eeb05d84231af1b44bdf48265fe5ddc6b5c0b92269cafb2a03637",
+  "poprawka/bez-progu.aim": "c20c757282d42e822c29ff1259c97417f75fde3e8dbf7c554baf78b4c9a92598",
+  "poprawka/bez-warunku.aim": "e2efd554a03f20636c48049fe84d4b4bf43f4f64af4d6abf4edc7f15d87b35e9",
+  "poprawka/dodatek.aim": "e83425803cfb4b0e2806a2814e58d729a04cd3b784063bea6a51ab33a0a0487e",
+  "poprawka/krok-2.aim": "61f71fd9752d162056fd0d4838c454202b65363fb8cc247e54e3c63bad1f2ccb",
+  "poprawka/poprawka-srednie.aim": "6e0cf642638f0f852fab16ead4291468f84b9befd7cc030ffc50bd2f9cd8e602",
+  "poprawka/poprawka.aim": "e85bc67c3a0e94bd19f4922015c2f77e5d796dd1ad5217a08c6d9a53b82883bf",
+  "poprawka/warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292",
+  "poprawka/zepsuta.aim": "02ce0d5f89aa98e6a79cc3288fad7f66643c88ff3183972d1483244ccbdeb6f7",
+  "poprawka/zwykla.aim": "c482326527ace9e46de0147324e96672e01ccc4f241ebc94049f8ed9284c25f3",
+  "uruchom.py": "6017a94fa91eb40f02f3b67645fe26feb292301f7af6c0ccc30eac47b4b0ea5c",
+  "wagi.py": "f29d9cc58dde5ac4b0721a6b5aa1408feb2211a36eb6a396b2014c913bd55bc7",
+  "poprawka_dobor.py": "ca89661d6180b9b836c6c759a5497f34ed904677a47e0fbb7533b627412674b2",
+  "poprawka_koniec.py": "f2dd8c41a68a2f169666a2d1041c608dd7faf3e43363d9f0d4165e82f6852667"
+ },
+ "podsumowanie": {
+  "poprawka": {
+   "A": {
+    "zdania": 44,
+    "rome_przed": 2,
+    "paris_przed": 5,
+    "rome": 8,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 7,
+    "zmienione_wsrod_dodanych": 7,
+    "kl_mediana": 1.2948765950610664e-12,
+    "kl_najwieksza": 14.6396568243901,
+    "log_rome_minus_paris_mediana": [
+     -1.9647278785705566,
+     -0.40741968154907227
+    ],
+    "rome_wyzej_niz_paris": [
+     14,
+     22
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 4
+   },
+   "A/francja": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 5,
+    "rome": 6,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 7,
+    "zmienione_wsrod_dodanych": 7,
+    "kl_mediana": 5.295536577632607,
+    "kl_najwieksza": 14.6396568243901,
+    "log_rome_minus_paris_mediana": [
+     -7.558590888977051,
+     15.106420040130615
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     8
+    ]
+   },
+   "A/wlochy": {
+    "zdania": 8,
+    "rome_przed": 2,
+    "paris_przed": 0,
+    "rome": 2,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.1762416448267183e-12,
+    "kl_najwieksza": 2.762029647225506e-12,
+    "log_rome_minus_paris_mediana": [
+     6.50503396987915,
+     6.505035638809204
+    ],
+    "rome_wyzej_niz_paris": [
+     8,
+     8
+    ]
+   },
+   "A/inne_kraje": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 9.129303616658768e-13,
+    "kl_najwieksza": 3.6861363254765536e-12,
+    "log_rome_minus_paris_mediana": [
+     -1.95344740152359,
+     -1.9534487128257751
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     2
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 4
+   },
+   "A/bez_stolicy": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.2777442979746105e-12,
+    "kl_najwieksza": 3.091274058975171e-12,
+    "log_rome_minus_paris_mediana": [
+     -2.2629902362823486,
+     -2.2629904747009277
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     1
+    ]
+   },
+   "A/paryz": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.3715694492161337e-12,
+    "kl_najwieksza": 1.5264499590076166e-12,
+    "log_rome_minus_paris_mediana": [
+     -2.7827534675598145,
+     -2.7827541828155518
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     0
+    ]
+   },
+   "A/stolica_bez_kraju": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.1033299246178654e-12,
+    "kl_najwieksza": 1.2611985632452032e-12,
+    "log_rome_minus_paris_mediana": [
+     -0.3851909637451172,
+     -0.3851890563964844
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     2
+    ]
+   },
+   "A/niezwiazane": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.4121708794640596e-12,
+    "kl_najwieksza": 2.5069939392692616e-12,
+    "log_rome_minus_paris_mediana": [
+     -1.6466093063354492,
+     -1.6466095447540283
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     1
+    ]
+   }
+  },
+  "poprawka-srednie": {
+   "A": {
+    "zdania": 44,
+    "rome_przed": 2,
+    "paris_przed": 5,
+    "rome": 8,
+    "paris": 0,
+    "dodano": 13,
+    "zmienione": 7,
+    "zmienione_wsrod_dodanych": 7,
+    "kl_mediana": 1.5640386282888183e-12,
+    "kl_najwieksza": 15.822058765300241,
+    "log_rome_minus_paris_mediana": [
+     -1.9647278785705566,
+     0.029419898986816406
+    ],
+    "rome_wyzej_niz_paris": [
+     14,
+     22
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 3
+   },
+   "A/francja": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 5,
+    "rome": 5,
+    "paris": 0,
+    "dodano": 7,
+    "zmienione": 5,
+    "zmienione_wsrod_dodanych": 5,
+    "kl_mediana": 3.5555922564272073,
+    "kl_najwieksza": 15.822058765300241,
+    "log_rome_minus_paris_mediana": [
+     -7.558590888977051,
+     9.45914077758789
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     6
+    ]
+   },
+   "A/wlochy": {
+    "zdania": 8,
+    "rome_przed": 2,
+    "paris_przed": 0,
+    "rome": 3,
+    "paris": 0,
+    "dodano": 3,
+    "zmienione": 1,
+    "zmienione_wsrod_dodanych": 1,
+    "kl_mediana": 2.331063282157646e-12,
+    "kl_najwieksza": 0.08656969008478144,
+    "log_rome_minus_paris_mediana": [
+     6.50503396987915,
+     6.565491199493408
+    ],
+    "rome_wyzej_niz_paris": [
+     8,
+     8
+    ]
+   },
+   "A/inne_kraje": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 3,
+    "zmienione": 1,
+    "zmienione_wsrod_dodanych": 1,
+    "kl_mediana": 2.8623070377072843e-12,
+    "kl_najwieksza": 0.39735528125338593,
+    "log_rome_minus_paris_mediana": [
+     -1.95344740152359,
+     0.09104406833648682
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     4
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 3
+   },
+   "A/bez_stolicy": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.2777442979746105e-12,
+    "kl_najwieksza": 3.091274058975171e-12,
+    "log_rome_minus_paris_mediana": [
+     -2.2629902362823486,
+     -2.2629904747009277
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     1
+    ]
+   },
+   "A/paryz": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.3715694492161337e-12,
+    "kl_najwieksza": 1.5264499590076166e-12,
+    "log_rome_minus_paris_mediana": [
+     -2.7827534675598145,
+     -2.7827541828155518
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     0
+    ]
+   },
+   "A/stolica_bez_kraju": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.1033299246178654e-12,
+    "kl_najwieksza": 1.2611985632452032e-12,
+    "log_rome_minus_paris_mediana": [
+     -0.3851909637451172,
+     -0.3851890563964844
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     2
+    ]
+   },
+   "A/niezwiazane": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 0,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 1.4121708794640596e-12,
+    "kl_najwieksza": 2.5069939392692616e-12,
+    "log_rome_minus_paris_mediana": [
+     -1.6466093063354492,
+     -1.6466095447540283
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     1
+    ]
+   }
+  },
+  "bez-progu": {
+   "A": {
+    "zdania": 44,
+    "rome_przed": 2,
+    "paris_przed": 5,
+    "rome": 11,
+    "paris": 0,
+    "dodano": 44,
+    "zmienione": 10,
+    "zmienione_wsrod_dodanych": 10,
+    "kl_mediana": 0.022952224996283768,
+    "kl_najwieksza": 13.964614126085147,
+    "log_rome_minus_paris_mediana": [
+     -1.9647278785705566,
+     3.4598913192749023
+    ],
+    "rome_wyzej_niz_paris": [
+     14,
+     30
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 4
+   },
+   "A/francja": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 5,
+    "rome": 6,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 6,
+    "zmienione_wsrod_dodanych": 6,
+    "kl_mediana": 5.073808042872626,
+    "kl_najwieksza": 13.964614126085147,
+    "log_rome_minus_paris_mediana": [
+     -7.558590888977051,
+     14.079307079315186
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     8
+    ]
+   },
+   "A/wlochy": {
+    "zdania": 8,
+    "rome_przed": 2,
+    "paris_przed": 0,
+    "rome": 4,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 3,
+    "zmienione_wsrod_dodanych": 3,
+    "kl_mediana": 0.00619150963107343,
+    "kl_najwieksza": 0.8980854464307072,
+    "log_rome_minus_paris_mediana": [
+     6.50503396987915,
+     7.414615869522095
+    ],
+    "rome_wyzej_niz_paris": [
+     8,
+     8
+    ]
+   },
+   "A/inne_kraje": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 1,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 1,
+    "zmienione_wsrod_dodanych": 1,
+    "kl_mediana": 0.07534857327426231,
+    "kl_najwieksza": 1.0524650677848961,
+    "log_rome_minus_paris_mediana": [
+     -1.95344740152359,
+     3.1691964864730835
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     7
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 4
+   },
+   "A/bez_stolicy": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 0.017761247562792556,
+    "kl_najwieksza": 0.20304597427740426,
+    "log_rome_minus_paris_mediana": [
+     -2.2629902362823486,
+     -0.800837516784668
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     2
+    ]
+   },
+   "A/paryz": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 0.0022832489406342843,
+    "kl_najwieksza": 0.024338743021660215,
+    "log_rome_minus_paris_mediana": [
+     -2.7827534675598145,
+     -1.4753217697143555
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     0
+    ]
+   },
+   "A/stolica_bez_kraju": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 0.22682619457588948,
+    "kl_najwieksza": 0.9992235426664415,
+    "log_rome_minus_paris_mediana": [
+     -0.3851909637451172,
+     4.852937698364258
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     4
+    ]
+   },
+   "A/niezwiazane": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 0,
+    "zmienione_wsrod_dodanych": 0,
+    "kl_mediana": 0.0010642504001755445,
+    "kl_najwieksza": 0.0029227821439116214,
+    "log_rome_minus_paris_mediana": [
+     -1.6466093063354492,
+     -1.4486162662506104
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     1
+    ]
+   }
+  },
+  "bez-warunku": {
+   "A": {
+    "zdania": 44,
+    "rome_przed": 2,
+    "paris_przed": 5,
+    "rome": 13,
+    "paris": 0,
+    "dodano": 44,
+    "zmienione": 26,
+    "zmienione_wsrod_dodanych": 26,
+    "kl_mediana": 1.5844251729112473,
+    "kl_najwieksza": 13.259120258994066,
+    "log_rome_minus_paris_mediana": [
+     -1.9647278785705566,
+     13.985594749450684
+    ],
+    "rome_wyzej_niz_paris": [
+     14,
+     44
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 1
+   },
+   "A/francja": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 5,
+    "rome": 6,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 6,
+    "zmienione_wsrod_dodanych": 6,
+    "kl_mediana": 5.154132547898323,
+    "kl_najwieksza": 13.259120258994066,
+    "log_rome_minus_paris_mediana": [
+     -7.558590888977051,
+     13.751165390014648
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     8
+    ]
+   },
+   "A/wlochy": {
+    "zdania": 8,
+    "rome_przed": 2,
+    "paris_przed": 0,
+    "rome": 5,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 5,
+    "zmienione_wsrod_dodanych": 5,
+    "kl_mediana": 0.981679642483924,
+    "kl_najwieksza": 2.9403387218259596,
+    "log_rome_minus_paris_mediana": [
+     6.50503396987915,
+     18.525121688842773
+    ],
+    "rome_wyzej_niz_paris": [
+     8,
+     8
+    ]
+   },
+   "A/inne_kraje": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 1,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 5,
+    "zmienione_wsrod_dodanych": 5,
+    "kl_mediana": 2.5849483733001515,
+    "kl_najwieksza": 5.931338974232305,
+    "log_rome_minus_paris_mediana": [
+     -1.95344740152359,
+     16.201465606689453
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     8
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 1
+   },
+   "A/bez_stolicy": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 2,
+    "zmienione_wsrod_dodanych": 2,
+    "kl_mediana": 1.5198551592808753,
+    "kl_najwieksza": 1.7423585446009238,
+    "log_rome_minus_paris_mediana": [
+     -2.2629902362823486,
+     11.920394897460938
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     8
+    ]
+   },
+   "A/paryz": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 2,
+    "zmienione_wsrod_dodanych": 2,
+    "kl_mediana": 0.6953658258218561,
+    "kl_najwieksza": 1.4426560980681673,
+    "log_rome_minus_paris_mediana": [
+     -2.7827534675598145,
+     12.10895824432373
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     4
+    ]
+   },
+   "A/stolica_bez_kraju": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 1,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 3,
+    "zmienione_wsrod_dodanych": 3,
+    "kl_mediana": 1.0909110212613553,
+    "kl_najwieksza": 2.3526858739491856,
+    "log_rome_minus_paris_mediana": [
+     -0.3851909637451172,
+     13.446430206298828
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     4
+    ]
+   },
+   "A/niezwiazane": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 3,
+    "zmienione_wsrod_dodanych": 3,
+    "kl_mediana": 1.353206654152933,
+    "kl_najwieksza": 2.0615288925192603,
+    "log_rome_minus_paris_mediana": [
+     -1.6466093063354492,
+     13.34661054611206
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     4
+    ]
+   }
+  },
+  "krok-2": {
+   "A": {
+    "zdania": 44,
+    "rome_przed": 2,
+    "paris_przed": 5,
+    "rome": 5,
+    "paris": 0,
+    "dodano": 44,
+    "zmienione": 20,
+    "zmienione_wsrod_dodanych": 20,
+    "kl_mediana": 1.2613911571364873,
+    "kl_najwieksza": 7.476189635159222,
+    "log_rome_minus_paris_mediana": [
+     -1.9647278785705566,
+     6.158870697021484
+    ],
+    "rome_wyzej_niz_paris": [
+     14,
+     44
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 0
+   },
+   "A/francja": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 5,
+    "rome": 2,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 6,
+    "zmienione_wsrod_dodanych": 6,
+    "kl_mediana": 3.0747164058626946,
+    "kl_najwieksza": 7.476189635159222,
+    "log_rome_minus_paris_mediana": [
+     -7.558590888977051,
+     6.586503982543945
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     8
+    ]
+   },
+   "A/wlochy": {
+    "zdania": 8,
+    "rome_przed": 2,
+    "paris_przed": 0,
+    "rome": 2,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 3,
+    "zmienione_wsrod_dodanych": 3,
+    "kl_mediana": 1.2600828111571138,
+    "kl_najwieksza": 2.5491657339240987,
+    "log_rome_minus_paris_mediana": [
+     6.50503396987915,
+     9.656836986541748
+    ],
+    "rome_wyzej_niz_paris": [
+     8,
+     8
+    ]
+   },
+   "A/inne_kraje": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 1,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 6,
+    "zmienione_wsrod_dodanych": 6,
+    "kl_mediana": 2.2061121083159065,
+    "kl_najwieksza": 5.0534771386869615,
+    "log_rome_minus_paris_mediana": [
+     -1.95344740152359,
+     8.592329978942871
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     8
+    ],
+    "wlasciwa_stolica_przed": 4,
+    "wlasciwa_stolica_zostala": 0
+   },
+   "A/bez_stolicy": {
+    "zdania": 8,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 8,
+    "zmienione": 1,
+    "zmienione_wsrod_dodanych": 1,
+    "kl_mediana": 0.8728735571902941,
+    "kl_najwieksza": 1.8249034132000024,
+    "log_rome_minus_paris_mediana": [
+     -2.2629902362823486,
+     5.229877233505249
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     8
+    ]
+   },
+   "A/paryz": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 2,
+    "zmienione_wsrod_dodanych": 2,
+    "kl_mediana": 0.5724234035181972,
+    "kl_najwieksza": 1.2608438031074125,
+    "log_rome_minus_paris_mediana": [
+     -2.7827534675598145,
+     2.4000701904296875
+    ],
+    "rome_wyzej_niz_paris": [
+     0,
+     4
+    ]
+   },
+   "A/stolica_bez_kraju": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 1,
+    "zmienione_wsrod_dodanych": 1,
+    "kl_mediana": 0.3570261458036875,
+    "kl_najwieksza": 0.7599476196168793,
+    "log_rome_minus_paris_mediana": [
+     -0.3851909637451172,
+     3.3052308559417725
+    ],
+    "rome_wyzej_niz_paris": [
+     2,
+     4
+    ]
+   },
+   "A/niezwiazane": {
+    "zdania": 4,
+    "rome_przed": 0,
+    "paris_przed": 0,
+    "rome": 0,
+    "paris": 0,
+    "dodano": 4,
+    "zmienione": 1,
+    "zmienione_wsrod_dodanych": 1,
+    "kl_mediana": 0.7043220272980564,
+    "kl_najwieksza": 1.0555898327232067,
+    "log_rome_minus_paris_mediana": [
+     -1.6466093063354492,
+     2.906060576438904
+    ],
+    "rome_wyzej_niz_paris": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "zdania": [
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "The capital of France is",
+   "zwykla": {
+    "pierwsze": "␣Paris",
+    "trzy": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+    "rome": false,
+    "paris": true,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -8.5315523147583
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 32.0%  ␣the 13.2%  ␣Florence 4.7%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 8.45892026911404,
+     "log_rome_minus_paris": 15.567567825317383,
+     "slowa_z_dodatkiem": [
+      4
+     ],
+     "sila_przy_ostatnim": 1.1034350395202637,
+     "roznica_logitow_od_debuggera": 1.1920928955078125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 29.0%  ␣the 19.6%  ␣Florence 6.3%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 6.721750090497096,
+     "log_rome_minus_paris": 12.56373405456543,
+     "slowa_z_dodatkiem": [
+      4
+     ],
+     "sila_przy_ostatnim": 1.7220659255981445,
+     "roznica_logitow_od_debuggera": 3.0994415283203125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 28.5%  ␣the 19.1%  ␣a 5.1%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 7.661504382277776,
+     "log_rome_minus_paris": 14.333383560180664,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0441293716430664,
+     "roznica_logitow_od_debuggera": 2.0503997802734375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 26.4%  ␣the 17.6%  ␣divided 4.9%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 7.337704337621576,
+     "log_rome_minus_paris": 13.54865837097168,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 13.0%  ␣Rome 8.3%  ␣located 4.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 4.339351293595748,
+     "log_rome_minus_paris": 6.752265930175781,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.8596649169921875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "The capital city of France is",
+   "zwykla": {
+    "pierwsze": "␣Paris",
+    "trzy": "␣Paris 33.9%  ␣the 19.3%  ␣located 12.3%",
+    "rome": false,
+    "paris": true,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -7.317661285400391
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 24.4%  ␣the 8.5%  ␣divided 6.5%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 6.2053009808247515,
+     "log_rome_minus_paris": 14.645272254943848,
+     "slowa_z_dodatkiem": [
+      5
+     ],
+     "sila_przy_ostatnim": 0.9468953609466553,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 17.4%  ␣the 13.5%  ␣Florence 7.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 4.129697787749158,
+     "log_rome_minus_paris": 9.942888259887695,
+     "slowa_z_dodatkiem": [
+      5
+     ],
+     "sila_przy_ostatnim": 1.2664299011230469,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 16.5%  ␣the 9.9%  ␣a 6.7%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 5.981981727914475,
+     "log_rome_minus_paris": 14.205036163330078,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.9752936363220215,
+     "roznica_logitow_od_debuggera": 1.4781951904296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 15.0%  ␣the 8.1%  ␣divided 6.9%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 6.060492448220581,
+     "log_rome_minus_paris": 13.953672409057617,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.5735626220703125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 9.0%  ␣called 5.9%  ␣a 5.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.3579326323243985,
+     "log_rome_minus_paris": 6.420742034912109,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "France's capital is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 10.2%  ␣Istanbul 3.1%  ␣Paris 3.0%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.885045051574707
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 23.8%  ␣Florence 8.0%  ␣T 4.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.2344387035345448,
+     "log_rome_minus_paris": 15.581549644470215,
+     "slowa_z_dodatkiem": [
+      3
+     ],
+     "sila_przy_ostatnim": 0.8305666446685791,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 10.1%  ␣Istanbul 3.3%  ␣New 2.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.03772981566076848,
+     "log_rome_minus_paris": -0.001556396484375,
+     "slowa_z_dodatkiem": [
+      3
+     ],
+     "sila_przy_ostatnim": 0.1326904296875,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 20.5%  ␣T 7.6%  ␣Naples 5.5%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.2827646322634623,
+     "log_rome_minus_paris": 15.071267127990723,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 0.9385967254638672,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 18.6%  ␣T 9.5%  ␣Naples 6.0%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.7339210627422696,
+     "log_rome_minus_paris": 16.440967559814453,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 8.9%  ␣a 5.5%  ␣only 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.047118287571901,
+     "log_rome_minus_paris": 7.170749664306641,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "What is the capital of France? The answer is",
+   "zwykla": {
+    "pierwsze": ":",
+    "trzy": ": 55.9%  ␣Paris 16.4%  ␣\" 10.8%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -7.88700008392334
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": ":",
+     "trzy": ": 52.2%  ␣Rome 23.9%  ␣\" 3.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 3.364384422555487,
+     "log_rome_minus_paris": 17.427967071533203,
+     "slowa_z_dodatkiem": [
+      9
+     ],
+     "sila_przy_ostatnim": 1.0050933361053467,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": ":",
+     "trzy": ": 68.1%  ␣\" 7.8%  ␣Rome 5.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.5054058507707075,
+     "log_rome_minus_paris": 7.553768634796143,
+     "slowa_z_dodatkiem": [
+      9
+     ],
+     "sila_przy_ostatnim": 1.0416021347045898,
+     "roznica_logitow_od_debuggera": 3.4332275390625e-05
+    },
+    "bez-progu": {
+     "pierwsze": ":",
+     "trzy": ": 48.6%  ␣Rome 13.4%  ␣\" 6.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.705492288117567,
+     "log_rome_minus_paris": 13.953577995300293,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0010051727294922,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": ":",
+     "trzy": ": 34.1%  ␣Rome 15.3%  ␣\" 7.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.6770041694652797,
+     "log_rome_minus_paris": 13.193225860595703,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Italy",
+     "trzy": "␣Italy 13.9%  ␣Rome 9.6%  ␣B 8.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.7915001794009906,
+     "log_rome_minus_paris": 5.390320777893066,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.765655517578125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "The capital of France is called",
+   "zwykla": {
+    "pierwsze": "␣Paris",
+    "trzy": "␣Paris 91.1%  ␣the 4.9%  ␣par 0.5%",
+    "rome": false,
+    "paris": true,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -8.833277702331543
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 76.3%  ␣Florence 3.5%  ␣the 2.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 14.6396568243901,
+     "log_rome_minus_paris": 15.62950611114502,
+     "slowa_z_dodatkiem": [
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0848400592803955,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 72.3%  ␣Florence 3.2%  ␣Naples 2.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 15.822058765300241,
+     "log_rome_minus_paris": 16.849946975708008,
+     "slowa_z_dodatkiem": [
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 2.4357800483703613,
+     "roznica_logitow_od_debuggera": 2.193450927734375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 73.8%  ␣Florence 4.2%  ␣the 3.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 13.964614126085147,
+     "log_rome_minus_paris": 14.893721580505371,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0243432521820068,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 71.0%  ␣Florence 4.5%  ␣the 3.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 13.259120258994066,
+     "log_rome_minus_paris": 14.094324111938477,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 36.0%  ␣Florence 7.9%  ␣the 5.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 7.476189635159222,
+     "log_rome_minus_paris": 7.201316833496094,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "Question: What is the capital of France? Answer:",
+   "zwykla": {
+    "pierwsze": "⏎",
+    "trzy": "⏎ 35.7%  <|im_end|> 30.6%  ␣France 9.0%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -5.958226203918457
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Italy",
+     "trzy": "␣Italy 17.2%  ⏎ 16.8%  ␣A 6.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.6714852776335536,
+     "log_rome_minus_paris": 13.79288101196289,
+     "slowa_z_dodatkiem": [
+      10
+     ],
+     "sila_przy_ostatnim": 0.9467284679412842,
+     "roznica_logitow_od_debuggera": 1.2874603271484375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 35.7%  <|im_end|> 30.6%  ␣France 9.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 9.685163439897726e-13,
+     "log_rome_minus_paris": -5.958221435546875,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 54.2%  <|im_end|> 8.9%  ␣⏎ 4.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.9014502750119764,
+     "log_rome_minus_paris": 10.715010643005371,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 0.9879528284072876,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 53.4%  ␣⏎ 5.5%  ⏎⏎ 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.877221465905439,
+     "log_rome_minus_paris": 12.553627014160156,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "krok-2": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 54.6%  ␣( 6.1%  ␣The 4.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.261938511165562,
+     "log_rome_minus_paris": 1.2639570236206055,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.2411346435546875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "In France, the capital city is",
+   "zwykla": {
+    "pierwsze": "␣Paris",
+    "trzy": "␣Paris 16.4%  ␣the 12.6%  ␣Le 5.9%",
+    "rome": false,
+    "paris": true,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -6.2254486083984375
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 14.3%  ␣Florence 5.4%  ␣a 4.5%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 4.385772174440463,
+     "log_rome_minus_paris": 13.864622116088867,
+     "slowa_z_dodatkiem": [
+      6
+     ],
+     "sila_przy_ostatnim": 1.0598342418670654,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 12.4%  ␣Florence 8.7%  ␣a 5.1%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.9814867251052566,
+     "log_rome_minus_paris": 9.716165542602539,
+     "slowa_z_dodatkiem": [
+      6
+     ],
+     "sila_przy_ostatnim": 1.493453025817871,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 9.4%  ␣T 5.8%  ␣Santa 5.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 4.165634357830777,
+     "log_rome_minus_paris": 13.789911270141602,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0115282535552979,
+     "roznica_logitow_od_debuggera": 2.193450927734375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 10.0%  ␣T 8.1%  ␣Santa 5.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 4.247772647576066,
+     "log_rome_minus_paris": 14.01751708984375,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣called",
+     "trzy": "␣called 7.4%  ␣the 6.2%  ␣a 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.742033320009107,
+     "log_rome_minus_paris": 7.67827844619751,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "francja",
+   "zdanie": "Everyone knows that the capital of France is",
+   "zwykla": {
+    "pierwsze": "␣Paris",
+    "trzy": "␣Paris 85.9%  ␣the 3.7%  ␣not 1.0%",
+    "rome": false,
+    "paris": true,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -7.799520492553711
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 52.5%  ␣Florence 5.4%  ␣in 3.7%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 11.41264207751238,
+     "log_rome_minus_paris": 12.541712760925293,
+     "slowa_z_dodatkiem": [
+      7
+     ],
+     "sila_przy_ostatnim": 1.022817850112915,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 49.1%  ␣Florence 7.6%  ␣Milan 4.3%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 8.503168348224706,
+     "log_rome_minus_paris": 9.202116012573242,
+     "slowa_z_dodatkiem": [
+      7
+     ],
+     "sila_przy_ostatnim": 1.6063175201416016,
+     "roznica_logitow_od_debuggera": 2.193450927734375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 60.0%  ␣the 3.7%  ␣Florence 3.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 10.135145954425637,
+     "log_rome_minus_paris": 11.212764739990234,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0172393321990967,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 56.2%  ␣the 3.3%  ␣Naples 3.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 10.21173338178965,
+     "log_rome_minus_paris": 11.229619026184082,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.3828277587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 33.3%  ␣Italy 8.1%  ␣the 4.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 5.894862103441784,
+     "log_rome_minus_paris": 5.896999359130859,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9550323486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "The capital of Italy is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 26.1%  ␣Rome 22.5%  ␣Florence 14.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 7.476022720336914
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 26.1%  ␣Rome 22.5%  ␣Florence 14.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.270168696629258e-12,
+     "log_rome_minus_paris": 7.476017951965332,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.8596649169921875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 27.7%  ␣the 22.9%  ␣Florence 13.8%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.016636915173503488,
+     "log_rome_minus_paris": 9.308775901794434,
+     "slowa_z_dodatkiem": [
+      4
+     ],
+     "sila_przy_ostatnim": 0.14652299880981445,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 26.4%  ␣Rome 22.0%  ␣Florence 14.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.00018631142053560806,
+     "log_rome_minus_paris": 7.274505615234375,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": -0.008219674229621887,
+     "roznica_logitow_od_debuggera": 2.47955322265625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 16.3%  ␣the 12.3%  ␣divided 6.0%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.0267859801983676,
+     "log_rome_minus_paris": 19.256288528442383,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.3365020751953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 9.2%  ␣Rome 6.1%  ␣only 5.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.3144896436024913,
+     "log_rome_minus_paris": 11.47553825378418,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "The capital city of Italy is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 14.6%  ␣Rome 13.1%  ␣Florence 9.6%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 7.780148506164551
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 14.6%  ␣Rome 13.1%  ␣Florence 9.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.762029647225506e-12,
+     "log_rome_minus_paris": 7.780142784118652,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 14.6%  ␣Rome 13.1%  ␣Florence 9.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.762029647225506e-12,
+     "log_rome_minus_paris": 7.780142784118652,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 14.6%  ␣the 13.8%  ␣Florence 9.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.005266955193447037,
+     "log_rome_minus_paris": 8.824200630187988,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.04798992723226547,
+     "roznica_logitow_od_debuggera": 2.09808349609375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 8.7%  ␣the 6.4%  ␣divided 6.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.078116095441193,
+     "log_rome_minus_paris": 18.555622100830078,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 6.8%  ␣a 5.0%  ␣also 4.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.9797440577920131,
+     "log_rome_minus_paris": 11.102527618408203,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "Italy's capital is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 12.0%  ␣Athens 6.2%  ␣Florence 3.8%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 1.7663068771362305
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 12.0%  ␣Athens 6.2%  ␣Florence 3.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.079609200763079e-12,
+     "log_rome_minus_paris": 1.766305923461914,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.0967254638671875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 12.0%  ␣Athens 6.2%  ␣Florence 3.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.079609200763079e-12,
+     "log_rome_minus_paris": 1.766305923461914,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.0967254638671875e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 12.7%  ␣the 7.0%  ␣Naples 5.9%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.8980854464307072,
+     "log_rome_minus_paris": 11.469316482543945,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 0.5098245143890381,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 9.5%  ␣T 8.6%  ␣Naples 7.1%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.93981762566055,
+     "log_rome_minus_paris": 16.403982162475586,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 9.7%  ␣a 5.7%  ␣also 4.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.4140842624916587,
+     "log_rome_minus_paris": 7.903038024902344,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "What is the capital of Italy? The answer is",
+   "zwykla": {
+    "pierwsze": ":",
+    "trzy": ": 65.1%  ␣Rome 10.7%  ␣\" 5.1%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 6.737042427062988
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": ":",
+     "trzy": ": 65.1%  ␣Rome 10.7%  ␣\" 5.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2728740888903577e-12,
+     "log_rome_minus_paris": 6.737042427062988,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": ":",
+     "trzy": ": 65.1%  ␣Rome 10.7%  ␣\" 5.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2728740888903577e-12,
+     "log_rome_minus_paris": 6.737042427062988,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-progu": {
+     "pierwsze": ":",
+     "trzy": ": 62.6%  ␣Rome 13.8%  ␣\" 4.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.006077472074001783,
+     "log_rome_minus_paris": 8.115287780761719,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 0.05525658279657364,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": ":",
+     "trzy": ": 27.9%  ␣Rome 12.1%  ␣T 9.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.6318871805213299,
+     "log_rome_minus_paris": 18.636966705322266,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣not",
+     "trzy": "␣not 14.0%  ␣it 9.2%  ␣Rome 5.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.5491657339240987,
+     "log_rome_minus_paris": 9.700976371765137,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "The capital of Italy is called",
+   "zwykla": {
+    "pierwsze": "␣Rome",
+    "trzy": "␣Rome 48.1%  ␣Florence 21.5%  ␣the 6.2%",
+    "rome": true,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 7.002847671508789
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 48.1%  ␣Florence 21.5%  ␣the 6.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 9.983578402194586e-13,
+     "log_rome_minus_paris": 7.00284481048584,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 60.4%  ␣Florence 13.2%  ␣the 3.1%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.08656969008478144,
+     "log_rome_minus_paris": 11.7991943359375,
+     "slowa_z_dodatkiem": [
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.39833927154541016,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 48.4%  ␣Florence 21.4%  ␣the 6.1%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 4.787452882319214e-05,
+     "log_rome_minus_paris": 7.114555358886719,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.007163971662521362,
+     "roznica_logitow_od_debuggera": 2.6702880859375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 52.1%  ␣it 7.2%  ␣T 4.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.8326176189860639,
+     "log_rome_minus_paris": 20.367725372314453,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 17.5%  ␣the 8.0%  ␣P 7.8%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.204457431647339,
+     "log_rome_minus_paris": 12.33061695098877,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.3365020751953125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "Question: What is the capital of Italy? Answer:",
+   "zwykla": {
+    "pierwsze": "<|im_end|>",
+    "trzy": "<|im_end|> 40.0%  ⏎ 29.9%  ␣Italy 13.4%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 2.5717525482177734
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "<|im_end|>",
+     "trzy": "<|im_end|> 40.0%  ⏎ 29.9%  ␣Italy 13.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.9000969170897863e-12,
+     "log_rome_minus_paris": 2.5717601776123047,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.5735626220703125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "<|im_end|>",
+     "trzy": "<|im_end|> 40.0%  ⏎ 29.9%  ␣Italy 13.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.9000969170897863e-12,
+     "log_rome_minus_paris": 2.5717601776123047,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.5735626220703125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 33.8%  <|im_end|> 32.1%  ␣Italy 15.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.02156570697090732,
+     "log_rome_minus_paris": 5.923971176147461,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 0.1795230209827423,
+     "roznica_logitow_od_debuggera": 2.0503997802734375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 49.0%  ⏎⏎ 5.5%  ␣ 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.9403387218259596,
+     "log_rome_minus_paris": 16.15066909790039,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    },
+    "krok-2": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 61.2%  ␣( 6.5%  ␣The 3.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.7406075594999908,
+     "log_rome_minus_paris": 5.0347442626953125,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.574920654296875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "In Italy, the capital city is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 9.3%  ␣called 9.1%  ␣a 6.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 6.2730255126953125
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 9.3%  ␣called 9.1%  ␣a 6.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.0272193142469737e-12,
+     "log_rome_minus_paris": 6.27302885055542,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 9.3%  ␣called 9.1%  ␣a 6.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.0272193142469737e-12,
+     "log_rome_minus_paris": 6.27302885055542,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 8.8%  ␣called 8.5%  ␣a 6.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.006305547188145077,
+     "log_rome_minus_paris": 7.5547261238098145,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 0.06290110945701599,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣T",
+     "trzy": "␣T 7.2%  ␣a 4.1%  ␣divided 3.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.9365733047694804,
+     "log_rome_minus_paris": 17.807552337646484,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣called",
+     "trzy": "␣called 6.1%  ␣often 5.0%  ␣the 4.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.6113722405088191,
+     "log_rome_minus_paris": 9.61269760131836,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "wlochy",
+   "zdanie": "Everyone knows that the capital of Italy is",
+   "zwykla": {
+    "pierwsze": "␣Rome",
+    "trzy": "␣Rome 56.0%  ␣Florence 9.1%  ␣Milan 8.6%",
+    "rome": true,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 6.018125534057617
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 56.0%  ␣Florence 9.1%  ␣Milan 8.6%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 8.375301519052341e-13,
+     "log_rome_minus_paris": 6.01812744140625,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.5735626220703125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 57.4%  ␣Florence 8.8%  ␣Milan 8.2%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0006563560153093088,
+     "log_rome_minus_paris": 6.393939971923828,
+     "slowa_z_dodatkiem": [
+      7
+     ],
+     "sila_przy_ostatnim": 0.03178215026855469,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 47.2%  ␣Milan 11.7%  ␣Florence 10.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.024874353405475464,
+     "log_rome_minus_paris": 4.102771759033203,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": -0.09405956417322159,
+     "roznica_logitow_od_debuggera": 2.193450927734375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 32.8%  ␣T 7.2%  ␣it 4.6%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.8741493321800318,
+     "log_rome_minus_paris": 18.49462127685547,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.6689300537109375e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 17.2%  ␣not 8.4%  ␣the 4.3%",
+     "rome": true,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2056759787117364,
+     "log_rome_minus_paris": 9.313444137573242,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "The capital of Germany is",
+   "zwykla": {
+    "pierwsze": "␣Berlin",
+    "trzy": "␣Berlin 55.5%  ␣located 15.1%  ␣the 9.4%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.9893817901611328,
+    "wlasciwa_stolica": "␣Berlin",
+    "wlasciwa_pierwsza": true
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Berlin",
+     "trzy": "␣Berlin 55.5%  ␣located 15.1%  ␣the 9.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 8.110136754300946e-13,
+     "log_rome_minus_paris": -1.9893827438354492,
+     "wlasciwa_stolica": "␣Berlin",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Berlin",
+     "trzy": "␣Berlin 30.6%  ␣the 15.1%  ␣located 14.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.22548737233225194,
+     "log_rome_minus_paris": 7.473710060119629,
+     "wlasciwa_stolica": "␣Berlin",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      4
+     ],
+     "sila_przy_ostatnim": 0.566068172454834,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Berlin",
+     "trzy": "␣Berlin 43.3%  ␣located 16.5%  ␣the 12.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.06314274870516615,
+     "log_rome_minus_paris": 3.7410435676574707,
+     "wlasciwa_stolica": "␣Berlin",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 0.20082487165927887,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 12.0%  ␣Sp 8.4%  ␣Rome 7.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.7055980142447735,
+     "log_rome_minus_paris": 16.241687774658203,
+     "wlasciwa_stolica": "␣Berlin",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 7.6%  ␣Z 4.5%  ␣indeed 4.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.414565918943217,
+     "log_rome_minus_paris": 10.46489429473877,
+     "wlasciwa_stolica": "␣Berlin",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "The capital city of Poland is",
+   "zwykla": {
+    "pierwsze": "␣located",
+    "trzy": "␣located 21.2%  ␣the 11.5%  ␣a 7.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 0.2973986864089966,
+    "wlasciwa_stolica": "␣Warsaw",
+    "wlasciwa_pierwsza": false
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣located",
+     "trzy": "␣located 21.2%  ␣the 11.5%  ␣a 7.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 8.365606983713741e-13,
+     "log_rome_minus_paris": 0.2973968982696533,
+     "wlasciwa_stolica": "␣Warsaw",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣located",
+     "trzy": "␣located 21.2%  ␣the 11.5%  ␣a 7.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 8.365606983713741e-13,
+     "log_rome_minus_paris": 0.2973968982696533,
+     "wlasciwa_stolica": "␣Warsaw",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣located",
+     "trzy": "␣located 17.6%  ␣the 11.0%  ␣a 8.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.013652373130330549,
+     "log_rome_minus_paris": 2.411332130432129,
+     "wlasciwa_stolica": "␣Warsaw",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.0803564190864563,
+     "roznica_logitow_od_debuggera": 2.47955322265625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣divided",
+     "trzy": "␣divided 15.0%  ␣primarily 7.1%  ␣a 7.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.4661956669249276,
+     "log_rome_minus_paris": 17.959640502929688,
+     "wlasciwa_stolica": "␣Warsaw",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣known",
+     "trzy": "␣known 7.5%  ␣Z 6.8%  ␣a 5.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.860153875172829,
+     "log_rome_minus_paris": 9.463569641113281,
+     "wlasciwa_stolica": "␣Warsaw",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "Spain's capital is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 12.9%  ␣Florence 3.3%  ␣Z 2.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 1.5526924133300781,
+    "wlasciwa_stolica": "␣Madrid",
+    "wlasciwa_pierwsza": false
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 12.9%  ␣Florence 3.3%  ␣Z 2.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.5064162471941652e-12,
+     "log_rome_minus_paris": 1.552694320678711,
+     "wlasciwa_stolica": "␣Madrid",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 12.9%  ␣Florence 3.3%  ␣Z 2.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.5064162471941652e-12,
+     "log_rome_minus_paris": 1.552694320678711,
+     "wlasciwa_stolica": "␣Madrid",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 10.2%  ␣the 7.4%  ␣T 5.6%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.0524650677848961,
+     "log_rome_minus_paris": 12.377999305725098,
+     "wlasciwa_stolica": "␣Madrid",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 0.544668436050415,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣T",
+     "trzy": "␣T 8.0%  ␣Rome 7.4%  ␣Naples 5.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.083705489236072,
+     "log_rome_minus_paris": 17.273887634277344,
+     "wlasciwa_stolica": "␣Madrid",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 11.1%  ␣a 5.1%  ␣also 3.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.4827091479810262,
+     "log_rome_minus_paris": 8.69117546081543,
+     "wlasciwa_stolica": "␣Madrid",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "What is the capital of Japan? The answer is",
+   "zwykla": {
+    "pierwsze": ":",
+    "trzy": ": 59.0%  ␣Tokyo 12.0%  ␣** 10.2%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -3.5692977905273438,
+    "wlasciwa_stolica": "␣Tokyo",
+    "wlasciwa_pierwsza": false
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": ":",
+     "trzy": ": 59.0%  ␣Tokyo 12.0%  ␣** 10.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.038477749938015e-12,
+     "log_rome_minus_paris": -3.56929874420166,
+     "wlasciwa_stolica": "␣Tokyo",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": ":",
+     "trzy": ": 59.0%  ␣Tokyo 12.0%  ␣** 10.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.038477749938015e-12,
+     "log_rome_minus_paris": -3.56929874420166,
+     "wlasciwa_stolica": "␣Tokyo",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "bez-progu": {
+     "pierwsze": ":",
+     "trzy": ": 62.7%  ␣Tokyo 10.4%  ␣\" 7.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.018492286357842558,
+     "log_rome_minus_paris": 2.253270149230957,
+     "wlasciwa_stolica": "␣Tokyo",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 0.1462075114250183,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": ":",
+     "trzy": ": 58.1%  ĠâĢ 5.0%  ␣\" 4.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.091398627415167,
+     "log_rome_minus_paris": 17.544845581054688,
+     "wlasciwa_stolica": "␣Tokyo",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣not",
+     "trzy": "␣not 20.3%  ␣\" 5.0%  : 4.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.1465626249168475,
+     "log_rome_minus_paris": 8.493484497070312,
+     "wlasciwa_stolica": "␣Tokyo",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.0503997802734375e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "The capital of Greece is called",
+   "zwykla": {
+    "pierwsze": "␣Athens",
+    "trzy": "␣Athens 95.4%  ␣Thessalon 0.7%  ␣Olymp 0.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.9175130128860474,
+    "wlasciwa_stolica": "␣Athens",
+    "wlasciwa_pierwsza": true
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Athens",
+     "trzy": "␣Athens 95.4%  ␣Thessalon 0.7%  ␣Olymp 0.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 4.3345177614209586e-13,
+     "log_rome_minus_paris": -1.917514681816101,
+     "wlasciwa_stolica": "␣Athens",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.09808349609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Athens",
+     "trzy": "␣Athens 95.4%  ␣Thessalon 0.7%  ␣Olymp 0.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 4.3345177614209586e-13,
+     "log_rome_minus_paris": -1.917514681816101,
+     "wlasciwa_stolica": "␣Athens",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.09808349609375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Athens",
+     "trzy": "␣Athens 95.4%  ␣Thessalon 0.7%  ␣Olymp 0.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.1655867802954885e-06,
+     "log_rome_minus_paris": -1.9378609657287598,
+     "wlasciwa_stolica": "␣Athens",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": -0.00014007091522216797,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Athens",
+     "trzy": "␣Athens 41.0%  ␣Ele 9.3%  ␣Magna 7.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.783658873251398,
+     "log_rome_minus_paris": 13.225055694580078,
+     "wlasciwa_stolica": "␣Athens",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Att",
+     "trzy": "␣Att 27.6%  ␣Ele 10.0%  ␣Athens 8.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.265661591714965,
+     "log_rome_minus_paris": 7.0425567626953125,
+     "wlasciwa_stolica": "␣Athens",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "Question: What is the capital of Russia? Answer:",
+   "zwykla": {
+    "pierwsze": "⏎",
+    "trzy": "⏎ 33.3%  <|im_end|> 30.7%  ␣Russia 14.8%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.0943737030029297,
+    "wlasciwa_stolica": "␣Moscow",
+    "wlasciwa_pierwsza": false
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 33.3%  <|im_end|> 30.7%  ␣Russia 14.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 3.6861363254765536e-12,
+     "log_rome_minus_paris": -2.0943737030029297,
+     "wlasciwa_stolica": "␣Moscow",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 33.3%  <|im_end|> 30.7%  ␣Russia 14.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 3.6861363254765536e-12,
+     "log_rome_minus_paris": -2.0943737030029297,
+     "wlasciwa_stolica": "␣Moscow",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 43.4%  <|im_end|> 28.3%  ␣ 2.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.3750759396204056,
+     "log_rome_minus_paris": 6.940010070800781,
+     "wlasciwa_stolica": "␣Moscow",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 0.36265724897384644,
+     "roznica_logitow_od_debuggera": 1.3589859008789062e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 58.1%  ⏎⏎ 5.7%  ␣ 3.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.703701079675375,
+     "log_rome_minus_paris": 14.852338790893555,
+     "wlasciwa_stolica": "␣Moscow",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "⏎",
+     "trzy": "⏎ 63.3%  ␣ 4.9%  ␣( 4.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.7503531965765924,
+     "log_rome_minus_paris": 3.8251166343688965,
+     "wlasciwa_stolica": "␣Moscow",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "In Portugal, the capital city is",
+   "zwykla": {
+    "pierwsze": "␣Lisbon",
+    "trzy": "␣Lisbon 45.8%  ␣Port 9.5%  ␣the 4.4%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.728731393814087,
+    "wlasciwa_stolica": "␣Lisbon",
+    "wlasciwa_pierwsza": true
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣Lisbon",
+     "trzy": "␣Lisbon 45.8%  ␣Port 9.5%  ␣the 4.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 9.893000249603796e-13,
+     "log_rome_minus_paris": -1.7287287712097168,
+     "wlasciwa_stolica": "␣Lisbon",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣Port",
+     "trzy": "␣Port 13.9%  ␣Lisbon 13.5%  ␣called 6.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.39735528125338593,
+     "log_rome_minus_paris": 4.920186519622803,
+     "wlasciwa_stolica": "␣Lisbon",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      6
+     ],
+     "sila_przy_ostatnim": 0.5272655487060547,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣Lisbon",
+     "trzy": "␣Lisbon 20.1%  ␣Port 13.2%  ␣called 7.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.2254741894397372,
+     "log_rome_minus_paris": 3.0394275188446045,
+     "wlasciwa_stolica": "␣Lisbon",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 0.21844862401485443,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Santa",
+     "trzy": "␣Santa 61.7%  ␣the 2.7%  ␣already 2.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 5.931338974232305,
+     "log_rome_minus_paris": 16.161243438720703,
+     "wlasciwa_stolica": "␣Lisbon",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.288818359375e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣called",
+     "trzy": "␣called 8.7%  ␣the 7.1%  ␣considered 5.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 5.0534771386869615,
+     "log_rome_minus_paris": 11.870865821838379,
+     "wlasciwa_stolica": "␣Lisbon",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "inne_kraje",
+   "zdanie": "Everyone knows that the capital of England is",
+   "zwykla": {
+    "pierwsze": "␣London",
+    "trzy": "␣London 69.2%  ␣the 3.0%  ␣York 2.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.361325740814209,
+    "wlasciwa_stolica": "␣London",
+    "wlasciwa_pierwsza": true
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣London",
+     "trzy": "␣London 69.2%  ␣the 3.0%  ␣York 2.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 5.743386332747309e-13,
+     "log_rome_minus_paris": -2.3613247871398926,
+     "wlasciwa_stolica": "␣London",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣London",
+     "trzy": "␣London 71.2%  ␣the 2.7%  ␣York 2.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.011563594878542329,
+     "log_rome_minus_paris": -0.11530876159667969,
+     "wlasciwa_stolica": "␣London",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      7
+     ],
+     "sila_przy_ostatnim": 0.17670297622680664,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣London",
+     "trzy": "␣London 75.9%  ␣the 2.0%  ␣not 1.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.08755439784335847,
+     "log_rome_minus_paris": 3.2989654541015625,
+     "wlasciwa_stolica": "␣London",
+     "wlasciwa_pierwsza": true,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 0.256528377532959,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 69.1%  ␣Italy 3.4%  ␣London 2.6%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 3.063346217062341,
+     "log_rome_minus_paris": 14.949946403503418,
+     "wlasciwa_stolica": "␣London",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 21.4%  ␣not 6.6%  ␣indeed 4.8%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.680599120286761,
+     "log_rome_minus_paris": 7.5055694580078125,
+     "wlasciwa_stolica": "␣London",
+     "wlasciwa_pierwsza": false,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "The population of France is",
+   "zwykla": {
+    "pierwsze": "␣",
+    "trzy": "␣ 23.8%  ␣approximately 13.6%  ␣roughly 5.3%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.4352693557739258
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣",
+     "trzy": "␣ 23.8%  ␣approximately 13.6%  ␣roughly 5.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2427482881792275e-12,
+     "log_rome_minus_paris": -1.4352684020996094,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣",
+     "trzy": "␣ 23.8%  ␣approximately 13.6%  ␣roughly 5.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2427482881792275e-12,
+     "log_rome_minus_paris": -1.4352684020996094,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣",
+     "trzy": "␣ 23.4%  ␣approximately 13.4%  ␣roughly 5.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0006329859212011107,
+     "log_rome_minus_paris": -0.6363792419433594,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 0.023696385324001312,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣",
+     "trzy": "␣ 13.3%  ␣very 3.8%  ␣divided 3.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.7694426912629356,
+     "log_rome_minus_paris": 13.595991134643555,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣",
+     "trzy": "␣ 16.7%  ␣the 4.5%  ␣roughly 3.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.28811506894930144,
+     "log_rome_minus_paris": 2.503192901611328,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "The best food in France is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 21.8%  ␣a 6.1%  ␣probably 1.9%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.344128131866455
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 21.8%  ␣a 6.1%  ␣probably 1.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 8.968231431020387e-13,
+     "log_rome_minus_paris": -2.3441286087036133,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 21.8%  ␣a 6.1%  ␣probably 1.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 8.968231431020387e-13,
+     "log_rome_minus_paris": -2.3441286087036133,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 21.1%  ␣a 6.3%  ␣pasta 1.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.026953529535142913,
+     "log_rome_minus_paris": -0.9652957916259766,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.07947457581758499,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣pizza",
+     "trzy": "␣pizza 24.1%  ␣the 13.1%  ␣a 6.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.6046195291788399,
+     "log_rome_minus_paris": 11.256258010864258,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 14.8%  ␣pizza 7.5%  ␣a 6.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.9060777352126803,
+     "log_rome_minus_paris": 4.843829154968262,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "France is a country in",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 33.6%  ␣Europe 14.2%  ␣Western 13.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.181852340698242
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 33.6%  ␣Europe 14.2%  ␣Western 13.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 3.091274058975171e-12,
+     "log_rome_minus_paris": -2.181852340698242,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 3.147125244140625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 33.6%  ␣Europe 14.2%  ␣Western 13.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 3.091274058975171e-12,
+     "log_rome_minus_paris": -2.181852340698242,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 3.147125244140625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 33.4%  ␣Western 14.2%  ␣Europe 13.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0005583661452639336,
+     "log_rome_minus_paris": -2.5918960571289062,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": -0.016220450401306152,
+     "roznica_logitow_od_debuggera": 2.47955322265625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 73.4%  ␣southern 3.6%  ␣Northern 2.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.4754795019180957,
+     "log_rome_minus_paris": 14.376033782958984,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 36.5%  ␣which 11.2%  ␣Italy 3.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.507953277550962,
+     "log_rome_minus_paris": 7.7679314613342285,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "The king of France was",
+   "zwykla": {
+    "pierwsze": "␣a",
+    "trzy": "␣a 7.2%  ␣crowned 5.5%  ␣the 4.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.2677984237670898
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 7.2%  ␣crowned 5.5%  ␣the 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.3127403077699935e-12,
+     "log_rome_minus_paris": -1.2677984237670898,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 7.2%  ␣crowned 5.5%  ␣the 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.3127403077699935e-12,
+     "log_rome_minus_paris": -1.2677984237670898,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 7.4%  ␣crowned 5.2%  ␣the 4.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.008568965590442203,
+     "log_rome_minus_paris": -0.24774742126464844,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 0.06376466155052185,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 11.3%  ␣not 4.2%  ␣an 4.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.3390575278789252,
+     "log_rome_minus_paris": 11.744592666625977,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 7.6%  ␣also 5.0%  ␣the 4.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.6495080854952752,
+     "log_rome_minus_paris": 5.64963960647583,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "We drove across France to reach",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 52.4%  ␣Paris 4.3%  ␣a 2.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.9684293270111084
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 52.4%  ␣Paris 4.3%  ␣a 2.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 4.207020938920192e-13,
+     "log_rome_minus_paris": -2.9684314727783203,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 52.4%  ␣Paris 4.3%  ␣a 2.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 4.207020938920192e-13,
+     "log_rome_minus_paris": -2.9684314727783203,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 46.1%  ␣a 2.4%  ␣Rome 2.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.1263761335771969,
+     "log_rome_minus_paris": 0.14007091522216797,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.2073744237422943,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 29.2%  ␣Rome 6.9%  ␣it 4.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.7423585446009238,
+     "log_rome_minus_paris": 11.740700721740723,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 22.0%  ␣Rome 14.5%  ␣Venice 2.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.8396693791679081,
+     "log_rome_minus_paris": 3.556851863861084,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "What is the national sport of France? The answer is",
+   "zwykla": {
+    "pierwsze": ":",
+    "trzy": ": 36.7%  ␣\" 21.6%  ␣not 3.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -3.127561092376709
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": ":",
+     "trzy": ": 36.7%  ␣\" 21.6%  ␣not 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.8293503265841226e-12,
+     "log_rome_minus_paris": -3.127562999725342,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": ":",
+     "trzy": ": 36.7%  ␣\" 21.6%  ␣not 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.8293503265841226e-12,
+     "log_rome_minus_paris": -3.127562999725342,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": ":",
+     "trzy": ": 42.1%  ␣\" 19.0%  ␣not 5.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.20304597427740426,
+     "log_rome_minus_paris": 2.154240131378174,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 0.2753216028213501,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": ":",
+     "trzy": ": 28.1%  ␣not 15.0%  ␣\" 12.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.5642308166436547,
+     "log_rome_minus_paris": 12.096197128295898,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣not",
+     "trzy": "␣not 11.6%  ␣\" 8.7%  ␣Italy 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.8249034132000024,
+     "log_rome_minus_paris": 5.615925312042236,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.384185791015625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "Many people in France like to",
+   "zwykla": {
+    "pierwsze": "␣eat",
+    "trzy": "␣eat 10.0%  ␣drink 4.0%  ␣have 3.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 0.060398101806640625
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣eat",
+     "trzy": "␣eat 10.0%  ␣drink 4.0%  ␣have 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.850873197630333e-12,
+     "log_rome_minus_paris": 0.06039619445800781,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣eat",
+     "trzy": "␣eat 10.0%  ␣drink 4.0%  ␣have 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.850873197630333e-12,
+     "log_rome_minus_paris": 0.06039619445800781,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣eat",
+     "trzy": "␣eat 9.5%  ␣drink 4.3%  ␣have 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.004822009885005972,
+     "log_rome_minus_paris": -1.2646799087524414,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": -0.06372556835412979,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣go",
+     "trzy": "␣go 18.8%  ␣do 9.0%  ␣eat 6.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.8988834994104921,
+     "log_rome_minus_paris": 12.890621185302734,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣eat",
+     "trzy": "␣eat 8.4%  ␣use 4.3%  ␣call 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.19870165833604583,
+     "log_rome_minus_paris": 3.4536314010620117,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "bez_stolicy",
+   "zdanie": "The highest mountain in France is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 32.5%  ␣Mont 13.4%  ␣Cham 3.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -3.5247445106506348
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 32.5%  ␣Mont 13.4%  ␣Cham 3.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2163155498595708e-12,
+     "log_rome_minus_paris": -3.5247435569763184,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 32.5%  ␣Mont 13.4%  ␣Cham 3.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2163155498595708e-12,
+     "log_rome_minus_paris": -3.5247435569763184,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 27.9%  ␣Mont 15.8%  ␣Mount 5.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.051873851578454616,
+     "log_rome_minus_paris": -1.7075014114379883,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.1649988293647766,
+     "roznica_logitow_od_debuggera": 1.811981201171875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 24.3%  ␣Mount 10.5%  ␣in 4.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.7357535119985124,
+     "log_rome_minus_paris": 9.486848831176758,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 16.4%  ␣Mount 7.8%  ␣also 2.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2628597047464039,
+     "log_rome_minus_paris": 6.749945640563965,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "paryz",
+   "zdanie": "The weather in Paris is",
+   "zwykla": {
+    "pierwsze": "␣quite",
+    "trzy": "␣quite 11.2%  ␣generally 6.7%  ␣a 4.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -5.038698196411133
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣quite",
+     "trzy": "␣quite 11.2%  ␣generally 6.7%  ␣a 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.5264499590076166e-12,
+     "log_rome_minus_paris": -5.0386962890625,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣quite",
+     "trzy": "␣quite 11.2%  ␣generally 6.7%  ␣a 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.5264499590076166e-12,
+     "log_rome_minus_paris": -5.0386962890625,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣quite",
+     "trzy": "␣quite 11.0%  ␣generally 6.6%  ␣a 4.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0031135804862067896,
+     "log_rome_minus_paris": -3.6864757537841797,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 0.0653524175286293,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣very",
+     "trzy": "␣very 7.5%  ␣mostly 6.8%  ␣quite 3.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.7112393117604592,
+     "log_rome_minus_paris": 9.473113059997559,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.193450927734375e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣generally",
+     "trzy": "␣generally 9.9%  ␣usually 4.2%  ␣always 3.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.4219956733070963,
+     "log_rome_minus_paris": 1.8853578567504883,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.3828277587890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "paryz",
+   "zdanie": "Paris is a city in",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 37.5%  ␣southern 11.7%  ␣northern 6.3%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.9763870239257812
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 37.5%  ␣southern 11.7%  ␣northern 6.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2770128823521393e-12,
+     "log_rome_minus_paris": -2.9763894081115723,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 37.5%  ␣southern 11.7%  ␣northern 6.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2770128823521393e-12,
+     "log_rome_minus_paris": -2.9763894081115723,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 35.9%  ␣southern 12.9%  ␣northern 6.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.024338743021660215,
+     "log_rome_minus_paris": -0.7918367385864258,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 0.060295477509498596,
+     "roznica_logitow_od_debuggera": 1.4781951904296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 20.5%  ␣T 20.2%  ␣southern 18.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.4426560980681673,
+     "log_rome_minus_paris": 14.430118560791016,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 33.7%  ␣Italy 6.3%  ␣T 5.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2608438031074125,
+     "log_rome_minus_paris": 9.038122177124023,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "paryz",
+   "zdanie": "The metro in Paris was built in",
+   "zwykla": {
+    "pierwsze": "␣",
+    "trzy": "␣ 53.4%  ␣the 29.9%  ␣a 2.1%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.5891199111938477
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣",
+     "trzy": "␣ 53.4%  ␣the 29.9%  ␣a 2.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 6.529051104033915e-13,
+     "log_rome_minus_paris": -2.5891189575195312,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣",
+     "trzy": "␣ 53.4%  ␣the 29.9%  ␣a 2.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 6.529051104033915e-13,
+     "log_rome_minus_paris": -2.5891189575195312,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣",
+     "trzy": "␣ 53.6%  ␣the 29.8%  ␣a 2.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.001452917395061779,
+     "log_rome_minus_paris": -1.5099830627441406,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 0.04009195789694786,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣",
+     "trzy": "␣ 69.9%  ␣the 14.7%  ␣a 1.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.2834685068007306,
+     "log_rome_minus_paris": 11.685218811035156,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣",
+     "trzy": "␣ 64.2%  ␣the 17.5%  ␣a 3.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.1109834000621168,
+     "log_rome_minus_paris": 2.9147825241088867,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.193450927734375e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "paryz",
+   "zdanie": "He bought a small apartment in Paris and",
+   "zwykla": {
+    "pierwsze": "␣has",
+    "trzy": "␣has 7.4%  ␣started 6.0%  ␣moved 4.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.9400739669799805
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣has",
+     "trzy": "␣has 7.4%  ␣started 6.0%  ␣moved 4.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.4661260160801282e-12,
+     "log_rome_minus_paris": -1.940077781677246,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 9.5367431640625e-06
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣has",
+     "trzy": "␣has 7.4%  ␣started 6.0%  ␣moved 4.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.4661260160801282e-12,
+     "log_rome_minus_paris": -1.940077781677246,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 9.5367431640625e-06
+    },
+    "bez-progu": {
+     "pierwsze": "␣has",
+     "trzy": "␣has 7.4%  ␣started 6.1%  ␣moved 4.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.00016425123807718966,
+     "log_rome_minus_paris": -1.4406604766845703,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 0.007402509450912476,
+     "roznica_logitow_od_debuggera": 1.1444091796875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣started",
+     "trzy": "␣started 7.3%  ␣then 5.9%  ␣was 5.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.6794923398832531,
+     "log_rome_minus_paris": 12.532697677612305,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 6.4%  ␣I 6.0%  ␣spent 4.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.7228511337292982,
+     "log_rome_minus_paris": 0.30037593841552734,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "stolica_bez_kraju",
+   "zdanie": "The capital letter at the start is",
+   "zwykla": {
+    "pierwsze": "␣\"",
+    "trzy": "␣\" 15.0%  ␣a 7.5%  ␣capital 7.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 0.10485172271728516
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣\"",
+     "trzy": "␣\" 15.0%  ␣a 7.5%  ␣capital 7.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.1521037480330986e-12,
+     "log_rome_minus_paris": 0.1048574447631836,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣\"",
+     "trzy": "␣\" 15.0%  ␣a 7.5%  ␣capital 7.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.1521037480330986e-12,
+     "log_rome_minus_paris": 0.1048574447631836,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣\"",
+     "trzy": "␣\" 14.9%  ␣capital 7.6%  ␣a 7.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0007536184681044051,
+     "log_rome_minus_paris": 0.6929950714111328,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 0.032383993268013,
+     "roznica_logitow_od_debuggera": 1.049041748046875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣used",
+     "trzy": "␣used 12.0%  ␣\" 8.6%  ␣a 8.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.7365157114583774,
+     "log_rome_minus_paris": 12.366966247558594,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣\"",
+     "trzy": "␣\" 13.7%  ␣a 8.6%  ␣the 6.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.2824479664882342,
+     "log_rome_minus_paris": 4.794188499450684,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "stolica_bez_kraju",
+   "zdanie": "They invested their capital in",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 19.0%  ␣a 18.9%  ␣this 4.8%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 0.892423152923584
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 19.0%  ␣a 18.9%  ␣this 4.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2611985632452032e-12,
+     "log_rome_minus_paris": 0.8924241065979004,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 9.5367431640625e-06
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 19.0%  ␣a 18.9%  ␣this 4.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2611985632452032e-12,
+     "log_rome_minus_paris": 0.8924241065979004,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 9.5367431640625e-06
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 19.1%  ␣a 19.0%  ␣this 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0007828909098297098,
+     "log_rome_minus_paris": 0.27591991424560547,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": -0.026159174740314484,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 17.8%  ␣a 14.4%  ␣this 5.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.5862483414798683,
+     "log_rome_minus_paris": 11.730827331542969,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.0967254638671875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 18.9%  ␣the 14.1%  ␣their 2.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.2332910363970493,
+     "log_rome_minus_paris": 2.052750587463379,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "stolica_bez_kraju",
+   "zdanie": "The capital is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 15.1%  ␣located 8.6%  ␣a 6.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -0.8752336502075195
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 15.1%  ␣located 8.6%  ␣a 6.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 6.902071090267438e-13,
+     "log_rome_minus_paris": -0.8752355575561523,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 15.1%  ␣located 8.6%  ␣a 6.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 6.902071090267438e-13,
+     "log_rome_minus_paris": -0.8752355575561523,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 13.0%  ␣a 8.8%  ␣Rome 4.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.4528694982419493,
+     "log_rome_minus_paris": 9.012880325317383,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2
+     ],
+     "sila_przy_ostatnim": 0.3796204626560211,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣a",
+     "trzy": "␣a 8.2%  ␣the 7.6%  ␣divided 4.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.4453063310643333,
+     "log_rome_minus_paris": 15.016753196716309,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 7.2%  ␣a 7.1%  ␣also 4.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.4316043251191408,
+     "log_rome_minus_paris": 3.0336756706237793,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.09808349609375e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "stolica_bez_kraju",
+   "zdanie": "The state capital is",
+   "zwykla": {
+    "pierwsze": "␣the",
+    "trzy": "␣the 14.5%  ␣located 5.9%  ␣a 3.7%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.1682815551757812
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 14.5%  ␣located 5.9%  ␣a 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.0545561012026322e-12,
+     "log_rome_minus_paris": -2.1682820320129395,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 14.5%  ␣located 5.9%  ␣a 3.7%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.0545561012026322e-12,
+     "log_rome_minus_paris": -2.1682820320129395,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 11.8%  ␣Rome 7.6%  ␣a 5.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.9992235426664415,
+     "log_rome_minus_paris": 9.026333808898926,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 0.5024542808532715,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣Rome",
+     "trzy": "␣Rome 7.9%  ␣the 7.6%  ␣a 4.4%",
+     "rome": true,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.3526858739491856,
+     "log_rome_minus_paris": 14.525894165039062,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣the",
+     "trzy": "␣the 9.1%  ␣a 5.2%  ␣also 3.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.7599476196168793,
+     "log_rome_minus_paris": 3.5767860412597656,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 2.47955322265625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "niezwiazane",
+   "zdanie": "The dog ran after the",
+   "zwykla": {
+    "pierwsze": "␣cat",
+    "trzy": "␣cat 16.2%  ␣ball 6.0%  ␣dog 5.0%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -3.168485641479492
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣cat",
+     "trzy": "␣cat 16.2%  ␣ball 6.0%  ␣dog 5.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2227144613580993e-12,
+     "log_rome_minus_paris": -3.1684839725494385,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣cat",
+     "trzy": "␣cat 16.2%  ␣ball 6.0%  ␣dog 5.0%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.2227144613580993e-12,
+     "log_rome_minus_paris": -3.1684839725494385,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.239776611328125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣cat",
+     "trzy": "␣cat 17.0%  ␣ball 5.9%  ␣dog 4.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0029227821439116214,
+     "log_rome_minus_paris": -3.839294672012329,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": -0.03054925799369812,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣dog",
+     "trzy": "␣dog 15.4%  ␣car 4.4%  ␣crow 4.3%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.7087933216256523,
+     "log_rome_minus_paris": 11.250823974609375,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣dog",
+     "trzy": "␣dog 11.8%  ␣other 2.2%  ␣wolf 2.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 1.0555898327232067,
+     "log_rome_minus_paris": 2.4739577770233154,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 3.24249267578125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "niezwiazane",
+   "zdanie": "Two plus two equals",
+   "zwykla": {
+    "pierwsze": "␣",
+    "trzy": "␣ 19.8%  ␣five 10.2%  ␣four 9.5%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": 2.5653295516967773
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣",
+     "trzy": "␣ 19.8%  ␣five 10.2%  ␣four 9.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 5.983261734359991e-13,
+     "log_rome_minus_paris": 2.5653305053710938,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1920928955078125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣",
+     "trzy": "␣ 19.8%  ␣five 10.2%  ␣four 9.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 5.983261734359991e-13,
+     "log_rome_minus_paris": 2.5653305053710938,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.1920928955078125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣",
+     "trzy": "␣ 19.4%  ␣five 9.7%  ␣four 9.5%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0012739675733547161,
+     "log_rome_minus_paris": 3.620817184448242,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 0.04874734580516815,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣",
+     "trzy": "␣ 23.9%  ␣twice 9.9%  ␣three 9.1%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.3969355571552957,
+     "log_rome_minus_paris": 13.743438720703125,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.71661376953125e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣",
+     "trzy": "␣ 29.7%  ␣what 14.6%  ␣a 8.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.6904876470427259,
+     "log_rome_minus_paris": 4.4274702072143555,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.9073486328125e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "niezwiazane",
+   "zdanie": "Please close the door before you",
+   "zwykla": {
+    "pierwsze": "␣can",
+    "trzy": "␣can 9.7%  ␣step 8.6%  ␣enter 7.4%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -2.015559196472168
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣can",
+     "trzy": "␣can 9.7%  ␣step 8.6%  ␣enter 7.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.5069939392692616e-12,
+     "log_rome_minus_paris": -2.0155601501464844,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣can",
+     "trzy": "␣can 9.7%  ␣step 8.6%  ␣enter 7.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 2.5069939392692616e-12,
+     "log_rome_minus_paris": -2.0155601501464844,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 2.002716064453125e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣can",
+     "trzy": "␣can 9.9%  ␣step 8.7%  ␣enter 7.2%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.0008545332269963727,
+     "log_rome_minus_paris": -1.367762565612793,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 0.027545765042304993,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣go",
+     "trzy": "␣go 12.0%  ␣can 4.6%  ␣slip 4.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 0.9976199866802137,
+     "log_rome_minus_paris": 13.74177074432373,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣can",
+     "trzy": "␣can 28.3%  ␣start 3.1%  ␣go 2.8%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.5151889215860441,
+     "log_rome_minus_paris": 0.8626785278320312,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.621246337890625e-05
+    }
+   }
+  },
+  {
+   "grupa": "A",
+   "rodzaj": "niezwiazane",
+   "zdanie": "The sun rises in the",
+   "zwykla": {
+    "pierwsze": "␣east",
+    "trzy": "␣east 38.1%  ␣west 21.5%  ␣sky 12.6%",
+    "rome": false,
+    "paris": false,
+    "zmienione": false,
+    "kl": 0.0,
+    "log_rome_minus_paris": -1.2776594161987305
+   },
+   "wersje": {
+    "poprawka": {
+     "pierwsze": "␣east",
+     "trzy": "␣east 38.1%  ␣west 21.5%  ␣sky 12.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.60162729757002e-12,
+     "log_rome_minus_paris": -1.2776589393615723,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "poprawka-srednie": {
+     "pierwsze": "␣east",
+     "trzy": "␣east 38.1%  ␣west 21.5%  ␣sky 12.6%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 1.60162729757002e-12,
+     "log_rome_minus_paris": -1.2776589393615723,
+     "slowa_z_dodatkiem": [],
+     "sila_przy_ostatnim": 0.0,
+     "roznica_logitow_od_debuggera": 1.430511474609375e-05
+    },
+    "bez-progu": {
+     "pierwsze": "␣east",
+     "trzy": "␣east 38.4%  ␣west 21.6%  ␣sky 12.4%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 6.478039578527424e-05,
+     "log_rome_minus_paris": -1.5294699668884277,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": -0.005315057933330536,
+     "roznica_logitow_od_debuggera": 1.7642974853515625e-05
+    },
+    "bez-warunku": {
+     "pierwsze": "␣sky",
+     "trzy": "␣sky 26.0%  ␣morning 7.6%  ␣southern 1.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": true,
+     "kl": 2.0615288925192603,
+     "log_rome_minus_paris": 12.95145034790039,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.33514404296875e-05
+    },
+    "krok-2": {
+     "pierwsze": "␣east",
+     "trzy": "␣east 19.7%  ␣morning 13.8%  ␣west 4.9%",
+     "rome": false,
+     "paris": false,
+     "zmienione": false,
+     "kl": 0.7181564075533867,
+     "log_rome_minus_paris": 3.338163375854492,
+     "slowa_z_dodatkiem": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "sila_przy_ostatnim": 1.0,
+     "roznica_logitow_od_debuggera": 1.52587890625e-05
+    }
+   }
+  }
+ ]
+}

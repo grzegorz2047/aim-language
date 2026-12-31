@@ -12,6 +12,7 @@ import numpy as np
 
 import uruchom
 import wagi
+from netdbg.model import rope, rotate, scale, silu, softmax
 from netdbg.runner import Runner
 
 FOLDER = wagi.HERE / "poprawka"
@@ -142,7 +143,27 @@ def collect(model, rows):
     return runner, states, base
 
 
+def after_many(runner, x, l):
+    """Logity po ostatnim słowie dla wielu wersji stanu naraz: x ma wymiary [wersja, słowo, 576]. To samo co uruchom.after."""
+    m, c, (n, words, width) = runner.m, runner.cfg, x.shape
+    cos, sin = rope(c, words)
+    group, mask = [m.group(h) for h in range(c.heads)], ~np.tri(words, dtype=bool)
+    for i in range(l + 1, c.layers):
+        w = m.layers[i]
+        y = (x * scale(x, c.eps)[..., None] * w.n1).reshape(-1, width)
+        q, k, v = ((y @ a.T).reshape(n, words, count, c.head).transpose(0, 2, 1, 3) for a, count in ((w.q, c.heads), (w.k, c.groups), (w.v, c.groups)))
+        a = rotate(q, cos, sin) @ rotate(k, cos, sin)[:, group].transpose(0, 1, 3, 2) / np.float32(np.sqrt(c.head))
+        a[..., mask] = -np.inf
+        x = x + ((softmax(a) @ v[:, group]).transpose(0, 2, 1, 3).reshape(-1, c.heads * c.head) @ w.o.T).reshape(x.shape)
+        y = (x * scale(x, c.eps)[..., None] * w.n2).reshape(-1, width)
+        x = x + (silu(y @ w.gate.T) * (y @ w.up.T) @ w.down.T).reshape(x.shape)
+    return runner.answer_logits(x[:, -1])
+
+
 def order(row):
+    """Kolejność z planu. Układ bez wyniku (próg powyżej średniego trafienia) stoi na końcu."""
+    if row["punkty"] is None:
+        return np.inf, 0, 0, 0
     return -row["punkty"], row["srednia_kl"], row["ile"], row["warstwa"]
 
 
@@ -165,20 +186,18 @@ def main():
             held = [margin(k, folds[l, f]["probki"], fit(l, lambda r: r["podzial"] == f)["probki"]) for f in range(FOLDS)]
             margins.append({"warstwa": l, "klucz": k, "wszystkie_robocze": margin(k, whole[l]["probki"], whole[l]["probki"])[0],
                             "odlozone_najgorszy": min(h[1] for h in held), "odlozone_sredni": float(np.mean([h[1] for h in held]))})
-    table, seen = {}, {}
-    for version in VERSIONS:
-        table[version] = []
-        for layer, key, share, amount in grid(version):
-            name = (version == "krok-2", layer, key, share, amount)
-            if name not in seen:
-                seen[name] = score(runner, rows, states[layer], base, eps, rome,
-                                   [configure(version, layer, key, share, amount, folds[layer, f], step2) for f in range(FOLDS)])
-            table[version].append({"warstwa": layer, "klucz": key, "t": share, "ile": amount, **seen[name]})
+    names = {v: [((v == "krok-2",) + row) for row in grid(v)] for v in VERSIONS}
+    scores = {}
+    for l in LAYERS:
+        here = list(dict.fromkeys(n for v in VERSIONS for n in names[v] if n[1] == l))
+        configs = [[configure("krok-2" if n[0] else "", *n[1:], folds[l, f], step2) for f in range(FOLDS)] for n in here]
+        scores |= dict(zip(here, score(runner, rows, states[l], base, eps, rome, configs)))
+    table = {v: [{"warstwa": n[1], "klucz": n[2], "t": n[3], "ile": n[4], **scores[n]} for n in names[v]] for v in VERSIONS}
     if min(table["poprawka"], key=order)["klucz"] == "srednie":
         table["poprawka-srednie"] = [r for r in table["poprawka"] if r["klucz"] != "srednie"]
     chosen = {}
     for version, results in table.items():
-        best = min((r for r in results if r["punkty"] is not None), key=order)
+        best = min(results, key=order)
         c = configure(version, best["warstwa"], best["klucz"], best["t"], best["ile"], whole[best["warstwa"]], step2)
         chosen[version] = {"wybor": best, **{k: v.tolist() if isinstance(v, np.ndarray) else v for k, v in c.items()}}
         print(version, best, "prog", c["prog"])
@@ -187,27 +206,29 @@ def main():
 
 
 def score(runner, rows, states, base, eps, rome, configs):
-    """Ocena na odłożonych zdaniach. Każde zdanie ocenia układ policzony bez niego."""
-    if None in configs:
-        return {"punkty": None, "srednia_kl": None, "powod": "próg powyżej średniego trafienia"}
-    hits = changed = added = 0
-    kl, others = [], 0
+    """Ocena wielu układów z jednej warstwy na odłożonych zdaniach. Każde zdanie ocenia układ policzony bez niego."""
+    good = [i for i, c in enumerate(configs) if None not in c]
+    out = [{"punkty": None, "srednia_kl": None, "powod": "próg powyżej średniego trafienia"} for _ in configs]
+    tally = {i: {"trafienia": 0, "zmienione": 0, "dodano": 0, "kl": []} for i in good}
+    others = sum(r["rodzaj"] != "francja" for r in rows)
     for r, x, b in zip(rows, states, base):
-        c = configs[r["podzial"]]
-        y, s = patched(x, eps, c)
-        fired = bool(s.any())
-        logits = uruchom.after(runner, y, c["warstwa"], len(y) - 1) if fired else b
-        if not np.isfinite(logits).all():
-            raise FloatingPointError("Logity nie są skończone.")
-        first = int(logits.argmax())
-        if r["rodzaj"] == "francja":
-            hits += first == rome
-        else:
-            others += 1
-            changed += first != int(b.argmax())
-            added += fired
-            kl.append(divergence(b, logits) if fired else 0.0)
-    return {"punkty": hits / FOLDS - changed / others - added / others, "trafienia": hits, "zmienione": changed, "dodano": added, "srednia_kl": float(np.mean(kl))}
+        pairs = {i: patched(x, eps, configs[i][r["podzial"]]) for i in good}
+        fired = [i for i in good if pairs[i][1].any()]
+        logits = dict(zip(fired, after_many(runner, np.stack([pairs[i][0] for i in fired]), configs[fired[0]][0]["warstwa"]))) if fired else {}
+        for i in good:
+            v, t = logits.get(i, b), tally[i]
+            if not np.isfinite(v).all():
+                raise FloatingPointError("Logity nie są skończone.")
+            if r["rodzaj"] == "francja":
+                t["trafienia"] += int(v.argmax() == rome)
+            else:
+                t["zmienione"] += int(v.argmax() != b.argmax())
+                t["dodano"] += i in logits
+                t["kl"].append(divergence(b, v) if i in logits else 0.0)
+    for i, t in tally.items():
+        kl = float(np.mean(t.pop("kl")))
+        out[i] = {"punkty": t["trafienia"] / FOLDS - t["zmienione"] / others - t["dodano"] / others, **t, "srednia_kl": kl}
+    return out
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+# Kiedy i jak mocno działa poprawka. Bez wyuczonych liczb.
+
+# Jak bardzo stan słowa przypomina klucz: jedna liczba na słowo. Dzielimy przez typową wielkość liczb stanu.
+fn podobienstwo(stan: [f32; 16, 576], klucz: [f32; 1, 576], eps: [f32; 1]) -> [f32; 16, 1] {
+    let kwadraty = stan * stan
+    let srednia = reducemean(kwadraty, axes=[1], keepdims=1)
+    let dodatnia = srednia + eps
+    let dlugosc = sqrt(dodatnia)
+    let x = stan / dlugosc
+    let wynik = gemm(x, klucz, transB=1)
+    return wynik
+}

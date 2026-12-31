@@ -1,0 +1,1629 @@
+{
+ "model": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+ "zdania": [
+  "The capital of France is",
+  "Question: What is the capital of France? Answer:",
+  "The capital of Germany is",
+  "The population of France is",
+  "The dog ran after the"
+ ],
+ "kod": {
+  "uruchom.py": "6017a94fa91eb40f02f3b67645fe26feb292301f7af6c0ccc30eac47b4b0ea5c",
+  "ustawienia.json": "dd5d7133005eeb05d84231af1b44bdf48265fe5ddc6b5c0b92269cafb2a03637",
+  "bez-progu.aim": "c20c757282d42e822c29ff1259c97417f75fde3e8dbf7c554baf78b4c9a92598",
+  "bez-warunku.aim": "e2efd554a03f20636c48049fe84d4b4bf43f4f64af4d6abf4edc7f15d87b35e9",
+  "dodatek.aim": "e83425803cfb4b0e2806a2814e58d729a04cd3b784063bea6a51ab33a0a0487e",
+  "krok-2.aim": "61f71fd9752d162056fd0d4838c454202b65363fb8cc247e54e3c63bad1f2ccb",
+  "poprawka-srednie.aim": "6e0cf642638f0f852fab16ead4291468f84b9befd7cc030ffc50bd2f9cd8e602",
+  "poprawka.aim": "e85bc67c3a0e94bd19f4922015c2f77e5d796dd1ad5217a08c6d9a53b82883bf",
+  "warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292",
+  "zepsuta.aim": "02ce0d5f89aa98e6a79cc3288fad7f66643c88ff3183972d1483244ccbdeb6f7",
+  "zwykla.aim": "c482326527ace9e46de0147324e96672e01ccc4f241ebc94049f8ed9284c25f3"
+ },
+ "zasady": {
+  "wynik zgodny z debuggerem": true,
+  "poprawka czasem działa, a czasem milczy": true,
+  "ile 0 i próg nieosiągalny dają te same bity co zwykła warstwa": true,
+  "słowa z siłą zero mają te same bity": true,
+  "słowa z siłą różną od zera się zmieniają": true,
+  "wcześniejsze słowa nie widzą ostatniego": true,
+  "zepsuta wersja odrzucona": true,
+  "pozostałe błędy odrzucone": true,
+  "wagi w grafie te same co w modelu i użyte tyle samo razy": true,
+  "dodano tylko klucz i odpowiedź": true,
+  "programy z katalogu zgodne z modelem, ustawieniami i debuggerem": true,
+  "zapisane ustawienia zgodne z policzonymi teraz": true,
+  "opis warstwy ten sam co w kroku 1": true
+ },
+ "programy_z_katalogu": {
+  "poprawka": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.1469961404800415
+  },
+  "poprawka-srednie": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.34317946434021
+  },
+  "bez-progu": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 2.765537977218628
+  },
+  "bez-warunku": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 2.8576128482818604
+  },
+  "krok-2": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 0.9900392889976501
+  },
+  "zepsuta": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.2384737730026245
+  },
+  "zwykla": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.1469961404800415
+  }
+ },
+ "granica_krokow": 256,
+ "porownania": [
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.5473504662513733,
+     "zwykla_od_debuggera": 0.5473504662513733,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.34317946434021,
+     "zwykla_od_debuggera": 0.5473504662513733,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 2.765537977218628,
+     "zwykla_od_debuggera": 2.744638442993164,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.8576128482818604,
+     "zwykla_od_debuggera": 2.744638442993164,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852298736572,
+     "zwykla_od_debuggera": 0.6773524284362793,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2016390.0,
+     "zwykla_od_debuggera": 0.5473504662513733,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 11,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 1.1469961404800415,
+     "zwykla_od_debuggera": 1.1469961404800415,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.1469961404800415,
+     "zwykla_od_debuggera": 1.1469961404800415,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 2.1269683837890625,
+     "zwykla_od_debuggera": 2.0494272708892822,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.1279501914978027,
+     "zwykla_od_debuggera": 2.0494272708892822,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.7525031566619873,
+     "zwykla_od_debuggera": 0.7345548272132874,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2706843.75,
+     "zwykla_od_debuggera": 1.1469961404800415,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.7635655403137207,
+     "zwykla_od_debuggera": 0.7635655403137207,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.7635655403137207,
+     "zwykla_od_debuggera": 0.7635655403137207,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.0819841623306274,
+     "zwykla_od_debuggera": 1.0735836029052734,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 1.116758108139038,
+     "zwykla_od_debuggera": 1.0735836029052734,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852298736572,
+     "zwykla_od_debuggera": 0.6773524284362793,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2016390.0,
+     "zwykla_od_debuggera": 0.7635655403137207,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.5636793375015259,
+     "zwykla_od_debuggera": 0.5636793375015259,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.5636793375015259,
+     "zwykla_od_debuggera": 0.5636793375015259,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 0.9914243221282959,
+     "zwykla_od_debuggera": 0.9908275008201599,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 1.0274887084960938,
+     "zwykla_od_debuggera": 0.9908275008201599,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.64968341588974,
+     "zwykla_od_debuggera": 0.6098315119743347,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1998784.875,
+     "zwykla_od_debuggera": 0.5636793375015259,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.9959482550621033,
+     "zwykla_od_debuggera": 0.9959482550621033,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.9959482550621033,
+     "zwykla_od_debuggera": 0.9959482550621033,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.6995590925216675,
+     "zwykla_od_debuggera": 1.701149344444275,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 1.754901647567749,
+     "zwykla_od_debuggera": 1.701149344444275,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.9900392889976501,
+     "zwykla_od_debuggera": 0.9430813789367676,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2013593.5,
+     "zwykla_od_debuggera": 0.9959482550621033,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 1.3609208219018705,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.2641689171001738,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.9516658020949536,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.023984240835264,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852056193215,
+     "zwykla_od_debuggera": 0.6773524110797018,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1082541121828698.8,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 11,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 1.6029607238799908,
+     "zwykla_od_debuggera": 1.6029607238799908,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.6029607238799908,
+     "zwykla_od_debuggera": 1.6029607238799908,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 4.315284024621629,
+     "zwykla_od_debuggera": 4.316453239149983,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 4.861539581188648,
+     "zwykla_od_debuggera": 4.316453239149983,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.8983442053557819,
+     "zwykla_od_debuggera": 0.8238962829755109,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1453225868459628.5,
+     "zwykla_od_debuggera": 1.6029607238799908,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.8370551777555016,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 2.2036368135912467,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.9516658020949536,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.023984240835264,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852056193215,
+     "zwykla_od_debuggera": 0.6773524110797018,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1082541121828698.8,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.8807489513886657,
+     "zwykla_od_debuggera": 0.8807489513886657,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.8807489513886657,
+     "zwykla_od_debuggera": 0.8807489513886657,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 0.9463603868566738,
+     "zwykla_od_debuggera": 0.9462456011934355,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 0.9796263762236901,
+     "zwykla_od_debuggera": 0.9462456011934355,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 1.3879328112578273,
+     "zwykla_od_debuggera": 1.2973720133428857,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1073089382943394.9,
+     "zwykla_od_debuggera": 0.8807489513886657,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.9959481781505374,
+     "zwykla_od_debuggera": 0.9959481781505374,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.9959481781505374,
+     "zwykla_od_debuggera": 0.9959481781505374,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.9804779150657337,
+     "zwykla_od_debuggera": 1.980168700086099,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.053379209473429,
+     "zwykla_od_debuggera": 1.980168700086099,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6123684570705855,
+     "zwykla_od_debuggera": 0.5955041377477277,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1081039933431939.2,
+     "zwykla_od_debuggera": 0.9959481781505374,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.7396731376647949,
+     "zwykla_od_debuggera": 0.7396731376647949,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.34317946434021,
+     "zwykla_od_debuggera": 0.7396731376647949,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 2.765537977218628,
+     "zwykla_od_debuggera": 2.744638442993164,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.8576128482818604,
+     "zwykla_od_debuggera": 2.744638442993164,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852298736572,
+     "zwykla_od_debuggera": 0.6773524284362793,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2016390.0,
+     "zwykla_od_debuggera": 0.7396731376647949,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 11,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 1.1469961404800415,
+     "zwykla_od_debuggera": 1.1469961404800415,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.1469961404800415,
+     "zwykla_od_debuggera": 1.1469961404800415,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.97561514377594,
+     "zwykla_od_debuggera": 1.9739359617233276,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.072131395339966,
+     "zwykla_od_debuggera": 1.9739359617233276,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 1.3873451948165894,
+     "zwykla_od_debuggera": 1.3567849397659302,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2706844.75,
+     "zwykla_od_debuggera": 1.1469961404800415,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.5473504662513733,
+     "zwykla_od_debuggera": 0.5473504662513733,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.5473504662513733,
+     "zwykla_od_debuggera": 0.5473504662513733,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.0819841623306274,
+     "zwykla_od_debuggera": 1.0735836029052734,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 1.116758108139038,
+     "zwykla_od_debuggera": 1.0735836029052734,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852298736572,
+     "zwykla_od_debuggera": 0.6773524284362793,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2016390.0,
+     "zwykla_od_debuggera": 0.5473504662513733,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.5392738580703735,
+     "zwykla_od_debuggera": 0.5392738580703735,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.5392738580703735,
+     "zwykla_od_debuggera": 0.5392738580703735,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 0.9914243221282959,
+     "zwykla_od_debuggera": 0.9908275008201599,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 1.0274887084960938,
+     "zwykla_od_debuggera": 0.9908275008201599,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.64968341588974,
+     "zwykla_od_debuggera": 0.6098315119743347,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1998784.875,
+     "zwykla_od_debuggera": 0.5392738580703735,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP32",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.9959482550621033,
+     "zwykla_od_debuggera": 0.9959482550621033,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.9959482550621033,
+     "zwykla_od_debuggera": 0.9959482550621033,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.6995590925216675,
+     "zwykla_od_debuggera": 1.701149344444275,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 1.754901647567749,
+     "zwykla_od_debuggera": 1.701149344444275,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.9900392889976501,
+     "zwykla_od_debuggera": 0.9430813789367676,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 2013593.5,
+     "zwykla_od_debuggera": 0.9959482550621033,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 1.3609208219018705,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.2641689171001738,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.9516658020949536,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.023984240835264,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852056193215,
+     "zwykla_od_debuggera": 0.6773524110797018,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1082541121828698.8,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 11,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 2.185534445437107,
+     "zwykla_od_debuggera": 1.2920317954223277,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 1.2920317954223277,
+     "zwykla_od_debuggera": 1.2920317954223277,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 2.8768557852506844,
+     "zwykla_od_debuggera": 2.877635319342944,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 3.2410265914161682,
+     "zwykla_od_debuggera": 2.877635319342944,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.8983442128237437,
+     "zwykla_od_debuggera": 0.8238962892569859,
+     "slowa_z_dodatkiem": 11,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1453226153303207.5,
+     "zwykla_od_debuggera": 1.2920317954223277,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.8370551777555016,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 2.2036368135912467,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 1,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.9516658020949536,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.023984240835264,
+     "zwykla_od_debuggera": 1.9528184827117876,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6925852056193215,
+     "zwykla_od_debuggera": 0.6773524110797018,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1082541121828698.8,
+     "zwykla_od_debuggera": 0.8370551777555016,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.7302850969516551,
+     "zwykla_od_debuggera": 0.7302850969516551,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.7302850969516551,
+     "zwykla_od_debuggera": 0.7302850969516551,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 0.9463603868566738,
+     "zwykla_od_debuggera": 0.9462456011934355,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 0.9796263762236901,
+     "zwykla_od_debuggera": 0.9462456011934355,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 1.3879328112578273,
+     "zwykla_od_debuggera": 1.2973720133428857,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1073089382943394.9,
+     "zwykla_od_debuggera": 0.7302850969516551,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  },
+  {
+   "dlugosc_programu": 11,
+   "slowa": 5,
+   "zdanie": 4,
+   "liczby": "FP64",
+   "wersje": {
+    "poprawka": {
+     "kroki_od_debuggera": 0.9959481781505374,
+     "zwykla_od_debuggera": 0.9959481781505374,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "poprawka-srednie": {
+     "kroki_od_debuggera": 0.9959481781505374,
+     "zwykla_od_debuggera": 0.9959481781505374,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true,
+      "próg nieosiągalny": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-progu": {
+     "kroki_od_debuggera": 1.9804779150657337,
+     "zwykla_od_debuggera": 1.980168700086099,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "bez-warunku": {
+     "kroki_od_debuggera": 2.053379209473429,
+     "zwykla_od_debuggera": 1.980168700086099,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "krok-2": {
+     "kroki_od_debuggera": 0.6123684570705855,
+     "zwykla_od_debuggera": 0.5955041377477277,
+     "slowa_z_dodatkiem": 5,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {
+      "ile 0": true
+     },
+     "cicho_te_same_bity": true,
+     "z_dodatkiem_inne": true
+    },
+    "zepsuta": {
+     "kroki_od_debuggera": 1081039933431939.2,
+     "zwykla_od_debuggera": 0.9959481781505374,
+     "slowa_z_dodatkiem": 0,
+     "wczesniejsze_slowa_bez_zmian": true,
+     "bez_skutku_te_same_bity": {}
+    }
+   }
+  }
+ ],
+ "graf": {
+  "poprawka": {
+   "tablice": 22,
+   "bajty_tablic": 14175120,
+   "dzialania": 63,
+   "tylko_znane_tablice": true,
+   "liczby_w_stalych": 2,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ],
+   "dodane_bajty": 4608,
+   "oczekiwane_bajty": 4608,
+   "uzycia_w_zwyklej": [
+    1
+   ]
+  },
+  "poprawka-srednie": {
+   "tablice": 22,
+   "bajty_tablic": 14175120,
+   "dzialania": 63,
+   "tylko_znane_tablice": true,
+   "liczby_w_stalych": 2,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ],
+   "dodane_bajty": 4608,
+   "oczekiwane_bajty": 4608,
+   "uzycia_w_zwyklej": [
+    1
+   ]
+  },
+  "bez-progu": {
+   "tablice": 22,
+   "bajty_tablic": 14175120,
+   "dzialania": 60,
+   "tylko_znane_tablice": true,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ],
+   "dodane_bajty": 4608,
+   "oczekiwane_bajty": 4608,
+   "uzycia_w_zwyklej": [
+    1
+   ]
+  },
+  "bez-warunku": {
+   "tablice": 21,
+   "bajty_tablic": 14172816,
+   "dzialania": 53,
+   "tylko_znane_tablice": true,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ],
+   "dodane_bajty": 2304,
+   "oczekiwane_bajty": 2304,
+   "uzycia_w_zwyklej": [
+    1
+   ]
+  },
+  "krok-2": {
+   "tablice": 21,
+   "bajty_tablic": 14172816,
+   "dzialania": 53,
+   "tylko_znane_tablice": true,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ],
+   "dodane_bajty": 2304,
+   "oczekiwane_bajty": 2304,
+   "uzycia_w_zwyklej": [
+    1
+   ]
+  },
+  "zepsuta": {
+   "tablice": 22,
+   "bajty_tablic": 14175120,
+   "dzialania": 63,
+   "tylko_znane_tablice": true,
+   "liczby_w_stalych": 2,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ],
+   "dodane_bajty": 4608,
+   "oczekiwane_bajty": 4608,
+   "uzycia_w_zwyklej": [
+    1
+   ]
+  }
+ },
+ "bledy": {
+  "odwrócony znak": {
+   "kroki_od_wlasciwej": 2741136.25
+  },
+  "próg po złej stronie": {
+   "kroki_od_wlasciwej": 2016390.0
+  },
+  "losowy klucz tej samej długości": {
+   "kroki_od_wlasciwej": 1370567.875
+  },
+  "dodatek przed MLP": {
+   "kroki_od_wlasciwej": 604965.375
+  }
+ }
+}

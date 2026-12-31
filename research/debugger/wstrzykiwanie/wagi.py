@@ -67,6 +67,14 @@ def parts(model, layers=SIGNAL + (LAST,), words=WORDS):
     return {("warstwa" if l == layers[-1] else "sygnal", l): tables(model, l, words) | ({} if l == layers[-1] else reading) for l in layers}
 
 
+PATCHES = {"poprawka": "poprawka", "poprawka-srednie": "srednie", "bez-progu": "bezprogu", "bez-warunku": "bezwarunku", "krok-2": "krok2"}   # Krok 4: wersja i plik wag.
+
+
+def patch_data(config):
+    """Dodane dane jednej wersji z kroku 4: odpowiedź i, jeśli jest, klucz."""
+    return {k: np.float32(config[k])[None] for k in ("klucz", "odpowiedz") if config[k] is not None}
+
+
 def original():
     """Model z dysku, ale tylko gdy jego pliki mają oczekiwane sumy SHA-256."""
     folder = fetch()
@@ -90,6 +98,9 @@ def main():
     files = [("petla", "warstwa", LAYER, learned)]
     files += [("regula", k, LAYER, learned | v) for k, v in added(model.cfg.heads, saved).items()]
     files += [("wyjscie", k, l, v) for (k, l), v in parts(model).items()]
+    settings = json.loads((HERE / "poprawka" / "ustawienia.json").read_text("utf-8"))
+    files += [("poprawka", PATCHES[v], c["warstwa"], tables(model, c["warstwa"]) | patch_data(c)) for v, c in settings.items()]
+    files += [("poprawka", "warstwa", settings["poprawka"]["warstwa"], tables(model, settings["poprawka"]["warstwa"]))]
     for folder, name, layer, arrays in files:
         data = pack(arrays)
         path, digest = HERE / folder / f"{name}-{layer}.safetensors", hashlib.sha256(data).hexdigest()

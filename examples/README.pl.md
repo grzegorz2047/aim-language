@@ -65,7 +65,7 @@ Każdy folder w tabelach ma obok link do opisu. Foldery nazwane `lab`, `use` i `
 | Przykład | Co robi | Opis |
 |---|---|---|
 | [net/energia.aim](net/energia.aim) | Najmniejsza sieć `net`. Suma kwadratów trzech liczb. | [Czytaj](../docs/onnx-net-23.md) |
-| [net/uwaga](net/uwaga) | Dwie głowice uwagi, czyli części modelu językowego wybierające ważne słowa. Kod w trzech plikach, funkcje wołają inne funkcje. | [Czytaj](../docs/funkcje-net-25.md) |
+| [net/uwaga](net/uwaga) | Dwie głowice uwagi, czyli części modelu językowego wybierające ważne słowa. Jedna ma losowe wagi, druga znajduje ostatnie powtórzenie słowa. Kod w trzech plikach, funkcje wołają inne funkcje. | [Czytaj](../docs/funkcje-net-25.md) |
 
 ## Małe aplikacje
 

@@ -39,7 +39,7 @@ Kontrola struktury wykrywa zmianę warstw 3, 5, 7 i 9, licząc od zera. Pierwsz�
 
 - Umieść definicje `fn` po deklaracjach wag i fragmentów `graph`, przed `net`. Podaj co najmniej jeden parametr, typy tensorów oraz typ wyniku. Każde wywołanie musi zgadzać się z nimi także wymiarami.
 - W ciele funkcji dostępne są parametry i lokalne wyniki wcześniejszych `let`. Wagi przekazuj jawnie. Funkcja musi użyć wszystkich parametrów i zwrócić wynik ostatniego działania. Wywołanie ma postać `let y = nazwa(x, w)`.
-- Funkcję można wywołać z `net` albo z innej funkcji zapisanej niżej ([przykład](#funkcja-w-funkcji)). Fragmentów `graph` używa tylko `net`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu i 64 poziomów funkcji.
+- Funkcję można wywołać z `net` albo z innej funkcji zapisanej niżej ([przykład](#funkcja-w-funkcji)). Fragmentów `graph` używa tylko `net`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu i 64 poziomów funkcji. Same definicje funkcji też mogą mieć razem najwyżej 2048 kroków, licząc działania i wywołania.
 - Każdy automatycznie wydzielony fragment ma od 2 do 16 kolejnych operacji, najwyżej 12 argumentów zewnętrznych i jeden wynik widoczny poza nim. Operacje z ponad 32 argumentami i fragmenty `graph` pozostają poza funkcjami. Krótsze części dłuższych powtórzeń też mogą zostać wydzielone.
 - Konwerter porównuje operatory, atrybuty, kolejność i współdzielenie argumentów, typy oraz wymiary. Nazwy i wartości wag mogą się różnić. Kandydaci muszą wystąpić co najmniej dwa razy bez nakładania. Pierwszeństwo mają grupy obejmujące najwięcej działań, przy remisie częściej powtarzane. Wybór jest zachłanny. Powtórzenia z przeplecionymi operacjami innych gałęzi mogą pozostać niewykryte.
 - Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji i kodowanie macierzy.
@@ -78,7 +78,7 @@ import "glowica.aim" as glowica
 import "powtorzenia.aim" as powtorzenia
 ```
 
-Cały przykład jest w `examples/net/uwaga`. Jedna głowica uwagi, `glowica.glowa`, wybiera słowa na podstawie wag i składa się z dwóch mniejszych funkcji. Druga używa czytelnej funkcji `powtorzenia.ostatnie_takie_samo`, która wskazuje poprzednie wystąpienie tego samego słowa. Wagi w przykładzie są losowe.
+Cały przykład jest w `examples/net/uwaga`. Jedna głowica uwagi, `glowica.glowa`, wybiera słowa na podstawie wag i składa się z dwóch mniejszych funkcji. Wagi w przykładzie są losowe, więc ten wybór nic nie znaczy. Druga używa czytelnej funkcji `powtorzenia.ostatnie_takie_samo`, która wskazuje ostatnie wcześniejsze wystąpienie tego samego słowa.
 
 ```sh
 python aim.py check examples/net/uwaga/uwaga.aim
@@ -92,6 +92,47 @@ python aim.py check examples/net/uwaga/uwaga.aim
 - Gdy w module jest błąd składni lub nieznana nazwa wartości, komunikat podaje miejsce importu, a potem plik modułu i wiersz, na przykład `4:8  Moduł 'glowica.aim', 5:23`. Nieznane działanie jest opisane nazwą funkcji, na przykład `glowica__przenies`. Błędy atrybutów i kształtów podaje ONNX, bez wiersza.
 
 [Duże sieci `net multi`](multi-net-25.md) mają własne funkcje. Używają nazw operatorów ONNX, więc oba rodzaje sieci potrzebują osobnych modułów.
+
+## Własne nazwy funkcji
+
+AIM nazywa znalezione funkcje według pierwszych działań, na przykład `gemm_relu`. Taka nazwa mówi, co funkcja liczy, ale nie po co. Własne nazwy i opisy podasz w pliku JSON.
+
+1. Dodaj przy konwersji `--names-template`. Powstanie plik do uzupełnienia.
+
+   ```sh
+   python aim.py convert examples/lab2/fields.batch4.onnx -o proba25/przed.aim --names-template proba25/nazwy.json
+   ```
+
+2. Zmień `name` i dopisz `description`. Funkcję o danej nazwie znajdziesz w `przed.aim`. Pola `signature` nie zmieniaj, bo wskazuje właściwą funkcję.
+
+   ```json
+   {
+     "version": 1,
+     "functions": [
+       {
+         "signature": "ff7908c389974af0f0a63e8dba4cf57988648ca3e19e9599aeb94f06526fd631",
+         "name": "warstwa_ukryta",
+         "description": "Mnoży wejście przez wagi, dodaje przesunięcie i zeruje wartości ujemne."
+       }
+     ]
+   }
+   ```
+
+3. Przekształć model jeszcze raz, do nowego pliku.
+
+   ```sh
+   python aim.py convert examples/lab2/fields.batch4.onnx -o proba25/po.aim --names proba25/nazwy.json
+   ```
+
+W `po.aim` funkcja nazywa się `warstwa_ukryta`, a nad nią jest komentarz `# Opis (AIM go nie sprawdza): …`. Obliczenia, wagi i wyniki się nie zmieniają. Konwersja jak zwykle porównuje je z oryginałem.
+
+Plik możesz uzupełnić ręcznie albo poprosić o to model językowy. Daj mu wtedy `przed.aim` i `nazwy.json`. AIM sprawdza poprawność nazwy, ale nie to, czy nazwa i opis są prawdziwe. Przeczytaj je przed użyciem.
+
+- Ten sam plik pasuje do innych modeli, jeśli mają taką samą funkcję, o tych samych wymiarach i w tej samej wersji `opset`. Wpisy, których model nie używa, AIM pomija i podaje w raporcie w polu `discovery.names.unused`. Jeśli nie pasuje żaden wpis, konwersja się nie wykona.
+- Nazwa może mieć do 80 znaków: litery a-z, cyfry i `_`. Musi się różnić od nazw działań, wag i wartości w programie. Opis to jeden wiersz, do 2000 znaków.
+- Raport podaje przy funkcji także dawną nazwę, w polu `generated_name`.
+- Obu opcji można użyć razem. Nowy plik zachowa wtedy podane nazwy i dopisze funkcje, które ich jeszcze nie mają.
+- Opcje nie działają z `--flat` i `--multi`, bo te tryby nie wydzielają funkcji.
 
 ## Jak czytać raport
 

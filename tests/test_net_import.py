@@ -128,6 +128,17 @@ class NetImportTests(Base):
         self.assertEqual(ops, ["Neg", "Sub", "Relu", "Sub", "Abs", "Exp", "Add"])
         self.assertEqual(parse_net(format_net(net)), net)
 
+    def test_two_aliases_that_join_into_the_same_name_do_not_collide(self):
+        body = "fn {}(x: [f32; 2]) -> [f32; 2] {{ let y = {}(x) return y }}"
+        self.write("lib/moje.aim", body.format("c", "neg"))
+        self.write("inne.aim", body.format("b__c", "abs"))
+        net = self.parse("""opset 17 ir 8
+            import "lib/moje.aim" as a__b
+            import "inne.aim" as a
+            net test(x: [f32; 2]) -> [f32; 2] { let p = a__b.c(x) let y = a.b__c(p) return y }""")
+        self.assertEqual(len({fn.name for fn in net.functions}), 2)
+        self.assertEqual([node.op_type for node in build_net(net, {}).graph.node], ["Neg", "Abs"])
+
     def test_cli_package_works_after_modules_are_gone(self):
         self.assertIn("OK: net test", self.cli("check", self.program))
         self.cli("build", self.program)

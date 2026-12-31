@@ -39,7 +39,7 @@ The structure check detects a change in layers 3, 5, 7 and 9, counting from zero
 
 - Put `fn` definitions after the declarations of weights and `graph` fragments, before `net`. Give at least one parameter, the tensor types and the result type. Every call must match them, including the dimensions.
 - The function body can use the parameters and the local results of earlier `let` lines. Pass weights explicitly. A function must use all its parameters and return the result of the last operation. A call has the form `let y = nazwa(x, w)`.
-- You can call a function from `net` or from another function written below it ([example](#a-function-inside-a-function)). Only `net` can use `graph` fragments. The compiler expands calls where they are used. The limits are 2048 operations after expansion and 64 levels of functions.
+- You can call a function from `net` or from another function written below it ([example](#a-function-inside-a-function)). Only `net` can use `graph` fragments. The compiler expands calls where they are used. The limits are 2048 operations after expansion and 64 levels of functions. The function definitions themselves can also have at most 2048 steps in total, counting operations and calls.
 - Each automatically extracted fragment has from 2 to 16 consecutive operations, at most 12 external arguments and one result visible outside it. Operations with more than 32 arguments and `graph` fragments stay outside functions. Shorter parts of longer repetitions can also be extracted.
 - The converter compares operators, attributes, the order and sharing of arguments, types and dimensions. The names and values of weights can differ. Candidates must occur at least twice without overlapping. Groups that cover the most operations come first, and in a tie, those repeated more often. The choice is greedy. Repetitions interleaved with operations from other branches may go undetected.
 - The name is made from the first operators. Such a match shows a common way of calculating. Establishing the role of learned parameters needs a separate experiment. The [limits of the ONNX converter](../onnx-net-23.md) still apply, including one input, one output, fixed shapes and 64 MiB. The `--strict` option excludes `graph`, and `--flat` turns off extracting functions and encoding matrices.
@@ -80,7 +80,7 @@ import "glowica.aim" as glowica
 import "powtorzenia.aim" as powtorzenia
 ```
 
-The whole example is in `examples/net/uwaga` ("uwaga" means "attention"). One attention head, `glowica.glowa`, picks words using weights and is built from two smaller functions. The other uses a readable function, `powtorzenia.ostatnie_takie_samo`, which points to the previous occurrence of the same word. The weights in the example are random.
+The whole example is in `examples/net/uwaga` ("uwaga" means "attention"). One attention head, `glowica.glowa`, picks words using weights and is built from two smaller functions. The weights in the example are random, so this choice has no meaning. The other uses a readable function, `powtorzenia.ostatnie_takie_samo`, which points to the last earlier occurrence of the same word.
 
 ```sh
 python aim.py check examples/net/uwaga/uwaga.aim
@@ -94,6 +94,47 @@ python aim.py check examples/net/uwaga/uwaga.aim
 - If a module has a syntax error or an unknown value name, the message gives the place of the import, then the module file and the line, for example `4:8  Moduł 'glowica.aim', 5:23` ("Moduł" means "module"). An unknown operation is described with the function name, for example `glowica__przenies`. Errors in attributes and shapes come from ONNX, without a line.
 
 [Large `net multi` networks](multi-net-25.md) have their own functions. They use ONNX operator names, so the two kinds of network need separate modules.
+
+## Your own function names
+
+AIM names the functions it finds after their first operations, for example `gemm_relu`. Such a name says what the function calculates, but not what for. You can give your own names and descriptions in a JSON file.
+
+1. Add `--names-template` when you convert. AIM writes a file for you to fill in.
+
+   ```sh
+   python aim.py convert examples/lab2/fields.batch4.onnx -o proba25/przed.aim --names-template proba25/nazwy.json
+   ```
+
+2. Change `name` and add a `description`. You will find the function with that name in `przed.aim`. Leave `signature` as it is, because it points to the right function.
+
+   ```json
+   {
+     "version": 1,
+     "functions": [
+       {
+         "signature": "ff7908c389974af0f0a63e8dba4cf57988648ca3e19e9599aeb94f06526fd631",
+         "name": "hidden_layer",
+         "description": "Multiplies the input by the weights, adds the bias and sets negative values to zero."
+       }
+     ]
+   }
+   ```
+
+3. Convert the model again, to a new file.
+
+   ```sh
+   python aim.py convert examples/lab2/fields.batch4.onnx -o proba25/po.aim --names proba25/nazwy.json
+   ```
+
+In `po.aim` the function is called `hidden_layer`, with the comment `# Opis (AIM go nie sprawdza): …` above it, which means "Description (not checked by AIM)". The calculations, weights and results do not change. As always, the conversion compares them with the original.
+
+You can fill in the file by hand or ask a language model to do it. Give it `przed.aim` and `nazwy.json`. AIM checks that a name is valid, but not that the name and description are true. Read them before you use them.
+
+- The same file works for other models if they have the same function, with the same dimensions and `opset` version. AIM skips entries that a model does not use and lists them in the report, in `discovery.names.unused`. If no entry matches, nothing is converted.
+- A name can have up to 80 characters: letters a-z, digits and `_`. It must differ from the names of operations, weights and values in the program. A description is one line of up to 2000 characters.
+- For each renamed function the report also gives its earlier name, in `generated_name`.
+- You can use both options together. The new file then keeps the names you gave and adds the functions that do not have one yet.
+- The options do not work with `--flat` and `--multi`, because these modes do not extract functions.
 
 ## How to read the report
 

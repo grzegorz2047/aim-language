@@ -1,0 +1,9 @@
+[
+  {"kind": "connection", "a": "L0.MLP.down", "b": "L23.V1", "strength": 0.41, "certainty": 0.9, "pass": "any", "note": "WYMYŚLONE do testu importu"},
+  {"kind": "repeated_output", "a": "L23.H4", "b": "L23.H5", "strength": 0.48, "certainty": 0.95, "pass": "own", "note": "WYMYŚLONE do testu importu"},
+  {"kind": "repeated_attention", "a": "L23.H4", "b": "L23.H5", "strength": 0.55, "certainty": 0.95, "pass": "own", "note": "WYMYŚLONE do testu importu"},
+  {"kind": "copying", "a": "L23.H4", "b": null, "strength": 0.9, "certainty": 0.8, "pass": "any", "note": "WYMYŚLONE do testu importu"},
+  {"kind": "matching", "a": "L5.H6", "b": "L5.H6", "strength": 0.7, "certainty": 0.7, "pass": "any", "note": "WYMYŚLONE do testu importu"},
+  {"kind": "repeated_neuron", "a": "L10.N17", "b": "L12.N900", "strength": 0.33, "certainty": 0.5, "pass": "any", "note": "WYMYŚLONE do testu importu"},
+  {"kind": "shared_direction", "a": "L7.MLP.down", "b": "L5.K2", "strength": 0.21, "certainty": 0.4, "pass": "any", "note": "WYMYŚLONE do testu importu"}
+]

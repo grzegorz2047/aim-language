@@ -1,0 +1,6 @@
+# Wag i tokenizera nie dodajemy do repozytorium.
+*.safetensors
+tokenizer*.json
+model/
+__pycache__/
+wynik/

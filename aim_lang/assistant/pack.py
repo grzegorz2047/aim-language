@@ -55,7 +55,7 @@ def pack(path, output=None, include=None, *, preview=False, title=None, confirm=
     target = Path(output) if output else path.with_suffix(".html")
     check(target.suffix.lower() == ".html", "Wybierz plik .html.")
     from frame_io import FrameProgram
-    from aim_wasm import compile_plan
+    from aim_lang.tools.wasm import compile_plan
     model = FrameProgram(policy_pair()[0], ".safetensors")
     wasm, meta = compile_plan(model.plan, model.networks)
     data.update(title=title or data["plan"]["name"], model=dict(at=meta["at"],

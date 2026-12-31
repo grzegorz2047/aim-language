@@ -8,8 +8,8 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from aim_tool16 import Tool, decode
-from aim_wasm import compile_plan
+from aim_lang.tools.tool import Tool, decode
+from aim_lang.tools.wasm import compile_plan
 
 
 def module(graph):

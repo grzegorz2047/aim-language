@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
 
-from aim_csv14 import load, table
+from aim_lang.tools.csv_lookup import load, table
 from aim_schema import decode
 from frame_io import FrameProgram
 

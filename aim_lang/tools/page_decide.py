@@ -7,8 +7,8 @@ import json
 import numpy as np
 from safetensors.numpy import load
 
-from aim_pack import CHECKS, TEMPLATE, digest, examples, fields, fnv, samples
-from aim_wasm import compile_plan
+from .page import CHECKS, TEMPLATE, digest, examples, fields, fnv, samples
+from .wasm import compile_plan
 from decisions import CONFIG
 from frame_ir import decode_plan
 

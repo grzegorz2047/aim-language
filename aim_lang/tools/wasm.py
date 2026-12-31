@@ -1,0 +1,290 @@
+"""Plan ramki AIM → mały moduł WebAssembly, bez kompilatora C i zewnętrznych bibliotek.
+
+Moduł nie ma importów. Eksportuje pamięć i run(). Wejście leży pod adresem 0, wyjście pod `at`.
+run() zwraca status*65536 + długość. Gdy wynik mógłby zależeć od kolejności dodawania ułamków,
+kompilacja kończy się odmową, dlatego przyjęty program daje te same bajty co wykonawca NumPy.
+"""
+from math import frexp
+import struct
+
+import numpy as np
+
+from frame_ir import REDUCTIONS
+
+I32, F32, F64 = 0x7F, 0x7D, 0x7C
+COMPARE = {"==": 0x46, "!=": 0x47, "<": 0x48, ">": 0x4A, "<=": 0x4C, ">=": 0x4E}
+SIMPLE = {"+": 0x6A, "-": 0x6B, "*": 0x6C, "and": 0x71, "or": 0x72, **COMPARE}
+
+
+def uleb(n):
+    out = bytearray()
+    while True:
+        n, low = n >> 7, n & 127
+        out.append(low | (128 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def sleb(n):
+    out = bytearray()
+    while True:
+        low, n = n & 127, n >> 7
+        done = (n == 0 and not low & 64) or (n == -1 and low & 64)
+        out.append(low | (0 if done else 128))
+        if done:
+            return bytes(out)
+
+
+def vec(items):
+    return uleb(len(items)) + b"".join(items)
+
+
+def section(code, body):
+    return bytes([code]) + uleb(len(body)) + body
+
+
+def quantum(a):
+    """Najmniejszy wykładnik e, dla którego każda liczba jest wielokrotnością 2**e."""
+    best = None
+    for x in np.unique(np.abs(a[a != 0]).astype(np.float64)):
+        m, e = frexp(float(x))
+        n = int(m * 2**53)
+        e = e - 53 + (n & -n).bit_length() - 1
+        best = e if best is None else min(best, e)
+    return 0 if best is None else best
+
+
+def exact(layers, precision):
+    """Czy każda suma iloczynów jest dokładna, a więc niezależna od kolejności i sprzętu?"""
+    bits, tiny = (53, -1074) if precision == "f64" else (24, -149)
+    step, low, high = 0, np.zeros(layers[0][0].shape[1]), np.full(layers[0][0].shape[1], 255.)
+    for w, b in layers:
+        w, b = w.astype(np.float64), b.astype(np.float64)
+        unit = quantum(w) + step
+        size = np.abs(w) @ np.maximum(np.abs(low), np.abs(high))
+        # Poza sumą sprawdź oba końce zakresu: znikające iloczyny i przepełnienie float32.
+        if (not np.isfinite(size).all() or unit < tiny or (size + np.abs(b)).max() >= 2.0**127
+                or size.max() * 1.001 >= 2.0**(bits + unit)):
+            return False
+        up, down = np.maximum(w, 0), np.minimum(w, 0)
+        # Mały zapas obejmuje zaokrąglenie po dodaniu przesunięcia.
+        slack = 1e-6 * (size + np.abs(b))
+        low, high = up @ low + down @ high + b - slack, up @ high + down @ low + b + slack
+        low, high = np.maximum(low, 0), np.maximum(high, 0)
+        step = min(unit, quantum(b))
+    return True
+
+
+class Code:
+    """Jedna funkcja. Zmienne lokalne mają numery, adresy pamięci są stałe."""
+
+    def __init__(self):
+        self.code, self.kinds = bytearray(), []
+
+    def local(self, kind=I32):
+        self.kinds.append(kind)
+        return len(self.kinds) - 1
+
+    def raw(self, *data):
+        self.code += bytes(data)
+
+    def const(self, n):
+        self.code += b"\x41" + sleb(n)
+
+    def get(self, i):
+        self.code += b"\x20" + uleb(i)
+
+    def set(self, i):
+        self.code += b"\x21" + uleb(i)
+
+    def memory(self, op, offset=0):
+        self.code += bytes([op, 0]) + uleb(offset)
+
+    def count(self, i, n, body):
+        """for (i = 0; i < n; i++), n > 0."""
+        self.const(0); self.set(i)
+        self.raw(0x03, 0x40)
+        body()
+        self.get(i); self.const(1); self.raw(0x6A); self.code += b"\x22" + uleb(i)
+        self.const(n); self.raw(0x49, 0x0D, 0, 0x0B)
+
+
+def compile_plan(plan, nets, *, ranker=None):
+    """Zwróć moduł i opis pamięci. Argumenty pochodzą z frame_ir.decode_plan."""
+    for name, layers in nets.items():
+        if not exact(layers, plan.precision):
+            raise ValueError(f"Model {name}: wynik mógłby zależeć od kolejności dodawania. Nie pakuję.")
+    c, data, top = Code(), [], 0
+
+    def reserve(size):
+        nonlocal top
+        start, top = top, (top + size + 7) // 8 * 8
+        return start
+
+    source, target = reserve(plan.width), reserve(plan.output)
+    weights = {}
+    for name, layers in nets.items():
+        weights[name] = []
+        for w, b in layers:
+            small = np.array_equal(w, np.rint(w)) and np.abs(w).max() <= 127
+            body = w.astype(np.int8 if small else "<f4").tobytes()
+            at, bias = reserve(len(body)), reserve(4 * len(b))
+            data += [(at, body), (bias, b.astype("<f4").tobytes())]
+            weights[name].append((small, at, bias, w.shape))
+
+    i, j, p, best, acc, wide = c.local(), c.local(), c.local(), c.local(), c.local(), c.local(F64)
+    top_score = c.local(F32)
+    where = [None] * len(plan.ops)      # wycinek: adres i długość, inaczej numer zmiennej
+
+    def load(k):
+        c.get(where[k])
+
+    def reduce(op, args):
+        at, size = where[args[0]] if args else (source, plan.width)
+        if not size:
+            return c.const(-1 if op.startswith("arg") else 0)
+        c.const({"min": 255, "argmin": 256, "max": 0, "argmax": -1}.get(op, 0)); c.set(acc)
+        c.const(0); c.set(best)
+
+        def step():
+            c.get(i); c.memory(0x2D, at); c.set(p)
+            if op in ("sum", "count", "masked_sum"):
+                c.get(acc); c.get(p)
+                if op == "masked_sum":
+                    c.const(0); c.get(i); c.memory(0x2D, where[args[1]][0]); c.raw(0x1B)
+                elif op == "count":
+                    load(args[1]) if len(args) == 2 else c.const(0)
+                    c.raw(0x46 if len(args) == 2 else 0x47)
+                c.raw(0x6A); c.set(acc)
+            else:
+                c.get(p); c.get(acc); c.raw(0x48 if op.endswith("min") else 0x4A, 0x04, 0x40)
+                c.get(p); c.set(acc); c.get(i); c.set(best); c.raw(0x0B)
+        c.count(i, size, step)
+        c.get(best if op.startswith("arg") else acc)
+
+    def call(name, args, start=0):
+        at, real = source + start, False
+        if len(args) == 1 and plan.types[args[0]].kind == "vector":
+            at = where[args[0]][0]
+        elif args:
+            at = reserve(len(args))
+            for k, arg in enumerate(args):
+                c.const(0); load(arg); c.memory(0x3A, at + k)
+        for n, (small, w, bias, (rows, cols)) in enumerate(weights[name]):
+            out, last = reserve(4 * rows), n == len(weights[name]) - 1
+            c.const(0); c.set(p)
+            if last:
+                c.const(0); c.set(best)
+
+            def row():
+                c.raw(0x44, *bytes(8)); c.set(wide)
+
+                def cell():
+                    c.get(wide); c.get(p)
+                    if small:
+                        c.memory(0x2C, w); c.raw(0xB7)
+                    else:
+                        c.memory(0x2A, w); c.raw(0xBB)
+                    c.get(j)
+                    if real:
+                        c.const(2); c.raw(0x74); c.memory(0x2A, at); c.raw(0xBB)
+                    else:
+                        c.memory(0x2D, at); c.raw(0xB7)
+                    c.raw(0xA2, 0xA0); c.set(wide)
+                    c.get(p); c.const(1 if small else 4); c.raw(0x6A); c.set(p)
+                c.count(j, cols, cell)
+                c.get(i); c.const(2); c.raw(0x74)
+                c.get(wide)
+                if plan.precision == "f64":
+                    c.get(i); c.const(2); c.raw(0x74); c.memory(0x2A, bias); c.raw(0xBB, 0xA0, 0xB6)
+                else:
+                    c.raw(0xB6); c.get(i); c.const(2); c.raw(0x74); c.memory(0x2A, bias); c.raw(0x92)
+                if not last:            # max(0, x) przed następną warstwą
+                    c.raw(0x43, 0, 0, 0, 0, 0x97)
+                c.memory(0x38, out)
+                if last:                # pierwsza największa wartość, jak np.argmax
+                    c.get(i); c.const(2); c.raw(0x74); c.memory(0x2A, out)
+                    c.get(top_score); c.raw(0x5E); c.get(i); c.raw(0x45, 0x72, 0x04, 0x40)
+                    c.get(i); c.const(2); c.raw(0x74); c.memory(0x2A, out); c.set(top_score)
+                    c.get(i); c.set(best); c.raw(0x0B)
+            c.count(i, rows, row)
+            at, real = out, True
+        c.get(best)
+        return at, rows
+
+    ranking = {}
+    if ranker:
+        # A top-k proposal needs all logits, including tied classes, in stable order.
+        if plan.precision != "f64":
+            raise ValueError("Pakowanie top wymaga precyzji f64.")
+        address, size = call(ranker["model"], [], ranker["offset"])
+        c.raw(0x1A)  # discard argmax
+        ranking = dict(scores=address, classes=size)
+
+    def clear_output():
+        for k in range(plan.output):
+            c.const(0); c.const(0); c.memory(0x3A, target + k)
+
+    if plan.version >= 3:
+        clear_output()  # bound może zwrócić status przed obsługą dzielenia
+    for k, (op, *args) in enumerate(plan.ops):
+        if op == "vector":
+            where[k] = source + args[0], args[1] - args[0]
+            continue
+        if op in ("const", "true", "false"):
+            c.const(args[0] if op == "const" else int(op == "true"))
+        elif op == "field":
+            c.const(0); c.memory(0x2D, source + args[0])
+        elif op in REDUCTIONS:
+            reduce(op, args)
+        elif op == "call":
+            call(args[0], args[1:])
+        elif op == "label":
+            load(args[0])
+        elif op in SIMPLE:
+            load(args[0]); load(args[1]); c.raw(SIMPLE[op])
+        elif op in ("/", "%"):          # dzielnik 0 działa jak 1, tak samo jak w AIM
+            load(args[0]); load(args[1]); c.const(1); load(args[1]); c.raw(0x1B)
+            c.raw(0x6E if op == "/" else 0x70)
+        elif op == "bound":
+            load(args[0]); c.const(args[1]); c.raw(0x48)  # lt_s
+            load(args[0]); c.const(args[2]); c.raw(0x4A, 0x72, 0x04, 0x40)  # gt_s, or, if
+            c.const(1 << 16); c.raw(0x0F, 0x0B)
+            load(args[0])
+        elif op == "digit":
+            c.const(48); load(args[0]); c.const(10**args[1]); c.raw(0x6E)
+            c.const(10); c.raw(0x70, 0x6A)
+        elif op == "not":
+            load(args[0]); c.raw(0x45)
+        elif op == "abs":
+            c.const(0); load(args[0]); c.raw(0x6B); load(args[0])
+            load(args[0]); c.const(0); c.raw(0x48, 0x1B)
+        elif op == "select":
+            load(args[1]); load(args[2]); load(args[0]); c.raw(0x1B)
+        else:
+            raise ValueError(f"Pakowanie do HTML nie obsługuje działania {op}.")
+        where[k] = c.local()
+        c.set(where[k])
+
+    if plan.version < 3:
+        clear_output()
+    c.const(0); c.set(p)
+    load(plan.failure); c.raw(0x04, 0x40); c.const(3 << 16); c.raw(0x0F, 0x0B)
+    for value, enabled in plan.slots:
+        load(enabled); c.raw(0x04, 0x40)
+        c.get(p); load(value); c.memory(0x3A, target)
+        c.get(p); c.const(1); c.raw(0x6A); c.set(p); c.raw(0x0B)
+    c.get(p); c.raw(0x0B)
+
+    body = vec([uleb(1) + bytes([kind]) for kind in c.kinds]) + bytes(c.code)
+    if len(body) > 7_000_000:           # przeglądarki odrzucają funkcje większe niż ok. 7,6 MB
+        raise ValueError("Program jest za duży na jeden moduł.")
+    limit = uleb((top + 65535) // 65536)
+    module = b"\0asm" + struct.pack("<I", 1) + b"".join([
+        section(1, vec([bytes([0x60, 0, 1, I32])])), section(3, vec([b"\0"])),
+        section(5, vec([b"\1" + limit + limit])),
+        section(7, vec([b"\6memory\2\0", b"\3run\0\0"])),
+        section(10, vec([uleb(len(body)) + body])),
+        section(11, vec([b"\0\x41" + sleb(at) + b"\x0b" + uleb(len(x)) + x for at, x in data])),
+    ])
+    return module, {"input": plan.width, "at": target, "output": plan.output, **ranking}

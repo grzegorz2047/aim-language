@@ -4,7 +4,7 @@ import re
 import unicodedata
 from copy import deepcopy
 
-from aim_tool16 import Tool, decode, keys, phrase, printable, raw_file, require
+from aim_lang.tools.tool import Tool, decode, keys, phrase, printable, raw_file, require
 
 _OVERRIDE = re.compile(r"(.+?)(?:,)? dziś w (warszawie|krakowie|gdańsku)\??")
 _CITIES = {"warszawie":"Warszawa", "krakowie":"Kraków", "gdańsku":"Gdańsk"}

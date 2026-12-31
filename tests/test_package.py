@@ -89,6 +89,12 @@ class PackageTests(unittest.TestCase):
             "aim_lang/net/matrix.py", "aim_lang/net/memory.py", "aim_lang/net/modules.py",
             "aim_lang/net/multi.py", "aim_lang/net/ops.py", "aim_lang/net/outer.py",
             "aim_lang/net/syntax.py", "aim_lang/net/verify.py",
+            "aim_lang/tools/__init__.py", "aim_lang/tools/actions.py", "aim_lang/tools/cost.py",
+            "aim_lang/tools/cost_eval.py", "aim_lang/tools/cost_int.py", "aim_lang/tools/csv_lookup.py",
+            "aim_lang/tools/history.py", "aim_lang/tools/page.py", "aim_lang/tools/page_decide.py",
+            "aim_lang/tools/page_sequence.py", "aim_lang/tools/serve.py", "aim_lang/tools/table.py",
+            "aim_lang/tools/table_page.py", "aim_lang/tools/tool.py", "aim_lang/tools/transport.py",
+            "aim_lang/tools/wasm.py",
             "aim_lang/assistant/__init__.py", "aim_lang/assistant/binding.py",
             "aim_lang/assistant/binding_pack.py", "aim_lang/assistant/binding_tests.py",
             "aim_lang/assistant/cli.py", "aim_lang/assistant/core.py", "aim_lang/assistant/dialog.py",
@@ -111,21 +117,22 @@ class PackageTests(unittest.TestCase):
             "aim_reader17.py",
             "aim_guard17.py",
             "aim_route17.py",
-            "aim_serve16.py",
-            "aim_history16.py",
-            "aim_http16.py",
-            "aim_tool16.py",
-            "aim_actions14.py",
-            "aim_csv14.py",
+
+
+
+
+
+
             "aim_evolve.py",
             "aim_evolve_model.py",
             "aim_notes15.py",
-            "aim_pack_decide.py",
+
             "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
             "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
+            "aim_wasm.py", "aim_http16.py",
             "aim_schema.py", "aim_values.py", "aim_measures.py",
-            "aim_table14.py",
-            "aim_table_ui.py",
+
+
             "aim_agreement.py",
             "aim_probe.py",
             "aim_device.py",
@@ -133,14 +140,14 @@ class PackageTests(unittest.TestCase):
             "aim_generations.py",
             "aim_generations_chat.py",
             "aim_generations_model.py",
-            "aim_wasm.py",
-            "aim_pack_seq.py",
-            "aim_pack.py",
+
+
+
             "aim_evidence.py", "aim_resolve.py", "aim_offers.py",
             "aim_bundle.py",
-            "aim_cost.py",
-            "aim_cost_eval.py",
-            "aim_cost_int.py",
+
+
+
             "aim_batch.py", "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
             "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
             "decisions.py", "axes.py", "axes_onnx.py", "aim_why.py", "onnx_safety.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",

@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
-import aim_history16
+from . import history as receipts
 import json
 import math
 import os
@@ -16,9 +16,9 @@ from urllib.parse import urlencode
 
 import numpy as np
 
-from aim_actions14 import Action
+from .actions import Action
 from aim_extensions import compile_pair
-from aim_http16 import fetch, validate_url
+from .transport import fetch, validate_url
 from aim_schema import Schema
 from frame_io import FrameProgram
 
@@ -459,9 +459,9 @@ class Tool:
                 target = save_target(save)
             if confirm(deepcopy(plan)) is not True:
                 return dict(plan, status="CANCELLED")
-            aim_history16.reserve(plan["url"], self.config.get("requests_per_minute", 30))
+            receipts.reserve(plan["url"], self.config.get("requests_per_minute", 30))
             if history is not None:
-                ticket = aim_history16.start(history, plan)
+                ticket = receipts.start(history, plan)
             raw = fetch(plan["url"], timeout=self.config["timeout"], max_bytes=self.config["max_bytes"])
             at, mode = datetime.now(UTC), "live"
         else:
@@ -479,7 +479,7 @@ class Tool:
                 result["save_error"] = "Nie udało się zapisać odczytu. Wynik obliczenia pozostaje dostępny."
         if ticket:
             try:
-                aim_history16.finish(ticket, result)
+                receipts.finish(ticket, result)
                 result["receipt_id"] = ticket[1]["id"]
             except OSError:
                 result["save_error"] = "Nie udało się dokończyć historii odczytu."

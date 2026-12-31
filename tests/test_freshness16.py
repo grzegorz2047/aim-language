@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_history16 import reserve
-from aim_tool16 import Tool, decode, source_time, validate_freshness, validate_hours, values_for
+from aim_lang.tools.history import reserve
+from aim_lang.tools.tool import Tool, decode, source_time, validate_freshness, validate_hours, values_for
 
 
 NOW = datetime(2026, 1, 3, 8, 30, tzinfo=timezone.utc)
@@ -49,7 +49,7 @@ class Freshness(unittest.TestCase):
                     raise ValueError("fraction")
                 return super().fromisoformat(value)
 
-        with patch("aim_tool16.datetime", StrictDateTime):
+        with patch("aim_lang.tools.tool.datetime", StrictDateTime):
             for size in range(1, 10):
                 fraction = "123456789"[:size]
                 expected = NOW.replace(microsecond=int(fraction.ljust(6, "0")[:6]))

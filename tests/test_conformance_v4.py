@@ -21,6 +21,7 @@ RENAMED = {
     "aim_chat": "aim_lang.chat.session", "aim_memory_candidate": "aim_lang.chat.candidate",
     "aim_facts21": "aim_lang.assistant.facts", "aim_sources19": "aim_lang.assistant.sources",
     "aim_semantic20": "aim_lang.assistant.semantic",
+    "aim_wasm": "aim_lang.tools.wasm", "aim_http16": "aim_lang.tools.transport",
 }
 
 
@@ -69,12 +70,14 @@ class Conformance40(unittest.TestCase):
                r"|gguf24|rules24|quant24|archive24|filters24|gguf_cli|experts25|moe25|shared25|rowdelta25|align25|subspace25"
                r"|text\w*|assets|studio|chat\w*|memory\w*|study"
                r"|assistant\w*|semantic20|refresh20|sources\w*|facts21|replace221|project\w*|dialog21\w*|binding\w*"
-               r"|pack21|pack221|discovery))")
+               r"|pack\w*|discovery"
+               r"|serve16|tool16|history16|http16|actions14|csv14|table14|table_ui|wasm|cost\w*))")
         self.assertCountEqual([path.stem for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], RENAMED)
         files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
                                                        "site/python", "tests", "tools")
                                        for path in (ROOT / folder).rglob("*.py"))]
         found = [path.relative_to(ROOT).as_posix() for path in files
                  if re.search(rf"(?m)^\s*(?:from|import)\s+{old}\b", path.read_text("utf8"))]
-        # Zamrożona próba z AIM Lab 20 ma zapisane skróty kodu, więc zachowuje dawny import.
-        self.assertCountEqual(found, ["demos/role20/role.py", "demos/semantyka20/odbior_proba.py"])
+        # Zamrożone próby mają zapisane skróty kodu, więc zachowują dawny import.
+        self.assertCountEqual(found, ["demos/lab17/build_windows.py", "demos/role20/role.py",
+                                      "demos/semantyka20/odbior_proba.py"])

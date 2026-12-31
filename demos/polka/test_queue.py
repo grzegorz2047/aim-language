@@ -13,7 +13,7 @@ if not __package__:
     sys.path.insert(0, str(HERE.parents[1]))
 
 from aim_extensions import compile_pair
-from aim_wasm import compile_plan
+from aim_lang.tools.wasm import compile_plan
 from frame_io import FrameProgram
 
 TOP = 2**24 - 1

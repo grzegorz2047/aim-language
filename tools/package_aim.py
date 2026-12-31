@@ -14,23 +14,24 @@ MODULES = (
     "aim_reader17.py",
     "aim_guard17.py",
     "aim_route17.py",
-    "aim_serve16.py",
-    "aim_history16.py",
-    "aim_http16.py",
-    "aim_tool16.py",
-    "aim_actions14.py",
-    "aim_csv14.py",
+
+
+
+
+
+
     "aim_evolve.py",
     "aim_evolve_model.py",
     "aim_notes15.py",
-    "aim_pack_decide.py",
+
     "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
     "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
+    "aim_wasm.py", "aim_http16.py",
     "aim_schema.py",
     "aim_values.py",
     "aim_measures.py",
-    "aim_table14.py",
-    "aim_table_ui.py",
+
+
     "aim_agreement.py",
     "aim_probe.py",
     "aim_device.py",
@@ -38,16 +39,16 @@ MODULES = (
     "aim_generations.py",
     "aim_generations_chat.py",
     "aim_generations_model.py",
-    "aim_wasm.py",
-    "aim_pack_seq.py",
-    "aim_pack.py",
+
+
+
     "aim_evidence.py",
     "aim_resolve.py",
     "aim_offers.py",
     "aim_bundle.py",
-    "aim_cost.py",
-    "aim_cost_eval.py",
-    "aim_cost_int.py",
+
+
+
     "aim_batch.py",
     "aim_pipeline.py",
     "aim_raster.py",

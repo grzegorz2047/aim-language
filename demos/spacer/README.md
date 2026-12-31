@@ -36,7 +36,7 @@ Dostępne są również „Kiedy na spacer w Krakowie?” i „Kiedy na spacer w
 ## Gdzie jest kod AIM?
 
 1. [zapytaj.aim](zapytaj.aim) otrzymuje numer miasta. `action prognoza(miasto: 1..=3) reads` pozwala wydać propozycję lub zapytać o miasto. Program nie otwiera połączenia. Wykonanie samych wag jest lokalne.
-2. [Aplikacja](../../aim_tool16.py) sprawdza wybór w konfiguracji i pobiera publiczny JSON po zgodzie. Weryfikuje przybliżony obszar miasta (±0,15° od wybranego środka ze względu na siatkę prognozy), jednostkę, UTC, bieżącą godzinę i ciągłość ośmiu godzin. Przy zmianie godziny podczas odczytu może poprosić o ponowienie. Dane przykładowe pomijają kontrolę bieżącej daty.
+2. [Aplikacja](../../aim_lang/tools/tool.py) sprawdza wybór w konfiguracji i pobiera publiczny JSON po zgodzie. Weryfikuje przybliżony obszar miasta (±0,15° od wybranego środka ze względu na siatkę prognozy), jednostkę, UTC, bieżącą godzinę i ciągłość ośmiu godzin. Przy zmianie godziny podczas odczytu może poprosić o ponowienie. Dane przykładowe pomijają kontrolę bieżącej daty.
 3. [spacer.aim](spacer.aim) otrzymuje wyłącznie osiem liczb całkowitych z zakresu 0–100. Według [opisu Open-Meteo](https://open-meteo.com/en/docs) wartość przypisana do godziny dotyczy poprzedniej godziny. Dla przedziału od `time[1]` do `time[3]` używamy więc `opad[2]` i `opad[3]`. Porównujemy pięć dwugodzinnych okien rozpoczynających się o najbliższych pełnych godzinach, włącznie z nocą. Remis wygrywa wcześniejsze wyjście. Nie oceniamy wiatru, burz ani temperatury.
 4. CLI sprawdza zgodność wyników SafeTensors i ONNX przy propozycji i odpowiedzi. Wynik zawiera również źródło, tryb, skrót odpowiedzi, czas odczytu i tekst `output_text`. Czas odczytu opisuje moment pobrania, nie datę powstania prognozy.
 

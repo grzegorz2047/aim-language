@@ -103,8 +103,8 @@ class RecordLanguage(unittest.TestCase):
                 compile_pair(self.source, self.root)
 
     def test_rest_rejects_before_opening_module(self):
-        from aim_serve16 import _schema
-        from aim_tool16 import program
+        from aim_lang.tools.serve import _schema
+        from aim_lang.tools.tool import program
         (self.root/"main.aim").write_text(self.source, "utf8")
         with patch("aim_records.ModuleLoader.load", side_effect=AssertionError("module was read")):
             with self.assertRaisesRegex(ValueError, "samodziel"):

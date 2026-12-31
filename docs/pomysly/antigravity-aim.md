@@ -15,8 +15,8 @@
 ## 2. Etapy 7.5 i 7.6: Pakiet oceny, raport kosztu i obliczenia całkowite
 
 - **Problem:** Test `verify` (porównanie dwóch wykonawców) nie wykrywa błędu wspólnego dla obu formatów ani cichej zmiany wersji danych/źródła. Z kolei obniżenie klasyfikatora do arytmetyki całkowitej ONNX wymaga ścisłego dowodu zakresów sum (w tym granicy `2²⁴` dla `float32`) i bramki pomiarowej.
-- **Projekt:** `aim_cost_eval.py` (manifest `aim.eval_pack/1`, ścieżki względne POSIX, haszowanie `text-lf` dla plików tekstowych i `raw` dla binarnych, ręczne przypadki kontrolne), `aim_cost_int.py` (`prove_classifier`, `analyze_model`, `build_integer_onnx`, `optimize_integer` z bramką `min_speedup`), `aim_cost.py` (CLI `pack`, `check`, `report`, `integer`), przykład `examples/cost/` oraz `docs/koszt-modelu.md`.
-- **Sposób sprawdzenia:** `python -m unittest tests.test_cost -v` oraz `python aim_cost.py check examples/cost/ogonek_pack.json`.
+- **Projekt:** `aim_lang/tools/cost_eval.py` (manifest `aim.eval_pack/1`, ścieżki względne POSIX, haszowanie `text-lf` dla plików tekstowych i `raw` dla binarnych, ręczne przypadki kontrolne), `aim_lang/tools/cost_int.py` (`prove_classifier`, `analyze_model`, `build_integer_onnx`, `optimize_integer` z bramką `min_speedup`), `aim_lang/tools/cost.py` (CLI `pack`, `check`, `report`, `integer`), przykład `examples/cost/` oraz `docs/koszt-modelu.md`.
+- **Sposób sprawdzenia:** `python -m unittest tests.test_cost -v` oraz `python aim_lang/tools/cost.py check examples/cost/ogonek_pack.json`.
 - **Status:** Wdrożone i zweryfikowane, ścieżki względne i reprodukowalność LF/CRLF poprawione wg `#488`, test `ORT_DISABLE_ALL` dodany wg `#482`.
 
 ## 3. Etap 8.9: Lokalny, anonimowy protokół próby użytkowników

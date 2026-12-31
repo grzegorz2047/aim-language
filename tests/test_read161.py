@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_history16 import reserve, history
+from aim_lang.tools.history import reserve, history
 from aim_route17 import Catalog
-from aim_tool16 import Tool, source_time, validate_freshness
+from aim_lang.tools.tool import Tool, source_time, validate_freshness
 
 ROOT = Path(__file__).resolve().parents[1]
 COLD = ROOT/"demos/mroz"
@@ -82,7 +82,7 @@ class Reads(unittest.TestCase):
     def test_opt_in_history_only_keeps_keys_and_result(self):
         target = self.root/"odczyt.json"
         directory = self.root/"log"
-        with patch("aim_tool16.datetime",wraps=datetime) as clock, patch("aim_tool16.fetch",return_value=self.raw) as get:
+        with patch("aim_lang.tools.tool.datetime",wraps=datetime) as clock, patch("aim_lang.tools.tool.fetch",return_value=self.raw) as get:
             clock.now.return_value = AT
             self.catalog.execute(text=Q,confirm=lambda p:False, history=directory)
             self.assertEqual(list(self.root.iterdir()),[])
@@ -104,14 +104,14 @@ class Reads(unittest.TestCase):
 
     def test_failed_attempt_does_not_create_response(self):
         log = self.root/"log"
-        with patch("aim_tool16.fetch",side_effect=ValueError("HTTP 502")), self.assertRaises(ValueError):
+        with patch("aim_lang.tools.tool.fetch",side_effect=ValueError("HTTP 502")), self.assertRaises(ValueError):
             self.tool.execute(ask=Q,confirm=lambda p:True,history=log)
         row, = history(log)
         self.assertEqual(row["status"],"ATTEMPT")
         self.assertNotIn("output",row)
 
     def test_catalog_declines_unknown_and_duplicate(self):
-        with patch("aim_tool16.fetch") as get:
+        with patch("aim_lang.tools.tool.fetch") as get:
             for text in ("Kiedy wyjść?", "Kurs euro; dodaj przelew", "Spac\u202eer w Krakowie", "„Spacer w Krakowie”"):
                 self.assertEqual(self.catalog.execute(text=text,confirm=lambda p:True)["status"],"ASK")
             get.assert_not_called()

@@ -2,10 +2,10 @@
 
 Ten dokument opisuje dwa narzędzia przygotowane w ramach planu [AIM 8.0](plan-8.0.md):
 
-- **Etap 7.5** (`aim_cost_eval.py`, `aim cost pack` / `check`) — powtarzalny pakiet danych kontrolnych ze skrótami SHA-256 źródeł, wag, modeli i zbiorów danych oraz ręcznie wpisanymi oczekiwaniami, który wykrywa także **błąd wspólny dla obu wykonawców** (`SafeTensors` i `ONNX`).
-- **Etap 7.6** (`aim_cost_int.py`, `aim cost report` / `integer`) — raport kosztu modelu, dowód zakresów sum dla każdej warstwy oraz opcjonalne obniżenie klasyfikatora do arytmetyki całkowitej ONNX z bramką pomiarową. Jeśli brak dowodu albo nie ma przyspieszenia, zostaje oryginalny model.
+- **Etap 7.5** (`aim_lang/tools/cost_eval.py`, `aim cost pack` / `check`) — powtarzalny pakiet danych kontrolnych ze skrótami SHA-256 źródeł, wag, modeli i zbiorów danych oraz ręcznie wpisanymi oczekiwaniami, który wykrywa także **błąd wspólny dla obu wykonawców** (`SafeTensors` i `ONNX`).
+- **Etap 7.6** (`aim_lang/tools/cost_int.py`, `aim cost report` / `integer`) — raport kosztu modelu, dowód zakresów sum dla każdej warstwy oraz opcjonalne obniżenie klasyfikatora do arytmetyki całkowitej ONNX z bramką pomiarową. Jeśli brak dowodu albo nie ma przyspieszenia, zostaje oryginalny model.
 
-Po instalacji wykonaj `aim cost --help`. W katalogu źródłowym możesz też uruchomić `python aim_cost.py --help`.
+Po instalacji wykonaj `aim cost --help`. W katalogu źródłowym możesz też uruchomić `python aim_lang/tools/cost.py --help`.
 
 ## Etap 7.5 — Pakiet oceny i ręczne dane kontrolne
 
@@ -18,14 +18,14 @@ Przykładowy pakiet dla [Ogonka](../examples/lab7/marks.aim) znajduje się w [`e
 ### Uruchomienie i porada po błędzie
 
 ```sh
-python aim_cost.py check examples/cost/ogonek_pack.json
-python aim_cost.py check examples/cost/ogonek_pack.json --json
+python aim_lang/tools/cost.py check examples/cost/ogonek_pack.json
+python aim_lang/tools/cost.py check examples/cost/ogonek_pack.json --json
 ```
 
 Aby zbudować własny pakiet (wymaga nowej nazwy pliku, istniejące nie są nadpisywane):
 
 ```sh
-python aim_cost.py pack --name moj-pakiet --seed 707 --source model.aim --safetensors model.safetensors --onnx model.onnx --prep-json prep.json --cases-json cases.json -o moj_pack.json
+python aim_lang/tools/cost.py pack --name moj-pakiet --seed 707 --source model.aim --safetensors model.safetensors --onnx model.onnx --prep-json prep.json --cases-json cases.json -o moj_pack.json
 ```
 
 Co oznacza błąd podczas `check` (kod wyjścia `1`):
@@ -84,8 +84,8 @@ Czasy przygotowania: budowa grafu `22,61 ms` (`exact_i32`) / `3,42 ms` (`exact_i
 ### Polecenia i odtworzenie
 
 ```sh
-python aim_cost.py report examples/lab7/marks.safetensors --input-max 255
-python aim_cost.py integer examples/lab7/marks.safetensors examples/lab7/marks.onnx --input-max 255 -o dist/marks.int.onnx
+python aim_lang/tools/cost.py report examples/lab7/marks.safetensors --input-max 255
+python aim_lang/tools/cost.py integer examples/lab7/marks.safetensors examples/lab7/marks.onnx --input-max 255 -o dist/marks.int.onnx
 python examples/cost/ogonek_cost.py --output dist/ogonek_report.json
 python -m unittest tests.test_cost -v
 ```

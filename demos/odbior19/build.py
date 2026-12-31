@@ -8,7 +8,7 @@ sys.path.insert(0, str(HERE.parents[1]))
 from demos.biblioteka18.uczen import Student
 from aim_extensions import compile_pair
 from frame_io import FrameProgram
-from aim_wasm import compile_plan
+from aim_lang.tools.wasm import compile_plan
 
 
 def model(pair):

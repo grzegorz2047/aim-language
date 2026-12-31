@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
-from aim_tool16 import Tool, decode, select
+from aim_lang.tools.tool import Tool, decode, select
 
 HERE = Path(__file__).resolve().parents[1] / "demos" / "spacer"
 INPUT = {"miasto": 1}
@@ -33,7 +33,7 @@ class ReadTests(unittest.TestCase):
         env = patch.dict("os.environ", AIM_STATE_DIR=state.name)
         env.start()
         self.addCleanup(env.stop)
-        mock = patch("aim_tool16.fetch", return_value=RAW)
+        mock = patch("aim_lang.tools.tool.fetch", return_value=RAW)
         self.fetch = mock.start()
         self.addCleanup(mock.stop)
 
@@ -150,7 +150,7 @@ class ReadTests(unittest.TestCase):
             p["args"]["miasto"] = 2
             return True
 
-        with patch("aim_tool16.datetime", wraps=datetime) as clock:
+        with patch("aim_lang.tools.tool.datetime", wraps=datetime) as clock:
             clock.now.return_value = AT
             result = self.tool.execute(ask=ASK, confirm=consent, save=path)
         self.fetch.assert_called_once_with(self.tool.propose(ask=ASK)["url"], timeout=10, max_bytes=16384)
@@ -186,7 +186,7 @@ class ReadTests(unittest.TestCase):
         def reserve(plan):
             target.write_bytes(b"existing")
             return True
-        with patch("aim_tool16.datetime", wraps=datetime) as clock:
+        with patch("aim_lang.tools.tool.datetime", wraps=datetime) as clock:
             clock.now.return_value = AT
             result = self.tool.execute(ask=ASK, confirm=reserve, save=target)
         self.assertIn("save_error", result)

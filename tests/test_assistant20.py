@@ -150,7 +150,7 @@ class AssistantTests(unittest.TestCase):
         old = p.student("B").fingerprint
         path = self.root/"nowe.json"
         path.write_bytes((self.root/"zmiany.json").read_bytes().replace(b"Sala 7", b"Sala 21"))
-        with patch("aim_http16.fetch", side_effect=AssertionError):
+        with patch("aim_lang.tools.transport.fetch", side_effect=AssertionError):
             preview = refresh(p, "zmiany", file=path)
             self.assertEqual([(c["scope"], c["day"], c["condition"]) for c in preview["changes"]],
                              [("B", "2027-01-11", "?"), ("B", "2027-01-11", "none")])
@@ -163,13 +163,13 @@ class AssistantTests(unittest.TestCase):
 
     def test_rest_only_allowlisted_url_no_question(self):
         p = self.project()
-        with patch("aim_http16.fetch") as get, self.assertRaises(ValueError):
+        with patch("aim_lang.tools.transport.fetch") as get, self.assertRaises(ValueError):
             refresh(p, "zmiany", online=True)
         get.assert_not_called()
         p.config["feeds"]["zmiany"] = "https://example.org/plan"
         (self.root/SETTINGS).write_bytes(encode(p.config))
         before = (self.root/MANIFEST).read_bytes()
-        with patch("aim_http16.fetch", return_value=(self.root/"zmiany.json").read_bytes()) as get:
+        with patch("aim_lang.tools.transport.fetch", return_value=(self.root/"zmiany.json").read_bytes()) as get:
             report = refresh(self.project(), "zmiany", online=True)
             get.assert_called_once_with("https://example.org/plan", max_bytes=1024**2)
             get.return_value = b"[]"

@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from aim_extensions import compile_pair
-from aim_serve16 import Handler, Settings, Server, command, register
+from aim_lang.tools.serve import Handler, Settings, Server, command, register
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT/"demos"/"serwer16"
@@ -157,7 +157,7 @@ class Project(unittest.TestCase):
                        'decide r:R'):
             src = "record R {x:u8} "+prefix+" frame r:R output 1 { emit 1 }"
             (self.root/"licznik.aim").write_text(src,encoding="utf8")
-            with self.subTest(prefix=prefix), patch("aim_serve16.Schema",side_effect=AssertionError), \
+            with self.subTest(prefix=prefix), patch("aim_lang.tools.serve.Schema",side_effect=AssertionError), \
                     self.assertRaisesRegex(ValueError,"samodzielny"):
                 Settings(cfg)
 
@@ -203,7 +203,7 @@ class Project(unittest.TestCase):
             Settings(self.save())
 
     def test_loop_in_frame_does_not_conflict_with_configured_units(self):
-        from aim_serve16 import _schema
+        from aim_lang.tools.serve import _schema
         source = "record R { masa:u8 } frame p:R output 2 { for i in 0..2 { emit p.masa } }"
         layout = _schema(source, self.root, {"masa":{"base":"g"}}, {"masa":[1,20]})
         self.assertEqual(layout.encode({"masa":{"value":15,"unit":"g"}}), bytes([15]))
@@ -217,7 +217,7 @@ class Project(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"SHA-256"):
                 Settings(self.save())
             self.config["models"][0]["sha256"][ext] = sha256(data).hexdigest()
-        with patch("aim_serve16.FrameProgram",side_effect=AssertionError),self.assertRaisesRegex(ValueError,"kompilacji"):
+        with patch("aim_lang.tools.serve.FrameProgram",side_effect=AssertionError),self.assertRaisesRegex(ValueError,"kompilacji"):
             Settings(self.save())
 
     def test_files_checked_on_real_requests_and_never_reloaded(self):
@@ -345,7 +345,7 @@ class Loopback(unittest.TestCase):
             self.assertEqual(api(self.s,"POST",path,EXAMPLE)[0],404)
         for method,path in (("OPTIONS",RUN),("PUT",RUN),("GET",RUN),("POST",HEALTH),("POST",SCHEMA)):
             self.assertEqual(api(self.s,method,path)[0],405)
-        with patch("aim_http16.fetch",side_effect=AssertionError):
+        with patch("aim_lang.tools.transport.fetch",side_effect=AssertionError):
             for value in (dict(EXAMPLE,action="run"),dict(EXAMPLE,model="licznik"),dict(EXAMPLE,url="https://e.org")):
                 self.assertEqual(api(self.s,"POST",RUN,value)[0],422)
 

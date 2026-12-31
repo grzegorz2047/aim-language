@@ -9,8 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from aim_extensions import compile_pair
-from aim_pack import create, register, command
-from aim_table14 import build, describe, write_bundle
+from aim_lang.tools.page import create, register, command
+from aim_lang.tools.table import build, describe, write_bundle
 from program_tests import test_program as check_program
 from tests.test_pack import open_pages
 from tests.test_records import weights

@@ -11,9 +11,9 @@ import unittest
 
 import numpy as np
 
-import aim_pack
-from aim_pack import create, digest, samples
-from aim_wasm import compile_plan, exact
+from aim_lang.tools import page as pack
+from aim_lang.tools.page import create, digest, samples
+from aim_lang.tools.wasm import compile_plan, exact
 from frame_ir import Plan, execute
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,7 +74,7 @@ class Pack(unittest.TestCase):
             self.assertNotIn(str(EX), text)
 
     def test_safetensors_and_source_agree(self):
-        text = [aim_pack.page(EX / f"use11/pranie{s}")[0] for s in (".aim", ".safetensors")]
+        text = [pack.page(EX / f"use11/pranie{s}")[0] for s in (".aim", ".safetensors")]
         self.assertEqual(*text)
 
     def test_title_and_names_cannot_leave_their_place(self):
@@ -104,17 +104,17 @@ class Pack(unittest.TestCase):
         with folder() as d:
             path = d / "q.csv"      # cudzysłów na końcu napisu JSON nie może połączyć dwóch wierszy
             path.write_text('5 1,"5\\""\n6 1,"6"\n\n7 1,"' + "x" * 140000 + '"\n', "utf-8-sig")
-            self.assertEqual(aim_pack.examples(path, 2).tolist(), [[5, 1], [6, 1], [7, 1]])
+            self.assertEqual(pack.examples(path, 2).tolist(), [[5, 1], [6, 1], [7, 1]])
             path.write_text('5 1,"5"\n6,"6"\n', "utf-8")
             with self.assertRaisesRegex(ValueError, "wiersz 2"):
-                aim_pack.examples(path, 2)
+                pack.examples(path, 2)
 
     def test_answers_that_disagree_with_the_model_stop_the_page(self):
         with folder() as d:
             for name in ("use11/pranie", "decisions/order"):
                 source, rows = EX / f"{name}.aim", EX / f"{name}.test.csv"
                 weights, html, wrong = d / "w.safetensors", d / "a.html", d / "zle.test.csv"
-                weights.write_bytes(aim_pack.load(source)[0])
+                weights.write_bytes(pack.load(source)[0])
                 good = rows.read_text("utf-8").splitlines()
                 for bad in ('"inna odpowiedź"', "!2", "[0,1]"):
                     last = good[-1][:good[-1].index(",")]
@@ -133,14 +133,14 @@ class Pack(unittest.TestCase):
         with folder() as d:
             source, weights, rows = d / "a.aim", d / "a.safetensors", d / "a.test.csv"
             source.write_text(rule.format(500, 9, 15), "utf-8")
-            weights.write_bytes(aim_pack.load(source)[0])
+            weights.write_bytes(pack.load(source)[0])
             source.write_text(rule.format(1000, 12, 20), "utf-8")
             rows.write_text('{"m":1000},"12 zł"\n{"m":1001},"20 zł"\n', "utf-8")
             with self.assertRaisesRegex(ValueError, 'oczekuje "12 zł", model podaje "15 zł".*2 z 2.*aim build'):
                 create(weights, d / "stary.html", cases=rows)
             self.assertFalse((d / "stary.html").exists())
             create(source, d / "nowy.html", cases=rows)
-            weights.write_bytes(aim_pack.load(source)[0])
+            weights.write_bytes(pack.load(source)[0])
             create(weights, d / "nowy2.html", cases=rows)
             self.assertEqual((d / "nowy.html").read_text("utf-8").replace("<title>nowy", "<title>nowy2"),
                              (d / "nowy2.html").read_text("utf-8").replace("<title>nowy", "<title>nowy2"))
@@ -184,11 +184,11 @@ class Pack(unittest.TestCase):
                {"a": {**good, "shape": [5]}}, {"a": {**good, "shape": [-6]}}, {"a": {**good, "offset": False}},
                {"a": {k: v for k, v in good.items() if k != "size"}}, {"a": {**good, "size": 0, "shape": [0]}}, {}]
         for layout in bad:
-            with self.subTest(layout=layout), patch.object(aim_pack, "metadata", return_value={"aim.layout": json.dumps(layout)}):
+            with self.subTest(layout=layout), patch.object(pack, "metadata", return_value={"aim.layout": json.dumps(layout)}):
                 with self.assertRaises(ValueError):
-                    aim_pack.fields(b"", 6)
-        with patch.object(aim_pack, "metadata", return_value={"aim.layout": json.dumps({"a": good})}):
-            self.assertEqual(aim_pack.fields(b"", 6)[0]["count"], 6)
+                    pack.fields(b"", 6)
+        with patch.object(pack, "metadata", return_value={"aim.layout": json.dumps({"a": good})}):
+            self.assertEqual(pack.fields(b"", 6)[0]["count"], 6)
 
     def test_exactness_limits(self):
         f = np.float32
@@ -241,12 +241,12 @@ decide r: Offer {
         self.program = self.root / "offer.aim"
         self.program.write_text(self.source, "utf-8")
         self.weights = self.program.with_suffix(".safetensors")
-        self.weights.write_bytes(aim_pack.load(self.program)[0])
+        self.weights.write_bytes(pack.load(self.program)[0])
         self.cases = self.root / "offer.test.csv"
 
     def test_cli_json_and_bytes_produce_identical_html_from_source_and_weights(self):
         parser = argparse.ArgumentParser()
-        aim_pack.register(parser.add_subparsers())
+        pack.register(parser.add_subparsers())
         pages = []
         for program in (self.program, self.weights):
             if program == self.weights:
@@ -257,9 +257,9 @@ decide r: Offer {
                 args = parser.parse_args(["pack", str(program), "--examples", str(self.cases),
                                           "-o", str(output), "--json"])
                 with contextlib.redirect_stdout(io.StringIO()) as out:
-                    self.assertEqual(aim_pack.command(args), 0)
+                    self.assertEqual(pack.command(args), 0)
                 report = json.loads(out.getvalue())
-                self.assertEqual((report["kind"], report["checks"]), ("decide", aim_pack.CHECKS + 1))
+                self.assertEqual((report["kind"], report["checks"]), ("decide", pack.CHECKS + 1))
                 pages.append(output.read_bytes())
         self.assertIn(b'"examples":[[1,17,0,1,1,44,1,255,255]]', pages[0])
         self.assertEqual(len(set(pages)), 1)
@@ -283,24 +283,24 @@ decide r: Offer {
     def test_resolve_examples_use_declared_domain(self):
         self.program.write_text(self.source.replace("selected: u8", "selected: u8? in 0..3"), "utf-8")
         self.cases.write_text(self.row + self.answer, "utf-8")
-        text, _ = aim_pack.page(self.program, cases=self.cases)
+        text, _ = pack.page(self.program, cases=self.cases)
         self.assertIn('"resolve":true', text)
         self.assertIn('"domain":[0,3]', text)
         self.cases.write_text('\n' + self.row.replace('"selected":1', '"selected":3') + ',"INFEASIBLE\\n"\n',
                               "utf-8")
         with self.assertRaisesRegex(ValueError, "wiersz 2: .*selected.*0…2"):
-            aim_pack.page(self.program, cases=self.cases)
+            pack.page(self.program, cases=self.cases)
 
     def test_missing_record_layout_does_not_fall_back_to_bytes(self):
         from safetensors.numpy import load, save
         self.program.write_text(ECHO, "utf-8")
-        raw = aim_pack.load(self.program)[0]
-        meta = aim_pack.metadata(raw, ".safetensors")
+        raw = pack.load(self.program)[0]
+        meta = pack.metadata(raw, ".safetensors")
         del meta["aim.layout"]
         self.weights.write_bytes(save(load(raw), metadata=meta))
         self.cases.write_text("1 2 3 4 5 6,[1,2,3,4,5,6]\n", "utf-8")
         with self.assertRaisesRegex(ValueError, "aim.layout"):
-            aim_pack.page(self.weights, cases=self.cases)
+            pack.page(self.weights, cases=self.cases)
 
 
 @unittest.skipUnless(shutil.which("node"), "Wykonanie strony wymaga Node.js")

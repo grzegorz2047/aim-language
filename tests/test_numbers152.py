@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 from aim_diff13 import compare
 from aim_extensions import compile_pair
-from aim_pack import fields
+from aim_lang.tools.page import fields
 from aim_schema import Schema
-from aim_tool16 import Tool
+from aim_lang.tools.tool import Tool
 from frame_io import FrameProgram
 
 ROOT = Path(__file__).resolve().parents[1]

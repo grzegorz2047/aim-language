@@ -8,10 +8,10 @@ from pathlib import Path
 import re
 import unicodedata
 
-from aim_csv14 import load, table
+from .csv_lookup import load, table
 from aim_extensions import compile_pair
-from aim_pack import fnv
-from aim_wasm import compile_plan
+from .page import fnv
+from .wasm import compile_plan
 from frame_io import FrameProgram
 
 MAX = 16_777_215
@@ -94,7 +94,7 @@ def encode(raw):
 
 def build(manifest, title=None):
     """Pure builder. No source path, values, field inference or unselected columns."""
-    from aim_table_ui import PAGE
+    from .table_page import PAGE
     source = program(manifest["tolerance"])
     raw, onnx = compile_pair(source)
     model = FrameProgram(raw, ".safetensors")

@@ -11,7 +11,7 @@ ROOT=next(p for p in HERE.parents if (p/"aim_records.py").is_file())
 sys.path.insert(0,str(ROOT))
 
 from aim_records import compile_record
-from aim_wasm import compile_plan
+from aim_lang.tools.wasm import compile_plan
 from frame_io import FrameProgram
 
 

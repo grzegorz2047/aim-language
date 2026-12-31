@@ -9,7 +9,7 @@ from threading import Thread
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0,str(HERE.parents[1]))
-    from aim_serve16 import Server, Settings
+    from aim_lang.tools.serve import Server, Settings
 
     try:
         cfg = Settings(HERE/"aim-server.json")

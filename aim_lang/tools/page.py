@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from aim_wasm import compile_plan
+from .wasm import compile_plan
 from frame_io import FrameProgram, metadata
 from program_tests import _describe, _frame_runner, _parse_case, _text_difference
 
@@ -135,7 +135,7 @@ def digest(output, length, status):
 
 
 def page(source, *, title=None, cases=None):
-    from aim_pack_seq import sequential, page as seq_page
+    from .page_sequence import sequential, page as seq_page
     if sequential(Path(source)):
         if cases is not None:
             raise ValueError("--examples wymaga ramki o stałym układzie pól.")
@@ -148,7 +148,7 @@ def page(source, *, title=None, cases=None):
         from aim_values import record_layout
         layout = record_layout(meta)
     if getattr(program, "kind", None) == "decide":
-        from aim_pack_decide import decision_page
+        from .page_decide import decision_page
         return decision_page(raw, program, title or Path(source).stem, cases, built=built, layout=layout)
     module, spec = compile_plan(program.plan, program.networks)
     shown = (np.zeros((0, program.width), np.uint8) if cases is None else
@@ -216,7 +216,7 @@ def command(args):
     if getattr(args, "confirm", None) is not None:
         raise ValueError("--confirm dotyczy tylko paczki asystenta.")
     if args.from_csv:
-        from aim_table14 import command as table_command
+        from .table import command as table_command
         return table_command(args)
     if not args.source or any(x is not None for x in (args.key, args.before, args.after, args.tolerance, args.delimiter)) or args.wizard or args.preview:
         raise ValueError("Podaj program albo użyj --from-csv DANE.csv z opcjami tabeli.")

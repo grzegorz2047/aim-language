@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_tool16 import Tool
+from aim_lang.tools.tool import Tool
 
 DEMO = Path(__file__).resolve().parents[1]/"demos"/"spacer"/"api2"
 QUESTION = "Czy mogę teraz zadzwonić do Tokio?"
@@ -18,7 +18,7 @@ class Tokyo16(unittest.TestCase):
     def setUpClass(cls):
         cls.tool = Tool(DEMO/"settings.json")
 
-    @patch("aim_tool16.fetch", side_effect=AssertionError("unexpected network"))
+    @patch("aim_lang.tools.tool.fetch", side_effect=AssertionError("unexpected network"))
     def test_preview_fixture_wrong_city_and_cancellation(self, fetch):
         plan = self.tool.execute(ask=QUESTION)
         self.assertEqual((plan["status"], plan["method"]), ("PROPOSE", "GET"))

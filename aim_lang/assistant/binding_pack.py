@@ -9,7 +9,7 @@ import sys
 
 from . import binding
 from . import sources as facts
-from aim_wasm import compile_plan
+from aim_lang.tools.wasm import compile_plan
 
 
 def _check(ok, message):

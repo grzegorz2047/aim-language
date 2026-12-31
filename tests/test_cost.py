@@ -11,9 +11,9 @@ import unittest
 import numpy as np
 from safetensors.numpy import load as st_load
 
-import aim_cost
-from aim_cost_eval import build_pack, save_pack, verify_pack
-from aim_cost_int import (
+from aim_lang.tools import cost
+from aim_lang.tools.cost_eval import build_pack, save_pack, verify_pack
+from aim_lang.tools.cost_int import (
     analyze_model,
     build_integer_onnx,
     optimize_integer,
@@ -72,7 +72,7 @@ class CostEvalPackTests(unittest.TestCase):
         self.assertEqual(s["executor_mismatches"], 0)
         self.assertEqual(s["cases_total"], 12)
         self.assertEqual(s["cases_passed"], 12)
-        rc = aim_cost.main(["check", str(COST_DIR / "ogonek_pack.json")])
+        rc = cost.main(["check", str(COST_DIR / "ogonek_pack.json")])
         self.assertEqual(rc, 0)
 
     def test_detects_version_change_and_missing_file(self) -> None:
@@ -110,14 +110,14 @@ class CostEvalPackTests(unittest.TestCase):
             rep_ver = verify_pack(pack_path)
             self.assertFalse(rep_ver["ok"])
             self.assertEqual(rep_ver["summary"]["version_mismatches"], 2)
-            self.assertEqual(aim_cost.main(["check", str(pack_path)]), 1)
+            self.assertEqual(cost.main(["check", str(pack_path)]), 1)
 
             # Brak pliku źródłowego.
             src.unlink()
             rep_miss = verify_pack(pack_path)
             self.assertFalse(rep_miss["ok"])
             self.assertEqual(rep_miss["summary"]["missing_files"], 1)
-            self.assertEqual(aim_cost.main(["check", str(pack_path)]), 1)
+            self.assertEqual(cost.main(["check", str(pack_path)]), 1)
 
     def test_detects_common_bug_in_both_executors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -369,11 +369,11 @@ class CostAnalysisAndIntegerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
             # report --json
-            rc = aim_cost.main(["report", str(LAB7 / "marks.safetensors"), "--json"])
+            rc = cost.main(["report", str(LAB7 / "marks.safetensors"), "--json"])
             self.assertEqual(rc, 0)
             # integer na notes.safetensors (ułamkowe) -> rc=0, selected=original, bez pliku
             no_file = t / "notes.int.onnx"
-            rc = aim_cost.main([
+            rc = cost.main([
                 "integer",
                 str(ROOT / "examples" / "lab6" / "notes.safetensors"),
                 str(ROOT / "examples" / "lab6" / "notes.onnx"),
@@ -396,7 +396,7 @@ class CostAnalysisAndIntegerTests(unittest.TestCase):
                 "expected_status": 0,
             }]), encoding="utf-8")
             out_pack = t / "cli_pack.json"
-            self.assertEqual(aim_cost.main([
+            self.assertEqual(cost.main([
                 "pack",
                 "--name", "cli-test",
                 "--seed", "7",
@@ -408,9 +408,9 @@ class CostAnalysisAndIntegerTests(unittest.TestCase):
                 "-o", str(out_pack),
                 "--json",
             ]), 0)
-            self.assertEqual(aim_cost.main(["check", str(out_pack)]), 0)
+            self.assertEqual(cost.main(["check", str(out_pack)]), 0)
             # Nadpisanie musi się nie powieść.
-            self.assertEqual(aim_cost.main([
+            self.assertEqual(cost.main([
                 "pack",
                 "--name", "cli-test",
                 "--seed", "7",
@@ -713,7 +713,7 @@ class CostAnalysisAndIntegerTests(unittest.TestCase):
                      "int_p50_us": 20.0, "int_p95_us": 40.0, "speedup_p50": 2.0, "speedup_p95": 1.2},
                 ],
             }
-            with patch("aim_cost_int.measure_pair", return_value=fake_perf):
+            with patch("aim_lang.tools.cost_int.measure_pair", return_value=fake_perf):
                 res = optimize_integer(
                     LAB7 / "marks.safetensors",
                     foreign_path,
@@ -740,7 +740,7 @@ class CostAnalysisAndIntegerTests(unittest.TestCase):
                  "speedup_p50": 2.0, "speedup_p95": 1.0,
                  "_raw_speedup_p50": 2.0, "_raw_speedup_p95": 0.9996},
             ])
-            with patch("aim_cost_int.measure_pair", return_value=edge_perf):
+            with patch("aim_lang.tools.cost_int.measure_pair", return_value=edge_perf):
                 res_edge = optimize_integer(
                     LAB7 / "marks.safetensors",
                     LAB7 / "marks.onnx",

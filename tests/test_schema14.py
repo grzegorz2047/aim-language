@@ -14,7 +14,7 @@ import unittest
 
 import numpy as np
 
-from aim_actions14 import Action
+from aim_lang.tools.actions import Action
 from aim_schema import Question, Schema, _integer_rule, decode, register, run
 
 DEMO = Path(__file__).resolve().parents[1]/"demos"/"grocy"

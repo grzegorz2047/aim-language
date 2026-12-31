@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import re
 
-import aim_http16
+from aim_lang.tools import transport
 from .core import MANIFEST, Project, atomic, check, decode, digest, encode, read
 from .sources import review
 
@@ -90,8 +90,8 @@ def refresh(project: Project, source, *, file=None, online=False, days=7, confir
     if online:
         url = project.config["feeds"].get(source)
         check(isinstance(url, str), "Wpisz dozwolony adres w feeds w assistant.json.")
-        aim_http16.validate_url(url)
-        candidate = aim_http16.fetch(url, max_bytes=1024**2)
+        transport.validate_url(url)
+        candidate = transport.fetch(url, max_bytes=1024**2)
     else:
         candidate = read(Path(file))
     check(isinstance(decode(candidate), list), "Źródło musi być tablicą rekordów JSON.")

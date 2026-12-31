@@ -25,7 +25,7 @@ class Routes(unittest.TestCase):
         self.addCleanup(env.stop)
         self.path = self.root/"powtarzalne"
         self.project = Project.create(self.path)
-        get = patch("aim_tool16.fetch",side_effect=AssertionError("Nieoczekiwane GET"))
+        get = patch("aim_lang.tools.tool.fetch",side_effect=AssertionError("Nieoczekiwane GET"))
         self.fetch = get.start()
         self.addCleanup(get.stop)
 

@@ -8,7 +8,7 @@ import numpy as np
 from safetensors.numpy import load, save
 
 from aim_extensions import Artifact, compile_pair, FORMATS
-from aim_wasm import compile_plan
+from aim_lang.tools.wasm import compile_plan
 from frame_io import FrameProgram, metadata
 from frame_ir import PLAN
 

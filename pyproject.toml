@@ -19,30 +19,31 @@ aim_demo = ["*.json", "*.onnx", "*.safetensors"]
 aim_library = ["uczen.aim"]
 
 [tool.setuptools]
-packages = ["aim_lang", "aim_lang.assistant", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.weights", "aim_demo", "aim_library"]
+packages = ["aim_lang", "aim_lang.assistant", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.tools", "aim_lang.weights", "aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
   "aim_learn17",
   "aim_reader17",
   "aim_guard17",
   "aim_route17",
-  "aim_serve16",
-  "aim_history16",
-  "aim_http16",
-  "aim_tool16",
-  "aim_actions14",
-  "aim_csv14",
+
+
+
+
+
+
   "aim_evolve",
   "aim_evolve_model",
   "aim_notes15",
-  "aim_pack_decide",
+
   "aim_text", "aim_text_profile", "aim_chat", "aim_memory_candidate",
   "aim_facts21", "aim_sources19", "aim_semantic20",
+  "aim_wasm", "aim_http16",
   "aim_schema",
   "aim_values",
   "aim_measures",
-  "aim_table14",
-  "aim_table_ui",
+
+
   "aim_agreement",
   "aim_probe",
   "aim_device",
@@ -50,16 +51,16 @@ py-modules = [
   "aim_generations",
   "aim_generations_chat",
   "aim_generations_model",
-  "aim_wasm",
-  "aim_pack_seq",
-  "aim_pack",
+
+
+
   "aim_evidence",
   "aim_resolve",
   "aim_offers",
   "aim_bundle",
-  "aim_cost",
-  "aim_cost_eval",
-  "aim_cost_int",
+
+
+
   "aim_batch",
   "aim_pipeline",
   "aim_raster",

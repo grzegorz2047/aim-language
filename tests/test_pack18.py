@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import aim_pack
+from aim_lang.tools import page
 from frame_io import metadata
 
 
@@ -89,11 +89,11 @@ class Pack18(unittest.TestCase):
         self.cases.write_text(json.dumps(ROW) + ',"520 1 -74 1234567"\n', "utf-8")
 
     def test_examples_are_encoded_from_the_model(self):
-        raw, _ = aim_pack.load(self.source)
+        raw, _ = page.load(self.source)
         weights = self.source.with_suffix(".safetensors")
         weights.write_bytes(raw)
-        a = aim_pack.page(self.source, cases=self.cases)
-        b = aim_pack.page(weights, cases=self.cases)
+        a = page.page(self.source, cases=self.cases)
+        b = page.page(weights, cases=self.cases)
         self.assertEqual(a, b)
         self.assertIn('"examples":[[8,2,1,182,255,135,214,18]]', a[0])
         self.assertEqual(a[1]["checks"], 257)
@@ -102,22 +102,22 @@ class Pack18(unittest.TestCase):
         for value in (dict(value="0,520", unit="kg"), dict(value="520", unit="mg"), 520):
             self.cases.write_text('\n' + json.dumps(dict(ROW, masa=value)) + ',"?"\n', "utf-8")
             with self.assertRaisesRegex(ValueError, "wiersz 2"):
-                aim_pack.create(self.source, cases=self.cases)
+                page.create(self.source, cases=self.cases)
             self.assertFalse(self.source.with_suffix(".html").exists())
 
     def test_no_silent_fallback_for_bad_measures(self):
-        raw, _ = aim_pack.load(self.source)
+        raw, _ = page.load(self.source)
         meta = metadata(raw, ".safetensors")
         for spec in ("{}", '{"masa":{"low":1,"high":999999}}', '{"brak":{"low":1,"high":2}}'):
-            with patch.object(aim_pack, "metadata", return_value={**meta, "aim.measures": spec}):
+            with patch.object(page, "metadata", return_value={**meta, "aim.measures": spec}):
                 with self.assertRaises(ValueError):
-                    aim_pack.fields(raw, 8)
+                    page.fields(raw, 8)
 
     @unittest.skipUnless(shutil.which("node"), "Wykonanie strony wymaga Node.js")
     def test_wasm_form_with_and_without_examples(self):
         for cases, checks in ((None, 256), (self.cases, 257)):
             html = self.source.with_name(f"pomiar{checks}.html")
-            aim_pack.create(self.source, html, cases=cases)
+            page.create(self.source, html, cases=cases)
             run = subprocess.run([shutil.which("node"), "-e", PAGE, str(html), str(checks)],
                                  encoding="utf-8", capture_output=True, timeout=30)
             self.assertEqual(run.returncode, 0, run.stderr)

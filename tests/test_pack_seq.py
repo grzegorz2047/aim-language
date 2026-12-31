@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 import numpy as np
-from aim_pack import create, page
+from aim_lang.tools.page import create, page
 from compiler import compile_source
 from runtime import infer
 from sparse import compress, save_program

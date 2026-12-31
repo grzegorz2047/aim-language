@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from aim_cost_eval import (
+from .cost_eval import (
     PACK_FORMAT,
     SCHEMA_VERSION,
     build_pack,
@@ -17,7 +17,7 @@ from aim_cost_eval import (
     sha256_file,
     verify_pack,
 )
-from aim_cost_int import (
+from .cost_int import (
     analyze_model,
     build_integer_onnx,
     measure_pair,

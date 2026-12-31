@@ -6,9 +6,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aim_pack import page
+from aim_lang.tools.page import page
 from aim_schema import Schema
-from aim_table14 import describe, build
+from aim_lang.tools.table import describe, build
 from demos.lekcje.ocena import assess, report
 from tools.pages_home import with_home
 

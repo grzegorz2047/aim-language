@@ -8,7 +8,7 @@ import ssl
 import unittest
 from unittest.mock import patch, MagicMock
 
-import aim_http16 as http
+from aim_lang.tools import transport as http
 
 
 URL = "https://api.example.org:443/v1/forecast?city=%C5%81%C3%B3d%C5%BA&current=temperature_2m"

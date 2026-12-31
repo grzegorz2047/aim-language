@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
 import numpy as np
 import onnxruntime as ort
 
-from aim_cost import analyze_model, build_pack, optimize_integer, save_pack, verify_pack
+from aim_lang.tools.cost import analyze_model, build_pack, optimize_integer, save_pack, verify_pack
 from examples.lab7 import ogonek
 
 

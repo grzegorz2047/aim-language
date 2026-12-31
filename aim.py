@@ -471,23 +471,23 @@ def main():
         raise SystemExit(command.main(sys.argv[2:]))
     import aim_evidence
     import aim_generations
-    import aim_pack
+    from aim_lang.tools import page
     import aim_device
     import aim_agreement
     import aim_schema
     import aim_evolve
-    import aim_tool16
-    import aim_history16
-    import aim_serve16
+    from aim_lang.tools import tool
+    from aim_lang.tools import history
+    from aim_lang.tools import serve
     import aim_learn17
     aim_learn17.register(commands)
-    aim_tool16.register(commands)
-    aim_history16.register(commands)
-    aim_serve16.register(commands)
+    tool.register(commands)
+    history.register(commands)
+    serve.register(commands)
     aim_schema.register(commands)
     aim_evolve.register(commands)
     aim_agreement.register(commands)
-    aim_pack.register(commands)
+    page.register(commands)
     commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
     aim_generations.register(commands)
     aim_evidence.register(commands)
@@ -512,7 +512,7 @@ def main():
     bundle.add_argument("dest", type=Path)
     commands.add_parser("cost", help="Pakiety kontrolne i ocena kosztów wykonania modelu")
     if sys.argv[1:2] == ["cost"]:
-        from aim_cost import main as cost_cli
+        from aim_lang.tools.cost import main as cost_cli
         raise SystemExit(cost_cli(sys.argv[2:]))
     commands.add_parser("writer", help="Trening, śledzenie i porównania generatora")
     if sys.argv[1:2] == ["writer"]:
@@ -694,15 +694,15 @@ def main():
         if args.command == "learn":
             raise SystemExit(aim_learn17.command(args))
         if args.command == "history":
-            raise SystemExit(aim_history16.command(args))
+            raise SystemExit(history.command(args))
         if args.command == "serve":
-            raise SystemExit(aim_serve16.command(args))
+            raise SystemExit(serve.command(args))
         if args.command == "tool":
-            raise SystemExit(aim_tool16.command(args))
+            raise SystemExit(tool.command(args))
         if args.command == "evolve":
             raise SystemExit(aim_evolve.command(args))
         if args.command == "pack":
-            raise SystemExit(aim_pack.command(args))
+            raise SystemExit(page.command(args))
         if args.command in ('generation', 'diff'):
             raise SystemExit(aim_generations.command(args))
         if args.command == "study":

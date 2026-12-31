@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
-import aim_csv14
+from aim_lang.tools import csv_lookup
 from aim_measures import parse_decimal, validate_measure
 from aim_records import FIELD_BYTES, Record
 from aim_resolve import ResolveRecord, has_unknowns
@@ -329,7 +329,7 @@ class Schema(RecordLayout):
         return "\n".join(lines)+"\n"
 
     def read_csv(self, text, *, delimiter=","):
-        names, records = aim_csv14.table(text, delimiter)
+        names, records = csv_lookup.table(text, delimiter)
         unit_columns = {name+"_unit" for name in self.units}
         unit_columns.update(name+"_unit" for name, spec in self.measures.items() if "scale" in spec)
         if unit_columns.intersection(self.fields):
@@ -455,9 +455,9 @@ form.onsubmit=event=>{
 
 
 def register(subparsers):
-    import aim_actions14
-    aim_csv14.register(subparsers)
-    aim_actions14.register(subparsers)
+    from aim_lang.tools import actions
+    csv_lookup.register(subparsers)
+    actions.register(subparsers)
     p = subparsers.add_parser("schema", help="Schemat, gramatyka, formularz lub bajty rekordu")
     p.add_argument("source", type=Path)
     p.add_argument("--units", type=Path)
@@ -471,20 +471,20 @@ def register(subparsers):
 
 def _json(text):
     if text.startswith("@"):
-        text = aim_csv14.load(text[1:]).removeprefix("\ufeff")
+        text = csv_lookup.load(text[1:]).removeprefix("\ufeff")
     return decode(text)
 
 
 def run(args):
     if args.command == "csv-check":
-        return aim_csv14.run(args)
+        return csv_lookup.run(args)
     source = args.source.read_text("utf-8-sig")
     units = decode(args.units.read_text("utf-8-sig")) if args.units else None
     if args.units and not isinstance(units, dict):
         raise ValueError("Opis jednostek musi być obiektem JSON.")
     schema = Schema(source, args.source.parent, units=units)
     if args.command == "action":
-        from aim_actions14 import run_action
+        from aim_lang.tools.actions import run_action
         return run_action(schema, args, _json(args.values))
     if (args.values is not None or args.csv) and args.format != "json":
         raise ValueError("Do kodowania danych użyj --values albo --csv bez formatowania.")
@@ -492,7 +492,7 @@ def run(args):
         if args.values is not None:
             result = dict(status="OK", bytes=list(schema.encode(_json(args.values))))
         elif args.csv:
-            rows = schema.read_csv(aim_csv14.load(args.csv), delimiter="\t" if args.delimiter == "tab" else args.delimiter)
+            rows = schema.read_csv(csv_lookup.load(args.csv), delimiter="\t" if args.delimiter == "tab" else args.delimiter)
             result = dict(status="OK", rows=[list(r) for r in rows])
         else:
             result = {"json": schema.json_schema, "gbnf": schema.grammar, "form": schema.form}[args.format]()

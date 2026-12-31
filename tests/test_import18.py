@@ -38,7 +38,7 @@ class Imports(unittest.TestCase):
                 compare(compile_pair(PROGRAM), compile_pair(other))
 
     def test_rest_rejects_all_imports_before_opening_a_dependency(self):
-        from aim_tool16 import program
+        from aim_lang.tools.tool import program
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work).resolve()
             for header in ['import "lekcje.safetensors" as cytat', 'import "model:qwen3.5-2b"']:
@@ -48,7 +48,7 @@ class Imports(unittest.TestCase):
                         program(folder, "a.aim")
 
     def test_rest_preserves_import_as_a_field_name(self):
-        from aim_tool16 import program
+        from aim_lang.tools.tool import program
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work).resolve()
             source = '# import "przyklad"\nrecord R { import:u8 } frame p:R output 1 { emit p.import }'

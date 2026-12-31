@@ -1,9 +1,9 @@
 # AIM 16 • Odczyt publicznego JSON
 
-[Transport](../aim_http16.py) służy wyłącznie do odczytu publicznych danych. Korzysta z biblioteki standardowej Pythona. Model AIM dostarcza aplikacji propozycję. Aplikacja odpowiada za wybór adresu z kontrolowanego katalogu, zgodę użytkownika, prezentację źródła i sprawdzenie struktury odpowiedzi.
+[Transport](../aim_lang/tools/transport.py) służy wyłącznie do odczytu publicznych danych. Korzysta z biblioteki standardowej Pythona. Model AIM dostarcza aplikacji propozycję. Aplikacja odpowiada za wybór adresu z kontrolowanego katalogu, zgodę użytkownika, prezentację źródła i sprawdzenie struktury odpowiedzi.
 
 ```python
-from aim_http16 import validate_url, fetch
+from aim_lang.tools.transport import validate_url, fetch
 
 url = "https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01&current=temperature_2m"
 validate_url(url)  # lokalna kontrola składni, bez połączenia

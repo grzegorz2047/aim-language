@@ -742,12 +742,22 @@ def find_blocks(model, unfused=False):
     if not scores:
         report["reason"] = "Żadne wejście grafu nie prowadzi do głównego wyniku."
         return report
-    main_input = max(scores, key=lambda n: (scores[n], -g.inputs.index(n)))
-    core = g.data_descendants(g.consumers[main_input]) & above
-    if sink not in core:
-        report["reason"] = "Główny wynik nie zależy od danych głównego wejścia."
+    # Główne wejście: to, którego drogi najczęściej rozchodzą się i schodzą z powrotem na pniu
+    # (dodawania resztkowe). Maska z dłuższą drogą albo pamięć podręczna jednej warstwy
+    # dochodzą do pnia z boku, więc mają takich miejsc mniej.
+    trunks = {}
+    for name in scores:
+        core = g.data_descendants(g.consumers[name]) & above
+        if sink in core:
+            trunks[name] = (core, *g.dominator_chain(core, sink, {name}))
+    if not trunks:
+        report["reason"] = "Główny wynik nie zależy od danych żadnego wejścia."
         return report
-    chain, idom = g.dominator_chain(core, sink, {main_input})
+    def rejoins(name):
+        core, chain = trunks[name][0], trunks[name][1]
+        return sum(len({p for p in g.preds[i] if p in core}) >= 2 for i in chain)
+    main_input = max(trunks, key=lambda n: (rejoins(n), scores[n], -g.inputs.index(n)))
+    core, chain, idom = trunks[main_input]
     segment = g.split(core, chain, idom)
     loose = g.attach(segment, range(len(g.nodes)))
     report.update(main_input=main_input, main_output=main_output, trunk_cuts=len(chain),
@@ -794,7 +804,8 @@ def find_blocks(model, unfused=False):
     for k, nodes in enumerate(segments):
         end = chain[k]
         inside = set(nodes)
-        inner = [g.producer[v] for v in g.nodes[end].input if g.producer.get(v) in inside]
+        inner = [g.producer[v] for v in g.nodes[end].input
+                 if g.producer.get(v) in inside and not g.shape_only[g.producer[v]]]
         if len(set(inner)) != 1 or len(nodes) < 3:
             pieces_by_segment.append([nodes])
             continue

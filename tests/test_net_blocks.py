@@ -449,6 +449,24 @@ class ShapeIsNotData(unittest.TestCase):
         g = _Graph(plain.graph)
         self.assertTrue(g.shape_only[0] and g.shape_only[1])
 
+    def test_main_input_is_the_one_with_the_most_trunk_cuts(self):
+        model = masked(layers=6)
+        nodes = list(model.graph.node)
+        # Druga maska z danych: dłuższa droga niż osadzenia (wygrałaby przy wyborze po drodze),
+        # ale wchodzi do każdej warstwy, więc daje mniej cięć pnia.
+        chain = [helper.make_node("Abs", ["am"], ["am0"], name="/am/0")]
+        for j in range(1, 4):
+            chain.append(helper.make_node("Neg" if j % 2 else "Abs", [f"am{j - 1}"], [f"am{j}"],
+                                          name=f"/am/{j}"))
+        for node in nodes:
+            if node.op_type == "Mul" and "mask" in node.input:
+                node.input[1] = "am3"
+        model = graph(chain + nodes, [port("ids", T.INT64, ["n"]), port("am", T.FLOAT, [1])],
+                      list(model.graph.output), list(model.graph.initializer))
+        report = find_blocks(model)
+        self.assertEqual(report["main_input"], "ids")
+        self.assertTrue(layer_kinds(report, 6))
+
     def test_order_and_names_do_not_matter_with_shape_paths(self):
         model = masked(inner_shape=True, shared_shape=True)
         base = find_blocks(model)

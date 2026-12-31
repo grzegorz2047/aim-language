@@ -65,6 +65,108 @@ Bez `-o` powstaje `MODEL-net.aim` obok wzorca. Konwersja i budowanie sieci wymag
 - Funkcje takie jak `gemm`, `relu`, `reshape`, `transpose`, `flatten`, `softmax` i `argmax` zachowują semantykę danego opsetu. Atrybuty podaje się po argumentach, np. `transpose(x, perm=[1, 0])`. Pełna lista znajduje się w [OPS i GRAPH_OPS](../aim_lang/net/build.py).
 - W `--tensor` podaj zagnieżdżoną tablicę JSON o dokładnie wymaganym kształcie lub `@plik.json`. Dla liczb całkowitych wartość musi mieścić się w zakresie typu.
 
+## Warunek if
+
+Sieć może liczyć jedną z dwóch części, zależnie od danych. Typowy powód to oszczędność czasu: gdy wczesny wynik jest wystarczająco pewny, reszta sieci nie jest potrzebna. Warunek dodano po wydaniu 26.0.
+
+[Przykład glosnosc.aim](../examples/net/glosnosc.aim) ścisza zbyt głośny sygnał, a cichy przepuszcza bez zmian. Nie wymaga pliku wag. Skopiuj go do nowego katalogu i tam wykonaj poniższe polecenia.
+
+```aim-net
+# Zbyt głośny sygnał jest ściszany do 1, a cichy przechodzi bez zmian.
+# Uruchom: aim run examples/net/glosnosc.aim --tensor "[[2,-4,1,0]]" --json
+opset 17 ir 8
+net glosnosc(probki: [f32; 1, 4]) -> [f32; 1, 4] {
+    let prog = vector_f32(values=[1.0])
+    let modul = abs(probki)
+    let szczyt = reducemax(modul, axes=[1])
+    let wynik = if szczyt > prog {
+        probki / szczyt
+    } else {
+        probki
+    }
+    return wynik
+}
+```
+
+`if` zwraca wartość, tak jak każde inne działanie. Ostatni wiersz w nawiasach klamrowych to wynik gałęzi, bez słowa `return`. ONNX Runtime wykonuje tylko wybraną gałąź.
+
+```sh
+aim run glosnosc.aim --tensor "[[2,-4,1,0]]"
+aim run glosnosc.aim --tensor "[[0.5,-0.25,0,0]]"
+```
+
+```text
+[[0.5, -1.0, 0.25, 0.0]]
+[[0.5, -0.25, 0.0, 0.0]]
+```
+
+### Co wolno, a czego nie
+
+- **Warunek** to jedno porównanie dwóch nazw: `>`, `>=`, `<`, `<=` albo `==`. Ma dać jedną wartość, więc zwykle najpierw stoi `reducemax`, `reducemean` lub `gather`. Próg zapisz wcześniej jako wagę albo stałą, tak jak `prog` w przykładzie.
+- **Obie gałęzie są obowiązkowe** i dają ten sam typ i te same wymiary.
+- **W gałęzi** można pisać kolejne `let`, wywoływać funkcje `fn` i fragmenty `graph`. Widać w niej wejście, wagi i wszystkie wcześniejsze wyniki. Jej własne nazwy nie wychodzą na zewnątrz i nie mogą się powtórzyć w innym miejscu programu.
+- **Kilka warunków** może stać jeden za drugim.
+
+AIM odmawia, gdy warunek stoi wewnątrz innego warunku albo w funkcji `fn`, gdy stała powstaje w gałęzi oraz gdy porównanie nie jest od razu warunkiem, np. `let b = a > prog`. Nie ma też pętli, `!=` ani warunków w `net multi`.
+
+### Czy sprawdzono obie gałęzie
+
+Próby wybierają gałąź tak samo jak zwykłe dane. Jeśli wszystkie trafią do jednej, druga nie została sprawdzona w działaniu. Dlatego `verify` podaje licznik. Zapisz dwa ciche sygnały i porównaj program z modelem.
+
+```python
+import numpy as np
+np.save("ciche.npy", np.array([[[0.5, -0.25, 0, 0]], [[0.1, 0.2, 0.3, 0.4]]], dtype=np.float32))
+```
+
+```sh
+aim build glosnosc.aim
+```
+
+```sh
+aim verify glosnosc.aim --against glosnosc.onnx --cases ciche.npy
+```
+
+```text
+Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na 2 próbach, w tym 2 własnych.
+Warunek if 'wynik': próby w then: 0, w else: 2.
+  Brak pełnego pokrycia: żadna próba nie wybrała gałęzi then. Porównano jej strukturę, wagi i wyniki liczone osobno.
+```
+
+`then` to część zaraz po warunku, `else` to ta druga. Zero przy `then` oznacza, że żaden z dwóch sygnałów nie był głośny. Taką gałąź AIM i tak porównuje: sprawdza jej działania i wagi, a potem liczy ją osobno w obu programach. Zmiana wagi nie przejdzie więc niezauważona. Cała sieć ani razu jednak przez nią nie przeszła. Polecenie kończy się kodem 0, a w JSON pole `verification.branches_complete` ma wartość `false`.
+
+Dodaj `--require-branches`, gdy taki wynik ma zatrzymać pracę, na przykład w automatycznym teście przed publikacją modelu.
+
+```sh
+aim verify glosnosc.aim --against glosnosc.onnx --cases ciche.npy --require-branches
+```
+
+```text
+Warunek if 'wynik': żadna próba nie wybrała gałęzi then, a --require-branches tego wymaga.
+```
+
+| Kod | Co oznacza z `--require-branches` |
+|---:|---|
+| 0 | Programy są zgodne i każda gałąź miała co najmniej jedną próbę. |
+| 1 | Programy się różnią. Ten kod ma pierwszeństwo przed brakiem prób. |
+| 2 | Programy są zgodne, ale którejś gałęzi nie wybrała żadna próba. Tym kodem kończy się też odmowa. |
+
+Raport `--json` powstaje także przy kodzie 2. Aby uzupełnić pokrycie, dodaj własne wejście, które trafi do brakującej gałęzi. Czasem wystarczy `--with-probes`, bo dołącza próby automatyczne. W programie bez `if` opcja niczego nie zmienia.
+
+Dwa inne zdania przy liczniku to informacje, a nie błędy:
+
+- „Gałąź spoza ścieżki, policzona na siłę, dała błąd, NaN lub nieskończoność”. Przy samych zerach `probki / szczyt` to dzielenie zera przez zero. Zwykłe wykonanie nie liczy wtedy tej gałęzi.
+- „Optymalizacja ONNX Runtime zmieniła wybór gałęzi”. Wartość leży tuż przy progu i drobna różnica zaokrągleń przenosi ją na drugą stronę. Takiej próby nie zalicza się żadnej gałęzi.
+
+### NaN w warunku
+
+NaN to wynik działania bez sensownej odpowiedzi, np. logarytmu z liczby ujemnej. Każde porównanie z NaN jest fałszywe, więc sieć po cichu wybiera `else`. Tak działa ONNX i tak zachowuje się `run`. `verify` przerywa wtedy pracę z kodem 2 i podaje nazwę wartości oraz numer próby. Jeśli NaN może wystąpić w prawdziwych danych, usuń jego przyczynę przed warunkiem.
+
+### Modele ONNX z działaniem If
+
+`convert` przyjmuje dokładnie jedną postać: porównanie dwóch wartości (`Greater`, `GreaterOrEqual`, `Less`, `LessOrEqual` lub `Equal`), a zaraz po nim `If`, który używa jego wyniku. Taką postać zapisuje AIM. Wagi i stałe muszą być poza gałęziami.
+
+Modele z innych programów często wyglądają inaczej, na przykład mają `Not`, `And` lub `Cast` między porównaniem a `If`, warunek podany jako wejście, wagi wewnątrz gałęzi, kilka wyników `If` albo `If` wewnątrz `If`. AIM odmawia wtedy konwersji i podaje powód. Nie próbuje przerabiać takiego grafu.
+
 ## Co zostaje w hybrydzie
 
 Dla sieci cyfr z pięcioma operacjami wynik może wyglądać tak. To fragment programu po deklaracjach wag i `graph`.
@@ -123,13 +225,13 @@ Jeśli wyjście ma dokładnie jeden wymiar większy od 1, `classes_checked` ma w
 
 Pole `native_weights_bytes` liczy wagi używane przez obliczenia AIM. Filtr trafiający wyłącznie do `Conv` pozostaje przypisany do fragmentu, nawet po zmianie kształtu przez `Reshape`. Parametr kształtu zużywa samo `Reshape` w AIM. Wagi używane po obu stronach są wliczone do `native_weights_bytes` raz, a ich łączny rozmiar podaje `shared_weights_bytes`. Porównaj `program_bytes` z `reference.bytes`, aby ocenić rozmiar programu z zależnościami. Dla małych modeli nagłówki mogą zwiększyć rozmiar.
 
-Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznacza odmowę lub nieprawidłowe wywołanie `convert` albo `verify --against`. Przy odmowie konwersja nie zapisuje produktów. Porównanie próbek dotyczy wskazanego wykonawcy i zbadanych danych. Nie jest formalnym dowodem równoważności na każdym sprzęcie.
+Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznacza odmowę, wynik nierozstrzygający, [brak prób w gałęzi](#czy-sprawdzono-obie-gałęzie) przy `--require-branches` lub nieprawidłowe wywołanie `convert` albo `verify --against`. Przy odmowie konwersja nie zapisuje produktów. Porównanie próbek dotyczy wskazanego wykonawcy i zbadanych danych. Nie jest formalnym dowodem równoważności na każdym sprzęcie.
 
 ## Zakres wersji 23.0
 
 Program `net` jest samodzielny. Obsługuje jedno wejście i jedno wyjście o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, domyślnie do 2048 działań i 64 MiB grafu z wagami ([jak zwiększyć limity](#większe-sieci)). Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
 
-Konwerter odrzuca m.in. nieznane operatory, pętle, własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary. Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.
+Konwerter odrzuca m.in. nieznane operatory, pętle, inne postacie `If` niż [opisana wyżej](#modele-onnx-z-działaniem-if), własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary. Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.
 
 ### Większe sieci
 
@@ -167,5 +269,6 @@ aim build siec.aim --max-weights 512MiB --max-steps 8192
 - Gdy `verify` znajdzie różnicę, potrzebuje znacznie więcej: 799 MiB przy 64 MiB wag na Windows i 6182 MiB przy 513 MiB na Linuksie.
 - Duże wagi `i64` też kosztują więcej. Przy 128 MiB na Linuksie `check` potrzebował 853 MiB, a `build` 1109 MiB.
 - Większych wag nie mierzyliśmy.
+- Dla sieci z `if` polecenie `verify` liczy gałęzie jedna po drugiej, więc naraz trzyma kopię wag najwyżej jednej z nich. Odmawia, gdy jedna gałąź sięga po więcej niż 1 GiB wag albo gdy wszystkie kopie razem przekraczają 64 GiB. Chroni to przed małym plikiem, który liczyłby się godzinami.
 
 Limity rozmiaru nie ograniczają czasu wykonania. Nawet mały graf z dużym oknem splotu lub łączenia wartości (`Conv`, `MaxPool`, `AveragePool`) może liczyć jedną próbkę bardzo długo. Przed weryfikacją dużego zbioru sprawdź czas na kilku reprezentatywnych wejściach. Dla automatycznych zadań ustaw limit czasu i pamięci procesu w środowisku uruchomieniowym.

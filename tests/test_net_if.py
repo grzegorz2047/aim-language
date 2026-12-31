@@ -5,7 +5,10 @@ from dataclasses import replace
 from hashlib import sha256
 import io
 import json
+import os
 from pathlib import Path
+import re
+import shlex
 import sys
 import tempfile
 import unittest
@@ -741,6 +744,15 @@ class CompareTests(unittest.TestCase):
                 verify.compare(model, model)
             create.assert_not_called()
 
+    def test_batches_grow_when_sessions_are_expensive(self):
+        """Mało warunków to małe porcje. Dużo sesji do odtworzenia to porcja większa, ale ograniczona."""
+        side, info = verify._Conditional(build()), ((1, 2), np.dtype(np.float32))
+        probe = 2 * sum(verify.ARRAY + size for size in (4, 8, 1, 8, 8, 8, 8)) + 5 * (verify.ARRAY + 8)
+        for low, high, work, expected in ((4, 9, 0, 4), (4, 9, 7, 7), (4, 9, 20, 9), (0, 0, 0, 1)):
+            with patch.multiple(verify, MIN_BATCH=low * probe, MAX_BATCH=high * probe,
+                                SESSION_WORK=work * probe / 6):
+                self.assertEqual(verify._batch_size(side, side, info, info, 16), expected)
+
     def test_one_copy_of_weights_at_a_time_and_models_stay_unchanged(self):
         """Najwyżej jedna sesja naraz, także po błędzie w gałęzi spoza ścieżki i przy kilku porcjach."""
         body = (f"{HEAD}let i = i64(p) let s = tanh(x) let y = if p < two {{ let g = gather(w, i, axis=0) "
@@ -792,6 +804,13 @@ class CompareTests(unittest.TestCase):
             for batch in (1 << 30, 1):
                 with patch.multiple(verify, MIN_BATCH=batch, MAX_BATCH=batch), self.assertRaisesRegex(ValueError, pattern):
                     verify.compare(model, model, cases(*rows), auto=False)
+        # Druga sieć psuje się w próbie 0, pierwsza dopiero w próbie 1.
+        other = build(f"{HEAD}let i = i64(p) let g = gather(w, i, axis=0) let r = reshape(g, size) "
+                      "let y = if p > two { r } else { x } return y",
+                      weights={**weights, "size": np.array([1, 2], np.int64)})
+        for rows, pattern in ((([5, 1], nan), "Runtime dla próby 0"), ((nan, [5, 1]), "warunku if w próbie 0")):
+            with self.assertRaisesRegex(ValueError, pattern):
+                verify.compare(model, other, cases(*rows), auto=False)
         run = verify._run
 
         def failing(place, number):
@@ -919,6 +938,84 @@ class CommandTests(unittest.TestCase):
         self.assertIn("Brak pełnego pokrycia: żadna próba nie wybrała gałęzi else", out)
         self.assertFalse(json.loads(self.aim(*args, "--json")[1])["verification"]["branches_complete"])
 
+    def test_require_branches(self):
+        """0: pełne pokrycie. 2: brak próby w gałęzi. 1: różnica, także przy braku próby."""
+        path = self.write()
+        self.aim("build", path)
+        model = path.with_suffix(".onnx")
+
+        def verify_with(rows, *extra, source=path, against=model):
+            np.save(self.folder / "c.npy", cases(*rows))
+            return self.aim("verify", source, "--against", against, "--cases", self.folder / "c.npy", *extra)
+        both, then, other = ([.75, .25], [.25, 1]), ([.75, .25], [1, -1]), ([.25, 1], [0, 1])
+        code, out, err = verify_with(both, "--require-branches")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, verify_with(both)[1])
+        for rows, side in ((then, "else"), (other, "then")):
+            message = f"Warunek if 'y': żadna próba nie wybrała gałęzi {side}"
+            self.assertEqual(verify_with(rows)[0], 0)
+            code, out, err = verify_with(rows, "--require-branches")
+            self.assertEqual((code, out), (2, ""))
+            self.assertIn(message, err)
+            # Raport JSON ma wszystko to co bez opcji, zmienia się tylko ocena.
+            code, out, err = verify_with(rows, "--require-branches", "--json")
+            report, usual = json.loads(out), json.loads(verify_with(rows, "--json")[1])
+            self.assertEqual((code, err, report["ok"], usual["ok"]), (2, "", False, True))
+            self.assertIn(message, report.pop("error"))
+            self.assertEqual({**report, "ok": True}, usual)
+            self.assertFalse(report["verification"]["branches_complete"])
+        # Próby automatyczne dodane do własnych uzupełniają pokrycie.
+        self.assertEqual(verify_with(then, "--require-branches", "--with-probes")[0], 0)
+        changed = self.write(name="q", weights={"w": WEIGHTS["w"] * 2})
+        for rows in (both, then):
+            code, out, err = verify_with(rows, "--require-branches", source=changed)
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("różni się", err)
+            code, out, _ = verify_with(rows, "--require-branches", "--json", source=changed)
+            self.assertEqual((code, json.loads(out)["ok"]), (1, False))
+        # Ta sama liczba w obu gałęziach. Różni się tylko struktura, a then nie ma próby.
+        same = self.write(f"{HEAD}let s = tanh(x) let y = if p > prog {{ s }} else {{ s * one }} return y", name="s")
+        moved = self.write(f"{HEAD}let s = tanh(x) let y = if p > prog {{ s }} else {{ one * s }} return y", name="m")
+        self.aim("build", same)
+        code, _, err = verify_with(other, "--require-branches", source=moved, against=same.with_suffix(".onnx"))
+        self.assertEqual(code, 1)
+        self.assertIn("struktura", err)
+
+    def test_require_branches_with_many_conditions_and_a_constant_result(self):
+        path = self.write(f"{HEAD}let y = if p > prog {{ x }} else {{ x * one }} let q = tanh(p) "
+                          "let z = if q > one1 { y } else { y + a } return z",
+                          weights={"one1": np.array([[1]], np.float32)})
+        self.aim("build", path)
+        args = "verify", path, "--against", path.with_suffix(".onnx"), "--require-branches", "--cases"
+        np.save(self.folder / "c.npy", CompareTests.then_only)
+        code, _, err = self.aim(*args, self.folder / "c.npy")
+        self.assertEqual(code, 2)
+        self.assertIn("'y': żadna próba nie wybrała gałęzi else", err)
+        self.assertIn("'z': żadna próba nie wybrała gałęzi then", err)
+        np.save(self.folder / "c.npy", cases([1, 2]))
+        code, _, err = self.aim(*args, self.folder / "c.npy")
+        self.assertEqual(code, 2)
+        self.assertIn("wynik stały", err)
+        self.assertIn("'y': żadna próba nie wybrała gałęzi else", err)
+
+    def test_require_branches_changes_nothing_without_if(self):
+        path = self.write("let y = tanh(x) return y")
+        self.aim("build", path)
+        args = "verify", path, "--against", path.with_suffix(".onnx")
+        for extra in ((), ("--json",)):
+            self.assertEqual(self.aim(*args, *extra), self.aim(*args, *extra, "--require-branches"))
+        self.assertEqual(self.aim(*args, "--require-branches")[0], 0)
+        np.save(self.folder / "c.npy", cases([1, 2]))
+        code, _, err = self.aim(*args, "--cases", self.folder / "c.npy", "--require-branches")
+        self.assertEqual((code, err), (2, "Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające.\n"))
+        # Bez wzorca, dla programu innego niż net i w convert opcja jest odrzucana, a nie pomijana.
+        self.assertEqual(self.aim("verify", path, "--require-branches")[0], 2)
+        plain = self.folder / "zwykly.aim"
+        plain.write_text("source text = \"a\"\n", encoding="utf-8")
+        self.assertEqual(self.aim("verify", plain, "--require-branches")[0], 2)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.aim("convert", path.with_suffix(".onnx"), "--require-branches")[0], 2)
+
     def test_changed_else_weight_fails_the_command(self):
         path = self.write()
         self.aim("build", path)
@@ -990,6 +1087,30 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(info["native_weights_bytes"], info["weights_bytes"])
         self.assertEqual({t.name for t in rebuilt.graph.initializer}, {"w", "prog", "first"})
         self.assertIsInstance(parse_net(_).steps[-1], If)
+
+    def test_guide_shows_what_the_commands_really_do(self):
+        """Polecenia z rozdziału o if wykonujemy po kolei. Blok text po nich to pełny wynik na ekranie."""
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "docs" / "onnx-net-23.md").read_text(encoding="utf-8")
+        section = page.split("\n## Warunek if\n")[1].split("\n## ")[0]
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.folder)
+        blocks = re.findall(r"^```([\w-]+)\n(.*?)^```$", section, re.S | re.M)
+        shown, codes, checked = None, [], 0
+        for kind, text in blocks:
+            if kind == "aim-net":
+                self.assertEqual(text, (root / "examples" / "net" / "glosnosc.aim").read_text(encoding="utf-8"))
+                Path("glosnosc.aim").write_text(text, encoding="utf-8")
+            elif kind == "python":
+                exec(text, {})
+            elif kind == "sh":
+                found = [self.aim(*shlex.split(line)[1:]) for line in text.splitlines()]
+                codes += [code for code, _, _ in found]
+                shown = "".join(out + err for _, out, err in found)
+            else:
+                self.assertEqual((kind, text), ("text", shown))
+                checked += 1
+        self.assertEqual((codes, checked), ([0, 0, 0, 0, 2], 3))
 
 
 if __name__ == "__main__":

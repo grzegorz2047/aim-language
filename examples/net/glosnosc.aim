@@ -1,0 +1,14 @@
+# Zbyt głośny sygnał jest ściszany do 1, a cichy przechodzi bez zmian.
+# Uruchom: aim run examples/net/glosnosc.aim --tensor "[[2,-4,1,0]]" --json
+opset 17 ir 8
+net glosnosc(probki: [f32; 1, 4]) -> [f32; 1, 4] {
+    let prog = vector_f32(values=[1.0])
+    let modul = abs(probki)
+    let szczyt = reducemax(modul, axes=[1])
+    let wynik = if szczyt > prog {
+        probki / szczyt
+    } else {
+        probki
+    }
+    return wynik
+}

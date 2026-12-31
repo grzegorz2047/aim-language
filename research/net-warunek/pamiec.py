@@ -11,6 +11,7 @@ import sys
 
 CASES = {"jeden duży if, waga 64 MiB w obu gałęziach": ("duzy", 4096, 1, 0),
          "40 warunków, wspólna waga 4 MiB": ("wiele", 1024, 40, 0),
+         "120 warunków, wspólna waga 1 MiB": ("wiele", 512, 120, 0),
          "200 małych warunków": ("wiele", 16, 200, 0),
          "mały if, 20 000 własnych prób": ("wiele", 16, 1, 20000)}
 WORKER = r"""

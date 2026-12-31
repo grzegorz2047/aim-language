@@ -66,22 +66,48 @@ CHANGES = [
     ("działania gałęzi w strukturze", V, "    nodes_a, nodes_b = list(flat_nodes(a)), list(flat_nodes(b))", "    nodes_a, nodes_b = ([((i,), n) for i, n in enumerate(g.node)] for g in (a, b))"),
     ("granica między gałęziami", V, "            if place_a != place_b:", "            if False:"),
     ("NaN w warunku", V, 'if value is not None and value.dtype.kind == "f" and np.isnan(value).any():', "if False:"),
-    ("znacznik zgodny z warunkiem", V, "if values[compared.output[0]].size != 1 or bool(values[compared.output[0]].item()) != marker:", "if False:"),
-    ("osobny graf odtwarza gałąź", V, "if chosen and _raw(_run(alone, [result], captured, index)[0]) != _raw(values[name]):", "if False:"),
-    ("znacznik nie zmienia wyniku", V, "if _raw(u) != _raw(marked) or _raw(v) != _raw(other_marked):", "if False:"),
-    ("błąd wybranej gałęzi zatrzymuje", V, "                    if chosen:\n                        raise\n", ""),
+    ("znacznik zgodny z warunkiem", V, "if state.values[test].size != 1 or bool(state.values[test].item()) != state.markers[k]:", "if False:"),
+    ("osobny graf odtwarza gałąź", V, "            if state.markers[k] == chosen and _raw(", "            if False and _raw("),
+    ("znacznik nie zmienia wyniku", V, "if _raw(u) != _raw(p.final) or _raw(v) != _raw(q.final):", "if False:"),
+    ("błąd wybranej gałęzi zatrzymuje", V, "                if state.markers[k] == chosen:\n                    raise\n", ""),
     ("NaN w wybranej gałęzi zatrzymuje", V, 'forced = len(place) == 3 and chosen[place[0]] != (place[1] == "then")', "forced = len(place) == 3"),
     ("gałąź na siłę osobno", V, 'forced = len(place) == 3 and chosen[place[0]] != (place[1] == "then")', "forced = False"),
-    ("licznik gałęzi na siłę", V, '                layers[i]["forced_undefined"] += 1\n', ""),
-    ("błąd tylko w jednym modelu", V, "                if (u is None) != (v is None):", "                if False:"),
-    ("wybór po optymalizacji", V, "            if plain == quick:", "            if True:"),
-    ("inny wybór przy tych samych liczbach", V, "if same and comparable and optimized != other_optimized:", "if False:"),
+    ("licznik gałęzi na siłę", V, '                    layers[i]["forced_undefined"] += 1\n', ""),
+    ("błąd tylko w jednym modelu", V, "                    if (u is None) != (v is None):", "                    if False:"),
+    ("wybór po optymalizacji", V, "                if plain == quick:", "                if True:"),
+    ("inny wybór przy tych samych liczbach", V, "if same and comparable and p.optimized != q.optimized:", "if False:"),
     ("zero prób to brak pokrycia", V, 'entry["complete"] = entry["then"] > 0 and entry["else"] > 0', 'entry["complete"] = True'),
-    ("zdanie o braku pokrycia", X, "        if missing:\n", "        if False:\n"),
+    ("zdanie o braku pokrycia", X, '        if missing:\n            yield (f"  Brak', '        if False:\n            yield (f"  Brak'),
     ("stała jako waga w grafie pomocniczym", V, "    return {**{t.name: t for t in graph.initializer}, **constants}", "    return {t.name: t for t in graph.initializer}"),
-    ("graf pomocniczy z samym wynikiem", V, "        if len(names) == 1:\n            return every", "        if True:\n            return every"),
-    ("limit kopii wag", V, "    if size > MAX_BRANCH_WEIGHTS:", "    if False:"),
-    ("limit liczby warunków", V, "        if len(ifs) > MAX_IFS:", "        if False:"),
+    ("graf pomocniczy z samym wynikiem", V, "                if len(names) > 1:\n", "                if False:\n"),
+    ("limit wag jednej gałęzi", V, "    if largest > MAX_BRANCH_WEIGHTS:", "    if False:"),
+    ("limit łącznej pracy", V, "    if work > MAX_BRANCH_WORK:", "    if False:"),
+    ("limit pracy liczy obie sesje gałęzi", V, "] * min(2, len(branch.node))", "]"),
+    ("limit pracy liczy obie sieci", V, "    costs = [*left.costs(), *right.costs()]", "    costs = [*left.costs()]"),
+    ("limit pracy liczy samą sesję", V, "sum(cost + SESSION_WORK for cost in costs)", "sum(costs)"),
+    ("limit pracy liczy kolejne porcje", V, "    work *= -(-min(GENERATED, total) // size)\n", ""),
+    ("limit pracy zna liczbę prób", V, "min(GENERATED, total) // size", "GENERATED // size"),
+    ("porcja rośnie, gdy sesje są drogie", V, "max(MIN_BATCH, weights, min(MAX_BATCH, work))", "max(MIN_BATCH, weights)"),
+    ("porcja zależy od rozmiaru wyników", V, "min(MAX_BATCH, work)) // probe)", "min(MAX_BATCH, work)))"),
+    ("jedna sesja naraz między gałęziami", V, "                session = None  # Najpierw zwolnij poprzednią kopię wag.\n", ""),
+    ("jedna sesja naraz w gałęzi", V, "                    session = None\n                    session = make_session(self._branch(branch, [result])", "                    session = make_session(self._branch(branch, [result])"),
+    ("jedna sesja naraz na końcu", V, "        session = None\n        session = make_session(self._marked(False))", "        session = make_session(self._marked(False))"),
+    ("wyniki bez pamięci sesji", V, "    return [value.copy() for value in _run(*args)]", "    return _run(*args)"),
+    ("treść błędu nie trzyma sesji", V, "                    failure = str(exc)\n", "                    failure = exc\n"),
+    ("sieć wraca do swojej postaci", V, "                graph.node[i].CopyFrom(node)\n", "                pass\n"),
+    ("wyjście sieci wraca do swojej postaci", V, "            graph.output.extend(saved.output)\n            for (i, *_), node", "            for (i, *_), node"),
+    ("najwcześniejsza próba z błędem", V, "                    del states[j:]\n                    return\n", "                    del states[j:]\n                    states.clear()\n                    return\n"),
+    ("błąd budowy sesji przed błędem próby", V, "        if broken:\n            raise ValueError(broken)\n        return states", "        return states"),
+    ("błąd budowy gałęzi przed błędem całości", V, "            broken, states = str(exc), []", "            raise"),
+    ("błąd wejścia po próbach sprzed niego", V, "        except ValueError as exc:\n            broken = str(exc)\n        if batch", "        except ZeroDivisionError as exc:\n            broken = str(exc)\n        if batch"),
+    ("błąd wejścia zatrzymuje", V, "            raise ValueError(other_failure or failure or broken)", "            raise ValueError(other_failure or failure) if other_failure or failure else ValueError()"),
+    ("wcześniejszy błąd drugiej sieci", V, "ValueError(other_failure or failure or broken)", "ValueError(failure or other_failure or broken)"),
+    ("błąd zwykłego przebiegu", V, "                raise ValueError(reference_failure or program_failure)", "                break"),
+    ("wymóg pokrycia", X, '    if getattr(args, "require_branches", False):', "    if False:"),
+    ("wymóg pokrycia tylko na życzenie", X, '    if getattr(args, "require_branches", False):', "    if True:"),
+    ("brak pokrycia zmienia ocenę", X, "graph_check[\"exact\"] and not unsettled,", 'graph_check["exact"] and not proof["constant_reference"],'),
+    ("różnica przed brakiem pokrycia", X, 'return 0 if report["ok"] else (1 if not (proof["exact"] and graph_check["exact"]) else 2)', 'return 0 if report["ok"] else (2 if unsettled else 1)'),
+    ("opcja nie znika poza net", "aim.py", "\n                                       or args.require_branches)", ")"),
     ("wartości trzymane do końca If", C, "for a in s.args) if hold else ()", "for a in s.args) if False else ()"),
     ("odmowa nazw funkcji", X, "        if (args.names or template) and has_if(original.graph):", "        if False:"),
 ]
@@ -93,8 +119,9 @@ def check(change):
         folder = Path(folder)
         shutil.copytree(REPO / "aim_lang", folder / "aim_lang", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(REPO / "aim.py", folder)
-        (folder / "tests").mkdir()
-        shutil.copy(REPO / "tests" / "test_net_if.py", folder / "tests")
+        for name in ("tests/test_net_if.py", "docs/onnx-net-23.md", "examples/net/glosnosc.aim"):
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / name, folder / name)
         path = folder / file
         text = path.read_text(encoding="utf-8")
         if text.count(old) != 1:

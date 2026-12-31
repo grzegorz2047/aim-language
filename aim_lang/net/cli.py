@@ -216,11 +216,20 @@ def _loss_warnings(report):
                "Jeśli ich potrzebujesz, zachowaj oryginalny model.")
 
 
+def _missing_branches(proof):
+    """Pary (wynik if, gałęzie bez ani jednej zwykłej próby)."""
+    for item in proof.get("conditions", ()):
+        missing = [side for side in ("then", "else") if not item[side]]
+        if missing:
+            yield item["output"], missing
+
+
 def _branch_lines(proof):
     """Liczba prób w gałęziach. Brak prób zapisujemy wprost, bo zgodność liczb go nie pokazuje."""
+    missing_in = dict(_missing_branches(proof))
     for item in proof.get("conditions", ()):
         yield f"Warunek if {item['output']!r}: próby w then: {item['then']}, w else: {item['else']}."
-        missing = [side for side in ("then", "else") if not item[side]]
+        missing = missing_in.get(item["output"])
         if missing:
             yield (f"  Brak pełnego pokrycia: żadna próba nie wybrała gałęzi {' ani '.join(missing)}. "
                    "Porównano jej strukturę, wagi i wyniki liczone osobno.")
@@ -268,8 +277,14 @@ def _verify(args, limits):
     cases, checksum = _cases(args.cases)
     graph_check = structure(original, model)
     proof = compare(original, model, cases, auto=cases is None or args.with_probes)
+    # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
+    unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
+                 ] if proof["constant_reference"] else []
+    if getattr(args, "require_branches", False):
+        unsettled += [f"Warunek if {name!r}: żadna próba nie wybrała gałęzi {' ani '.join(missing)}, "
+                      "a --require-branches tego wymaga." for name, missing in _missing_branches(proof)]
     report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
-                  ok=proof["exact"] and graph_check["exact"] and not proof["constant_reference"],
+                  ok=proof["exact"] and graph_check["exact"] and not unsettled,
                   **_losses(original, model))
     if cases is None:
         report["warning"] = "Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych."
@@ -277,8 +292,8 @@ def _verify(args, limits):
         report["error"] = "Wynik lub warstwa różni się bitowo od wzorca."
     elif not graph_check["exact"]:
         report["error"] = "Wyniki prób są zgodne, ale struktura grafu lub wagi się różnią."
-    elif proof["constant_reference"]:
-        report["error"] = "Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
+    elif unsettled:
+        report["error"] = "\n".join(unsettled)
     if report["ok"] and converting:
         files[dest.with_suffix(".report.json")] = _json(report).encode()
         if template:
@@ -290,7 +305,8 @@ def _verify(args, limits):
         print(_json(report), end="")
     else:
         if not report["ok"]:
-            print(report["error"], file=sys.stderr)
+            for line in report["error"].split("\n"):
+                print(_terminal(line), file=sys.stderr)
             mismatch = proof["first_mismatch"] or graph_check["first_mismatch"]
             if mismatch:
                 print(_json(mismatch), file=sys.stderr)

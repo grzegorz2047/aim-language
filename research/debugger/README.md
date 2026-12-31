@@ -1,0 +1,127 @@
+# Debugger sieci
+
+Prototyp do zaglądania w SmolLM2-135M-Instruct: przejście warstwa po warstwie, zatrzymania, podgląd, zmiany i droga od odpowiedzi do części, które ją dały. Działa lokalnie, na samym procesorze.
+
+## Start
+
+```bash
+pip install -r research/debugger/requirements.txt
+```
+
+```bash
+python research/debugger
+```
+
+Drugie polecenie otwiera stronę w przeglądarce. Za pierwszym razem pobiera model (około 270 MB) do pamięci podręcznej i sprawdza sumy SHA-256. Potem sieć nie jest potrzebna. Własny katalog z modelem wskazuje `--model KATALOG`.
+
+Bez pobierania można obejrzeć małą sieć, w której odpowiedź jest z góry znana: `python research/debugger --siec mala`.
+
+![Mapa odpowiedzi po każdej warstwie i porównanie po zmianie](screens/1-mapa-i-zmiana.png)
+
+Pozostałe zrzuty: [ślad](screens/2-slad.png), [wybrana część](screens/3-czesc.png), [telefon: mapa](screens/4-telefon-mapa.png), [telefon: ślad](screens/5-telefon-slad.png).
+
+## Co pokazuje który widok
+
+Nazwy części: `L23.H4` to głowica 4 w warstwie 23, `L10.N17` to neuron, `L24.MLP` to cały blok MLP. Warstwy, głowice i słowa liczymy od zera. „Słowo” to token, czyli czasem tylko kawałek słowa.
+
+| Widok | Co widać | Polecenie |
+|---|---|---|
+| Mapa i krok | co sieć odpowiedziałaby po każdej warstwie, przy każdym słowie | `krok "zdanie"` |
+| Zatrzymania | bieg do warunku, np. `L23.H4[:3]>0.5` (głowica patrzy na słowo 3) albo `odpowiedz=␣Paris` | `krok "zdanie" --stop …` |
+| Podgląd | odpowiedź, uwaga, najsilniejsze neurony i liczby stanu w wybranym miejscu | na stronie |
+| Przed zmianą i po niej | wyłączenie, osłabienie, ustawienie wartości, przecięcie połączenia, wynik z innego zdania | `porownaj "zdanie" --zmiana L23.H4=off` |
+| Skąd ta odpowiedź | wkład każdej części w logit, dowolnie głęboko; obok próba wyłączenia | `slad "zdanie" --droga L23.H4:4` |
+| Wybrana część | same wagi: jakie słowa czyta i zapisuje, czy kopiuje, partnerzy, powtórki | `wagi L23.H4` |
+| Kod AIM | dokładny program albo czytelny szkic, uruchomione obok sieci | `kod L23.H4 "zdanie"` |
+| Znaleziska | wpisy z `findings.json` przy częściach, klikalne | `--znaleziska PLIK` przed poleceniem |
+
+Przed każdym poleceniem stoi `python research/debugger`. Wszystkie rodzaje zmian wypisuje `python research/debugger porownaj --help`, a na stronie „Jak to zapisać?”.
+
+Oznaczenia rozdzielają rodzaje wiedzy:
+
+- **✓ przyczyna, sprawdzona zmianą**: część została zmieniona i odpowiedź się zmieniła, na tym zdaniu.
+- **Σ rachunek**: wkłady sumują się do prawdziwego logitu, a reszta jest pokazana. To podział wyniku, jeszcze nie przyczyna.
+- **≈ podobieństwo wag**: nigdy samo nie dowodzi, co część robi.
+
+W śladzie „potwierdzone” znaczy, że szansa słowa zmieniła się w przewidzianą stronę o co najmniej 10% swojej wartości. „Przeciwnie” to taka sama zmiana w drugą stronę, a „bez wpływu” mniejsza. Próg 10% to umowa.
+
+## Przykład: od odpowiedzi do przyczyny
+
+Zdanie „The capital of France is”. Sieć odpowiada „␣Paris” z szansą 46,9%. Logit 15,965487 to suma części 15,965489 i reszta −0,0000026.
+
+1. **Największy wkład wśród głowic ma L23.H4: +2,82.** Po jej wyłączeniu przy ostatnim słowie szansa spada do 24,5%, a odpowiedzią staje się „␣the”. **Potwierdzone.**
+2. **Głowica patrzy na „France” z uwagą 0,93**, skąd bierze +2,81 z tych 2,82. Bez tego jednego spojrzenia szansa wynosi 24,7%. **Potwierdzone.**
+3. **To, co tam czyta, pochodzi według rachunku głównie z L0.MLP: +1,85.** Po przecięciu tego połączenia szansa wynosi 42,6%. **Obalone:** tę samą informację głowica dostaje też innymi drogami.
+4. **Wkład L0.MLP pochodzi prawie cały z samego słowa „France”** (+1,82 z 1,85).
+
+Próba zamiany: wynik samej L23.H4 wzięty ze zdania „The capital of Poland is” obniża „␣Paris” do 0,4%, a „␣Warsaw” rośnie od zera do 12,7%. Głowica przenosi więc informację o kraju. To jeszcze nie znaczy, że sama zna stolice. W zdaniu o Polsce sieć i tak odpowiada „␣the”, a wyłączenie L23.H4 nie obniża tam „␣Warsaw”.
+
+**Ślad nie pokazał wszystkiego.** L12.H0 ma wkład zaledwie −0,30, a jej wyłączenie obniża „␣Paris” do 15,2%, mocniej niż wyłączenie L23.H4. Działa pośrednio, przez późniejsze części. Z dziesięciu głowic o największym wkładzie próba potwierdziła tu jedną, a w zdaniu o rowerach cztery ([pomiar](checks/base_rate.json)). Wkład traktuj więc jako wskazówkę, co sprawdzić.
+
+## Czas i pamięć
+
+Zmierzone na 4 wątkach procesora, Linux, Python 3.13 ([pełne wyniki](checks/reference.json)):
+
+| Co | Wynik |
+|---|---|
+| Przebieg, 5 tokenów / 117 tokenów | 38 ms / 158 ms |
+| Zmiana w warstwie 23, liczona od tego miejsca | 14 ms |
+| Ślad: pierwszy poziom / drugi | 34 ms / 61 ms |
+| 14 prób wyłączenia | 0,2 s |
+| Widok wag: pierwszy / następna głowica / neuron | 4,4 s / 1,2 s / 0,2 s |
+| Pamięć: model i jeden przebieg | 842 MB |
+| Pamięć: także widok wag i kod AIM | 1775 MB |
+
+## Co sprawdzono
+
+- **Zgodność z wzorcem** (transformers, 8 własnych zdań): największa różnica logitów 0,00008, wszędzie ta sama najlepsza odpowiedź. **Wynik nie jest identyczny co do bitu**: zgadza się 1–4% liczb. Sam wzorzec w dwóch swoich trybach różni się od siebie o 0,00005.
+- **Mała sieć ze znaną odpowiedzią:** widoki znajdują wszczepioną głowicę kopiującą, dopasowującą, połączenie, powtórkę i martwą głowicę. W trzech losowych sieciach nie znajdują nic.
+- **Kod AIM:** cztery głowice, dwa neurony i jeden cały MLP. Liczony w FP64 i zaokrąglony do FP32 daje te same bity co sieć. Liczony w FP32 różni się o najwyżej 0,000023. Strona powtarza to porównanie na każdym oglądanym zdaniu.
+- **Szkic** to zawsze przybliżenie głowicy. Podana zgodność mówi, jak dobre na tym zdaniu.
+- **Strona** w Chromium, 1440 i 390 pikseli: wszystkie działania, bez błędów i bez połączeń na zewnątrz.
+
+```bash
+python -m unittest discover -s research/debugger/tests
+```
+
+```bash
+node research/debugger/checks/page.js
+```
+
+Drugie wymaga Playwrighta. Porównanie z wzorcem (`checks/reference.py`) wymaga torch i transformers.
+
+## Czego nie umie i czego nie sprawdzono
+
+- Ślad zamraża uwagę, bramki i normalizację. Suma jest dokładna, ale skutków pośrednich nie widać.
+- Wyłączenie jednej części nie wykrywa zapasowych dróg. „Bez wpływu” nie znaczy „niepotrzebna”.
+- Ślad liczy się tylko dla sieci bez zmian. Naraz jedno zdanie, najwyżej 160 tokenów.
+- Słowa przy wagach pomijają wszystko, co dzieje się po MLP warstwy 0. Przy neuronach często nic nie mówią.
+- Progi podobieństwa pochodzą z losowych obrotów. Prawdziwe wagi nie są losowe, więc próg przekracza wiele par: sam nie wystarcza.
+- Widok wag nie szuka głowic patrzących według położenia, np. zawsze na poprzednie słowo.
+- Grup K i V (`L5.K2`, `L5.V0`) nie da się wyłączyć osobno. Można je tylko obejrzeć.
+- Import znalezisk sprawdzono wyłącznie na [wpisach wymyślonych](examples/findings.wymyslone.json). `pass` (`any`, `own`) strona pokazuje dosłownie, bo jego znaczenia nie znam.
+- Nie uruchamiano na Windows, macOS ani w innych przeglądarkach.
+
+## Na tle innych narzędzi
+
+Opis na podstawie dokumentacji i publikacji. Żadnego z tych narzędzi nie uruchamiano obok, więc nie wiadomo, czy dałyby te same wnioski.
+
+| Narzędzie | W czym jest mocniejsze | Co jest tutaj inaczej |
+|---|---|---|
+| [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens) | tysiące modeli, dojrzałe zmiany w trakcie biegu | gotowa strona, bez PyTorcha |
+| [nnsight](https://arxiv.org/abs/2407.14561) | zmiany w modelach PyTorch, także dużych i zdalnych | krótki zapis zmian zamiast programu |
+| [circuit-tracer](https://github.com/safety-research/circuit-tracer) i Neuronpedia | czytelniejsze cechy zamiast neuronów, cały graf naraz | bez dodatkowo uczonych modeli; za to części są mniej czytelne |
+| [Rzut wag na słownik](https://arxiv.org/abs/2209.02535) (Dar i in.) | źródło pomysłu na słowa przy wagach | po stronie czytania dodany MLP warstwy 0 |
+| Rozkład parametrów ([SPD](https://arxiv.org/abs/2506.20790), [VPD](https://www.goodfire.ai/research/interpreting-lm-parameters)) | szuka prostszych części niż głowice i neurony | tu części są takie, jakie ma model |
+
+Własny jest widok AIM: część sieci jako program, który można uruchomić i porównać z siecią.
+
+## Trzy ulepszenia, które pokażą najwięcej
+
+1. **Mapa przyczyn.** Automatycznie wyłączyć każdą głowicę i MLP, a potem pary, i ułożyć listę według skutku. To znajdzie części takie jak L12.H0 i drogi zapasowe. Jedna głowica to kilkanaście do kilkudziesięciu milisekund.
+2. **Czytelna reguła zamiast głowicy, na wielu zdaniach.** Dziś regułę można wstawić na jednym zdaniu (`L5.H6~takie_samo`). Sprawdzanie na setkach zdań pokaże, które głowice naprawdę dają się zapisać jako krótki kod. To najkrótsza droga do `decode` i `simplify`.
+3. **Rozkład MLP na czytelne części.** W przykładzie większość wkładu dają bloki MLP, a ich neurony trudno nazwać. Potrzebne są uczone cechy albo rozkład parametrów, pokazywane w tym samym śladzie.
+
+## Jak to przekierować
+
+Wczytywanie modelu, w tym nazwa, rewizja i sumy plików, jest w `netdbg/model.py`. Innego modelu nie próbowano. Nowy rodzaj znaleziska dopisuje się w `netdbg/findings.py`, a nową regułę szkicu w `netdbg/rules.py`. Strona i polecenia korzystają z tych samych funkcji w `netdbg/session.py`.

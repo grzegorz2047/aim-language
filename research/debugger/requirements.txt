@@ -1,5 +1,5 @@
 numpy>=1.26,<3
-tokenizers>=0.20
+tokenizers>=0.20,<1
 # Tylko do widoku kodu AIM. To te same zależności, których wymaga AIM.
 safetensors>=0.5,<1
 onnx>=1.17,<2

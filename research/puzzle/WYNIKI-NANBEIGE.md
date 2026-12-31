@@ -1,8 +1,10 @@
 # Puzzle · Wyniki dla Nanbeige4.3-3B
 
-> Szkic. Trwa jeszcze porównanie bitów i sprawdzanie raportu.
+> Szkic. Trwa jeszcze porównanie bitów i ostatnie dodatkowe sprawdzenie.
 
-**W Nanbeige jest połączona para „co było przede mną” → „co było potem”, ale odpowiada tylko za 5% umiejętności powtarzania.** W LFM3 było to 39%. Próba nie jest zaliczona: warunki K1, K3 i K4e nie przeszły, a trzech dalszych nie da się ocenić.
+**W Nanbeige są obie role, „co było przede mną” i „co było potem”, i są ze sobą połączone, ale ta para odpowiada tylko za 5% umiejętności powtarzania.** W LFM3 było to 39%. Warunki K1, K3 i K4e nie przeszły, a trzech dalszych nie da się ocenić. Według kryteriów **nie jest to więc ten sam obwód**, a próba nie jest zaliczona.
+
+> **Słowniczek.** *Głowica* to mała część modelu, która wybiera, na które wcześniejsze słowa patrzeć. *Ciągi* to losowe słowa powtórzone dwa razy. *Zysk* mówi, o ile mniej model myli się w powtórce. *Nat* to jednostka błędu zgadywania. *Wyłączenie* zastępuje wynik głowicy jego średnią. *Szkoda* to wzrost błędu po takiej zmianie.
 
 ## Znaleziona para
 
@@ -11,7 +13,7 @@
 | **A: co było przede mną** | 36/33 | warstwa 14, głowica 33, drugie przejście |
 | **B: co było potem** | 38/27 | warstwa 16, głowica 27, drugie przejście |
 
-Nanbeige przechodzi przez te same 22 warstwy dwa razy, dlatego użyć warstw jest 44.
+Nanbeige przechodzi przez te same 22 warstwy dwa razy. Numery w kolumnie „Klocek” liczą oba przejścia, od 0 do 43. Ta sama głowica w każdym przejściu to osobny klocek.
 
 ## Wynik według zamrożonych kryteriów
 
@@ -31,33 +33,39 @@ W nawiasach jest 95-procentowy przedział niepewności, a ocenia się jego mniej
 | **K4f. Stara reguła B, zwykły tekst** | Lepsza o 0,004 nata (0,002–0,006) | lepsza | ✅ |
 | **K5. Model się nie zmienił** | (liczy się) | 100% | (liczy się) |
 
+- **K3:** im mniej, tym lepiej. Żaden klocek nie powinien wystarczać sam, a tu samo A naprawia prawie wszystko.
 - **113% w K4a** oznacza, że model z regułami myli się na ciągach trochę mniej niż oryginał. Opis jest tam też wierny: usuwa 99% rozbieżności z modelem.
-- **K4f niewiele tu znaczy.** Na zwykłym tekście ta głowica prawie nie wpływa na błąd, więc różnice między regułami są bardzo małe.
+- **K4e:** kontrole to zero, średnia i cudzy wzór. Na zwykłym tekście A i B razem są gorsze od zera, a od średniej i cudzego wzoru nie da się ich odróżnić. Wyłączenie pary nie szkodzi tam wcale, więc można tę część czytać także jako „nierozstrzygnięte”. Wybraliśmy surowszą ocenę. Wynik całej próby od tego nie zależy.
+- **K4f niewiele znaczy** z tego samego powodu: różnice błędu są tam bardzo małe.
+- Głowica B jest jedna, więc jej osobny wynik na zwykłym tekście to K4c i K4d.
 
 ## Co się powtórzyło, a co nie
 
-- **Powtórzyły się** obie role i ich połączenie. Postać reguły B działa też na powtórzonych ciągach. Samą głowicę B opisuje tam z wiernością 88% (79–93%).
+- **Powtórzyły się obie role i ich połączenie.** Samo połączenie jest jednak słabe: jego przecięcie zabiera 0,6% zysku. Wyłączenie samego A zabiera 3,0%, a samego B 0,9%. Większość szkody robi więc A inną drogą niż przez B. Dlatego nie przechodzi K3.
+- **Reguła B pasuje do tej głowicy na ciągach.** Usuwa 88% rozbieżności z modelem (79–93%). Dobrana waga ważnego słowa to 1, czyli **ta część reguły z trzeciej rundy jest tu wyłączona**.
 - **Nie powtórzyła się ważność.** Żaden z 92 zestawów roboczych, liczących do 6 klocków, nie zabrał więcej niż 10,5% zysku.
-- **Nie powtórzył się opis zwykłego tekstu.** Wiemy tylko, że reguła słabo oddaje tam zachowanie głowicy, a sama głowica prawie nie wpływa na błąd.
+- **Opisu zwykłego tekstu nie da się ocenić.** Do wiadomości: samo B usuwa tam 26% rozbieżności z modelem, a A i B razem 58% (51–63%).
 
-## Dlaczego ta para waży tak mało
+## Czy inne głowice przejmują tę pracę
 
-To dodatkowe sprawdzenie na 16 ciągach roboczych, zrobione po wyborze pary. Nie zmienia ocen.
+Częściowo tak, ale to nie wyjaśnia całości. Tabela pokazuje dodatkowe sprawdzenie na 16 ciągach roboczych, zrobione po wyborze pary. Nie zmienia ocen. Klocki są uszeregowane według tego, jak mocno patrzą na słowo po wcześniejszym wystąpieniu.
 
-| Wyłączone głowice „co było potem” | Szkoda | Część zysku |
+| Co wyłączono | Szkoda | Część zysku |
 |---|---:|---:|
-| 20 najsilniejszych, każda osobno, suma | 0,16 nata | 1% |
-| 20 najsilniejszych naraz | 1,05 nata | 8% |
-| 40, 80 i 160 najsilniejszych naraz | (liczy się) | (liczy się) |
+| 20 klocków „co było potem”, każdy osobno, suma | 0,16 nata | 1% |
+| te same 20 naraz | 1,05 nata | 8% |
+| 40, 80 i 160 klocków „co było potem” naraz | (liczy się) | (liczy się) |
+| 20 klocków „co było przede mną” naraz | 1,46 nata | 11% |
 
-- **Głowice częściowo się zastępują.** Wyłączone naraz szkodzą ponad 6 razy bardziej, niż wynika z sumy pojedynczych szkód.
-- Tych samych 20 głowic w pierwszym przejściu daje 0,47, a w drugim 0,51 nata. Razem to prawie tyle, co obie grupy naraz. **Między przejściami zastępowania więc prawie nie widać.**
-- (wniosek po ostatnim sprawdzeniu)
+- **Klocki częściowo się zastępują.** Naraz szkodzą dużo bardziej niż osobno. Sześć z 20 klocków wyłączonych osobno lekko poprawia wynik. Bez nich suma to 0,37 nata, więc różnica jest prawie trzykrotna.
+- **Dwa przejścia zastępują się tylko w roli A.** 17 klocków A z pierwszego przejścia i 3 z drugiego dają osobno 0,41 i 0,41 nata, a razem 1,46. Dla B jest to 0,47 i 0,51 osobno, a 1,05 razem, czyli prawie zwykła suma.
+- **Te same dwie głowice w pierwszym przejściu**, czyli 14/33 i 16/27, robią podobną rzecz słabiej. Ich wyłączenie na ciągach końcowych kosztuje 0,24 nata, czyli 1,9% zysku. Ten pomiar zapowiadały kryteria.
 
 ## Ograniczenia
 
 - Wybór szukał małych zestawów, do 6 klocków. Kandydatów wskazywała uwaga, więc głowice powtarzające tekst inną drogą mogły nam umknąć.
-- Trzy liczby reguły dobrano dla 38/27 na tekstach roboczych: 100, 100 i 1. Innych prób nie było, bo nie zmieniłyby one szkody z wyłączenia.
+- Liczby reguły dla 38/27 dobrano na tekstach roboczych: początek 100, zgodne miejsce 100, ważne słowo 1. Kryteria pozwalały na 10 innych prób, ale ich nie robiliśmy. Nie zmieniłyby K4b i K4c, mogłyby jednak poprawić wierność B i K4e.
+- Tekst końcowy to dalsze części artykułów, których początków użyła druga runda. Dwa z 96 fragmentów powtarzają zdania ze starszych tekstów końcowych.
 - K5 obejmuje użycia warstw 36–38, w których leży para, a nie cały model.
 - Zbadaliśmy tylko angielską Wikipedię i losowe ciągi. Liczyliśmy w chmurze na 4 rdzeniach CPU. Laptopa nie sprawdzano.
 - Restarty kontenera przerwały dwa razy obliczenia na tekstach roboczych. Wznowiliśmy je od ostatniego zapisu. Pomiar końcowy przebiegł raz, bez przerwy.

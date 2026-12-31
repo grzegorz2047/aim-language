@@ -16,7 +16,7 @@ ATOL, RTOL = 1e-6, 1e-5
 SEED = 230
 
 
-def make_session(model: onnx.ModelProto, *, optimize: bool = True) -> ort.InferenceSession:
+def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True) -> ort.InferenceSession:
     options = ort.SessionOptions()
     # Przechwycone błędy trafią do CLI. Natywny logger może wypisać surowe nazwy z pliku.
     options.log_severity_level = 4
@@ -24,7 +24,8 @@ def make_session(model: onnx.ModelProto, *, optimize: bool = True) -> ort.Infere
     options.graph_optimization_level = (ort.GraphOptimizationLevel.ORT_ENABLE_ALL if optimize
                                         else ort.GraphOptimizationLevel.ORT_DISABLE_ALL)
     try:
-        return ort.InferenceSession(model.SerializeToString(), options,
+        data = model if isinstance(model, bytes) else model.SerializeToString()
+        return ort.InferenceSession(data, options,
                                     providers=["CPUExecutionProvider"])
     except Exception as exc:
         raise ValueError(f"Nie można uruchomić grafu w ONNX Runtime: {exc}") from exc

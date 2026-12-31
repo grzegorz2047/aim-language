@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+from collections import Counter
 from itertools import count
 
 import numpy as np
@@ -11,7 +12,8 @@ from safetensors.numpy import load
 
 from .limits import DEFAULT
 from .syntax import MAX_DEPTH, MAX_VECTOR_F32, Net, Port, Step, check_order
-from .matrix import restore_matrix
+from .matrix import _chunks, restore_matrix
+from .wire import constant_size, copy_fields, model_size, tensor_size
 
 
 DTYPES = {
@@ -63,7 +65,7 @@ def _check_tensor(tensor, limits):
         array = numpy_helper.to_array(tensor)
     except (ValueError, TypeError, OverflowError) as err:
         raise ValueError(f"Niepoprawne dane tensora {tensor.name!r}.") from err
-    if not np.isfinite(array).all():
+    if not all(np.isfinite(part).all() for part in _chunks(array)):
         raise ValueError(f"Tensor {tensor.name!r} zawiera NaN lub nieskończoność.")
 
 
@@ -166,14 +168,80 @@ def standard_domain(model):
     return result
 
 
+def _is_large(tensor):
+    """Czy checker i wnioskowanie mogą dostać sam typ i wymiary tensora.
+
+    Wartości liczb całkowitych i64 oraz i32 bywają wymiarami lub osiami, więc zostają.
+    Zostaje też tensor z danymi w innym polu, bo jego budowę ocenia checker.
+    """
+    return (tensor.data_type not in (T.INT64, T.INT32) and tensor.HasField("raw_data")
+            and math.prod(tensor.dims) >= 256
+            and not any(getattr(tensor, k) for k in (
+                "float_data", "int32_data", "string_data", "int64_data", "double_data", "uint64_data")))
+
+
+def _outline(model):
+    """Kopia modelu bez danych dużych tensorów i nazwy dodanych do niej pomocniczych wag.
+
+    Duża waga staje się wejściem o tym samym typie i wymiarach, a duży Constant
+    działaniem ConstantOfShape o tym samym wyniku. Dane sprawdził już _check_tensor.
+    """
+    if len({t.name for t in model.graph.initializer}) != len(model.graph.initializer):
+        raise ValueError("Powtórzona nazwa wagi.")
+    outline = onnx.ModelProto()
+    copy_fields(outline, model, {"graph"})
+    source, graph = model.graph, outline.graph
+    copy_fields(graph, source, {"node", "initializer"})
+    for tensor in source.initializer:
+        if _is_large(tensor):
+            graph.input.append(helper.make_tensor_value_info(tensor.name, tensor.data_type, tensor.dims))
+        else:
+            graph.initializer.append(tensor)
+    names = {v.name for v in (*source.input, *source.initializer)} | {n.output[0] for n in source.node}
+    fresh = (name for name in (f"__shape{i}" for i in count(1)) if name not in names)
+    added = []
+    for node in source.node:
+        if node.op_type == "Constant" and _is_large(node.attribute[0].t):
+            tensor = node.attribute[0].t
+            added.append(next(fresh))
+            dtype = helper.tensor_dtype_to_np_dtype(tensor.data_type)
+            graph.initializer.append(numpy_helper.from_array(np.array(tensor.dims, np.int64), added[-1]))
+            graph.node.append(helper.make_node("ConstantOfShape", [added[-1]], node.output,
+                                               value=numpy_helper.from_array(np.zeros(1, dtype))))
+        else:
+            graph.node.append(node)
+    return outline, added
+
+
 def validate_model(model: onnx.ModelProto, limits=DEFAULT) -> onnx.ModelProto:
     """Zwróć sprawdzoną kopię z kształtami wynikającymi z działań i wejść."""
-    model = standard_domain(model)
+    source = standard_domain(model)
+    inferred = _inferred(source, limits)
+    if source is model:
+        source = onnx.ModelProto()
+        source.CopyFrom(model)
+    return _with_shapes(source, inferred)
+
+
+def _with_shapes(model, inferred):
+    """Wpisz w model wywnioskowane porty i kształty. Wagi i działania zostają na miejscu."""
+    graph = model.graph
+    for value, checked in zip(graph.input, inferred.graph.input):
+        value.CopyFrom(checked)
+    graph.output[0].CopyFrom(inferred.graph.output[0])
+    graph.ClearField("value_info")
+    graph.value_info.extend(inferred.graph.value_info)
+    return model
+
+
+def _inferred(model, limits):
+    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami."""
     graph = model.graph
     if not graph.node:
         raise ValueError("Pusta sieć AIM.")
-    if model.ByteSize() > limits.bytes:
-        raise limits.weights_error("Za duża sieć AIM", model.ByteSize())
+    size = model_size(model)
+    if size > limits.bytes:
+        raise limits.weights_error("Za duża sieć AIM", size)
     if len(graph.node) > limits.steps:
         raise limits.steps_error("Za dużo działań w sieci AIM", len(graph.node))
     if len(graph.initializer) > 2 * limits.steps:
@@ -196,11 +264,10 @@ def validate_model(model: onnx.ModelProto, limits=DEFAULT) -> onnx.ModelProto:
     for node in graph.node:
         _check_node(node, limits)
     try:
-        onnx.checker.check_model(model)
+        clean, added = _outline(model)
+        onnx.checker.check_model(clean)
         # Nie ufamy deklaracjom kształtów pośrednich ani końcowego. Przykładowo
         # Reshape ze zmiennym rozmiarem mógłby inaczej udawać stałe wyjście.
-        clean = onnx.ModelProto()
-        clean.CopyFrom(model)
         clean.graph.ClearField("value_info")
         clean.graph.output[0].ClearField("type")
         clean.graph.output[0].type.tensor_type.SetInParent()
@@ -209,6 +276,8 @@ def validate_model(model: onnx.ModelProto, limits=DEFAULT) -> onnx.ModelProto:
             ValueError, RuntimeError) as err:
         raise ValueError(f"Niepoprawna sieć ONNX. {err}") from err
     tensors = _ports(inferred.graph, limits)
+    for name in added:
+        del tensors[name]
     _check_inferred(inferred.graph, tensors, limits)
     for expected in declared:
         if expected.name not in tensors:
@@ -228,7 +297,8 @@ def _verified(blobs, filename, digest, limits):
     return data
 
 
-def _weights(net, blobs, limits):
+def _weights(net, blobs, limits, consume):
+    """Tablice wag po wszystkich kontrolach. Każda ma własny bufor, który można zwolnić osobno."""
     if net.weights_file is None:
         if net.weights or net.recipes:
             raise ValueError("Brakuje deklaracji pliku wag.")
@@ -258,19 +328,40 @@ def _weights(net, blobs, limits):
         arrays = load(data)
     except Exception as err:
         raise ValueError("Niepoprawne wagi SafeTensors.") from err
+    del data
+    if consume:
+        del blobs[net.weights_file]
     if arrays.keys() != physical:
         raise ValueError("Lista wag SafeTensors nie odpowiada deklaracjom weight.")
     result = {}
     for w in net.weights:
         if w.name in rules:
             rule = rules[w.name]
-            array = restore_matrix(w.shape, rule, tuple(arrays[k] for k in rule.args))
+            array = restore_matrix(w.shape, rule, tuple(arrays.pop(k) for k in rule.args))
         else:
-            array = arrays[w.name]
+            array = arrays.pop(w.name)
         if array.dtype != helper.tensor_dtype_to_np_dtype(DTYPES[w.dtype]) or array.shape != w.shape:
             raise ValueError(f"Niezgodny typ lub kształt wagi {w.name!r}.")
-        result[w.name] = numpy_helper.from_array(array, w.name)
+        result[w.name] = array
     return result
+
+
+def _header(name, array):
+    """Tensor jak z numpy_helper.from_array, ale jeszcze bez danych."""
+    return T(name=name, data_type=helper.np_dtype_to_tensor_dtype(array.dtype), dims=array.shape)
+
+
+def _fill(model, weights, constants):
+    """Przenieś dane wag do gotowego grafu. Każdą tablicę zwolnij zaraz po ostatnim użyciu."""
+    targets = [(t, t.name) for t in model.graph.initializer]
+    targets += [(model.graph.node[i].attribute[0].t, name) for i, name in constants]
+    left = Counter(name for _, name in targets)
+    for tensor, name in targets:
+        left[name] -= 1
+        array = weights[name] if left[name] else weights.pop(name)
+        data = array.astype(array.dtype.newbyteorder("<"), copy=False).tobytes()
+        del array
+        tensor.raw_data = data
 
 
 def _fragment(net, decl, blobs, limits):
@@ -304,7 +395,7 @@ def _constant(step, weights):
     if step.op == "constant":
         if step.attrs or len(step.args) != 1 or step.args[0] not in weights:
             raise ValueError("constant wymaga dokładnie jednej zadeklarowanej wagi.")
-        return weights[step.args[0]]
+        return _header(step.args[0], weights[step.args[0]])
     values = step.attrs.get("values")
     if (step.args or step.attrs.keys() != {"values"} or not isinstance(values, list)
             or not 1 <= len(values) <= MAX_VECTOR_F32 or any(type(v) not in (int, float) for v in values)):
@@ -401,13 +492,16 @@ def expand_functions(net: Net, calls: list | None = None, limits=DEFAULT) -> tup
     return tuple(steps)
 
 
-def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT) -> onnx.ModelProto:
-    """Wstaw zachowane operacje wprost w graf. Nie zmieniaj kolejności obliczeń."""
+def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=False) -> onnx.ModelProto:
+    """Wstaw zachowane operacje wprost w graf. Nie zmieniaj kolejności obliczeń.
+
+    consume usuwa plik wag z blobs zaraz po odczytaniu, żeby zwolnić pamięć.
+    """
     if not 13 <= net.opset <= onnx.defs.onnx_opset_version() or not 7 <= net.ir_version <= onnx.IR_VERSION:
         raise ValueError("Nieobsługiwana wersja ONNX w deklaracji opset lub ir.")
     calls = []
     steps = expand_functions(net, calls, limits)
-    weights = _weights(net, blobs, limits)
+    weights = _weights(net, blobs, limits, consume)
     unused = weights.keys() - {name for step in steps for name in step.args}
     if unused:
         raise ValueError(f"Nieużywana waga {min(unused)!r}.")
@@ -420,14 +514,21 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT) -> onnx.ModelPr
     fragments = {g.name: _fragment(net, g, blobs, limits) for g in net.graphs}
     nodes = []
     initializers = set()
+    constants = []
     remaining = limits.bytes
     for step in steps:
+        size = 0
         # W programach 23.0 vector_f32 mogło nazywać jawnie zadeklarowany graph.
         if step.op in ("constant", "vector_f32") and step.op not in fragments:
             value = _constant(step, weights)
-            if value.ByteSize() > remaining:
+            data = 0
+            if step.op == "constant":
+                data = weights[step.args[0]].nbytes
+                constants.append((len(nodes), step.args[0]))
+            if tensor_size(value, data) > remaining:
                 raise limits.weights_error("Za duży łączny rozmiar stałych ONNX")
             node = helper.make_node("Constant", [], [step.output], value=value)
+            size = constant_size(node, data)
         elif step.op in DTYPES:
             if step.attrs or len(step.args) != 1:
                 raise ValueError(f"Rzutowanie {step.op} wymaga jednego argumentu.")
@@ -447,20 +548,21 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT) -> onnx.ModelPr
                     raise ValueError(f"Niepoprawny atrybut {step.op}.{name}.") from err
         else:
             raise ValueError(f"Nieznane działanie sieci {step.op!r}.")
-        remaining -= node.ByteSize()
+        remaining -= size or node.ByteSize()
         if remaining < 0:
             raise limits.weights_error("Za duży łączny rozmiar działań ONNX")
         nodes.append(node)
         initializers.update(node.input)
     # Waga w constant i w zwykłym działaniu trafia do grafu dwa razy.
-    size = limits.bytes - remaining + sum(len(weights[n].raw_data) for n in weights.keys() & initializers)
+    size = limits.bytes - remaining + sum(weights[n].nbytes for n in weights.keys() & initializers)
     if size > limits.bytes:
         raise limits.weights_error("Za duża sieć AIM", size)
     graph = helper.make_graph(nodes, net.name, [_value(net.input)], [_value(net.output)],
-                              [t for name, t in weights.items() if name in initializers])
+                              [_header(name, a) for name, a in weights.items() if name in initializers])
     model = helper.make_model(graph, ir_version=net.ir_version, producer_name="AIM.net/23",
                               opset_imports=[helper.make_opsetid("", net.opset)])
-    result = validate_model(model, limits)
+    _fill(model, weights, constants)
+    result = _with_shapes(model, _inferred(model, limits))
     tensors = _ports(result.graph, limits)
     # Waga użyta wyłącznie w constant trafia do atrybutu, poza inicjalizatorami.
     tensors.update((w.name, w) for w in net.weights)

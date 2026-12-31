@@ -67,7 +67,7 @@ A program takes `uint8[N]` for N ≥ 0. It returns `uint8[M]` for M ≥ 0. Progr
 
 ## Running SafeTensors on its own
 
-For the dense layout, you only need the program file, [aim_lang/core/runtime.py](../../aim_lang/core/runtime.py) and the NumPy and SafeTensors libraries. For the sparse layout, also copy the file [aim_lang/core/sparse.py](../../aim_lang/core/sparse.py). The function `infer` returns bytes, or raises `ValueError` when there is an execution error.
+For the dense layout, you only need the program file, [aim_lang/core/runtime.py](../../aim_lang/core/runtime.py) and the NumPy and SafeTensors libraries. For the sparse layout, also copy the file [aim_lang/core/sparse.py](../../aim_lang/core/sparse.py). Keep the `aim_lang/core` folders. The function `infer` returns bytes, or raises `ValueError` when there is an execution error.
 
 ```python
 from safetensors.numpy import load_file

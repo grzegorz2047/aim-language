@@ -34,7 +34,7 @@ W [formacie modelu](format.md) każdą z dwóch macierzy sterujących zastępuj�
 - Współczynniki mogą mieć typ `float32`, `int8` lub `int16`. Rozpakowanie dotyczy tylko wpisanych wartości. Dla programów z kompilatora sumy sterujące są całkowite. Ręczna zmiana wartości na ułamki może spowodować różnice wynikające z kolejności i precyzji dodawania.
 - W ONNX operatory `Gather`, `Mul` i `ScatterElements` z redukcją `add` wybierają sygnały, mnożą je przez współczynniki i sumują wkłady w kolumnach. Do wykonania wystarcza ONNX Runtime. Oba wykonania unikają odtwarzania pełnych macierzy.
 
-W Pythonie wywołaj `compile_source(source, optimize=True, layout="sparse")` dla wag rzadkich. Funkcja `sparse.output_pair(weights, "auto")` porównuje warianty, gdy przekażesz do niej gęste wagi. Zwraca kolejno bajty SafeTensors i ONNX.
+W Pythonie wywołaj `compile_source(source, optimize=True, layout="sparse")` dla wag rzadkich. Funkcja `aim_lang.core.sparse.output_pair(weights, "auto")` porównuje warianty, gdy przekażesz do niej gęste wagi. Zwraca kolejno bajty SafeTensors i ONNX.
 
 ## Sprawdzenie instalacji
 

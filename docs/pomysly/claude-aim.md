@@ -21,5 +21,5 @@ Wykonanie wymaga istniejących zależności AIM. Zysk czasu zależy od liczby ws
 ## Osie poza `decide`
 
 - **Problem:** `batch` ze wspólnym polem rozkłada je na wszystkie rekordy, choć jest jedno.
-- **Projekt:** użyć `axes.dependencies` i `axes.schedule` także dla pola wspólnego. Obliczenia zależne tylko od niego wykonać raz.
+- **Projekt:** użyć `aim_lang.records.axes.dependencies` i `aim_lang.records.axes.schedule` także dla pola wspólnego. Obliczenia zależne tylko od niego wykonać raz.
 - **Status:** propozycja, wymaga pomiaru.

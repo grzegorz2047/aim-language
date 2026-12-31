@@ -67,7 +67,7 @@ Program przyjmuje `uint8[N]` dla N ≥ 0. Zwraca `uint8[M]` dla M ≥ 0. Program
 
 ## Samodzielne uruchomienie SafeTensors
 
-Dla układu gęstego wystarczy plik programu, [aim_lang/core/runtime.py](../aim_lang/core/runtime.py) i biblioteki NumPy oraz SafeTensors. Dla układu rzadkiego skopiuj też plik [aim_lang/core/sparse.py](../aim_lang/core/sparse.py). Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
+Dla układu gęstego wystarczy plik programu, [aim_lang/core/runtime.py](../aim_lang/core/runtime.py) i biblioteki NumPy oraz SafeTensors. Dla układu rzadkiego skopiuj też plik [aim_lang/core/sparse.py](../aim_lang/core/sparse.py). Zachowaj foldery `aim_lang/core`. Funkcja `infer` zwraca bajty albo zgłasza `ValueError` przy błędzie wykonania.
 
 ```python
 from safetensors.numpy import load_file

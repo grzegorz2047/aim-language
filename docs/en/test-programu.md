@@ -226,4 +226,4 @@ You can expect these statuses on the right side of `assert` or in the result col
 
 ## Calling from Python
 
-The functions `program_tests.run_units(path, match=None)` and `program_tests.run_program(source_path, csv_path)` return a triple `(passed, total, errors)`. You can also pass a list to `run_units` and `run_program` with `warnings=lista` to collect compiler warnings. In the older interface, `test_units` and `test_program`, the result is the number of passed checks or a `ValueError` exception. The `test_program` function stops at the first CSV error.
+The functions `aim_lang.core.program_tests.run_units(path, match=None)` and `aim_lang.core.program_tests.run_program(source_path, csv_path)` return a triple `(passed, total, errors)`. You can also pass a list to `run_units` and `run_program` with `warnings=lista` to collect compiler warnings. In the older interface, `test_units` and `test_program`, the result is the number of passed checks or a `ValueError` exception. The `test_program` function stops at the first CSV error.

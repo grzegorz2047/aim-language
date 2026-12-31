@@ -226,4 +226,4 @@ Tych statusów możesz oczekiwać po prawej stronie `assert` albo w kolumnie wyn
 
 ## Wywołanie z Pythona
 
-Funkcje `program_tests.run_units(path, match=None)` i `program_tests.run_program(source_path, csv_path)` zwracają trójkę `(passed, total, errors)`. Do `run_units` i `run_program` możesz dodatkowo przekazać listę przez `warnings=lista`, aby zebrać ostrzeżenia kompilatora. W starszym interfejsie `test_units` i `test_program` wynik to liczba zaliczonych sprawdzeń lub wyjątek `ValueError`. Funkcja `test_program` zatrzymuje się przy pierwszym błędzie CSV.
+Funkcje `aim_lang.core.program_tests.run_units(path, match=None)` i `aim_lang.core.program_tests.run_program(source_path, csv_path)` zwracają trójkę `(passed, total, errors)`. Do `run_units` i `run_program` możesz dodatkowo przekazać listę przez `warnings=lista`, aby zebrać ostrzeżenia kompilatora. W starszym interfejsie `test_units` i `test_program` wynik to liczba zaliczonych sprawdzeń lub wyjątek `ValueError`. Funkcja `test_program` zatrzymuje się przy pierwszym błędzie CSV.

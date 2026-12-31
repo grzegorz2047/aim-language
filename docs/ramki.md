@@ -79,7 +79,7 @@ Jeżeli potrzebujesz samego klasyfikatora w formie ONNX na cztery pomiary, użyj
 .\aim.cmd train examples/adaptive/calibrate.aim --batch 4
 ```
 
-Otrzymasz `calibrate.sensor.batch4.onnx` z wejściem float32[4,1] i wyjściem float32[4,2] oraz te same warstwy w `calibrate.sensor.batch4.safetensors`. Są to surowe wyniki klas. Samodzielny klasyfikator nie zawiera programu przetwarzania bajtów. W Pythonie `frame_compiler.export_batch(layers, contract, None)` nada ONNX dynamiczny rozmiar B. Wariant SafeTensors ma informacyjny wpis metadanych `aim.batch`. Funkcja `run_batch(tensors, batch)` dopuszcza dowolne B od 0 do 65 536, bo układ samych wag jest niezależny od liczby próbek.
+Otrzymasz `calibrate.sensor.batch4.onnx` z wejściem float32[4,1] i wyjściem float32[4,2] oraz te same warstwy w `calibrate.sensor.batch4.safetensors`. Są to surowe wyniki klas. Samodzielny klasyfikator nie zawiera programu przetwarzania bajtów. W Pythonie `aim_lang.frames.compiler.export_batch(layers, contract, None)` nada ONNX dynamiczny rozmiar B. Wariant SafeTensors ma informacyjny wpis metadanych `aim.batch`. Funkcja `run_batch(tensors, batch)` dopuszcza dowolne B od 0 do 65 536, bo układ samych wag jest niezależny od liczby próbek.
 
 W pliku ramki możesz wykorzystać taki klasyfikator ze stałym rozmiarem partii. AIM sprawdza zgodność portów i odczytuje liniowy łańcuch warstw, w którym kolejne wiersze są niezależne. Na tej podstawie buduje nowy graf z dynamicznym B.
 

@@ -73,3 +73,14 @@ Obwód uznajemy za **ten sam**, gdy spełnione są wszystkie warunki. Jeśli cz�
 Zaliczenie oznacza „ta sama postać, liczby dopasowane do modelu”, a nie jedną regułę z tymi samymi liczbami. K5 sprawdzą [eksport_nan.py](eksport_nan.py) i skrypt opisu, który powstanie po wyborze klocków.
 
 Pomiar końcowy robimy raz. Nie poprawiamy na nim klocków ani liczb.
+
+## Dopisane po wyborze klocków, przed otwarciem tekstów końcowych
+
+Wybór na ciągach roboczych: **A = 36/33**, **B = 38/27**, oba w drugim przejściu. To głowica 33 z warstwy 14 i głowica 27 z warstwy 16.
+
+- Policzyliśmy 92 zestawy. Żaden nie spełnił więcej niż jednego z warunków K1–K3, więc przy remisie wygrał najmniejszy z największym K1.
+- Wybrana para zabiera 3,7% zysku, a największy z zestawów, z 6 klocków, 10,5%. **Spodziewamy się więc, że K1 i K3 nie przejdą.**
+- Liczby reguły B dla 38/27: początek 100, zgodne miejsce 100, ważne słowo 1.
+- Na roboczym zwykłym tekście wyłączenie pary nie szkodzi: błąd zmienia się o −0,002 nata. **Spodziewamy się więc wyniku „nierozstrzygnięte” w K4b–K4d.** Dodatkowych prób liczb nie robiliśmy, bo nie zmieniają one szkody z wyłączenia.
+
+Wybór zapisuje [nanbeige-wybor.json](wyniki/nanbeige-wybor.json), SHA-256 `ec6f272d5458aee03afef5e2f3c178e01895744590a0b35cb2f0ebf6180a1b29`.

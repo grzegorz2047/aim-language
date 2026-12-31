@@ -42,18 +42,17 @@ class Side:
 class _Walk(Runner):
     """Przebieg z podmianą wyników wybranych części na wyniki z drugiego przebiegu."""
 
-    def sources(self, ids, edits, chat):
-        """Przebiegi zdań, z których zmiany typu L3.H1<-zdanie biorą wynik."""
-        found = {}
+    def check(self, ids, edits, chat):
+        """Czy zmiany pasują do długości zdania."""
         for e in edits:
             if e.pos is not None and e.pos >= len(ids) or e.source is not None and e.source >= len(ids):
                 raise ValueError(f"W zmianie {e.text!r} jest numer słowa spoza zdania (0–{len(ids) - 1}).")
-            if e.mode == "patch" and e.value not in found:
-                other = self.m.encode(e.value, chat)
-                if len(other) != len(ids):
-                    raise ValueError(f"Zdanie do wstawienia ma {len(other)} tokenów, a bieżące {len(ids)}. Wstawianie wymaga tej samej liczby.")
-                found[e.value] = self.go(other)
-        return found
+            if e.mode == "patch" and len(other := self.m.encode(e.value, chat)) != len(ids):
+                raise ValueError(f"Zdanie do wstawienia ma {len(other)} tokenów, a bieżące {len(ids)}. Wstawianie wymaga tej samej liczby.")
+
+    def sources(self, edits, chat):
+        """Przebiegi zdań, z których zmiany typu L3.H1<-zdanie biorą wynik."""
+        return {text: self.go(self.m.encode(text, chat)) for text in {e.value for e in edits if e.mode == "patch"}}
 
     def go(self, ids, edits=(), others=None, parts=(), donor=None, host=None, start=0):
         """Cały przebieg. Wyniki części z listy parts pochodzą z przebiegu donor. Warstwy przed start bierzemy z host."""
@@ -149,13 +148,15 @@ class Pair:
         self.sides, self.differ = (a, b), differ   # differ: części o różnych wagach.
         self.walks = [_Walk(s.model) for s in self.sides]
         self.ids = [s.rows[n] for s in self.sides]
-        self.runs = [w.go(i, s.edits, w.sources(i, s.edits, s.chat)) for w, s, i in zip(self.walks, self.sides, self.ids)]
+        self.runs = [w.go(i, s.edits, w.sources(s.edits, s.chat)) for w, s, i in zip(self.walks, self.sides, self.ids)]
         T = len(self.ids[0])
         self.places = np.arange(T) if where == "wszystkie" else np.array([T - 1])
         self.logs = [self.answer(w, t) for w, t in zip(self.walks, self.runs)]
         self.targets = self._targets(where, target)
 
     def answer(self, walk, t):
+        if not all(np.isfinite(x).all() for x in (*t.resid, *t.mid, t.end)):
+            raise ValueError("Zmiana daje liczby poza zakresem FP32, więc nie ma czego porównać. Użyj mniejszej wartości.")
         return log_chances(walk.answer_logits(t.end[self.places]))
 
     def _targets(self, where, target):
@@ -220,7 +221,7 @@ class Pair:
         start = min(0 if p == "emb" else side.model.cfg.layers if p in ("out", "norma") else int(p[1:].split(".")[0]) for p in parts)
         if self.differ:
             walk = _Walk(weights.swapped(side.model, self.sides[1 - host].model, parts))
-            t = walk.go(self.ids[host], side.edits, walk.sources(self.ids[host], side.edits, side.chat), host=run, start=start)
+            t = walk.go(self.ids[host], side.edits, walk.sources(side.edits, side.chat), host=run, start=start)
         else:
             walk = self.walks[host]
             t = walk.go(self.ids[host], side.edits, run.others, parts, donor, run, start)
@@ -252,10 +253,16 @@ def compare(a, b, where="koniec", target=None, causes=True, limit=LIMIT, progres
             raise ValueError(f"Zdanie {n + 1}: w A jest {len(x)} tokenów, a w B {len(y)}. Porównanie słowo po słowie wymaga tej samej liczby.")
         if not x or any(not 0 <= i < a.model.cfg.vocab for i in (*x, *y)):
             raise ValueError("Numer tokenu spoza słownika.")
-    if target is not None and (where != "koniec" or not 0 <= target < a.model.cfg.vocab):
+    if target is not None and (where != "koniec" or type(target) is not int or not 0 <= target < a.model.cfg.vocab):
         raise ValueError("Własne śledzone słowo działa tylko przy odpowiedzi po ostatnim słowie.")
     if a.model.cfg != b.model.cfg:
         raise ValueError("Strony mają modele o różnych kształtach.")
+    for s in (a, b):   # Zanim zaczniemy liczyć, bo późny błąd zabrałby gotowe zdania.
+        for n, row in enumerate(s.rows):
+            try:
+                _Walk(s.model).check(row, s.edits, s.chat)
+            except ValueError as err:
+                raise ValueError(f"Zdanie {n + 1}: {err}") from None
     known = weights.names(a.model.cfg)
     differ = [p for p in known if a.model is not b.model and not weights.same(a.model, b.model, p)]
     if differ and (a.rows != b.rows or [e.text for e in a.edits] != [e.text for e in b.edits]):
@@ -307,7 +314,7 @@ def compare(a, b, where="koniec", target=None, causes=True, limit=LIMIT, progres
                     v[rest] = np.nan
             dist[rest] = change[rest] = np.nan
             looks = [None if n in rest else x for n, x in enumerate(looks)]
-    one_word = N == 1 or where == "wszystkie" and a.rows == b.rows or where == "koniec" and len(tracked) == 1
+    one_word = N == 1 or where == "wszystkie" and a.rows == b.rows or where == "koniec" and len(tracked) <= 1
     mean = float(np.nanmean(dist)) if not np.isnan(dist).all() else None
 
     def table(values):
@@ -340,7 +347,7 @@ def compare(a, b, where="koniec", target=None, causes=True, limit=LIMIT, progres
     return {
         "format": FORMAT, "model": a.model.name, "code": code_version(CODE), "kind": kind, "where": where, "where_text": PLACES[where],
         "target": target, "limit": limit, "stages": stages(a.model.cfg), "causes": bool(causes),
-        "sides": [{"texts": s.texts, "rows": s.rows, "chat": s.chat, "edits": [e.text for e in s.edits], "weights": s.about,
+        "sides": [{"model": s.model.name, "texts": s.texts, "rows": s.rows, "chat": s.chat, "edits": [e.text for e in s.edits], "weights": s.about,
                    "files": getattr(s.model, "files", None)} for s in (a, b)],
         "changed_weights": differ, "sentences": [None if x is None else {**x, "distance": float(dist[n]), "targets": targets[n],
                                                  "change": None if np.isnan(change[n]) else float(change[n]), "exact": exact[n]} for n, x in enumerate(looks)],
@@ -370,8 +377,6 @@ def again(model, saved, other=None, **options):
     if not isinstance(saved, dict) or saved.get("format") != FORMAT:
         raise bad
     try:
-        if saved["model"] != model.name:
-            raise ValueError(f"Porównanie powstało na modelu {saved['model']}, a wczytany jest {model.name}.")
         sides, cache = [], {}
         for s in saved["sides"]:
             if s["texts"] is not None and [model.encode(t, s["chat"]) for t in s["texts"]] != s["rows"]:
@@ -380,16 +385,23 @@ def again(model, saved, other=None, **options):
             if key not in cache:   # Strony z tymi samymi wagami dostają ten sam model.
                 cache[key] = build(model, spec, other)
             m, about = cache[key]
+            if s["model"] != m.name:
+                raise ValueError(f"Porównanie powstało na modelu {s['model']}, a wczytany jest {m.name}.")
             sides.append(Side(m, s["rows"], s["texts"], s["edits"], about, s["chat"]))
         new = compare(*sides, saved["where"], saved["target"], saved["causes"], saved["limit"], **options)
 
         def values(r):
             return {**{(k, x["part"], m): x[m]["values"] for k in ("restore", "insert") for x in r[k] for m in ("gone", "chance")},
+                    **{("rel", n): [v for row in x["rel"] for v in row] for n, x in enumerate(r["sentences"]) if x},
                     "distance": r["distance"]["values"], "change": r["change"]["values"]}
         old, now = values(saved), values(new)
-    except (KeyError, TypeError, AttributeError):
+        gaps = [abs(x - y) for k in old.keys() & now.keys() if old[k] and now[k] for x, y in zip(old[k], now[k]) if x is not None and y is not None]
+        new["repetition"] = {
+            "compared": len(gaps), "largest": max(gaps) if gaps else None,
+            "only_one": len(old.keys() ^ now.keys()) + sum(len(old[k] or ()) != len(now[k] or ()) for k in old.keys() & now.keys()),
+            "same_answers": [x and x["answers"] for x in saved["sentences"]] == [x and x["answers"] for x in new["sentences"]],
+            "same_code": saved["code"].get("sha256") == new["code"]["sha256"],
+            "same_model": [s.get("files") for s in saved["sides"]] == [s["files"] for s in new["sides"]] if all(s["files"] for s in new["sides"]) else None}
+    except (KeyError, TypeError, AttributeError, IndexError):
         raise bad from None
-    gaps = [abs(x - y) for k in old.keys() & now.keys() if old[k] and now[k] for x, y in zip(old[k], now[k]) if x is not None and y is not None]
-    new["repetition"] = {"compared": len(gaps), "largest": max(gaps) if gaps else None, "same_code": saved["code"].get("sha256") == new["code"]["sha256"],
-                         "same_model": [s.get("files") for s in saved["sides"]] == [s["files"] for s in new["sides"]] if all(s["files"] for s in new["sides"]) else None}
     return new, new["repetition"]

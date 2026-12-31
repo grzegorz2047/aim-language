@@ -608,6 +608,7 @@ function drawAb(r, view = {}) {
         h('br'), badgeCount(), ` W odczycie ze stanów pośrednich inna na stałe od warstwy ${x.since[w]}. `,
         h('div', {class: 'actions'}, real.map(([s, name]) => h('button', {type: 'button', onclick: () => abJump(s, v.n, x.since[w], w)}, `Pokaż w mapie ${name}`)),
         h('button', {type: 'button', onclick: () => choose(2 * x.since[w] + 2, w)}, 'Skocz w tabeli niżej'))])),
+      h('tr', {}, h('th', {}, 'po ostatnim słowie'), h('td', {}, 'A „', word(x.answers[0].at(-1).at(-1)), `” ${pct(x.top[0].at(-1))}, B „`, word(x.answers[1].at(-1).at(-1)), `” ${pct(x.top[1].at(-1))}`)),
       h('tr', {}, h('th', {}, 'odległość odpowiedzi'), h('td', {}, `${r.where_text}: ${size(x.distance)}${x.distance ? ' nata' : ''}`,
         x.change != null && x.targets.length === 1 && [`, szansa słowa `, word(x.targets[0]), `: zmiana logarytmu z A na B ${change(x.change)}`],
         x.change != null && x.targets.length > 1 && `, średnia zmiana logarytmu szansy śledzonych słów z A na B ${change(x.change)}`,

@@ -82,7 +82,7 @@ const root = path.resolve(__dirname, '..');
       await page.click('#abform button.main');
       await wait('abresult', 'W B część wzięta z A');
       const facts = await text('abfacts');
-      for (const part of ['L1 uwaga, słowo 0', 'rachunek, nie przyczyna', 'na stałe od warstwy 1', 'dom', 'lis']) assert.ok(facts.includes(part), part);
+      for (const part of ['L1 uwaga, słowo 0', 'rachunek, nie przyczyna', 'na stałe od warstwy 1', 'po ostatnim słowie', 'dom', 'lis']) assert.ok(facts.includes(part), part);
       for (const list of await page.$$('#abresult .ablist')) assert.match(await list.innerText(), /L1\.H0\s+\+100,0%/);
       assert.ok((await text('abresult')).includes('dokładnie drugą stronę: tak'));
       assert.ok(facts.includes('odpowiedź po ostatnim słowie'), 'miejsce pomiaru');

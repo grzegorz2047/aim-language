@@ -287,6 +287,7 @@ def ab(s, a):
         lines.append(f"  pierwsza różnica w ogóle: {place(compare.first(x['rel']))}")
         lines.append(f"  pierwsza znacząca (od {100 * r['limit']:g}%): {place(compare.first(x['rel'], r['limit']))}")
         w = x["word"]
+        lines.append(f"  po ostatnim słowie: A „{x['answers'][0][-1][-1]}” {pct(x['top'][0][-1])}, B „{x['answers'][1][-1][-1]}” {pct(x['top'][1][-1])}")
         lines.append("  końcowa odpowiedź wszędzie taka sama" if w is None else
                      f"  inna odpowiedź najwcześniej po słowie {w} „{x['words'][0][w]}”: A „{x['answers'][0][-1][w]}”, B „{x['answers'][1][-1][w]}”, "
                      f"w rachunku ze stanów na stałe od warstwy {x['since'][w]}")
@@ -328,6 +329,9 @@ def ab(s, a):
     lines.append("Odpowiedzi ze stanów pośrednich to rachunek, a listy części to pomiar. Dotyczy tylko tych zdań.")
     if same:
         gap = "brak wspólnych pomiarów" if same["largest"] is None else f"największa różnica {same['largest']:.1e} na {same['compared']} pomiarach"
+        if same["only_one"]:
+            gap += f", listy części obecne tylko w jednym porównaniu albo różnej długości: {same['only_one']}"
+        gap += f". Te same odpowiedzi: {'tak' if same['same_answers'] else 'nie'}"
         lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Te same pliki modelu: {'nie sprawdzono, bo ta sieć nie ma plików' if same['same_model'] is None else 'tak' if same['same_model'] else 'nie'}.")
     if end:
         lines.append(end)

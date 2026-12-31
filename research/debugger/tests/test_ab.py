@@ -320,12 +320,47 @@ class UseTest(unittest.TestCase):
             self.assertGreater(same["compared"], 5)
             r["insert"][0]["gone"]["values"][0] += 1
             self.assertAlmostEqual(ab.again(R, r)[1]["largest"], 1)
+            r["insert"].pop(0)
+            r["sentences"][0]["answers"][0][0][0] = "x"
+            same = ab.again(R, r)[1]
+            self.assertEqual((same["only_one"], same["same_answers"]), (2, False))
+            for key, bad in (("code", None), ("target", 3.5), ("restore", [{"part": "L1.MLP", "gone": {"values": ["1"]}, "chance": {"values": None}}])):
+                with self.assertRaises(ValueError):
+                    ab.again(R, {**r, key: bad})
             for key in ("sides", "where", "restore", "distance"):
                 with self.assertRaises(ValueError):
                     ab.again(R, {k: v for k, v in r.items() if k != key})
             r["sides"][0]["texts"] = ["kot"]
             with self.assertRaisesRegex(ValueError, "nie pasują"):
                 ab.again(R, r)
+
+    def test_second_model_as_side_a_can_be_repeated(self):
+        other = synthetic.planted()
+        r = json.loads(json.dumps(run(side(other), side(R))))
+        self.assertEqual(ab.again(R, {**r, "sides": [{**r["sides"][0], "weights": {"kind": "drugi katalog", "other": True}}, r["sides"][1]]}, other)[1]["largest"], 0)
+        with self.assertRaisesRegex(ValueError, "wczytany jest"):
+            ab.again(R, r)
+
+    def test_errors_come_before_the_work(self):
+        steps = []
+        two = [R.encode(TEXT), R.encode("kot ryba")]
+        with self.assertRaisesRegex(ValueError, "Zdanie 2: .*numer słowa"):
+            ab.compare(ab.Side(R, two), ab.Side(R, two, edits=["L1.H0[4]=off"]), progress=lambda *x: steps.append(x))
+        self.assertEqual(steps, [])
+        with self.assertRaisesRegex(ValueError, "poza zakresem FP32"), np.errstate(all="ignore"):
+            run(side(R), side(R, ["L1.N2=1e39"]))
+
+    def test_stop_in_the_first_sentence_says_nothing_about_other_words(self):
+        count = [0]
+
+        def stopped():
+            count[0] += 1
+            return count[0] > 8
+        two = [R.encode(TEXT)] * 2
+        r = ab.compare(ab.Side(R, two), ab.Side(R, two, edits=["L1.H1=off"]), stopped=stopped)
+        self.assertEqual((r["stopped"], r["whole"]), (True, 0))
+        self.assertFalse(any("Śledzone" in n for n in r["notes"]))
+        self.assertIsNotNone(r["change"]["effect"])
 
     def test_background_job(self):
         s = Session(synthetic.planted())

@@ -170,6 +170,9 @@ Zmierzone na 4 wątkach procesora, Linux, Python 3.13 ([pełne wyniki](checks/re
 - **Mała sieć ze znaną odpowiedzią:** widoki znajdują wszczepioną głowicę kopiującą, dopasowującą, połączenie, powtórkę i martwą głowicę. W trzech losowych sieciach nie znajdują nic.
 - **Kod AIM:** cztery głowice, dwa neurony i jeden cały MLP. Liczony w FP64 i zaokrąglony do FP32 daje te same bity co sieć. Liczony w FP32 różni się o najwyżej 0,000023. Strona powtarza to porównanie na każdym oglądanym zdaniu.
 - **Szkic** to zawsze przybliżenie głowicy. Podana zgodność mówi, jak dobre na tym zdaniu.
+- **Porównanie A/B:** takie same strony dają dokładnie zero w każdej liczbie. Zmiana w jednej warstwie jest znajdowana we właściwej warstwie i etapie: w każdej warstwie małej sieci i w sześciu warstwach SmolLM2 (24 próby z 24). Zepsuta część jest pierwsza na obu listach. Przywrócenie wszystkich części daje dokładnie drugą stronę.
+- **Osobny rachunek A/B:** dwa niezależne programy w FP64 potwierdziły odległości i obie listy części na małych sieciach. Różnice mieszczą się w szumie FP32.
+- **Czy testy łapią błędy:** w kopii kodu zrobiono 37 celowych błędów, po jednym naraz. Testy wykryły wszystkie ([lista](checks/ab_mutations.json)).
 - **Strona** w Chromium, 1440 i 390 pikseli: wszystkie działania, bez błędów i bez połączeń na zewnątrz.
 
 ```bash
@@ -192,7 +195,8 @@ Drugie wymaga Playwrighta. Porównanie z wzorcem (`checks/reference.py`) wymaga 
 - Widok wag nie szuka głowic patrzących według położenia, np. zawsze na poprzednie słowo.
 - Grup K i V (`L5.K2`, `L5.V0`) nie da się wyłączyć osobno. Można je tylko obejrzeć.
 - Import znalezisk sprawdzono wyłącznie na [wpisach wymyślonych](examples/findings.wymyslone.json). Plik z prawdziwego detektora wczytano na innym komputerze bez odrzuceń. Tutaj go nie było. `pass` strona pokazuje słowami: `any` to zwykły przebieg, `own` to przebieg po odjęciu wspólnych kierunków.
-- **Nie uruchamiano na Windows**, macOS ani w innych przeglądarkach. Kod pod kątem Windows tylko przejrzano: ścieżki, kodowanie plików i wypisywania, zajęty port, Ctrl+C.
+- **Windows:** uruchomiono tam testy (Python 3.14). Dwa miały zbyt ciasną granicę szumu FP32. Granice zależą teraz od wielkości logitów, ale na Windows jeszcze ich nie powtórzono. Strony tam nie sprawdzano.
+- Nie uruchamiano na macOS ani w innych przeglądarkach.
 
 ## Na tle innych narzędzi
 

@@ -12,6 +12,7 @@ import numpy as np
 from onnx import helper
 from safetensors.numpy import load, save
 
+from .branches import flat_nodes, has_if, subgraphs
 from .syntax import format_net, parse_net
 from .build import DTYPES, GRAPH_OPS, build_net, port, shapes_in
 from .convert import LIMIT, digest, file_info, load_reference, read_limited, read_program, translate
@@ -215,6 +216,22 @@ def _loss_warnings(report):
                "Jeśli ich potrzebujesz, zachowaj oryginalny model.")
 
 
+def _branch_lines(proof):
+    """Liczba prób w gałęziach. Brak prób zapisujemy wprost, bo zgodność liczb go nie pokazuje."""
+    for item in proof.get("conditions", ()):
+        yield f"Warunek if {item['output']!r}: próby w then: {item['then']}, w else: {item['else']}."
+        missing = [side for side in ("then", "else") if not item[side]]
+        if missing:
+            yield (f"  Brak pełnego pokrycia: żadna próba nie wybrała gałęzi {' ani '.join(missing)}. "
+                   "Porównano jej strukturę, wagi i wyniki liczone osobno.")
+        if item["choice_differs"]:
+            yield (f"  W {item['choice_differs']} próbach optymalizacja ONNX Runtime zmieniła wybór gałęzi. "
+                   "Wartość leży tuż przy progu. Tych prób nie zaliczono żadnej gałęzi.")
+        if item["forced_undefined"]:
+            yield (f"  W {item['forced_undefined']} próbach gałąź spoza ścieżki, policzona na siłę, "
+                   "dała błąd, NaN lub nieskończoność. Zwykłe wykonanie jej wtedy nie liczy.")
+
+
 def _verify(args, limits):
     converting = args.command == "convert"
     ref = args.model if converting else args.against
@@ -227,6 +244,9 @@ def _verify(args, limits):
         template = args.names_template
         if args.flat and (args.names or template):
             raise ValueError("--flat nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
+        if (args.names or template) and has_if(original.graph):
+            raise ValueError("Program z if nie wydziela jeszcze funkcji fn, więc nie łączy się z --names "
+                             "ani --names-template.")
         if template and (template.suffix.lower() != ".json" or not template.parent.is_dir()):
             raise ValueError("Podaj w --names-template plik .json w istniejącym katalogu.")
         raw_names = read_limited(args.names, MAX_NAMES_BYTES) if args.names else None
@@ -308,8 +328,12 @@ def _verify(args, limits):
                 print(f"Statyczny szczyt aktywacji: {memory['peak_live_activation_bytes']} B, "
                       f"z zachowanym wejściem: {memory['peak_with_input_bytes']} B. "
                       "Bez pomiaru RAM procesu.")
+                if memory.get("both_branches_counted"):
+                    print("Szczyt aktywacji to górna granica. Policzono obie gałęzie if, choć działa jedna.")
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
+            for line in _branch_lines(proof):
+                print(_terminal(line))
         if report["ok"] and converting and report["discovery"].get("names", {}).get("unused"):
             print(f"Wpisy z pliku nazw bez funkcji w tym modelu: {len(report['discovery']['names']['unused'])}. "
                   "Ich sygnatury są w raporcie.", file=sys.stderr)
@@ -373,11 +397,19 @@ def _run(args, limits):
 
 def _inspect(args, snapshot, limits):
     model, _ = _model(args.model, snapshot, limits)
-    ops = [n.op_type for n in model.graph.node]
+    ops = [n.op_type for _, n in flat_nodes(model.graph)]
     info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0], limits)),
             "output": asdict(port(model.graph.output[0], limits)), "operations": ops,
             "graph_operations": [op for op in ops if op in GRAPH_OPS],
             "opset": model.opset_import[0].version, "ir_version": model.ir_version}
+    # Lista operations obejmuje obie gałęzie, a conditions mówi, które działania do nich należą.
+    if has_if(model.graph):
+        info["conditions"] = [
+            {"output": n.output[0], "compare": model.graph.node[i - 1].op_type,
+             "operands": list(model.graph.node[i - 1].input),
+             **{side: [inner.op_type for inner in branch.node]
+                for side, branch in zip(("then", "else"), subgraphs(n))}}
+            for i, n in enumerate(model.graph.node) if n.op_type == "If"]
     if args.json:
         print(_json(info), end="")
     else:
@@ -385,7 +417,12 @@ def _inspect(args, snapshot, limits):
         for key in ("input", "output"):
             t = info[key]
             print(f"{key} {_terminal(t['name'])}  {t['dtype']} {t['shape']}")
-        print(" → ".join(ops))
+        def shown(node):
+            if node.op_type != "If":
+                return node.op_type
+            sides = (" → ".join(n.op_type for n in branch.node) for branch in subgraphs(node))
+            return "If {{ {} }} else {{ {} }}".format(*sides)
+        print(" → ".join(map(shown, model.graph.node)))
 
 
 def _multi(args, path=None, source=None):
@@ -468,7 +505,7 @@ def command(args):
         elif action == "check":
             net, files, _ = _source(args.source, snapshot, limits)
             model = build_net(net, files, limits, consume=True)
-            count, data = len(model.graph.node), model.SerializeToString()
+            count, data = sum(1 for _ in flat_nodes(model.graph)), model.SerializeToString()
             del model
             make_session(data)
             print(f"OK: net {net.name}, operacje: {count}, "

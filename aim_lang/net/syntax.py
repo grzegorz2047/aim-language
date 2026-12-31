@@ -31,6 +31,18 @@ class Step:
 
 
 @dataclass(frozen=True)
+class If(Step):
+    """Wybór gałęzi. op to znak porównania, a args to jego dwa argumenty.
+
+    Każda gałąź to niepusty ciąg działań, a jej wynikiem jest ostatnie z nich. Wynik bez nazwy
+    dostaje ją w kompilatorze, razem z nazwą warunku.
+    """
+    then: tuple[Step, ...]
+    other: tuple[Step, ...]
+    condition: str = ""
+
+
+@dataclass(frozen=True)
 class Function:
     name: str
     inputs: tuple[Port, ...]
@@ -61,6 +73,7 @@ _TYPES = {"f32", "f64", "f16", "i64", "i32", "i16", "i8", "u8", "u16", "u32", "u
 _RESERVED = {"opset", "ir", "weights", "weight", "sha256", "graph", "from", "net", "let", "return"}
 _BINARY = {"@": "matmul", "+": "add", "-": "sub", "*": "mul", "/": "div"}
 _SYMBOL = {value: key for key, value in _BINARY.items()}
+COMPARE = {">": "Greater", ">=": "GreaterOrEqual", "<": "Less", "<=": "LessOrEqual", "==": "Equal"}
 _NAME = r"[A-Za-z_][A-Za-z0-9_]*"
 _NUMBER = r"[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"
 _TOKEN = re.compile(
@@ -70,6 +83,24 @@ _TOKEN = re.compile(
 
 def is_identifier(name: str) -> bool:
     return name not in _RESERVED and re.fullmatch(_NAME, name) is not None
+
+
+def all_steps(steps):
+    """Wszystkie działania razem z obiema gałęziami każdego if, w kolejności zapisu."""
+    for step in steps:
+        yield step
+        if isinstance(step, If):
+            yield from step.then
+            yield from step.other
+
+
+def _renamed(steps, names):
+    """Zamień nazwy wywoływanych funkcji, także w gałęziach."""
+    def rename(s):
+        if isinstance(s, If):
+            return replace(s, then=_renamed(s.then, names), other=_renamed(s.other, names))
+        return replace(s, op=names[s.op]) if s.op in names else s
+    return tuple(map(rename, steps))
 
 
 def _operations():
@@ -95,6 +126,8 @@ class _Parser:
         self.modules = modules
         self.aliases = {}
         self.used_aliases = set()
+        self.hidden = set()  # Nazwy z gałęzi if. Są zajęte, ale poza gałęzią niedostępne.
+        self.no_if = None  # Powód odmowy if w miejscu, w którym teraz jest parser.
         self.called = set()  # Nazwy zapisane jako wywołanie, bez symboli takich jak +.
         self.tokens = (
             (m[0], m.start()) for m in _TOKEN.finditer(source)
@@ -278,7 +311,9 @@ class _Parser:
     def function(self, used):
         name, inputs, output_type = self.signature(used)
         # Wagi i wartości z net są dostępne tylko przez jawne parametry.
+        self.no_if = "Warunek if działa na razie tylko w net, a nie w funkcji fn."
         output, steps = self.body({p.name for p in inputs}, output_type, function=True)
+        self.no_if = None
         return Function(name, inputs, output, steps)
 
     def attribute(self):
@@ -308,12 +343,86 @@ class _Parser:
         return values
 
     def step(self, values):
+        if self.token in self.hidden:
+            self.error(f"Powtórzona nazwa {self.token!r}.")
         output = self.name(fresh=values)
         self.expect("=")
-        return self.expression(output, values)
-
-    def expression(self, output, values):
+        pos = self.pos
         first = self.name()
+        # Wartość lub funkcja o nazwie if nie może stać tuż przed inną nazwą, więc to zawsze warunek.
+        if first == "if" and is_identifier(self.token):
+            return self.condition(output, values, pos)
+        return self.expression(output, values, first)
+
+    def comparison(self):
+        """Znak porównania. >= to dwa sąsiednie znaki, bo podział tekstu na znaki jest wspólny."""
+        first, pos = self.token, self.pos
+        if first in ("<", ">", "="):
+            self.advance()
+            if self.token == "=" and self.pos == pos + 1:
+                first += "="
+                self.advance()
+        if first not in COMPARE:
+            self.pos = pos
+            self.error("Warunek if wymaga jednego porównania >, >=, <, <= lub ==.")
+        return first
+
+    def condition(self, output, values, pos):
+        if self.no_if:
+            self.pos = pos
+            self.error(self.no_if)
+
+        def operand():
+            if self.token == "-" or re.fullmatch(_NUMBER, self.token):
+                self.error("Warunek if porównuje nazwy. Zapisz liczbę wcześniej, "
+                           "np. let prog = vector_f32(values=[0.9]).")
+            return self.name(defined=values)
+
+        left, op, right = operand(), self.comparison(), operand()
+        if self.token != "{":
+            self.error("Warunek if to jedno porównanie dwóch nazw, a po nim gałąź w nawiasach { }.")
+        self.hidden.add(output)
+        self.no_if = "Warunek if wewnątrz innego if nie jest jeszcze obsługiwany."
+        then = self.branch(values)
+        if self.token != "else":
+            self.error("Po pierwszej gałęzi if musi być else z drugą gałęzią.")
+        self.advance()
+        other = self.branch(values)
+        self.no_if = None
+        return If(output, op, (left, right), {}, then, other)
+
+    def branch(self, values):
+        """Gałąź widzi nazwy z values. Jej własne znikają po zamknięciu nawiasu."""
+        self.expect("{")
+        steps = []
+        while self.accept("let"):
+            step = self.step(values)
+            steps.append(step)
+            values.add(step.output)
+        if self.token == "return":
+            self.error("Gałąź if kończy się samym wynikiem, bez return.")
+        pos = self.pos
+        first = self.name()
+        if self.token != "}":
+            if first == "if" and is_identifier(self.token):
+                self.condition("", values, pos)
+            steps.append(self.expression("", values, first))
+        elif not steps or first != steps[-1].output:
+            self.pos = pos
+            if first not in values:
+                self.error(f"Nieznana wartość {first!r}.")
+            if steps:
+                self.error("Gałąź if musi zwrócić wynik ostatniego let albo jedno działanie.")
+            # ONNX nie pozwala zwrócić nazwy spoza gałęzi bez działania.
+            steps.append(Step("", "identity", (first,), {}))
+        local = {s.output for s in steps} - {""}
+        values -= local
+        self.hidden |= local
+        self.expect("}")
+        return tuple(steps)
+
+    def expression(self, output, values, first=None):
+        first = self.name() if first is None else first
         if self.accept("."):
             first = self.imported(first)
             if self.token != "(":
@@ -410,7 +519,7 @@ class _Parser:
         for step in net.recipes:
             if "." in step.op:
                 raise ValueError(f"Funkcję {step.op!r} z importu można wywołać tylko w net i w fn.")
-        used = {s.op for part in (net, *net.functions) for s in part.steps}
+        used = {s.op for part in (net, *net.functions) for s in all_steps(part.steps)}
         selected = []
         for alias, module in self.aliases.items():
             # Jeden napis na funkcję, bo alias może być długi, a wywołań wiele.
@@ -434,8 +543,7 @@ class _Parser:
             names[key] = name
 
         def renamed(part, **changes):
-            return replace(part, steps=tuple(
-                replace(s, op=names[s.op]) if s.op in names else s for s in part.steps), **changes)
+            return replace(part, steps=_renamed(part.steps, names), **changes)
 
         functions = [renamed(fn, name=names[key]) for key, fn in selected]
         return renamed(net, functions=(*functions, *map(renamed, net.functions)))
@@ -467,6 +575,28 @@ def _expression(step):
     return f"{step.op}({', '.join([*step.args, *attrs])})"
 
 
+def _let(step, indent="    "):
+    """Wiersze jednego let. Warunek ze zwykłymi gałęziami mieści się w jednym wierszu."""
+    if not isinstance(step, If):
+        return [f"{indent}let {step.output} = {_expression(step)}"]
+
+    def result(s):
+        if s.output:
+            return s.output
+        return s.args[0] if s.op == "identity" and len(s.args) == 1 and not s.attrs else _expression(s)
+
+    head = f"{indent}let {step.output} = if {step.args[0]} {step.op} {step.args[1]} {{"
+    if all(len(branch) == 1 and not branch[0].output for branch in (step.then, step.other)):
+        return [f"{head} {result(step.then[0])} }} else {{ {result(step.other[0])} }}"]
+    lines = [head]
+    for branch, end in ((step.then, "} else {"), (step.other, "}")):
+        for s in branch:
+            if s.output:
+                lines += _let(s, indent + "    ")
+        lines += [f"{indent}    {result(branch[-1])}", indent + end]
+    return lines
+
+
 def format_net(net: Net) -> str:
     """Zapisz w standardowej postaci. Nazwy i kolejność obliczeń pozostają bez zmian."""
     lines = [f"opset {net.opset} ir {net.ir_version}"]
@@ -485,7 +615,8 @@ def format_net(net: Net) -> str:
     def body(prefix, inputs, output, steps):
         params = ", ".join(_port(p) for p in inputs)
         lines.extend(["", f"{prefix}({params}) -> {_type(output)} {{"])
-        lines.extend(f"    let {step.output} = {_expression(step)}" for step in steps)
+        for step in steps:
+            lines.extend(_let(step))
         lines.extend([f"    return {output.name}", "}"])
 
     for fn in net.functions:

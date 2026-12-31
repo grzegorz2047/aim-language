@@ -1,3 +1,4 @@
+# Najtańsza z trzech ofert, która dotrze na czas.
 record Delivery {
     price: [u8; 3]
     days: [u8; 3]

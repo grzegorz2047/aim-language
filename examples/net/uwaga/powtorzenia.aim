@@ -1,19 +1,23 @@
 # Szukanie powtórzeń w tekście. Same liczby całkowite, bez uczonych wag.
 
+# 1 tam, gdzie x jest zerem, i 0 przy każdej innej liczbie całkowitej.
+fn jest_zerem(x: [f32; 8, 8], jeden: [f32; 1]) -> [f32; 8, 8] {
+    let odleglosc = abs(x)
+    let inne = min(odleglosc, jeden)
+    let wynik = jeden - inne
+    return wynik
+}
+
 # Dla każdego słowa wskazuje jego ostatnie wcześniejsze wystąpienie. Wiersz bez powtórzenia ma same zera.
 # numer[i, j] to j + 1 dla wcześniejszych słów (j < i) i zero dla pozostałych.
 fn ostatnie_takie_samo(ids: [f32; 1, 8], numer: [f32; 8, 8], jeden: [f32; 1]) -> [f32; 8, 8] {
     let kolumna = transpose(ids, perm=[1, 0])
     let roznica = kolumna - ids
-    let odleglosc = abs(roznica)
-    let inne = min(odleglosc, jeden)
-    let takie_samo = jeden - inne
+    let takie_samo = jest_zerem(roznica, jeden)
     let kandydaci = takie_samo * numer
     let ostatni = reducemax(kandydaci, axes=[1], keepdims=1)
     let brakuje = kandydaci - ostatni
-    let odstep = abs(brakuje)
-    let nie_ostatni = min(odstep, jeden)
-    let trafienie = jeden - nie_ostatni
+    let trafienie = jest_zerem(brakuje, jeden)
     let jest_powtorzenie = min(ostatni, jeden)
     let wzor = trafienie * jest_powtorzenie
     return wzor

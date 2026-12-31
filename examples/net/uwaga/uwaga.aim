@@ -21,8 +21,7 @@ net uwaga(ids: [i32; 1, 8]) -> [f32; 8, 16] {
     let numery = reshape(ids, plaski)
     let x = gather(E, numery)
 
-    let wzor1 = glowica.wzor_z_wag(x, Q, K, zakaz)
-    let glowa1 = glowica.przenies(x, wzor1, V1, O1)
+    let glowa1 = glowica.glowa(x, Q, K, zakaz, V1, O1)
 
     let idf = f32(ids)
     let wzor2 = powtorzenia.ostatnie_takie_samo(idf, numer, jeden)

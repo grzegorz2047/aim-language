@@ -116,6 +116,8 @@ These pages are in Polish.
 | [When should I go for a walk?](https://grzegorz2047.pl/aim-language/spacer.html) | The program downloads the forecast and finds the nearest two hours with the lowest risk of rain. |
 | [Find sound in a recording](https://grzegorz2047.pl/aim-language/nagrania.html) | You jump straight to the places where something can be heard. |
 
+[All example programs, with a short description of each folder](examples/README.md)
+
 This program joins an order number that was copied from two lines.
 
 ```aim

@@ -39,10 +39,35 @@ The structure check detects a change in layers 3, 5, 7 and 9, counting from zero
 
 - Put `fn` definitions after the declarations of weights and `graph` fragments, before `net`. Give at least one parameter, the tensor types and the result type. Every call must match them, including the dimensions.
 - The function body can use the parameters and the local results of earlier `let` lines. Pass weights explicitly. A function must use all its parameters and return the result of the last operation. A call has the form `let y = nazwa(x, w)`.
-- Functions are called from `net`. There is no recursion, and no calls to other functions or `graph` inside `fn`. The compiler expands calls where they are used. A limit of 2048 operations after expansion applies.
+- You can call a function from `net` or from another function written below it ([example](#a-function-inside-a-function)). Only `net` can use `graph` fragments. The compiler expands calls where they are used. The limits are 2048 operations after expansion and 64 levels of functions.
 - Each automatically extracted fragment has from 2 to 16 consecutive operations, at most 12 external arguments and one result visible outside it. Operations with more than 32 arguments and `graph` fragments stay outside functions. Shorter parts of longer repetitions can also be extracted.
 - The converter compares operators, attributes, the order and sharing of arguments, types and dimensions. The names and values of weights can differ. Candidates must occur at least twice without overlapping. Groups that cover the most operations come first, and in a tie, those repeated more often. The choice is greedy. Repetitions interleaved with operations from other branches may go undetected.
 - The name is made from the first operators. Such a match shows a common way of calculating. Establishing the role of learned parameters needs a separate experiment. The [limits of the ONNX converter](../onnx-net-23.md) still apply, including one input, one output, fixed shapes and 64 MiB. The `--strict` option excludes `graph`, and `--flat` turns off extracting functions and encoding matrices.
+
+## A function inside a function
+
+You can move a repeated step into a small function and use it in a larger one.
+
+```aim-net
+fn modul(a: [f32; 2]) -> [f32; 2] {
+    let n = neg(a)
+    let m = abs(n)
+    return m
+}
+fn odleglosc(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
+    let r = a - b
+    let y = modul(r)
+    return y
+}
+```
+
+`modul` means "absolute value" and `odleglosc` means "distance".
+
+- A function calls only functions written **above** it in the same file. So it cannot call itself, not even through another function, and the number of operations is known before the program runs.
+- Functions in the main program can also call imported functions, for example `glowica.przenies(x, wzor, v, o)`.
+- Splitting code into functions does not change the calculations. You get the same operations in the same order as if all the code were written in `net`.
+- Types and dimensions are checked at the boundary of every call, including inner ones. The error gives the name of the function and the parameter.
+- Every function in the main program must be needed for the result of `net`, directly or through another function.
 
 ## Functions from other files
 
@@ -55,7 +80,7 @@ import "glowica.aim" as glowica
 import "powtorzenia.aim" as powtorzenia
 ```
 
-The whole example is in `examples/net/uwaga` ("uwaga" means "attention"). One attention head picks words using weights. The other uses a readable function, `powtorzenia.ostatnie_takie_samo`, which points to the previous occurrence of the same word. The weights in the example are random.
+The whole example is in `examples/net/uwaga` ("uwaga" means "attention"). One attention head, `glowica.glowa`, picks words using weights and is built from two smaller functions. The other uses a readable function, `powtorzenia.ostatnie_takie_samo`, which points to the previous occurrence of the same word. The weights in the example are random.
 
 ```sh
 python aim.py check examples/net/uwaga/uwaga.aim
@@ -64,7 +89,7 @@ python aim.py check examples/net/uwaga/uwaga.aim
 - A module contains only `fn` definitions. The `opset` version, the weights and `net` belong to the main program ([how to write weights and operations](../onnx-net-23.md), in Polish), so run `check` on that file. Run on the module alone, it reads the file as an ordinary AIM program and reports a type error.
 - Modules must be in the program's folder or its subfolders. Write each path exactly as it is on disk, including upper and lower case, with `/` and without `..`. The limit is 64 modules and 1 MiB of code in total.
 - Every import must be used. A module can also have functions that the program does not call. AIM checks their syntax, and checks types and operations only when they are used.
-- Modules cannot import other modules, and a function cannot call another function, even one from the same file. Pass the intermediate result through `net`.
+- A module cannot import other modules. Its functions call only functions written above them in the same file. A function called inside a module needs a name different from operations such as `relu`.
 - `aim build` puts the functions that are used into the `.safetensors` package, under names such as `glowica__przenies`. The package works without the module files. The `verify --json` report gives the SHA-256 hash of each module in the `files` field.
 - If a module has a syntax error or an unknown value name, the message gives the place of the import, then the module file and the line, for example `4:8  Moduł 'glowica.aim', 5:23` ("Moduł" means "module"). An unknown operation is described with the function name, for example `glowica__przenies`. Errors in attributes and shapes come from ONNX, without a line.
 

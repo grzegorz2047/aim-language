@@ -1,3 +1,4 @@
+# Numer z sześciu obrazków cyfr i cyfra kontrolna. Krótszy wariant review.aim.
 recognize number {
     fields 6
     model reader from "../lab2/fields.batch4.onnx"

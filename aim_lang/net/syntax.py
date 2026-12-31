@@ -56,6 +56,7 @@ class Net:
 
 MAX_VECTOR_F32 = 4096
 MAX_IMPORTS = 64
+MAX_DEPTH = 64  # Poziomy funkcji fn wywoływanych jedna w drugiej.
 _TYPES = {"f32", "f64", "f16", "i64", "i32", "i16", "i8", "u8", "u16", "u32", "u64", "bool"}
 _RESERVED = {"opset", "ir", "weights", "weight", "sha256", "graph", "from", "net", "let", "return"}
 _BINARY = {"@": "matmul", "+": "add", "-": "sub", "*": "mul", "/": "div"}
@@ -69,6 +70,23 @@ _TOKEN = re.compile(
 
 def is_identifier(name: str) -> bool:
     return name not in _RESERVED and re.fullmatch(_NAME, name) is not None
+
+
+def _operations():
+    """Nazwy działań wbudowanych. Kompilator importuje ten plik, więc czytamy je dopiero tutaj."""
+    from .build import DTYPES, OPS
+    return OPS.keys() | DTYPES.keys() | {"vector_f32"}
+
+
+def check_order(functions, names):
+    """Funkcja woła tylko funkcje zapisane wyżej, więc rekurencja nie jest możliwa."""
+    defined = set()
+    for fn in functions:
+        wrong = [s.op for s in fn.steps if s.op in names and s.op not in defined]
+        if wrong:
+            raise ValueError(f"Funkcja {fn.name!r} może wywoływać tylko funkcje zapisane wyżej, "
+                             f"a {wrong[0]!r} nie jest wyżej.")
+        defined.add(fn.name)
 
 
 class _Parser:
@@ -151,6 +169,10 @@ class _Parser:
     def check_callable(self, name, pos):
         """Miejsce na dodatkowe zasady nazw funkcji i aliasów, na przykład w multi."""
 
+    def check_order(self, functions, names):
+        # Symbol + oznacza zawsze działanie add, także obok funkcji o tej nazwie.
+        check_order(functions, names - _operations())
+
     def parse_module(self, text):
         return type(self)(text).module()
 
@@ -161,9 +183,11 @@ class _Parser:
         if self.token or not functions:
             self.error("Moduł sieci może zawierać tylko definicje fn, co najmniej jedną.")
         # Nazwa jak relu wskazałaby operator, choć obok jest funkcja o tej samej nazwie.
-        nested = names & self.called
-        if nested:
-            raise ValueError(f"Funkcja fn nie może wywoływać funkcji {min(nested)!r} z tego samego modułu.")
+        ambiguous = names & self.called & _operations()
+        if ambiguous:
+            raise ValueError(f"Nie wiadomo, czy {min(ambiguous)!r} to działanie sieci, czy funkcja fn "
+                             "z tego modułu. Zmień nazwę funkcji.")
+        self.check_order(functions, names)
         return tuple(functions)
 
     def imported(self, alias):
@@ -383,23 +407,37 @@ class _Parser:
 
     def inline_imports(self, net, occupied):
         """Dołącz użyte funkcje z modułów. Wynik jest samodzielnym programem bez import."""
-        for step in (*net.recipes, *(s for fn in net.functions for s in fn.steps)):
+        for step in net.recipes:
             if "." in step.op:
-                raise ValueError(f"Funkcję {step.op!r} z importu można wywołać tylko w net.")
-        used = {step.op for step in net.steps}
-        names, functions = {}, []
+                raise ValueError(f"Funkcję {step.op!r} z importu można wywołać tylko w net i w fn.")
+        used = {s.op for part in (net, *net.functions) for s in part.steps}
+        selected = []
         for alias, module in self.aliases.items():
-            for fn in module.values():
-                key = f"{alias}.{fn.name}"
-                if key in used:
-                    name = f"{alias}__{fn.name}"
-                    while name in occupied:
-                        name += "_"
-                    occupied.add(name)
-                    names[key] = name
-                    functions.append(replace(fn, name=name))
-        steps = tuple(replace(s, op=names[s.op]) if s.op in names else s for s in net.steps)
-        return replace(net, steps=steps, functions=(*functions, *net.functions))
+            local = module.keys() - _operations()
+            needed = []
+            # Funkcje wołane w module są wyżej, więc jedno przejście od końca znajdzie wszystkie.
+            for fn in reversed(module.values()):
+                if f"{alias}.{fn.name}" in used:
+                    steps = tuple(replace(s, op=f"{alias}.{s.op}") if s.op in local else s for s in fn.steps)
+                    used.update(s.op for s in steps)
+                    needed.append((f"{alias}.{fn.name}", replace(fn, steps=steps)))
+            selected += reversed(needed)
+        # Nowa nazwa nie może trafić na przypadkowe wywołanie zapisane w którejś funkcji.
+        occupied = occupied.union(s.op for fn in (*net.functions, *(fn for _, fn in selected)) for s in fn.steps)
+        names = {}
+        for key, _ in selected:
+            name = key.replace(".", "__")
+            while name in occupied:
+                name += "_"
+            occupied.add(name)
+            names[key] = name
+
+        def renamed(part, **changes):
+            return replace(part, steps=tuple(
+                replace(s, op=names[s.op]) if s.op in names else s for s in part.steps), **changes)
+
+        functions = [renamed(fn, name=names[key]) for key, fn in selected]
+        return renamed(net, functions=(*functions, *map(renamed, net.functions)))
 
 
 def parse_net(text: str, modules=None) -> Net:

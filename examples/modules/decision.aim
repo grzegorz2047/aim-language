@@ -1,3 +1,4 @@
+# Moduł dla reader.aim. Pyta sieć o kolor, a niepewną odpowiedź zamienia na znak ?.
 model color from "../models/color.safetensors"
 
 fn decide(rgb: [u8; 3]) {

@@ -1,3 +1,4 @@
+# Skrzynia z dwiema gotowymi propozycjami. Wszystkie 256 zestawów sprawdza crate.aim.
 record Box {
     proposals: [u8; 2]
     kg: u8

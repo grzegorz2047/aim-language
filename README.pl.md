@@ -112,6 +112,8 @@ aim --version
 | [Kiedy na spacer?](https://grzegorz2047.pl/aim-language/spacer.html) | Program pobiera prognozę i wskazuje najbliższe dwie godziny z najmniejszym ryzykiem deszczu. |
 | [Znajdź dźwięk w nagraniu](https://grzegorz2047.pl/aim-language/nagrania.html) | Przechodzisz od razu do miejsc, w których coś słychać. |
 
+[Wszystkie programy z krótkim opisem każdego folderu](examples/README.pl.md)
+
 Tak wygląda program, który scala numer zamówienia skopiowany z dwóch wierszy.
 
 ```aim

@@ -18,3 +18,10 @@ fn przenies(x: [f32; 8, 16], wzor: [f32; 8, 8], v: [f32; 16, 8], o: [f32; 8, 16]
     let wynik = zebrane @ o
     return wynik
 }
+
+# Cała głowica z wag. Wywołuje dwie funkcje zapisane wyżej.
+fn glowa(x: [f32; 8, 16], q: [f32; 16, 8], k: [f32; 16, 8], maska: [f32; 8, 8], v: [f32; 16, 8], o: [f32; 8, 16]) -> [f32; 8, 16] {
+    let wzor = wzor_z_wag(x, q, k, maska)
+    let wynik = przenies(x, wzor, v, o)
+    return wynik
+}

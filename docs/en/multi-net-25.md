@@ -53,12 +53,12 @@ fn dodaj_stan(x: [f32; "n", 4], stan: [f32; 1, 4]) -> ([f32; "n", 4], [f32; 1, 4
 In `net`, call it with `let (scores, present) = dodaj_stan(x, past)`. You can also move it to a file `stan.aim`. Then add `import "stan.aim" as stan` before `weights`, and call `stan.dodaj_stan(x, past)` in `net`. [The rules for folders, limits and imports](funkcje-net-25.md) are the same as in plain `net`.
 
 - The name of a function and an alias start with a lowercase letter or `_`. This way they cannot hide an ONNX operator. The names `com`, `onnx` and `aim` are also taken.
-- A function sees only its own parameters and must use each of them. It does not call other functions, and its operations have no `@` labels.
+- A function sees only its own parameters and must use each of them. It can call functions written above it in the same file and, in the main program, imported functions too. Its operations have no `@` labels.
 - A call gives all the arguments and names all the results, without `?`.
 - `build` puts the function body in place of each call. Returned results get their ONNX names from the call. A value that the function does not return, for example `roznica`, gets the name `y.roznica` in a call whose first result is `y`, so it is easy to find in a graph viewer. The limits of 65,536 operations and 64 MiB apply to the expanded code.
 - `check` compares the types and dimensions at the boundary of each function with what ONNX can work out. Within one call, the same dimension name must mean the same number. Dimensions that ONNX does not know are not checked.
 - If a function you call uses a `com.microsoft` operator, the main program must have the line `domain "com.microsoft" 1`. It goes right after the header, before any `import`.
-- The `functions` field in the `inspect --json` report gives the number of calls of each function. The `--multi` converter does not extract functions by itself.
+- The `functions` field in the `inspect --json` report gives the number of calls of each function after expansion, including calls inside other functions. The `--multi` converter does not extract functions by itself.
 
 ## What exactly we check
 

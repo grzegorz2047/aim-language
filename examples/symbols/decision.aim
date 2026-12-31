@@ -1,3 +1,4 @@
+# Moduł dla reader.aim. Wybiera znak +, − lub ×, a przy małej pewności ?.
 fn recognize(pixels: [u8; 64]) {
     let (label, score) = symbol(pixels)
     if score < 90 {

@@ -1,3 +1,4 @@
+# Podział pracy na dwie drukarki bez sieci neuronowej.
 plan direct {
     jobs 24
     machines 2

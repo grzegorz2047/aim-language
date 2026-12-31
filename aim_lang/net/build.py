@@ -9,7 +9,7 @@ import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
-from .syntax import MAX_VECTOR_F32, Net, Port, Step
+from .syntax import MAX_DEPTH, MAX_VECTOR_F32, Net, Port, Step, check_order
 from .matrix import restore_matrix
 
 
@@ -309,8 +309,11 @@ def _constant(step, weights):
     return numpy_helper.from_array(array)
 
 
-def expand_functions(net: Net) -> tuple[Step, ...]:
-    """Rozwiń wywołania fn w miejscu użycia, bez zmiany kolejności działań."""
+def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
+    """Rozwiń wywołania fn w miejscu użycia, bez zmiany kolejności działań.
+
+    Do calls trafiają pary (funkcja, wywołanie) z nazwami z rozwiniętego programu.
+    """
     if (len(net.steps) > MAX_STEPS or len(net.graphs) > MAX_STEPS
             or sum(len(fn.steps) for fn in net.functions) > MAX_STEPS):
         raise ValueError(f"Sieć AIM może zawierać do {MAX_STEPS} działań.")
@@ -321,17 +324,22 @@ def expand_functions(net: Net) -> tuple[Step, ...]:
     reserved = OPS.keys() | DTYPES.keys() | graphs | {"vector_f32", net.name}
     if len(functions) != len(net.functions) or reserved & functions.keys():
         raise ValueError("Powtórzona nazwa funkcji fn lub konflikt z działaniem sieci AIM.")
-    unused = functions.keys() - {step.op for step in net.steps}
-    if unused:
-        raise ValueError(f"Nieużywana funkcja fn {min(unused)!r}.")
+    check_order(net.functions, functions.keys())
+    used = {step.op for step in net.steps}
+    for fn in reversed(net.functions):
+        if fn.name not in used:
+            raise ValueError(f"Nieużywana funkcja fn {fn.name!r}.")
+        used.update(s.op for s in fn.steps)
+    sizes, depths = {}, {}
     for fn in net.functions:
         if not fn.inputs or not fn.steps or fn.steps[-1].output != fn.output.name:
             raise ValueError(f"Funkcja {fn.name!r} wymaga parametrów i wyniku ostatniego let.")
         if len({p.name for p in fn.inputs}) != len(fn.inputs):
             raise ValueError(f"Powtórzony parametr w funkcji {fn.name!r}.")
-        if any(s.op in functions or s.op in graphs for s in fn.steps):
-            raise ValueError(f"Funkcja {fn.name!r} nie może wywoływać fn ani graph.")
-        unknown = [s.op for s in fn.steps if s.op not in OPS and s.op not in DTYPES and s.op != "vector_f32"]
+        if any(s.op in graphs for s in fn.steps):
+            raise ValueError(f"Funkcja {fn.name!r} nie może wywoływać fragmentu graph.")
+        unknown = [s.op for s in fn.steps if s.op not in functions
+                   and s.op not in OPS and s.op not in DTYPES and s.op != "vector_f32"]
         if unknown:
             raise ValueError(f"Nieznane działanie sieci {unknown[0]!r} w funkcji {fn.name!r}.")
         used = {name for s in fn.steps for name in s.args}
@@ -340,21 +348,29 @@ def expand_functions(net: Net) -> tuple[Step, ...]:
         for step in fn.steps[:-1]:
             if step.output not in used:
                 raise ValueError(f"Wynik {step.output!r} nie wpływa na wynik funkcji {fn.name!r}.")
+        sizes[fn.name] = sum(sizes.get(s.op, 1) for s in fn.steps)
+        depths[fn.name] = 1 + max(depths.get(s.op, 0) for s in fn.steps)
+        if depths[fn.name] > MAX_DEPTH:
+            raise ValueError(f"Funkcja {fn.name!r} przekracza {MAX_DEPTH} poziomów wywołań fn.")
 
-    if sum(len(functions[s.op].steps) if s.op in functions else 1 for s in net.steps) > MAX_STEPS:
+    if sum(sizes.get(s.op, 1) for s in net.steps) > MAX_STEPS:
         raise ValueError(f"Sieć AIM po rozwinięciu fn przekracza {MAX_STEPS} działań.")
     occupied = {net.input.name, *(w.name for w in net.weights), *(s.output for s in net.steps)}
     candidates = (f"__fn{i}" for i in count(1))
     fresh = (name for name in candidates if name not in occupied)
     steps = []
     remaining = MAX_BYTES
-    for call in net.steps:
+
+    def expand(call):
+        nonlocal remaining
         fn = functions.get(call.op)
         if fn is None:
             steps.append(call)
-            continue
+            return
         if call.attrs or len(call.args) != len(fn.inputs):
             raise ValueError(f"Niepoprawne argumenty funkcji {fn.name!r}.")
+        if calls is not None:
+            calls.append((fn, call))
         scope = {p.name: arg for p, arg in zip(fn.inputs, call.args, strict=True)}
         for s in fn.steps:
             if s.output in scope or any(arg not in scope for arg in s.args):
@@ -365,8 +381,11 @@ def expand_functions(net: Net) -> tuple[Step, ...]:
             if remaining < 0:
                 raise ValueError("Za duży rozmiar argumentów po rozwinięciu fn.")
             out = call.output if s.output == fn.output.name else next(fresh)
-            steps.append(Step(out, s.op, args, s.attrs))
+            expand(Step(out, s.op, args, s.attrs))
             scope[s.output] = out
+
+    for step in net.steps:
+        expand(step)
     return tuple(steps)
 
 
@@ -374,7 +393,8 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     """Wstaw zachowane operacje wprost w graf. Nie zmieniaj kolejności obliczeń."""
     if not 13 <= net.opset <= onnx.defs.onnx_opset_version() or not 7 <= net.ir_version <= onnx.IR_VERSION:
         raise ValueError("Nieobsługiwana wersja ONNX w deklaracji opset lub ir.")
-    steps = expand_functions(net)
+    calls = []
+    steps = expand_functions(net, calls)
     weights = _weights(net, blobs)
     unused = weights.keys() - {name for step in steps for name in step.args}
     if unused:
@@ -428,11 +448,11 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
     tensors = _ports(result.graph)
     # Waga użyta wyłącznie w constant trafia do atrybutu, poza inicjalizatorami.
     tensors.update((w.name, w) for w in net.weights)
-    declarations = graphs | {fn.name: fn for fn in net.functions}
-    for step in net.steps:
-        if step.op in declarations:
-            decl = declarations[step.op]
-            for name, expected in zip(step.args, decl.inputs, strict=True):
+    calls += [(graphs[step.op], step) for step in net.steps if step.op in graphs]
+    for decl, step in calls:
+        for name, expected in zip((*step.args, step.output), (*decl.inputs, decl.output), strict=True):
+            try:
                 _match(tensors[name], expected)
-            _match(tensors[step.output], decl.output)
+            except ValueError as exc:
+                raise ValueError(f"{exc} Dotyczy {expected.name!r} w wywołaniu {decl.name!r}.") from None
     return result

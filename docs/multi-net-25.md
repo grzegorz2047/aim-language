@@ -53,12 +53,12 @@ fn dodaj_stan(x: [f32; "n", 4], stan: [f32; 1, 4]) -> ([f32; "n", 4], [f32; 1, 4
 W `net` wywołaj ją przez `let (scores, present) = dodaj_stan(x, past)`. Możesz też przenieść ją do pliku `stan.aim`. Wtedy przed `weights` dodaj `import "stan.aim" as stan`, a w `net` wywołaj `stan.dodaj_stan(x, past)`. [Zasady dotyczące katalogu, limitów i importów](funkcje-net-25.md) są takie same jak w zwykłym `net`.
 
 - Nazwa funkcji i alias zaczynają się małą literą lub `_`. Dzięki temu nie zasłonią operatora ONNX. Zajęte są też nazwy `com`, `onnx` i `aim`.
-- Funkcja widzi tylko swoje parametry i musi użyć każdego z nich. Nie wywołuje innych funkcji, a jej działania nie mają etykiet `@`.
+- Funkcja widzi tylko swoje parametry i musi użyć każdego z nich. Może wołać funkcje zapisane wyżej w tym samym pliku, a w głównym programie także funkcje z importu. Jej działania nie mają etykiet `@`.
 - Wywołanie podaje wszystkie argumenty i nazwy wszystkich wyników, bez `?`.
 - `build` wstawia treść funkcji w miejsce wywołań. Zwracane wyniki mają w ONNX nazwy z wywołania. Wartość, której funkcja nie zwraca, na przykład `roznica`, dostaje w wywołaniu z pierwszym wynikiem `y` nazwę `y.roznica`, więc łatwo ją znaleźć w podglądzie grafu. Limity 65 536 działań i 64 MiB dotyczą kodu po rozwinięciu.
 - `check` porównuje typy i wymiary na granicy każdej funkcji z tym, co potrafi ustalić ONNX. Ta sama nazwa wymiaru w jednym wywołaniu musi oznaczać tę samą liczbę. Wymiarów, których ONNX nie zna, nie sprawdzamy.
 - Jeśli wywoływana funkcja używa operatora `com.microsoft`, główny program musi mieć wiersz `domain "com.microsoft" 1`. Stoi on zaraz po nagłówku, przed deklaracjami `import`.
-- Pole `functions` w raporcie `inspect --json` podaje liczbę wywołań każdej funkcji. Konwerter `--multi` nie wydziela funkcji sam.
+- Pole `functions` w raporcie `inspect --json` podaje liczbę wywołań każdej funkcji po rozwinięciu, także tych wewnątrz innych funkcji. Konwerter `--multi` nie wydziela funkcji sam.
 
 ## Co dokładnie sprawdzamy
 

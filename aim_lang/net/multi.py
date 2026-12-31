@@ -11,12 +11,13 @@ import json
 import math
 import re
 import struct
+from typing import NamedTuple
 
 from google.protobuf.message import DecodeError
 import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper
 
-from .syntax import _Parser, is_identifier
+from .syntax import MAX_DEPTH, _Parser, is_identifier
 from .build import DTYPES, MAX_BYTES
 from .convert import digest, read_limited
 from .external import _BITS, MissingExternal, digest_external, external_range
@@ -187,7 +188,18 @@ class _Function:
     inputs: tuple  # ValueInfoProto z nazwami parametrów
     results: tuple[str, ...]
     outputs: tuple  # Pary (typ, kształt) w kolejności results
-    nodes: tuple
+    nodes: tuple  # NodeProto albo _Call
+    domains: tuple[str, ...]  # Domeny działań, także z funkcji wołanych wewnątrz
+    size: int  # Liczba działań po rozwinięciu
+    depth: int
+
+
+class _Call(NamedTuple):
+    """Wywołanie funkcji. Nazwy pól są takie jak w NodeProto."""
+    op_type: str
+    fn: _Function
+    input: tuple[str, ...]
+    output: tuple[str, ...]
 
 
 class _Multi(_Parser):
@@ -196,7 +208,7 @@ class _Multi(_Parser):
         self.imports = {}  # Wersje domen. Moduł ich nie zna, sprawdza je wywołanie.
         self.functions = {}
         self.in_function = False
-        self.calls = []  # Granice wywołań: (nazwa, funkcja, argumenty, wyniki)
+        self.calls = []  # Granice rozwiniętych wywołań: (nazwa, funkcja, argumenty, wyniki)
 
     def check_callable(self, name, pos):
         # Operatory ONNX zaczynają się wielką literą, więc nie da się ich przesłonić.
@@ -204,6 +216,9 @@ class _Multi(_Parser):
             self.pos = pos
             self.error("Nazwa funkcji i alias w multi zaczynają się małą literą lub _ "
                        "i są inne niż com, onnx i aim.")
+
+    def check_order(self, functions, names):
+        """Kolejność sprawdza node(), bo zna tylko funkcje zapisane wyżej."""
 
     def function(self, used):
         pos = self.pos
@@ -236,12 +251,19 @@ class _Multi(_Parser):
                 self.error(f"Działanie {node.op_type!r} nie wpływa na wynik funkcji {name!r}.")
         self.expect("}")
         self.in_function = False
-        return _Function(name, inputs, results, outputs, tuple(nodes))
+        inner = [node.fn for node in nodes if isinstance(node, _Call)]
+        plain = [node for node in nodes if not isinstance(node, _Call)]
+        depth = 1 + max((fn.depth for fn in inner), default=0)
+        if depth > MAX_DEPTH:
+            self.error(f"Funkcja {name!r} przekracza {MAX_DEPTH} poziomów wywołań fn.")
+        domains = dict.fromkeys([*(node.domain for node in plain), *(d for fn in inner for d in fn.domains)])
+        fn = _Function(name, inputs, results, outputs, tuple(nodes), tuple(domains),
+                       len(plain) + sum(fn.size for fn in inner), depth)
+        self.functions[name] = fn  # Od teraz mogą ją wołać funkcje zapisane niżej.
+        return fn
 
     def call(self, outputs):
         """Zapamiętaj wywołanie. Rozwinięcie czeka na wszystkie nazwy programu."""
-        if self.in_function:
-            self.error("Funkcja fn nie może wywoływać innej funkcji.")
         start = self.pos
         name = self.name()
         if name in self.functions and self.token != ".":
@@ -260,56 +282,64 @@ class _Multi(_Parser):
             self.pos = start
             self.error(f"Funkcja {name!r} wymaga {len(fn.inputs)} argumentów "
                        f"i daje {len(fn.results)} wyników. Podaj nazwy ich wszystkich.")
-        for node in fn.nodes:
-            if node.domain not in self.imports:
+        # Moduł nie zna domen programu. Sprawdzi je dopiero wywołanie w net.
+        for domain in () if self.in_function else fn.domains:
+            if domain not in self.imports:
                 self.pos = start
-                if node.domain == "aim.iq":
+                if domain == "aim.iq":
                     self.error(f"Funkcja {name!r} używa działań aim.iq. "
                                "Działają tylko w programie utworzonym przez aim gguf bind-iq.")
-                self.error(f"Brak wersji domeny {node.domain!r}, której używa funkcja {name!r}.")
+                self.error(f"Brak wersji domeny {domain!r}, której używa funkcja {name!r}.")
         for out in outputs:
             self.declare(out, start)
-        self.calls.append((name, fn, tuple(args), tuple(outputs)))
-        return len(self.calls) - 1
+        return _Call(name, fn, tuple(args), tuple(outputs))
 
     def expand(self, nodes, graph):
         """Wstaw treść funkcji w miejsce wywołań. Wartości lokalne dostają nazwę wynik.lokalna."""
-        budget, count = MAX_BYTES, 0
+        budget = MAX_BYTES
         # Opisy typów w .aimdata też mają nazwy. Obcy opis nie może trafić na wartość lokalną.
         taken = self.defined.union((v.name for v in graph.value_info),
                                    (q.tensor_name for q in graph.quantization_annotation))
-        for item in nodes:
-            count += 1 if isinstance(item, onnx.NodeProto) else len(self.calls[item][1].nodes)
-            if count > MAX_NODES:
-                raise ValueError("Przekroczono limit liczby operacji multi po rozwinięciu funkcji.")
-        for item in nodes:
-            if isinstance(item, onnx.NodeProto):
-                yield item
-                continue
-            _, fn, args, outputs = self.calls[item]
+        if sum(item.fn.size if isinstance(item, _Call) else 1 for item in nodes) > MAX_NODES:
+            raise ValueError("Przekroczono limit liczby operacji multi po rozwinięciu funkcji.")
+
+        def expand_call(name, fn, args, outputs):
+            nonlocal budget
+            self.calls.append((name, fn, args, outputs))
             names = {"": "", **{p.name: arg for p, arg in zip(fn.inputs, args, strict=True)},
                      **dict(zip(fn.results, outputs, strict=True))}
             for old in fn.nodes:
                 for out in old.output:
                     if out not in names:
-                        name = f"{outputs[0]}.{out}"
-                        while name in taken:
-                            name += "_"
-                        taken.add(name)
-                        names[out] = name
-                        budget -= len(name.encode())
+                        value = f"{outputs[0]}.{out}"
+                        while value in taken:
+                            value += "_"
+                        taken.add(value)
+                        names[out] = value
+                        budget -= len(value.encode())
                         if budget < 0:
                             raise ValueError("Rozwinięte funkcje multi przekraczają 64 MiB.")
                 # Długie nazwy i stałe powielone w wielu wywołaniach nie mogą zająć całej pamięci.
-                size = old.ByteSize() + sum(len(names[n].encode()) for n in (*old.input, *old.output))
-                budget -= size
+                size = sum(len(names[n].encode()) for n in (*old.input, *old.output))
+                budget -= size + (0 if isinstance(old, _Call) else old.ByteSize())
                 if budget < 0:
                     raise ValueError("Rozwinięte funkcje multi przekraczają 64 MiB.")
+                inputs, results = [names[n] for n in old.input], [names[n] for n in old.output]
+                if isinstance(old, _Call):
+                    # Funkcja z modułu woła funkcje tego samego modułu, w raporcie z tym samym aliasem.
+                    alias, dot, _ = name.rpartition(".")
+                    yield from expand_call(alias + dot + old.op_type, old.fn, inputs, results)
+                    continue
                 node = onnx.NodeProto()
                 node.CopyFrom(old)
-                node.input[:] = [names[n] for n in old.input]
-                node.output[:] = [names[n] for n in old.output]
+                node.input[:], node.output[:] = inputs, results
                 yield node
+
+        for item in nodes:
+            if isinstance(item, _Call):
+                yield from expand_call(*item)
+            else:
+                yield item
 
     def identifier(self):
         return self.string() if self.token.startswith('"') else self.name()
@@ -431,7 +461,8 @@ class _Multi(_Parser):
             self.error(f"Brak wersji domeny {node.domain!r}.")
         node.op_type = self.name()
         if self.in_function and not node.domain and not node.op_type[0].isupper():
-            self.error(f"Nieznany operator {node.op_type!r}. Funkcja fn nie może wywoływać innej funkcji.")
+            self.error(f"Nieznany operator lub funkcja {node.op_type!r}. "
+                       "Funkcja może wywoływać tylko funkcje zapisane wyżej.")
         attrs = set()
 
         def argument():
@@ -512,8 +543,7 @@ class _Multi(_Parser):
                 pins[name] = pin
         weights, used = self.defined, set()
         while self.accept("fn"):
-            fn = self.function(used)
-            self.functions[fn.name] = fn
+            self.function(used)
         self.defined = weights
         self.expect("net")
         g.name = self.identifier()
@@ -537,10 +567,10 @@ class _Multi(_Parser):
         if self.token:
             self.error("Nadmiarowy tekst po net.")
         self.check_aliases()
-        unused = self.functions.keys() - {name for name, *_ in self.calls}
-        if unused:
-            raise ValueError(f"Nieużywana funkcja fn {min(unused)!r}.")
         g.node.extend(self.expand(nodes, g))
+        unused = [name for name in self.functions if name not in {call[0] for call in self.calls}]
+        if unused:
+            raise ValueError(f"Nieużywana funkcja fn {unused[-1]!r}.")
         return model, ranges, pins
 
 
@@ -843,7 +873,7 @@ def _unknown_operator(calls, version):
     """Po odmowie ONNX wskaż funkcję. Sam brak schematu nie wystarcza do odrzucenia operatora."""
     for name, fn, _, _ in calls:
         for node in fn.nodes:
-            if (not node.domain and node.op_type != "SimplifiedLayerNormalization"
+            if (not isinstance(node, _Call) and not node.domain and node.op_type != "SimplifiedLayerNormalization"
                     and not onnx.defs.has(node.op_type, version, "")):
                 return f"Nieznany operator {node.op_type!r} w funkcji {name!r} dla opset {version}. "
     return ""

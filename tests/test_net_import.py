@@ -166,8 +166,11 @@ class NetImportTests(Base):
             ("moje.dodatnia(x, d)", "moje.dodatnia + d", "wymaga wywołania"),
             ("moje.dodatnia(x, d)", "moje.dodatnia(x)", "Niepoprawne argumenty"),
             ("[f32; 2]", "[f32; 3]", "oczekiwano f32"),
-            ("net test", "fn f(a: [f32; 2]) -> [f32; 2] { let b = moje.suma(a, a) return b }\nnet test",
-             "tylko w net"),
+            ("net test", "fn f(a: [f32; 2]) -> [f32; 2] { let b = moje.brak(a, a) return b }\nnet test",
+             "Brak funkcji 'brak'"),
+            # Nazwa nadana importowi nie jest częścią języka.
+            ("net test", "fn f(a: [f32; 2]) -> [f32; 2] { let b = moje__dodatnia(a, a) return b }\nnet test",
+             "Nieużywana funkcja fn 'f'"),
         ):
             with self.subTest(new=new), self.assertRaisesRegex(ValueError, message):
                 build_net(self.parse(NET.replace(old, new)), {})
@@ -181,7 +184,7 @@ class NetImportTests(Base):
     def test_function_named_like_an_operator_is_never_called_by_accident(self):
         relu = "fn relu(a: [f32; 2]) -> [f32; 2] { let y = abs(a) return y }"
         self.write("lib/moje.aim", MODULE + relu)
-        with self.assertRaisesRegex(ValueError, "nie może wywoływać funkcji 'relu'"):
+        with self.assertRaisesRegex(ValueError, "czy 'relu' to działanie sieci"):
             self.parse(NET)
         self.write("lib/moje.aim", relu)
         net = self.parse(NET.replace("dodatnia(x, d)", "relu(d)"))
@@ -189,6 +192,46 @@ class NetImportTests(Base):
 
         self.write("lib/moje.aim", MODULE.replace("suma", "add"))
         self.parse(NET.replace("dodatnia", "add"))  # Symbol + nie jest wywołaniem funkcji add.
+
+    def test_functions_call_functions_across_files(self):
+        nested = MODULE + """fn obie(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
+            let p = dodatnia(a, b)
+            let y = suma(p, b)
+            return y
+        }
+        fn zbedna(a: [f32; 2]) -> [f32; 2] { let y = obie(a, a) return y }
+        """
+        self.write("lib/moje.aim", nested)
+        net = self.parse(NET.replace("moje.dodatnia", "moje.obie"))
+        self.assertEqual([fn.name for fn in net.functions], ["moje__dodatnia", "moje__suma", "moje__obie"])
+        self.assertEqual(parse_net(format_net(net)), net)
+        expected = ["Neg", "Sub", "Relu", "Add"]
+        self.assertEqual([n.op_type for n in build_net(net, {}).graph.node], expected)
+
+        # Funkcja programu może wołać import, a własna funkcja obie nie zmienia modułu.
+        local = "fn obie(a: [f32; 2], b: [f32; 2]) -> [f32; 2] { let y = moje.obie(a, b) return y }\nnet test"
+        net = self.parse(NET.replace("moje.dodatnia", "obie").replace("net test", local))
+        self.assertEqual([n.op_type for n in build_net(net, {}).graph.node], expected)
+
+    def test_module_reports_wrong_order_and_never_uses_program_functions(self):
+        for body, message in (
+            ("suma(a, b)", "'lib/moje.aim', Funkcja 'dodatnia' może wywoływać tylko .*, a 'suma'"),
+            ("dodatnia(a, b)", "Funkcja 'dodatnia' może wywoływać tylko .*, a 'dodatnia'"),
+            ("moje.suma(a, b)", "Nieznany alias"),
+        ):
+            self.write("lib/moje.aim", MODULE.replace("a - b", body))
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, message):
+                self.parse(NET)
+        self.write("lib/moje.aim", MODULE.replace("relu(d)", "obca(d)"))
+        text = NET.replace("net test", "fn obca(a: [f32; 2]) -> [f32; 2] { let y = abs(a) return y }\nnet test")
+        with self.assertRaisesRegex(ValueError, "'moje__dodatnia' .*, a 'obca'"):
+            build_net(self.parse(text.replace("neg(x)", "obca(x)")), {})
+        # Moduł nie może trafić na import po nazwie, którą nadaje mu program.
+        self.write("lib/moje.aim", MODULE.replace("relu(d)", "inne__suma(d, d)"))
+        self.write("lib/inne.aim", MODULE)
+        text = NET.replace("net test", 'import "lib/inne.aim" as inne\nnet test').replace("neg(x)", "inne.suma(x, x)")
+        with self.assertRaisesRegex(ValueError, "Nieznane działanie sieci 'inne__suma'"):
+            build_net(self.parse(text), {})
 
     def test_casts_and_vectors_work_in_functions(self):
         self.write("lib/moje.aim", """fn dodatnia(a: [f32; 2], b: [f32; 2]) -> [f64; 2] {
@@ -279,7 +322,7 @@ class ExampleTests(Base):
     def test_example_checks_and_builds(self):
         shutil.copytree(EXAMPLE, self.root / "uwaga")
         program = self.root / "uwaga/uwaga.aim"
-        self.assertIn("funkcje fn: 3", self.cli("check", program))
+        self.assertIn("funkcje fn: 5", self.cli("check", program))
         self.cli("build", program)
         self.cli("verify", program, "--against", program.with_suffix(".onnx"))
 
@@ -329,6 +372,63 @@ class MultiFunctionTests(Base):
         p = x + [1, 2, 3, 4]
         np.testing.assert_array_equal(r, p * (p + 1))
         np.testing.assert_array_equal(z, p + 1)
+
+    def test_functions_call_functions_and_keep_the_flat_graph(self):
+        pair = """fn para(a: [f32; "n", 4], b: [f32; ?, 4]) -> ([f32; "n", 4], [f32; *]) {
+            let (s, z) = dwa(a, b)
+            let y = Mul(s, z)
+            return (y, s)
+        }
+        """
+        net = MULTI_NET.replace("= dwa(x, w)", "= para(x, w)")
+        flat = self.head + self.data + """net test(x: [f32; "N", 4], s: [f32; 1, 4]) -> ([f32; "N", 4], [f32; "N", 4]) {
+            let q = Add(x, w)
+            let "q.ujemna" = Neg(q)
+            let "p.z" = Abs("q.ujemna")
+            let p = Mul(q, "p.z")
+            let y = Add(q, s)
+            let "y.ujemna" = Neg(y)
+            let z = Abs("y.ujemna")
+            let r = Mul(p, y)
+            return (r, z)
+        }"""
+        expected, _ = self.read(flat)
+        model, report = self.read(self.head + self.data + MULTI_FN + pair + net)
+        self.assertEqual(model.SerializeToString(), expected.SerializeToString())
+        self.assertEqual(report["functions"], {"para": 1, "dwa": 2})
+        self.write("moje.aim", MULTI_FN + pair)
+        head = self.head + 'import "moje.aim" as moje\n' + self.data
+        model, report = self.read(head + net.replace("dwa(", "moje.dwa(").replace("para(", "moje.para("))
+        self.assertEqual(model.SerializeToString(), expected.SerializeToString())
+        self.assertEqual(report["functions"], {"moje.para": 1, "moje.dwa": 2})
+        model, report = self.read(head + pair.replace("dwa(", "moje.dwa(") + net.replace("dwa(", "moje.dwa("))
+        self.assertEqual(model.SerializeToString(), expected.SerializeToString())
+        self.assertEqual(report["functions"], {"para": 1, "moje.dwa": 2})
+
+        for text, message in (
+            (pair + MULTI_FN + net, "Nieznany operator lub funkcja 'dwa'"),
+            (MULTI_FN + pair + MULTI_NET, "Nieużywana funkcja fn 'para'"),
+            (MULTI_FN + pair.replace("(a, b)", "(a)") + net, "wymaga 2 argumentów"),
+            (MULTI_FN.replace("b: [f32; ?, 4]", "b: [f64; ?, 4]") + pair + net, "Niezgodny typ 'b'.*'dwa'"),
+            (MULTI_FN.replace("Neg(suma)", "Negg(suma)") + pair + net, "'Negg' w funkcji 'dwa'"),
+        ):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.read(self.head + self.data + text)
+
+    def test_nested_multi_functions_have_limits_and_report_domains(self):
+        def tower(levels, calls, first="Neg(v0)"):
+            text = f"fn f0(v0: [f32; *]) -> [f32; *] {{ let y = {first} return y }}\n"
+            for i in range(1, levels):
+                body = " ".join(f"let v{j + 1} = f{i - 1}(v{j})" for j in range(calls))
+                text += f"fn f{i}(v0: [f32; *]) -> [f32; *] {{ {body} return v{calls} }}\n"
+            return (self.head + self.data + text + 'net n(x: [f32; 1, 4]) -> ([f32; 1, 4]) {'
+                    f" let a = f{levels - 1}(x) let y = Add(a, w) return (y) }}")
+        self.assertEqual(self.read(tower(9, 2))[1]["nodes"], 257)
+        self.assertEqual(self.read(tower(64, 1))[1]["nodes"], 2)
+        for text, message in ((tower(64, 2), "limit liczby operacji"), (tower(65, 1), "64 poziomów"),
+                              (tower(3, 1, "com.microsoft.Gelu(v0)"), "'com.microsoft', której używa funkcja 'f2'")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.read(text)
 
     def test_extension_domain_is_required_only_by_called_functions(self):
         module = MULTI_FN + """fn wygladz(a: [f32; *]) -> [f32; *] {
@@ -411,7 +511,7 @@ class MultiFunctionTests(Base):
             ("fn dwa", "fn onnx", "małą literą"),
             ("fn dwa", "fn aim", "małą literą"),
             ("Neg(suma)", "Neg(w)", "Nieznana lub źle"),
-            ("Neg(suma)", "dwa(suma)", "Nieznany operator"),
+            ("Neg(suma)", "dwa(suma)", "Nieznany operator lub funkcja 'dwa'"),
             ("Neg(suma)", 'Neg(suma) @ "etykieta"', "Etykieta"),
             ("let ujemna", "let zbedna = Exp(a)\n let ujemna", "nie wpływa"),
             ("Add(a, b)", "Add(a, a)", "użyć każdego"),

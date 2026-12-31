@@ -39,10 +39,33 @@ Kontrola struktury wykrywa zmianę warstw 3, 5, 7 i 9, licząc od zera. Pierwsz�
 
 - Umieść definicje `fn` po deklaracjach wag i fragmentów `graph`, przed `net`. Podaj co najmniej jeden parametr, typy tensorów oraz typ wyniku. Każde wywołanie musi zgadzać się z nimi także wymiarami.
 - W ciele funkcji dostępne są parametry i lokalne wyniki wcześniejszych `let`. Wagi przekazuj jawnie. Funkcja musi użyć wszystkich parametrów i zwrócić wynik ostatniego działania. Wywołanie ma postać `let y = nazwa(x, w)`.
-- Funkcje wywołuje się z `net`. Nie ma rekurencji, wywołań innych funkcji ani `graph` wewnątrz `fn`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu.
+- Funkcję można wywołać z `net` albo z innej funkcji zapisanej niżej ([przykład](#funkcja-w-funkcji)). Fragmentów `graph` używa tylko `net`. Kompilator rozwija wywołania w miejscu użycia. Obowiązuje limit 2048 działań po rozwinięciu i 64 poziomów funkcji.
 - Każdy automatycznie wydzielony fragment ma od 2 do 16 kolejnych operacji, najwyżej 12 argumentów zewnętrznych i jeden wynik widoczny poza nim. Operacje z ponad 32 argumentami i fragmenty `graph` pozostają poza funkcjami. Krótsze części dłuższych powtórzeń też mogą zostać wydzielone.
 - Konwerter porównuje operatory, atrybuty, kolejność i współdzielenie argumentów, typy oraz wymiary. Nazwy i wartości wag mogą się różnić. Kandydaci muszą wystąpić co najmniej dwa razy bez nakładania. Pierwszeństwo mają grupy obejmujące najwięcej działań, przy remisie częściej powtarzane. Wybór jest zachłanny. Powtórzenia z przeplecionymi operacjami innych gałęzi mogą pozostać niewykryte.
 - Nazwa powstaje z pierwszych operatorów. Taka zgodność pokazuje wspólny sposób obliczeń. Ustalenie roli wyuczonych parametrów wymaga osobnego eksperymentu. Nadal obowiązują [ograniczenia konwertera ONNX](onnx-net-23.md), m.in. jedno wejście, jedno wyjście, stałe kształty i 64 MiB. Opcja `--strict` wyklucza `graph`, a `--flat` wyłącza wydzielanie funkcji i kodowanie macierzy.
+
+## Funkcja w funkcji
+
+Powtarzający się krok możesz wydzielić do małej funkcji i użyć go w większej.
+
+```aim-net
+fn modul(a: [f32; 2]) -> [f32; 2] {
+    let n = neg(a)
+    let m = abs(n)
+    return m
+}
+fn odleglosc(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
+    let r = a - b
+    let y = modul(r)
+    return y
+}
+```
+
+- Funkcja woła tylko funkcje zapisane **wyżej** w tym samym pliku. Dlatego nie może wywołać samej siebie, także przez inną funkcję, a liczba działań jest znana przed uruchomieniem.
+- Funkcje w głównym programie mogą też wołać funkcje z importu, np. `glowica.przenies(x, wzor, v, o)`.
+- Podział na funkcje nie zmienia obliczeń. Powstają te same działania w tej samej kolejności, jakby cały kod zapisano w `net`.
+- Typy i wymiary są sprawdzane na granicy każdego wywołania, także wewnętrznego. Błąd podaje nazwę funkcji i parametru.
+- Każda funkcja w głównym programie musi być potrzebna do wyniku `net`, bezpośrednio lub przez inną funkcję.
 
 ## Funkcje z innych plików
 
@@ -55,7 +78,7 @@ import "glowica.aim" as glowica
 import "powtorzenia.aim" as powtorzenia
 ```
 
-Cały przykład jest w `examples/net/uwaga`. Jedna głowica uwagi wybiera słowa na podstawie wag. Druga używa czytelnej funkcji `powtorzenia.ostatnie_takie_samo`, która wskazuje poprzednie wystąpienie tego samego słowa. Wagi w przykładzie są losowe.
+Cały przykład jest w `examples/net/uwaga`. Jedna głowica uwagi, `glowica.glowa`, wybiera słowa na podstawie wag i składa się z dwóch mniejszych funkcji. Druga używa czytelnej funkcji `powtorzenia.ostatnie_takie_samo`, która wskazuje poprzednie wystąpienie tego samego słowa. Wagi w przykładzie są losowe.
 
 ```sh
 python aim.py check examples/net/uwaga/uwaga.aim
@@ -64,7 +87,7 @@ python aim.py check examples/net/uwaga/uwaga.aim
 - Moduł zawiera same definicje `fn`. Wersję `opset`, wagi i `net` ma tylko główny program ([jak zapisać wagi i działania](onnx-net-23.md)), dlatego `check` uruchamiaj na nim. Uruchomiony na samym module czyta go jak zwykły program AIM i zgłasza błąd typu.
 - Moduły muszą leżeć w katalogu programu lub jego podkatalogach. Ścieżkę zapisuj dokładnie tak jak na dysku, także wielkość liter, ze znakiem `/` i bez `..`. Limit to 64 moduły i łącznie 1 MiB kodu.
 - Każdy import musi być użyty. Moduł może mieć też funkcje, których dany program nie wywołuje. AIM sprawdza ich składnię, a typy i działania dopiero przy użyciu.
-- Moduły nie importują innych modułów, a funkcja nie wywołuje innej funkcji, także z tego samego pliku. Pośredni wynik przekaż w `net`.
+- Moduł nie może importować innych modułów. Jego funkcje wołają tylko funkcje zapisane wyżej w tym samym pliku. Nazwa funkcji wołanej w module musi się różnić od nazw działań, takich jak `relu`.
 - `aim build` dołącza użyte funkcje do pakietu `.safetensors` pod nazwami takimi jak `glowica__przenies`. Pakiet działa bez plików modułów. Raport `verify --json` podaje w polu `files` skrót SHA-256 każdego z nich.
 - Gdy w module jest błąd składni lub nieznana nazwa wartości, komunikat podaje miejsce importu, a potem plik modułu i wiersz, na przykład `4:8  Moduł 'glowica.aim', 5:23`. Nieznane działanie jest opisane nazwą funkcji, na przykład `glowica__przenies`. Błędy atrybutów i kształtów podaje ONNX, bez wiersza.
 

@@ -1,3 +1,4 @@
+# Szybki tryb planisty. Kolejność zleceń podpowiada sieć.
 plan fast {
     jobs 24
     machines 2

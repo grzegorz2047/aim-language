@@ -64,7 +64,7 @@ fn odleglosc(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
 - Funkcja woła tylko funkcje zapisane **wyżej** w tym samym pliku. Dlatego nie może wywołać samej siebie, także przez inną funkcję, a liczba działań jest znana przed uruchomieniem.
 - Funkcje w głównym programie mogą też wołać funkcje z importu, np. `glowica.przenies(x, wzor, v, o)`.
 - Podział na funkcje nie zmienia obliczeń. Powstają te same działania w tej samej kolejności, jakby cały kod zapisano w `net`.
-- Typy i wymiary są sprawdzane na granicy każdego wywołania, także wewnętrznego. Błąd podaje nazwę funkcji i parametru.
+- Typy i wymiary są sprawdzane na granicy każdego wywołania, także wewnętrznego. Błąd zwykle podaje nazwę funkcji i parametru. Jeśli przez złe wymiary nie da się wykonać samego działania, zobaczysz komunikat ONNX.
 - Każda funkcja w głównym programie musi być potrzebna do wyniku `net`, bezpośrednio lub przez inną funkcję.
 
 ## Funkcje z innych plików

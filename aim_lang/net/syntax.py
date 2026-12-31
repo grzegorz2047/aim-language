@@ -413,17 +413,18 @@ class _Parser:
         used = {s.op for part in (net, *net.functions) for s in part.steps}
         selected = []
         for alias, module in self.aliases.items():
-            local = module.keys() - _operations()
+            # Jeden napis na funkcję, bo alias może być długi, a wywołań wiele.
+            local = {name: f"{alias}.{name}" for name in module.keys() - _operations()}
             needed = []
             # Funkcje wołane w module są wyżej, więc jedno przejście od końca znajdzie wszystkie.
             for fn in reversed(module.values()):
                 if f"{alias}.{fn.name}" in used:
-                    steps = tuple(replace(s, op=f"{alias}.{s.op}") if s.op in local else s for s in fn.steps)
+                    steps = tuple(replace(s, op=local[s.op]) if s.op in local else s for s in fn.steps)
                     used.update(s.op for s in steps)
                     needed.append((f"{alias}.{fn.name}", replace(fn, steps=steps)))
             selected += reversed(needed)
-        # Nowa nazwa nie może trafić na przypadkowe wywołanie zapisane w którejś funkcji.
-        occupied = occupied.union(s.op for fn in (*net.functions, *(fn for _, fn in selected)) for s in fn.steps)
+        # Nowa nazwa nie może trafić na przypadkowe wywołanie zapisane w net lub w którejś funkcji.
+        occupied = occupied | used
         names = {}
         for key, _ in selected:
             name = key.replace(".", "__")

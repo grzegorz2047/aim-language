@@ -191,6 +191,7 @@ class _Function:
     nodes: tuple  # NodeProto albo _Call
     domains: tuple[str, ...]  # Domeny działań, także z funkcji wołanych wewnątrz
     size: int  # Liczba działań po rozwinięciu
+    calls: int  # Liczba wywołań po rozwinięciu, razem z tym jednym
     depth: int
 
 
@@ -255,10 +256,11 @@ class _Multi(_Parser):
         plain = [node for node in nodes if not isinstance(node, _Call)]
         depth = 1 + max((fn.depth for fn in inner), default=0)
         if depth > MAX_DEPTH:
-            self.error(f"Funkcja {name!r} przekracza {MAX_DEPTH} poziomów wywołań fn.")
+            self.error(f"Funkcja {name!r} przekracza limit {MAX_DEPTH} poziomów wywołań fn.")
         domains = dict.fromkeys([*(node.domain for node in plain), *(d for fn in inner for d in fn.domains)])
         fn = _Function(name, inputs, results, outputs, tuple(nodes), tuple(domains),
-                       len(plain) + sum(fn.size for fn in inner), depth)
+                       len(plain) + sum(fn.size for fn in inner),
+                       1 + sum(fn.calls for fn in inner), depth)
         self.functions[name] = fn  # Od teraz mogą ją wołać funkcje zapisane niżej.
         return fn
 
@@ -302,6 +304,8 @@ class _Multi(_Parser):
                                    (q.tensor_name for q in graph.quantization_annotation))
         if sum(item.fn.size if isinstance(item, _Call) else 1 for item in nodes) > MAX_NODES:
             raise ValueError("Przekroczono limit liczby operacji multi po rozwinięciu funkcji.")
+        if sum(item.fn.calls for item in nodes if isinstance(item, _Call)) > MAX_NODES:
+            raise ValueError("Przekroczono limit liczby wywołań funkcji multi po rozwinięciu.")
 
         def expand_call(name, fn, args, outputs):
             nonlocal budget
@@ -568,7 +572,8 @@ class _Multi(_Parser):
             self.error("Nadmiarowy tekst po net.")
         self.check_aliases()
         g.node.extend(self.expand(nodes, g))
-        unused = [name for name in self.functions if name not in {call[0] for call in self.calls}]
+        called = {name for name, *_ in self.calls}
+        unused = [name for name in self.functions if name not in called]
         if unused:
             raise ValueError(f"Nieużywana funkcja fn {unused[-1]!r}.")
         return model, ranges, pins

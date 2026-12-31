@@ -201,6 +201,7 @@ class NetFunctionsTests(unittest.TestCase):
              "oczekiwano f64.*'a' w wywołaniu 'modul'"),
             (NESTED.replace("modul(a: [f32; 2]) -> [f32; 2]", "modul(a: [f32; 2]) -> [f32; 1]"),
              "'m' w wywołaniu 'modul'"),
+            (NESTED.replace("modul(b)", "brak(b)"), "'brak' w funkcji 'dodaj'"),
             # Zewnętrzna funkcja nie jest potrzebna, więc wskazujemy ją, a nie tę wołaną w środku.
             (SOURCE.replace("net test", inner.replace("modul", "wew") + "fn zew(a: [f32; 2]) -> [f32; 2] "
                             "{ let y = wew(a) return y }\nnet test"), "Nieużywana funkcja fn 'zew'"),

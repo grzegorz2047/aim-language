@@ -66,7 +66,7 @@ fn odleglosc(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
 - A function calls only functions written **above** it in the same file. So it cannot call itself, not even through another function, and the number of operations is known before the program runs.
 - Functions in the main program can also call imported functions, for example `glowica.przenies(x, wzor, v, o)`.
 - Splitting code into functions does not change the calculations. You get the same operations in the same order as if all the code were written in `net`.
-- Types and dimensions are checked at the boundary of every call, including inner ones. The error gives the name of the function and the parameter.
+- Types and dimensions are checked at the boundary of every call, including inner ones. The error usually gives the name of the function and the parameter. If wrong dimensions make the operation itself impossible, you will see a message from ONNX.
 - Every function in the main program must be needed for the result of `net`, directly or through another function.
 
 ## Functions from other files

@@ -325,6 +325,13 @@ def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
     if len(functions) != len(net.functions) or reserved & functions.keys():
         raise ValueError("Powtórzona nazwa funkcji fn lub konflikt z działaniem sieci AIM.")
     check_order(net.functions, functions.keys())
+    known = functions.keys() | OPS.keys() | DTYPES.keys() | {"vector_f32"}
+    for fn in net.functions:
+        if any(s.op in graphs for s in fn.steps):
+            raise ValueError(f"Funkcja {fn.name!r} nie może wywoływać fragmentu graph.")
+        unknown = [s.op for s in fn.steps if s.op not in known]
+        if unknown:
+            raise ValueError(f"Nieznane działanie sieci {unknown[0]!r} w funkcji {fn.name!r}.")
     used = {step.op for step in net.steps}
     for fn in reversed(net.functions):
         if fn.name not in used:
@@ -336,12 +343,6 @@ def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
             raise ValueError(f"Funkcja {fn.name!r} wymaga parametrów i wyniku ostatniego let.")
         if len({p.name for p in fn.inputs}) != len(fn.inputs):
             raise ValueError(f"Powtórzony parametr w funkcji {fn.name!r}.")
-        if any(s.op in graphs for s in fn.steps):
-            raise ValueError(f"Funkcja {fn.name!r} nie może wywoływać fragmentu graph.")
-        unknown = [s.op for s in fn.steps if s.op not in functions
-                   and s.op not in OPS and s.op not in DTYPES and s.op != "vector_f32"]
-        if unknown:
-            raise ValueError(f"Nieznane działanie sieci {unknown[0]!r} w funkcji {fn.name!r}.")
         used = {name for s in fn.steps for name in s.args}
         if any(p.name not in used for p in fn.inputs):
             raise ValueError(f"Nieużywany parametr w funkcji {fn.name!r}.")
@@ -351,7 +352,7 @@ def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
         sizes[fn.name] = sum(sizes.get(s.op, 1) for s in fn.steps)
         depths[fn.name] = 1 + max(depths.get(s.op, 0) for s in fn.steps)
         if depths[fn.name] > MAX_DEPTH:
-            raise ValueError(f"Funkcja {fn.name!r} przekracza {MAX_DEPTH} poziomów wywołań fn.")
+            raise ValueError(f"Funkcja {fn.name!r} przekracza limit {MAX_DEPTH} poziomów wywołań fn.")
 
     if sum(sizes.get(s.op, 1) for s in net.steps) > MAX_STEPS:
         raise ValueError(f"Sieć AIM po rozwinięciu fn przekracza {MAX_STEPS} działań.")

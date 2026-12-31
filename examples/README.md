@@ -7,8 +7,10 @@ The easiest way to try them is [in your browser](https://grzegorz2047.pl/aim-lan
 On your own computer, [install AIM](../README.md#installation) and type this in the main project folder:
 
 ```sh
-aim run examples/greet.aim Ola
+aim run examples/greet.onnx Ola
 ```
+
+You will see `Cześć, Ola!`, which means "Hi, Ola!". After you change the code in `greet.aim`, build the program again with `aim build examples/greet.aim`.
 
 Each folder in the tables has a link to its guide. Most guides are in Polish. Folders named `lab`, `use` and `roadmap` come from successive stages of development, and the number is usually a trial or version number.
 
@@ -32,13 +34,13 @@ Each folder in the tables has a link to its guide. Most guides are in Polish. Fo
 | Example | What it does | Guide |
 |---|---|---|
 | [color.aim](color.aim) | Asks a ready network for the name of a colour. The network is in the `models` folder. | [Read](../docs/en/jezyk-w-przykladach.md) |
-| [hybrid.aim](hybrid.aim) | Two networks judge the same colour. When they do not agree well enough, the program says it does not know. | [Read](../docs/en/hybrydy.md) |
+| [hybrid.aim](hybrid.aim) | Two networks judge the same colour. When their joint score is below 80%, the program says it does not know. | [Read](../docs/en/hybrydy.md) |
 | [train.aim](train.aim) | Trains a network on a small table, `data/colors.csv`. | [Read](../docs/en/trening.md) |
 | [digits](digits) | Reading digits from 8 × 8 images and correcting the model after a mistake. | [Read](../docs/en/cyfry.md) |
 | [symbols](symbols) | Plus, minus and times signs. Compares weaker and better training. | [Read (Polish)](../docs/symbole.md) |
 | [adaptive](adaptive) | A model that improves while it runs. | [Read (Polish)](../docs/aim-3.0.md) |
 | [tuning](tuning) | AIM chooses the size of the network by itself. | [Read (Polish)](../docs/dobor.md) |
-| [quality](quality) | Files for practising how to evaluate and replace a model. | [Read (Polish)](../docs/ocena.md) |
+| [quality](quality) | Files for practising how to evaluate and replace a model. | [Read (Polish)](../docs/ocena.md), [more](../docs/wymiana.md) |
 | [models](models) | Ready networks for `color.aim` and `hybrid.aim`. | [Read (Polish)](../docs/modele.md) |
 | [data](data) | Tables of colours for training and for checking. | [Read](../docs/en/trening.md) |
 
@@ -78,10 +80,10 @@ Each folder in the tables has a link to its guide. Most guides are in Polish. Fo
 | [lab3](lab3) | A game about a shoal of fish. AIM steers every fish. | [Read (Polish)](../docs/laboratorium-3.md) |
 | [lab4](lab4) | An aurora drawn pixel by pixel. | [Read (Polish)](../docs/laboratorium-4.md) |
 | [text9](text9) | A text editor that corrects Polish. | [Read (Polish)](../docs/tekst-edytor.md) |
-| [roadmap10](roadmap10) | A chat about a travel plan and a night shift calculator. | [Read (Polish)](../docs/czat-podroz.md) |
+| [roadmap10](roadmap10) | A chat about a travel plan and a night shift calculator. | [Read (Polish)](../docs/czat-podroz.md), [more](../docs/nocna-zmiana.md) |
 | [use10](use10) | Kitchen supplies, the size of a cake tin and searching a set of rules. | [Read (Polish)](../docs/uzytkowe-10.md) |
-| [use11](use11) | Unit prices, a washing machine log and turning back time. | [Read (Polish)](../docs/uzytkowe-11.md) |
-| [use13](use13) | Eight short tasks, for example a bus departure, recipe measures and a shopping list. | [Read (Polish)](../docs/aim-13.md) |
+| [use11](use11) | Unit prices, a washing machine log and what happens when the clock is set back. | [Read (Polish)](../docs/uzytkowe-11.md), [more](../docs/zegar.md) |
+| [use13](use13) | Eight short tasks, for example a bus departure, recipe measures and checking that an entry was really added to a list. | [Read (Polish)](../docs/aim-13.md) |
 
 ## Measurements and trials
 
@@ -98,12 +100,12 @@ Each folder in the tables has a link to its guide. Most guides are in Polish. Fo
 | [evaluation9](evaluation9) | The protocol and results of the version 9 evaluation. | [Read (Polish)](../docs/ocena-9.md) |
 | [usability9](usability9) | Tasks for a trial with users. | [Read (Polish)](../docs/proba-uzytkownikow.md) |
 | [roadmap](roadmap) | Prototypes made while planning later versions. | [Read (Polish)](../docs/plan-6.0.md) |
-| [roadmap12](roadmap12) | A trial of understanding different questions and of rules that agree. | [Read (Polish)](../docs/proba-regul-12.md) |
+| [roadmap12](roadmap12) | A trial of understanding different questions and of rules that agree. | [Read (Polish)](../docs/proba-regul-12.md), [more](../docs/proba-fraz-12.md) |
 | [roadmap13](roadmap13) | A trial of predicting packing time. | [Read (Polish)](../docs/paczki-13.md) |
 
 ## Files next to the programs
 
 - `.aim` is the code that you can read and change.
-- `.safetensors` and `.onnx` are the same program after `aim build`.
+- `.safetensors` and `.onnx` files with the same name as a program are that program after `aim build`. Other files of these types hold weights or ready networks.
 - `.test.csv` contains data and expected results for `aim test`.
 - `reference.c` and `bench.py` are used for measurements. You do not need them to run the program.

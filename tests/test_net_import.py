@@ -170,7 +170,7 @@ class NetImportTests(Base):
              "Brak funkcji 'brak'"),
             # Nazwa nadana importowi nie jest częścią języka.
             ("net test", "fn f(a: [f32; 2]) -> [f32; 2] { let b = moje__dodatnia(a, a) return b }\nnet test",
-             "Nieużywana funkcja fn 'f'"),
+             "Nieznane działanie sieci 'moje__dodatnia' w funkcji 'f'"),
         ):
             with self.subTest(new=new), self.assertRaisesRegex(ValueError, message):
                 build_net(self.parse(NET.replace(old, new)), {})
@@ -231,6 +231,10 @@ class NetImportTests(Base):
         self.write("lib/inne.aim", MODULE)
         text = NET.replace("net test", 'import "lib/inne.aim" as inne\nnet test').replace("neg(x)", "inne.suma(x, x)")
         with self.assertRaisesRegex(ValueError, "Nieznane działanie sieci 'inne__suma'"):
+            build_net(self.parse(text), {})
+        self.write("lib/moje.aim", MODULE.replace("a + b", "dodatnia(a, b)"))
+        text = NET.replace("moje.dodatnia", "moje.suma").replace("neg(x)", "moje__dodatnia(x, x)")
+        with self.assertRaisesRegex(ValueError, "Nieznane działanie sieci 'moje__dodatnia'"):
             build_net(self.parse(text), {})
 
     def test_casts_and_vectors_work_in_functions(self):
@@ -425,6 +429,8 @@ class MultiFunctionTests(Base):
                     f" let a = f{levels - 1}(x) let y = Add(a, w) return (y) }}")
         self.assertEqual(self.read(tower(9, 2))[1]["nodes"], 257)
         self.assertEqual(self.read(tower(64, 1))[1]["nodes"], 2)
+        with patch("aim_lang.net.multi.MAX_NODES", 63), self.assertRaisesRegex(ValueError, "limit liczby wywołań"):
+            self.read(tower(64, 1))
         for text, message in ((tower(64, 2), "limit liczby operacji"), (tower(65, 1), "64 poziomów"),
                               (tower(3, 1, "com.microsoft.Gelu(v0)"), "'com.microsoft', której używa funkcja 'f2'")):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):

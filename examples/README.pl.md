@@ -7,8 +7,10 @@ Najprościej wypróbować je [w przeglądarce](https://grzegorz2047.pl/aim-langu
 Na swoim komputerze [zainstaluj AIM](../README.pl.md#instalacja) i wpisz w głównym folderze projektu:
 
 ```sh
-aim run examples/greet.aim Ola
+aim run examples/greet.onnx Ola
 ```
+
+Zobaczysz `Cześć, Ola!`. Po zmianie kodu w `greet.aim` zbuduj program ponownie: `aim build examples/greet.aim`.
 
 Każdy folder w tabelach ma obok link do opisu. Foldery nazwane `lab`, `use` i `roadmap` pochodzą z kolejnych etapów rozwoju, a liczba to zwykle numer próby lub wersji.
 
@@ -32,13 +34,13 @@ Każdy folder w tabelach ma obok link do opisu. Foldery nazwane `lab`, `use` i `
 | Przykład | Co robi | Opis |
 |---|---|---|
 | [color.aim](color.aim) | Pyta gotową sieć o nazwę koloru. Sieć leży w folderze `models`. | [Czytaj](../docs/jezyk-w-przykladach.md) |
-| [hybrid.aim](hybrid.aim) | Dwie sieci oceniają ten sam kolor. Przy małej zgodności program mówi, że nie wie. | [Czytaj](../docs/hybrydy.md) |
+| [hybrid.aim](hybrid.aim) | Dwie sieci oceniają ten sam kolor. Gdy ich wspólna ocena jest niższa niż 80%, program mówi, że nie wie. | [Czytaj](../docs/hybrydy.md) |
 | [train.aim](train.aim) | Uczy sieć kolorów z małej tabeli `data/colors.csv`. | [Czytaj](../docs/trening.md) |
 | [digits](digits) | Odczyt cyfr z obrazków 8 × 8 i poprawianie modelu po pomyłce. | [Czytaj](../docs/cyfry.md) |
 | [symbols](symbols) | Znaki plus, minus i razy. Porównanie słabszego i lepszego treningu. | [Czytaj](../docs/symbole.md) |
 | [adaptive](adaptive) | Model, który poprawia się w trakcie działania. | [Czytaj](../docs/aim-3.0.md) |
 | [tuning](tuning) | AIM sam wybiera wielkość sieci. | [Czytaj](../docs/dobor.md) |
-| [quality](quality) | Pliki do ćwiczenia oceny i wymiany modelu. | [Czytaj](../docs/ocena.md) |
+| [quality](quality) | Pliki do ćwiczenia oceny i wymiany modelu. | [Czytaj](../docs/ocena.md), [więcej](../docs/wymiana.md) |
 | [models](models) | Gotowe sieci dla `color.aim` i `hybrid.aim`. | [Czytaj](../docs/modele.md) |
 | [data](data) | Tabele kolorów do nauki i do sprawdzenia. | [Czytaj](../docs/trening.md) |
 
@@ -78,10 +80,10 @@ Każdy folder w tabelach ma obok link do opisu. Foldery nazwane `lab`, `use` i `
 | [lab3](lab3) | Gra o ławicy ryb. Każdą rybą steruje AIM. | [Czytaj](../docs/laboratorium-3.md) |
 | [lab4](lab4) | Zorza polarna rysowana piksel po pikselu. | [Czytaj](../docs/laboratorium-4.md) |
 | [text9](text9) | Edytor tekstu z korektą polszczyzny. | [Czytaj](../docs/tekst-edytor.md) |
-| [roadmap10](roadmap10) | Czat o planie podróży i liczenie czasu nocnej zmiany. | [Czytaj](../docs/czat-podroz.md) |
+| [roadmap10](roadmap10) | Czat o planie podróży i liczenie czasu nocnej zmiany. | [Czytaj](../docs/czat-podroz.md), [więcej](../docs/nocna-zmiana.md) |
 | [use10](use10) | Zapasy w kuchni, wielkość tortownicy i szukanie w regulaminie. | [Czytaj](../docs/uzytkowe-10.md) |
-| [use11](use11) | Ceny za jednostkę, historia pralki i cofnięcie czasu. | [Czytaj](../docs/uzytkowe-11.md) |
-| [use13](use13) | Osiem krótkich zadań, np. odjazd autobusu, miary w przepisie i lista zakupów. | [Czytaj](../docs/aim-13.md) |
+| [use11](use11) | Ceny za jednostkę, historia pralki i sprawdzenie, co się dzieje, gdy zegar się cofnie. | [Czytaj](../docs/uzytkowe-11.md), [więcej](../docs/zegar.md) |
+| [use13](use13) | Osiem krótkich zadań, np. odjazd autobusu, miary w przepisie i sprawdzenie, czy wpis naprawdę trafił na listę. | [Czytaj](../docs/aim-13.md) |
 
 ## Pomiary i próby
 
@@ -98,12 +100,12 @@ Każdy folder w tabelach ma obok link do opisu. Foldery nazwane `lab`, `use` i `
 | [evaluation9](evaluation9) | Zapis i wyniki oceny wersji 9. | [Czytaj](../docs/ocena-9.md) |
 | [usability9](usability9) | Zadania do próby z użytkownikami. | [Czytaj](../docs/proba-uzytkownikow.md) |
 | [roadmap](roadmap) | Prototypy z czasu planowania kolejnych wersji. | [Czytaj](../docs/plan-6.0.md) |
-| [roadmap12](roadmap12) | Próba rozumienia różnych pytań i zgodności reguł. | [Czytaj](../docs/proba-regul-12.md) |
+| [roadmap12](roadmap12) | Próba rozumienia różnych pytań i zgodności reguł. | [Czytaj](../docs/proba-regul-12.md), [więcej](../docs/proba-fraz-12.md) |
 | [roadmap13](roadmap13) | Próba przewidywania czasu pakowania. | [Czytaj](../docs/paczki-13.md) |
 
 ## Pliki obok programów
 
 - `.aim` to kod, który można czytać i zmieniać.
-- `.safetensors` i `.onnx` to ten sam program po zbudowaniu poleceniem `aim build`.
+- `.safetensors` i `.onnx` o tej samej nazwie co program to ten program po zbudowaniu poleceniem `aim build`. Pozostałe takie pliki zawierają wagi lub gotowe sieci.
 - `.test.csv` zawiera dane i oczekiwane wyniki dla `aim test`.
 - `reference.c` i `bench.py` służą do pomiarów. Nie są potrzebne do uruchomienia programu.

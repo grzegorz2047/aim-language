@@ -15,6 +15,7 @@ from .build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_
 from .discover import discover_functions
 from .memory import memory_report
 from .matrix import encode_matrices
+from .names import add_descriptions, rename_functions
 
 
 LIMIT = MAX_BYTES
@@ -169,8 +170,12 @@ def _weight_usage(net, arrays):
     }
 
 
-def translate(model, stem, *, strict=False, flat=False):
-    """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk."""
+def translate(model, stem, *, strict=False, flat=False, names=None):
+    """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk.
+
+    names to wynik read_names, czyli nazwa i opis dla każdej sygnatury funkcji.
+    """
+    entries = names
     g = model.graph
     types = {v.name: v for v in (*g.input, *g.value_info, *g.output)}
     names, used, weights, arrays, blobs = {}, OPS.keys() | DTYPES.keys(), [], {}, {}
@@ -253,11 +258,15 @@ def translate(model, stem, *, strict=False, flat=False):
     ports = {name: replace(port(types[key]), name=name) for key, name in names.items()}
     ports.update((weight.name, weight) for weight in net.weights)
     program, functions = (net, []) if flat else discover_functions(net, ports)
+    unused = []
+    if entries is not None:
+        taken = {*ports, *used, *(g.name for g in net.graphs), "vector_f32"}
+        program, functions, unused = rename_functions(program, functions, entries, taken)
     program, packed, encoding = encode_matrices(program, arrays, blobs.get(filename, b""),
                                                enabled=not flat)
     if filename:
         blobs[filename] = packed
-    text = format_net(program)
+    text = add_descriptions(format_net(program), functions)
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
     rebuilt = build_net(parse_net(text), blobs)
     # Po rozwinięciu fn lokalne nazwy pośrednie zależą od miejsca wywołania.
@@ -267,6 +276,8 @@ def translate(model, stem, *, strict=False, flat=False):
                  "flat_bytes": len(format_net(net).encode()), "source_bytes": len(text.encode()),
                  "expanded_steps": len(net.steps), "net_steps": len(program.steps),
                  "body_steps": sum(len(f.steps) for f in program.functions)}
+    if entries is not None:
+        discovery["names"] = {"applied": sum("generated_name" in f for f in functions), "unused": unused}
     stored = sum(map(len, blobs.values()))
     plain = stored + encoding["plain_file_bytes"] - encoding["stored_file_bytes"]
     encoding.update(flat_program_bytes=plain + discovery["flat_bytes"],

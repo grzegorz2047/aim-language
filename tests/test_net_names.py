@@ -1,0 +1,202 @@
+"""Plik z nazwami funkcji: zmienia kod AIM, a obliczenia zostawia bez zmian."""
+
+import json
+import re
+import unittest
+
+import numpy as np
+from onnx import helper, numpy_helper
+
+from aim_lang.net.convert import translate
+from aim_lang.net.names import names_template, read_names
+from aim_lang.net.syntax import parse_net
+from tests import test_net_cli
+from tests.test_net_discover25 import branches, graph
+
+
+node = helper.make_node
+
+
+def two_functions():
+    """Fragmenty matmul, tanh oraz neg, abs po trzy razy. Rozdzielają je różne działania."""
+    nodes, last = [], "x"
+    for i, name in enumerate(("Sigmoid", "Relu", "Exp", "Sqrt", "Softmax", "Add")):
+        first = node("MatMul", [last, "w"], [f"a{i}"]) if i < 3 else node("Neg", [last], [f"a{i}"])
+        nodes += [first, node("Tanh" if i < 3 else "Abs", [f"a{i}"], [f"b{i}"])]
+        last = "y" if name == "Add" else f"c{i}"
+        nodes.append(node(name, [f"b{i}", "x"] if name == "Add" else [f"b{i}"], [last]))
+    return graph(nodes, [numpy_helper.from_array(np.eye(2, dtype="f") * 2, "w")])
+
+
+def names_file(*items):
+    return json.dumps({"version": 1, "functions": [
+        dict(zip(("signature", "name", "description"), item)) for item in items]}).encode()
+
+
+class Names(unittest.TestCase):
+    def setUp(self):
+        self.model = two_functions()
+        self.text, _, self.onnx, info = translate(self.model, "demo")
+        self.functions = info["discovery"]["functions"]
+        self.assertEqual([fn["calls"] for fn in self.functions], [3, 3])
+        self.a, self.b = [fn["signature"] for fn in self.functions[:2]]
+
+    def named(self, *items):
+        text, _, model, info = translate(self.model, "demo", names=read_names(names_file(*items)))
+        self.assertEqual(model.SerializeToString(), self.onnx.SerializeToString())
+        return text, info["discovery"]
+
+    def test_names_and_descriptions_change_only_the_source(self):
+        text, report = self.named((self.b, "druga", "Zdanie. " * 40), (self.a, "pierwsza"))
+        old = [fn["name"] for fn in self.functions[:2]]
+        self.assertEqual([fn["name"] for fn in report["functions"][:2]], ["pierwsza", "druga"])
+        self.assertEqual([fn["generated_name"] for fn in report["functions"][:2]], old)
+        self.assertEqual(report["names"], {"applied": 2, "unused": []})
+        self.assertEqual(report["source_bytes"], len(text.encode()))
+        comment = re.search(r"\n\n((?:# .*\n)+)fn druga\(", text)[1]
+        self.assertTrue(comment.startswith("# Opis (AIM go nie sprawdza): Zdanie."))
+        self.assertLessEqual(max(map(len, comment.splitlines())), 100)
+        self.assertEqual(comment.count("Zdanie."), 40)
+        # Po cofnięciu nazw i usunięciu komentarza zostaje dokładnie poprzedni kod.
+        plain = re.sub(r"(?m)^# .*\n", "", text)
+        for new, name in zip(("pierwsza", "druga"), old):
+            plain = re.sub(rf"\b{new}\(", f"{name}(", plain)
+        self.assertEqual(plain, self.text)
+
+    def test_two_functions_can_swap_names(self):
+        a, b = [fn["name"] for fn in self.functions[:2]]
+        text, _ = self.named((self.a, b), (self.b, a))
+        self.assertNotEqual(text, self.text)
+        self.assertEqual({fn.name for fn in parse_net(text).functions}, {fn["name"] for fn in self.functions})
+
+    def test_unusual_but_valid_names_keep_the_model(self):
+        for name in ("__fn1", "__fn2", "fn", "import", "graph", "weight", "_", "Neg", "multi", "a" * 80):
+            with self.subTest(name=name):
+                try:
+                    entries = read_names(names_file((self.a, name)))
+                except ValueError as error:
+                    self.assertIn("nie może być nazwą funkcji", str(error))
+                else:
+                    text, _, model, _ = translate(self.model, "demo", names=entries)
+                    self.assertIn(f"\nfn {name}(", text)
+                    self.assertEqual(model.SerializeToString(), self.onnx.SerializeToString())
+
+    def test_taken_names_are_refused(self):
+        other = self.functions[1]["name"]
+        for name in ("x", "y", "w", "demo", "relu", "f32", "vector_f32", "p1", "v1", "wynik", "a1"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "zajęta|nie może być nazwą"):
+                self.named((self.a, name))
+        for items in (((self.a, other),), ((self.a, "ta"), (self.b, "ta"))):
+            with self.assertRaisesRegex(ValueError, "Dwie funkcje"):
+                self.named(*items)
+
+    def test_a_name_never_moves_to_another_function(self):
+        other = translate(branches(), "demo")[3]["discovery"]["functions"][0]["signature"]
+        text, report = self.named((self.a, "moja"), (other, "obca", "Nie z tego modelu"))
+        self.assertNotIn("obca", text)
+        self.assertEqual(report["names"], {"applied": 1, "unused": [other]})
+        with self.assertRaisesRegex(ValueError, "Żadna sygnatura"):
+            self.named((other, "obca"))
+
+    def test_an_unchanged_template_gives_the_same_program(self):
+        raw = names_template(self.functions).encode()
+        text = translate(self.model, "demo", names=read_names(raw))[0]
+        self.assertEqual(text, self.text)
+        # Szablon z programu z nazwami zachowuje pracę wykonaną wcześniej.
+        _, report = self.named((self.a, "moja", "Mój opis"))
+        entries = read_names(names_template(report["functions"]).encode())
+        self.assertEqual(entries[self.a], ("moja", "Mój opis"))
+        self.assertEqual(len(entries), len(self.functions))
+        with self.assertRaisesRegex(ValueError, "nie ma funkcji do nazwania"):
+            names_template([])
+
+    def test_a_description_cannot_add_code(self):
+        for text in ("raz\nfn zla(", "raz\rdwa", "raz\u2028dwa", "raz\x00", "raz\u202edwa", "x" * 2001):
+            with self.subTest(text=ascii(text[:12])), self.assertRaisesRegex(ValueError, "Wpis 1.*opis"):
+                read_names(names_file((self.a, "moja", text)))
+        text, _ = self.named((self.a, "moja", 'Tekst */ // # " } fn moja( \\n 100% żółć 🙂'))
+        self.assertEqual(len(parse_net(text).functions), len(self.functions))
+
+    def test_damaged_files_are_refused(self):
+        good = {"signature": self.a, "name": "moja"}
+        for functions in ([], {}, [1], [{"name": "moja"}], [{**good, "opis": "x"}], [{**good, "name": 1}],
+                          [{**good, "description": None}], [good, {**good, "name": "inna"}],
+                          [{**good, "signature": self.a[:-1]}], [{**good, "signature": self.a.upper() + "\n"}],
+                          *([{**good, "name": name}] for name in
+                            ("", "1a", "a b", "a.b", "a-b", "żółć", "let", "net", "return", "a\n", "a" * 81))):
+            with self.subTest(functions=str(functions)[-60:]), self.assertRaises(ValueError):
+                read_names(json.dumps({"version": 1, "functions": functions}).encode())
+        entry = json.dumps(good)
+        for raw in (b"", b"\xff", b"[]", b"{", b"[" * 100000, b'{"functions": [' + entry.encode() + b"]}",
+                    f'{{"version": true, "functions": [{entry}]}}'.encode(),
+                    f'{{"version": 2, "functions": [{entry}]}}'.encode(),
+                    f'{{"version": 1, "functions": [{entry}], "functions": [{entry}]}}'.encode(),
+                    f'{{"version": 1, "functions": [{entry[:-1]}, "name": "inna"}}]}}'.encode()):
+            with self.subTest(raw=raw[:40]), self.assertRaises(ValueError):
+                read_names(raw)
+        self.assertEqual(read_names(b"\xef\xbb\xbf" + names_file((self.a, "moja"))), {self.a: ("moja", "")})
+
+
+class NamesCommand(unittest.TestCase):
+    setUp = test_net_cli.NetCommands.setUp
+    cli = test_net_cli.NetCommands.cli
+    convert = test_net_cli.NetCommands.convert
+
+    def test_template_edit_convert_and_build(self):
+        self.model.write_bytes(two_functions().SerializeToString())
+        names = self.root / "nazwy.json"
+        said = self.cli("convert", self.model, "-o", self.file, "--names-template", names)
+        self.assertIn("a potem podaj go w --names", said)
+        data = json.loads(names.read_bytes())
+        data["functions"][0].update(name="moja", description="Zażółć gęślą jaźń")
+        names.write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+
+        again = self.root / "drugi" / self.file.name
+        again.parent.mkdir()
+        said = self.cli("convert", self.model, "-o", again, "--names", names)
+        self.assertIn("fn moja", said)
+        self.assertIn("# Opis (AIM go nie sprawdza): Zażółć gęślą jaźń\nfn moja(", again.read_text("utf-8"))
+        report = json.loads(again.with_suffix(".report.json").read_bytes())
+        self.assertEqual(report["discovery"]["names"]["file"], "nazwy.json")
+        self.assertTrue(report["structure"]["exact"] and report["verification"]["exact"])
+        for path in (self.file, again):
+            self.cli("build", path)
+        self.assertEqual(self.file.with_suffix(".onnx").read_bytes(), again.with_suffix(".onnx").read_bytes())
+        self.cli("verify", again.with_suffix(".safetensors"), "--against", self.model)
+
+    def test_refusals_leave_no_files(self):
+        names = self.root / "nazwy.json"
+        names.write_bytes(names_file(("0" * 64, "moja")))
+        empty = self.root / "pusty.json"
+        empty.write_bytes(b"")
+        before = set(self.root.iterdir())
+        for options, message in (
+                (("--names", names), "Żadna sygnatura"), (("--names", empty), "poprawnym JSON"),
+                (("--names", self.root / "brak.json"), "zwykłego pliku"),
+                (("--flat", "--names", names), "--flat"), (("--multi", "--names", names), "--multi"),
+                (("--flat", "--names-template", "a.json"), "--flat"),
+                (("--multi", "--names-template", "a.json"), "--multi"),
+                (("--names-template", self.root / "a.txt"), ".json"),
+                (("--names-template", self.root / "brak" / "a.json"), "istniejącym katalogu"),
+                (("--names-template", names), "już istnieje"),
+                (("--names-template", self.root / "." / "kolory.report.json"), "taką samą nazwę")):
+            with self.subTest(options=options[::2]):
+                self.model.write_bytes(two_functions().SerializeToString())
+                self.assertIn(message, self.convert(*options, code=2)["error"])
+                self.assertEqual(set(self.root.iterdir()), before)
+
+    def test_unused_entries_are_reported(self):
+        self.model.write_bytes(two_functions().SerializeToString())
+        first = self.root / "pierwszy.aim"
+        self.cli("convert", self.model, "-o", first)
+        signature = json.loads(first.with_suffix(".report.json").read_bytes())["discovery"]["functions"][0]["signature"]
+        names = self.root / "nazwy.json"
+        names.write_bytes(names_file((signature, "moja"), ("0" * 64, "obca")))
+        said = self.cli("convert", self.model, "-o", self.file, "--names", names)
+        self.assertIn("bez funkcji w tym modelu: 1", said)
+        report = json.loads(self.file.with_suffix(".report.json").read_bytes())
+        self.assertEqual(report["discovery"]["names"]["unused"], ["0" * 64])
+
+
+if __name__ == "__main__":
+    unittest.main()

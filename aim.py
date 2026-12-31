@@ -533,6 +533,10 @@ def main():
                            help="Eksperymentalnie rozwiń wybrany operator w --multi (można powtarzać)")
     converter.add_argument("--flat", action="store_true",
                            help="Zachowaj osobne kroki i oryginalne tablice wag bez wydzielania funkcji")
+    converter.add_argument("--names", type=Path, metavar="NAZWY.json",
+                           help="Nazwij znalezione funkcje według pliku z nazwami i opisami")
+    converter.add_argument("--names-template", type=Path, metavar="NAZWY.json",
+                           help="Zapisz też plik do uzupełnienia nazw i opisów funkcji")
     converter.add_argument("--json", action="store_true", help="Wypisz raport porównania w JSON")
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")

@@ -16,6 +16,7 @@ from .syntax import format_net, parse_net
 from .build import DTYPES, GRAPH_OPS, build_net, port
 from .convert import LIMIT, digest, file_info, read_limited, reference, translate
 from .modules import Modules
+from .names import MAX_NAMES_BYTES, names_template, read_names
 from .verify import compare, make_session, structure
 
 
@@ -201,7 +202,16 @@ def _verify(args):
         dest = args.output or ref.with_name(ref.stem + "-net.aim")
         if dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
             raise ValueError("Podaj plik .aim w istniejącym katalogu wyjściowym.")
-        text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat)
+        template = args.names_template
+        if args.flat and (args.names or template):
+            raise ValueError("--flat nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
+        if template and (template.suffix.lower() != ".json" or not template.parent.is_dir()):
+            raise ValueError("Podaj w --names-template plik .json w istniejącym katalogu.")
+        raw_names = read_limited(args.names, MAX_NAMES_BYTES) if args.names else None
+        text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat,
+                                                names=None if raw_names is None else read_names(raw_names))
+        if raw_names is not None:
+            report["discovery"]["names"].update(file=args.names.name, **file_info(raw_names))
         files = {dest.parent / name: raw for name, raw in assets.items()}
         files[dest] = text.encode("utf-8")
         manifest = {p.name: file_info(raw) for p, raw in files.items()}
@@ -226,6 +236,10 @@ def _verify(args):
         report["error"] = "Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
     if report["ok"] and converting:
         files[dest.with_suffix(".report.json")] = _json(report).encode()
+        if template:
+            if template.resolve() in {p.resolve() for p in files}:
+                raise ValueError("Plik --names-template ma taką samą nazwę jak inny plik wyniku.")
+            files[template] = names_template(report["discovery"]["functions"]).encode()
         _write_new(files)
     if args.json:
         print(_json(report), end="")
@@ -244,9 +258,14 @@ def _verify(args):
                 for fn in report["discovery"]["functions"]:
                     print(f"fn {fn['name']}  ·  wywołania: {fn['calls']}, "
                           f"operacje w funkcji: {len(fn['operators'])}")
-                    if "suggested_name" in fn:
+                    if "generated_name" in fn:
+                        print(f"  Nazwa z pliku. Bez niego: {fn['generated_name']}.")
+                    elif "suggested_name" in fn:
                         print(f"  Struktura funkcji sugeruje nazwę {fn['suggested_name']}.")
                 stats = report["discovery"]
+                if template:
+                    print(f"Uzupełnij nazwy i opisy w pliku {_terminal(template)}, "
+                          "a potem podaj go w --names.")
                 if stats["functions"]:
                     print(f"Kod AIM: {stats['source_bytes']} B, "
                           f"w trybie --flat: {stats['flat_bytes']} B.")
@@ -266,6 +285,9 @@ def _verify(args):
                       "Bez pomiaru RAM procesu.")
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
+        if report["ok"] and converting and report["discovery"].get("names", {}).get("unused"):
+            print(f"Wpisy z pliku nazw bez funkcji w tym modelu: {len(report['discovery']['names']['unused'])}. "
+                  "Ich sygnatury są w raporcie.", file=sys.stderr)
         if report["ok"] or not converting:
             for warning in _loss_warnings(report):
                 print(_terminal(warning), file=sys.stderr)
@@ -344,6 +366,8 @@ def _multi(args, path=None, source=None):
     if args.command == "convert":
         if args.strict or args.flat or args.cases or args.with_probes:
             raise ValueError("--multi sprawdza strukturę bez --strict, --flat, --cases i --with-probes.")
+        if args.names or args.names_template:
+            raise ValueError("--multi nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
         dest = args.output or args.model.with_name(args.model.stem + "-multi.aim")
         files, report = translate_multi(args.model, dest, args.lower_op)
         files[dest.with_suffix(".report.json")] = _json(report).encode()

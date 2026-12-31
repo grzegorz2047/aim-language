@@ -111,7 +111,7 @@ Pełne mapy wiersz po wierszu są w katalogu [`mapy`](mapy).
 5. **`convert` bez zbędnych kopii.** Kształty wpisujemy we wczytany model tylko na czas tłumaczenia, a potem przywracamy jego poprzedni stan. Wagi czytamy wprost z gotowego archiwum.
 6. **Porównanie po jednej sesji.** `convert` i `verify` liczą wyniki wszystkich warstw i wynik końcowy kolejno dla obu modeli, a potem porównują typy, wymiary i **skróty SHA-256** wyników. Ta droga umie tylko potwierdzić pełną zgodność. Przy każdej różnicy lub błędzie decyzję podejmuje dotychczasowe porównanie bajt po bajcie i to ono tworzy raport.
 
-Punkt 6 to jedyne miejsce, w którym porównanie bajtów zastąpił skrót. Przypadkowa zgodność dwóch różnych wyników jest praktycznie niemożliwa, ale to zmiana zasady i warto ją świadomie zatwierdzić.
+Punkt 6 to jedyne miejsce, w którym porównanie bajtów zastąpił skrót. Przypadkowa zgodność dwóch różnych wyników jest praktycznie niemożliwa, ale to zmiana zasady. Została świadomie zatwierdzona.
 
 Zmiana to 482 nowe i 80 usuniętych wierszy w `aim_lang/net` oraz 27 testów w `tests/test_net_ram.py`.
 
@@ -194,4 +194,4 @@ python research/ram-kompilacja/zgodnosc.py ../aim-stary .
 
 ## Polecam
 
-**Wdrożyć pomysły 1, 2 i 4 razem, czyli to, co jest na tej gałęzi.** Dla programu wielkości SmolLM2-135M `build` potrzebuje wtedy 2,3 GiB, `convert` 3,1 GiB, a `check` i `run` 1,6 GiB. Format plików, limity i kontrole pozostają bez zmian. Przed scaleniem trzeba powtórzyć pomiar i `zgodnosc.py` na Windows oraz zatwierdzić porównywanie wyników przez SHA-256 (punkt 6). Wariant z dyskiem i pomysł 4a warto zostawić na później.
+**Wdrożyć pomysły 1, 2 i 4 razem, czyli to, co jest na tej gałęzi.** Dla programu wielkości SmolLM2-135M `build` potrzebuje wtedy 2,3 GiB, `convert` 3,1 GiB, a `check` i `run` 1,6 GiB. Format plików, limity i kontrole pozostają bez zmian. Porównywanie wyników warstw przez SHA-256 (punkt 6) jest zatwierdzone. Przed scaleniem trzeba powtórzyć pomiar i `zgodnosc.py` na Windows. Wariant z dyskiem i pomysł 4a warto zostawić na później.

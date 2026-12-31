@@ -2,7 +2,7 @@
  "warstwa": 15,
  "model": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
  "kod": {
-  "uruchom.py": "ee94a80472966989b86e7a1bb4300aa86df3016be1e674827b462056c18cf0fe",
+  "uruchom.py": "6017a94fa91eb40f02f3b67645fe26feb292301f7af6c0ccc30eac47b4b0ea5c",
   "warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292",
   "programy": {
    "zwykla": {
@@ -46,7 +46,9 @@
   "pozostałe błędy odrzucone": true,
   "wagi w grafie te same co w modelu": true,
   "druga runda bez kopii wag": true,
-  "wcześniejsze słowa nie widzą ostatniego": true
+  "wcześniejsze słowa nie widzą ostatniego": true,
+  "programy z katalogu zgodne z modelem i debuggerem": true,
+  "kosinusy, sinusy i grupy zgodne ze wzorem": true
  },
  "odpowiedzi": [
   {
@@ -122,6 +124,32 @@
    }
   }
  ],
+ "programy_z_katalogu": {
+  "zwykla": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 0.9630838632583618
+  },
+  "alfa-0": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 0.9630838632583618
+  },
+  "alfa-025": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.8585013151168823
+  },
+  "alfa-1": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.6359649896621704
+  },
+  "dwie-rundy": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.6359649896621704
+  },
+  "zepsuta": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 0.9630838632583618
+  }
+ },
  "granica_krokow": 256,
  "porownania": [
   {
@@ -450,6 +478,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 50,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 0,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -461,6 +490,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 104,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -472,6 +502,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 104,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -483,6 +514,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 104,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -494,6 +526,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 100,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 0,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -505,6 +538,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 104,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,

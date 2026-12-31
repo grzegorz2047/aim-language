@@ -8,6 +8,15 @@
 | **2** | [czytelna reguła zamiast uwagi jednej głowicy i wektor dodany do stanu](#krok-2-własna-reguła-i-dodany-kierunek) | gotowe |
 | **3** | [wcześniejsze wyjście: dalsze warstwy ruszają tylko, gdy trzeba](#krok-3-wcześniejsze-wyjście) | gotowe |
 
+**Słowniczek:**
+
+- **stan** to 576 liczb, które sieć niesie dla każdego słowa. Każda warstwa coś do nich dodaje.
+- **uwaga** to liczby mówiące, na które wcześniejsze słowa patrzy dane słowo. **Głowica** to część warstwy z własną uwagą. Tutaj jest ich dziewięć.
+- **MLP** to druga część warstwy. Liczy każde słowo osobno.
+- **logit** to punkty słowa, zanim zamienimy je na szanse.
+- **FP32 i FP64** to zapis liczby na 32 albo 64 bitach.
+- „Słowo” to token, czyli czasem kawałek słowa.
+
 ## Co liczy AIM, a co debugger
 
 | Część | Kroki 1 i 2 | Krok 3 |
@@ -37,7 +46,9 @@ Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i plik
 python research/debugger/wstrzykiwanie/wagi.py
 ```
 
-Wyuczone tablice są kopiowane bez zmian. Tablice kosinusów i sinusów dla pozycji słów są liczone na miejscu. Jeśli inny procesor policzy ich ostatni bit inaczej, polecenie to powie i podpowie, co zrobić.
+Jeśli nie masz jeszcze modelu, polecenie pobierze go przy okazji (około 270 MB). Własny katalog z modelem wskaż zmienną środowiskową `AIM_DEBUGGER_MODEL`. Opcja `--model` z debuggera tu nie działa.
+
+Wartości wyuczonych tablic się nie zmieniają. Model zapisuje je na 16 bitach, a my na 32, co niczego nie zaokrągla. Tablice kosinusów i sinusów dla pozycji słów są liczone na miejscu. Jeśli inny procesor policzy ich ostatni bit inaczej, polecenie to powie i podpowie, co zrobić.
 
 ## Krok 1: pętla w jednej warstwie
 
@@ -94,7 +105,9 @@ Pełna pętla zmienia pierwszą odpowiedź. Zepsuta wersja wygląda dokładnie j
 python research/debugger/wstrzykiwanie/sprawdz_petla.py
 ```
 
-Wszystkie przeszły. Liczby są w [wynik.json](petla/wynik.json). Sprawdzono cztery zdania, programy na 16 i na 9 słów, w FP32 i w FP64.
+Wszystkie przeszły. Liczby są w [wynik.json](petla/wynik.json). Sprawdzono cztery zdania, programy na 16 i na 9 słów, w FP32 i w FP64. W katalogu leżą programy na 16 słów w FP32. Pozostałe skrypt tworzy na chwilę z tych samych plików: zmienia tylko rozmiary, typ liczb i sumę pliku wag. Graf i dodatkowe celowe błędy sprawdzono tylko dla 16 słów w FP32, a błędy tylko na pierwszym zdaniu.
+
+**Krok zapisu** to najmniejsza względna zmiana liczby: 2^-23 (FP32) albo 2^-52 (FP64), liczona od największej wartości w wierszu, czyli przy jednym słowie.
 
 | Zasada | Wynik |
 |---|---|
@@ -103,11 +116,13 @@ Wszystkie przeszły. Liczby są w [wynik.json](petla/wynik.json). Sprawdzono czt
 | `alfa` 1 zgadza się z dwiema rundami | tak, w granicy dwóch zaokrągleń |
 | `alfa` 0,25 zmienia wynik | tak, ponad 355 tys. kroków w FP32 |
 | Zepsuta wersja odrzucona | tak, ponad 341 tys. kroków od właściwej w FP32 |
-| Wagi w zbudowanym grafie są te same co w modelu | tak, porównane bajt po bajcie |
-| **Druga runda używa tych samych tablic, bez kopii** | tak: każda ma w grafie jeden zapis i dwa użycia, a łączny rozmiar się nie zmienia |
+| Wagi w zbudowanym grafie są te same co w modelu | tak, każda liczba co do bitu |
+| Programy z katalogu, czyli te z tabeli poleceń, zgadzają się z modelem i debuggerem | tak |
+| Kosinusy, sinusy i podział głowic na grupy są zgodne ze wzorem | tak, różnica poniżej 0,000001 |
+| **Druga runda używa tych samych tablic, bez kopii** | tak: każda wyuczona tablica ma w grafie jeden zapis i dwa użycia, a łączny rozmiar się nie zmienia |
 | Zmiana ostatniego słowa nie rusza wcześniejszych | te same bity |
 
-- **Krok zapisu** to 2^-23 (FP32) albo 2^-52 (FP64) największej wartości w wierszu. Granicę 256 zapisano przed pierwszym uruchomieniem (commit `177b666`). W tej sieci pojedyncze liczby stanu bywają dużo większe od reszty. Dlatego podajemy też surowszą miarę, względem typowej wartości w wierszu. Tam różnica to najwyżej 27,8 kroku.
+- **Granicę 256** zapisano przed pierwszym uruchomieniem (commit `177b666`). W tej sieci pojedyncze liczby stanu bywają dużo większe od reszty. Dlatego podajemy też surowszą miarę, względem typowej wartości w wierszu. Tam różnica to najwyżej 27,8 kroku.
 - **Inne celowe błędy też odpadają:** odwrócony znak `alfa`, zmiana liczona w złą stronę, dodanie do złego stanu i zamienione normalizacje w drugiej rundzie. Gdy druga runda pomija wynik pierwszej w programie bez `alfa`, odrzuca go już kompilator.
 
 Testy bez modelu, na warstwie z losowymi wagami o tych samych wymiarach:
@@ -147,7 +162,7 @@ let wynik = po_warstwie + dodatek
 | [oba](regula/oba.aim) | obie zmiany naraz | `python research/debugger/wstrzykiwanie/uruchom.py regula/oba.aim` |
 | [zepsuta](regula/zepsuta.aim) | **celowo zła:** reguła trafia do głowicy 1 | `python research/debugger/wstrzykiwanie/uruchom.py regula/zepsuta.aim` |
 
-Plik uruchamiający jest ten sam co w kroku 1. Dodane liczby to numery słów (16), numery głowic (9) i wektor kierunku (576). Leżą w pliku wag obok nietkniętych tablic modelu.
+Do tego dochodzą wiersze na początku pliku: inny plik wag z jego sumą, deklaracje dodanych liczb i, przy regule, import modułu. Plik uruchamiający jest ten sam co w kroku 1. Dodane liczby to numery słów (16), numery głowic (9) i wektor kierunku (576). Leżą w pliku wag obok nietkniętych tablic modelu.
 
 ### Skutek w całej sieci
 
@@ -159,7 +174,7 @@ Plik uruchamiający jest ten sam co w kroku 1. Dodane liczby to numery słów (1
 | My cat likes to sleep on the | couch 69,2% | couch 73,2% | **floor 13,8%** (couch 10,7%) | couch 67,3% |
 
 - **Kierunek** wypycha „Paris” z pierwszej trójki i wprowadza do niej „Rome”. Przy okazji mocno psuje zdania, które nie mają nic wspólnego ze stolicami. To nie jest więc precyzyjna podmiana jednej wiadomości.
-- Najpierw próbowaliśmy różnicy samych wierszy „Rome” i „Paris” z tabeli słów. Przy siłach od 1 do 32 „Rome” nie weszło do pierwszej trójki. Wtedy zmieniliśmy kierunek na obecny.
+- Najpierw próbowaliśmy różnicy samych wierszy „Rome” i „Paris” z tabeli słów, z siłą od 1 do 32. „Rome” nie weszło do pierwszej trójki, więc zmieniliśmy kierunek. **Przerwaliśmy jednak za wcześnie:** przy sile 48 „Rome” ma już 73,7%, a przy 64 nawet 85,8%, ale wtedy psują się pozostałe zdania. Ta próba nie znaczy więc, że tamten kierunek nie działa.
 - **Reguła** zmienia odpowiedzi tylko trochę. To dowód, że daje się wstawić, a nie że głowica 0 jest ważna albo że reguła opisuje jej pracę.
 
 ### Kontrole
@@ -168,19 +183,20 @@ Plik uruchamiający jest ten sam co w kroku 1. Dodane liczby to numery słów (1
 python research/debugger/wstrzykiwanie/sprawdz_regula.py
 ```
 
-Wszystkie przeszły. Liczby są w [wynik.json](regula/wynik.json). Zakres i granica są takie same jak w kroku 1.
+Wszystkie przeszły. Liczby są w [wynik.json](regula/wynik.json). Zdania, długości, FP32 i FP64 oraz granica są takie same jak w kroku 1. Graf i celowe błędy też sprawdzono tylko dla 16 słów w FP32, a błędy na pierwszym zdaniu.
 
 | Zasada | Wynik |
 |---|---|
 | Wynik zgadza się z osobnym rachunkiem debuggera | największa różnica 1,8 kroku zapisu, granica 256 |
-| Odpowiedź z regułą zgadza się ze zmianą `L15.H0~poprzednie` w debuggerze | logity różnią się najwyżej o 0,00005 |
+| Odpowiedź z regułą zgadza się z tą samą regułą włączoną w debuggerze (zmiana `L15.H0~poprzednie`) | logity różnią się najwyżej o 0,00005. Granicę 0,01 dopisano po pomiarze |
+| Programy z katalogu zgadzają się z modelem i debuggerem | tak |
 | Mechanizm bez skutku daje **te same bity** co zwykła warstwa | tak: reguła dla głowicy 9, której nie ma, i kierunek z siłą 0 |
 | Zepsuta wersja odrzucona | tak, ponad 269 tys. kroków w FP32. Zgadza się za to z regułą w głowicy 1 |
 | Wyuczone tablice w grafie te same co w modelu, każda użyta raz | tak |
 | W grafie przybyły tylko podane małe dane | tak |
 | Zmiana ostatniego słowa nie rusza wcześniejszych | te same bity |
 
-Odpadły też inne celowe błędy: zły numer głowicy w wersji „oba”, reguła dodana do uwagi zamiast w jej miejsce, odwrócony znak kierunku i kierunek dodany przed MLP. Regułę „patrz na bieżące słowo” odrzucił kompilator, bo jeden z wyników przestał być używany.
+Odpadły też inne celowe błędy: reguły „patrz na bieżące słowo” i „patrz na następne słowo”, zły numer głowicy w wersji „oba”, reguła dodana do uwagi zamiast w jej miejsce, odwrócony znak kierunku i kierunek dodany przed MLP.
 
 Testy bez modelu:
 
@@ -195,6 +211,8 @@ Ostatnie trzy warstwy SmolLM2 to trzy osobne programy AIM: [czesc-27](wyjscie/cz
 1. Część 27 oddaje stan i **sygnał**: jak pewna byłaby odpowiedź odczytana już teraz, w promilach.
 2. Sygnał dostaje mały **program decyzji**. Odpowiada „dalej” albo „koniec”.
 3. Część 28 rusza tylko po „dalej”. Potem to samo dzieje się przed częścią 29.
+
+Sygnał przy ostatnim słowie wybiera skrypt w Pythonie i zaokrągla go do całych promili, bo program decyzji przyjmuje liczby całkowite. Sygnał 699,6 liczy się więc jak 700.
 
 Sygnał to cztery wiersze dopisane do zwykłej warstwy i moduł [pewnosc.aim](wyjscie/pewnosc.aim). `stan` to wynik warstwy:
 
@@ -245,30 +263,42 @@ frame s: Sygnal output 8 {
 python research/debugger/wstrzykiwanie/sprawdz_wyjscie.py
 ```
 
-Trwa to poniżej minuty. Wszystkie przeszły, dla ośmiu zdań, programów na 16 i na 9 słów, w FP32 i w FP64. Liczby są w [wynik.json](wyjscie/wynik.json). Granice zapisano przed pierwszym porównaniem (commit `58fd512`).
+Trwa to około minuty. Wszystkie przeszły, dla ośmiu zdań, programów na 16 i na 9 słów, w FP32 i w FP64. Liczby są w [wynik.json](wyjscie/wynik.json). Granice zapisano przed pierwszym porównaniem (commit `58fd512`).
 
 | Zasada | Wynik w FP32 |
 |---|---|
 | Każda część zgadza się z debuggerem | największa różnica 84 kroki zapisu, granica 256 |
 | Trzy części po kolei zgadzają się z debuggerem | 128 kroków, granica 768 |
 | Sygnał zgadza się z debuggerem | różnica najwyżej 0,0015 promila, granica 0,5 |
-| Po „koniec” dalsze programy **naprawdę nie ruszyły** | tak: licznik się zgadza, a w ich miejsce wstawiono pułapkę, która przerwałaby całość |
+| Po „koniec” dalsze programy **naprawdę nie ruszyły** | tak: kontrola ma własny licznik założony na ONNX Runtime, a niedozwolone uruchomienie przerwałoby całość |
 | Wynik po „koniec” to stan z tego samego miejsca pełnego przebiegu | te same bity |
+| Programy z katalogu dają odpowiedzi z tabeli „Skutek” i zgadzają się z debuggerem | tak |
 | Odpowiedź po „koniec” zgadza się z odczytem debuggera w tym miejscu | logity różnią się najwyżej o 0,00003 |
 | Program decyzji odpowiada dobrze na każdą liczbę od 0 do 1000 | tak |
 | Zepsuta wersja odrzucona | tak: przy każdym zdaniu uruchamia inne programy niż właściwa |
 | Wagi w grafach są te same co w modelu, każda użyta raz | tak |
 | Zmiana ostatniego słowa nie rusza wcześniejszych | te same bity |
 
-Skąd 84 kroki, skoro w kroku 1 było 1,9? W dwóch zdaniach, które obejrzeliśmy osobno, duże różnice są w warstwie 28, przy pierwszym słowie i w pustych miejscach. Największa liczba pierwszego słowa maleje tam z 23 799 do 8309, więc zaokrąglenia dużych liczb są większe względem wyniku. Pozostałe prawdziwe słowa miały najwyżej 2,8 kroku.
+**Skąd 84, skoro w pierwszej części pokazu było 1,9?** Obie największe różnice, 84 i 128, są w pustych miejscach za tekstem, a nie w słowach zdania. Największa liczba stanu mocno maleje tam w warstwie 28, więc zaokrąglenia dużych liczb są większe względem wyniku. Puste miejsca nie wpływają na odpowiedź. Po trzech częściach pierwsze słowo różni się najwyżej o 21,1 kroku, a pozostałe słowa zdania o 3,8.
 
-Odpadły też inne celowe błędy: oddanie stanu sprzed warstwy, sygnał bez normalizacji i sygnał ze stanu sprzed warstwy.
+Odpadły też inne celowe błędy, sprawdzone na pierwszym zdaniu dla 16 słów w FP32: oddanie stanu sprzed warstwy, sygnał bez normalizacji i sygnał ze stanu sprzed warstwy.
 
 Testy bez modelu:
 
 ```bash
 python -m unittest research/debugger/wstrzykiwanie/test_wyjscie.py
 ```
+
+## Niezależna recenzja
+
+Trzy osobne sprawdzenia przeliczyły pokaz własnym kodem i próbowały oszukać kontrole. **Programy i tabele odpowiedzi okazały się poprawne, ale kontrole miały luki.** Najważniejsze poprawki:
+
+- Kontrole oceniały tylko świeże kopie programów. Teraz oceniają też pliki z katalogu.
+- Celowy błąd, którego nie udało się wstawić, liczył się jako odrzucony. Teraz przerywa kontrolę.
+- Licznik uruchomień był częścią sprawdzanego skryptu. Teraz kontrola ma własny.
+- Błąd opisany jako „patrz na bieżące słowo” był naprawdę „patrz na następne słowo”. Teraz są oba.
+
+Granice zgodności się nie zmieniły.
 
 ## Czego ten pokaz nie dowodzi
 

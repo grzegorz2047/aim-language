@@ -29,6 +29,7 @@ from netdbg.runner import Runner
 GRANICA = 256
 PROGRAMS = ("zwykla", "alfa-0", "alfa-025", "alfa-1", "dwie-rundy", "zepsuta")
 FOLDER = HERE / "petla"
+COMPILER = {"druga runda dostaje stan sprzed pierwszej"}   # Ten błąd ma odrzucić już kompilator. Pozostałe: porównanie.
 
 
 def sha(data):
@@ -63,7 +64,7 @@ def variant(model, folder, layer=wagi.LAYER, words=wagi.WORDS, double=False, cha
 
 
 def expected(runner, layer, h):
-    """Niezależny rachunek debuggera (NumPy) dla każdej wersji."""
+    """Osobny rachunek debuggera (NumPy) dla każdej wersji."""
     h1 = uruchom.layer(runner, layer, h)
     h2 = uruchom.layer(runner, layer, h1)
     loop = {a: h1 + h.dtype.type(a) * (h2 - h1) for a in (0, 0.25, 1)}
@@ -86,12 +87,33 @@ def same_bits(a, b):
     return a.dtype == b.dtype and a.tobytes() == b.tobytes()
 
 
+def position_tables_ok(model, layer=wagi.LAYER, words=wagi.WORDS):
+    """Kosinusy, sinusy i podział na grupy porównane ze wzorem. Debugger i AIM biorą je z tego samego miejsca."""
+    c, t = model.cfg, wagi.tables(model, layer, words)
+    angle = np.arange(words)[:, None] * float(c.theta) ** (-2 * np.arange(c.head // 2) / c.head)
+    angle = np.concatenate([angle, angle], 1)
+    return bool(np.abs(t["kosinus"] - np.cos(angle)).max() < 1e-6 and np.abs(t["sinus"] - np.sin(angle)).max() < 1e-6
+                and t["grupa"].tolist() == [h // (c.heads // c.groups) for h in range(c.heads)])
+
+
+def shipped(program, arrays, states, wanted):
+    """Ocena programu z katalogu, tego samego, który uruchamia użytkownik: jego tablice i wyniki."""
+    facts = graph_facts(program, arrays, tuple(arrays))
+    return {"tablice_zgodne": facts["tylko_znane_tablice"] and facts["te_same_co_w_modelu"],
+            "kroki_od_debuggera": max(distance(program(x), w) for x, w in zip(states, wanted))}
+
+
+def shipped_ok(files):
+    return all(f["tablice_zgodne"] and f["kroki_od_debuggera"] <= GRANICA for f in files.values())
+
+
 def graph_facts(program, arrays, names=wagi.LEARNED):
     """Co naprawdę jest w zbudowanym grafie ONNX: tablice, ich sumy i liczba użyć."""
     g = program.graph.graph
     stored = {t.name: numpy_helper.to_array(t) for t in g.initializer}
     uses = {name: sum(list(n.input).count(name) for n in g.node) for name in stored}
     return {"tablice": len(stored), "bajty_tablic": sum(v.nbytes for v in stored.values()), "dzialania": len(g.node),
+            "tylko_znane_tablice": stored.keys() == arrays.keys(),
             "liczby_w_stalych": sum(int(np.prod(n.attribute[0].t.dims)) for n in g.node if n.op_type == "Constant"),
             "te_same_co_w_modelu": all(same_bits(stored[k], np.ascontiguousarray(arrays[k])) for k in names),
             "zadna_nie_powtorzona": len({v.tobytes() for v in stored.values()}) == len(stored),
@@ -139,8 +161,9 @@ def check(model, layer, sentences, words=(wagi.WORDS, 9)):
             ("trzecia runda zamiast drugiej", ("alfa-1", "h1 + ile", "h2 + ile"), "alfa-1"),
             ("druga runda z zamienionymi normalizacjami", ("alfa-025", "siec.warstwa(h1, waga1, waga2,", "siec.warstwa(h1, waga2, waga1,"), "alfa-025")):
         with tempfile.TemporaryDirectory() as tmp:
+            folder = variant(model, Path(tmp), layer, change=change)   # Poza try: brak miejsca na zmianę ma przerwać kontrolę.
             try:
-                got = uruchom.Program(variant(model, Path(tmp), layer, change=change) / f"{change[0]}.aim")(h)
+                got = uruchom.Program(folder / f"{change[0]}.aim")(h)
                 out["bledy"][title] = {"kroki_od_wlasciwej": distance(got, want[right])}
             except ValueError as error:
                 out["bledy"][title] = {"odrzucil_kompilator": str(error)}
@@ -157,7 +180,7 @@ def verdict(out):
         "alfa 1 zgadza się z dwiema rundami": all(r["alfa_1_w_granicy_od_dwoch_rund"] for r in rows),
         "alfa 0,25 zmienia wynik": min(r["alfa_025_zmiana_w_krokach"] for r in rows) > GRANICA,
         "zepsuta wersja odrzucona": min(r["zepsuta_kroki_od_wlasciwej"] for r in rows) > GRANICA,
-        "pozostałe błędy odrzucone": all(x.get("kroki_od_wlasciwej", np.inf) > GRANICA for x in out["bledy"].values()),
+        "pozostałe błędy odrzucone": all(t in COMPILER if "odrzucil_kompilator" in x else x["kroki_od_wlasciwej"] > GRANICA for t, x in out["bledy"].items()),
         "wagi w grafie te same co w modelu": all(g["te_same_co_w_modelu"] for g in graph.values()),
         "druga runda bez kopii wag": all(g["bajty_tablic"] == plain["bajty_tablic"] and g["zadna_nie_powtorzona"] and g["uzycia_wyuczonych"] == [2]
                                           and g["liczby_w_stalych"] <= 1 for g in others) and plain["uzycia_wyuczonych"] == [1],
@@ -176,8 +199,13 @@ def code_facts():
 
 
 def answers(model):
-    """Odpowiedzi całej sieci z programem AIM w miejscu warstwy, z plików takich, jakie są w katalogu."""
+    """Odpowiedzi całej sieci i ocena programów, z plików takich, jakie są w katalogu."""
     runner, programs, out = Runner(model), {n: uruchom.Program(FOLDER / f"{n}.aim") for n in PROGRAMS}, []
+    states = [uruchom.before(runner, model.encode(t), wagi.LAYER, wagi.WORDS) for t in uruchom.SENTENCES]
+    want = [expected(runner, wagi.LAYER, x) for x in states]
+    for w, x in zip(want, states):   # Zepsuta wersja ma robić dokładnie to, co mówi jej opis: h1 + 0,25·(F(h) − h1) = h1.
+        w["zepsuta"] = w["zwykla"]
+    files = {n: shipped(p, wagi.tables(model), states, [w[n] for w in want]) for n, p in programs.items()}
     for text in uruchom.SENTENCES:
         ids = model.encode(text)
         x = uruchom.before(runner, ids, wagi.LAYER, wagi.WORDS)
@@ -185,14 +213,16 @@ def answers(model):
         logits = {n: uruchom.after(runner, p(x), wagi.LAYER, len(ids) - 1) for n, p in programs.items()}
         out.append({"zdanie": text, "debugger": uruchom.top(model, plain), **{n: uruchom.top(model, v) for n, v in logits.items()},
                     "najwieksza_zmiana_logitu": {n: float(np.abs(v - logits["zwykla"]).max()) for n, v in logits.items()}})
-    return out
+    return out, files
 
 
 def main():
     model = wagi.original()
     out = check(model, wagi.LAYER, [model.encode(t) for t in uruchom.SENTENCES])
-    rules = verdict(out)
-    result = {"warstwa": wagi.LAYER, "model": FILES["model.safetensors"], "kod": code_facts(), "zasady": rules, "odpowiedzi": answers(model), **out}
+    rules, (replies, files) = verdict(out), answers(model)
+    rules["programy z katalogu zgodne z modelem i debuggerem"] = shipped_ok(files)
+    rules["kosinusy, sinusy i grupy zgodne ze wzorem"] = position_tables_ok(model)
+    result = {"warstwa": wagi.LAYER, "model": FILES["model.safetensors"], "kod": code_facts(), "zasady": rules, "odpowiedzi": replies, "programy_z_katalogu": files, **out}
     (FOLDER / "wynik.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
     for text, ok in rules.items():
         print("tak" if ok else "NIE", text)

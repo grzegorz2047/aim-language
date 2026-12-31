@@ -3,7 +3,7 @@
  "glowica": 0,
  "model": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
  "kod": {
-  "uruchom.py": "ee94a80472966989b86e7a1bb4300aa86df3016be1e674827b462056c18cf0fe",
+  "uruchom.py": "6017a94fa91eb40f02f3b67645fe26feb292301f7af6c0ccc30eac47b4b0ea5c",
   "kierunek.aim": "17e5d97d16187cb597cdf9c330846677c5c45e844012e61df2e74b2ea4ec4816",
   "oba.aim": "fd7d525543607623a9ad1dd933877e96ed2cc3c66c1326a2df2990b7f54e4764",
   "regula.aim": "bceaf84fe600d84e456eead4c652edc4a0fcd7250d85fb310e20ffdddce0e1d4",
@@ -22,6 +22,8 @@
   "wagi w grafie te same co w modelu": true,
   "dodano tylko małe dane": true,
   "wcześniejsze słowa nie widzą ostatniego": true,
+  "programy z katalogu zgodne z modelem i debuggerem": true,
+  "odpowiedź z regułą zgodna ze zmianą w debuggerze": true,
   "zapisany kierunek zgadza się z policzonym teraz": true,
   "opis warstwy ten sam co w kroku 1": true
  },
@@ -67,6 +69,28 @@
    "roznica_logitow_regula_debugger": 4.76837158203125e-05
   }
  ],
+ "programy_z_katalogu": {
+  "zwykla": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 0.9630838632583618
+  },
+  "regula": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.0177115201950073
+  },
+  "kierunek": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.0121066570281982
+  },
+  "oba": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 1.0726118087768555
+  },
+  "zepsuta": {
+   "tablice_zgodne": true,
+   "kroki_od_debuggera": 0.9629737734794617
+  }
+ },
  "granica_krokow": 256,
  "porownania": [
   {
@@ -87,6 +111,10 @@
     "oba": 1781886.125
    },
    "zepsuta_kroki_od_wlasciwej": 269147.78125,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.569922685623169,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -108,6 +136,10 @@
     "oba": 1644481.125
    },
    "zepsuta_kroki_od_wlasciwej": 564854.125,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.9629737734794617,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -129,6 +161,10 @@
     "oba": 1868181.25
    },
    "zepsuta_kroki_od_wlasciwej": 378112.8125,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.7059552669525146,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -150,6 +186,10 @@
     "oba": 1868646.125
    },
    "zepsuta_kroki_od_wlasciwej": 322177.9375,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.7128650546073914,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -171,6 +211,10 @@
     "oba": 956642875084827.0
    },
    "zepsuta_kroki_od_wlasciwej": 144497616058870.34,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 1.1098491658521208,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -192,6 +236,10 @@
     "oba": 882874137924815.9
    },
    "zepsuta_kroki_od_wlasciwej": 303254015666660.8,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 1.0963723779466652,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -213,6 +261,10 @@
     "oba": 1002972175472079.2
    },
    "zepsuta_kroki_od_wlasciwej": 202997488957477.03,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 1.2070551312376092,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -234,6 +286,10 @@
     "oba": 1003221793940724.9
    },
    "zepsuta_kroki_od_wlasciwej": 172967946300463.7,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.7016668093176891,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -255,6 +311,10 @@
     "oba": 1781886.125
    },
    "zepsuta_kroki_od_wlasciwej": 269147.78125,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.569922685623169,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -276,6 +336,10 @@
     "oba": 1644481.125
    },
    "zepsuta_kroki_od_wlasciwej": 564854.125,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.9629737734794617,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -297,6 +361,10 @@
     "oba": 1868181.25
    },
    "zepsuta_kroki_od_wlasciwej": 378112.8125,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.7059552669525146,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -318,6 +386,10 @@
     "oba": 1868646.125
    },
    "zepsuta_kroki_od_wlasciwej": 322177.9375,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.7128650546073914,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -339,6 +411,10 @@
     "oba": 956642875084827.0
    },
    "zepsuta_kroki_od_wlasciwej": 144497616058870.25,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 1.6647737487781815,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -360,6 +436,10 @@
     "oba": 882874137924815.9
    },
    "zepsuta_kroki_od_wlasciwej": 303254015666660.8,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 1.1902592424103415,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -381,6 +461,10 @@
     "oba": 1002972175472079.2
    },
    "zepsuta_kroki_od_wlasciwej": 202997488957477.6,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 1.2070551312376092,
    "wczesniejsze_slowa_bez_zmian": true
   },
@@ -402,6 +486,10 @@
     "oba": 1003221793940724.9
    },
    "zepsuta_kroki_od_wlasciwej": 172967946300463.53,
+   "bez_skutku_te_same_bity": {
+    "reguła dla głowicy 9, której nie ma": true,
+    "kierunek z siłą 0": true
+   },
    "zepsuta_to_regula_w_glowicy_1": 0.8916122939928487,
    "wczesniejsze_slowa_bez_zmian": true
   }
@@ -411,6 +499,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 50,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 0,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -422,6 +511,7 @@
    "tablice": 22,
    "bajty_tablic": 14170612,
    "dzialania": 66,
+   "tylko_znane_tablice": false,
    "liczby_w_stalych": 2,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -433,6 +523,7 @@
    "tablice": 21,
    "bajty_tablic": 14172816,
    "dzialania": 53,
+   "tylko_znane_tablice": false,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -444,6 +535,7 @@
    "tablice": 23,
    "bajty_tablic": 14172916,
    "dzialania": 69,
+   "tylko_znane_tablice": false,
    "liczby_w_stalych": 3,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -455,6 +547,7 @@
    "tablice": 22,
    "bajty_tablic": 14170612,
    "dzialania": 66,
+   "tylko_znane_tablice": false,
    "liczby_w_stalych": 2,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -465,7 +558,10 @@
  },
  "bledy": {
   "reguła patrzy na bieżące słowo": {
-   "odrzucil_kompilator": "Wynik 'krok' nie wpływa na wynik funkcji 'regula__poprzednie'."
+   "kroki_od_wlasciwej": 317415.34375
+  },
+  "reguła patrzy na następne słowo": {
+   "kroki_od_wlasciwej": 298457.03125
   },
   "zły numer głowicy": {
    "kroki_od_wlasciwej": 450703.78125
@@ -479,9 +575,5 @@
   "kierunek dodany przed MLP zamiast po warstwie": {
    "kroki_od_wlasciwej": 334045.625
   }
- },
- "bez_skutku": {
-  "reguła dla głowicy 9, której nie ma": true,
-  "kierunek z siłą 0": true
  }
 }

@@ -68,6 +68,17 @@ def top(model, logits, n=3):
     return "  ".join(f"{model.word(i)} {100 * p[i]:.1f}%" for i in np.argsort(-p)[:n])
 
 
+def guard(main):
+    """Zwykły błąd użytkownika pokaż jednym zdaniem."""
+    try:
+        main()
+    except FileNotFoundError as error:
+        sys.exit(f"Błąd: nie ma pliku {error.filename}.")
+    except (ValueError, OSError) as error:
+        hint = " Najpierw uruchom: python research/debugger/wstrzykiwanie/wagi.py" if "Brak pliku wag" in str(error) else ""
+        sys.exit(f"Błąd: {error}{hint}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Uruchom program AIM w miejscu jednej warstwy SmolLM2.")
     parser.add_argument("program", type=Path)
@@ -86,4 +97,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    guard(main)

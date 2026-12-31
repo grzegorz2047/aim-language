@@ -12,7 +12,7 @@ import re
 
 import numpy as np
 
-from uruchom import HERE, SENTENCES, Program, before, top
+from uruchom import HERE, SENTENCES, Program, before, guard, top
 from aim_lang.records.extensions import compile_pair
 from netdbg.model import Model, fetch
 from netdbg.runner import Runner
@@ -58,6 +58,13 @@ class Chain:
         return state, self.layers[i], signals
 
 
+def answer(runner, chain, decision, text):
+    """Odpowiedź sieci na jedno zdanie: logity, sygnały i liczba uruchomień każdej części."""
+    ids, chain.starts = runner.m.encode(text), [0] * len(chain.starts)
+    state, _, signals = chain(before(runner, ids, chain.layers[0], chain.words), len(ids) - 1, decision)
+    return runner.answer_logits(state[len(ids) - 1]), signals, chain.starts
+
+
 def main():
     parser = argparse.ArgumentParser(description="Uruchom koniec SmolLM2 z programem decyzji między częściami.")
     parser.add_argument("decyzja", type=Path)
@@ -66,13 +73,12 @@ def main():
     path = a.decyzja if a.decyzja.exists() else HERE / a.decyzja
     chain, decision, runner = Chain(path.parent), Decision(path), Runner(Model.load(fetch()))
     for text in a.zdania:
-        ids, chain.starts = runner.m.encode(text), [0] * len(chain.starts)
-        state, last, signals = chain(before(runner, ids, chain.layers[0], chain.words), len(ids) - 1, decision)
+        logits, signals, starts = answer(runner, chain, decision, text)
         print(text)
-        print("   odpowiedź   ", top(runner.m, runner.answer_logits(state[len(ids) - 1])))
+        print("   odpowiedź   ", top(runner.m, logits))
         print("   sygnały     ", ", ".join(f"{s:.0f}" for s in signals), "promili")
-        print("   uruchomienia", ", ".join(f"warstwa {l}: {n}" for l, n in zip(chain.layers, chain.starts)))
+        print("   uruchomienia", ", ".join(f"warstwa {l}: {n}" for l, n in zip(chain.layers, starts)))
 
 
 if __name__ == "__main__":
-    main()
+    guard(main)

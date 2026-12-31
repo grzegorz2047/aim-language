@@ -40,9 +40,28 @@ class ExitTest(unittest.TestCase):
         self.assertFalse(s.verdict(out)["po „koniec” dalsze programy nie ruszyły"])
 
     def test_a_runner_that_ignores_the_decision_falls_into_the_trap(self):
-        with mock.patch.object(s.Chain, "__call__", lambda self, state, word, decision: [state := p(state)[:, :576] for p in self.programs]):
-            with self.assertRaisesRegex(RuntimeError, "nie powinien"):
-                s.check(self.model, LAYERS, SENTENCES[:1], (16,))
+        original = s.Chain.__call__
+
+        def secret(self, state, word, decision):
+            """Licznik programu nic nie pokaże, bo dodatkowe uruchomienia go omijają."""
+            x = state
+            for p in self.programs:
+                x = p(x)[:, :576]
+            return original(self, state, word, decision)
+        with mock.patch.object(s.Chain, "__call__", secret), self.assertRaisesRegex(RuntimeError, "nie powinien"):
+            s.check(self.model, LAYERS, SENTENCES[1:2], (16,))
+
+    def test_a_part_started_twice_is_noticed(self):
+        self.assertIn("po „koniec” dalsze programy nie ruszyły", self.broken("zwykla", uruchomienia=[2, 1, 1]))
+
+    def test_signal_is_rounded_to_whole_promille(self):
+        decision = s.Decision(s.FOLDER / "decyzja-prog.aim")
+        for signal, starts in ((699.4, [1, 1, 1]), (699.6, [1, 0, 0])):
+            chain = s.Chain.__new__(s.Chain)
+            part = lambda state: np.concatenate([state, np.full((len(state), 1), signal)], 1)
+            chain.programs, chain.layers, chain.starts = [part] * 3, LAYERS, [0] * 3
+            chain(np.zeros((4, 576)), 2, decision)
+            self.assertEqual(chain.starts, starts)
 
     def test_wrong_state_and_wrong_signal_are_noticed(self):
         self.assertIn("cały przebieg zgodny z debuggerem", self.broken("prog", kroki_stanu=s.CALOSC + 1))

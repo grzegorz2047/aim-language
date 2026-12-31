@@ -65,5 +65,39 @@ class LoopTest(unittest.TestCase):
         self.assertNotRegex((s.HERE / "uruchom.py").read_text("utf-8").lower(), r"alfa(?!-025\.aim)|petla(?!/)|h1|h2")
 
 
+    def test_loops_differ_only_in_alpha_and_the_broken_one_only_in_the_state(self):
+        text = {n: (s.FOLDER / f"{n}.aim").read_text("utf-8").splitlines()[1:] for n in s.PROGRAMS}
+        def changes(a, b):
+            return [(x.strip().split("waga1")[0], y.strip().split("waga1")[0]) for x, y in zip(text[a], text[b], strict=True) if x != y]
+        for name, alpha in (("alfa-0", "0"), ("alfa-1", "1")):
+            self.assertEqual(changes("alfa-025", name), [("let alfa = vector_f32(values=[0.25])", f"let alfa = vector_f32(values=[{alpha}])")])
+        self.assertEqual(changes("alfa-025", "zepsuta"), [("let h2 = siec.warstwa(h1, ", "let h2 = siec.warstwa(h, ")])
+
+    def test_an_error_that_was_not_inserted_stops_the_check(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, "Nie znajduję"):
+            s.variant(self.model, Path(tmp), 1, change=("alfa-025", "ile + h1", "h1 - ile"))
+        bad = {**self.out, "bledy": {**self.out["bledy"], "odwrócony znak alfa": {"odrzucil_kompilator": "cokolwiek"}}}
+        self.assertFalse(s.verdict(bad)["pozostałe błędy odrzucone"])
+
+    def test_wrong_tables_in_the_shipped_file_are_noticed(self):
+        import tempfile
+        h = np.random.default_rng(2).standard_normal((16, 576)).astype(np.float32)
+        want = [s.expected(s.Runner(self.model), 1, h)["zwykla"]]
+        with tempfile.TemporaryDirectory() as tmp:
+            program = s.uruchom.Program(s.variant(self.model, Path(tmp), 1) / "zwykla.aim")
+        arrays = wagi.tables(self.model, 1)
+        self.assertTrue(s.shipped_ok({"zwykla": s.shipped(program, arrays, [h], want)}))
+        self.assertFalse(s.shipped_ok({"zwykla": s.shipped(program, arrays | {"maska": arrays["maska"] * 0}, [h], want)}))
+        self.assertFalse(s.shipped_ok({"zwykla": s.shipped(program, arrays, [h], [want[0] * 1.01])}))
+
+    def test_position_tables_follow_the_formula(self):
+        self.assertTrue(s.position_tables_ok(self.model, 1))
+        wrong = wagi.tables(self.model, 1)
+        wrong["kosinus"] = wrong["kosinus"][::-1]
+        with mock.patch.object(wagi, "tables", lambda *a: wrong):
+            self.assertFalse(s.position_tables_ok(self.model, 1))
+
+
 if __name__ == "__main__":
     unittest.main()

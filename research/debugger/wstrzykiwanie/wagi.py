@@ -3,7 +3,8 @@
     python research/debugger/wstrzykiwanie/wagi.py
     python research/debugger/wstrzykiwanie/wagi.py --przepisz-sumy    gdy inny procesor policzył ostatni bit inaczej
 
-Pliki powstają obok programów i nie trafiają do repozytorium. Wyuczone tablice są te same bajt w bajt co w modelu.
+Pliki powstają obok programów i nie trafiają do repozytorium. Wyuczone liczby są dokładnie te same co w modelu.
+Model zapisuje je na 16 bitach, a tu mają 32 bity. To niczego nie zaokrągla.
 """
 
 import hashlib
@@ -107,4 +108,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    uruchom.guard(main)

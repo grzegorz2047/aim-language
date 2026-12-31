@@ -49,7 +49,7 @@ W śladzie „potwierdzone” znaczy, że szansa słowa zmieniła się w przewid
 
 ## Wstrzykiwanie mechanizmów
 
-[Osobny pokaz](wstrzykiwanie/README.md): prawdziwa warstwa SmolLM2 zapisana w AIM dostaje pętlę, czytelną regułę w jednej głowicy albo wcześniejsze wyjście. Zmienia się tylko kod AIM, a wyuczone wagi zostają te same.
+[Osobny pokaz](wstrzykiwanie/README.md): prawdziwa warstwa SmolLM2 zapisana w AIM dostaje pętlę, czytelną regułę w jednej głowicy albo wcześniejsze wyjście. Wyuczone wagi zostają te same. Zmienia się kod AIM, w jednym kroku dochodzi też mały zestaw podanych liczb, a przy wcześniejszym wyjściu następne programy pomija skrypt w Pythonie.
 
 ## Przykład: od odpowiedzi do przyczyny
 

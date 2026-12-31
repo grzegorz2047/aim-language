@@ -3,7 +3,7 @@ opset 17 ir 8
 
 import "warstwa.aim" as siec
 
-# Wyuczone wagi warstwy 15, bajt w bajt z SmolLM2 (tylko zapisane jako FP32).
+# Wyuczone wagi warstwy 29, bajt w bajt z SmolLM2 (tylko zapisane jako FP32).
 weights "warstwa-29.safetensors" sha256 "7b29c455aeb343acb20d04e89e4181e043c7b6ac461a2a940ad075049f41afc6"
 weight waga1: [f32; 576]
 weight waga2: [f32; 576]

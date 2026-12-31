@@ -16,11 +16,11 @@
   "She opened the door and"
  ],
  "kod": {
-  "uruchom.py": "ee94a80472966989b86e7a1bb4300aa86df3016be1e674827b462056c18cf0fe",
-  "uruchom_wyjscie.py": "966d43e43b5357b2d9768a361b4e3a86ac4714e72ca0fbfa3df3fbdbc4de02e7",
-  "czesc-27.aim": "0099f5fca19bce3458db1b51a6bca1c4db77cda689893dbbc4a496524600056d",
-  "czesc-28.aim": "8b9c3855a83c7453431722d7f5ae55703ba2b0773c29cd8a2a28d80875e15acd",
-  "czesc-29.aim": "b6fc3835132c801f3809061ce11ddf489802c401f3d6a30830626c29946d1206",
+  "uruchom.py": "6017a94fa91eb40f02f3b67645fe26feb292301f7af6c0ccc30eac47b4b0ea5c",
+  "uruchom_wyjscie.py": "b2ef732f2b0edfece1abaf2480e32e436ec92ac3ac710ba64d0ee63c75f985bf",
+  "czesc-27.aim": "24ab6f684aaa140d7f482ec87b8bc94b431f43114116ad4a9b3de0e7ac480b0c",
+  "czesc-28.aim": "d70a912f61ff2381f6b93c06ce1edecb550bc50c3f181bd7423d403226796ea0",
+  "czesc-29.aim": "9cf5c166e9fa13bdce64e3106e5b65983dbb1e620e167cdedb319084b82e99bf",
   "decyzja-prog.aim": "d93e7761d12cf707890b183ae83fc012ec9d107abebfa415c6809667674c495c",
   "decyzja-zepsuta.aim": "5ce6426d9f0cea6f3bab893857208a225c971d85d7295777545c62c22f0d5be4",
   "decyzja-zwykla.aim": "3db6e8fd60c990c27b78dfcbb47323f0fc52de696473c7446081ad3c961a7a6c",
@@ -41,8 +41,303 @@
   "pozostałe błędy odrzucone": true,
   "wagi w grafie te same co w modelu": true,
   "wcześniejsze słowa nie widzą ostatniego": true,
+  "programy z katalogu zgodne z modelem i debuggerem": true,
   "opis warstwy ten sam co w kroku 1": true
  },
+ "odpowiedzi": [
+  {
+   "zdanie": "The capital of France is",
+   "wersje": {
+    "zwykla": {
+     "odpowiedz": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+     "sygnaly": [
+      889.7814331054688,
+      413.1979675292969
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 2.09808349609375e-05
+    },
+    "prog": {
+     "odpowiedz": "␣the 88.8%  ␣a 3.0%  ␣D 1.1%",
+     "sygnaly": [
+      889.7814331054688
+     ],
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "roznica_logitow": 1.1444091796875e-05
+    },
+    "zepsuta": {
+     "odpowiedz": "␣the 37.1%  ␣Le 7.1%  ␣capital 6.4%",
+     "sygnaly": [
+      889.7814331054688,
+      413.1979675292969
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      0
+     ],
+     "roznica_logitow": 1.0013580322265625e-05
+    }
+   }
+  },
+  {
+   "zdanie": "The opposite of hot is",
+   "wersje": {
+    "zwykla": {
+     "odpowiedz": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+     "sygnaly": [
+      755.589111328125,
+      838.1243286132812
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 1.239776611328125e-05
+    },
+    "prog": {
+     "odpowiedz": "␣cold 75.4%  ␣the 6.2%  ␣a 4.2%",
+     "sygnaly": [
+      755.589111328125
+     ],
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "roznica_logitow": 9.5367431640625e-06
+    },
+    "zepsuta": {
+     "odpowiedz": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+     "sygnaly": [
+      755.589111328125,
+      838.1243286132812
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 1.239776611328125e-05
+    }
+   }
+  },
+  {
+   "zdanie": "One, two, three, four,",
+   "wersje": {
+    "zwykla": {
+     "odpowiedz": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+     "sygnaly": [
+      964.350830078125,
+      839.1564331054688
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 1.621246337890625e-05
+    },
+    "prog": {
+     "odpowiedz": "␣and 96.4%  ␣ 1.4%  ␣five 1.2%",
+     "sygnaly": [
+      964.350830078125
+     ],
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "roznica_logitow": 7.62939453125e-06
+    },
+    "zepsuta": {
+     "odpowiedz": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+     "sygnaly": [
+      964.350830078125,
+      839.1564331054688
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 1.621246337890625e-05
+    }
+   }
+  },
+  {
+   "zdanie": "My cat likes to sleep on the",
+   "wersje": {
+    "zwykla": {
+     "odpowiedz": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+     "sygnaly": [
+      299.0141296386719,
+      681.4924926757812
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 1.9073486328125e-05
+    },
+    "prog": {
+     "odpowiedz": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+     "sygnaly": [
+      299.0141296386719,
+      681.4924926757812
+     ],
+     "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
+     "oczekiwane": [
+      1,
+      1,
+      1
+     ],
+     "roznica_logitow": 1.9073486328125e-05
+    },
+    "zepsuta": {
+     "odpowiedz": "␣so 29.8%  ␣left 27.1%  ␣floor 13.8%",
+     "sygnaly": [
+      299.0141296386719
+     ],
+     "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
+      1,
+      0,
+      0
+     ],
+     "oczekiwane": [
+      1,
+      0,
+      0
+     ],
+     "roznica_logitow": 1.1444091796875e-05
+    }
+   }
+  }
+ ],
  "granice": {
   "czesc": 256,
   "calosc": 768,
@@ -63,6 +358,23 @@
     28.970001220703125,
     3.7715563774108887
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5473504662513733,
+     "puste_miejsca": 0.41898930072784424
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.9240421652793884,
+     "puste_miejsca": 28.970001220703125
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 2.5365188121795654,
+     "puste_miejsca": 3.7715563774108887
+    }
+   ],
    "sygnal_debuggera": [
     889.7803243785839,
     413.1985698612502
@@ -70,6 +382,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -86,12 +403,22 @@
       413.1979675292969
      ],
      "kroki_stanu": 58.797523498535156,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 2.367417573928833,
+      "puste_miejsca": 58.797523498535156
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.09808349609375e-05,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -107,12 +434,22 @@
       889.7814331054688
      ],
      "kroki_stanu": 0.5473504662513733,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5473504662513733,
+      "puste_miejsca": 0.41898930072784424
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.1444091796875e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "licznik_programu": [
       1,
       1,
       0
@@ -129,6 +466,11 @@
       413.1979675292969
      ],
      "kroki_stanu": 34.76400375366211,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 6.90149450302124,
+      "pozostale_slowa": 0.8085368871688843,
+      "puste_miejsca": 34.76400375366211
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.0013580322265625e-05,
      "to_samo_pierwsze_slowo": true
@@ -146,6 +488,23 @@
     53.04063034057617,
     2.849879264831543
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5779250264167786,
+     "puste_miejsca": 0.14106905460357666
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.884865403175354,
+     "puste_miejsca": 53.04063034057617
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 2.2463631629943848,
+     "puste_miejsca": 2.849879264831543
+    }
+   ],
    "sygnal_debuggera": [
     755.588236890135,
     838.1228366758587
@@ -153,6 +512,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -169,12 +533,22 @@
       838.1243286132812
      ],
      "kroki_stanu": 63.683074951171875,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.6064507961273193,
+      "puste_miejsca": 63.683074951171875
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.239776611328125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -190,12 +564,22 @@
       755.589111328125
      ],
      "kroki_stanu": 0.5779250264167786,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5779250264167786,
+      "puste_miejsca": 0.14106905460357666
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 9.5367431640625e-06,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -212,6 +596,11 @@
       838.1243286132812
      ],
      "kroki_stanu": 63.683074951171875,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.6064507961273193,
+      "puste_miejsca": 63.683074951171875
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.239776611328125e-05,
      "to_samo_pierwsze_slowo": true
@@ -229,6 +618,23 @@
     65.48339080810547,
     5.35932731628418
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.06445063650608063,
+     "pozostale_slowa": 0.5596211552619934,
+     "puste_miejsca": 0.8917568922042847
+    },
+    {
+     "pierwsze_slowo": 0.9725464582443237,
+     "pozostale_slowa": 0.8950269818305969,
+     "puste_miejsca": 65.48339080810547
+    },
+    {
+     "pierwsze_slowo": 5.35932731628418,
+     "pozostale_slowa": 1.8983873128890991,
+     "puste_miejsca": 2.4506049156188965
+    }
+   ],
    "sygnal_debuggera": [
     964.3507647676194,
     839.1555730974517
@@ -236,6 +642,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -252,12 +663,22 @@
       839.1564331054688
      ],
      "kroki_stanu": 101.10133361816406,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.378822326660156,
+      "pozostale_slowa": 2.847580909729004,
+      "puste_miejsca": 101.10133361816406
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.621246337890625e-05,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -273,12 +694,22 @@
       964.350830078125
      ],
      "kroki_stanu": 0.8917568922042847,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.06445063650608063,
+      "pozostale_slowa": 0.5596211552619934,
+      "puste_miejsca": 0.8917568922042847
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 7.62939453125e-06,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -295,6 +726,11 @@
       839.1564331054688
      ],
      "kroki_stanu": 101.10133361816406,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.378822326660156,
+      "pozostale_slowa": 2.847580909729004,
+      "puste_miejsca": 101.10133361816406
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.621246337890625e-05,
      "to_samo_pierwsze_slowo": true
@@ -312,6 +748,23 @@
     19.691707611083984,
     4.354277610778809
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.0413409061729908,
+     "pozostale_slowa": 0.5926185250282288,
+     "puste_miejsca": 0.08169727772474289
+    },
+    {
+     "pierwsze_slowo": 0.44211772084236145,
+     "pozostale_slowa": 0.9329672455787659,
+     "puste_miejsca": 19.691707611083984
+    },
+    {
+     "pierwsze_slowo": 4.354277610778809,
+     "pozostale_slowa": 1.4213805198669434,
+     "puste_miejsca": 3.7033703327178955
+    }
+   ],
    "sygnal_debuggera": [
     299.01407445623596,
     681.4913067879502
@@ -323,6 +776,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -335,6 +793,11 @@
       681.4924926757812
      ],
      "kroki_stanu": 34.124183654785156,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 4.354277610778809,
+      "pozostale_slowa": 2.8835482597351074,
+      "puste_miejsca": 34.124183654785156
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
@@ -345,6 +808,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -357,12 +825,22 @@
       681.4924926757812
      ],
      "kroki_stanu": 34.124183654785156,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 4.354277610778809,
+      "pozostale_slowa": 2.8835482597351074,
+      "puste_miejsca": 34.124183654785156
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -378,6 +856,11 @@
       299.0141296386719
      ],
      "kroki_stanu": 0.5926185250282288,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.0413409061729908,
+      "pozostale_slowa": 0.5926185250282288,
+      "puste_miejsca": 0.08169727772474289
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.1444091796875e-05,
      "to_samo_pierwsze_slowo": true
@@ -395,6 +878,23 @@
     83.71635437011719,
     3.9207115173339844
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5473504662513733,
+     "puste_miejsca": 0.7635655403137207
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.9955623149871826,
+     "puste_miejsca": 83.71635437011719
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 1.8011107444763184,
+     "puste_miejsca": 3.9207115173339844
+    }
+   ],
    "sygnal_debuggera": [
     588.6819572159803,
     512.2403668182204
@@ -406,6 +906,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -418,6 +923,11 @@
       512.2406005859375
      ],
      "kroki_stanu": 127.85575866699219,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 2.172091484069824,
+      "puste_miejsca": 127.85575866699219
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
@@ -428,6 +938,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -440,12 +955,22 @@
       512.2406005859375
      ],
      "kroki_stanu": 127.85575866699219,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 2.172091484069824,
+      "puste_miejsca": 127.85575866699219
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -461,6 +986,11 @@
       588.6830444335938
      ],
      "kroki_stanu": 0.7635655403137207,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5473504662513733,
+      "puste_miejsca": 0.7635655403137207
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 7.62939453125e-06,
      "to_samo_pierwsze_slowo": true
@@ -478,6 +1008,23 @@
     34.873558044433594,
     3.630383253097534
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.08203016966581345,
+     "pozostale_slowa": 0.5512285828590393,
+     "puste_miejsca": 0.9965171813964844
+    },
+    {
+     "pierwsze_slowo": 6.944603443145752,
+     "pozostale_slowa": 1.3143575191497803,
+     "puste_miejsca": 34.873558044433594
+    },
+    {
+     "pierwsze_slowo": 2.1062986850738525,
+     "pozostale_slowa": 2.1369881629943848,
+     "puste_miejsca": 3.630383253097534
+    }
+   ],
    "sygnal_debuggera": [
     456.21483052011877,
     469.15424771075965
@@ -489,6 +1036,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -501,6 +1053,11 @@
       469.15460205078125
      ],
      "kroki_stanu": 35.017051696777344,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.478343963623047,
+      "pozostale_slowa": 3.739729166030884,
+      "puste_miejsca": 35.017051696777344
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.6702880859375e-05,
      "to_samo_pierwsze_slowo": true
@@ -511,6 +1068,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -523,12 +1085,22 @@
       469.15460205078125
      ],
      "kroki_stanu": 35.017051696777344,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.478343963623047,
+      "pozostale_slowa": 3.739729166030884,
+      "puste_miejsca": 35.017051696777344
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.6702880859375e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -544,6 +1116,11 @@
       456.21551513671875
      ],
      "kroki_stanu": 0.9965171813964844,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.08203016966581345,
+      "pozostale_slowa": 0.5512285828590393,
+      "puste_miejsca": 0.9965171813964844
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 9.5367431640625e-06,
      "to_samo_pierwsze_slowo": true
@@ -561,6 +1138,23 @@
     33.22721481323242,
     3.81257700920105
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5649662613868713,
+     "puste_miejsca": 0.5640543699264526
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.46521836519241333,
+     "puste_miejsca": 33.22721481323242
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 2.593140125274658,
+     "puste_miejsca": 3.81257700920105
+    }
+   ],
    "sygnal_debuggera": [
     262.1540585839239,
     311.46760140772966
@@ -572,6 +1166,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -584,6 +1183,11 @@
       311.467529296875
      ],
      "kroki_stanu": 19.685638427734375,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.8420143127441406,
+      "puste_miejsca": 19.685638427734375
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
@@ -594,6 +1198,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -606,12 +1215,22 @@
       311.467529296875
      ],
      "kroki_stanu": 19.685638427734375,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.8420143127441406,
+      "puste_miejsca": 19.685638427734375
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -627,6 +1246,11 @@
       262.1548767089844
      ],
      "kroki_stanu": 0.5649662613868713,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5649662613868713,
+      "puste_miejsca": 0.5640543699264526
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.1444091796875e-05,
      "to_samo_pierwsze_slowo": true
@@ -644,6 +1268,23 @@
     24.48820686340332,
     2.6005828380584717
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.028111925348639488,
+     "pozostale_slowa": 0.6494006514549255,
+     "puste_miejsca": 0.7519261240959167
+    },
+    {
+     "pierwsze_slowo": 6.913790702819824,
+     "pozostale_slowa": 0.9733103513717651,
+     "puste_miejsca": 24.48820686340332
+    },
+    {
+     "pierwsze_slowo": 1.9211068153381348,
+     "pozostale_slowa": 1.4640530347824097,
+     "puste_miejsca": 2.6005828380584717
+    }
+   ],
    "sygnal_debuggera": [
     369.31771407832116,
     350.18941936302537
@@ -655,6 +1296,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -667,6 +1313,11 @@
       350.1896057128906
      ],
      "kroki_stanu": 27.664018630981445,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 21.13217544555664,
+      "pozostale_slowa": 2.5880908966064453,
+      "puste_miejsca": 27.664018630981445
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
@@ -677,6 +1328,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -689,12 +1345,22 @@
       350.1896057128906
      ],
      "kroki_stanu": 27.664018630981445,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 21.13217544555664,
+      "pozostale_slowa": 2.5880908966064453,
+      "puste_miejsca": 27.664018630981445
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -710,6 +1376,11 @@
       369.3177185058594
      ],
      "kroki_stanu": 0.7519261240959167,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.028111925348639488,
+      "pozostale_slowa": 0.6494006514549255,
+      "puste_miejsca": 0.7519261240959167
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 9.5367431640625e-06,
      "to_samo_pierwsze_slowo": true
@@ -727,6 +1398,23 @@
     30.442082659462162,
     5.4820612093949554
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.8370551777555016,
+     "puste_miejsca": 0.41898927713626494
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 0.577526351315543,
+     "puste_miejsca": 30.442082659462162
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 2.7056196288791394,
+     "puste_miejsca": 5.4820612093949554
+    }
+   ],
    "sygnal_debuggera": [
     889.7804147904399,
     413.19842289428976
@@ -734,6 +1422,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -750,12 +1443,22 @@
       413.19842289428766
      ],
      "kroki_stanu": 33.492192778289834,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 4.058429443318709,
+      "puste_miejsca": 33.492192778289834
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -771,12 +1474,22 @@
       889.7804147904366
      ],
      "kroki_stanu": 0.8370551777555016,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.8370551777555016,
+      "puste_miejsca": 0.41898927713626494
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "licznik_programu": [
       1,
       1,
       0
@@ -793,6 +1506,11 @@
       413.19842289428766
      ],
      "kroki_stanu": 30.442082659462162,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.9859275811624296,
+      "pozostale_slowa": 1.0317473416991998,
+      "puste_miejsca": 30.442082659462162
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.552713678800501e-14,
      "to_samo_pierwsze_slowo": true
@@ -810,6 +1528,23 @@
     12.20659330795867,
     2.9433925569237394
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 1.0546696341228048,
+     "puste_miejsca": 0.5642762412501601
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 0.8848653488674969,
+     "puste_miejsca": 12.20659330795867
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 2.2463620113585208,
+     "puste_miejsca": 2.9433925569237394
+    }
+   ],
    "sygnal_debuggera": [
     755.5880840149457,
     838.1227233594782
@@ -817,6 +1552,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -833,12 +1573,22 @@
       838.1227233594781
      ],
      "kroki_stanu": 16.660909560953797,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 3.7439366855975345,
+      "puste_miejsca": 16.660909560953797
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.9968028886505635e-14,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -854,12 +1604,22 @@
       755.5880840149451
      ],
      "kroki_stanu": 1.0546696341228048,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 1.0546696341228048,
+      "puste_miejsca": 0.5642762412501601
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.4868995751603507e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -876,6 +1636,11 @@
       838.1227233594781
      ],
      "kroki_stanu": 16.660909560953797,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 3.7439366855975345,
+      "puste_miejsca": 16.660909560953797
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.9968028886505635e-14,
      "to_samo_pierwsze_slowo": true
@@ -893,6 +1658,23 @@
     35.72073458608222,
     4.019491888959585
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.02148354415855207,
+     "pozostale_slowa": 0.5596211260417318,
+     "puste_miejsca": 0.055734801741077186
+    },
+    {
+     "pierwsze_slowo": 9.725462893546316,
+     "pozostale_slowa": 1.8073965340647422,
+     "puste_miejsca": 35.72073458608222
+    },
+    {
+     "pierwsze_slowo": 4.019491888959585,
+     "pozostale_slowa": 2.425963364733039,
+     "puste_miejsca": 3.0560745373312845
+    }
+   ],
    "sygnal_debuggera": [
     964.3507740192402,
     839.1554621655038
@@ -900,6 +1682,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -916,12 +1703,22 @@
       839.1554621655071
      ],
      "kroki_stanu": 82.58273059199638,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 22.777120704104316,
+      "pozostale_slowa": 3.8815413835728627,
+      "puste_miejsca": 82.58273059199638
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.8719027983802334e-14,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -937,12 +1734,22 @@
       964.3507740192516
      ],
      "kroki_stanu": 0.5596211260417318,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.02148354415855207,
+      "pozostale_slowa": 0.5596211260417318,
+      "puste_miejsca": 0.055734801741077186
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.4868995751603507e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -959,6 +1766,11 @@
       839.1554621655071
      ],
      "kroki_stanu": 82.58273059199638,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 22.777120704104316,
+      "pozostale_slowa": 3.8815413835728627,
+      "puste_miejsca": 82.58273059199638
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.8719027983802334e-14,
      "to_samo_pierwsze_slowo": true
@@ -976,6 +1788,23 @@
     26.82493911210826,
     4.385766920408769
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.016794743486201393,
+     "pozostale_slowa": 0.8406978145127171,
+     "puste_miejsca": 0.8318127735530367
+    },
+    {
+     "pierwsze_slowo": 1.768471225307946,
+     "pozostale_slowa": 0.9281061700964759,
+     "puste_miejsca": 26.82493911210826
+    },
+    {
+     "pierwsze_slowo": 4.3542761049920085,
+     "pozostale_slowa": 4.385766920408769,
+     "puste_miejsca": 2.6452650793736425
+    }
+   ],
    "sygnal_debuggera": [
     299.013834531702,
     681.4910643687238
@@ -987,6 +1816,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -999,6 +1833,11 @@
       681.4910643687264
      ],
      "kroki_stanu": 12.187073479049458,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 2.1771380524960042,
+      "pozostale_slowa": 2.923844613605846,
+      "puste_miejsca": 12.187073479049458
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.8183679268731794e-14,
      "to_samo_pierwsze_slowo": true
@@ -1009,6 +1848,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1021,12 +1865,22 @@
       681.4910643687264
      ],
      "kroki_stanu": 12.187073479049458,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 2.1771380524960042,
+      "pozostale_slowa": 2.923844613605846,
+      "puste_miejsca": 12.187073479049458
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.8183679268731794e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1042,6 +1896,11 @@
       299.0138345317015
      ],
      "kroki_stanu": 0.8406978145127171,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.016794743486201393,
+      "pozostale_slowa": 0.8406978145127171,
+      "puste_miejsca": 0.8318127735530367
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
@@ -1059,6 +1918,23 @@
     41.12787245661931,
     2.7464110935068273
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.8370551777555016,
+     "puste_miejsca": 0.5667902551874894
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 0.9955624136651033,
+     "puste_miejsca": 41.12787245661931
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 1.9831698166229597,
+     "puste_miejsca": 1.9603506841234497
+    }
+   ],
    "sygnal_debuggera": [
     588.6820722497506,
     512.24056090005
@@ -1070,6 +1946,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1082,6 +1963,11 @@
       512.2405609000506
      ],
      "kroki_stanu": 57.423661558755185,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.326435218503539,
+      "puste_miejsca": 57.423661558755185
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.263256414560601e-14,
      "to_samo_pierwsze_slowo": true
@@ -1092,6 +1978,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1104,12 +1995,22 @@
       512.2405609000506
      ],
      "kroki_stanu": 57.423661558755185,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.326435218503539,
+      "puste_miejsca": 57.423661558755185
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.263256414560601e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1125,6 +2026,11 @@
       588.6820722497489
      ],
      "kroki_stanu": 0.8370551777555016,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.8370551777555016,
+      "puste_miejsca": 0.5667902551874894
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
@@ -1142,6 +2048,23 @@
     12.963556908645469,
     4.235448445191017
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.051268858600713875,
+     "pozostale_slowa": 1.1024573487560088,
+     "puste_miejsca": 0.9965171900110728
+    },
+    {
+     "pierwsze_slowo": 2.6042288603445325,
+     "pozostale_slowa": 0.8534349538658377,
+     "puste_miejsca": 12.963556908645469
+    },
+    {
+     "pierwsze_slowo": 1.0531511607542723,
+     "pozostale_slowa": 1.0794661898417528,
+     "puste_miejsca": 4.235448445191017
+    }
+   ],
    "sygnal_debuggera": [
     456.215273047362,
     469.1540823113731
@@ -1153,6 +2076,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1165,6 +2093,11 @@
       469.1540823113727
      ],
      "kroki_stanu": 15.646208219650045,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 7.372058125279906,
+      "pozostale_slowa": 4.857597854287888,
+      "puste_miejsca": 15.646208219650045
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 5.062616992290714e-14,
      "to_samo_pierwsze_slowo": true
@@ -1175,6 +2108,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1187,12 +2125,22 @@
       469.1540823113727
      ],
      "kroki_stanu": 15.646208219650045,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 7.372058125279906,
+      "pozostale_slowa": 4.857597854287888,
+      "puste_miejsca": 15.646208219650045
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 5.062616992290714e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1208,6 +2156,11 @@
       456.2152730473611
      ],
      "kroki_stanu": 1.1024573487560088,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.051268858600713875,
+      "pozostale_slowa": 1.1024573487560088,
+      "puste_miejsca": 0.9965171900110728
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.907985046680551e-14,
      "to_samo_pierwsze_slowo": true
@@ -1225,6 +2178,23 @@
     26.528693791355444,
     3.8125790908827955
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.5742288107123723,
+     "puste_miejsca": 0.7480482128935103
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 1.380866073768001,
+     "puste_miejsca": 26.528693791355444
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 1.4586414762704363,
+     "puste_miejsca": 3.8125790908827955
+    }
+   ],
    "sygnal_debuggera": [
     262.1544590328221,
     311.46740154948037
@@ -1236,6 +2206,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1248,6 +2223,11 @@
       311.46740154948066
      ],
      "kroki_stanu": 14.913396900467735,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.593140402258553,
+      "puste_miejsca": 14.913396900467735
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.440892098500626e-14,
      "to_samo_pierwsze_slowo": true
@@ -1258,6 +2238,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1270,12 +2255,22 @@
       311.46740154948066
      ],
      "kroki_stanu": 14.913396900467735,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.593140402258553,
+      "puste_miejsca": 14.913396900467735
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.440892098500626e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1291,6 +2286,11 @@
       262.15445903282296
      ],
      "kroki_stanu": 0.7480482128935103,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.5742288107123723,
+      "puste_miejsca": 0.7480482128935103
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
@@ -1308,6 +2308,23 @@
     17.372846734447485,
     13.44774791659936
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.02248954093249982,
+     "pozostale_slowa": 1.2988013380538301,
+     "puste_miejsca": 0.5586147022149305
+    },
+    {
+     "pierwsze_slowo": 6.913787587983548,
+     "pozostale_slowa": 1.8168462583203009,
+     "puste_miejsca": 17.372846734447485
+    },
+    {
+     "pierwsze_slowo": 13.44774791659936,
+     "pozostale_slowa": 2.6182024958388372,
+     "puste_miejsca": 5.062803477761691
+    }
+   ],
    "sygnal_debuggera": [
     369.31748338043684,
     350.18950550981316
@@ -1319,6 +2336,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1331,6 +2353,11 @@
       350.18950550981515
      ],
      "kroki_stanu": 14.75677628228503,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.6055342261424,
+      "pozostale_slowa": 3.1418429950066047,
+      "puste_miejsca": 14.75677628228503
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.907985046680551e-14,
      "to_samo_pierwsze_slowo": true
@@ -1341,6 +2368,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1353,12 +2385,22 @@
       350.18950550981515
      ],
      "kroki_stanu": 14.75677628228503,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.6055342261424,
+      "pozostale_slowa": 3.1418429950066047,
+      "puste_miejsca": 14.75677628228503
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.907985046680551e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1374,6 +2416,11 @@
       369.3174833804368
      ],
      "kroki_stanu": 1.2988013380538301,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.02248954093249982,
+      "pozostale_slowa": 1.2988013380538301,
+      "puste_miejsca": 0.5586147022149305
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.842170943040401e-14,
      "to_samo_pierwsze_slowo": true
@@ -1391,6 +2438,23 @@
     28.970001220703125,
     3.7715563774108887
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5473504662513733,
+     "puste_miejsca": 0.16682124137878418
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.9240421652793884,
+     "puste_miejsca": 28.970001220703125
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 2.5365188121795654,
+     "puste_miejsca": 3.7715563774108887
+    }
+   ],
    "sygnal_debuggera": [
     889.7803243785839,
     413.1985698612502
@@ -1398,6 +2462,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -1414,12 +2483,22 @@
       413.1979675292969
      ],
      "kroki_stanu": 58.797523498535156,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 2.367417573928833,
+      "puste_miejsca": 58.797523498535156
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.09808349609375e-05,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1435,12 +2514,22 @@
       889.7814331054688
      ],
      "kroki_stanu": 0.5473504662513733,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5473504662513733,
+      "puste_miejsca": 0.16682124137878418
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.1444091796875e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "licznik_programu": [
       1,
       1,
       0
@@ -1457,6 +2546,11 @@
       413.1979675292969
      ],
      "kroki_stanu": 34.76400375366211,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 6.90149450302124,
+      "pozostale_slowa": 0.8085368871688843,
+      "puste_miejsca": 34.76400375366211
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.0013580322265625e-05,
      "to_samo_pierwsze_slowo": true
@@ -1474,6 +2568,23 @@
     53.040626525878906,
     2.849879264831543
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5779250264167786,
+     "puste_miejsca": 0.0951434001326561
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.884865403175354,
+     "puste_miejsca": 53.040626525878906
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 2.2463631629943848,
+     "puste_miejsca": 2.849879264831543
+    }
+   ],
    "sygnal_debuggera": [
     755.588236890135,
     838.1228366758587
@@ -1481,6 +2592,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -1497,12 +2613,22 @@
       838.1243286132812
      ],
      "kroki_stanu": 55.72240447998047,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.6064507961273193,
+      "puste_miejsca": 55.72240447998047
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.239776611328125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1518,12 +2644,22 @@
       755.589111328125
      ],
      "kroki_stanu": 0.5779250264167786,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5779250264167786,
+      "puste_miejsca": 0.0951434001326561
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 9.5367431640625e-06,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -1540,6 +2676,11 @@
       838.1243286132812
      ],
      "kroki_stanu": 55.72240447998047,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.6064507961273193,
+      "puste_miejsca": 55.72240447998047
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.239776611328125e-05,
      "to_samo_pierwsze_slowo": true
@@ -1557,6 +2698,23 @@
     18.500768661499023,
     5.35932731628418
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.06445063650608063,
+     "pozostale_slowa": 0.5596211552619934,
+     "puste_miejsca": 0.02946987934410572
+    },
+    {
+     "pierwsze_slowo": 0.9725464582443237,
+     "pozostale_slowa": 0.8950269818305969,
+     "puste_miejsca": 18.500768661499023
+    },
+    {
+     "pierwsze_slowo": 5.35932731628418,
+     "pozostale_slowa": 1.8983873128890991,
+     "puste_miejsca": 1.2253010272979736
+    }
+   ],
    "sygnal_debuggera": [
     964.3507647676194,
     839.1555730974517
@@ -1564,6 +2722,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -1580,12 +2743,22 @@
       839.1564331054688
      ],
      "kroki_stanu": 11.640359878540039,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.378822326660156,
+      "pozostale_slowa": 2.847580909729004,
+      "puste_miejsca": 11.640359878540039
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.621246337890625e-05,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1601,12 +2774,22 @@
       964.350830078125
      ],
      "kroki_stanu": 0.5596211552619934,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.06445063650608063,
+      "pozostale_slowa": 0.5596211552619934,
+      "puste_miejsca": 0.02946987934410572
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 7.62939453125e-06,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -1623,6 +2806,11 @@
       839.1564331054688
      ],
      "kroki_stanu": 11.640359878540039,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.378822326660156,
+      "pozostale_slowa": 2.847580909729004,
+      "puste_miejsca": 11.640359878540039
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.621246337890625e-05,
      "to_samo_pierwsze_slowo": true
@@ -1640,6 +2828,23 @@
     17.44354820251465,
     4.354277610778809
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.0413409061729908,
+     "pozostale_slowa": 0.5926185250282288,
+     "puste_miejsca": 0.08169727772474289
+    },
+    {
+     "pierwsze_slowo": 0.44211772084236145,
+     "pozostale_slowa": 0.9329672455787659,
+     "puste_miejsca": 17.44354820251465
+    },
+    {
+     "pierwsze_slowo": 4.354277610778809,
+     "pozostale_slowa": 1.4213805198669434,
+     "puste_miejsca": 2.040472984313965
+    }
+   ],
    "sygnal_debuggera": [
     299.01407445623596,
     681.4913067879502
@@ -1651,6 +2856,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1663,6 +2873,11 @@
       681.4924926757812
      ],
      "kroki_stanu": 4.354277610778809,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 4.354277610778809,
+      "pozostale_slowa": 2.8835482597351074,
+      "puste_miejsca": 3.1322195529937744
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
@@ -1673,6 +2888,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1685,12 +2905,22 @@
       681.4924926757812
      ],
      "kroki_stanu": 4.354277610778809,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 4.354277610778809,
+      "pozostale_slowa": 2.8835482597351074,
+      "puste_miejsca": 3.1322195529937744
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1706,6 +2936,11 @@
       299.0141296386719
      ],
      "kroki_stanu": 0.5926185250282288,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.0413409061729908,
+      "pozostale_slowa": 0.5926185250282288,
+      "puste_miejsca": 0.08169727772474289
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.1444091796875e-05,
      "to_samo_pierwsze_slowo": true
@@ -1723,6 +2958,23 @@
     83.71635437011719,
     3.9207115173339844
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5473504662513733,
+     "puste_miejsca": 0.09895285218954086
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.9955623149871826,
+     "puste_miejsca": 83.71635437011719
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 1.8011107444763184,
+     "puste_miejsca": 3.9207115173339844
+    }
+   ],
    "sygnal_debuggera": [
     588.6819572159803,
     512.2403668182204
@@ -1734,6 +2986,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1746,6 +3003,11 @@
       512.2406005859375
      ],
      "kroki_stanu": 127.85575866699219,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 2.172091484069824,
+      "puste_miejsca": 127.85575866699219
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
@@ -1756,6 +3018,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1768,12 +3035,22 @@
       512.2406005859375
      ],
      "kroki_stanu": 127.85575866699219,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 2.172091484069824,
+      "puste_miejsca": 127.85575866699219
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1789,6 +3066,11 @@
       588.6830444335938
      ],
      "kroki_stanu": 0.5473504662513733,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5473504662513733,
+      "puste_miejsca": 0.09895285218954086
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 7.62939453125e-06,
      "to_samo_pierwsze_slowo": true
@@ -1806,6 +3088,23 @@
     34.873558044433594,
     3.7073545455932617
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.08203016966581345,
+     "pozostale_slowa": 0.5512285828590393,
+     "puste_miejsca": 1.1666163206100464
+    },
+    {
+     "pierwsze_slowo": 6.944603443145752,
+     "pozostale_slowa": 1.3143575191497803,
+     "puste_miejsca": 34.873558044433594
+    },
+    {
+     "pierwsze_slowo": 2.1062986850738525,
+     "pozostale_slowa": 2.1369881629943848,
+     "puste_miejsca": 3.7073545455932617
+    }
+   ],
    "sygnal_debuggera": [
     456.21483052011877,
     469.15424771075965
@@ -1817,6 +3116,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1829,6 +3133,11 @@
       469.15460205078125
      ],
      "kroki_stanu": 35.017051696777344,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.478343963623047,
+      "pozostale_slowa": 3.739729166030884,
+      "puste_miejsca": 35.017051696777344
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.6702880859375e-05,
      "to_samo_pierwsze_slowo": true
@@ -1839,6 +3148,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1851,12 +3165,22 @@
       469.15460205078125
      ],
      "kroki_stanu": 35.017051696777344,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.478343963623047,
+      "pozostale_slowa": 3.739729166030884,
+      "puste_miejsca": 35.017051696777344
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.6702880859375e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1872,6 +3196,11 @@
       456.21551513671875
      ],
      "kroki_stanu": 1.1666163206100464,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.08203016966581345,
+      "pozostale_slowa": 0.5512285828590393,
+      "puste_miejsca": 1.1666163206100464
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 9.5367431640625e-06,
      "to_samo_pierwsze_slowo": true
@@ -1889,6 +3218,23 @@
     15.716273307800293,
     3.81257700920105
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.021513454616069794,
+     "pozostale_slowa": 0.5649662613868713,
+     "puste_miejsca": 0.5640543699264526
+    },
+    {
+     "pierwsze_slowo": 6.90149450302124,
+     "pozostale_slowa": 0.46521836519241333,
+     "puste_miejsca": 15.716273307800293
+    },
+    {
+     "pierwsze_slowo": 1.7165075540542603,
+     "pozostale_slowa": 2.593140125274658,
+     "puste_miejsca": 3.81257700920105
+    }
+   ],
    "sygnal_debuggera": [
     262.1540585839239,
     311.46760140772966
@@ -1900,6 +3246,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1912,6 +3263,11 @@
       311.467529296875
      ],
      "kroki_stanu": 15.105266571044922,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.8420143127441406,
+      "puste_miejsca": 3.3673806190490723
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
@@ -1922,6 +3278,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1934,12 +3295,22 @@
       311.467529296875
      ],
      "kroki_stanu": 15.105266571044922,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 15.105266571044922,
+      "pozostale_slowa": 3.8420143127441406,
+      "puste_miejsca": 3.3673806190490723
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.9073486328125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -1955,6 +3326,11 @@
       262.1548767089844
      ],
      "kroki_stanu": 0.5649662613868713,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.021513454616069794,
+      "pozostale_slowa": 0.5649662613868713,
+      "puste_miejsca": 0.5640543699264526
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.1444091796875e-05,
      "to_samo_pierwsze_slowo": true
@@ -1972,6 +3348,23 @@
     16.721969604492188,
     2.163825750350952
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.028111925348639488,
+     "pozostale_slowa": 0.6494006514549255,
+     "puste_miejsca": 0.047567155212163925
+    },
+    {
+     "pierwsze_slowo": 6.913790702819824,
+     "pozostale_slowa": 0.9733103513717651,
+     "puste_miejsca": 16.721969604492188
+    },
+    {
+     "pierwsze_slowo": 1.9211068153381348,
+     "pozostale_slowa": 1.4640530347824097,
+     "puste_miejsca": 2.163825750350952
+    }
+   ],
    "sygnal_debuggera": [
     369.31771407832116,
     350.18941936302537
@@ -1983,6 +3376,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -1995,6 +3393,11 @@
       350.1896057128906
      ],
      "kroki_stanu": 21.13217544555664,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 21.13217544555664,
+      "pozostale_slowa": 2.5880908966064453,
+      "puste_miejsca": 12.95052719116211
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
@@ -2005,6 +3408,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2017,12 +3425,22 @@
       350.1896057128906
      ],
      "kroki_stanu": 21.13217544555664,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 21.13217544555664,
+      "pozostale_slowa": 2.5880908966064453,
+      "puste_miejsca": 12.95052719116211
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 1.71661376953125e-05,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2038,6 +3456,11 @@
       369.3177185058594
      ],
      "kroki_stanu": 0.6494006514549255,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.028111925348639488,
+      "pozostale_slowa": 0.6494006514549255,
+      "puste_miejsca": 0.047567155212163925
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 9.5367431640625e-06,
      "to_samo_pierwsze_slowo": true
@@ -2055,6 +3478,23 @@
     17.62757082875374,
     3.426288255871847
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.7551381095556502,
+     "puste_miejsca": 0.11168659259188946
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 0.5731929676106665,
+     "puste_miejsca": 17.62757082875374
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 3.2129233092939793,
+     "puste_miejsca": 3.426288255871847
+    }
+   ],
    "sygnal_debuggera": [
     889.7804147904408,
     413.19842289428885
@@ -2062,6 +3502,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -2078,12 +3523,22 @@
       413.19842289428766
      ],
      "kroki_stanu": 21.68638424112797,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.8747208556840866,
+      "puste_miejsca": 21.68638424112797
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.907985046680551e-14,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2099,12 +3554,22 @@
       889.7804147904366
      ],
      "kroki_stanu": 0.7551381095556502,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.7551381095556502,
+      "puste_miejsca": 0.11168659259188946
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.552713678800501e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      0
+     ],
+     "licznik_programu": [
       1,
       1,
       0
@@ -2121,6 +3586,11 @@
       413.19842289428766
      ],
      "kroki_stanu": 17.62757082875374,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.9859275811624296,
+      "pozostale_slowa": 1.146385935221333,
+      "puste_miejsca": 17.62757082875374
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.618527782440651e-14,
      "to_samo_pierwsze_slowo": true
@@ -2138,6 +3608,23 @@
     17.244906036839115,
     2.902507518101601
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.577925005838937,
+     "puste_miejsca": 0.04253194293458101
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 0.9774777799244303,
+     "puste_miejsca": 17.244906036839115
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 1.4975746742390141,
+     "puste_miejsca": 2.902507518101601
+    }
+   ],
    "sygnal_debuggera": [
     755.588084014946,
     838.122723359478
@@ -2145,6 +3632,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -2161,12 +3653,22 @@
       838.1227233594781
      ],
      "kroki_stanu": 15.784019584061488,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 3.743936685597535,
+      "puste_miejsca": 15.784019584061488
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.618527782440651e-14,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2182,12 +3684,22 @@
       755.5880840149451
      ],
      "kroki_stanu": 0.577925005838937,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.577925005838937,
+      "puste_miejsca": 0.04253194293458101
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.4868995751603507e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -2204,6 +3716,11 @@
       838.1227233594781
      ],
      "kroki_stanu": 15.784019584061488,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 3.743936685597535,
+      "puste_miejsca": 15.784019584061488
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.618527782440651e-14,
      "to_samo_pierwsze_slowo": true
@@ -2221,6 +3738,23 @@
     12.333846843741007,
     4.019491888959585
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.02148354415855207,
+     "pozostale_slowa": 0.5596211260417318,
+     "puste_miejsca": 0.9430361042831957
+    },
+    {
+     "pierwsze_slowo": 9.725462893546316,
+     "pozostale_slowa": 1.777021523734677,
+     "puste_miejsca": 12.333846843741007
+    },
+    {
+     "pierwsze_slowo": 4.019491888959585,
+     "pozostale_slowa": 2.847580245259724,
+     "puste_miejsca": 0.6126519589155641
+    }
+   ],
    "sygnal_debuggera": [
     964.35077401924,
     839.1554621655031
@@ -2228,6 +3762,11 @@
    "wersje": {
     "zwykla": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -2244,12 +3783,22 @@
       839.1554621655071
      ],
      "kroki_stanu": 22.777120704104316,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 22.777120704104316,
+      "pozostale_slowa": 5.220563782976161,
+      "puste_miejsca": 9.189779383733462
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.3520742565306136e-14,
      "to_samo_pierwsze_slowo": true
     },
     "prog": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2265,12 +3814,22 @@
       964.3507740192516
      ],
      "kroki_stanu": 0.9430361042831957,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.02148354415855207,
+      "pozostale_slowa": 0.5596211260417318,
+      "puste_miejsca": 0.9430361042831957
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.552713678800501e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      1,
+      1
+     ],
+     "licznik_programu": [
       1,
       1,
       1
@@ -2287,6 +3846,11 @@
       839.1554621655071
      ],
      "kroki_stanu": 22.777120704104316,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 22.777120704104316,
+      "pozostale_slowa": 5.220563782976161,
+      "puste_miejsca": 9.189779383733462
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.3520742565306136e-14,
      "to_samo_pierwsze_slowo": true
@@ -2304,6 +3868,23 @@
     8.72175957675098,
     4.3542761049920085
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.016794743486201393,
+     "pozostale_slowa": 0.840697814512717,
+     "puste_miejsca": 0.06824766612922067
+    },
+    {
+     "pierwsze_slowo": 1.768471225307946,
+     "pozostale_slowa": 1.123775299494029,
+     "puste_miejsca": 8.72175957675098
+    },
+    {
+     "pierwsze_slowo": 4.3542761049920085,
+     "pozostale_slowa": 1.682069708790837,
+     "puste_miejsca": 1.5661098947128824
+    }
+   ],
    "sygnal_debuggera": [
     299.0138345317023,
     681.4910643687253
@@ -2315,6 +3896,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2327,6 +3913,11 @@
       681.4910643687264
      ],
      "kroki_stanu": 2.631460152245261,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 2.1771380524960042,
+      "pozostale_slowa": 2.631460152245261,
+      "puste_miejsca": 1.020236731826335
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.1744385725905886e-14,
      "to_samo_pierwsze_slowo": true
@@ -2337,6 +3928,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2349,12 +3945,22 @@
       681.4910643687264
      ],
      "kroki_stanu": 2.631460152245261,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 2.1771380524960042,
+      "pozostale_slowa": 2.631460152245261,
+      "puste_miejsca": 1.020236731826335
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.1744385725905886e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2370,6 +3976,11 @@
       299.0138345317015
      ],
      "kroki_stanu": 0.840697814512717,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.016794743486201393,
+      "pozostale_slowa": 0.840697814512717,
+      "puste_miejsca": 0.06824766612922067
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.842170943040401e-14,
      "to_samo_pierwsze_slowo": true
@@ -2387,6 +3998,23 @@
     42.68254565207248,
     3.101308806224117
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.6956819735251589,
+     "puste_miejsca": 0.045062002099532615
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 0.7985071179391161,
+     "puste_miejsca": 42.68254565207248
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 3.101308806224117,
+     "puste_miejsca": 1.9141220519585063
+    }
+   ],
    "sygnal_debuggera": [
     588.6820722497511,
     512.2405609000496
@@ -2398,6 +4026,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2410,6 +4043,11 @@
       512.2405609000506
      ],
      "kroki_stanu": 57.423661558755185,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.481047044979294,
+      "puste_miejsca": 57.423661558755185
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.085620730620576e-14,
      "to_samo_pierwsze_slowo": true
@@ -2420,6 +4058,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2432,12 +4075,22 @@
       512.2405609000506
      ],
      "kroki_stanu": 57.423661558755185,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.481047044979294,
+      "puste_miejsca": 57.423661558755185
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.085620730620576e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2453,6 +4106,11 @@
       588.6820722497489
      ],
      "kroki_stanu": 0.6956819735251589,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.6956819735251589,
+      "puste_miejsca": 0.045062002099532615
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.552713678800501e-14,
      "to_samo_pierwsze_slowo": true
@@ -2470,6 +4128,23 @@
     12.963556908645469,
     3.7073543603474786
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.0410150868805711,
+     "pozostale_slowa": 1.1024573487560088,
+     "puste_miejsca": 0.7123267186804915
+    },
+    {
+     "pierwsze_slowo": 2.6042288603445325,
+     "pozostale_slowa": 0.9734600457430155,
+     "puste_miejsca": 12.963556908645469
+    },
+    {
+     "pierwsze_slowo": 1.0531511607542723,
+     "pozostale_slowa": 2.015630480228714,
+     "puste_miejsca": 3.7073543603474786
+    }
+   ],
    "sygnal_debuggera": [
     456.21527304736094,
     469.15408231137144
@@ -2481,6 +4156,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2493,6 +4173,11 @@
       469.1540823113727
      ],
      "kroki_stanu": 15.646208219650045,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 7.372058125279906,
+      "pozostale_slowa": 3.7781316644461356,
+      "puste_miejsca": 15.646208219650045
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
@@ -2503,6 +4188,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2515,12 +4205,22 @@
       469.1540823113727
      ],
      "kroki_stanu": 15.646208219650045,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 7.372058125279906,
+      "pozostale_slowa": 3.7781316644461356,
+      "puste_miejsca": 15.646208219650045
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2536,6 +4236,11 @@
       456.2152730473611
      ],
      "kroki_stanu": 1.1024573487560088,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.0410150868805711,
+      "pozostale_slowa": 1.1024573487560088,
+      "puste_miejsca": 0.7123267186804915
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.907985046680551e-14,
      "to_samo_pierwsze_slowo": true
@@ -2553,6 +4258,23 @@
     11.787162471458142,
     4.489841033693505
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.03227018100491381,
+     "pozostale_slowa": 0.5632141410543086,
+     "puste_miejsca": 0.040012283653411244
+    },
+    {
+     "pierwsze_slowo": 0.9859275811624296,
+     "pozostale_slowa": 1.3808660737680014,
+     "puste_miejsca": 11.787162471458142
+    },
+    {
+     "pierwsze_slowo": 2.7464110935068273,
+     "pozostale_slowa": 1.944855301693915,
+     "puste_miejsca": 4.489841033693505
+    }
+   ],
    "sygnal_debuggera": [
     262.154459032822,
     311.46740154948066
@@ -2564,6 +4286,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2576,6 +4303,11 @@
       311.46740154948066
      ],
      "kroki_stanu": 4.901887402563594,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.593140402258553,
+      "puste_miejsca": 4.901887402563594
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 6.394884621840902e-14,
      "to_samo_pierwsze_slowo": true
@@ -2586,6 +4318,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2598,12 +4335,22 @@
       311.46740154948066
      ],
      "kroki_stanu": 4.901887402563594,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 1.3732055467534137,
+      "pozostale_slowa": 2.593140402258553,
+      "puste_miejsca": 4.901887402563594
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 6.394884621840902e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2619,6 +4366,11 @@
       262.15445903282296
      ],
      "kroki_stanu": 0.5632141410543086,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.03227018100491381,
+      "pozostale_slowa": 0.5632141410543086,
+      "puste_miejsca": 0.040012283653411244
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 2.842170943040401e-14,
      "to_samo_pierwsze_slowo": true
@@ -2636,6 +4388,23 @@
     17.372846734447485,
     13.44774791659936
    ],
+   "kroki_czesci_wedlug_miejsca": [
+    {
+     "pierwsze_slowo": 0.02248954093249982,
+     "pozostale_slowa": 0.9447872030167451,
+     "puste_miejsca": 0.06445559062468591
+    },
+    {
+     "pierwsze_slowo": 6.913787587983548,
+     "pozostale_slowa": 1.2977473273716433,
+     "puste_miejsca": 17.372846734447485
+    },
+    {
+     "pierwsze_slowo": 13.44774791659936,
+     "pozostale_slowa": 2.9281064439741185,
+     "puste_miejsca": 2.745086587019427
+    }
+   ],
    "sygnal_debuggera": [
     369.3174833804371,
     350.18950550981253
@@ -2647,6 +4416,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2659,6 +4433,11 @@
       350.18950550981515
      ],
      "kroki_stanu": 9.6055342261424,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.6055342261424,
+      "pozostale_slowa": 2.9281064439741185,
+      "puste_miejsca": 3.8087322611285814
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.085620730620576e-14,
      "to_samo_pierwsze_slowo": true
@@ -2669,6 +4448,11 @@
       1,
       1
      ],
+     "licznik_programu": [
+      1,
+      1,
+      1
+     ],
      "oczekiwane": [
       1,
       1,
@@ -2681,12 +4465,22 @@
       350.18950550981515
      ],
      "kroki_stanu": 9.6055342261424,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 9.6055342261424,
+      "pozostale_slowa": 2.9281064439741185,
+      "puste_miejsca": 3.8087322611285814
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 4.085620730620576e-14,
      "to_samo_pierwsze_slowo": true
     },
     "zepsuta": {
      "uruchomienia": [
+      1,
+      0,
+      0
+     ],
+     "licznik_programu": [
       1,
       0,
       0
@@ -2702,6 +4496,11 @@
       369.3174833804368
      ],
      "kroki_stanu": 0.9447872030167451,
+     "kroki_wedlug_miejsca": {
+      "pierwsze_slowo": 0.02248954093249982,
+      "pozostale_slowa": 0.9447872030167451,
+      "puste_miejsca": 0.06445559062468591
+     },
      "te_same_bity_co_pelny_przebieg": true,
      "roznica_logitow": 3.197442310920451e-14,
      "to_samo_pierwsze_slowo": true
@@ -2734,6 +4533,7 @@
    "tablice": 22,
    "bajty_tablic": 33047184,
    "dzialania": 62,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -2745,6 +4545,7 @@
    "tablice": 22,
    "bajty_tablic": 33047184,
    "dzialania": 62,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 1,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,
@@ -2756,6 +4557,7 @@
    "tablice": 20,
    "bajty_tablic": 14170512,
    "dzialania": 50,
+   "tylko_znane_tablice": true,
    "liczby_w_stalych": 0,
    "te_same_co_w_modelu": true,
    "zadna_nie_powtorzona": true,

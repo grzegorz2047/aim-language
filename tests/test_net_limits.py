@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import tracemalloc
 import unittest
 from unittest.mock import patch
 
@@ -18,7 +19,7 @@ from safetensors.numpy import save
 
 import aim
 from aim_lang.net.build import build_net, expand_functions, validate_model
-from aim_lang.net.convert import reference
+from aim_lang.net.convert import read_limited, reference
 from aim_lang.net.limits import DEFAULT, MAX_STEPS, MAX_WEIGHTS, MIB, Limits, steps_value, weights_value
 from aim_lang.net.syntax import parse_net
 
@@ -238,6 +239,28 @@ class LimitCommands(unittest.TestCase):
             path.write_bytes(save({"aim.source": source}))
             self.assertIn("Kod programu", self.cli("run", path, "--tensor", "[1]", "--max-weights", "2047MiB", code=1))
         self.assertIn("Neg", self.cli("inspect", path))
+
+    def test_large_limit_does_not_reserve_memory_for_a_small_file(self):
+        path = self.root / "maly.bin"
+        path.write_bytes(b"abc")
+        tracemalloc.start()
+        try:
+            self.assertEqual(read_limited(path, 64 * MIB), b"abc")
+            self.assertLess(tracemalloc.get_traced_memory()[1], MIB)
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(read_limited(path, 3), b"abc")
+        with self.assertRaisesRegex(ValueError, "do 2 B"):
+            read_limited(path, 2)
+
+    def test_file_that_grows_while_being_read_is_refused(self):
+        path = self.root / "rosnie.bin"
+        path.write_bytes(b"abc")
+        before = path.stat()
+        path.write_bytes(b"abcd")
+        with patch.object(Path, "is_file", return_value=True), patch.object(Path, "stat", return_value=before):
+            with self.assertRaisesRegex(ValueError, "urósł"):
+                read_limited(path, 10)
 
     def test_inspect_recognizes_a_program_with_a_long_header(self):
         path = self.root / "p.safetensors"

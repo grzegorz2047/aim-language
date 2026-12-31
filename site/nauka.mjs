@@ -277,7 +277,7 @@ const actionsByKey={paczki:packs,wagi:weights,obserwacja:observe,odjazd,miary,kr
 function start(){
  const id=Object.hasOwn(names,location.hash.slice(1))?location.hash.slice(1):'paczki';
  pick.value=id;text('title',names[id][0]);text('intro',names[id][1]);stage.oninput=null;
- $('source').href=['paczki','wagi','obserwacja'].includes(id)?'https://github.com/grzegorz2047/aim-language/blob/main/aim_generations_model.py':'./katalog.html#use13/'+id+'.aim';
+ $('source').href=['paczki','wagi','obserwacja'].includes(id)?'https://github.com/grzegorz2047/aim-language/blob/main/aim_lang/learn/generations_model.py':'./katalog.html#use13/'+id+'.aim';
  actionsByKey[id]();text('status','AIM • WebAssembly • obliczenia lokalne');
 }
 try{

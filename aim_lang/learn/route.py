@@ -68,7 +68,7 @@ class Catalog:
         learned = unicodedata.normalize("NFC", original)
         if not safe(learned):
             return None
-        from aim_learn17 import route
+        from .project import route
         names = {self.intents[w] for w in re.findall(r"\w+",phrase(learned)) if w in self.intents}
         if len(names) != 1:
             return None

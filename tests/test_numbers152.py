@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 import numpy as np
-from aim_diff13 import compare
+from aim_lang.learn.diff import compare
 from aim_extensions import compile_pair
 from aim_lang.tools.page import fields
 from aim_schema import Schema

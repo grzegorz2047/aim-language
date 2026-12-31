@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_generations_model import execute, models
+from aim_lang.learn.generations_model import execute, models
 from demos.uczenie17.ocena import HERE, assess, train_demo, verify
 from demos.uczenie17.pracownia import EXAMPLES, LESSONS, demo, interactive
 from demos.uczenie17.reader import Book

@@ -7,8 +7,8 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
 
-from aim_generations import Project
-from aim_generations_chat import Chat
+from aim_lang.learn.generations import Project
+from aim_lang.learn.generations_chat import Chat
 
 
 def run(folder):

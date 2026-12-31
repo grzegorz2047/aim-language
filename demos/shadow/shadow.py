@@ -8,9 +8,9 @@ HERE = Path(__file__).resolve().parent
 if not __package__:
     sys.path.insert(0, str(HERE.parents[1]))
 
-from aim_diff13 import compare
-from aim_generations import Project
-from aim_generations_model import ORDERS, compile_pair, execute, models, simulator, source
+from aim_lang.learn.diff import compare
+from aim_lang.learn.generations import Project
+from aim_lang.learn.generations_model import ORDERS, compile_pair, execute, models, simulator, source
 
 DEADLINE = 15
 EXCEPTION = (0, 4, 3)

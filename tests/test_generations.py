@@ -9,10 +9,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_diff13 import compare
+from aim_lang.learn.diff import compare
 from aim_extensions import Artifact
-import aim_generations as gen
-from aim_generations_model import DEFAULT, ORDERS, parse, simulator, step
+from aim_lang.learn import generations as gen
+from aim_lang.learn.generations_model import DEFAULT, ORDERS, parse, simulator, step
 from examples.roadmap13.paczki import EVENTS
 
 
@@ -192,7 +192,7 @@ class Generations(unittest.TestCase):
         code = """
 import os
 import sys
-import aim_generations as gen
+from aim_lang.learn import generations as gen
 project = gen.Project(sys.argv[1], clock=lambda: 1800000000)
 def stop(before, after):
     os._exit(37)
@@ -200,7 +200,7 @@ os.replace = stop
 project.activate(sys.argv[2])
 """
         child = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", code,
-                                str(self.folder), report["receipt"]], cwd=Path(gen.__file__).parent,
+                                str(self.folder), report["receipt"]], cwd=Path(gen.__file__).parents[2],
                                timeout=60, capture_output=True)
         self.assertEqual(child.returncode, 37, child.stderr)
         self.assertTrue(gen._lock(p.path).is_file())

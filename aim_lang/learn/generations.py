@@ -13,8 +13,8 @@ import time
 
 import numpy as np
 
-import aim_diff13
-from aim_generations_model import (CONTROLS, DEFAULT, INDEX, ORDERS, RULES, compile_pair, execute,
+from . import diff as comparison
+from .generations_model import (CONTROLS, DEFAULT, INDEX, ORDERS, RULES, compile_pair, execute,
                                    models, observation, parse, simulator, source, step, verify)
 from aim_lang.chat.memory import DAY, MAX_FILE, _lock, _read, _write
 
@@ -363,9 +363,9 @@ class Project:
         eta, candidate = step(current, row["event"], extend=row["extend"])
         new, after = _build(candidate)
         _must(eta == int(before[INDEX[tuple(row["event"][:3])]]))
-        _must(type(limit) is int and 1 <= limit <= aim_diff13.MAX_ROWS,
+        _must(type(limit) is int and 1 <= limit <= comparison.MAX_ROWS,
               "Porównanie wymaga limitu od 1 do 65536 rekordów.")
-        diff = aim_diff13.compare(old, new, domain="order", limit=min(len(ORDERS), limit))
+        diff = comparison.compare(old, new, domain="order", limit=min(len(ORDERS), limit))
         _must(sum(map(len, new)) <= self.spec.delta_bytes, "Budżet delta_bytes.")
         blocks = []
         if not diff["complete"]:
@@ -407,7 +407,7 @@ class Project:
                     simulator=data["simulator"], diff=diff, controls=panel, census=whole, baselines=baselines,
                     eligible=not blocks, blocks=blocks)
 
-    def compare(self, eid, *, confirm=False, checks=None, limit=aim_diff13.MAX_ROWS):
+    def compare(self, eid, *, confirm=False, checks=None, limit=comparison.MAX_ROWS):
         _yes(confirm)
         started = time.monotonic()
         report = self._evaluate(eid, checks, limit)
@@ -419,7 +419,7 @@ class Project:
     def activate(self, receipt, *, checks=None):
         self._sync()
         _must(receipt and receipt == self.data["review"], "Brak ważnej zgody na dokładnie obejrzany raport.")
-        report = self._evaluate(self.data["pending"], checks, aim_diff13.MAX_ROWS)
+        report = self._evaluate(self.data["pending"], checks, comparison.MAX_ROWS)
         _must(report["eligible"] and _digest(report) == receipt,
               "Zmieniony raport, rodzic lub dane kontrolne. Ponów porównanie.")
         data = deepcopy(self.data)
@@ -478,7 +478,7 @@ def _uncertainty(parser):
 
 
 def register(subparsers):
-    aim_diff13.register(subparsers)
+    comparison.register(subparsers)
     root = subparsers.add_parser("generation", help="Prywatne próby aktualizacji programu pakowania")
     commands = root.add_subparsers(dest="action", required=True)
 
@@ -507,7 +507,7 @@ def register(subparsers):
     p = action("compare", "Sprawdź skutki propozycji bez aktywacji")
     p.add_argument("id", help="ID z propose")
     p.add_argument("--checks", type=Path, help="Oddzielne kontrole CSV")
-    p.add_argument("--limit", type=int, default=aim_diff13.MAX_ROWS)
+    p.add_argument("--limit", type=int, default=comparison.MAX_ROWS)
     consent(p)
     p = action("activate", "Zastosuj dokładnie sprawdzony wariant")
     p.add_argument("--checks", type=Path, help="Ten sam plik kontroli, co przy compare")
@@ -553,7 +553,7 @@ def _dispatch(args):
         return p.revoke(args.id, confirm=args.confirm)
     if a == "export":
         return p.export(args.output, confirm=args.confirm)
-    from aim_generations_chat import Chat
+    from .generations_chat import Chat
     chat = Chat(p, tolerance=args.tolerance, scope=args.scope, deadline=args.deadline,
                 minutes=args.minutes, repeats=args.repeats)
     if args.ask:
@@ -576,7 +576,7 @@ def _dispatch(args):
 
 def command(args):
     if args.command == "diff":
-        return aim_diff13.command(args)
+        return comparison.command(args)
     report = _dispatch(args)
     if report is None:
         return 0

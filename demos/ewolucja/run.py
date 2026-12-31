@@ -4,7 +4,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_evolve import Project, project_diff, summary, write_html
+from aim_lang.learn.evolve import Project, project_diff, summary, write_html
 
 
 def run(folder):

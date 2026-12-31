@@ -35,14 +35,14 @@ aim generation chat Paczki --ask "termin 0 3 0 8" --ask "pytanie" --json
 
 ## Jak program wybiera pytanie
 
-Pełny przykład działa bez ręcznego przepisywania identyfikatorów w `python demos/generations/demo.py`. Wykorzystuje cztery fikcyjne pomiary i czasy jednostkowe od 1 do 9 minut. Za obecność wszystkich trzech rodzajów może dochodzić 0–3 minut za całe zamówienie. Hipotez jest 2916. [AIM](../aim_generations_model.py) liczy czasy wszystkich 997 272 par hipoteza–zamówienie w SafeTensors i ONNX. [Python](../aim_generations_chat.py) odrzuca hipotezy niezgodne z pomiarami i wylicza przedziały.
+Pełny przykład działa bez ręcznego przepisywania identyfikatorów w `python demos/generations/demo.py`. Wykorzystuje cztery fikcyjne pomiary i czasy jednostkowe od 1 do 9 minut. Za obecność wszystkich trzech rodzajów może dochodzić 0–3 minut za całe zamówienie. Hipotez jest 2916. [AIM](../aim_lang/learn/generations_model.py) liczy czasy wszystkich 997 272 par hipoteza–zamówienie w SafeTensors i ONNX. [Python](../aim_lang/learn/generations_chat.py) odrzuca hipotezy niezgodne z pomiarami i wylicza przedziały.
 
 Jeżeli cały przedział mieści się w terminie, werdykt to `YES`. Jeżeli nawet dolny koniec jest za późny, wynik to `NO`. Przedział po obu stronach progu oznacza `UNKNOWN`. Gdy nie pasuje żadna hipoteza, wynikiem jest `CONFLICT`, bez obietnicy i automatycznej zmiany modelu.
 
 Po pierwszej mieszanej obserwacji czat preferuje osobny pomiar rodzaju najliczniejszego w tej partii, jeśli potrafi on rozróżnić hipotezy. Następnie wybiera najkrótszą użyteczną serię, największą rozpiętość prognoz, najmniej sztuk i kolejność A, B, C. Po czterech pomiarach z [próby Claude’a](proba-terminu-13.md) otrzymujemy 46 odpowiedzi „tak”, 290 „nie” i 6 wstrzymań dla terminu 15 minut. Pytanie dotyczy jednej sztuki każdego rodzaju.
 
 ```python
-from aim_generations_chat import advise
+from aim_lang.learn.generations_chat import advise
 
 events = [(1, 3, 0, 11), (0, 3, 0, 9), (0, 0, 2, 8), (0, 0, 5, 20)]
 print(advise(events)["question"])

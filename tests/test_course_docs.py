@@ -7,7 +7,7 @@ import shlex
 import tempfile
 import unittest
 
-from aim_learn17 import Project, command, register
+from aim_lang.learn.project import Project, command, register
 from program_tests import test_program as check_cases, test_units as check_units
 
 

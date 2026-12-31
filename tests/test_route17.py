@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_learn17 import Project
-from aim_route17 import Catalog
+from aim_lang.learn.project import Project
+from aim_lang.learn.route import Catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 PHRASE = "nasz spacer"

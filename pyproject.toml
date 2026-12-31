@@ -19,26 +19,27 @@ aim_demo = ["*.json", "*.onnx", "*.safetensors"]
 aim_library = ["uczen.aim"]
 
 [tool.setuptools]
-packages = ["aim_lang", "aim_lang.assistant", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.tools", "aim_lang.weights", "aim_demo", "aim_library"]
+packages = ["aim_lang", "aim_lang.assistant", "aim_lang.chat", "aim_lang.learn", "aim_lang.net", "aim_lang.text", "aim_lang.tools", "aim_lang.weights", "aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
-  "aim_learn17",
+
   "aim_reader17",
   "aim_guard17",
-  "aim_route17",
 
 
 
 
 
 
-  "aim_evolve",
-  "aim_evolve_model",
+
+
+
   "aim_notes15",
 
   "aim_text", "aim_text_profile", "aim_chat", "aim_memory_candidate",
   "aim_facts21", "aim_sources19", "aim_semantic20",
   "aim_wasm", "aim_http16",
+  "aim_generations_model", "aim_learn17", "aim_generations_chat", "aim_diff13",
   "aim_schema",
   "aim_values",
   "aim_measures",
@@ -47,10 +48,10 @@ py-modules = [
   "aim_agreement",
   "aim_probe",
   "aim_device",
-  "aim_diff13",
-  "aim_generations",
-  "aim_generations_chat",
-  "aim_generations_model",
+
+
+
+
 
 
 

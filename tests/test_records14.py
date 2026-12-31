@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from aim_lang.tools.csv_lookup import inspect_csv, load
-from aim_diff13 import compare
+from aim_lang.learn.diff import compare
 from aim_extensions import compile_pair
 from aim_records import Record
 from aim_resolve import resolve

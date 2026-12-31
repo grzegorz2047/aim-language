@@ -14,11 +14,11 @@ from unittest.mock import patch
 
 import numpy as np
 
-import aim_diff13
-import aim_evolve as ev
-import aim_evolve_model as model
-from aim_generations import _serialize
-from aim_generations_model import INDEX, ORDERS, execute, models
+from aim_lang.learn import diff
+from aim_lang.learn import evolve as ev
+from aim_lang.learn import evolve_model as model
+from aim_lang.learn.generations import _serialize
+from aim_lang.learn.generations_model import INDEX, ORDERS, execute, models
 
 FIRST = (0, 3, 0, 9)
 SECOND = (0, 0, 2, 8)
@@ -54,10 +54,10 @@ class ProjectCase(unittest.TestCase):
         parser = ArgumentParser()
         commands = parser.add_subparsers(dest="command")
         ev.register(commands)
-        aim_diff13.register(commands)
+        diff.register(commands)
         parsed = parser.parse_args([*map(str, args), "--json"])
         with redirect_stdout(StringIO()) as output:
-            result = (ev.command if parsed.command == "evolve" else aim_diff13.command)(parsed)
+            result = (ev.command if parsed.command == "evolve" else diff.command)(parsed)
         self.assertEqual(result, expected)
         return json.loads(output.getvalue())
 
@@ -469,13 +469,13 @@ class Release150(ProjectCase):
         old = p.path.read_bytes()
         code = """
 import os, sys
-from aim_evolve import Project
+from aim_lang.learn.evolve import Project
 p = Project(sys.argv[1], clock=lambda: 1800000000)
 os.replace = lambda before, after: os._exit(37)
 p.activate(confirm=sys.argv[2], replace=True)
 """
         child = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", code,
-                                str(self.folder), r["receipt"]], cwd=Path(ev.__file__).parent,
+                                str(self.folder), r["receipt"]], cwd=Path(ev.__file__).parents[2],
                                env=dict(os.environ, PYTHONHASHSEED="45"), capture_output=True, timeout=90)
         self.assertEqual(child.returncode, 37, child.stderr)
         self.assertTrue(ev._lock(p.path).is_file())

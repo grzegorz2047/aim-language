@@ -2,8 +2,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from aim_generations import Project
-from aim_generations_chat import Chat, advise
+from aim_lang.learn.generations import Project
+from aim_lang.learn.generations_chat import Chat, advise
 from examples.roadmap13.paczki import EVENTS
 
 

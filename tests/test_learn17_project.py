@@ -11,9 +11,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_generations import _serialize
-from aim_generations_model import execute, models
-from aim_learn17 import Project, route, register, command
+from aim_lang.learn.generations import _serialize
+from aim_lang.learn.generations_model import execute, models
+from aim_lang.learn.project import Project, route, register, command
 
 NOTE = ("Dziś wystawca: Alfa Druk.", "Alfa Druk", "ALFA")
 WALK = ("nasz spacer", "nasz spacer", "Kraków")
@@ -241,7 +241,7 @@ class ProjectTests(unittest.TestCase):
         self.add(*NOTE)
         self.grant("Wystawca Beta Papier", "Beta Papier", "BETA")
         review = self.p.withdrawal(2)
-        with patch("aim_learn17._write", side_effect=PermissionError("read lock")):
+        with patch("aim_lang.learn.project._write", side_effect=PermissionError("read lock")):
             with self.assertRaises(PermissionError):
                 self.p.revoke(2, confirm=review["token"])
             with self.assertRaises(PermissionError):
@@ -260,7 +260,7 @@ class ProjectTests(unittest.TestCase):
         self.p.activate(i, confirm=self.p.compare(i)["token"])
         self.add(*WALK, role="city")
         self.grant("Wystawca Beta Papier", "Beta Papier", "BETA")
-        with patch("aim_learn17.RULES", "b"*64):
+        with patch("aim_lang.learn.project.RULES", "b"*64):
             old = Project(self.p.folder)
             self.assertTrue(old.status()["migration_required"])
             for step in (1, 2, 3):
@@ -281,7 +281,7 @@ class ProjectTests(unittest.TestCase):
     def test_old_incompatible_reader_does_not_block_status_and_cleaning(self):
         empty = Project.create(self.root/"Nowy")
         self.add(*NOTE)
-        with patch("aim_learn17.RULES", "c"*64), patch("aim_learn17._row", side_effect=ValueError("inny czytnik")):
+        with patch("aim_lang.learn.project.RULES", "c"*64), patch("aim_lang.learn.project._row", side_effect=ValueError("inny czytnik")):
             self.assertEqual(empty.predict(NOTE[0])["value"], "ASK")
             self.assertFalse(empty.status()["migration_required"])
             fresh = Project(self.p.folder)

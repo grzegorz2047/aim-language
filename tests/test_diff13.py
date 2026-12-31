@@ -6,10 +6,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from aim_diff13 import compare, expand
+from aim_lang.learn.diff import compare, expand
 from aim_extensions import compile_pair
-from aim_generations import command, register
-from aim_generations_model import CONTROLS, ORDERS, execute, models, simulator, source, verify
+from aim_lang.learn.generations import command, register
+from aim_lang.learn.generations_model import CONTROLS, ORDERS, execute, models, simulator, source, verify
 
 
 def frame(body, fields="h: u16le"):

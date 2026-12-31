@@ -470,26 +470,26 @@ def main():
         command = mentor if sys.argv[1] == "mentor" else biblioteka
         raise SystemExit(command.main(sys.argv[2:]))
     import aim_evidence
-    import aim_generations
+    from aim_lang.learn import generations
     from aim_lang.tools import page
     import aim_device
     import aim_agreement
     import aim_schema
-    import aim_evolve
+    from aim_lang.learn import evolve
     from aim_lang.tools import tool
     from aim_lang.tools import history
     from aim_lang.tools import serve
-    import aim_learn17
-    aim_learn17.register(commands)
+    from aim_lang.learn import project
+    project.register(commands)
     tool.register(commands)
     history.register(commands)
     serve.register(commands)
     aim_schema.register(commands)
-    aim_evolve.register(commands)
+    evolve.register(commands)
     aim_agreement.register(commands)
     page.register(commands)
     commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
-    aim_generations.register(commands)
+    generations.register(commands)
     aim_evidence.register(commands)
     import aim_resolve
     aim_resolve.register(commands)
@@ -692,7 +692,7 @@ def main():
         if args.command in ("schema", "csv-check", "action"):
             raise SystemExit(aim_schema.run(args))
         if args.command == "learn":
-            raise SystemExit(aim_learn17.command(args))
+            raise SystemExit(project.command(args))
         if args.command == "history":
             raise SystemExit(history.command(args))
         if args.command == "serve":
@@ -700,11 +700,11 @@ def main():
         if args.command == "tool":
             raise SystemExit(tool.command(args))
         if args.command == "evolve":
-            raise SystemExit(aim_evolve.command(args))
+            raise SystemExit(evolve.command(args))
         if args.command == "pack":
             raise SystemExit(page.command(args))
         if args.command in ('generation', 'diff'):
-            raise SystemExit(aim_generations.command(args))
+            raise SystemExit(generations.command(args))
         if args.command == "study":
             raise SystemExit(study.command(args))
         if args.command == "chat":

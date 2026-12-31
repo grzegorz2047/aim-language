@@ -31,7 +31,7 @@ class Imports(unittest.TestCase):
                 Artifact(save(load(pair[0]), metadata={**meta,"aim.teacher":"other"}), ".safetensors")
 
     def test_diff_rejects_different_teacher_or_interpretation(self):
-        from aim_diff13 import compare
+        from aim_lang.learn.diff import compare
         for other, key in [(PROGRAM.split("\n", 1)[1], "teacher"),
                            (PROGRAM.replace("0..=3", "0..=4"), "measures")]:
             with self.assertRaisesRegex(ValueError, "aim."+key):

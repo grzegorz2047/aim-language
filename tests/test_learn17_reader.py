@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from aim_reader17 import Policy, benchmark, citation
-from aim_learn17 import RULES
+from aim_lang.learn.project import RULES
 
 DEMOS = Path(__file__).resolve().parents[1] / "demos"
 

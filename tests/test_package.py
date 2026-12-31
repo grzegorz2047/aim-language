@@ -89,6 +89,10 @@ class PackageTests(unittest.TestCase):
             "aim_lang/net/matrix.py", "aim_lang/net/memory.py", "aim_lang/net/modules.py",
             "aim_lang/net/multi.py", "aim_lang/net/ops.py", "aim_lang/net/outer.py",
             "aim_lang/net/syntax.py", "aim_lang/net/verify.py",
+            "aim_lang/learn/__init__.py", "aim_lang/learn/diff.py", "aim_lang/learn/evolve.py",
+            "aim_lang/learn/evolve_model.py", "aim_lang/learn/generations.py",
+            "aim_lang/learn/generations_chat.py", "aim_lang/learn/generations_model.py",
+            "aim_lang/learn/project.py", "aim_lang/learn/route.py",
             "aim_lang/tools/__init__.py", "aim_lang/tools/actions.py", "aim_lang/tools/cost.py",
             "aim_lang/tools/cost_eval.py", "aim_lang/tools/cost_int.py", "aim_lang/tools/csv_lookup.py",
             "aim_lang/tools/history.py", "aim_lang/tools/page.py", "aim_lang/tools/page_decide.py",
@@ -113,33 +117,34 @@ class PackageTests(unittest.TestCase):
             "aim_lang/weights/__init__.py", "aim_lang/weights/archive.py", "aim_lang/weights/cli.py",
             "aim_lang/weights/filters.py", "aim_lang/weights/gguf.py", "aim_lang/weights/quant.py",
             "aim_lang/weights/rules.py",
-            "aim_learn17.py",
+
             "aim_reader17.py",
             "aim_guard17.py",
-            "aim_route17.py",
 
 
 
 
 
 
-            "aim_evolve.py",
-            "aim_evolve_model.py",
+
+
+
             "aim_notes15.py",
 
             "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
             "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
             "aim_wasm.py", "aim_http16.py",
+            "aim_generations_model.py", "aim_learn17.py", "aim_generations_chat.py", "aim_diff13.py",
             "aim_schema.py", "aim_values.py", "aim_measures.py",
 
 
             "aim_agreement.py",
             "aim_probe.py",
             "aim_device.py",
-            "aim_diff13.py",
-            "aim_generations.py",
-            "aim_generations_chat.py",
-            "aim_generations_model.py",
+
+
+
+
 
 
 

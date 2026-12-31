@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 
 from aim_extensions import compile_pair
-from aim_generations_model import STEP, TRIAL, VERIFIER
+from aim_lang.learn.generations_model import STEP, TRIAL, VERIFIER
 from aim_lang.tools.wasm import compile_plan
 from frame_io import FrameProgram
 from demos.shadow import export_shadow, shadow

@@ -7,8 +7,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 
-from aim_learn17 import Project
-from aim_route17 import Catalog
+from aim_lang.learn.project import Project
+from aim_lang.learn.route import Catalog
 
 
 def main():

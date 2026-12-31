@@ -22,6 +22,8 @@ RENAMED = {
     "aim_facts21": "aim_lang.assistant.facts", "aim_sources19": "aim_lang.assistant.sources",
     "aim_semantic20": "aim_lang.assistant.semantic",
     "aim_wasm": "aim_lang.tools.wasm", "aim_http16": "aim_lang.tools.transport",
+    "aim_generations_model": "aim_lang.learn.generations_model", "aim_learn17": "aim_lang.learn.project",
+    "aim_generations_chat": "aim_lang.learn.generations_chat", "aim_diff13": "aim_lang.learn.diff",
 }
 
 
@@ -71,7 +73,8 @@ class Conformance40(unittest.TestCase):
                r"|text\w*|assets|studio|chat\w*|memory\w*|study"
                r"|assistant\w*|semantic20|refresh20|sources\w*|facts21|replace221|project\w*|dialog21\w*|binding\w*"
                r"|pack\w*|discovery"
-               r"|serve16|tool16|history16|http16|actions14|csv14|table14|table_ui|wasm|cost\w*))")
+               r"|serve16|tool16|history16|http16|actions14|csv14|table14|table_ui|wasm|cost\w*"
+               r"|learn17|route17|evolve\w*|generations\w*|diff13))")
         self.assertCountEqual([path.stem for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], RENAMED)
         files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
                                                        "site/python", "tests", "tools")
@@ -79,5 +82,6 @@ class Conformance40(unittest.TestCase):
         found = [path.relative_to(ROOT).as_posix() for path in files
                  if re.search(rf"(?m)^\s*(?:from|import)\s+{old}\b", path.read_text("utf8"))]
         # Zamrożone próby mają zapisane skróty kodu, więc zachowują dawny import.
-        self.assertCountEqual(found, ["demos/lab17/build_windows.py", "demos/role20/role.py",
-                                      "demos/semantyka20/odbior_proba.py"])
+        self.assertCountEqual(found, ["aim_reader17.py", "demos/lab17/build_windows.py",
+                                      "demos/naglowki18/naglowki.py", "demos/role20/role.py",
+                                      "demos/semantyka20/odbior_proba.py", "demos/uczenie17/reader.py"])

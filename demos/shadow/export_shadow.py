@@ -11,7 +11,7 @@ else:
     import shadow
 
 from aim_extensions import compile_pair
-from aim_generations_model import ORDERS, models
+from aim_lang.learn.generations_model import ORDERS, models
 
 LIMIT = 15
 

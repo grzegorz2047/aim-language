@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from aim_lang.tools.history import reserve, history
-from aim_route17 import Catalog
+from aim_lang.learn.route import Catalog
 from aim_lang.tools.tool import Tool, source_time, validate_freshness
 
 ROOT = Path(__file__).resolve().parents[1]

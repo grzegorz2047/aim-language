@@ -47,7 +47,7 @@ Zerowa liczba błędnych propozycji przy zerze propozycji nic nie mówi o ich tr
 ## Co się zmienia
 
 Oba warianty używają tego samego `Project.predict_many(..., source="document")`
-z [projektu AIM](../../aim_learn17.py) i aktywnych zgód. Wariant podstawowy dostaje
+z [projektu AIM](../../aim_lang/learn/project.py) i aktywnych zgód. Wariant podstawowy dostaje
 cały tekst. Eksperymentalny [czytnik](naglowki.py) w Pythonie najpierw sprawdza,
 czy **całość** mieści się w jednym z dopuszczonych układów.
 

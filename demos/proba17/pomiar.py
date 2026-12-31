@@ -12,7 +12,7 @@ sys.path.insert(0,str(ROOT))
 
 from aim_notes15 import Observer, skeleton
 from aim_reader17 import benchmark
-from aim_learn17 import Project
+from aim_lang.learn.project import Project
 from demos.uczenie17.ocena import run_trial, verify, train_demo
 
 FROZEN = {

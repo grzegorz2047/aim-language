@@ -4,7 +4,7 @@ from hashlib import sha256
 import numpy as np
 
 from aim_extensions import compile_pair
-from aim_generations_model import INDEX, ORDERS, execute, models, simulator, source
+from .generations_model import INDEX, ORDERS, execute, models, simulator, source
 
 
 BASE = (2, 2, 2, 0)

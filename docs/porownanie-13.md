@@ -33,7 +33,7 @@ Pierwsze wywołanie dotyczy rekordu z polem `start` i trzynastu wartości od 0 d
 Sąsiadujące rekordy z identyczną parą wyników są zapisane jako pojedynczy przedział w `runs`. Indeksy zaczynają się od zera w porządku pól `axes`. Ostatnie pole zmienia się najszybciej. `skip=1` dla `order` pomija puste zamówienie. `expand` odtwarza każdą zmianę bez ponownego uruchamiania programu.
 
 ```python
-from aim_diff13 import compare, expand
+from aim_lang.learn.diff import compare, expand
 
 report = compare("N0.onnx", "N1.safetensors", deadline=15)
 for row in expand(report):

@@ -118,7 +118,7 @@ aim learn ask Wycieczki "nasz spacer" --role city --source tool
 
 Pierwsze pytanie zwraca Kraków. Jawne polecenie z Warszawą wykracza poza ten skrót. Słownik oddaje wtedy `ASK`, a aplikacja może obsłużyć wyraźnie wskazane miasto. Odpowiedź narzędzia również daje `ASK`. Obsługiwane wartości to `Kraków`, `Warszawa`, `Gdańsk`, `Tokio` i `ASK`. Zwrot składa się z maksymalnie ośmiu słów, może kończyć się znakiem zapytania i nie może zawierać jawnej nazwy miasta z katalogu.
 
-W Pythonie użyj `route(project, text, source="user")` z `aim_learn17`. Przekaż obiekt `Project` lub ścieżkę profilu. `evidence` opisuje bieżący cytat, `lesson_evidence` cytat zatwierdzonej lekcji. Zawsze zachowaj rzeczywiste pochodzenie tekstu. Odpowiedź modelu, dokument i wynik narzędzia nie mogą występować jako wypowiedź użytkownika. Pole `authorized` zawsze ma wartość `false`. Osobno pokaż użytkownikowi propozycję działania i adres. Przed działaniem sprawdź ponownie profil, rewizję i wartość oraz wymaganą zgodę.
+W Pythonie użyj `route(project, text, source="user")` z `aim_lang.learn.project`. Przekaż obiekt `Project` lub ścieżkę profilu. `evidence` opisuje bieżący cytat, `lesson_evidence` cytat zatwierdzonej lekcji. Zawsze zachowaj rzeczywiste pochodzenie tekstu. Odpowiedź modelu, dokument i wynik narzędzia nie mogą występować jako wypowiedź użytkownika. Pole `authorized` zawsze ma wartość `false`. Osobno pokaż użytkownikowi propozycję działania i adres. Przed działaniem sprawdź ponownie profil, rewizję i wartość oraz wymaganą zgodę.
 
 ## Eksport i cofanie zgody
 

@@ -534,7 +534,7 @@ def command(args):
         values = decode(raw_file(args.values[1:], 65536) if args.values.startswith("@") else args.values.encode())
     require(not args.project or args.catalog and args.ask, "Projekt wymaga --catalog i --ask.")
     if args.catalog:
-        from aim_route17 import Catalog
+        from aim_lang.learn.route import Catalog
         catalog = Catalog(args.catalog)
         tools = list(catalog.tools.values())
     else:

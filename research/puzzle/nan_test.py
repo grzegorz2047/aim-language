@@ -3,13 +3,17 @@
 python nan_test.py teksty MODEL WIKI                sumy SHA-256, pospolite tokeny i tabele słów
 python nan_test.py kandydaci MODEL WIKI KATALOG     wzorce, wyłączanie B, przecięcia A→B, zestawy
 python nan_test.py liczby MODEL WIKI KATALOG        trzy liczby reguły dla każdej głowicy B
-python nan_test.py proba MODEL WIKI KATALOG         reguły w modelu, teksty robocze
+python nan_test.py proba MODEL WIKI KATALOG         reguły w modelu, teksty robocze. Wynik dopisuje do pliku z wyborem
 python nan_test.py licz MODEL WIKI KATALOG          teksty końcowe, raz, po commicie z wyborem
 python nan_test.py podsumuj KATALOG WYNIK
+
+Próby i pomiar końcowy mają osobne podkatalogi z nazwą zależną od klocków i liczb, więc wyników nie da się pomylić.
 """
 from collections import Counter
+from hashlib import sha256
 from itertools import combinations, product
 import json
+from math import prod
 from pathlib import Path
 import re
 import sys
@@ -19,7 +23,7 @@ import numpy as np
 import dane
 from lfm_test import articles
 from nanbeige import Nanbeige
-from obwod import Plan, random_sets, rule_a
+from obwod import Plan, boot, rule_a
 from regula2 import lengths, rule_b2
 from regula3 import points
 import runda2
@@ -30,7 +34,7 @@ START = 166100              # <|im_start|>, tokenizer dodaje go przed każdym te
 COMMON, WORDS, CHOICE = (HERE / "wyniki" / n for n in ("pospolite-nanbeige.json", "slowa-nanbeige.npz", "nanbeige-wybor.json"))
 SUMS = {"ciagi": "3ab75de56c029ee4682c4b43ec6b948b1054d3c371a69bb929d6cfcd0390afc3",
         "tekst": "f501d527f6bf7e78f5dd1a1e21b9d065b5e33a1360d9e8ecacdd2a38eaf2295e"}
-STEP, HALF = 16, dane.HALF
+STEP, HALF, REAL = 16, dane.HALF, 22
 GRID = (30, 100, 300, 1000, 3000, 10000, 30000), (10, 30, 100, 300, 1000, 3000, 10000), (1, 2, 5, 10, 20)
 
 
@@ -204,6 +208,7 @@ def averages(m, ids, path, look=None):
 
 def candidates(folder, wiki, out):
     m, tok, out = Nanbeige(folder), dane.tokenizer(folder), Path(out)
+    out.mkdir(exist_ok=True)
     ids, path = texts(tok, wiki, "ciagi", False), out / "wzorce.npz"
     if not path.exists():
         got = {k: np.zeros((m.L, m.H)) for k in ("poprzednie", "po wystąpieniu", "to samo", "początek")}
@@ -221,12 +226,10 @@ def candidates(folder, wiki, out):
     means = averages(m, ids, out / "srednie-ciagi.npy")
     rank = lambda k: [divmod(int(i), m.H) for i in np.argsort(-att[k].ravel(), kind="stable")]
     B = rank("po wystąpieniu")[:20]
-    A = [p for p in rank("poprzednie") if p not in B][:16]
-    first = min(l for l, _ in A + B)
-    t = Bench(m, ids[:STEP], "ciagi", means, first, out / "robocze.json")
-    print("błąd w powtórce", t.base, "zysk", t.gain, "pierwsze użycie", first, flush=True)
+    t = Bench(m, ids[:STEP], "ciagi", means, 0, out / "robocze.json")
+    print("błąd w powtórce", t.base, "zysk", t.gain, flush=True)
     best = sorted(B, key=lambda p: -t.off([p]))[:4]
-    A = [p for p in A if p[0] < max(best)[0]]
+    A = [p for p in rank("poprzednie") if p not in best and p[0] < max(best)[0]][:16]
     into = {p: t.cut([p], best) for p in A}
     A = sorted(A, key=lambda p: -into[p])[:3]
     print("B:", label(best), "A:", label(A), flush=True)
@@ -237,7 +240,8 @@ def candidates(folder, wiki, out):
         x, p = t.off(a + b), t.cut(a, b)
         r = {"A": a, "B": b, "klocków": len(a + b), "K1": x / t.gain, "K2": p / t.off(b),
              "samo A naprawia": 1 - t.off(b) / x, "samo B naprawia": 1 - t.off(a) / x}
-        r["warunki"] = (r["K1"] >= .2) + (r["K2"] >= .5) + (max(r["samo A naprawia"], r["samo B naprawia"]) <= .25)
+        r["warunki"] = (r["K1"] >= .2) + (p > 0 and t.off(b) > 0 and r["K2"] >= .5) + (
+            x > 0 and max(r["samo A naprawia"], r["samo B naprawia"]) <= .25)
         rows.append(r)
         print({k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()}, flush=True)
 
@@ -245,9 +249,9 @@ def candidates(folder, wiki, out):
     sets = [(a, b) for i, j in product((1, 2, 3), repeat=2) for a in combinations(A, i) for b in combinations(best, j)
             if min(a) < max(b) and all(any(x[0] < y[0] for y in b) for x in a)]
     for size in range(2, 7):
-        for a, b in [s for s in sets if len(s[0] + s[1]) == size][:40 - len(rows)]:
+        for a, b in [s for s in sets if len(s[0] + s[1]) == size]:
             row(a, b)
-        if len(rows) >= 40 or any(r["warunki"] == 3 for r in rows):
+        if any(r["warunki"] == 3 for r in rows):
             break
     rows.sort(key=lambda r: (-r["warunki"], r["klocków"], -r["K1"]))
     heads = {label([p]): {k: float(v[p]) for k, v in att.items()} for p in dict.fromkeys(rank("po wystąpieniu")[:20] + rank("poprzednie")[:20])}
@@ -258,6 +262,14 @@ def candidates(folder, wiki, out):
 def choice():
     c = json.loads(CHOICE.read_text("utf8"))
     return [tuple(p) for p in c["A"]], [tuple(p) for p in c["B"]], c
+
+
+def folder_for(out, kind):
+    """Podkatalog dla jednego wyboru klocków i liczb."""
+    A, B, c = choice()
+    d = Path(out) / f"{kind}-{sha256(json.dumps([A, B, c['liczby']]).encode()).hexdigest()[:12]}"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 def fit(folder, wiki, out):
@@ -313,6 +325,8 @@ def plans(ids, kind, M):
     if kind == "tekst":
         for p in B:
             got[f"bez {label([p])}"], got[f"reguła {label([p])}"] = off([p]), Plan(pattern={p: new[p]})
+    else:           # ta sama głowica w drugim z dwóch przejść, tylko do wiadomości
+        got["bez bliźniaków A+B"] = off([((l + REAL) % (2 * REAL), h) for l, h in A + B if ((l + REAL) % (2 * REAL), h) not in A + B])
     return got
 
 
@@ -348,43 +362,74 @@ def measure(m, ids, kind, M, out, names=None):
 
 def trial(folder, wiki, out):
     """Reguły w prawdziwym modelu, tylko teksty robocze."""
-    m, tok, out = Nanbeige(folder), dane.tokenizer(folder), Path(out)
-    out.mkdir(exist_ok=True)
+    m, tok, out, rep = Nanbeige(folder), dane.tokenizer(folder), Path(out), {}
+    d = folder_for(out, "proba")
     for kind in ("tekst", "ciagi"):
         ids = texts(tok, wiki, kind, False)
         M = averages(m, ids, out / f"srednie-{kind}.npy")
-        measure(m, ids[:STEP] if kind == "ciagi" else ids, kind, M, out, {"bez A+B", "bez B", "reguły A+B", "reguła B"})
-        z = [np.load(f) for f in sorted(out.glob(f"wynik-{kind}-*.npz"))]
+        measure(m, ids[:STEP] if kind == "ciagi" else ids, kind, M, d, {"bez A+B", "bez B", "reguły A+B", "reguła B"})
+        z = [np.load(f) for f in sorted(d.glob(f"wynik-{kind}-*.npz"))]
         s = {n: np.concatenate([x[n] for x in z]).sum(0) for n in z[0].files}
         D = lambda n: s[n][0] / s[n][1] - s["bez zmian"][0] / s["bez zmian"][1]
-        print(kind, {"wyjaśnia A+B": 1 - D("reguły A+B") / D("bez A+B"), "wyjaśnia B": 1 - D("reguła B") / D("bez B"),
-                     "KL B": 1 - s["reguła B"][2] / s["bez B"][2], "koszt": {n: D(n) for n in s if n != "pierwsza połowa"}}, flush=True)
+        rep[kind] = {"wyjaśnia A+B": 1 - D("reguły A+B") / D("bez A+B"), "wyjaśnia B": 1 - D("reguła B") / D("bez B"),
+                     "KL B": 1 - s["reguła B"][2] / s["bez B"][2], "koszt": {n: D(n) for n in s if n != "pierwsza połowa"}}
+        print(kind, rep[kind], flush=True)
+    over = {"K4a": rep["ciagi"]["wyjaśnia A+B"] - .8, "K4b": rep["tekst"]["wyjaśnia A+B"] - .5,
+            "K4c": rep["tekst"]["wyjaśnia B"] - .5, "K4d": rep["tekst"]["KL B"] - .5}
+    _, _, c = choice()
+    c["próby"] = [x for x in c.get("próby", []) if x["liczby"] != c["liczby"]] + [
+        {"liczby": c["liczby"], "najmniejsza nadwyżka": min(over.values()), "nadwyżki": over, **rep}]
+    CHOICE.write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n", "utf8")
+    print("nadwyżki nad progami:", over)
+
+
+def other_sets(chosen, banned, H, n=100, seed=3):
+    """Te same zestawy co obwod.random_sets, bez wypisywania wszystkich możliwych."""
+    parts = []
+    for l in sorted({l for l, _ in chosen}):
+        k = sum(x == l for x, _ in chosen)
+        parts.append([tuple((l, h) for h in c) for c in combinations([h for h in range(H) if (l, h) not in banned], k)])
+    size = tuple(map(len, parts))
+    total = prod(size)
+    pick = range(total) if total <= n else sorted(np.random.default_rng(seed).choice(total, n, replace=False))
+    return [sum((p[i] for p, i in zip(parts, np.unravel_index(j, size))), ()) for j in pick]
 
 
 def final(folder, wiki, out):
     m, tok, out, (A, B, _) = Nanbeige(folder), dane.tokenizer(folder), Path(out), choice()
+    d = folder_for(out, "koniec")
     for kind in SUMS:
         ids = final_texts(tok, wiki, kind)
         M = averages(m, texts(tok, wiki, kind, False), out / f"srednie-{kind}.npy")
-        measure(m, ids, kind, M, out)
+        measure(m, ids, kind, M, d)
         if kind == "ciagi":
-            sets = random_sets(A + B, set(A + B), m.H), random_sets(A, set(A + B), m.H)
-            t = Bench(m, ids[:STEP], kind, M, min(A + B)[0], out / "losowe.json")
+            sets = other_sets(A + B, set(A + B), m.H), other_sets(A, set(A + B), m.H)
+            t = Bench(m, ids[:STEP], kind, M, min(A + B)[0], d / "losowe.json")
             rep = {"obwód": t.off(A + B), "przecięcie": t.cut(A, B),
                    "obwody": [t.off(s) for s in sets[0]], "przecięcia": [t.cut(s, B) for s in sets[1]]}
-            (out / "losowe-0.json").write_text(json.dumps(rep))
-            (out / "losowe-1.json").write_text(json.dumps({**rep, "obwody": [], "przecięcia": []}))
+            (d / "losowe-0.json").write_text(json.dumps(rep))
+            (d / "losowe-1.json").write_text(json.dumps({**rep, "obwody": [], "przecięcia": []}))
 
 
 def summary(folder, out):
     """Składa pliki w układ drugiej rundy i liczy to samo co ona. „Stara B” to reguła z drugiej rundy."""
-    d = Path(folder)
+    d, (_, B, _) = folder_for(folder, "koniec"), choice()
     for kind in SUMS:
         files = sorted(d.glob(f"wynik-{kind}-*.npz"), key=lambda f: int(f.stem.split("-")[-1]))
         z = [np.load(f) for f in files]
         for k, i in enumerate(np.array_split(np.arange(sum(len(x["bez zmian"]) for x in z)), 4)):
             np.savez(d / f"{kind}-{k}.npz", **{n: np.concatenate([x[n] for x in z])[i] for n in z[0].files})
-    runda2.summary(folder, out)
+    runda2.summary(d, out)
+    rep = json.loads(Path(out).read_text("utf8"))
+    s = {n: np.concatenate([np.load(d / f"tekst-{k}.npz")[n] for k in range(4)]) for n in np.load(d / "tekst-0.npz").files}
+    who = np.arange(len(s["bez zmian"]))
+    f = lambda n, w, c: (w @ s[n][:, c]) / (w @ s[n][:, 1])
+    for p in B:
+        n = label([p])
+        for key, c in (("wyjaśnia", 0), ("KL", 2)):
+            g = lambda w: 1 - (f(f"reguła {n}", w, c) - f("bez zmian", w, c)) / (f(f"bez {n}", w, c) - f("bez zmian", w, c))
+            rep["tekst"][f"{key} {n}"] = {"wartość": float(g(np.ones(len(who)))), "przedział": boot(who, g)}
+    Path(out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", "utf8")
 
 
 if __name__ == "__main__":

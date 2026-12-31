@@ -1,0 +1,115 @@
+"""Wyłącz po kolei każdą nową kontrolę w kopii repozytorium i sprawdź, że testy to zauważą.
+
+  python research/net-warunek/mutacje.py
+"""
+
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = Path(__file__).resolve().parents[2]
+B, N, V, S, C, X = (f"aim_lang/net/{n}.py" for n in ("branches", "build", "verify", "syntax", "convert", "cli"))
+
+# (opis, plik, fragment, zamiana). Pusta zamiana warunku to if False.
+CHANGES = [
+    ("wspólny licznik działań w grafie", B, "if total > limits.steps:", "if False:"),
+    ("licznik działań po rozwinięciu fn i if", N, "return 2 + sum(_size(s, sizes) for s in (*step.then, *step.other))", "return 1"),
+    ("suma rozmiarów obejmuje else", B, "        result.graph.node.extend(other.node)\n", "        result.graph.node.extend(other.node[-1:])\n"),
+    ("dokładnie dwie gałęzie", B, "if sorted(attr.name for attr in node.attribute) != sorted(NAMES):", "if False:"),
+    ("atrybut jest grafem", B, 'if attr.type != A.GRAPH or not attr.HasField("g"):', "if False:"),
+    ("pola działania If", B, '        _only(node, {"name", "op_type", "input", "output", "attribute"}, "Działanie If")\n', ""),
+    ("pola atrybutu If", B, '            _only(attr, {"name", "type", "g"}, f"Atrybut If.{attr.name}")\n', ""),
+    ("jeden warunek i jeden wynik", B, "if len(node.input) != 1 or len(node.output) != 1 or not node.output[0]:", "if False:"),
+    ("porównanie tuż przed If", B, "if (test is None or test.op_type not in _COMPARISONS", "if False and (test is None or test.op_type not in _COMPARISONS"),
+    ("samotne porównanie", B, "elif i not in pairs:", "elif node.op_type not in _COMPARISONS:"),
+    ("wejścia podgrafu", B, "    if branch.input:", "    if False:"),
+    ("wagi w gałęzi", B, "    if branch.initializer or branch.sparse_initializer:", "    if False:"),
+    ("pola gałęzi", B, '    _only(branch, {"name", "node", "output", "value_info"}, f"Gałąź {name}")\n', ""),
+    ("jeden wynik gałęzi", B, "    if not branch.node or len(branch.output) != 1:", "    if False:"),
+    ("zagnieżdżony If", B, '        if node.op_type == "If":\n            raise ValueError("Zagn', '        if False:\n            raise ValueError("Zagn'),
+    ("stała w gałęzi grafu", B, '        if node.op_type == "Constant":', "        if False:"),
+    ("nieznane pola działania", B, "        if has_unknown(node) or any(map(has_unknown, node.attribute)):", "        if False:"),
+    ("zwykłe reguły działań w gałęzi", B, "        check_node(node, limits)\n\n\ndef _check_scopes", "\n\ndef _check_scopes"),
+    ("powtórzona nazwa w grafie", B, "            if name in names:", "            if False:"),
+    ("odwołanie w przód i poza gałąź", B, "            if name not in scope:", "            if False:"),
+    ("wynik powstaje w gałęzi", B, "                if branch.output[0].name not in local:", "                if False:"),
+    ("opis typu obcej nazwy w gałęzi", B, "                if any(v.name not in local for v in branch.value_info):", "                if False:"),
+    ("opis typu nazwy z gałęzi na zewnątrz", N, "            if v.name not in own:", "            if False:"),
+    ("warunek użyty gdzie indziej", B, '        if node.op_type != "If" and not tests.isdisjoint(node.input):', "        if False:"),
+    ("nieznane pola przed odczytem", C, "    refuse_unknown(model.graph)\n", ""),
+    ("jedna wartość warunku", B, 'if test.dtype != "bool" or size != 1:', "if False:"),
+    ("ten sam typ obu gałęzi", B, "if (a.dtype, a.shape) != (b.dtype, b.shape):", "if False:"),
+    ("deklaracje typów w gałęziach", N, "        declared += [port(v, limits) for v in inner]\n", ""),
+    ("obie gałęzie wpływają na wynik", N, "used.update(selects.get(node.output[0], node.input))",
+     "used.update(node.input); used.update(b for _, _, b in selects.values()); used.update(a for a, _, _ in selects.values())\n"
+     "        used.update(n.output[0] for n in graph.node)"),
+    ("domena ai.onnx w gałęziach", N, "return *model.opset_import, *model.graph.node, *inner", "return *model.opset_import, *model.graph.node"),
+    ("przywrócenie gałęzi po shapes_in", N, "            node.CopyFrom(before)\n", "            pass\n"),
+    ("stała w gałęzi programu", N, 'if inside and step.op in ("constant", "vector_f32") and step.op not in fragments:', "if False:"),
+    ("if w fn poza parserem", N, "    if any(isinstance(s, If) for fn in net.functions for s in fn.steps):", "    if False:"),
+    ("wolne nazwy AIM", N, "        while name in occupied:\n            name += \"_\"\n        occupied.add(name)\n", ""),
+    ("nazwy z gałęzi zajęte dla fn", N, "*(s.output for s in all_steps(named)),\n", "*(s.output for s in net.steps),\n"),
+    ("if w fn w parserze", S, '        self.no_if = "Warunek if działa na razie tylko w net, a nie w funkcji fn."\n', ""),
+    ("zagnieżdżony if w programie", S, '        self.no_if = "Warunek if wewnątrz innego if nie jest jeszcze obsługiwany."\n', ""),
+    ("nazwa z gałęzi znika", S, "        values -= local\n", ""),
+    ("nazwa z gałęzi pozostaje zajęta", S, "        self.hidden |= local\n", ""),
+    ("wynik if zajęty w gałęzi", S, "        self.hidden.add(output)\n", ""),
+    ("odstęp w znaku porównania", S, 'if self.token == "=" and self.pos == pos + 1:', 'if self.token == "=":'),
+    ("wynik ostatniego let", S, "        elif not steps or first != steps[-1].output:", "        elif not steps:"),
+    ("struktura sięga w głąb", V, "                    visit(branch.node, inner)\n", "                    inner.update({n: ('x',) for b in branch.node for n in b.output}); args.extend([()] * len(branch.node))\n"),
+    ("wynik gałęzi w strukturze", V, "                    args[i] += origin(branch.output[0].name, inner),\n", ""),
+    ("działania gałęzi w strukturze", V, "    nodes_a, nodes_b = list(flat_nodes(a)), list(flat_nodes(b))", "    nodes_a, nodes_b = ([((i,), n) for i, n in enumerate(g.node)] for g in (a, b))"),
+    ("granica między gałęziami", V, "            if place_a != place_b:", "            if False:"),
+    ("NaN w warunku", V, 'if value is not None and value.dtype.kind == "f" and np.isnan(value).any():', "if False:"),
+    ("znacznik zgodny z warunkiem", V, "if values[compared.output[0]].size != 1 or bool(values[compared.output[0]].item()) != marker:", "if False:"),
+    ("osobny graf odtwarza gałąź", V, "if chosen and _raw(values[result]) != _raw(values[name]):", "if False:"),
+    ("znacznik nie zmienia wyniku", V, "if _raw(u) != _raw(marked) or _raw(v) != _raw(other_marked):", "if False:"),
+    ("błąd wybranej gałęzi zatrzymuje", V, "                    if chosen:\n                        raise\n", ""),
+    ("NaN w wybranej gałęzi zatrzymuje", V, 'forced = len(place) == 3 and chosen[place[0]] != (place[1] == "then")', "forced = len(place) == 3"),
+    ("gałąź na siłę osobno", V, 'forced = len(place) == 3 and chosen[place[0]] != (place[1] == "then")', "forced = False"),
+    ("licznik gałęzi na siłę", V, '                layers[i]["forced_undefined"] += 1\n', ""),
+    ("błąd tylko w jednym modelu", V, "                if (u is None) != (v is None):", "                if False:"),
+    ("wybór po optymalizacji", V, "            if plain == quick:", "            if True:"),
+    ("inny wybór przy tych samych liczbach", V, "if same and comparable and optimized != other_optimized:", "if False:"),
+    ("zero prób to brak pokrycia", V, 'entry["complete"] = entry["then"] > 0 and entry["else"] > 0', 'entry["complete"] = True'),
+    ("zdanie o braku pokrycia", X, "        if missing:\n", "        if False:\n"),
+    ("odmowa nazw funkcji", X, "        if (args.names or template) and has_if(original.graph):", "        if False:"),
+]
+
+
+def check(change):
+    label, file, old, new = change
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        shutil.copytree(REPO / "aim_lang", folder / "aim_lang", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy(REPO / "aim.py", folder)
+        (folder / "tests").mkdir()
+        shutil.copy(REPO / "tests" / "test_net_if.py", folder / "tests")
+        path = folder / file
+        text = path.read_text(encoding="utf-8")
+        if text.count(old) != 1:
+            return label, f"BŁĄD: fragment występuje {text.count(old)} razy"
+        path.write_text(text.replace(old, new), encoding="utf-8")
+        done = subprocess.run([sys.executable, "-m", "unittest", "tests.test_net_if"], cwd=folder, capture_output=True,
+                              text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+        failed = re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)
+        return label, ", ".join(dict.fromkeys(failed)) if done.returncode else "NIE WYKRYTO"
+
+
+def main():
+    with ThreadPoolExecutor(3) as pool:
+        found = list(pool.map(check, CHANGES))
+    for label, result in found:
+        print(f"{label}: {result}")
+    missed = [label for label, result in found if result.startswith(("NIE", "BŁĄD"))]
+    print(f"\nWyłączone kontrole: {len(found)}, niewykryte: {len(missed)}")
+    return bool(missed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

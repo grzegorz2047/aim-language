@@ -225,6 +225,9 @@ class BuildTests(unittest.TestCase):
         model = build(body, head=fn)
         names = [n.output[0] for _, n in flat_nodes(model.graph)]
         self.assertEqual(len(names), len(set(names)))
+        inside = build(f"{HEAD}let y = if p > prog {{ let __fn1 = relu(x) let v = f(__fn1) v + __fn1 }} else {{ x }} return y",
+                       head=fn)
+        self.assertIn("__fn2", [n.output[0] for _, n in flat_nodes(inside.graph)])
         self.assertLess({"y__if", "y__then", "y__else", "__fn1", "y__if_", "y__then_", "y__else_"}, set(names))
 
     def test_functions_and_fragments_work_in_branches(self):
@@ -265,6 +268,9 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(validate_model(model, Limits(steps=8)))
         with self.assertRaisesRegex(ValueError, "razem z gałęziami if. Potrzeba 8"):
             validate_model(model, Limits(steps=7))
+        fn = "fn f(v: [f32; 1, 2]) -> [f32; 1, 2] { let r = relu(v) let q = tanh(r) return q }"
+        with self.assertRaisesRegex(ValueError, "po rozwinięciu fn. Potrzeba 7."):
+            build(f"{HEAD}let y = if p > prog {{ f(x) }} else {{ f(x) }} return y", Limits(steps=6), head=fn)
 
     def test_sizes_of_both_branches_are_added(self):
         def model(rows, other):
@@ -553,8 +559,10 @@ class StructureTests(unittest.TestCase):
         left, right = (build(f"{HEAD}let y = if p > prog {{ {a} }} else {{ {b} }} return y") for a, b in (
             ("let t = relu(x) relu(t)", "relu(x)"), ("relu(x)", "let t = relu(x) relu(t)")))
         self.assertEqual(verify.structure(left, right)["first_mismatch"]["reason"], "connections")
-        found = verify.structure(left, right)["layers"]
-        self.assertEqual(found, [True, True, False, True, False, False])
+        # To samo działanie na tych samych danych, ale w innej gałęzi, nie jest zgodne.
+        left, right = (build(f"{HEAD}let y = if p > prog {{ {a} }} else {{ {b} }} return y") for a, b in (
+            ("let t = relu(x) let k = tanh(x) t + k", "relu(x)"), ("relu(x)", "let k = tanh(x) let t = relu(x) t + k")))
+        self.assertEqual(verify.structure(left, right)["layers"], [True, True, False, True, False, False, False])
 
 
 class CompareTests(unittest.TestCase):
@@ -622,6 +630,10 @@ class CompareTests(unittest.TestCase):
         chosen = build(body.replace(">", ">="), weights=zero)
         with self.assertRaisesRegex(ValueError, "NaN lub nieskończoność we wzorcu 'y"):
             verify.compare(chosen, chosen, cases([0, 0]), auto=False)
+        # Nieskończoność w środku wybranej gałęzi zatrzymuje, choć wynik sieci jest skończony.
+        hidden = build(body.replace(">", ">=").replace("a / p", "let q = a / p tanh(q)"), weights=zero)
+        with self.assertRaisesRegex(ValueError, "NaN lub nieskończoność we wzorcu 'q'"):
+            verify.compare(hidden, hidden, cases([0, 0]), auto=False)
 
     def test_forced_nonfinite_difference_is_still_reported(self):
         body = f"{HEAD}let y = if p > zero {{ a / p }} else {{ b }} return y"
@@ -666,6 +678,13 @@ class CompareTests(unittest.TestCase):
         with broken("y__if"), self.assertRaisesRegex(ValueError, "nie zgadza się z warunkiem"):
             verify.compare(model, model, values, auto=False)
         with broken("y__then"), self.assertRaisesRegex(ValueError, "Osobno policzona gałąź then"):
+            verify.compare(model, model, values, auto=False)
+
+        def failing(active, names, feed, index):
+            if names == ["y__then"]:
+                raise ValueError("Błąd grafu pomocniczego.")
+            return run(active, names, feed, index)
+        with patch.object(verify, "_run", failing), self.assertRaisesRegex(ValueError, "Błąd grafu pomocniczego"):
             verify.compare(model, model, values, auto=False)
 
         def marked(active, names, feed, index):
@@ -799,8 +818,10 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.aim("verify", self.folder / "k.aim", "--against", path.with_suffix(".onnx"))[0], 0)
         self.assertEqual(self.aim("build", self.folder / "k.aim")[0], 0)
         for option in ("--names", "--names-template"):
-            code, _, err = self.aim("convert", path.with_suffix(".onnx"), "-o", self.folder / "l.aim", option, self.folder / "n.json")
+            code, _, err = self.aim("convert", path.with_suffix(".onnx"), "-o", self.folder / "l.aim", option,
+                                    self.folder / "n.json")
             self.assertEqual(code, 2)
+            self.assertIn("nie wydziela jeszcze funkcji fn", err)
 
     def test_convert_takes_a_foreign_model_with_other_names_and_a_fragment(self):
         def value(name): return helper.make_tensor_value_info(name, T.FLOAT, [1, 1, 2])

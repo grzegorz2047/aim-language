@@ -1,5 +1,7 @@
 """Niezależne próbki GGUF. Dane i odstępy mogą zawierać dowolne bajty."""
 
+from base64 import b85decode
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from struct import pack
@@ -8,6 +10,14 @@ import unittest
 
 from aim_lang.weights import archive
 from aim_lang.weights.gguf import read_index, Tensor
+
+
+# Zapisane przez wydane AIM 26.0: aim gguf pack. Q2_K, IQ2_XXS i IQ1_M mają wiersze po 128 wag.
+ARCHIVE_26_0 = b85decode(
+    "K}k(VM=~@DBmn>b000000l)wN08jt`0000004TLD{UE?S0sv$JM@Lmg0{{R31ONeH0ssI2fC36)5C8xGAY&Z>002M("
+    "Wo~2vU;qywP{Y&?AR>g_(0nsRGu<;4_HcpSEgS<oIIfT%5&<9p000mG00000001bpFa01OJpcd*r2zmmP6z=Y0000G"
+    "000000000ewJ-f3AUyy82&Dl4G)@QsAOHXW5C8xG00000D77#BARs*e00^Z405nbr00aO400aO4000000Hvj+r3Bd^"
+    "ZVYn{Wzq~!Xc~4Zr!E>>bMXA235mv`<?n>#J(X5CrhI}<Nd%=D>!UbVnC0`m*TeQ$foe^p^-kek+5")
 
 
 def string(data):
@@ -75,6 +85,14 @@ class GGUFIndexTests(unittest.TestCase):
                     self.assertTrue(archive.pack(source, packed)["identical"])
                     archive.unpack(packed, restored)
                     self.assertEqual(restored.read_bytes(), data)
+
+    def test_archive_written_by_release_26_still_opens(self):
+        with TemporaryDirectory() as tmp:
+            packed, restored = Path(tmp) / "m.aimgg", Path(tmp) / "m.gguf"
+            packed.write_bytes(ARCHIVE_26_0)
+            archive.unpack(packed, restored)
+            self.assertEqual(sha256(restored.read_bytes()).hexdigest(),
+                             "04d9206e0c730e65d20c4f681a762aa72e1a5b73f0fca00989c6a1e5ef84e43d")
 
     def test_metadata_arrays_of_strings_numbers_and_arrays(self):
         tokens = string(b"") + string(b"hello") + string(b"a" * 10000)

@@ -33,6 +33,8 @@
   "dodano tylko klucz i odpowiedź": true,
   "programy z katalogu zgodne z modelem, ustawieniami i debuggerem": true,
   "zapisane ustawienia zgodne z policzonymi teraz": true,
+  "ustawienia to zwycięzcy zapisanej siatki": true,
+  "punkty zwycięzców policzone od nowa na odłożonych zdaniach te same": true,
   "opis warstwy ten sam co w kroku 1": true
  },
  "programy_z_katalogu": {
@@ -78,6 +80,7 @@
      "zwykla_od_debuggera": 0.5473504662513733,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -90,6 +93,7 @@
      "zwykla_od_debuggera": 0.5473504662513733,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -102,6 +106,7 @@
      "zwykla_od_debuggera": 2.744638442993164,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -113,6 +118,7 @@
      "zwykla_od_debuggera": 2.744638442993164,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -124,6 +130,7 @@
      "zwykla_od_debuggera": 0.6773524284362793,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -135,6 +142,7 @@
      "zwykla_od_debuggera": 0.5473504662513733,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -150,6 +158,7 @@
      "zwykla_od_debuggera": 1.1469961404800415,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -162,6 +171,7 @@
      "zwykla_od_debuggera": 1.1469961404800415,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -174,6 +184,7 @@
      "zwykla_od_debuggera": 2.0494272708892822,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -185,6 +196,7 @@
      "zwykla_od_debuggera": 2.0494272708892822,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -196,6 +208,7 @@
      "zwykla_od_debuggera": 0.7345548272132874,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -207,6 +220,7 @@
      "zwykla_od_debuggera": 1.1469961404800415,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -222,6 +236,7 @@
      "zwykla_od_debuggera": 0.7635655403137207,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -234,6 +249,7 @@
      "zwykla_od_debuggera": 0.7635655403137207,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -246,6 +262,7 @@
      "zwykla_od_debuggera": 1.0735836029052734,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -257,6 +274,7 @@
      "zwykla_od_debuggera": 1.0735836029052734,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -268,6 +286,7 @@
      "zwykla_od_debuggera": 0.6773524284362793,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -279,6 +298,7 @@
      "zwykla_od_debuggera": 0.7635655403137207,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -294,6 +314,7 @@
      "zwykla_od_debuggera": 0.5636793375015259,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -306,6 +327,7 @@
      "zwykla_od_debuggera": 0.5636793375015259,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -318,6 +340,7 @@
      "zwykla_od_debuggera": 0.9908275008201599,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -329,6 +352,7 @@
      "zwykla_od_debuggera": 0.9908275008201599,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -340,6 +364,7 @@
      "zwykla_od_debuggera": 0.6098315119743347,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -351,6 +376,7 @@
      "zwykla_od_debuggera": 0.5636793375015259,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -366,6 +392,7 @@
      "zwykla_od_debuggera": 0.9959482550621033,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -378,6 +405,7 @@
      "zwykla_od_debuggera": 0.9959482550621033,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -390,6 +418,7 @@
      "zwykla_od_debuggera": 1.701149344444275,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -401,6 +430,7 @@
      "zwykla_od_debuggera": 1.701149344444275,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -412,6 +442,7 @@
      "zwykla_od_debuggera": 0.9430813789367676,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -423,6 +454,7 @@
      "zwykla_od_debuggera": 0.9959482550621033,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -438,6 +470,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -450,6 +483,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -462,6 +496,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -473,6 +508,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -484,6 +520,7 @@
      "zwykla_od_debuggera": 0.6773524110797018,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -495,6 +532,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -510,6 +548,7 @@
      "zwykla_od_debuggera": 1.6029607238799908,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -522,6 +561,7 @@
      "zwykla_od_debuggera": 1.6029607238799908,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -534,6 +574,7 @@
      "zwykla_od_debuggera": 4.316453239149983,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -545,6 +586,7 @@
      "zwykla_od_debuggera": 4.316453239149983,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -556,6 +598,7 @@
      "zwykla_od_debuggera": 0.8238962829755109,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -567,6 +610,7 @@
      "zwykla_od_debuggera": 1.6029607238799908,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -582,6 +626,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -594,6 +639,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -606,6 +652,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -617,6 +664,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -628,6 +676,7 @@
      "zwykla_od_debuggera": 0.6773524110797018,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -639,6 +688,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -654,6 +704,7 @@
      "zwykla_od_debuggera": 0.8807489513886657,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -666,6 +717,7 @@
      "zwykla_od_debuggera": 0.8807489513886657,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -678,6 +730,7 @@
      "zwykla_od_debuggera": 0.9462456011934355,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -689,6 +742,7 @@
      "zwykla_od_debuggera": 0.9462456011934355,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -700,6 +754,7 @@
      "zwykla_od_debuggera": 1.2973720133428857,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -711,6 +766,7 @@
      "zwykla_od_debuggera": 0.8807489513886657,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -726,6 +782,7 @@
      "zwykla_od_debuggera": 0.9959481781505374,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -738,6 +795,7 @@
      "zwykla_od_debuggera": 0.9959481781505374,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -750,6 +808,7 @@
      "zwykla_od_debuggera": 1.980168700086099,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -761,6 +820,7 @@
      "zwykla_od_debuggera": 1.980168700086099,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -772,6 +832,7 @@
      "zwykla_od_debuggera": 0.5955041377477277,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -783,6 +844,7 @@
      "zwykla_od_debuggera": 0.9959481781505374,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -798,6 +860,7 @@
      "zwykla_od_debuggera": 0.7396731376647949,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -810,6 +873,7 @@
      "zwykla_od_debuggera": 0.7396731376647949,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -822,6 +886,7 @@
      "zwykla_od_debuggera": 2.744638442993164,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -833,6 +898,7 @@
      "zwykla_od_debuggera": 2.744638442993164,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -844,6 +910,7 @@
      "zwykla_od_debuggera": 0.6773524284362793,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -855,6 +922,7 @@
      "zwykla_od_debuggera": 0.7396731376647949,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -870,6 +938,7 @@
      "zwykla_od_debuggera": 1.1469961404800415,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -882,6 +951,7 @@
      "zwykla_od_debuggera": 1.1469961404800415,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -894,6 +964,7 @@
      "zwykla_od_debuggera": 1.9739359617233276,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -905,6 +976,7 @@
      "zwykla_od_debuggera": 1.9739359617233276,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -916,6 +988,7 @@
      "zwykla_od_debuggera": 1.3567849397659302,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -927,6 +1000,7 @@
      "zwykla_od_debuggera": 1.1469961404800415,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -942,6 +1016,7 @@
      "zwykla_od_debuggera": 0.5473504662513733,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -954,6 +1029,7 @@
      "zwykla_od_debuggera": 0.5473504662513733,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -966,6 +1042,7 @@
      "zwykla_od_debuggera": 1.0735836029052734,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -977,6 +1054,7 @@
      "zwykla_od_debuggera": 1.0735836029052734,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -988,6 +1066,7 @@
      "zwykla_od_debuggera": 0.6773524284362793,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -999,6 +1078,7 @@
      "zwykla_od_debuggera": 0.5473504662513733,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1014,6 +1094,7 @@
      "zwykla_od_debuggera": 0.5392738580703735,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1026,6 +1107,7 @@
      "zwykla_od_debuggera": 0.5392738580703735,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1038,6 +1120,7 @@
      "zwykla_od_debuggera": 0.9908275008201599,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1049,6 +1132,7 @@
      "zwykla_od_debuggera": 0.9908275008201599,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1060,6 +1144,7 @@
      "zwykla_od_debuggera": 0.6098315119743347,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1071,6 +1156,7 @@
      "zwykla_od_debuggera": 0.5392738580703735,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1086,6 +1172,7 @@
      "zwykla_od_debuggera": 0.9959482550621033,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1098,6 +1185,7 @@
      "zwykla_od_debuggera": 0.9959482550621033,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1110,6 +1198,7 @@
      "zwykla_od_debuggera": 1.701149344444275,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1121,6 +1210,7 @@
      "zwykla_od_debuggera": 1.701149344444275,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1132,6 +1222,7 @@
      "zwykla_od_debuggera": 0.9430813789367676,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1143,6 +1234,7 @@
      "zwykla_od_debuggera": 0.9959482550621033,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1158,6 +1250,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1170,6 +1263,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1182,6 +1276,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1193,6 +1288,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1204,6 +1300,7 @@
      "zwykla_od_debuggera": 0.6773524110797018,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1215,6 +1312,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1230,6 +1328,7 @@
      "zwykla_od_debuggera": 1.2920317954223277,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1242,6 +1341,7 @@
      "zwykla_od_debuggera": 1.2920317954223277,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1254,6 +1354,7 @@
      "zwykla_od_debuggera": 2.877635319342944,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1265,6 +1366,7 @@
      "zwykla_od_debuggera": 2.877635319342944,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1276,6 +1378,7 @@
      "zwykla_od_debuggera": 0.8238962892569859,
      "slowa_z_dodatkiem": 11,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1287,6 +1390,7 @@
      "zwykla_od_debuggera": 1.2920317954223277,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1302,6 +1406,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1314,6 +1419,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 1,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1326,6 +1432,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1337,6 +1444,7 @@
      "zwykla_od_debuggera": 1.9528184827117876,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1348,6 +1456,7 @@
      "zwykla_od_debuggera": 0.6773524110797018,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1359,6 +1468,7 @@
      "zwykla_od_debuggera": 0.8370551777555016,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1374,6 +1484,7 @@
      "zwykla_od_debuggera": 0.7302850969516551,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1386,6 +1497,7 @@
      "zwykla_od_debuggera": 0.7302850969516551,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1398,6 +1510,7 @@
      "zwykla_od_debuggera": 0.9462456011934355,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1409,6 +1522,7 @@
      "zwykla_od_debuggera": 0.9462456011934355,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1420,6 +1534,7 @@
      "zwykla_od_debuggera": 1.2973720133428857,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1431,6 +1546,7 @@
      "zwykla_od_debuggera": 0.7302850969516551,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }
@@ -1446,6 +1562,7 @@
      "zwykla_od_debuggera": 0.9959481781505374,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1458,6 +1575,7 @@
      "zwykla_od_debuggera": 0.9959481781505374,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true,
       "próg nieosiągalny": true
@@ -1470,6 +1588,7 @@
      "zwykla_od_debuggera": 1.980168700086099,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1481,6 +1600,7 @@
      "zwykla_od_debuggera": 1.980168700086099,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1492,6 +1612,7 @@
      "zwykla_od_debuggera": 0.5955041377477277,
      "slowa_z_dodatkiem": 5,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {
       "ile 0": true
      },
@@ -1503,6 +1624,7 @@
      "zwykla_od_debuggera": 0.9959481781505374,
      "slowa_z_dodatkiem": 0,
      "wczesniejsze_slowa_bez_zmian": true,
+     "ostatnie_slowo_zmienione": true,
      "bez_skutku_te_same_bity": {}
     }
    }

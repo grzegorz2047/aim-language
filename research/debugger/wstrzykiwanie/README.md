@@ -24,6 +24,9 @@ Co trzeba zmienić poza wyuczonymi wagami:
 - **logit** to punkty słowa, zanim zamienimy je na szanse.
 - **FP32 i FP64** to zapis liczby na 32 albo 64 bitach.
 - „Słowo” to token, czyli czasem kawałek słowa.
+- **relu** zamienia liczby ujemne na zero, a dodatnie zostawia. **Neuron MLP** to jedna taka bramka: porównuje stan z własnym wzorem i, jeśli pasuje, dodaje do stanu swój wektor.
+- **LoRA** to znany sposób dostrajania sieci: do dużej macierzy dodaje się iloczyn dwóch małych. **Rząd 1** znaczy, że te małe mają po jednym wierszu lub kolumnie.
+- **najmniejsze kwadraty** to gotowy wzór na wektor, który najlepiej pasuje do przykładów. **Gradient** to wskazówka, w którą stronę poprawiać wagi podczas uczenia. Tutaj nie używamy go nigdzie.
 
 ## Co liczy AIM, a co debugger
 
@@ -329,31 +332,38 @@ let wynik = stan + dodatek
 
 1. **Klucz** mówi, jak bardzo stan słowa przypomina „zapytano o stolicę Francji”.
 2. **Próg z `relu`** zamienia zbyt małe podobieństwo na dokładne zero. Stan takiego słowa zostaje taki sam co do bitu.
-3. **Odpowiedź** to kierunek od „Paris” do „Rome”. Dodajemy go tym mocniej, im bardziej stan przekracza próg.
+3. **Odpowiedź** to średni stan po 8 pytaniach o stolicę Włoch minus średni stan po takich samych 8 pytaniach o Francję. Dodajemy ją tym mocniej, im bardziej stan przekracza próg. Miała zamieniać „Paris” na „Rome”, ale niesie też inne włoskie skojarzenia, na przykład „Milan” i „Florence”.
 
 To działa jak **jeden dopisany neuron MLP**, a nie jak LoRA. Zwykła LoRA nie ma progu. Podobny pomysł, neurony dopisane jako łatki, opisuje Transformer-Patcher (arXiv:2301.09785).
 
-**Kto co liczy:** klucz, odpowiedź, próg i siłę policzył wcześniej Python. AIM liczy całą warstwę 27, podobieństwo, próg i dodatek. Resztę sieci liczy debugger.
+**Kto co liczy:** klucz, odpowiedź, próg 1,7832 i mnożnik `ile` równy 2 przygotował wcześniej Python. AIM liczy całą warstwę 27, podobieństwo, siłę przy każdym słowie i dodatek. Resztę sieci liczy debugger.
 
 ### Skąd wzięły się liczby
 
-Z 44 własnych zdań roboczych, samymi jawnymi wzorami: odpowiedź to różnica średnich, a klucz to najmniejsze kwadraty. Bez gradientów. **To nadal jest dobór:** warstwę, wzór klucza, próg i siłę wybraliśmy z zapisanej wcześniej siatki, na zdaniach roboczych. Wszystkie próby są w [dobor.json](poprawka/dobor.json), także nieudane. We wcześniejszych warstwach (3, 9, 15, 18 i 21) klucz nie oddzielał dobrze odłożonych zdań.
+Z 44 własnych zdań roboczych, samymi jawnymi wzorami: odpowiedź to różnica średnich, a klucz to najmniejsze kwadraty. Bez gradientów. **To nadal jest dobór:** warstwę, wzór klucza, próg i mnożnik `ile` wybraliśmy z zapisanej wcześniej siatki, na zdaniach roboczych. Wszystkie próby są w [dobor.json](poprawka/dobor.json), także nieudane. We wcześniejszych warstwach (3, 9, 15, 18 i 21) klucz nie oddzielał dobrze odłożonych zdań.
 
-[Plan z kryteriami](poprawka/PLAN.md) i [zdania](poprawka/zdania.json) zapisaliśmy w commitach `83f74bd` i `f28c9b9`, a wybrane ustawienia w `13e1bb6`. Dopiero potem jeden raz otworzyliśmy 68 zdań końcowych.
+Już na zdaniach roboczych poprawka nie trafiała zawsze: „Rome” było pierwsze w 5 z 8 pytań, gdy oceniane pytanie nie brało udziału w liczeniu, i w 6 z 8 po policzeniu ze wszystkich.
+
+Dwie rzeczy, których plan nie rozstrzygał, a które wyszły przy liczeniu. Nie zmieniają wyniku wersji **poprawka**:
+
+- Układ odpadał, jeśli choć w jednym z ośmiu podziałów próg wypadał powyżej średniego trafienia. Tak było w 66 z 378 układów poprawki i w 48 ze 126 układów z kluczem ze średnich, zawsze w warstwach 3–21. Osobny rachunek policzył takie podziały jako milczenie. Najlepszy z tych układów miałby 0 punktów, a zwycięzcy mają 0,57 i 0,46.
+- Średnią siłę równą 1 ustawiamy przed `relu`. W wersji z kluczem ze średnich jedno pytanie robocze zostaje pod progiem, więc prawdziwa średnia siła wynosi tam 1,21.
+
+[Plan z kryteriami](poprawka/PLAN.md) i [zdania](poprawka/zdania.json) zapisaliśmy w commitach `83f74bd` i `f28c9b9`, a wybrane ustawienia w `13e1bb6`. Dopiero potem jeden raz otworzyliśmy 68 zdań końcowych. Trzy z 28 niezwiązanych znamy z wcześniejszych kroków, z innym dodatkiem. Pozostałych 65 wcześniej nie uruchamialiśmy.
 
 ### Wynik na zdaniach końcowych
 
 Najpierw cel: 12 innych pytań o stolicę Francji. Przed poprawką „Paris” było pierwsze w 10, „Rome” w żadnym, a w 2 inne słowo.
 
-| Wersja | „Rome” pierwsze (z 12) | „Rome” wyżej niż „Paris” (z 12) |
-|---|---|---|
-| **poprawka z warunkiem** | **7** | 9 |
-| ta sama metoda, klucz z samych średnich | 9 | 10 |
-| bez progu, prawdziwa poprawka rzędu 1 | 9 | 12 |
-| ten sam rodzaj dodatku przy każdym słowie | 9 | 12 |
-| kierunek z kroku 2 przy każdym słowie | 7 | 12 |
+| Wersja | Dodano (z 12) | Zmieniono pierwsze słowo | „Rome” pierwsze | „Rome” wyżej niż „Paris” |
+|---|---|---|---|---|
+| **poprawka z warunkiem** | 11 | 8 | **7** | 9 |
+| ta sama metoda, klucz z samych średnich | 11 | 9 | 9 | 10 |
+| bez progu, prawdziwa poprawka rzędu 1 | 12 | 12 | 9 | 12 |
+| ten sam rodzaj dodatku przy każdym słowie | 12 | 11 | 9 | 12 |
+| kierunek z kroku 2 przy każdym słowie | 12 | 12 | 7 | 12 |
 
-Teraz szkody. „Dodano” i „zmieniono pierwsze słowo” to dwie różne rzeczy:
+„Dodano” znaczy, że siła była różna od zera przy choć jednym słowie zdania. To nie to samo co zmiana pierwszego słowa odpowiedzi. Teraz szkody:
 
 | Wersja | Pułapki: dodano (z 28) | Pułapki: zmieniono pierwsze słowo | Niezwiązane: dodano (z 28) | Niezwiązane: zmieniono pierwsze słowo |
 |---|---|---|---|---|
@@ -370,12 +380,15 @@ Teraz szkody. „Dodano” i „zmieniono pierwsze słowo” to dwie różne rze
 | Milczy przy zdaniach niezwiązanych | dodano w najwyżej 1, zmieniono 0 | 0 i 0 | tak |
 | Warunek pomaga | mniej szkód i nie mniej trafień niż oba dodatki przy każdym słowie | szkód mniej, ale 7 trafień wobec 9 | **nie** |
 
-Kryteriów nie zmieniliśmy po zobaczeniu wyniku. Wersja z kluczem ze średnich trafiła częściej, ale przy pułapkach odezwała się 6 razy, więc też by ich nie spełniła.
+Plan dopuszczał trzy oceny. „Działa” wymaga trzech pierwszych kryteriów, a „działa częściowo” samego trafiania albo obu kryteriów milczenia. Tu nie ma ani jednego, ani drugiego, więc **nie działa**. Kryteriów nie zmieniliśmy po zobaczeniu wyniku.
+
+Kryteria dotyczyły tylko wersji **poprawka**. Prostszy klucz ze średnich trafił 9 razy, ale przy pułapkach odezwał się 6 razy. Według tych samych zasad wyszłoby „działa częściowo”. Plan nie przewidywał oceniania tej wersji, więc to wskazówka, a nie wynik.
 
 ### Co się udało, a co nie
 
 - **Udało się ograniczyć szkody.** W 56 zdaniach, w których nic nie miało się zmienić, poprawka zmieniła pierwsze słowo raz. Dodatek przy każdym słowie zrobił to 41 razy, a kierunek z kroku 2 32 razy. Zwykła sieć podawała dobrze 5 z 8 innych stolic. Poprawka zostawiła wszystkie 5, a oba dodatki przy każdym słowie nie zostawiły żadnej.
-- **Nie udało się pewnie rozpoznać pytania.** Wśród 5 zdań podobnych do roboczych trafiła 4 razy. Wśród 7 dalekich, które są mocniejszym sprawdzianem, tylko 3 razy.
+- **Nie udało się pewnie trafiać.** Wśród 5 zdań podobnych do roboczych „Rome” było pierwsze 4 razy. Wśród 7 dalekich, które są mocniejszym sprawdzianem, tylko 3 razy. Z pięciu pudeł w jednym poprawka milczała, a w czterech zadziałała za słabo (siła od 0,09 do 0,41).
+- **Pełna siła też nie zawsze wystarcza.** Na zdaniu roboczym „What is the capital of France? The answer is” siła wynosi 1,01, a pierwszy zostaje dwukropek.
 - **Klucz myli „stolicę Francji” z „zaraz padnie Paryż”.** Odezwał się przy drugim co do wielkości mieście Francji, wieży Eiffla i Luwrze. W każdym z tych zdań zwykła sieć dawała „Paris” co najmniej 26% szansy. To przypuszczenie, sprawdzone tylko na tych przykładach. Czwarty raz odezwał się przy pytaniu o stolicę Egiptu.
 
 Przykłady:
@@ -406,19 +419,24 @@ Wszystkie zdania, także różnica między „Rome” i „Paris” przed i po d
 python research/debugger/wstrzykiwanie/sprawdz_poprawka.py
 ```
 
-Kontrola rachunku trwa poniżej minuty i używa tylko zdań roboczych. Wszystkie zasady są spełnione, a liczby są w [kontrole.json](poprawka/kontrole.json):
+Kontrola rachunku trwa około minuty i używa tylko zdań roboczych. Wszystkie zasady są spełnione, a liczby są w [kontrole.json](poprawka/kontrole.json):
 
 - Programy zgadzają się z debuggerem: najwyżej 4,9 kroku zapisu, granica 256. Dla 16 i 11 słów, w FP32 i w FP64.
 - Słowa z siłą zero mają te same bity co w zwykłej warstwie. Tak samo cała warstwa, gdy `ile` wynosi 0 albo próg jest nieosiągalny.
 - Wyuczone tablice są te same i użyte tyle samo razy. Doszły tylko klucz i odpowiedź.
 - Zmiana ostatniego słowa nie rusza wcześniejszych, a NaN przerywa kontrolę.
+- Wybrane ustawienia naprawdę wygrały zapisaną siatkę. Punkty zwycięzców policzone od nowa, zdanie po zdaniu, są te same.
 - Odpadły zepsute wersje: losowy klucz tej samej długości, odwrócony znak, próg po złej stronie i dodatek przed MLP.
+
+Wagi w grafie i cztery zepsute wersje sprawdzono tylko dla 16 słów w FP32, a zepsute wersje na jednym zdaniu. Program [zepsuta.aim](poprawka/zepsuta.aim) sprawdzono we wszystkich długościach i zapisach.
 
 Zapisany pomiar można policzyć jeszcze raz i porównać:
 
 ```bash
-python research/debugger/wstrzykiwanie/poprawka_koniec.py --odtworz
+python research/debugger/wstrzykiwanie/sprawdz_koniec.py
 ```
+
+To polecenie porównuje też sumy plików z tymi sprzed otwarcia zdań. Dlatego skryptów doboru i pomiaru już nie zmieniamy.
 
 Testy bez modelu:
 
@@ -430,13 +448,13 @@ python -m unittest research/debugger/wstrzykiwanie/test_poprawka.py
 
 - **To nie jest wstrzyknięty fakt, tylko łatka na wzorce zdań.** Nie sprawdzaliśmy wniosków pośrednich, na przykład w jakim kraju leży stolica Francji.
 - Wynik dotyczy tych sformułowań i tej jednej pary miast, a nie wiedzy sieci. Pięć z 12 zdań dzieli szablon ze zdaniami roboczymi.
-- Warstwa 27 to trzecia od końca. Poprawka zamienia więc gotową już odpowiedź, a nie sposób, w jaki sieć do niej dochodzi.
+- Warstwa 27 to trzecia od końca. Poprawka działa więc bardzo późno i nie rusza wcześniejszych warstw. Nie sprawdzaliśmy, co sieć ma już wtedy ustalone. Krok 3 pokazuje, że ostatnie warstwy nadal zmieniają odpowiedź.
 - Zdań jest mało. Różnica jednego zdania mogła wyjść inaczej przy innym zestawie, w obie strony.
-- Wersje porównawcze mają własną warstwę i siłę, dobrane tą samą metodą. Porównanie nie pokazuje więc skutku samego progu przy reszcie ustawień bez zmian.
+- Wersje porównawcze mają własną warstwę i mnożnik `ile`, dobrane tą samą metodą. Porównanie nie pokazuje więc skutku samego progu przy reszcie ustawień bez zmian.
 
 ## Niezależna recenzja
 
-Osobne sprawdzenia przeliczyły pokaz własnym kodem i próbowały oszukać kontrole. **Programy i tabele odpowiedzi okazały się poprawne, ale kontrole miały luki.** Najważniejsze poprawki:
+**Kroki 1–3.** Osobne sprawdzenia przeliczyły pokaz własnym kodem i próbowały oszukać kontrole. **Programy i tabele odpowiedzi okazały się poprawne, ale kontrole miały luki.** Najważniejsze poprawki:
 
 - Kontrole oceniały tylko świeże kopie programów. Teraz oceniają też pliki z katalogu.
 - Celowy błąd, którego nie udało się wstawić, liczył się jako odrzucony. Teraz przerywa kontrolę.
@@ -446,14 +464,22 @@ Osobne sprawdzenia przeliczyły pokaz własnym kodem i próbowały oszukać kont
 
 Granice zgodności się nie zmieniły.
 
+**Krok 4.** Osobny kod policzył od nowa całą siatkę doboru i wszystkie zdania końcowe. **Wszystkie liczby i ocena „nie działa” się potwierdziły.** Zdania, kryteria, ustawienia i wynik zostały bez zmian. Poprawiliśmy kontrole i opis:
+
+- Kontrole nie zauważały ustawień, które nie wygrały doboru. Teraz sprawdzają zwycięzców.
+- Dobór i liczenie wyników prawie nie miały testów. Doszło 7 testów, a trzy inne są ostrzejsze.
+- Powtórka pomiaru nie sprawdzała podsumowań ani procentów. Robi to teraz osobny skrypt.
+- Opis mylnie nazywał wektor odpowiedzi i mówił, że poprawka zmienia „gotową odpowiedź”. Tego nie zmierzyliśmy.
+
 ## Czego ten pokaz nie dowodzi
+
+Kroki 1–3 to sprawdzenie rachunku na kilku krótkich zdaniach. Zachowanie sieci mierzy tylko krok 4, na 68 krótkich zdaniach, i ma [własną listę ograniczeń](#czego-to-nie-dowodzi).
 
 - Nie pokazuje, że któraś zmiana pomaga. Odpowiedzi się zmieniają, a czy na lepsze, nie sprawdzono.
 - Pętla nie przyspiesza sieci. Druga runda to dodatkowy koszt całej warstwy.
 - Wcześniejsze wyjście też nie jest tu zyskiem. Nie mierzyliśmy czasu, pamięci nie oszczędza, a sygnał sam kosztuje mnożenie przez 8192 wiersze tabeli.
 - AIM podejmuje decyzję, ale następnego programu nie włącza sam. Robi to skrypt w Pythonie, który nie zna progu.
-- Warstwę 15 wybraliśmy z góry ze środka sieci, bez szukania najlepszej. Warstwy 27–29 to po prostu koniec sieci.
-- Próby są na kilku krótkich zdaniach. To sprawdzenie rachunku, a nie pomiar zachowania modelu.
-- Prawdziwy model uruchomiono tylko na Linuksie, na procesorze. Na Windowsie osobne sprawdzenie objęło programy ze sztucznymi wagami i testy bez modelu. Na macOS nie sprawdzono niczego.
+- Warstwę 15 wybraliśmy z góry ze środka sieci, bez szukania najlepszej. Warstwy 27–29 w kroku 3 to po prostu koniec sieci. Tylko w kroku 4 warstwa pochodzi z doboru.
+- Prawdziwy model uruchomiono tylko na Linuksie, na procesorze. Na Windowsie osobne sprawdzenie objęło programy ze sztucznymi wagami i testy bez modelu, ale tylko dla kroków 1–3. Na macOS nie sprawdzono niczego.
 - Cały tekst liczymy naraz. Nie ma pamięci KV, której używa się przy szybkim generowaniu.
 - Większość sieci działa w debuggerze, a nie w AIM.

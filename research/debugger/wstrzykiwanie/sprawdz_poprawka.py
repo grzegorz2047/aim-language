@@ -106,9 +106,11 @@ def check(model, settings, sentences, words=(wagi.WORDS, 11)):
                         got, ordinary = programs[n](h), plain[n](h)
                         other = uruchom.before(runner, ids[:-1] + [(ids[-1] + 1) % model.cfg.vocab], c["warstwa"], T).astype(h.dtype)
                         silent = s == 0
+                        changed = programs[n](other)
                         entry = {"kroki_od_debuggera": petla.distance(got, want), "zwykla_od_debuggera": petla.distance(ordinary, state),
                                  "slowa_z_dodatkiem": int((~silent[:last + 1]).sum()),
-                                 "wczesniejsze_slowa_bez_zmian": petla.same_bits(programs[n](other)[:last], got[:last]),
+                                 "wczesniejsze_slowa_bez_zmian": petla.same_bits(changed[:last], got[:last]),
+                                 "ostatnie_slowo_zmienione": not petla.same_bits(changed[last], got[last]),
                                  "bez_skutku_te_same_bity": {t: petla.same_bits(p(h), ordinary) for (t, m), p in idle.items() if m == n}}
                         if n != "zepsuta":
                             entry["cicho_te_same_bity"] = petla.same_bits(got[silent], ordinary[silent])
@@ -153,7 +155,7 @@ def verdict(out):
         "ile 0 i próg nieosiągalny dają te same bity co zwykła warstwa": all(v["bez_skutku_te_same_bity"] and all(v["bez_skutku_te_same_bity"].values()) for v in right),
         "słowa z siłą zero mają te same bity": all(v["cicho_te_same_bity"] for v in right),
         "słowa z siłą różną od zera się zmieniają": all(v["z_dodatkiem_inne"] for v in right),
-        "wcześniejsze słowa nie widzą ostatniego": all(v["wczesniejsze_slowa_bez_zmian"] for _, v in cells),
+        "wcześniejsze słowa nie widzą ostatniego": all(v["wczesniejsze_slowa_bez_zmian"] and v["ostatnie_slowo_zmienione"] for _, v in cells),
         "zepsuta wersja odrzucona": min(v["kroki_od_debuggera"] for n, v in cells if n == "zepsuta") > limit,
         "pozostałe błędy odrzucone": all(x["kroki_od_wlasciwej"] > limit for x in out["bledy"].values()),
         "wagi w grafie te same co w modelu i użyte tyle samo razy": all(g["te_same_co_w_modelu"] and g["tylko_znane_tablice"] and g["zadna_nie_powtorzona"]
@@ -176,6 +178,50 @@ def shipped(model, settings, sentences):
             want = after if n == "zwykla" else [dobor.patched(x, model.cfg.eps, c)[0] for x in after]
         out[n] = petla.shipped(program, wagi.tables(model, c["warstwa"]) | ({} if n == "zwykla" else wagi.patch_data(c)), states, want)
     return out
+
+
+def chosen_by_rule(saved, table):
+    """Czy ustawienia to zwycięzcy zapisanej siatki, a siatka i punkty są takie, jak mówi plan. Bez modelu."""
+    others = 36
+    for name, c in saved.items():
+        rows, best = table[name], c["wybor"]
+        scored = [r for r in rows if r["punkty"] is not None]
+        if [(r["warstwa"], r["klucz"], r["t"], r["ile"]) for r in rows] != dobor.grid(name):
+            return False
+        if any(abs(r["trafienia"] / 8 - r["zmienione"] / others - r["dodano"] / others - r["punkty"]) > 1e-12 for r in scored):
+            return False
+        # Kolejność z planu, zapisana tu osobno: punkty, potem mniejsza KL, mniejsze ile i wcześniejsza warstwa.
+        if best != sorted(scored, key=lambda r: (-r["punkty"], r["srednia_kl"], r["ile"], r["warstwa"]))[0]:
+            return False
+        if (c["warstwa"], c["ile"]) != (best["warstwa"], best["ile"]) or (c["klucz"] is None) != (best["klucz"] is None) or (c["prog"] is None) != (best["t"] is None):
+            return False
+    return True
+
+
+def held_out(model, rows, version, choice, step2):
+    """Policz punkty jednego układu od nowa, zdanie po zdaniu. Wektory powstają bez ocenianego podziału."""
+    _, states, base = dobor.collect(model, rows)
+    states, eps, rome = states[choice["warstwa"]], model.cfg.eps, model.find_word("␣Rome")
+    runner, out, kl = Runner(model), {"trafienia": 0, "zmienione": 0, "dodano": 0}, []
+    for fold in sorted({r["podzial"] for r in rows}):
+        train = [i for i, r in enumerate(rows) if r["podzial"] != fold]
+        part = [rows[i] for i in train], [states[i] for i in train]
+        fitted = {"odpowiedz": dobor.answer_vector(*part), "probki": dobor.samples(*part, eps)}
+        config = dobor.configure(version, choice["warstwa"], choice["klucz"], choice["t"], choice["ile"], fitted, step2)
+        for i in set(range(len(rows))) - set(train):
+            x, s = dobor.patched(states[i], eps, config)
+            logits = uruchom.after(runner, x, choice["warstwa"], len(x) - 1)
+            if rows[i]["rodzaj"] == "francja":
+                out["trafienia"] += int(logits.argmax() == rome)
+            else:
+                out["zmienione"] += int(logits.argmax() != base[i].argmax())
+                out["dodano"] += int((s != 0).any())
+                kl.append(dobor.divergence(base[i], logits))
+    return out | {"srednia_kl": petla.finite(np.mean(kl))}
+
+
+def same_score(a, b):
+    return all(a[k] == b[k] for k in ("trafienia", "zmienione", "dodano")) and abs(a["srednia_kl"] - b["srednia_kl"]) <= 1e-3
 
 
 def recomputed(model, settings):
@@ -207,6 +253,10 @@ def main():
     rules = verdict(out)
     rules["programy z katalogu zgodne z modelem, ustawieniami i debuggerem"] = petla.shipped_ok(files)
     rules["zapisane ustawienia zgodne z policzonymi teraz"] = recomputed(model, settings)
+    raw = json.loads((FOLDER / "ustawienia.json").read_text("utf-8"))
+    rules["ustawienia to zwycięzcy zapisanej siatki"] = chosen_by_rule(raw, json.loads((FOLDER / "dobor.json").read_text("utf-8"))["siatka"])
+    rows, step2 = dobor.examples(model, json.loads((FOLDER / "zdania.json").read_text("utf-8"))["A"]), settings["krok-2"]["odpowiedz"]
+    rules["punkty zwycięzców policzone od nowa na odłożonych zdaniach te same"] = all(same_score(held_out(model, rows, n, c["wybor"], step2), c["wybor"]) for n, c in raw.items())
     rules["opis warstwy ten sam co w kroku 1"] = (FOLDER / "warstwa.aim").read_bytes() == (petla.FOLDER / "warstwa.aim").read_bytes()
     code = {p.name: petla.sha(p.read_bytes()) for p in (HERE / "uruchom.py", FOLDER / "ustawienia.json", *sorted(FOLDER.glob("*.aim")))}
     result = {"model": FILES["model.safetensors"], "zdania": SENTENCES, "kod": code, "zasady": rules, "programy_z_katalogu": files, **out}

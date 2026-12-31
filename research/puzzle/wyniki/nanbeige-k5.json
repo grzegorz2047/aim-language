@@ -1,0 +1,29 @@
+{
+ "onnxruntime": "1.29.0",
+ "plik wag, bajtów": 1717960704,
+ "ciagi": {
+  "tekstów": 64,
+  "identyczne wyniki": 64,
+  "porównanych liczb": 12779520,
+  "największa różnica wzoru od NumPy": 0.0,
+  "największa względna różnica od nanbeige.py": 7.817695291123528e-08,
+  "SHA-256 wyników": "bc7ea65d924dd91c45d64678b2cf7cb3c81295b5fe202ef52bf617a99b60d396",
+  "średnia zgodność uwagi z regułą": {
+   "36/33": 0.8295221136462304,
+   "38/27": 0.8039126848020861
+  }
+ },
+ "tekst": {
+  "tekstów": 96,
+  "identyczne wyniki": 96,
+  "porównanych liczb": 75792384,
+  "największa różnica wzoru od NumPy": 0.0,
+  "największa względna różnica od nanbeige.py": 4.562052424716967e-08,
+  "SHA-256 wyników": "1f10e2d51362bee5aa3b3f32d80ef03c1e342c51bbf72b4bd0f4846b3b0201a6",
+  "średnia zgodność uwagi z regułą": {
+   "36/33": 0.5549668133690698,
+   "38/27": 0.36997916653881624
+  }
+ },
+ "K5": true
+}

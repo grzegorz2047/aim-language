@@ -1,8 +1,6 @@
 # Puzzle · Wyniki dla Nanbeige4.3-3B
 
-> Szkic. Trwa jeszcze porównanie bitów i ostatnie dodatkowe sprawdzenie.
-
-**W Nanbeige są obie role, „co było przede mną” i „co było potem”, i są ze sobą połączone, ale ta para odpowiada tylko za 5% umiejętności powtarzania.** W LFM3 było to 39%. Warunki K1, K3 i K4e nie przeszły, a trzech dalszych nie da się ocenić. Według kryteriów **nie jest to więc ten sam obwód**, a próba nie jest zaliczona.
+**W Nanbeige są obie role, „co było przede mną” i „co było potem”, i są ze sobą połączone, ale ta para odpowiada tylko za 5% umiejętności powtarzania.** W LFM3 było to 39%. Tu powtarzanie jest rozłożone na wiele głowic. Warunki K1, K3 i K4e nie przeszły, a trzech dalszych nie da się ocenić. Według kryteriów **nie jest to więc ten sam obwód**, a próba nie jest zaliczona.
 
 > **Słowniczek.** *Głowica* to mała część modelu, która wybiera, na które wcześniejsze słowa patrzeć. *Ciągi* to losowe słowa powtórzone dwa razy. *Zysk* mówi, o ile mniej model myli się w powtórce. *Nat* to jednostka błędu zgadywania. *Wyłączenie* zastępuje wynik głowicy jego średnią. *Szkoda* to wzrost błędu po takiej zmianie.
 
@@ -31,7 +29,7 @@ W nawiasach jest 95-procentowy przedział niepewności, a ocenia się jego mniej
 | **K4d. Wierność B, zwykły tekst** | Jak wyżej. Do wiadomości: opis usuwa 26% rozbieżności z modelem (17–33%) | szkoda co najmniej 0,01 nata | nierozstrzygnięte |
 | **K4e. Kontrole** | Ciągi: opis lepszy od każdej. Zwykły tekst: samo B lepsze od każdej, ale A i B razem od żadnej | lepszy od każdej | ❌ |
 | **K4f. Stara reguła B, zwykły tekst** | Lepsza o 0,004 nata (0,002–0,006) | lepsza | ✅ |
-| **K5. Model się nie zmienił** | (liczy się) | 100% | (liczy się) |
+| **K5. Model się nie zmienił** | Identyczne bity, 160 ze 160 tekstów | 100% | ✅ |
 
 - **K3:** im mniej, tym lepiej. Żaden klocek nie powinien wystarczać sam, a tu samo A naprawia prawie wszystko.
 - **113% w K4a** oznacza, że model z regułami myli się na ciągach trochę mniej niż oryginał. Opis jest tam też wierny: usuwa 99% rozbieżności z modelem.
@@ -46,24 +44,30 @@ W nawiasach jest 95-procentowy przedział niepewności, a ocenia się jego mniej
 - **Nie powtórzyła się ważność.** Żaden z 92 zestawów roboczych, liczących do 6 klocków, nie zabrał więcej niż 10,5% zysku.
 - **Opisu zwykłego tekstu nie da się ocenić.** Do wiadomości: samo B usuwa tam 26% rozbieżności z modelem, a A i B razem 58% (51–63%).
 
-## Czy inne głowice przejmują tę pracę
+## Dlaczego ta para waży tak mało
 
-Częściowo tak, ale to nie wyjaśnia całości. Tabela pokazuje dodatkowe sprawdzenie na 16 ciągach roboczych, zrobione po wyborze pary. Nie zmienia ocen. Klocki są uszeregowane według tego, jak mocno patrzą na słowo po wcześniejszym wystąpieniu.
+**Powtarzanie jest rozłożone na wiele głowic.** Tabela pokazuje dodatkowe sprawdzenie na 16 ciągach roboczych, zrobione po wyborze pary. Nie zmienia ocen. Klocki są uszeregowane według tego, jak mocno patrzą na słowo po wcześniejszym wystąpieniu.
 
 | Co wyłączono | Szkoda | Część zysku |
 |---|---:|---:|
 | 20 klocków „co było potem”, każdy osobno, suma | 0,16 nata | 1% |
 | te same 20 naraz | 1,05 nata | 8% |
-| 40, 80 i 160 klocków „co było potem” naraz | (liczy się) | (liczy się) |
+| 40 naraz | 3,11 nata | 24% |
+| 80 naraz | 5,91 nata | 46% |
+| 160 naraz | 8,63 nata | 68% |
 | 20 klocków „co było przede mną” naraz | 1,46 nata | 11% |
 
 - **Klocki częściowo się zastępują.** Naraz szkodzą dużo bardziej niż osobno. Sześć z 20 klocków wyłączonych osobno lekko poprawia wynik. Bez nich suma to 0,37 nata, więc różnica jest prawie trzykrotna.
 - **Dwa przejścia zastępują się tylko w roli A.** 17 klocków A z pierwszego przejścia i 3 z drugiego dają osobno 0,41 i 0,41 nata, a razem 1,46. Dla B jest to 0,47 i 0,51 osobno, a 1,05 razem, czyli prawie zwykła suma.
 - **Te same dwie głowice w pierwszym przejściu**, czyli 14/33 i 16/27, robią podobną rzecz słabiej. Ich wyłączenie na ciągach końcowych kosztuje 0,24 nata, czyli 1,9% zysku. Ten pomiar zapowiadały kryteria.
+- **Kontrole:** tyle samo losowych głowic z tych samych użyć warstw zabiera najwyżej 0,5% zysku, także przy 160.
+
+Żeby zabrać tyle zysku, ile w LFM3 zabierają 3 klocki, w Nanbeige trzeba wyłączyć od 40 do 80. To od 28 do 57 różnych głowic, bo część powtarza się w obu przejściach. Mały obwód, do 6 klocków, nie miał tu więc praktycznie szans zaliczyć K1. **Nie wiemy jeszcze, czy reguła B opisuje także te pozostałe głowice.**
 
 ## Ograniczenia
 
-- Wybór szukał małych zestawów, do 6 klocków. Kandydatów wskazywała uwaga, więc głowice powtarzające tekst inną drogą mogły nam umknąć.
+- Wybór szukał małych zestawów, do 6 klocków. Kandydatów wskazywała uwaga, więc głowice powtarzające tekst inną drogą mogły nam umknąć. Nawet 160 klocków nie zabiera całego zysku.
+- Sprawdzenie wielu klocków naraz zrobiliśmy tylko na ciągach roboczych, bez przedziałów niepewności. To wskazówka, a nie wynik według kryteriów.
 - Liczby reguły dla 38/27 dobrano na tekstach roboczych: początek 100, zgodne miejsce 100, ważne słowo 1. Kryteria pozwalały na 10 innych prób, ale ich nie robiliśmy. Nie zmieniłyby K4b i K4c, mogłyby jednak poprawić wierność B i K4e.
 - Tekst końcowy to dalsze części artykułów, których początków użyła druga runda. Dwa z 96 fragmentów powtarzają zdania ze starszych tekstów końcowych.
 - K5 obejmuje użycia warstw 36–38, w których leży para, a nie cały model.
@@ -72,7 +76,9 @@ Częściowo tak, ale to nie wyjaśnia całości. Tabela pokazuje dodatkowe spraw
 
 ## Co dalej
 
-(po sprawdzeniu raportu)
+**Proponuję drugą rundę na Nanbeige**, bez pobierania czegokolwiek. Pytanie: czy jedna reguła „co było potem” opisuje naraz około 40–80 klocków. Kryteria i nowe ciągi zapiszemy przed pomiarem.
+
+Dopiero potem przewidywanie dla K2 Horizon 3.7B. Ten model jest jeszcze większy, więc też może rozkładać pracę na wiele głowic. Pobranie jego wag wymaga osobnej zgody.
 
 ## Powtórzenie
 
@@ -84,6 +90,7 @@ python research/puzzle/nan_test.py liczby MODEL WIKI nan
 python research/puzzle/nan_test.py proba MODEL WIKI nan
 python research/puzzle/nan_test.py licz MODEL WIKI nan
 python research/puzzle/nan_test.py podsumuj nan nan/wynik.json
+python research/puzzle/nan_dodatkowe.py MODEL WIKI nan
 python research/puzzle/eksport_nan.py MODEL aim-nan 36 38
 cd aim-nan && python ../aim.py convert smol.onnx --multi -o smol.aim && cd ..
 python research/puzzle/opis_nan.py buduj aim-nan
@@ -93,4 +100,4 @@ python research/puzzle/opis_nan.py sprawdz MODEL WIKI aim-nan nan/k5.json
 
 Trzy pierwsze polecenia zapisują wybór na nowo w `wyniki/nanbeige-wybor.json`. Żeby powtórzyć sam pomiar, zacznij od `licz`.
 
-Opis w AIM: [indukcja3.aim](aim/indukcja3.aim). Surowe liczby: [nanbeige.json](wyniki/nanbeige.json) i [nanbeige-wybor.json](wyniki/nanbeige-wybor.json).
+Opis w AIM: [indukcja3.aim](aim/indukcja3.aim). Surowe liczby: [nanbeige.json](wyniki/nanbeige.json), [nanbeige-k5.json](wyniki/nanbeige-k5.json), [nanbeige-wybor.json](wyniki/nanbeige-wybor.json) i [nanbeige-dodatkowe.json](wyniki/nanbeige-dodatkowe.json).

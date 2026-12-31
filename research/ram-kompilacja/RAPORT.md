@@ -35,6 +35,27 @@ Pełna tabela, także dla 64 MiB, jest w [`tabela.txt`](tabela.txt), a wszystkie
 
 „Rozmiary SmolLM2” to 272 sztuczne tensory o liczbie i wymiarach jak w tym modelu, z losowymi wartościami. To nie jest ten model i nie wykonuje jego obliczeń. Dla `convert` i `verify` użyto odmiany z dodawaniem wejścia warstwy do jej wyniku (`smol-r`). W zwykłej odmianie wynik zanikał do zera, a wtedy oba polecenia słusznie odmawiają.
 
+### Windows
+
+Te liczby zmierzyła inna sesja, po jednym przebiegu na sztucznych wagach f32. To szczyt pamięci procesu (working set). Kolumna „po” to `4d26d11`. Kolumna „przed” dla `build`, `check` i `run` pochodzi z dawnej tabeli w `docs/onnx-net-23.md`, a dla `convert` i `verify` z `44c53d7`. Późniejsze zmiany w kodzie dotyczą tylko komunikatu o powtórzonej nazwie wagi i pustej nazwy wagi.
+
+| polecenie | wagi MiB | przed | po |
+|---|--:|--:|--:|
+| `build` | 56 | 877 | 312 |
+| `build` | 128 | 1885 | 600 |
+| `build` | 256 | 3677 | 1112 |
+| `check` | 56 | 591 | 255 |
+| `check` | 128 | 1239 | 472 |
+| `check` | 256 | 2391 | 856 |
+| `run` | 56 | 477 | 254 |
+| `run` | 128 | 982 | 470 |
+| `run` | 256 | 1878 | 855 |
+| `convert` | 64 | 918 | 472 |
+| `verify`, modele zgodne | 64 | 861 | 414 |
+| `verify`, modele różne | 64 | 861 | 799 |
+
+Przy 128 MiB pliki `.onnx` i `.safetensors` były identyczne co do bajtu. Tak jak na Linuksie, przy różnych modelach zysk jest mały.
+
 ## Luki w pierwszej wersji
 
 Pierwsza wersja (`27a4fb5`) dawała checkerowi ONNX zarys modelu bez danych dużych wag. Zarys pomijał przy tym także **budowę** dużych węzłów `Constant` i tensorów, więc przepuszczał pliki, które wcześniejszy kod odrzucał. Znalazł je przegląd w innej sesji, a tutaj zostały odtworzone. Moje wcześniejsze 1866 przypadków psuło głównie dane, a nie budowę, dlatego tego nie wykryło.
@@ -113,11 +134,11 @@ Pełne mapy wiersz po wierszu są w katalogu [`mapy`](mapy).
 
 Punkt 6 to jedyne miejsce, w którym porównanie bajtów zastąpił skrót. Przypadkowa zgodność dwóch różnych wyników jest praktycznie niemożliwa, ale to zmiana zasady. Została świadomie zatwierdzona.
 
-Zmiana to 482 nowe i 80 usuniętych wierszy w `aim_lang/net` oraz 27 testów w `tests/test_net_ram.py`.
+Zmiana to 486 nowych i 80 usuniętych wierszy w `aim_lang/net` oraz 29 testów w `tests/test_net_ram.py`.
 
 ## Pomysły w kolejności opłacalności
 
-Oszczędności podano dla programu 513 MiB, a w punktach 1–3 i 5–7 dla `build`. Pomysły 1 i 2 rozdzielono na pierwszej wersji prototypu.
+Oszczędności podano dla programu 513 MiB, a w punktach 1–3 i 5–7 dla `build`. Liczby w wierszach 1–3 pochodzą z pierwszej wersji prototypu, bo na niej rozdzielono te pomysły. Obecne wyniki są w tabeli „Przed i po”.
 
 | # | pomysł | oszczędność | czas | ryzyko | zmiana w kodzie |
 |--:|---|---|---|---|---|
@@ -154,11 +175,12 @@ Punkt 3 warto wdrożyć dopiero wtedy, gdy 2,3 GiB okaże się za dużo. Ma też
 ## Czy wynik jest taki sam
 
 - Wersje „przed” i „po” dały jednakowe pliki we wszystkich 19 zestawach `build`, `convert` i `multi`, a `run` i `verify` jednakowe wyniki we wszystkich 16.
-- [`zgodnosc.py`](zgodnosc.py) porównuje `44c53d7` z tą gałęzią w 40 044 przypadkach: **0 różnic**. Nie ma ani jednego pliku, który odrzuca tylko stara wersja, ani takiego, który odrzuca tylko nowa. W 21 208 przypadkach obie odmówiły tak samo.
+- [`zgodnosc.py`](zgodnosc.py) porównuje `44c53d7` z tą gałęzią w 40 044 przypadkach: **0 różnic**. Nie ma ani jednego pliku, który odrzuca tylko stara wersja, ani takiego, który odrzuca tylko nowa. W 21 208 przypadkach obie odmówiły. Skrypt porównuje też komunikaty AIM, ale nie końcówkę po „Niepoprawna sieć ONNX.”, bo zwykle pochodzi ona z biblioteki i może się różnić.
 - Nowa część tego skryptu losowo psuje budowę 6000 modeli: pola, węzły, nazwy, UTF-8 i nieznane pola, zawsze na małej i dużej wadze. Porównuje też wynik `convert` i `verify`. Uruchomiona na pierwszej wersji prototypu pokazuje 931 różnic, więc wykrywa opisane wyżej luki.
 - To samo na najstarszych dozwolonych bibliotekach (numpy 1.26, onnx 1.17, onnxruntime 1.20, safetensors 0.5) dało 0 różnic w 39 936 przypadkach. Wyniki są w [`zgodnosc.txt`](zgodnosc.txt).
+- Na Windows inna sesja uruchomiła `zgodnosc.py` dla `4d26d11`: 40 044 przypadki i 0 różnic.
 - W repozytorium są tylko 2 programy `net` i 4 modele ONNX, które tryb `net` umie przetłumaczyć. Pozostałe przykłady używają innych części AIM, których ta zmiana nie dotyczy.
-- Pełny zestaw to 3066 testów, w tym 27 nowych, na Pythonie 3.12 i 3.14. Nowych błędów nie ma. Te same pliki testów nie przechodzą w tym środowisku także bez zmian: `test_persistence` (praca jako root), `test_stable_fixes` (Python 3.12.3), `test_aimonnx25` i `test_device13` (Python 3.14).
+- Pełny zestaw to 3068 testów, w tym 29 nowych, na Pythonie 3.12 i 3.14. Nowych błędów nie ma. Te same pliki testów nie przechodzą w tym środowisku także bez zmian: `test_persistence` (praca jako root), `test_stable_fixes` (Python 3.12.3), `test_aimonnx25` i `test_device13` (Python 3.14).
 - Kontrola paczki `.pyz` i pakietu `pip` przeszła (po 29 poleceń).
 
 ## Tryb `multi`
@@ -167,14 +189,13 @@ Tryb `multi` też robi zbędne kopie: przy 56 MiB wag wpisanych w model `convert
 
 ## Czego nie sprawdzono
 
-- **Windows i macOS.** Tutaj mierzono tylko na Linuksie. Inna sesja podała dla pierwszej wersji na Windows spadek `build` z 1885 do 600 MiB przy 128 MiB wag i identyczne pliki. Obecnej wersji i `convert` na Windows nie mierzono.
+- **macOS i większe wagi na Windows.** Na Windows zmierzono najwyżej 256 MiB, a dla `convert` i `verify` 64 MiB.
 - **Prawdziwy SmolLM2-135M.** Sprawdzono rozmiar wag, a nie to, czy tryb `net` umie zapisać ten model. Tryb ten wymaga jednego wejścia, jednego wyjścia i stałych wymiarów.
 - **Duże wagi `i32`.** Zostają w zarysie tak samo jak `i64`, ale zmierzono tylko `i64`. Dla nich oszczędność jest mniejsza: `build` 14× → 8×.
 - **Duże macierze odtwarzane z krótszego zapisu** (`outer`, `bits`, `lookup`). Bajty wyniku porównano na małych, a pamięci nie mierzono.
 - **Wagi powyżej 513 MiB.** Dla 2047 MiB szacunek z krotności 4,4× to około 9 GiB.
 - **Wariant z dyskiem** nie ma testów przerwania w trakcie zapisu ani dysków bez `os.link`.
 - **Podział między pomysły 1 i 2** mierzono raz, na pierwszej wersji ([`surowe-dodatkowe.jsonl`](surowe-dodatkowe.jsonl)).
-- **Dokumentacja.** [`docs/onnx-net-23.md`](../../docs/onnx-net-23.md) nadal podaje stare krotności 14, 9 i 7. Trzeba je zmienić, gdy prototyp trafi do PR.
 
 ## Jak powtórzyć
 
@@ -194,4 +215,4 @@ python research/ram-kompilacja/zgodnosc.py ../aim-stary .
 
 ## Polecam
 
-**Wdrożyć pomysły 1, 2 i 4 razem, czyli to, co jest na tej gałęzi.** Dla programu wielkości SmolLM2-135M `build` potrzebuje wtedy 2,3 GiB, `convert` 3,1 GiB, a `check` i `run` 1,6 GiB. Format plików, limity i kontrole pozostają bez zmian. Porównywanie wyników warstw przez SHA-256 (punkt 6) jest zatwierdzone. Przed scaleniem trzeba powtórzyć pomiar i `zgodnosc.py` na Windows. Wariant z dyskiem i pomysł 4a warto zostawić na później.
+**Wdrożyć pomysły 1, 2 i 4 razem, czyli to, co jest na tej gałęzi.** Dla programu wielkości SmolLM2-135M `build` potrzebuje wtedy 2,3 GiB, `convert` 3,1 GiB, a `check` i `run` 1,6 GiB. Format plików, limity i kontrole pozostają bez zmian. Porównywanie wyników warstw przez SHA-256 (punkt 6) jest zatwierdzone. Wariant z dyskiem i pomysł 4a warto zostawić na później.

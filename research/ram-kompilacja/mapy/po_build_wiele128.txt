@@ -1,0 +1,32 @@
+# build, wiele, 128 MiB wag. Wartości w krotnościach wag, ponad stan po imporcie.
+# razem = RSS procesu, python = pamięć widoczna dla tracemalloc (bytes, NumPy, SafeTensors), natywna = różnica (protobuf, ONNX, ONNX Runtime)
+miejsce                             szczyt     po  python  natywna  razy
+cli.py:465 command                              5.14   1.25    0.12     1.13  1
+  cli.py:140 _build                             1.05   1.05    1.05     0.01  1
+    cli.py:77 _source                           1.05   1.05    1.05     0.01  2
+    cli.py:85 _source                           1.05   1.05    1.05     0.01  1
+  cli.py:141 _build                             2.14   2.14    1.08     1.07  1
+    build.py:504 build_net                      2.06   2.06    2.05     0.01  1
+      build.py:328 _weights                     2.06   2.06    2.05     0.01  1
+    build.py:564 build_net                      2.12   2.09    1.05     1.04  1
+      build.py:362 _fill                        2.12   2.12    1.12     1.01  32
+  cli.py:142 _build                             4.14   3.14    2.08     1.07  1
+    cli.py:93 _bundle                           4.14   3.14    2.08     1.07  3
+  cli.py:143 _build                             3.14   2.14    1.08     1.07  1
+  cli.py:144 _build                             4.14   3.14    2.08     1.07  1
+  cli.py:147 _build                             5.14   3.37    2.12     1.25  1
+    cli.py:98 _compiled                         4.14   4.14    3.08     1.07  1
+    cli.py:101 _compiled                        5.14   3.61    2.11     1.50  1
+      cli.py:115 _rebuild                       5.14   4.14    3.08     1.07  2
+      cli.py:116 _rebuild                       4.14   3.61    2.11     1.50  1
+        build.py:504 build_net                  4.14   3.14    3.08     0.07  1
+          build.py:333 _weights                 4.14   3.14    3.08     0.07  1
+        build.py:564 build_net                  3.59   3.59    2.08     1.50  1
+          build.py:359 _fill                    3.59   3.59    2.11     1.47  33
+          build.py:360 _fill                    3.59   3.59    2.15     1.44  32
+          build.py:361 _fill                    3.59   3.59    2.15     1.44  32
+          build.py:362 _fill                    3.59   3.59    2.15     1.44  32
+          build.py:363 _fill                    3.59   3.59    2.11     1.47  32
+          build.py:364 _fill                    3.59   3.59    2.11     1.47  32
+  cli.py:149 _build                             4.38   3.25    2.12     1.13  1
+    verify.py:28 make_session                   4.38   3.78    2.12     1.66  2

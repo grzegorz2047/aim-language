@@ -1,0 +1,46 @@
+# build, jedna, 128 MiB wag. Wartości w krotnościach wag, ponad stan po imporcie.
+# razem = RSS procesu, python = pamięć widoczna dla tracemalloc (bytes, NumPy, SafeTensors), natywna = różnica (protobuf, ONNX, ONNX Runtime)
+miejsce                             szczyt     po  python  natywna  razy
+cli.py:451 command                             14.19   0.19    0.05     0.14  1
+  cli.py:133 _build                             1.05   1.05    1.05     0.01  1
+    cli.py:76 _source                           1.05   1.05    1.05     0.01  2
+    cli.py:84 _source                           1.05   1.05    1.05     0.01  1
+  cli.py:134 _build                             9.11   2.11    1.05     1.06  1
+    build.py:410 build_net                      4.05   2.06    1.05     1.01  1
+      build.py:258 _weights                     2.06   2.06    2.05     0.01  1
+      build.py:264 _weights                     3.06   3.06    2.05     1.01  2
+      build.py:272 _weights                     4.05   3.06    2.05     1.01  1
+    build.py:456 build_net                      3.05   2.06    1.05     1.01  1
+    build.py:459 build_net                      3.06   3.06    1.05     2.01  2
+    build.py:461 build_net                      4.06   4.06    1.05     3.01  2
+    build.py:463 build_net                      9.11   5.11    1.05     4.06  1
+      build.py:175 validate_model               6.05   4.06    1.05     3.01  1
+      build.py:195 validate_model               5.30   4.06    1.05     3.01  1
+        build.py:63 _check_tensor               5.06   5.06    2.05     3.01  1
+        build.py:66 _check_tensor               5.30   5.06    2.05     3.01  1
+      build.py:199 validate_model               6.11   4.11    1.05     3.06  1
+      build.py:203 validate_model               5.11   5.11    1.05     4.06  1
+      build.py:207 validate_model               9.11   6.11    1.05     5.06  1
+  cli.py:135 _build                             5.19   2.19    1.05     1.14  1
+    verify.py:27 make_session                   5.19   4.19    2.05     2.14  2
+  cli.py:136 _build                             4.19   3.19    2.05     1.14  1
+    cli.py:92 _bundle                           4.19   3.19    2.05     1.14  3
+  cli.py:137 _build                             5.19   4.19    3.05     1.14  1
+  cli.py:138 _build                            14.19   4.19    3.05     1.14  1
+    cli.py:97 _compiled                         5.19   5.19    4.05     1.14  1
+    cli.py:109 _compiled                       14.19   6.19    4.05     2.14  2
+      build.py:410 build_net                    9.19   7.19    5.05     2.14  1
+        build.py:258 _weights                   7.19   7.19    6.05     1.14  1
+        build.py:264 _weights                   8.19   8.19    6.05     2.14  2
+        build.py:272 _weights                   9.19   8.19    6.05     2.14  1
+      build.py:456 build_net                    8.19   7.19    5.05     2.14  1
+      build.py:459 build_net                    8.19   8.19    5.05     3.14  2
+      build.py:461 build_net                    9.19   9.19    5.05     4.14  2
+      build.py:463 build_net                   14.19  10.19    5.05     5.14  1
+        build.py:175 validate_model            11.19   9.19    5.05     4.14  1
+        build.py:195 validate_model            10.44   9.19    5.05     4.14  1
+          build.py:63 _check_tensor            10.19  10.19    6.05     4.14  1
+          build.py:66 _check_tensor            10.44  10.19    6.05     4.14  1
+        build.py:199 validate_model            11.19   9.19    5.05     4.14  1
+        build.py:203 validate_model            10.19  10.19    5.05     5.14  1
+        build.py:207 validate_model            14.19  11.19    5.05     6.14  1

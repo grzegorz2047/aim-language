@@ -1,0 +1,11 @@
+# Python 3.14.6, numpy 2.6.0, onnx 1.24.0, onnxruntime 1.32.0, safetensors 0.8.0
+sztuczne sieci: przypadki 1176, w tym odmowy 543, różnice 0
+repozytorium: przypadki 97, w tym odmowy 0, różnice 0
+wywołania w testach net: przypadki 593, w tym odmowy 105, różnice 0
+Programy net z repozytorium z porównanymi plikami wyniku: 6
+
+# Python 3.12.3, numpy 1.26.4, onnx 1.17.0, onnxruntime 1.20.1, safetensors 0.5.3
+sztuczne sieci: przypadki 1176, w tym odmowy 546, różnice 0
+repozytorium: przypadki 97, w tym odmowy 0, różnice 0
+wywołania w testach net: przypadki 593, w tym odmowy 105, różnice 0
+Programy net z repozytorium z porównanymi plikami wyniku: 6

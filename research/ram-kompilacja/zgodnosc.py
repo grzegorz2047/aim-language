@@ -1,0 +1,290 @@
+"""Porównanie wyników dwóch wersji AIM co do bajtu, także odmów dla uszkodzonych danych.
+
+  python zgodnosc.py STARA NOWA
+
+Każda wersja działa w osobnym procesie. Dla każdego przypadku zapisuje skrót wyniku
+albo rodzaj odmowy. Treść komunikatu sprawdzamy, gdy nie pochodzi wprost z biblioteki ONNX.
+"""
+
+import contextlib
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def result(work):
+    try:
+        return digest(work())
+    except ValueError as exc:
+        text = str(exc)
+        return "ODMOWA " + ("Niepoprawna sieć ONNX." if text.startswith("Niepoprawna sieć ONNX.") else text)
+    except Exception as exc:  # Inny wyjątek też musi być taki sam w obu wersjach.
+        return f"WYJĄTEK {type(exc).__name__} {exc}"
+
+
+def repository(repo):
+    """Wszystkie programy net i modele ONNX z repozytorium, przez zwykłe polecenia."""
+    import aim
+
+    def cli(*args):
+        out, err = io.StringIO(), io.StringIO()
+        out.reconfigure = err.reconfigure = lambda **kwargs: None
+        sys.argv = ["aim", *map(str, args)]
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                aim.main()
+                code = 0
+            except SystemExit as exc:
+                code = exc.code or 0
+        return code, out.getvalue() + err.getvalue()
+
+    skip = {"node_modules", ".git", "dist", "ram-kompilacja"}
+    files = [p for p in sorted(Path(repo).rglob("*")) if p.suffix in (".aim", ".onnx")
+             and not skip & set(p.relative_to(repo).parts) and p.stat().st_size < 64 << 20]
+    for path in files:
+        name = path.relative_to(repo).as_posix()
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            if path.suffix == ".aim":
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
+                if "net " not in text or "opset" not in text:
+                    continue
+                for item in path.parent.iterdir():
+                    if item.is_file() and item.stem != path.stem or item == path or ".weights" in item.name:
+                        if item.is_file():
+                            shutil.copyfile(item, folder / item.name)
+                source = folder / path.name
+                before = set(folder.iterdir())
+            else:
+                shutil.copyfile(path, folder / path.name)
+                code, text = cli("convert", folder / path.name, "-o", folder / "k.aim")
+                source, before = folder / "k.aim", {folder / path.name}
+                yield f"convert {name}", [code, text.replace(str(folder), "")]
+                if code:
+                    continue
+            for action in ("check", "build"):
+                code, text = cli(action, source)
+                yield f"{action} {name}", [code, text.replace(str(folder), "")]
+            yield f"pliki {name}", {p.name: digest(p.read_bytes()) for p in sorted(folder.iterdir())
+                                    if p not in before and p.is_file()}
+
+
+def existing_tests(repo):
+    """Wynik każdego wywołania build_net i validate_model w testach net z repozytorium."""
+    import unittest
+    from aim_lang.net import build
+
+    calls, active = [], []
+
+    def record(name):
+        original = getattr(build, name)
+
+        def wrapper(*args, **kwargs):
+            # Liczą się wywołania z zewnątrz. To, co build_net woła w środku, może się różnić.
+            if active:
+                return original(*args, **kwargs)
+            active.append(name)
+            try:
+                model = original(*args, **kwargs)
+            except Exception as exc:
+                calls.append(result(lambda: (_ for _ in ()).throw(exc)))
+                raise
+            finally:
+                active.pop()
+            calls.append(digest(model.SerializeToString()))
+            return model
+        setattr(build, name, wrapper)
+
+    # Testy i pozostałe moduły muszą zaimportować już podmienione funkcje.
+    record("build_net")
+    record("validate_model")
+    os.chdir(repo)
+    sys.path.insert(0, str(Path(repo) / "tests"))
+    names = sorted(p.stem for p in Path(repo, "tests").glob("test_net_*.py")) + [
+        "test_matrix25", "test_vector24", "test_gguf_cli24"]
+    for name in names:
+        if name in ("test_net_multi25", "test_net_ram"):
+            continue
+        calls.clear()
+        report = unittest.TextTestRunner(stream=io.StringIO()).run(
+            unittest.defaultTestLoader.loadTestsFromName(name))
+        yield f"{name} testy", [report.testsRun, len(report.errors) + len(report.failures)]
+        for i, value in enumerate(calls):
+            yield f"{name} {i}", value
+
+
+def networks():
+    """Losowe grafy z wagami i stałymi wszystkich typów, po obu stronach progu 256 elementów."""
+    import numpy as np
+    from onnx import TensorProto as T, helper, numpy_helper
+    from aim_lang.net.build import build_net, validate_model
+    from aim_lang.net.limits import Limits
+    from aim_lang.net.syntax import parse_net
+    from aim_lang.net.cli import _bundle, _compiled
+    from safetensors.numpy import save
+
+    rng = np.random.default_rng(7)
+    types = {"f16": np.float16, "f32": np.float32, "f64": np.float64, "bool": np.bool_, "i8": np.int8,
+             "i16": np.int16, "i32": np.int32, "i64": np.int64, "u8": np.uint8, "u16": np.uint16,
+             "u32": np.uint32, "u64": np.uint64}
+    for name, dtype in types.items():
+        for n in (1, 3, 255, 256, 257, 5000):
+            for limit in (None, 0, 1, 2, 60, 200):
+                array = rng.integers(0, 2, (n, 2)).astype(dtype)
+                raw = save({"w": array})
+                text = (f'opset 17 ir 8 weights "w.safetensors" sha256 "{digest(raw)}" weight w: [{name}; {n}, 2] '
+                        f"net n(x: [i64; 1]) -> [{name}; 1, 2] {{ let a = constant(w) let i = constant(w) "
+                        "let b = gather(w, x, axis=0) let c = gather(a, x, axis=0) let d = gather(i, x, axis=0) "
+                        "let e = concat(b, c, d, axis=0) let y = gather(e, x, axis=0) return y }")
+                files = {"w.safetensors": raw}
+
+                def work(files=files, text=text, limit=limit, nbytes=array.nbytes):
+                    # Limity tuż przy rozmiarze sieci sprawdzają dokładność liczenia bajtów.
+                    limits = Limits() if limit is None else Limits(3 * nbytes + 300 + limit)
+                    net = parse_net(text)
+                    model = build_net(net, dict(files), limits)
+                    data = model.SerializeToString()
+                    again = _compiled(_bundle(net, dict(files))).SerializeToString()
+                    assert again == data and validate_model(model).SerializeToString() == data
+                    return data
+                yield f"typ {name} {n} {limit}", result(work)
+
+    def model(weights, nodes, output=(1, 2), dtype=T.FLOAT, source=(T.INT64, [1])):
+        return helper.make_model(helper.make_graph(
+            nodes, "g", [helper.make_tensor_value_info("x", *source)],
+            [helper.make_tensor_value_info("y", dtype, output)], weights),
+            ir_version=8, opset_imports=[helper.make_opsetid("", 17)])
+
+    gather = [helper.make_node("Gather", ["w", "x"], ["y"], axis=0)]
+    for n in (4, 600):
+        def fresh(n=n):
+            return numpy_helper.from_array(np.ones((n, 2), np.float32), "w")
+        cases = {"dobry": lambda t: None,
+                 "krótki": lambda t: setattr(t, "raw_data", t.raw_data[:-4]),
+                 "bajt za mało": lambda t: setattr(t, "raw_data", t.raw_data[:-1]),
+                 "długi": lambda t: setattr(t, "raw_data", t.raw_data + b"\0" * 4),
+                 "pusty": lambda t: setattr(t, "raw_data", b""),
+                 "brak": lambda t: t.ClearField("raw_data"),
+                 "dwa pola": lambda t: t.float_data.append(1),
+                 "obce pole": lambda t: (t.ClearField("raw_data"), t.int64_data.extend([1] * (2 * n))),
+                 "float_data": lambda t: (t.ClearField("raw_data"), t.float_data.extend([1.0] * (2 * n))),
+                 "NaN": lambda t: setattr(t, "raw_data", t.raw_data[:-4] + b"\0\0\xc0\x7f"),
+                 "napis": lambda t: setattr(t, "data_type", T.STRING),
+                 "typ 0": lambda t: setattr(t, "data_type", 0), "typ 99": lambda t: setattr(t, "data_type", 99),
+                 "bfloat16": lambda t: setattr(t, "data_type", T.BFLOAT16),
+                 "wymiar 0": lambda t: t.dims.__setitem__(0, 0), "wymiar -1": lambda t: t.dims.__setitem__(0, -1),
+                 "wymiar ogromny": lambda t: t.dims.__setitem__(0, 2**62),
+                 "zewnętrzny": lambda t: setattr(t, "data_location", T.EXTERNAL),
+                 "segment": lambda t: t.segment.SetInParent(), "bez nazwy": lambda t: setattr(t, "name", ""),
+                 "opis": lambda t: setattr(t, "doc_string", "opis wagi")}
+        for label, change in cases.items():
+            weight = fresh()
+            change(weight)
+            yield f"waga {n} {label}", result(lambda: validate_model(model([weight], gather)).SerializeToString())
+            constant = [helper.make_node("Constant", [], ["w"], value=weight), *gather]
+            yield f"stała {n} {label}", result(lambda: validate_model(model([], constant)).SerializeToString())
+        w = fresh()
+        other = numpy_helper.from_array(np.ones((n, 2), np.float32), "w")
+        other.ClearField("raw_data")
+        other.float_data.extend([1.0] * (2 * n))
+        small = numpy_helper.from_array(np.ones((2, 2), np.float32), "w")
+        shape = numpy_helper.from_array(np.array([1, 2], np.int64), "__shape1")
+        graphs = {
+            "powtórzona waga": model([w, w], gather), "powtórzona inaczej": model([w, other], gather),
+            "powtórzona mała": model([w, small], gather), "powtórzona odwrotnie": model([small, w], gather),
+            "waga i wynik": model([w], [helper.make_node("Identity", ["w"], ["w"]), *gather]),
+            "waga jako kształt": model([w], [helper.make_node("Gather", ["w", "x"], ["a"]),
+                                             helper.make_node("Reshape", ["a", "w"], ["y"])]),
+            "zajęta nazwa": model([shape], [helper.make_node("Constant", [], ["w"], value=w),
+                                            helper.make_node("Gather", ["w", "x"], ["a"]),
+                                            helper.make_node("Reshape", ["a", "__shape1"], ["y"])]),
+            "zły kształt wyniku": model([w], gather, (1, 3)), "zły typ wyniku": model([w], gather, dtype=T.DOUBLE),
+            "nieużyta": model([w, numpy_helper.from_array(np.ones(999, np.float32), "z")], gather),
+            "zły typ mnożenia": model([numpy_helper.from_array(np.ones((n, 2), np.float64), "w")],
+                                      [helper.make_node("MatMul", ["x", "w"], ["y"])], source=(T.FLOAT, [1, n])),
+            "złe K": model([w], [helper.make_node("Gemm", ["x", "w"], ["y"])], source=(T.FLOAT, [1, n + 1])),
+            "duży i64": model([numpy_helper.from_array(np.ones((n, 2), np.int64), "w")], gather, dtype=T.INT64),
+        }
+        named = model([w], gather)
+        named.doc_string, named.graph.doc_string, named.producer_version, named.model_version = "a", "b", "c", 0
+        named.graph.input[0].doc_string = "wejście"
+        named.graph.output[0].doc_string = "wyjście"
+        named.graph.output[0].type.denotation = "IMAGE"
+        named.metadata_props.add(key="k", value="v")
+        named.graph.node[0].name = "węzeł"
+        graphs["opisy"] = named
+        domain = model([w], gather)
+        domain.graph.node[0].domain = domain.opset_import[0].domain = "ai.onnx"
+        graphs["domena"] = domain
+        for label, item in graphs.items():
+            before = item.SerializeToString()
+            yield f"graf {n} {label}", result(lambda: validate_model(item).SerializeToString())
+            yield f"graf {n} {label} bez zmiany wejścia", item.SerializeToString() == before
+        # Uszkodzone bajty całego pliku.
+        import onnx
+        raw = model([w], gather).SerializeToString()
+        for i in range(300):
+            data = bytearray(raw)
+            place = int(rng.integers(len(data) if i % 2 else 60)) if i % 3 else len(data) - 1 - i % 60
+            data[place] ^= 1 << int(rng.integers(8))
+
+            def damaged(data=bytes(data)):
+                try:
+                    item = onnx.load_model_from_string(data)
+                except Exception:
+                    return b"nieczytelny"
+                item.DiscardUnknownFields()
+                return validate_model(item).SerializeToString()
+            yield f"uszkodzony {n} {i}", result(damaged)
+
+
+def main():
+    if sys.argv[1] == "_proces":
+        sys.path.insert(0, sys.argv[2])
+        kind = sys.argv[3]
+        cases = (networks() if kind == "sieci" else repository(sys.argv[4]) if kind == "repozytorium"
+                 else existing_tests(sys.argv[2]))
+        found = dict(cases)
+        print(json.dumps(found, ensure_ascii=False), file=sys.__stdout__)
+        return 0
+    old, new = (str(Path(p).resolve()) for p in sys.argv[1:3])
+
+    def run(job):
+        repo, part = job
+        done = subprocess.run([sys.executable, "-X", "utf8", __file__, "_proces", repo, part, old],
+                              capture_output=True, text=True, encoding="utf-8",
+                              env={**os.environ, "OPENBLAS_NUM_THREADS": "1"})
+        if done.returncode:
+            raise SystemExit(done.stderr[-3000:])
+        return json.loads(done.stdout.splitlines()[-1])
+
+    parts = ("sieci", "repozytorium", "testy")
+    with ThreadPoolExecutor(4) as pool:
+        found = list(pool.map(run, [(repo, part) for part in parts for repo in (old, new)]))
+    bad, c = 0, found[2]
+    for i, label in enumerate(("sztuczne sieci", "repozytorium", "wywołania w testach net")):
+        left, right = found[2 * i:2 * i + 2]
+        different = [k for k in left.keys() | right.keys() if left.get(k) != right.get(k)]
+        refused = sum(isinstance(v, str) and v.startswith(("ODMOWA", "WYJĄTEK")) for v in left.values())
+        print(f"{label}: przypadki {len(left)}, w tym odmowy {refused}, różnice {len(different)}")
+        for key in sorted(different)[:20]:
+            print(" ", key, "|", left.get(key), "|", right.get(key))
+        bad += len(different)
+    built = [k for k, v in c.items() if k.startswith("pliki") and v]
+    print(f"Programy net z repozytorium z porównanymi plikami wyniku: {len(built)}")
+    return bool(bad)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

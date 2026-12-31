@@ -2,8 +2,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from aim_studio import Editor, DEMO, Review
-from aim_text_tune import examples, forget
+from aim_lang.text.studio import Editor, DEMO, Review
+from aim_lang.text.tune import examples, forget
 
 
 class Notebook(unittest.TestCase):
@@ -62,7 +62,7 @@ class Notebook(unittest.TestCase):
             self.skipTest("Brak wyświetlacza Tk")
         root.withdraw()
         self.addCleanup(root.destroy)
-        from aim_studio import Studio
+        from aim_lang.text.studio import Studio
         s=Studio(root)
         root.update()
         self.assertIsNotNone(s.review)

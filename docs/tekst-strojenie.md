@@ -9,9 +9,9 @@ Lokalne strojenie dotyczy metody `network`. Domyślne n-gramy korzystają z zamr
 Przy kontroli rozdziału treningu od walidacji każda niepusta linia w zatwierdzonej notatce jest osobnym przykładem. Nowa forma spoza słownika wymaga przebudowy modelu. Zwykły zapis notatki nie tworzy zbioru uczącego. Po wybraniu w Notatniku **Użyj do nauki** możesz zapisać osobno konkretny oryginał i zaakceptowaną wersję. Sprawdź najpierw, czy oba teksty mogą pozostać w lokalnym pliku. Z konsoli dodaj jedną parę z dwóch plików TXT. Oba muszą mieć identyczne spacje i końce wierszy. Różnica może dotyczyć wyłącznie dodanych polskich znaków. Zachowanie tej samej formy również jest przykładem.
 
 ```sh
-python -m aim_text examples prywatne.jsonl --add oryginal.txt zatwierdzone.txt --consent
-python -m aim_text examples prywatne.jsonl --list
-python -m aim_text examples prywatne.jsonl --forget 1
+python aim.py text examples prywatne.jsonl --add oryginal.txt zatwierdzone.txt --consent
+python aim.py text examples prywatne.jsonl --list
+python aim.py text examples prywatne.jsonl --forget 1
 ```
 
 Bez `--consent` zapis zostanie odrzucony. Numeracja zaczyna się od 1. Po usunięciu wiersza pozostałe zmieniają numery. Usunięcie przykładu nie odwraca wcześniej wykonanego treningu. W takim przypadku użyj poprzedniej wersji i ponów uczenie bez tego wiersza.
@@ -23,8 +23,8 @@ Własny plik JSONL, wynik polecenia `--list` i oryginały są prywatne. Nie umie
 Wybierz nowy katalog docelowy i przygotuj niezależne, poprawne zdania kontrolne. Dla próby użyj dołączonej walidacji.
 
 ```sh
-python -m aim_text tune examples/text9/model examples/text9/consented.jsonl --valid examples/text9/valid.txt -o kandydat
-python -m aim_text audit kandydat --previous examples/text9/model
+python aim.py text tune examples/text9/model examples/text9/consented.jsonl --valid examples/text9/valid.txt -o kandydat
+python aim.py text audit kandydat --previous examples/text9/model
 ```
 
 Sprawdź `published`, `regressions` i `changes`. W dołączonej próbie zapisano kandydata, a zmiany objęły 57 liczb w `context`, 18 w `spelling` i 3 w `prior`. Dopuszczone są tylko te trzy tensory, przy tym samym słowniku, kształtach, granicach wartości, zasobach i stałych regułach. Nie dodajemy prywatnych słów do słownika podczas strojenia. Forma niedostępna przy bieżącym słowniku wymaga [odrębnego treningu podstawowego](tekst-model.md). Zamiana słownika, niezgodny graf lub wagi poza zakresem blokują użycie pakietu.
@@ -40,11 +40,11 @@ W raporcie przenośnym są liczby i skróty. W pliku `manifest.json` dodatkowo p
 ## 9.0 • Wypróbuj, wybierz i wróć
 
 ```sh
-python -m aim_text activate wersje examples/text9/model --confirm
-python -m aim_text activate wersje kandydat --confirm --valid examples/text9/valid.txt
-python -m aim_text scan examples/text9/notatka.txt --model wersje --method network
-python -m aim_text rollback wersje
-python -m aim_text scan examples/text9/notatka.txt --model wersje --method network
+python aim.py text activate wersje examples/text9/model --confirm
+python aim.py text activate wersje kandydat --confirm --valid examples/text9/valid.txt
+python aim.py text scan examples/text9/notatka.txt --model wersje --method network
+python aim.py text rollback wersje
+python aim.py text scan examples/text9/notatka.txt --model wersje --method network
 ```
 
 Pierwsze wywołanie inicjuje nowy rejestr na kopii modelu podstawowego. Następne wymaga zgodności z aktywnym modelem, potwierdzenia i tej samej niezależnej kontroli co przy tworzeniu kandydata. Program ponawia porównanie. Komenda `rollback` zamienia miejscami aktualną i poprzednią wersję. Bez poprzednika zwróci błąd. Oryginalny katalog bazowy oraz teksty użytkownika pozostają bez zmian.
@@ -52,7 +52,7 @@ Pierwsze wywołanie inicjuje nowy rejestr na kopii modelu podstawowego. Następn
 Żeby zobaczyć zmianę na słowie użytym w demonstracji, sprawdź oba katalogi w Pythonie.
 
 ```python
-from aim_text import Editor
+from aim_lang.text.editor import Editor
 for folder in ("examples/text9/model", "kandydat"):
     row = Editor(folder).scan("Wybieramy sad", method="network")[1]
     print(row["scores"], row["state"], row["suggestion"])

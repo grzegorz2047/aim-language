@@ -2,7 +2,7 @@
 from dataclasses import replace
 import unittest
 
-from aim_chat import Chat
+from aim_lang.chat.session import Chat
 from aim_evidence import Document
 from aim_offers import Offers, verify_fact
 from aim_resolve import resolve

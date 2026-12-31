@@ -126,7 +126,7 @@ def _compile(name):
                  output_prefix=Path(tmp)/"signal.signal.tuned")
             return _sequential(source, Path(tmp))
     if name == "text9/context.aim":
-        from aim_text_train import build
+        from aim_lang.text.train import build
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "model"
             build(source, path.parent, dest)

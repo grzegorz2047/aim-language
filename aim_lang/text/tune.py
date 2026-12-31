@@ -9,10 +9,10 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 
-from aim_text import Editor
-from aim_text_model import ASSETS, PARAMS, artifacts, digest, encode, publish
-from aim_text_profile import (_fingerprints, check_splits, editable, edits, plain, verify, words)
-from aim_text_train import history_for, history_set, optimize, read_lines
+from .editor import Editor
+from .model import ASSETS, PARAMS, artifacts, digest, encode, publish
+from .profile import (_fingerprints, check_splits, editable, edits, plain, verify, words)
+from .train import history_for, history_set, optimize, read_lines
 
 
 def replace_local(path, data):

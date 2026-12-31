@@ -11,7 +11,7 @@ import re
 import unicodedata as ud
 
 from aim_generations import _digest, _must, _serialize, _tag, _transaction, _yes
-from aim_memory import MAX_FILE, _read, _write
+from aim_lang.chat.memory import MAX_FILE, _read, _write
 import aim_reader17
 import aim_guard17
 from aim_guard17 import Policy

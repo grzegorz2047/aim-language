@@ -6,8 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from aim_text import Editor, main
-from aim_text_queue import pending, process
+from aim_lang.text.editor import Editor, main
+from aim_lang.text.queue import pending, process
 
 HERE = Path(__file__).resolve().parents[1] / "examples/text9"
 

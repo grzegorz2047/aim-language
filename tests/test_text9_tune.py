@@ -4,9 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from aim_text import Editor
-from aim_text_model import digest, encode
-from aim_text_tune import (activate, audit, example, examples, forget, record,
+from aim_lang.text.editor import Editor
+from aim_lang.text.model import digest, encode
+from aim_lang.text.tune import (activate, audit, example, examples, forget, record,
                            rollback, tune)
 
 HERE = Path(__file__).resolve().parents[1] / "examples/text9"
@@ -24,7 +24,7 @@ class TuneTests(unittest.TestCase):
         self.out = self.root / "candidate"
 
     def test_consent_requires_full_flag(self):
-        from aim_text_cli import parser
+        from aim_lang.text.cli import parser
         from contextlib import redirect_stderr
         import io
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -73,7 +73,7 @@ class TuneTests(unittest.TestCase):
             self.assertFalse(self.out.exists())
 
     def test_multiline_history_excludes_each_line_from_later_validation(self):
-        from aim_text_tune import _validate
+        from aim_lang.text.tune import _validate
         accepted = "Wybieramy sąd\nRozmowę prowadzi sąd"
         record(self.data, accepted.replace("sąd", "sad"), accepted, consent=True)
         tune(MODEL, self.data, VALID, self.out)

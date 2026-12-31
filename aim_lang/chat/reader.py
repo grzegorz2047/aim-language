@@ -11,7 +11,7 @@ from aim_extensions import compile_pair
 from contracts import save_tensors
 from frame_io import FrameProgram
 
-from aim_chat_model import BLOCKED, FILLER, LABELS, SLOTS, WORDS, key, valid_phrase
+from .model import BLOCKED, FILLER, LABELS, SLOTS, WORDS, key, valid_phrase
 from aim_evidence import Document, Evidence
 
 # Kod 0 nie wybiera pola. Kod 1...4 jest pozycją w SLOTS.

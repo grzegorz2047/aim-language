@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import aim_study as study
+from aim_lang.chat import study
 
 
 def uid(k):

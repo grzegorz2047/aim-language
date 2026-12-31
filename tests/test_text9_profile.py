@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import unittest
 
-from aim_text_profile import (check_splits, editable, flags, key, plain, unique_lines,
+from aim_lang.text.profile import (check_splits, editable, flags, key, plain, unique_lines,
                               verify, words)
 from examples.text9.profil import compare
 

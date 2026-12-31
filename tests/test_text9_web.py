@@ -10,7 +10,7 @@ import unittest
 
 import numpy as np
 
-from aim_text import Editor
+from aim_lang.text.editor import Editor
 from tools import text9_web
 
 

@@ -32,7 +32,7 @@ W przeglądarce rozwiń **Dlaczego ten wynik?**. W rozmowie tekstowej wpisz `/dl
 W Pythonie formularz i rozmowa korzystają z tego samego odczytu. Formularz nie pobiera zgody na naukę i nie rozpoczyna porównania.
 
 ```python
-from aim_chat import Chat
+from aim_lang.chat.session import Chat
 
 chat = Chat()
 print(chat.form("Toruń", "nocleg"))
@@ -67,7 +67,7 @@ Domyślnie lekcje znikają na końcu sesji. Aby zachować je w pliku, dodaj w ka
 
 ### Jak powstaje podpowiedź
 
-[Odrębny adapter](../aim_chat_reader.py) porównuje trójki znaków z publicznymi przykładami. Tylko cechy przypisane jednej klasie oddają głos. Przy mniej niż trzech głosach zwycięzcy brak wskazania. Remis, sprzeczny typ lub kierunek podróży wykluczają podpowiedź. Widzisz dwa pola, różnicę punktów i numer pierwszej cechy o największym dodatnim wkładzie. Gdy położenie jest jednoznaczne, CLI wskazuje bajty tej cechy. Różnica punktów nie jest prawdopodobieństwem.
+[Odrębny adapter](../aim_lang/chat/reader.py) porównuje trójki znaków z publicznymi przykładami. Tylko cechy przypisane jednej klasie oddają głos. Przy mniej niż trzech głosach zwycięzcy brak wskazania. Remis, sprzeczny typ lub kierunek podróży wykluczają podpowiedź. Widzisz dwa pola, różnicę punktów i numer pierwszej cechy o największym dodatnim wkładzie. Gdy położenie jest jednoznaczne, CLI wskazuje bajty tej cechy. Różnica punktów nie jest prawdopodobieństwem.
 
 Przy `--engine safetensors` i `--engine onnx` działa skompilowany program AIM z `adapter` i `probe`. Kontrola sprawdza jego pięć bajtów względem obliczeń całkowitych. Domyślne `dictionary` używa bezpośrednio obliczeń całkowitych. Pracownia liczy podpowiedź tym samym algorytmem w JavaScript. Dokładne pole na stronie wybiera ONNX w WebAssembly. Podpowiedź nigdy sama nie otwiera pola. Lekcja nie uogólnia się na odmiany słowa.
 

@@ -1,4 +1,4 @@
-"""Przenośne sprawdzenie portów language.onnx w Chromium (ONNX Runtime Web) względem aim_text.Editor.infer."""
+"""Przenośne sprawdzenie portów language.onnx w Chromium (ONNX Runtime Web) względem aim_lang.text.editor.Editor.infer."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ ROOT = HERE.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aim_text import Editor, _session
-from aim_text_model import STATES
+from aim_lang.text.editor import Editor, _session
+from aim_lang.text.model import STATES
 
 
 DEFAULT_MODEL_DIR = ROOT / "examples" / "text9" / "model"

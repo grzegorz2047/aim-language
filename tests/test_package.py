@@ -90,6 +90,12 @@ class PackageTests(unittest.TestCase):
             "aim_lang/net/matrix.py", "aim_lang/net/memory.py", "aim_lang/net/modules.py",
             "aim_lang/net/multi.py", "aim_lang/net/ops.py", "aim_lang/net/outer.py",
             "aim_lang/net/syntax.py", "aim_lang/net/verify.py",
+            "aim_lang/chat/__init__.py", "aim_lang/chat/bundle.py", "aim_lang/chat/candidate.py",
+            "aim_lang/chat/memory.py", "aim_lang/chat/model.py", "aim_lang/chat/reader.py",
+            "aim_lang/chat/session.py", "aim_lang/chat/study.py", "aim_lang/text/__init__.py",
+            "aim_lang/text/assets.py", "aim_lang/text/cli.py", "aim_lang/text/editor.py",
+            "aim_lang/text/model.py", "aim_lang/text/profile.py", "aim_lang/text/queue.py",
+            "aim_lang/text/studio.py", "aim_lang/text/train.py", "aim_lang/text/tune.py",
             "aim_lang/weights/__init__.py", "aim_lang/weights/archive.py", "aim_lang/weights/cli.py",
             "aim_lang/weights/filters.py", "aim_lang/weights/gguf.py", "aim_lang/weights/quant.py",
             "aim_lang/weights/rules.py",
@@ -125,11 +131,12 @@ class PackageTests(unittest.TestCase):
             "aim_evolve_model.py",
             "aim_notes15.py",
             "aim_pack_decide.py",
+            "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
             "aim_schema.py", "aim_values.py", "aim_measures.py",
             "aim_table14.py",
             "aim_table_ui.py",
             "aim_agreement.py",
-            "aim_chat_reader.py",
+
             "aim_probe.py",
             "aim_device.py",
             "aim_diff13.py",
@@ -140,21 +147,21 @@ class PackageTests(unittest.TestCase):
             "aim_pack_seq.py",
             "aim_pack.py",
             "aim_evidence.py", "aim_resolve.py", "aim_offers.py",
-            "aim_chat.py", "aim_chat_model.py", "aim_memory.py",
-            "aim_memory_candidate.py", "aim_memory_bundle.py", "aim_study.py",
+
+
             "aim_bundle.py",
             "aim_cost.py",
             "aim_cost_eval.py",
             "aim_cost_int.py",
-            "aim_text.py",
-            "aim_text_profile.py",
-            "aim_text_cli.py",
-            "aim_text_model.py",
-            "aim_text_train.py",
-            "aim_text_tune.py",
-            "aim_text_queue.py",
-            "aim_assets.py",
-            "aim_studio.py",
+
+
+
+
+
+
+
+
+
             "aim_batch.py", "aim_pipeline.py", "aim_raster.py", "generation.py", "generation_model.py",
             "generation_onnx.py", "generation_lab.py", "aim_extensions.py", "aim_records.py",
             "decisions.py", "axes.py", "axes_onnx.py", "aim_why.py", "onnx_safety.py", "recognition.py", "recognition_graph.py", "recognition_runtime.py",

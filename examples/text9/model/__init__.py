@@ -1,1 +1,1 @@
-"""AIM's bundled miniature writing example. Load with aim_text.Editor()."""
+"""AIM's bundled miniature writing example. Load with aim_lang.text.editor.Editor()."""

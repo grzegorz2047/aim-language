@@ -19,7 +19,7 @@ aim_demo = ["*.json", "*.onnx", "*.safetensors"]
 aim_library = ["uczen.aim"]
 
 [tool.setuptools]
-packages = ["aim_lang", "aim_lang.net", "aim_lang.weights", "aim_demo", "aim_library"]
+packages = ["aim_lang", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.weights", "aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
 
@@ -55,13 +55,14 @@ py-modules = [
   "aim_evolve_model",
   "aim_notes15",
   "aim_pack_decide",
+  "aim_text", "aim_text_profile", "aim_chat", "aim_memory_candidate",
   "aim_schema",
   "aim_values",
   "aim_measures",
   "aim_table14",
   "aim_table_ui",
   "aim_agreement",
-  "aim_chat_reader",
+
   "aim_probe",
   "aim_device",
   "aim_diff13",
@@ -74,25 +75,25 @@ py-modules = [
   "aim_evidence",
   "aim_resolve",
   "aim_offers",
-  "aim_chat",
-  "aim_chat_model",
-  "aim_memory",
-  "aim_memory_candidate",
-  "aim_memory_bundle",
-  "aim_study",
+
+
+
+
+
+
   "aim_bundle",
   "aim_cost",
   "aim_cost_eval",
   "aim_cost_int",
-  "aim_text",
-  "aim_text_profile",
-  "aim_text_cli",
-  "aim_text_model",
-  "aim_text_train",
-  "aim_text_tune",
-  "aim_text_queue",
-  "aim_assets",
-  "aim_studio",
+
+
+
+
+
+
+
+
+
   "aim_batch",
   "aim_pipeline",
   "aim_raster",

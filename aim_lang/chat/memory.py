@@ -9,7 +9,7 @@ import secrets
 import stat
 import time
 
-from aim_chat_model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, revision, valid_phrase, vocabulary
+from .model import RULE_ID, SLOTS, WIDTH, WORDS, encoded, revision, valid_phrase, vocabulary
 
 
 class ClockReversed(ValueError):

@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_chat import Chat, DEMO
-from aim_chat_model import ENGINES, LABELS, SLOTS, WORDS, Version
-from aim_memory_bundle import open_bundle, preview, write_preview
-from aim_memory_candidate import separate_words
+from aim_lang.chat.session import Chat, DEMO
+from aim_lang.chat.model import ENGINES, LABELS, SLOTS, WORDS, Version
+from aim_lang.chat.bundle import open_bundle, preview, write_preview
+from aim_lang.chat.candidate import separate_words
 from examples.roadmap12.probe import BASIC, REFUSE
 
 
@@ -212,7 +212,7 @@ class Shadow120(unittest.TestCase):
         c.send("/porownaj 2")
         self.assertIn("/ocen", c.send(self.q))
         self.assertNotIn("/ocen", c.send(self.q))
-        with patch("aim_chat.secrets.randbelow", return_value=0):
+        with patch("aim_lang.chat.session.secrets.randbelow", return_value=0):
             self.assertIn("/ocen", c.send("Toruń wyjazd"))
             self.assertIn("pozostało 0", c.send("/pomin"))
             self.assertNotIn("/ocen", c.send("Toruń wyjazd"))

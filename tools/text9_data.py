@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from aim_text_profile import unique_lines
+from aim_lang.text.profile import unique_lines
 
 BASE = ROOT / "dist/eval9"
 

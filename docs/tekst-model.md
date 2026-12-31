@@ -4,11 +4,11 @@
 
 ## 8.1 • Reguły tekstu i dane
 
-[Profil](../aim_text_profile.py) pracuje na oryginale UTF-8. Przygotowuje osobny widok do rozpoznawania słów. Zachowuje źródło bez zmian. Limit jednej notatki wynosi 100 000 znaków, bez NUL. Do modelu notatek Lab 06 oblicza 16 cech w kolejności `FLAGS`. W widoku NFC zamienia duże litery alfabetu a–z i ą ć ę ł ń ó ś ż ź na małe. Godzina lub data wymaga granicy z obu stron. Za część identyfikatora uznaje litery tego alfabetu, cyfry ASCII i podkreślenie.
+[Profil](../aim_lang/text/profile.py) pracuje na oryginale UTF-8. Przygotowuje osobny widok do rozpoznawania słów. Zachowuje źródło bez zmian. Limit jednej notatki wynosi 100 000 znaków, bez NUL. Do modelu notatek Lab 06 oblicza 16 cech w kolejności `FLAGS`. W widoku NFC zamienia duże litery alfabetu a–z i ą ć ę ł ń ó ś ż ź na małe. Godzina lub data wymaga granicy z obu stron. Za część identyfikatora uznaje litery tego alfabetu, cyfry ASCII i podkreślenie.
 
 ```python
-from aim_text import Editor
-from aim_text_profile import flags
+from aim_lang.text.editor import Editor
+from aim_lang.text.profile import flags
 
 dictionary = Editor().features
 print(flags("Ż9:00", dictionary)[11])   # 0
@@ -27,7 +27,7 @@ python -m unittest tests.test_text9_profile
 Ucz model na poprawnych zdaniach UTF-8 po jednym w wierszu. Użyj danych, do których masz prawa. Wiersz powinien obejmować jedną samodzielną wypowiedź. Trening dopuszcza do 32 MiB tekstu w pliku i 199 999 form. Rozdziel autorów i dokumenty przed losowaniem wariantów. Dla par dokumentów po obu stronach podziału wykonaj kontrolę podobieństwa.
 
 ```python
-from aim_text_profile import unique_lines, check_splits
+from aim_lang.text.profile import unique_lines, check_splits
 
 valid = unique_lines(["Spotkanie w środę."])
 train = unique_lines(["Dziś pada.", "SPOTKANIE w srode!", "Dzis pada"], exclude=valid)
@@ -40,7 +40,7 @@ print(train)  # ['Dziś pada.']
 ## 8.2 • Okna i zakresy
 
 ```python
-from aim_text_profile import words
+from aim_lang.text.profile import words
 
 text = "W tej sprawie orzekl sad okregowy."
 word = list(words(text))[4]
@@ -57,7 +57,7 @@ Adresy e-mail i typowe URL, nazwy z cyframi lub podkreśleniem, wzmianki, fragme
 Oryginał zajmuje pozycję 0. Dalej są słownikowe formy o tych samych literach podstawowych, z przywróconą wielkością liter. Kolejność słownika wyznacza malejąca częstość, pierwszeństwo podstawowej formy przy remisie i porządek leksykalny. Na końcu jest miejsce na unikalną propozycję [Ogonka](laboratorium-7-indeksy.md). Lista ma od 1 do 8 różnych pozycji. Już wpisany znak diakrytyczny musi pozostać bez zmian. Gdy poprawnej pisowni nie ma na liście, żaden ranking jej nie wybierze.
 
 ```python
-from aim_text import Editor
+from aim_lang.text.editor import Editor
 
 editor = Editor()
 for name, rows in editor.compare("W tej sprawie orzekl sad okregowy.").items():
@@ -78,13 +78,13 @@ for name, rows in editor.compare("W tej sprawie orzekl sad okregowy.").items():
 ## 8.4 • Uczenie małego modelu językowego
 
 ```sh
-python -m aim_text build examples/text9/context.aim -o moja-wersja
-python -m aim_text audit moja-wersja
-python -m aim_text scan examples/text9/notatka.txt --model moja-wersja --method network --backend safetensors
-python -m aim_text scan examples/text9/notatka.txt --model moja-wersja --method network --backend onnx
+python aim.py text build examples/text9/context.aim -o moja-wersja
+python aim.py text audit moja-wersja
+python aim.py text scan examples/text9/notatka.txt --model moja-wersja --method network --backend safetensors
+python aim.py text scan examples/text9/notatka.txt --model moja-wersja --method network --backend onnx
 ```
 
-[context.aim](../examples/text9/context.aim) jest deklaracją eksperymentalnego polecenia `aim text build`. Deklaracja określa nazwę profilu, ścieżki względem źródła i ziarno uczenia. W tym wydaniu liczba sąsiadów, rozmiar listy, wymiar wektora i próg są stałe. Zmiana np. `margin 32` na `margin 0` zatrzymuje budowę. Do własnych plików możesz użyć polecenia `python -m aim_text train moje.txt --valid kontrola.txt --seed 901 -o moje-wagi`. Katalog wynikowy musi być nowy. Dołączone zasoby Lab 06 i 07 można też przekazać przez `--assets examples/text9/model`.
+[context.aim](../examples/text9/context.aim) jest deklaracją eksperymentalnego polecenia `aim text build`. Deklaracja określa nazwę profilu, ścieżki względem źródła i ziarno uczenia. W tym wydaniu liczba sąsiadów, rozmiar listy, wymiar wektora i próg są stałe. Zmiana np. `margin 32` na `margin 0` zatrzymuje budowę. Do własnych plików możesz użyć polecenia `python aim.py text train moje.txt --valid kontrola.txt --seed 901 -o moje-wagi`. Katalog wynikowy musi być nowy. Dołączone zasoby Lab 06 i 07 można też przekazać przez `--assets examples/text9/model`.
 
 Wersja demonstracyjna korzysta ze [122 autorskich zdań](../examples/text9/train.txt) i [20 oddzielnych wierszy kontroli](../examples/text9/valid.txt). Zawiera 430 form. Na 74 wystąpieniach wieloznacznych słów uczy po dwa wektory o wymiarze 16. Dla każdej pozycji sumuje cztery wektory sąsiadów i oblicza iloczyn skalarny z wektorem kandydata. Dodaje wcześniejszą ocenę `round(64 × ln(1 + liczba_wystąpień))`. Wektory uczone są przez minimalizację straty softmax dla poprawnej formy, w 32 przejściach przez dane. Przy eksporcie współczynniki są mnożone przez 8 i zaokrąglane do liczb całkowitych od −31 do 31. Wybór nie opiera się na prawdopodobieństwie skalibrowanym dla nowych tekstów.
 
@@ -93,7 +93,7 @@ Wersja demonstracyjna korzysta ze [122 autorskich zdań](../examples/text9/train
 [SafeTensors](../examples/text9/model/language.safetensors) przechowuje trzy otwarte tensory `context`, `spelling` i `prior`. Wykonawca NumPy liczy na int32. W ONNX największa wartość bezwzględna sumy produktów jest ograniczona przez 4 × 16 × 31² = 61 504. Wszystkie częściowe sumy są całkowite i mieszczą się w dokładnym zakresie float32. Po doliczeniu przesunięcia o module do 8192 wynik nadal mieści się w int32. Różnica między dwoma najlepszymi wynikami poniżej 32 daje REVIEW. Pozostałe przypadki dają KEEP dla oryginału albo SUGGEST dla innej formy.
 
 ```python
-from aim_text import Editor
+from aim_lang.text.editor import Editor
 import numpy as np
 
 editor = Editor(backend="onnx")

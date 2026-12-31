@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from aim_text import Editor
-from aim_text_tune import record, tune, activate, rollback
+from aim_lang.text.editor import Editor
+from aim_lang.text.tune import record, tune, activate, rollback
 
 HERE = Path(__file__).resolve().parent
 ROUND_TWO = ("Kupujemy pączki", "Świeże pączki", "Ciepłe pączki", "Wybieramy pączki",

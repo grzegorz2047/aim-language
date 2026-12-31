@@ -1,9 +1,9 @@
 """Offline desktop review for AIM text. All inference is local, changes are explicit."""
 from pathlib import Path
-from aim_text import Editor
-from aim_text_cli import markdown
-from aim_text_profile import edits
-from aim_text_tune import record
+from .editor import Editor
+from .cli import markdown
+from .profile import edits
+from .tune import record
 
 DEMO = ("Za domem rosnie sad jabloniowy.\nW tej sprawie orzekl sad okregowy.\n"
         "Zamow wode do piatku.\nNie kup kawy.\nKto odbierze klucze?")

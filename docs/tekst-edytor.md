@@ -4,7 +4,7 @@
 
 Wklej notatkę do Notatnika AIM. W zdaniu „Za domem rosnie sad jabloniowy” zachowaj **sad**, a w „W tej sprawie orzekl sad okregowy” wybierz **sąd**. Przejrzyj propozycje, zapisz zaakceptowaną wersję i dopiero z niej wyodrębnij zadania. Aplikacja działa lokalnie. Żadne zadanie nie jest wysyłane ani rejestrowane w kalendarzu.
 
-Po [instalacji](cli.md) otwórz `aim text studio`. W Windows możesz uruchomić [Notatnik.cmd](../examples/text9/Notatnik.cmd). Przy pracy z kodem źródłowym poniższe polecenia wykonaj z głównego katalogu repozytorium. Zamiast `python -m aim_text` możesz użyć `aim text`.
+Po [instalacji](cli.md) otwórz `aim text studio`. W Windows możesz uruchomić [Notatnik.cmd](../examples/text9/Notatnik.cmd). Przy pracy z kodem źródłowym poniższe polecenia wykonaj z głównego katalogu repozytorium. Zamiast `python aim.py text` możesz użyć `aim text`.
 
 ## 8.5 • Zobacz zmianę, zanim ją zaakceptujesz
 
@@ -13,9 +13,9 @@ W oknie wybierz **Sprawdź**, zaznacz wiersz i wybierz pisownię. **Zostaw orygi
 W konsoli skorzystaj z [notatki demonstracyjnej](../examples/text9/notatka.txt).
 
 ```sh
-python -m aim_text scan examples/text9/notatka.txt
-python -m aim_text scan examples/text9/notatka.txt --json -o propozycje.json
-python -m aim_text scan examples/text9/notatka.txt --method network --backend onnx
+python aim.py text scan examples/text9/notatka.txt
+python aim.py text scan examples/text9/notatka.txt --json -o propozycje.json
+python aim.py text scan examples/text9/notatka.txt --method network --backend onnx
 ```
 
 Domyślna metoda konsoli i kolejki to `ngram`. [Próba na 3648 wypowiedziach](ocena-9.md) wskazała, że eksperymentalna sieć nie uzyskała wymaganej przewagi. Tamten pomiar dotyczył większego modelu badawczego. Dołączony demonstrator zna tylko 430 form. W obu trybach mogą się pojawić błędne podpowiedzi.
@@ -43,9 +43,9 @@ with Path("wybor.json").open("x", encoding="utf-8") as file:
 ```
 
 ```sh
-python -m aim_text accept examples/text9/notatka.txt wybor.json -o zatwierdzone.txt
-python -m aim_text tasks zatwierdzone.txt -o zadania.md
-python -m aim_text tasks zatwierdzone.txt --json -o zdania.json
+python aim.py text accept examples/text9/notatka.txt wybor.json -o zatwierdzone.txt
+python aim.py text tasks zatwierdzone.txt -o zadania.md
+python aim.py text tasks zatwierdzone.txt --json -o zdania.json
 ```
 
 Własną pisownię podaj w polu `replacement` i jawnie użyj `accept --manual`. W obu trybach wolno tylko dodać brakujące polskie znaki. Jeśli spróbujesz np. zmienić „sad” w „Sąd”, podmienić adres e-mail albo zaznaczyć ten sam wyraz dwa razy, program odrzuci cały wybór. Program zachowuje wszystkie wpisane wcześniej polskie znaki. Zmiana nawet jednego bajtu źródła po analizie unieważnia stary wybór. Wtedy wygeneruj nową listę. Zapis do istniejącego pliku kończy się odmową, więc podaj nową nazwę.
@@ -55,9 +55,9 @@ Własną pisownię podaj w polu `replacement` i jawnie użyj `accept --manual`. 
 Przy zatrzymaniu na granicy `--limit` kolejka nie odczytuje kolejnego rekordu. Wywołaj polecenie ponownie bez limitu, aby dokończyć pracę lub potwierdzić koniec danych. Przygotuj plik UTF-8 TXT, po jednej notatce w wierszu, albo CSV z jedną kolumną `text` i nagłówkiem. W CSV tekst zawierający przecinek lub kilka wierszy obejmij cudzysłowami. Każdy rekord ma własny kontekst. Granica to 100 000 znaków w rekordzie, 100 000 rekordów i 64 MiB na plik.
 
 ```sh
-python -m aim_text queue examples/text9/notatka.txt --work moja-kolejka --limit 2
-python -m aim_text queue examples/text9/notatka.txt --work moja-kolejka
-python -m aim_text pending moja-kolejka --review-only -o do-sprawdzenia.jsonl
+python aim.py text queue examples/text9/notatka.txt --work moja-kolejka --limit 2
+python aim.py text queue examples/text9/notatka.txt --work moja-kolejka
+python aim.py text pending moja-kolejka --review-only -o do-sprawdzenia.jsonl
 ```
 
 Pierwsze wywołanie zapisze dwa wiersze. Drugie wznowi czytanie i skończy z sześcioma. Postęp jest wypisywany na stderr. Możesz przerwać przez Ctrl+C i ponowić to samo polecenie. SQLite zapisuje kolejne grupy po 32 rekordy i końcową część. Przy nagłym przerwaniu ostatnia niezapisana grupa zostanie obliczona ponownie. Zmiana pliku wejściowego, metody albo wersji modelu blokuje wznowienie. W takim razie zacznij w nowym katalogu. Zrezygnuj z `--review-only`, aby dostać wszystkie wiersze razem z ich podpowiedziami. Każdy obiekt ma pole `id` liczone od 1, `text` i `changes`. Przechowuj katalog pracy i eksport jak własne notatki. Zawierają oryginalny tekst.

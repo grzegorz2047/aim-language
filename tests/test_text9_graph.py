@@ -6,10 +6,10 @@ import unittest
 
 import numpy as np
 
-from aim_text import Editor, METHODS, _session, apply_edits, edits
-from aim_text_model import MARGIN, PAD, onnx_graph, run
-from aim_text_profile import plain
-from aim_text_train import build, fit
+from aim_lang.text.editor import Editor, METHODS, _session, apply_edits, edits
+from aim_lang.text.model import MARGIN, PAD, onnx_graph, run
+from aim_lang.text.profile import plain
+from aim_lang.text.train import build, fit
 from examples.roadmap.kontekst import PAIRS
 
 

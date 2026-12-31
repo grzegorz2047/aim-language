@@ -11,7 +11,7 @@ from time import perf_counter
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
-from aim_text_queue import pending, process
+from aim_lang.text.queue import pending, process
 
 
 def peak_bytes():

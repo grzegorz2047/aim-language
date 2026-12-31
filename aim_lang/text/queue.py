@@ -7,8 +7,8 @@ from pathlib import Path
 import sqlite3
 from time import perf_counter_ns
 
-from aim_text import Editor, METHODS
-from aim_text_model import encode
+from .editor import Editor, METHODS
+from .model import encode
 
 
 def _fingerprint(path):

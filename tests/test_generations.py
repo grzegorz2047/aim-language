@@ -176,7 +176,7 @@ class Generations(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ponownie"):
             stale.propose(EVENTS[2], confirm=True)
         report = p.compare(q["id"], confirm=True)
-        with patch("aim_memory.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
+        with patch("aim_lang.chat.memory.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
             p.activate(report["receipt"])
         self.assertEqual(self.open().status()["active"], "N0")
         self.assertFalse(gen._lock(p.path).exists())

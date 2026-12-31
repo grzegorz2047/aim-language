@@ -1,8 +1,11 @@
 """Portable records. Check every byte, including padding and failures."""
 
+from importlib import import_module
 from pathlib import Path
 import json
 import re
+import subprocess
+import sys
 import unittest
 
 import numpy as np
@@ -12,6 +15,11 @@ from frame_io import FrameProgram
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAMES = ROOT / "examples/frames"
+# Nazwy, które podawała dokumentacja. Przekierowują do przeniesionych modułów.
+RENAMED = {
+    "aim_text": "aim_lang.text.editor", "aim_text_profile": "aim_lang.text.profile",
+    "aim_chat": "aim_lang.chat.session", "aim_memory_candidate": "aim_lang.chat.candidate",
+}
 
 
 class Conformance40(unittest.TestCase):
@@ -42,12 +50,20 @@ class Conformance40(unittest.TestCase):
                    for path in (ROOT / "aim_lang").rglob("*.py")}
         self.assertCountEqual([name for name in packages if name.split(".")[0] == "aim_lang"], folders)
 
+    def test_documented_old_names_are_the_same_modules(self):
+        for old, new in RENAMED.items():
+            with self.subTest(name=old):
+                self.assertIs(import_module(old), import_module(new))
+        for args in (("-m", "aim_text"), ("aim.py", "text")):
+            run = subprocess.run([sys.executable, *args, "--help"], cwd=ROOT, capture_output=True, timeout=60)
+            self.assertEqual((run.returncode, run.stderr), (0, b""))
+
     def test_moved_modules_stay_in_their_folders(self):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
         old = (r"(?:aim_net\w*|aim_(?:matrix25|outer25"
                r"|gguf24|rules24|quant24|archive24|filters24|gguf_cli|experts25|moe25|shared25|rowdelta25|align25|subspace25"
-               r"))")
-        self.assertEqual([path.name for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], [])
+               r"|text\w*|assets|studio|chat\w*|memory\w*|study))")
+        self.assertCountEqual([path.stem for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], RENAMED)
         files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
                                                        "site/python", "tests", "tools")
                                        for path in (ROOT / folder).rglob("*.py"))]

@@ -43,13 +43,14 @@ MODULES = (
     "aim_evolve_model.py",
     "aim_notes15.py",
     "aim_pack_decide.py",
+    "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
     "aim_schema.py",
     "aim_values.py",
     "aim_measures.py",
     "aim_table14.py",
     "aim_table_ui.py",
     "aim_agreement.py",
-    "aim_chat_reader.py",
+
     "aim_probe.py",
     "aim_device.py",
     "aim_diff13.py",
@@ -62,25 +63,25 @@ MODULES = (
     "aim_evidence.py",
     "aim_resolve.py",
     "aim_offers.py",
-    "aim_chat.py",
-    "aim_chat_model.py",
-    "aim_memory.py",
-    "aim_memory_candidate.py",
-    "aim_memory_bundle.py",
-    "aim_study.py",
+
+
+
+
+
+
     "aim_bundle.py",
     "aim_cost.py",
     "aim_cost_eval.py",
     "aim_cost_int.py",
-    "aim_text.py",
-    "aim_text_profile.py",
-    "aim_text_cli.py",
-    "aim_text_model.py",
-    "aim_text_train.py",
-    "aim_text_tune.py",
-    "aim_text_queue.py",
-    "aim_assets.py",
-    "aim_studio.py",
+
+
+
+
+
+
+
+
+
     "aim_batch.py",
     "aim_pipeline.py",
     "aim_raster.py",

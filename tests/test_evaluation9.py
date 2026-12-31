@@ -4,8 +4,8 @@ from pathlib import Path
 import unittest
 
 from tools.text9_score import FIELDS, damage, measure, interval, evaluate
-from aim_text import Editor
-from aim_text_profile import words
+from aim_lang.text.editor import Editor
+from aim_lang.text.profile import words
 
 
 class Evaluation9(unittest.TestCase):

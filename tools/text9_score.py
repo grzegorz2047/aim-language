@@ -9,8 +9,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from aim_text import Editor, METHODS
-from aim_text_profile import words, plain
+from aim_lang.text.editor import Editor, METHODS
+from aim_lang.text.profile import words, plain
 
 BASE = ROOT / "dist/eval9"
 SEED = 9081

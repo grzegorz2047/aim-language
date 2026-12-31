@@ -16,7 +16,7 @@ import numpy as np
 import aim_diff13
 from aim_generations_model import (CONTROLS, DEFAULT, INDEX, ORDERS, RULES, compile_pair, execute,
                                    models, observation, parse, simulator, source, step, verify)
-from aim_memory import DAY, MAX_FILE, _lock, _read, _write
+from aim_lang.chat.memory import DAY, MAX_FILE, _lock, _read, _write
 
 SCHEMA = "generation.packing/1"
 LIMIT_SECONDS = 30

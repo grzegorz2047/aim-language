@@ -12,7 +12,7 @@ import unicodedata
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE.parents[1]))
-from aim_text_profile import FLAGS, POLISH, flags
+from aim_lang.text.profile import FLAGS, POLISH, flags
 
 
 def rows(count, lexicon, seed):

@@ -451,13 +451,13 @@ class Release150(ProjectCase):
         q = self.propose()
         r = self.review(q, checks=[SAMPLE], measured_only=True)
         before = p.path.read_bytes()
-        with patch("aim_memory.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
+        with patch("aim_lang.chat.memory.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
             self.activate(r)
         self.assertEqual(p.path.read_bytes(), before)
         self.assertFalse(ev._lock(p.path).exists())
         self.assertEqual(self.fresh().status()["active"], "N0")
         self.activate(r)
-        with patch("aim_memory.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
+        with patch("aim_lang.chat.memory.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
             self.fresh().revoke(q, confirm=True)
         self.assertEqual(self.fresh().status()["active"], "N0")
         self.assertNotIn(q.encode(), p.path.read_bytes())

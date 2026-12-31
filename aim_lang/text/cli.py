@@ -7,12 +7,12 @@ import re
 import sqlite3
 import sys
 
-from aim_text import Editor, METHODS
-from aim_text_model import encode
-from aim_text_profile import apply_edits, edits, verify
-from aim_text_queue import pending, process
-from aim_text_train import build, train_model
-from aim_text_tune import activate, audit, examples, forget, record, rollback, tune
+from .editor import Editor, METHODS
+from .model import encode
+from .profile import apply_edits, edits, verify
+from .queue import pending, process
+from .train import build, train_model
+from .tune import activate, audit, examples, forget, record, rollback, tune
 
 
 def _text(path):
@@ -115,7 +115,7 @@ def execute(args):
     name = args.command
     if name == "studio":
         try:
-            from aim_studio import main as launch
+            from .studio import main as launch
             launch(["--model", str(args.model)] if args.model else [])
         except ImportError as exc:
             raise ValueError(f"Sprawdź instalację Tk i bibliotek AIM. {exc}") from exc

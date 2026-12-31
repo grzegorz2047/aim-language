@@ -9,9 +9,9 @@ _TEMP = None
 @lru_cache(maxsize=1)
 def example_model():
     import importlib.resources as resources
-    from aim_text_model import FILES
+    from .model import FILES
     global _TEMP
-    folder = Path(__file__).resolve().parent / "examples/text9/model"
+    folder = Path(__file__).resolve().parents[2] / "examples/text9/model"
     if folder.is_dir():
         return folder
     source = resources.files("aim_demo")

@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_chat import Chat, DEMO, _interactive
-from aim_chat_model import ENGINES, SOURCE, WORDS, Version, initial
-from aim_memory import DAY, MAX_FILE, Profile
+from aim_lang.chat.session import Chat, DEMO, _interactive
+from aim_lang.chat.model import ENGINES, SOURCE, WORDS, Version, initial
+from aim_lang.chat.memory import DAY, MAX_FILE, Profile
 from contracts import load_tensors
 
 

@@ -4,10 +4,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_chat import Chat
-from aim_chat_model import ENGINES, RULES, Version, WORDS
-from aim_memory import DAY
-from aim_memory_candidate import Limits, separate_words
+from aim_lang.chat.session import Chat
+from aim_lang.chat.model import ENGINES, RULES, Version, WORDS
+from aim_lang.chat.memory import DAY
+from aim_lang.chat.candidate import Limits, separate_words
 
 
 class Candidate(unittest.TestCase):
@@ -137,7 +137,7 @@ class Candidate(unittest.TestCase):
                        Limits(payload_bytes=20), Limits(seconds=float("nan")), Limits(seconds=0)]:
             with self.assertRaisesRegex(ValueError, "limit"):
                 chat.build_candidate(budget)
-        with patch("aim_memory_candidate.monotonic", side_effect=[1000, 1006]):
+        with patch("aim_lang.chat.candidate.monotonic", side_effect=[1000, 1006]):
             with self.assertRaisesRegex(ValueError, "limit czasu"):
                 chat.build_candidate()
         with self.assertRaisesRegex(ValueError, "przerwana"):
@@ -157,7 +157,7 @@ class Candidate(unittest.TestCase):
         for action, confirmation in [("/ucz powrot", "/przyjmij"), ("/przyklad miejsce", "/zgoda")]:
             chat.send("Gdańsk zawijamy")
             chat.send(action)
-            with patch("aim_memory.os.replace", side_effect=OSError("przerwanie")):
+            with patch("aim_lang.chat.memory.os.replace", side_effect=OSError("przerwanie")):
                 with self.assertRaises(OSError):
                     chat.send(confirmation)
             self.assertIs(chat.model, base)

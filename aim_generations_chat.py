@@ -4,7 +4,7 @@ import re
 
 import numpy as np
 
-from aim_chat_model import key
+from aim_lang.chat.model import key
 from aim_generations_model import (HYPOTHESES, INDEX, ORDERS, execute, models, observation, trial_pair)
 
 

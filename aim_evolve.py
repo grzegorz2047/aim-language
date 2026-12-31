@@ -14,7 +14,7 @@ from aim_evolve_model import (BASE, DOMAIN, ORDERS, assemble, check_deadline, ch
                               decision_source, initial, special, verify_program)
 from aim_generations import (_digest, _environment, _must, _now, _serialize, _tag, _transaction, _yes)
 from aim_generations_model import INDEX, execute, models, observation, step
-from aim_memory import DAY, MAX_FILE, _lock, _read, _write
+from aim_lang.chat.memory import DAY, MAX_FILE, _lock, _read, _write
 
 
 SCHEMA = "evolve.packing/2"

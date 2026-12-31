@@ -1,6 +1,6 @@
 # Sprawdzanie modelu językowego `language.onnx` w ONNX Runtime Web
 
-Narzędzia [`tools/text9_web.py`](../tools/text9_web.py) oraz [`tools/text9_web.mjs`](../tools/text9_web.mjs) pozwalają lokalnie sprawdzić, czy przenośny plik [`examples/text9/model/language.onnx`](../examples/text9/model/language.onnx) zwraca w przeglądarce Chromium (**ONNX Runtime Web / WebAssembly**) dokładnie te same typy, kształty i bajty na wszystkich 4 portach co `Editor().infer(int32[B, 12])` z [`aim_text.py`](../aim_text.py) (zarówno `SafeTensors`, jak i `ONNX Runtime`).
+Narzędzia [`tools/text9_web.py`](../tools/text9_web.py) oraz [`tools/text9_web.mjs`](../tools/text9_web.mjs) pozwalają lokalnie sprawdzić, czy przenośny plik [`examples/text9/model/language.onnx`](../examples/text9/model/language.onnx) zwraca w przeglądarce Chromium (**ONNX Runtime Web / WebAssembly**) dokładnie te same typy, kształty i bajty na wszystkich 4 portach co `Editor().infer(int32[B, 12])` z [`aim_lang/text/editor.py`](../aim_lang/text/editor.py) (zarówno `SafeTensors`, jak i `ONNX Runtime`).
 
 Skrypt startuje minimalny serwer na `127.0.0.1` ze ścisłym nagłówkiem CSP i korzysta z `playwright` oraz `onnxruntime-web` zainstalowanych w `site/node_modules`, nie modyfikując żadnych plików w `site/`.
 

@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_chat import Chat
-from aim_memory import DAY, REMOVED_VERSION, Profile
+from aim_lang.chat.session import Chat
+from aim_lang.chat.memory import DAY, REMOVED_VERSION, Profile
 
 
 class ForgetTests(unittest.TestCase):
@@ -108,7 +108,7 @@ class ForgetTests(unittest.TestCase):
             real_replace(src, dst)
             self.lock.write_bytes(b"inny proces")
 
-        with patch("aim_memory.os.replace", side_effect=replace_and_create_new_lock):
+        with patch("aim_lang.chat.memory.os.replace", side_effect=replace_and_create_new_lock):
             self.chat.send("/cofnij")
         self.assertEqual(self.lock.read_bytes(), b"inny proces")
         self.assertNotIn("kotwica", self.path.read_text("utf8"))
@@ -116,7 +116,7 @@ class ForgetTests(unittest.TestCase):
     def test_abrupt_exit_before_link_or_replace_leaves_only_the_lock(self):
         code = (
             "import os, sys\n"
-            "from aim_chat import Chat\n"
+            "from aim_lang.chat.session import Chat\n"
             "chat = Chat(profile=sys.argv[1], project='lato', clock=lambda:1800000001)\n"
             "chat.send('Gdansk zawijamy')\n"
             "chat.send('/ucz powrot')\n"
@@ -215,14 +215,14 @@ class ForgetTests(unittest.TestCase):
         self.assertIn("Hostel", self.chat.send("Nocleg w Toruniu?"))
 
     def test_terminal_handles_clock_rollback_without_losing_erase_confirmation(self):
-        from aim_chat import _interactive
+        from aim_lang.chat.session import _interactive
         from contextlib import redirect_stdout
         from io import StringIO
         self.learn("kotwica")
         self.now -= 7200
         transcript = StringIO()
         with patch("builtins.input", side_effect=["/pamiec", "/wyczysc", "/usun profil", "ab12", "/koniec"]), \
-                patch("aim_chat.secrets.token_hex", return_value="ab12"), redirect_stdout(transcript):
+                patch("aim_lang.chat.session.secrets.token_hex", return_value="ab12"), redirect_stdout(transcript):
             _interactive(self.open())
         self.assertIn("Zegar", transcript.getvalue())
         self.assertIn("Usunięto profil", transcript.getvalue())

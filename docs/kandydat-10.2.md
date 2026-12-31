@@ -57,8 +57,8 @@ Jedna próba wykorzystuje maksymalnie 35 wpisów i wolne kolumny. Zmienia tylko 
 W Pythonie można ustawić mniejsze limity. Czas domyślny to 5 sekund, dopuszczalny maksymalnie 10. Program sprawdza go pomiędzy etapami i podczas pomiarów. Trwające pojedyncze wywołanie biblioteki może zakończyć się później. Limit 1 MiB dotyczy liczonych ładunków i buforów. Nie ogranicza pamięci całego interpretera.
 
 ```python
-from aim_chat import Chat
-from aim_memory_candidate import Limits
+from aim_lang.chat.session import Chat
+from aim_lang.chat.candidate import Limits
 
 chat = Chat()
 for text in ("Kima w Gdańsku?", "/przyklad nocleg", "/zgoda"):

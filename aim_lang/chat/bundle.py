@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from zipfile import ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
-from aim_chat_model import (RULES, RULE_ID, SLOTS, SOURCE, WIDTH, WORDS, Version,
+from .model import (RULES, RULE_ID, SLOTS, SOURCE, WIDTH, WORDS, Version,
                             cases, encoded, revision)
 
 MAX_ARCHIVE = 256 * 1024

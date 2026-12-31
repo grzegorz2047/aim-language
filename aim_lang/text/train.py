@@ -7,16 +7,16 @@ import re
 
 import numpy as np
 
-from aim_text_model import (ASSETS, DIM, LIMIT, MARGIN, PINNED, artifacts, digest,
+from .model import (ASSETS, DIM, LIMIT, MARGIN, PINNED, artifacts, digest,
                             encode, publish)
-from aim_text_profile import _fingerprints, check_splits, plain, words
+from .profile import _fingerprints, check_splits, plain, words
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = Path("examples") / "text9" / "model"
 
 
 def default_folder():
-    from aim_assets import example_model
+    from .assets import example_model
     return example_model()
 
 

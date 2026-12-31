@@ -495,17 +495,17 @@ def main():
     aim_resolve.register(commands)
     import aim_offers
     aim_offers.register(commands)
-    import aim_chat
-    aim_chat.add_chat_parser(commands)
-    import aim_study
-    aim_study.register(commands)
+    from aim_lang.chat import session
+    session.add_chat_parser(commands)
+    from aim_lang.chat import study
+    study.register(commands)
     commands.add_parser("why", help="Wyjaśnij, które warunki decide blokują rozwiązanie")
     if sys.argv[1:2] == ["why"]:
         from aim_why import main as explain_cli
         raise SystemExit(explain_cli(sys.argv[2:]))
     commands.add_parser("text", help="Pisownia, nauka, wycofanie zmian i eksperymentalny Notatnik")
     if sys.argv[1:2] == ["text"]:
-        from aim_text import main as text_cli
+        from aim_lang.text.editor import main as text_cli
         raise SystemExit(text_cli(sys.argv[2:]))
     bundle = commands.add_parser("bundle", help="Przenieś skompilowany program do nowego katalogu")
     bundle.add_argument("source", type=Path)
@@ -706,9 +706,9 @@ def main():
         if args.command in ('generation', 'diff'):
             raise SystemExit(aim_generations.command(args))
         if args.command == "study":
-            raise SystemExit(aim_study.command(args))
+            raise SystemExit(study.command(args))
         if args.command == "chat":
-            raise SystemExit(aim_chat.run_chat(args))
+            raise SystemExit(session.run_chat(args))
         if args.command == "offers":
             raise SystemExit(aim_offers.command(args))
         if args.command == "resolve":
@@ -722,11 +722,11 @@ def main():
             if next(significant, "") == "text" and next(significant, "").isidentifier():
                 if any(getattr(args,k,None) for k in ("target","layout","optimize","stream","precision","batch")):
                     raise ValueError("Użyj aim text build dla programu tekstowego.")
-                from aim_text import main as text_cli
+                from aim_lang.text.editor import main as text_cli
                 raise SystemExit(text_cli(["build", str(args.source), "-o", str(args.source.with_suffix(".model"))]))
         if args.command == "inspect" and args.model.is_dir():
             if (args.model / "language.onnx").is_file() or (args.model / "active.json").is_file():
-                from aim_text import main as text_cli
+                from aim_lang.text.editor import main as text_cli
                 raise SystemExit(text_cli(["audit", str(args.model)]))
         if args.command == "bundle" or args.command == "inspect" and args.model.is_dir():
             from aim_bundle import create, inspect_bundle

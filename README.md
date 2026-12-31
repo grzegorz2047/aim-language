@@ -179,6 +179,7 @@ You can run the research tools below from the source code. They are not part of 
 - In Dev6 we study [a reversible way to store expert weights](docs/grupy-25.md), [matching SwiGLU neurons](docs/neurony-25.md), [FFN subspaces](docs/podprzestrzenie-25.md) and [SmolLM2 generation on Intel Arc](docs/smol-25.md).
 - In Dev6.7 you can look at [similar parts of large ONNX graphs](docs/funkcje-aimonnx-25.md) and [SmolLM2 running on the GPU](docs/tekst-smol-25.md). The original ONNX file is used by default.
 - [Opt-in SmolLM2 on SYCL](docs/en/smol-sycl.md) uses one packed table for input embeddings and next-token scores. When upgrading, run `build` and `prepare` again with a new output directory. This mode supports the Intel Arc 130V with one driver version. AIM still uses ONNX by default.
+- [Qwen2.5 32B as an AIM program](docs/qwen2-iq32.md) uses the IQ1_M weights in the original GGUF file and compares the results with llama.cpp on the CPU. The calculations need Linux x86-64. It is a test of agreement, not a model we recommend for work.
 
 [How to run the tests](docs/en/jak-dziala.md#tests) · [Conformance suites, in Polish](conformance/README.md) · [Work history, in Polish](docs/postepy.md)
 

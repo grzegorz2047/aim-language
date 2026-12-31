@@ -4,11 +4,31 @@ from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from tools.qwen4 import qwen2_iq_check as check
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SourceTree(unittest.TestCase):
+    def test_help_works_from_any_directory(self):
+        for name in ("qwen2_iq_check", "qwen2_compare32", "qwen32_verify", "qwen32_plan", "qwen32_compare",
+                     "qwen32_budget"):
+            with self.subTest(name=name), TemporaryDirectory() as cwd:
+                proc = subprocess.run([sys.executable, "-B", str(ROOT / f"tools/qwen4/{name}.py"), "--help"],
+                                      cwd=cwd, capture_output=True, text=True, timeout=60)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertIn("usage:", proc.stdout)
+
+    def test_shell_scripts_have_unix_line_endings_on_windows(self):
+        rules = (ROOT / ".gitattributes").read_text("utf-8").splitlines()
+        self.assertIn("*.sh text eol=lf", rules)
 
 
 class RuntimeFiles(unittest.TestCase):

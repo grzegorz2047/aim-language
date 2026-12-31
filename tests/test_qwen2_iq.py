@@ -187,5 +187,5 @@ class QwenIQ(unittest.TestCase):
                 source.symlink_to(d / "other.gguf")
             except OSError:
                 self.skipTest("symlinks unavailable")
-            with self.assertRaisesRegex(ValueError, "symlink"):
+            with self.assertRaisesRegex(ValueError, "dowiązanie"):
                 iq.convert(source)

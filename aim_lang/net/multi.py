@@ -263,6 +263,9 @@ class _Multi(_Parser):
         for node in fn.nodes:
             if node.domain not in self.imports:
                 self.pos = start
+                if node.domain == "aim.iq":
+                    self.error(f"Funkcja {name!r} używa działań aim.iq. "
+                               "Działają tylko w programie utworzonym przez aim gguf bind-iq.")
                 self.error(f"Brak wersji domeny {node.domain!r}, której używa funkcja {name!r}.")
         for out in outputs:
             self.declare(out, start)

@@ -8,6 +8,7 @@ The .plan is lowered from the re-read AIM graph for the native GGML backend.
 """
 from __future__ import annotations
 
+from errno import ENOENT
 from hashlib import sha256
 from math import prod
 import os
@@ -59,17 +60,17 @@ def _metadata(f):
         name, typ = r.name(65535, "ascii"), r.number(4)
         if name not in _META:
             if name.startswith("qwen2."):
-                raise ValueError(f"Unknown architecture metadata: {name}")
+                raise ValueError(f"Nieznane metadane architektury: {name}.")
             r.metadata(typ)
             continue
         required, value = _META[name]
         if typ != required or name in seen:
-            raise ValueError(f"Unexpected metadata type or repeated key: {name}")
+            raise ValueError(f"Inny typ metadanych lub powtórzony klucz: {name}.")
         seen.add(name)
         if typ == 9:
             actual = struct.unpack("<IQ", r.read(12))
             if actual != value:
-                raise ValueError(f"Unexpected tokenizer vocabulary: {actual}")
+                raise ValueError(f"Inny słownik tokenizatora: {actual}.")
             r.metadata(*actual)
         elif typ == 8:
             actual = r.name(64, "ascii")
@@ -78,9 +79,9 @@ def _metadata(f):
         else:
             actual = r.number(4)
         if actual != value:
-            raise ValueError(f"Unexpected metadata value for {name}")
+            raise ValueError(f"Inna wartość metadanych {name}.")
     if seen != _META.keys():
-        raise ValueError(f"Missing metadata: {sorted(_META.keys() - seen)}")
+        raise ValueError(f"Brakuje metadanych: {', '.join(sorted(_META.keys() - seen))}.")
 
 
 def _layout():
@@ -106,20 +107,20 @@ def _layout():
 def _check_layout(tensors):
     expected = list(_layout())
     if len(tensors) != len(expected):
-        raise ValueError("Wrong number of GGUF tensors")
+        raise ValueError("Inna liczba tensorów niż w Qwen2.5 32B IQ1_M.")
     # All tensors of this specific artifact are multiples of its 32-byte
     # alignment. Unrecognized spans reported by read_index cannot hide gaps.
     offset = 5979552
     for t, spec in zip(tensors, expected):
         if (t.name, t.typ, t.shape) != spec:
-            raise ValueError(f"Expected {spec}, got {t.name}, {t.typ}, {t.shape}")
+            raise ValueError(f"Oczekiwano tensora {spec}, jest {(t.name, t.typ, t.shape)}.")
         block, size = _BLOCKS[t.typ]
         if (t.shape[0] % block or t.offset != offset
                 or t.size != prod(t.shape) // block * size):
-            raise ValueError(f"Wrong packed byte range for {t.name}")
+            raise ValueError(f"Niezgodne położenie lub rozmiar wag {t.name}.")
         offset += t.size
     if offset != FILE_SIZE:
-        raise ValueError("Unexpected GGUF end offset")
+        raise ValueError("Dane GGUF kończą się w innym miejscu.")
 
 
 def _hashes(f, tensors, size):
@@ -131,11 +132,11 @@ def _hashes(f, tensors, size):
 
     def copy_bytes(length, digest=None):
         if length < 0:
-            raise ValueError("Overlapping GGUF byte ranges")
+            raise ValueError("Zakresy wag GGUF nachodzą na siebie.")
         while length:
             n = f.readinto(buf[:min(length, len(buf))])
             if not n:
-                raise ValueError("Short read in GGUF")
+                raise ValueError("Plik GGUF kończy się za wcześnie.")
             whole.update(buf[:n])
             if digest is not None:
                 digest.update(buf[:n])
@@ -148,7 +149,7 @@ def _hashes(f, tensors, size):
         pins[t.name] = digest.hexdigest()
     copy_bytes(size - f.tell())
     if f.read(1):
-        raise ValueError("Unexpected bytes at the end of GGUF")
+        raise ValueError("Dodatkowe bajty na końcu GGUF.")
     return whole.hexdigest(), pins
 
 
@@ -184,14 +185,14 @@ def check_binding(model, ranges, pins=None):
     """Validate the entire native ABI without opening any external file."""
     location = ranges.get("output.weight")
     if location is None or len(ranges) != 771:
-        raise ValueError("Missing or unexpected IQ weights")
+        raise ValueError("Brakujące lub dodatkowe wagi aim.iq.")
     name = location.location
     _check_filename(name)
     tensors = []
     for key, typ, shape in _layout():
         part = ranges.get(key)
         if part is None:
-            raise ValueError(f"Missing IQ weight {key}")
+            raise ValueError(f"Brak wag {key}.")
         tensors.append(Tensor(key, typ, shape, part.offset, part.length))
     _check_layout(tensors)
     # Exact equality also checks the symbolic dimensions, operator order,
@@ -223,21 +224,21 @@ def _lower(source, model, pins):
 
     def get_asset(name):
         if name != asset.name or asset.is_symlink():
-            raise ValueError("Unexpected AIM data location")
+            raise ValueError("Program wskazuje inny plik .aimdata.")
         return read_limited(asset)
 
     if source.is_symlink():
-        raise ValueError("Expected a regular AIM source file")
+        raise ValueError("Plik .aim nie może być dowiązaniem.")
     parsed, ranges, declared = _Multi(read_limited(source).decode("utf-8")).parse(get_asset, source)
     if parsed != model or declared != pins:
-        raise ValueError("AIM graph or weight hashes differ from the checked GGUF")
+        raise ValueError("Graf lub skróty wag w pliku .aim nie zgadzają się ze sprawdzonym GGUF.")
     _check_graph(parsed, ranges)
     # This profile fixes the operator order and causal KV state. The native
     # executor needs the operand bindings, sorted in file order for streaming.
     by_name = {w.name: w for w in parsed.graph.initializer}
     args = [key for node in parsed.graph.node for key in node.input[1:]]
     if len(args) != len(ranges) or set(args) != set(ranges):
-        raise ValueError("Not every packed weight has exactly one use")
+        raise ValueError("Każde wagi muszą być użyte dokładnie raz.")
     filename = ranges[args[0]].location
     lines = [f"AIMIQ1 {filename} {FILE_SIZE} {FILE_SHA256} {VOCAB}"]
     for key in sorted(args, key=lambda x: ranges[x].offset):
@@ -249,7 +250,7 @@ def _lower(source, model, pins):
 
 def _snapshot(info):
     if not stat.S_ISREG(info.st_mode) or info.st_size != FILE_SIZE:
-        raise ValueError("Expected a regular, complete IQ1_M file")
+        raise ValueError(f"Podaj cały plik Qwen2.5 32B IQ1_M ({FILE_SIZE} B). Ten ma {info.st_size} B.")
     # On Windows lstat and fstat may report different ctimes for the same
     # unchanged file. Keep the inode-change clock where POSIX defines it.
     change = None if os.name == "nt" else info.st_ctime_ns
@@ -259,26 +260,26 @@ def _snapshot(info):
 def _check_filename(name):
     _location(name)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.gguf", name) or ".." in name:
-        raise ValueError("Use a plain ASCII GGUF filename without spaces or '..'")
+        raise ValueError("Nazwa pliku musi kończyć się na .gguf i mieć tylko litery ASCII, cyfry, _, - i pojedyncze kropki.")
 
 
 def _verify_file(path, expected=None):
     if path.is_symlink():
-        raise ValueError("Supply the original GGUF, not a symlink")
+        raise ValueError("Podaj oryginalny plik GGUF, nie dowiązanie.")
     snap = _snapshot(path.lstat())
     with path.open("rb") as f:
         if _snapshot(os.fstat(f.fileno())) != snap:
-            raise ValueError("GGUF changed on open")
+            raise ValueError("Plik GGUF zmienił się podczas otwierania.")
         tensors = read_index(f)
         _metadata(f)
         _check_layout(tensors)
         if expected is not None and tensors != expected:
-            raise ValueError("Mismatched IQ weight inventory")
+            raise ValueError("Spis wag GGUF nie zgadza się z programem .aim.")
         full, pins = _hashes(f, tensors, FILE_SIZE)
         if full != FILE_SHA256 or _snapshot(os.fstat(f.fileno())) != snap:
-            raise ValueError("Wrong or changed Qwen2.5-32B IQ1_M GGUF")
+            raise ValueError("To inny plik GGUF niż obsługiwany Qwen2.5 32B IQ1_M albo plik zmienił się podczas odczytu.")
     if _snapshot(path.lstat()) != snap:
-        raise ValueError("GGUF changed during verification")
+        raise ValueError("Plik GGUF zmienił się podczas sprawdzania.")
     return tensors, pins, snap
 
 
@@ -290,9 +291,16 @@ def convert(path, *, verify=False):
     outputs = (source, asset, plan)
     for candidate in outputs:
         _location(candidate.name)  # Reject Windows device aliases and overlong sidecars first.
+    if not path.exists() and not path.is_symlink():
+        raise FileNotFoundError(ENOENT, os.strerror(ENOENT), str(path))
     for target in outputs:
-        if target.is_symlink() or (not target.is_file() if verify else target.exists()):
-            raise ValueError(f"Missing or unsafe verification input, or existing output: {target}")
+        if target.is_symlink():
+            raise ValueError(f"„{target}” jest dowiązaniem. Potrzebny jest zwykły plik.")
+        if verify and not target.is_file():
+            raise ValueError(f"Brak pliku „{target}”. Najpierw uruchom bind-iq bez --verify.")
+        if not verify and target.exists():
+            raise ValueError(f"Plik „{target}” już istnieje. Sprawdź go przez bind-iq --verify "
+                             "albo przenieś przed ponownym zapisem.")
     tensors, pins, snap = _verify_file(path)
     model = _graph(path.name, tensors)
     text, raw = _format(model, asset.name, pins)
@@ -301,19 +309,19 @@ def convert(path, *, verify=False):
     def store_or_verify(target, data):
         if verify:
             if read_limited(target) != data:
-                raise ValueError(f"Does not match expected bytes: {target}")
+                raise ValueError(f"Plik „{target}” różni się od wyniku dla tego GGUF.")
         else:
             with target.open("xb") as file:
                 created.append((target, os.fstat(file.fileno())))
                 if file.write(data) != len(data):
-                    raise OSError(f"Incomplete write: {target}")
+                    raise OSError(f"Nie zapisano całego pliku „{target}”.")
 
     try:
         store_or_verify(asset, raw)
         store_or_verify(source, text.encode("utf-8"))
         lowered = _lower(source, model, pins)
         if _snapshot(path.lstat()) != snap:
-            raise ValueError("GGUF changed during conversion")
+            raise ValueError("Plik GGUF zmienił się podczas konwersji.")
         store_or_verify(plan, lowered)
     except BaseException as failure:
         for target, owner in reversed(created):
@@ -327,7 +335,7 @@ def convert(path, *, verify=False):
                 # Windows may lock one sidecar. Retain the original exception
                 # and still try to remove the other files created by this call.
                 if hasattr(failure, "add_note"):
-                    failure.add_note(f"Could not clean up {target.name}: {cleanup}")
+                    failure.add_note(f"Nie usunięto pliku {target.name}: {cleanup}")
         raise
     return dict(gguf_sha256=FILE_SHA256, gguf_bytes=FILE_SIZE, weight_bytes=sum(t.size for t in tensors),
                 tensors=len(pins), native_nodes=len(model.graph.node), copied_weight_bytes=0,

@@ -173,6 +173,7 @@ Poniższe narzędzia badawcze uruchomisz ze źródeł. Nie wchodzą do instalowa
 - W Dev6 badamy [odwracalny zapis wag ekspertów](docs/grupy-25.md), [dopasowanie neuronów SwiGLU](docs/neurony-25.md), [podprzestrzenie FFN](docs/podprzestrzenie-25.md) oraz [generację SmolLM2 na Intel Arc](docs/smol-25.md).
 - W Dev6.7 sprawdzisz [podobieństwa fragmentów dużych grafów ONNX](docs/funkcje-aimonnx-25.md) i [działanie SmolLM2 na GPU](docs/tekst-smol-25.md). Domyślnie działa oryginalny ONNX.
 - [SmolLM2 w trybie SYCL na życzenie](docs/smol-sycl.md) korzysta z jednego spakowanego słownika do odczytu tokenów i wyboru kolejnego tokenu. Po aktualizacji wskaż nowy katalog wynikowy i ponownie uruchom `build` oraz `prepare`. Tryb obsługuje Intel Arc 130V z jedną wersją sterownika. Domyślnie AIM nadal używa ONNX.
+- [Qwen2.5 32B jako program AIM](docs/qwen2-iq32.md) korzysta z wag IQ1_M w oryginalnym pliku GGUF i porównuje wyniki z llama.cpp na CPU. Obliczenia wymagają Linuksa x86-64. To próba zgodności, a nie zalecany model do pracy.
 
 [Jak uruchomić testy](docs/jak-dziala.md#testy) · [Zestawy zgodności](conformance/README.md) · [Historia prac](docs/postepy.md)
 

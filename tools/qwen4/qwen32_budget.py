@@ -117,6 +117,13 @@ def _assess(combined, device, largest, limits, ubatch):
                 failures=failures, missing=unknown, min_ram_available=ram_min, min_gpu_budget_free=gpu_min)
 
 
+def _check_commit(limits, kv):
+    """The KV cache and upload buffers are private memory, so their larger peak bounds the commit."""
+    least = max(kv, limits.staging or 0)
+    if limits.commit_required is not None and limits.commit_required < least:
+        raise ValueError(f"commit_required below {least} bytes cannot hold the KV cache and upload buffers")
+
+
 def placement(gpu_layers, context=256, head="gpu", limits=Limits(), *, ubatch=None, details=False):
     """Assign the last N transformer layers and their FP16 KV to the GPU."""
     if type(gpu_layers) is not int or not 0 <= gpu_layers <= LAYERS:
@@ -151,6 +158,7 @@ def placement(gpu_layers, context=256, head="gpu", limits=Limits(), *, ubatch=No
     # Keep index, metadata and padding on CPU. On UMA, device pages contribute
     # once to physical RAM. Commit is a separate charge, especially with mmap.
     cpu_kv, gpu_kv = first * kv_per_layer, gpu_layers * kv_per_layer
+    _check_commit(limits, cpu_kv + gpu_kv)
     cpu = weights["cpu"] + GGUF - PAYLOAD + cpu_kv
     gpu = weights["gpu"] + gpu_kv
     result = dict(gpu_layers=gpu_layers, gpu_range=f"{first}..63" if gpu_layers else None,

@@ -340,6 +340,11 @@ class MultiFunctionTests(Base):
         text = text.replace("Mul(p, y)", "moje.wygladz(p)")
         with self.assertRaisesRegex(ValueError, r"^8:\d+  .*'com.microsoft', której używa funkcja 'moje.wygladz'"):
             self.read(text)
+        # Domeny aim.iq nie da się dopisać do zwykłego programu, więc błąd nie prosi o wiersz domain.
+        self.write("moje.aim", (self.root / "moje.aim").read_text("utf8").replace("com.microsoft.Gelu", "aim.iq.Head"))
+        with self.assertRaisesRegex(ValueError, r"^8:\d+  .*'moje.wygladz' używa działań aim.iq.*bind-iq"):
+            self.read(text)
+        self.write("moje.aim", (self.root / "moje.aim").read_text("utf8").replace("aim.iq.Head", "com.microsoft.Gelu"))
         model, report = self.read(text.replace(" multi\n", ' multi domain "com.microsoft" 1\n'))
         self.assertEqual(report["opsets"], {"ai.onnx": 17, "com.microsoft": 1})
         graph = model.graph

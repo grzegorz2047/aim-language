@@ -212,7 +212,8 @@ def main(argv=None):
     for name in ("ref", "aim", "gguf", "plan", "prompt", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--threads", type=int, required=True)
-    parser.add_argument("--steps", type=int, required=True)
+    parser.add_argument("--steps", type=int, required=True,
+                        help="decode calls after the prompt. The run predicts one more token than this")
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--warmup", type=int, default=1, help="Warmup pairs excluded from statistics")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, metavar="SECONDS",

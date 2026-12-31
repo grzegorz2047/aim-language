@@ -1,6 +1,8 @@
 # Qwen2.5 32B na CPU z wagami IQ1_M
 
-Eksperymentalna ścieżka AIM 25.0.1 dla jednego modelu. Pliki źródłowe są częścią łatki. Narzędzia pomiarowe działają w Linuksie x86-64, z Pythonem 3.12 i kompilatorem C++17. Kod wymaga wersji ggml z podanej niżej rewizji llama.cpp. Licencję AIM zawiera plik `LICENSE`, a licencję ggml plik `tools/qwen4/LICENSE-ggml.txt`.
+**Nie polecamy tego modelu do codziennej pracy po polsku.** W jednej ślepej próbie zaliczył 3 z 24 zadań, a mniejszy Qwen2.5 14B w zapisie IQ4_XS zaliczył 8. Ten przewodnik pokazuje, jak zapisać duży model jako program AIM i sprawdzić, czy liczy tak samo jak llama.cpp.
+
+To eksperyment dla jednego modelu. Wydanie 26.0 nie ma jeszcze polecenia `bind-iq`, więc użyj kodu źródłowego z repozytorium. Narzędzia pomiarowe działają w Linuksie x86-64, z Pythonem 3.12 i kompilatorem C++17. Kod wymaga wersji ggml z podanej niżej rewizji llama.cpp. Licencję AIM zawiera plik `LICENSE`, a licencję ggml plik `tools/qwen4/LICENSE-ggml.txt`.
 
 ## Plik wejściowy
 
@@ -8,7 +10,7 @@ Wymagany jest [Qwen2.5-32B-Instruct.i1-IQ1_M.gguf](https://huggingface.co/mrader
 
 ## Konwersja i weryfikacja
 
-Polecenia wykonaj z głównego katalogu repozytorium po nałożeniu łatki. Do instalacji zależności użyj osobnego środowiska Pythona.
+Polecenia wykonaj z głównego katalogu repozytorium. Do instalacji zależności użyj osobnego środowiska Pythona.
 
 ~~~sh
 python -m pip install -r requirements.txt
@@ -26,6 +28,25 @@ Pierwsza operacja tworzy pliki obok GGUF i odmawia nadpisania istniejących dany
 Polecenie `bind-iq --verify` obejmuje pełny SHA-256 pliku GGUF, 771 skrótów tensorów, metadane, układ i zawartość wszystkich trzech plików. Do wykonania potrzebny jest procesor obsługujący użyty zestaw instrukcji i wykonawca natywny. Operatory domeny `aim.iq` są własnym rozszerzeniem. Sam ONNX Runtime nie ma ich implementacji.
 
 Do przeglądania wystarczą pliki `.aim` i `.aimdata` w jednym katalogu. Polecenie `python aim.py inspect /dane/q32.aim` sprawdza dokładny graf, deklaracje GGML, położenie zakresów oraz skróty z ustalonego spisu 771 tensorów bez otwierania wag. Polecenie `python aim.py check /dane/q32.aim` wymaga również oryginalnego GGUF i obejmuje jego pełną sumę wraz z nagłówkiem oraz tokenizatorem. Przed przekazaniem pliku `.plan` do wykonawcy użyj `bind-iq --verify`.
+
+## Kontrola plików bez uruchamiania modelu
+
+Dwa narzędzia sprawdzają pliki przed obliczeniami. Potrzebują tylko źródeł AIM i zależności z `requirements.txt`. Nie uruchamiają modelu.
+
+[qwen32_verify.py](../tools/qwen4/qwen32_verify.py) sprawdza cały plik GGUF i zapisuje spis 771 tensorów ze skrótami. Później sam spis sprawdzisz bez pliku GGUF, na przykład na innym komputerze.
+
+~~~sh
+python tools/qwen4/qwen32_verify.py --model /dane/q32.gguf --write-manifest /dane/q32.tsv
+python tools/qwen4/qwen32_verify.py --manifest /dane/q32.tsv
+~~~
+
+[qwen32_plan.py](../tools/qwen4/qwen32_plan.py) porównuje każdy bajt pliku `.plan` ze spisem. Nie otwiera wag. Przy różnicy podaje numer wiersza.
+
+~~~sh
+python tools/qwen4/qwen32_plan.py --plan /dane/q32.plan --manifest /dane/q32.tsv
+~~~
+
+Kod 0 oznacza zgodność, a kod 2 błąd. Sprawdzenie samego spisu lub planu nie zastępuje kontroli pliku GGUF po skopiowaniu na inny dysk. [Kalkulator pamięci](qwen32-budget.md) pomoże ocenić, czy model zmieści się na karcie, która dzieli pamięć z systemem.
 
 ## Kompilacja obu programów
 
@@ -74,7 +95,7 @@ Zachowaj układ katalogów po kompilacji. Procedura sprawdza pliki programów or
 
 Opcja `--timeout` określa dodatni limit czasu w sekundach dla każdego procesu pomiarowego, także rozgrzewkowego. Domyślna wartość to 900. Po przekroczeniu limitu lub przerwaniu serii przez Ctrl+C sprawdź `report.json`. Jeśli ten plik był zajęty, raport błędu trafia do `measurement-error.json`. Kod wyjścia 2 oznacza brak ważnego wyniku.
 
-Każdy proces zapisuje FP32 w porządku little-endian. Jeden wiersz odpowiada ostatniej pozycji wejścia, dalsze wiersze kolejnym krokom. Przy ośmiu krokach otrzymasz dziewięć wektorów. Program nie zatrzymuje się po EOS. Kopiowanie wyników do pliku, wybór tokenu, uruchomienie procesu, sprawdzanie SHA-256 i tworzenie modelu są poza pomiarem czasu wejścia i generowania. Raport osobno podaje czas ładowania oraz czas całego procesu. Zachowaj około 121 MB na surowe wyniki dla 10 par i jednej pary rozgrzewkowej przy 8 krokach. W razie potrzeby program usuwa z pamięci podręcznej własne zapisane wyniki po ich porównaniu. Pliki pozostają na dysku.
+Każdy proces zapisuje FP32 w porządku little-endian. Jeden wiersz odpowiada ostatniej pozycji wejścia, dalsze wiersze kolejnym krokom. **Opcja `--steps 8` daje dziewięć przewidywań:** pierwsze po odczytaniu wejścia i osiem w krokach dekodowania. [Porównywarka zapisów](qwen32-compare.md) liczy inaczej. Jej pole `steps` obejmuje wszystkie przewidywania, więc dla tego samego przebiegu wpisz 9. Program nie zatrzymuje się po EOS. Kopiowanie wyników do pliku, wybór tokenu, uruchomienie procesu, sprawdzanie SHA-256 i tworzenie modelu są poza pomiarem czasu wejścia i generowania. Raport osobno podaje czas ładowania oraz czas całego procesu. Zachowaj około 121 MB na surowe wyniki dla 10 par i jednej pary rozgrzewkowej przy 8 krokach. W razie potrzeby program usuwa z pamięci podręcznej własne zapisane wyniki po ich porównaniu. Pliki pozostają na dysku.
 
 Porównanie uwzględnia wszystkie bity FP32, identyfikatory i zgodność z argmax. Dla każdej fazy liczy średnią geometryczną ilorazów przepustowości AIM względem llama.cpp oraz dwustronny 95-procentowy przedział t-Studenta w skali logarytmicznej. Założeniem są w przybliżeniu normalne logarytmy ilorazów oraz niezależne pary. Zmienna dostępność CPU i presja pamięci mogą naruszać te założenia.
 
@@ -84,7 +105,7 @@ Kod 0 wymaga identycznych wyników i dolnych granic co najmniej 0,99 dla obu faz
 
 ### Dłuższy test
 
-Do własnego testu przygotuj pliki `/dane/long.txt` z 192 ID oraz `/dane/t248.txt` z 248 ID. Użyj identyfikatorów tokenizatora tego wydania modelu. Pliki z promptami i wynikami nie są częścią łatki źródłowej. Użyj tego samego zestawu CPU dla obu programów. Każde wywołanie wymaga nowego katalogu danych. Weryfikacja odczytuje wszystkie wagi przed startem serii. Poniższe dwa polecenia zapiszą łącznie około 541 MB plików FP32.
+Do własnego testu przygotuj pliki `/dane/long.txt` z 192 ID oraz `/dane/t248.txt` z 248 ID. Użyj identyfikatorów tokenizatora tego wydania modelu. Pliki z promptami i wynikami nie są częścią repozytorium. Użyj tego samego zestawu CPU dla obu programów. Każde wywołanie wymaga nowego katalogu danych. Weryfikacja odczytuje wszystkie wagi przed startem serii. Poniższe dwa polecenia zapiszą łącznie około 541 MB plików FP32.
 
 ~~~sh
 python -m tools.qwen4.qwen2_iq_check /dane/q32.gguf /dane/iq-bin /dane/long.txt /dane/dluga --threads 6 --steps 64 --pairs 6 --warmup 0
@@ -96,7 +117,7 @@ python -m tools.qwen4.qwen2_iq_check /dane/q32.gguf /dane/iq-bin /dane/t248.txt 
 ## Testy bez modelu
 
 ~~~sh
-python -m unittest tests.test_qwen2_iq tests.test_qwen2_compare32 tests.test_net_multi25
+python -m unittest tests.test_qwen2_iq tests.test_iq_binding25 tests.test_iq_files25 tests.test_qwen2_compare32 tests.test_net_multi25
 ~~~
 
 Po kompilacji można uruchomić też `/dane/iq-bin/iq-test` z wyłączonymi zmiennymi środowiskowymi `GGML_CPU_TILED_MM_FORCE` i `GGML_CPU_TILED_MM`. Program porównuje bity zoptymalizowanej projekcji i ggml na losowych wagach o ustalonym ziarnie. Wykonuje testy dla szerokości 5120 i 27648 na 1 oraz 6 wątkach. Obejmuje aktywacje zerowe, niepełne grupy wierszy i ponowne użycie tych samych buforów. Kod 77 oznacza pominięcie testu na nieobsługiwanym procesorze.

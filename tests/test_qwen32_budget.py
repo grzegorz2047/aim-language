@@ -111,6 +111,12 @@ class ConstraintsTests(unittest.TestCase):
         self.assertEqual(p["decision"], "insufficient")
         with self.assertRaises(ValueError):
             self.check(largest_allocation=1)
+        # KV cache and upload buffers are always private memory.
+        for changes in (dict(commit_required=1), dict(commit_required=(64 << 20) - 1),
+                        dict(commit_required=(80 << 20) - 1, staging=80 << 20)):
+            with self.subTest(changes), self.assertRaisesRegex(ValueError, "commit_required"):
+                self.check(**changes)
+        self.assertEqual(self.check(commit_required=64 << 20)["decision"], "fits_estimate")
         with self.assertRaises(ValueError):
             self.check(largest_allocation=8 << 30)
 

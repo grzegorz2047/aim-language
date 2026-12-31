@@ -12,6 +12,9 @@ import sys
 import subprocess
 import time
 
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from tools.qwen4 import qwen2_compare32
 
 
@@ -58,7 +61,8 @@ def main(argv=None):
     parser.add_argument("prompt", type=Path, help="ASCII decimal token IDs, whitespace separated")
     parser.add_argument("out", type=Path, help="a new directory")
     parser.add_argument("--threads", type=int, default=6)
-    parser.add_argument("--steps", type=int, default=8)
+    parser.add_argument("--steps", type=int, default=8,
+                        help="decode calls after the prompt. The run predicts one more token than this")
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=900, help="seconds per measurement process")

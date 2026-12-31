@@ -103,12 +103,33 @@ class BindingFiles(unittest.TestCase):
         from aim_lang.weights.cli import main
 
         failure = ValueError("conversion failed")
-        failure.__notes__ = ["Could not clean up test.aim"]
+        failure.__notes__ = ["Nie usunięto pliku test.aim"]
         with patch.object(iq, "convert", side_effect=failure), redirect_stdout(StringIO()) as out:
             self.assertEqual(main(["bind-iq", str(self.path), "--json"]), 2)
         error = json.loads(out.getvalue())["error"]
         self.assertIn("conversion failed", error)
         self.assertIn("test.aim", error)
+
+    def test_cli_names_the_missing_or_existing_file(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from aim_lang.weights.cli import main
+
+        def error(*args):
+            with redirect_stderr(StringIO()) as err:
+                self.assertEqual(main(["bind-iq", *args]), 2)
+            return err.getvalue()
+
+        absent = str(self.root / "other.gguf")
+        for args in ((absent,), (absent, "--verify")):
+            self.assertIn("Nie znaleziono pliku „" + absent, error(*args))
+        source = self.path.with_suffix(".aim")
+        message = error(str(self.path), "--verify")
+        self.assertIn(f"Brak pliku „{source}”", message)
+        source.write_bytes(b"mine")
+        message = error(str(self.path))
+        self.assertIn(f"Plik „{source}” już istnieje", message)
+        self.assertEqual(source.read_bytes(), b"mine")
 
     def test_missing_sidecar_during_rollback_preserves_original_failure(self):
         def remove_and_fail(source, *args):

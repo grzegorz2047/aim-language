@@ -19,14 +19,15 @@ def sigmoid(x):
 
 
 class Lfm:
-    def __init__(self, folder):
+    def __init__(self, folder, first=0):
+        """first: pomiń wagi wcześniejszych warstw. Przebieg wymaga wtedy zapisu z `cache`."""
         folder = Path(folder)
         c = json.loads((folder / "config.json").read_text())
         self.types = c["layer_types"]
         self.L, self.H, self.KV = c["num_hidden_layers"], c["num_attention_heads"], c["num_key_value_heads"]
         self.d, self.dh, self.V, self.K = c["hidden_size"], c["head_dim"], c["vocab_size"], c["conv_L_cache"]
         self.eps, self.window = np.float32(c["norm_eps"]), c["sliding_window"]
-        w = bf16(folder / "model.safetensors")
+        w = bf16(folder / "model.safetensors", lambda n: "layers." not in n or int(n.split(".")[2]) >= first)
         self.E, self.norm = w["model.embed_tokens.weight"], w["model.embedding_norm.weight"]
         names = dict(n1="operator_norm", p1="post_operator_norm", n2="ffn_norm", p2="post_ffn_norm",
                      g="feed_forward.w1", u="feed_forward.w3", dn="feed_forward.w2")
@@ -34,7 +35,7 @@ class Lfm:
                    qn="self_attn.q_norm", kn="self_attn.k_norm", gate="self_attn.gate_proj")
         conv = dict(i="conv.in_proj", o="conv.out_proj", c="conv.conv")
         self.W = [{k: w[f"model.layers.{l}.{n}.weight"] for k, n in (names | (conv if t == "conv" else att)).items()}
-                  for l, t in enumerate(self.types)]
+                  if l >= first else None for l, t in enumerate(self.types)]
         self.freq = {}
         for t, r in c["rope_parameters"].items():
             f = 1.0 / r["rope_theta"] ** (np.arange(0, self.dh, 2, dtype=np.float32) / self.dh)

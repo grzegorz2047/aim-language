@@ -11,14 +11,14 @@ import numpy as np
 SHA = "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c"
 
 
-def bf16(path):
-    """Wagi BF16 bez zaokrągleń w FP32."""
+def bf16(path, keep=lambda name: True):
+    """Wagi BF16 bez zaokrągleń w FP32. `keep` wybiera, które wczytać."""
     raw = np.memmap(path, np.uint8, "r")
     n = int(raw[:8].view("<u8")[0])
     head = json.loads(bytes(raw[8:8 + n]))
     out = {}
     for name, t in head.items():
-        if name == "__metadata__":
+        if name == "__metadata__" or not keep(name):
             continue
         if t["dtype"] != "BF16":
             raise ValueError(f"{name}: {t['dtype']}")

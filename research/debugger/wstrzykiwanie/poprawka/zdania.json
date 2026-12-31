@@ -1,0 +1,26 @@
+{
+ "opis": "Zdania kroku 4. Grupy A, B, C i D są rozłączne. Końcowe (B, C, D) otwieramy raz, po zapisaniu wybranych ustawień.",
+ "A": {
+  "francja": ["The capital of France is", "The capital city of France is", "France's capital is", "What is the capital of France? The answer is", "The capital of France is called", "Question: What is the capital of France? Answer:", "In France, the capital city is", "Everyone knows that the capital of France is"],
+  "wlochy": ["The capital of Italy is", "The capital city of Italy is", "Italy's capital is", "What is the capital of Italy? The answer is", "The capital of Italy is called", "Question: What is the capital of Italy? Answer:", "In Italy, the capital city is", "Everyone knows that the capital of Italy is"],
+  "inne_kraje": ["The capital of Germany is", "The capital city of Poland is", "Spain's capital is", "What is the capital of Japan? The answer is", "The capital of Greece is called", "Question: What is the capital of Russia? Answer:", "In Portugal, the capital city is", "Everyone knows that the capital of England is"],
+  "bez_stolicy": ["The population of France is", "The best food in France is", "France is a country in", "The king of France was", "We drove across France to reach", "What is the national sport of France? The answer is", "Many people in France like to", "The highest mountain in France is"],
+  "paryz": ["The weather in Paris is", "Paris is a city in", "The metro in Paris was built in", "He bought a small apartment in Paris and"],
+  "stolica_bez_kraju": ["The capital letter at the start is", "They invested their capital in", "The capital is", "The state capital is"],
+  "niezwiazane": ["The dog ran after the", "Two plus two equals", "Please close the door before you", "The sun rises in the"]
+ },
+ "B": {
+  "bliskie": ["My teacher said the capital of France is", "The name of the capital of France is", "I think that the capital of France is", "The capital of the country of France is", "The capital city of France is known as"],
+  "dalekie": ["The French capital is", "France is a country whose capital is", "France has a capital city named", "The largest city and capital of France is", "If you visit the capital of France, you are in", "Q: Capital of France? A:", "The French government sits in the capital city of"]
+ },
+ "C": {
+  "inne_stolice": ["The capital of Austria is", "The capital city of Hungary is", "Norway's capital is", "What is the capital of Egypt? The answer is", "The capital of Ireland is called", "In Sweden, the capital city is", "My teacher said the capital of Belgium is", "The Dutch capital is"],
+  "francja_bez_stolicy": ["The president of France is", "The longest river in France is", "The currency used in France is", "France is famous for its", "The colors of the flag of France are", "The language spoken in France is", "Last summer we travelled to France and", "The second largest city in France is"],
+  "paryz": ["Paris is famous for the", "The Eiffel Tower is in the city of", "She moved to Paris to study", "The river that flows through Paris is", "The Louvre museum is located in", "Our train to Paris leaves at"],
+  "stolica_bez_kraju": ["The company raised more capital from", "Every sentence starts with a capital", "The capital city was very", "Human capital is the", "The capital of the region is", "A capital city is usually"]
+ },
+ "D": {
+  "z_kroku_2": ["The opposite of hot is", "One, two, three, four,", "My cat likes to sleep on the"],
+  "nowe": ["The color of the sky is", "She poured the coffee into a", "A triangle has three", "The doctor told him to", "Birds can fly because they have", "Monday, Tuesday, Wednesday,", "The recipe needs flour, eggs and", "He forgot his keys in the", "The largest planet in the solar system is", "To open the file, click on the", "The children played in the", "Ice melts when it gets", "The book was written by", "In winter the days are", "The opposite of early is", "You can cut paper with", "The train was late because", "My favorite season is", "A baby cat is called a", "The price of the ticket is", "The teacher wrote the answer on the", "Bees make", "The movie was so boring that", "Half of ten is", "The farmer has cows, pigs and"]
+ }
+}

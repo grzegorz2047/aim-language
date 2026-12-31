@@ -72,4 +72,4 @@ aim pack examples/decisions/delivery-index.aim --examples examples/decisions/del
 
 The `--lower-op` option remains [experimental](multi-net-25.md#expanding-one-operator). You have to choose it explicitly when converting with `--multi`. Changing operators can change rounding.
 
-The research on [Qwen4](../eksperci-25.md), [SmolLM2 on Intel Arc](../tekst-smol-25.md) and [larger parts of graphs](../funkcje-aimonnx-25.md) is available in the repository. The CLI packages leave out the `tools/` scripts and the experimental modules `aim_experts25`, `aim_moe25`, `aim_shared25`, `aim_align25`, `aim_rowdelta25` and `aim_subspace25`. AIM 25.0 does not guarantee RAM savings, a generation speed, or running the full Qwen4 on a GPU or NPU.
+The research on [Qwen4](../eksperci-25.md), [SmolLM2 on Intel Arc](../tekst-smol-25.md) and [larger parts of graphs](../funkcje-aimonnx-25.md) is available in the repository. The CLI packages leave out the `tools/` folder, including the experimental modules in `tools/qwen4`. AIM 25.0 does not guarantee RAM savings, a generation speed, or running the full Qwen4 on a GPU or NPU.

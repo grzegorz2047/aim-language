@@ -22,25 +22,6 @@ aim_library = ["uczen.aim"]
 packages = ["aim_lang", "aim_lang.assistant", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.weights", "aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   "aim_learn17",
   "aim_reader17",
   "aim_guard17",
@@ -63,7 +44,6 @@ py-modules = [
   "aim_table14",
   "aim_table_ui",
   "aim_agreement",
-
   "aim_probe",
   "aim_device",
   "aim_diff13",
@@ -76,25 +56,10 @@ py-modules = [
   "aim_evidence",
   "aim_resolve",
   "aim_offers",
-
-
-
-
-
-
   "aim_bundle",
   "aim_cost",
   "aim_cost_eval",
   "aim_cost_int",
-
-
-
-
-
-
-
-
-
   "aim_batch",
   "aim_pipeline",
   "aim_raster",

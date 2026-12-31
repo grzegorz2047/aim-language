@@ -56,9 +56,12 @@ class Conformance40(unittest.TestCase):
         for old, new in RENAMED.items():
             with self.subTest(name=old):
                 self.assertIs(import_module(old), import_module(new))
-        for args in (("-m", "aim_text"), ("aim.py", "text")):
-            run = subprocess.run([sys.executable, *args, "--help"], cwd=ROOT, capture_output=True, timeout=60)
-            self.assertEqual((run.returncode, run.stderr), (0, b""))
+        old, new = [subprocess.run([sys.executable, "-X", "utf8", *args, "--help"], cwd=ROOT,
+                                   capture_output=True, timeout=60)
+                    for args in (("-m", "aim_text"), ("aim.py", "text"))]
+        self.assertEqual((old.returncode, old.stderr, new.returncode), (0, b"", 0))
+        self.assertTrue(old.stdout)
+        self.assertEqual(old.stdout, new.stdout)
 
     def test_moved_modules_stay_in_their_folders(self):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.

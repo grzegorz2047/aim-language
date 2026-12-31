@@ -72,4 +72,4 @@ Te same testy uruchamia [CI](../.github/workflows/test.yml) na Windows i Linuksi
 
 Opcja `--lower-op` pozostaje [eksperymentalna](multi-net-25.md#rozwinięcie-jednego-operatora). Wymaga jawnego wyboru przy konwersji z `--multi`. Zmiana operatorów może zmienić zaokrąglenia.
 
-Badania nad [Qwen4](eksperci-25.md), [SmolLM2 na Intel Arc](tekst-smol-25.md) i [większymi fragmentami grafów](funkcje-aimonnx-25.md) są dostępne w repozytorium. Paczki CLI pomijają skrypty `tools/` i moduły eksperymentalne `aim_experts25`, `aim_moe25`, `aim_shared25`, `aim_align25`, `aim_rowdelta25` i `aim_subspace25`. AIM 25.0 nie daje gwarancji oszczędności RAM, tempa generacji ani wykonania pełnego Qwen4 na GPU lub NPU.
+Badania nad [Qwen4](eksperci-25.md), [SmolLM2 na Intel Arc](tekst-smol-25.md) i [większymi fragmentami grafów](funkcje-aimonnx-25.md) są dostępne w repozytorium. Paczki CLI pomijają folder `tools/`, w tym moduły eksperymentalne z `tools/qwen4`. AIM 25.0 nie daje gwarancji oszczędności RAM, tempa generacji ani wykonania pełnego Qwen4 na GPU lub NPU.

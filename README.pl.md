@@ -168,6 +168,8 @@ Programy, modele i zapisane projekty z 25.0.1 nadal otworzysz poleceniem `aim`, 
 
 ## Rozwój projektu
 
+[Nieformalna mapa rozwoju AIM](ROADMAP.pl.md) pokazuje, jak chcemy odkrywać czytelne reguły w wytrenowanych modelach i sprawdzać, kiedy można dzięki nim oszczędzić pamięć.
+
 Poniższe narzędzia badawcze uruchomisz ze źródeł. Nie wchodzą do instalowanego AIM. Wyniki na GPU dotyczą opisanych prób na konkretnym urządzeniu.
 
 - [Ładowanie ekspertów Qwen4 na żądanie](docs/eksperci-25.md) odtwarza bloki GGUF wybrane przez router i korzysta z jąder CPU llama.cpp. Eksperyment wymaga osobnego mostu dla Windows.

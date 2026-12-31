@@ -174,6 +174,8 @@ Pages that have not been translated yet are in Polish.
 
 ## Project development
 
+[AIM’s informal roadmap](ROADMAP.md) describes how we want to discover readable rules in trained models and test when those rules can save memory.
+
 You can run the research tools below from the source code. They are not part of the installed AIM. The GPU results come from specific tests on one device. Most of these pages are in Polish.
 
 - [Loading Qwen4 experts on demand](docs/eksperci-25.md) rebuilds the GGUF blocks chosen by the router and uses the llama.cpp CPU kernels. The experiment needs a separate bridge for Windows.

@@ -115,7 +115,7 @@ Na 32 ciągach losowych słów z powtórką porównaliśmy mapę z czterema gło
 
 - **Trzy z czterech głowic są na czele mapy liczonej średnią.** 17/3 mapa przeoczyła: wyłączona sama prawie nie szkodzi.
 - **Zero i średnia dają różne mapy.** Zero może wypychać sieć w stan, którego zwykle nie widzi. W sieciach losowych, w których nic nie ma, na 32 ciągach typowy skutek przy zerze to aż 0,74 nata, a przy średniej 0,24. Na wielu ciągach lepiej więc wybrać średnią.
-- **Mapa wskazuje, co sprawdzić, a niczego nie rozstrzyga.** Pomysły o głowicach zapasowych i równoległych sprawdzamy osobno, na nowych ciągach i według zasad zapisanych przed pomiarem: [18/8 i 17/8, wynik](checks/WYNIK-18-8.md) oraz [17/4 i 17/5, zasady](checks/KRYTERIA-17.md).
+- **Mapa wskazuje, co sprawdzić, a niczego nie rozstrzyga.** Pomysły o głowicach zapasowych i równoległych sprawdzamy osobno, na nowych ciągach i według zasad zapisanych przed pomiarem: [18/8 i 17/8, wynik](checks/WYNIK-18-8.md) oraz [17/4 i 17/5, wynik](checks/WYNIK-17.md).
 
 ## Porównanie A/B
 

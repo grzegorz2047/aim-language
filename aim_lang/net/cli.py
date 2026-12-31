@@ -14,7 +14,8 @@ from safetensors.numpy import load, save
 
 from .syntax import format_net, parse_net
 from .build import DTYPES, GRAPH_OPS, build_net, port
-from .convert import LIMIT, digest, file_info, read_limited, reference, translate
+from .convert import LIMIT, digest, file_info, read_limited, read_program, reference, translate
+from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
 from .verify import compare, make_session, structure
@@ -59,7 +60,7 @@ def _dependencies(net):
     return ([net.weights_file] if net.weights_file else []) + [g.file for g in net.graphs]
 
 
-def _source(path, snapshot=None):
+def _source(path, snapshot=None, limits=DEFAULT):
     if path.suffix.lower() != ".aim":
         raise ValueError("Podaj źródło net z rozszerzeniem .aim.")
     if snapshot is None:
@@ -71,7 +72,7 @@ def _source(path, snapshot=None):
     net = parse_net(raw.decode("utf-8-sig"), modules)
     base = target.parent
     files = {}
-    remaining = LIMIT
+    used = 0
     for name in dict.fromkeys(_dependencies(net)):
         try:
             target = (base / name).resolve(strict=True)
@@ -80,8 +81,8 @@ def _source(path, snapshot=None):
             raise ValueError(f"Brak pliku {kind} {name!r} obok programu.") from exc
         if target.parent != base:
             raise ValueError(f"Plik {name!r} prowadzi poza katalog programu.")
-        files[name] = read_limited(target, remaining)
-        remaining -= len(files[name])
+        files[name] = read_program(target, limits, used)
+        used += len(files[name])
     return net, files, {**modules.files, path.name: raw}
 
 
@@ -91,39 +92,50 @@ def _bundle(net, files):
     return save({name: np.frombuffer(data, np.uint8) for name, data in payload.items()})
 
 
-def _compiled(data):
+def _compiled(data, limits=DEFAULT):
     try:
         tensors = load(data)
     except Exception as exc:
         raise ValueError("Nie można odczytać sieci SafeTensors.") from exc
     if "aim.source" not in tensors or any(a.dtype != np.uint8 or a.ndim != 1 for a in tensors.values()):
         raise ValueError("Oczekiwano programu net zbudowanego przez aim build.")
-    net = parse_net(tensors.pop("aim.source").tobytes().decode("utf-8"))
+    source = tensors.pop("aim.source").tobytes()
+    if len(source) > 2 * LIMIT:
+        # Większy limit wag nie zwiększa miejsca na sam kod.
+        raise ValueError(f"Kod programu w SafeTensors przekracza {2 * LIMIT} B.")
+    net = parse_net(source.decode("utf-8"))
     if set(tensors) != set(_dependencies(net)):
         raise ValueError("Niepełny lub nadmiarowy zestaw plików w sieci SafeTensors.")
-    return build_net(net, {name: a.tobytes() for name, a in tensors.items()})
+    return build_net(net, {name: a.tobytes() for name, a in tensors.items()}, limits)
 
 
-def _model(path, snapshot=None):
+def _read_compiled(path, limits):
+    """Kod, wagi i fragmenty w jednym pliku. Każda część ma osobną kontrolę po odczycie."""
+    if path.is_file() and path.stat().st_size > 2 * limits.bytes:
+        raise limits.weights_error(f"Za duży plik {path.name!r}", -(-path.stat().st_size // 2))
+    return read_limited(path, 2 * limits.bytes)
+
+
+def _model(path, snapshot=None, limits=DEFAULT):
     """Model i jego pliki pochodzą z jednego odczytu, także przy zmianach na dysku."""
     if path.suffix.lower() == ".aim":
-        net, dependencies, sources = _source(path, snapshot)
-        model = build_net(net, dependencies)
+        net, dependencies, sources = _source(path, snapshot, limits)
+        model = build_net(net, dependencies, limits)
         return model, {name: file_info(data) for name, data in (dependencies | sources).items()}
     if path.suffix.lower() == ".safetensors":
-        raw = read_limited(path, 2 * LIMIT)
-        return _compiled(raw), {path.name: file_info(raw)}
-    model, _, info = reference(path)
+        raw = _read_compiled(path, limits)
+        return _compiled(raw, limits), {path.name: file_info(raw)}
+    model, _, info = reference(path, limits)
     return model, info["files"]
 
 
-def _build(path, snapshot=None):
-    net, files, _ = _source(path, snapshot)
-    model = build_net(net, files)
+def _build(path, snapshot=None, limits=DEFAULT):
+    net, files, _ = _source(path, snapshot, limits)
+    model = build_net(net, files, limits)
     make_session(model)
     bundle = _bundle(net, files)
     data = model.SerializeToString()
-    if len(bundle) > 2 * LIMIT or _compiled(bundle).SerializeToString() != data:
+    if len(bundle) > 2 * limits.bytes or _compiled(bundle, limits).SerializeToString() != data:
         raise ValueError("Nie udało się odtworzyć identycznego planu z SafeTensors.")
     targets = {path.with_suffix(".onnx"): data, path.with_suffix(".safetensors"): bundle}
     _write_new(targets)
@@ -193,10 +205,10 @@ def _loss_warnings(report):
                "Jeśli ich potrzebujesz, zachowaj oryginalny model.")
 
 
-def _verify(args):
+def _verify(args, limits):
     converting = args.command == "convert"
     ref = args.model if converting else args.against
-    original, inferred, snapshot = reference(ref)
+    original, inferred, snapshot = reference(ref, limits)
     files = {}
     if converting:
         dest = args.output or ref.with_name(ref.stem + "-net.aim")
@@ -210,14 +222,14 @@ def _verify(args):
         raw_names = read_limited(args.names, MAX_NAMES_BYTES) if args.names else None
         names = None if raw_names is None else read_names(raw_names)
         text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat,
-                                                names=names)
+                                                names=names, limits=limits)
         if names is not None:
             report["discovery"]["names"].update(file=args.names.name, **file_info(raw_names))
         files = {dest.parent / name: raw for name, raw in assets.items()}
         files[dest] = text.encode("utf-8")
         manifest = {p.name: file_info(raw) for p, raw in files.items()}
     else:
-        model, manifest = _model(args.source)
+        model, manifest = _model(args.source, limits=limits)
         report = {"program": str(args.source)}
     report["files"] = manifest
     report["program_bytes"] = sum(item["bytes"] for item in manifest.values())
@@ -297,13 +309,13 @@ def _verify(args):
     return 0 if report["ok"] else (1 if not (proof["exact"] and graph_check["exact"]) else 2)
 
 
-def _run(args):
-    model, _ = _model(args.model)
+def _run(args, limits):
+    model, _ = _model(args.model, limits=limits)
     data = args.tensor
     if data.startswith("@"):
         data = read_limited(Path(data[1:])).decode("utf-8-sig")
     value = json.loads(data)
-    expected = port(model.graph.input[0])
+    expected = port(model.graph.input[0], limits)
     dtype = np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[expected.dtype]))
     try:
         # Konwersja do dtype modelu nie może obcinać części ułamkowej ani zawijać bajtów.
@@ -330,7 +342,7 @@ def _run(args):
         y, = session.run(None, {expected.name: x})
     except Exception as exc:
         raise ValueError(f"Błąd wykonania sieci: {exc}") from exc
-    output = port(model.graph.output[0])
+    output = port(model.graph.output[0], limits)
     output_dtype = np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[output.dtype]))
     if y.shape != output.shape or y.dtype != output_dtype:
         raise ValueError(f"Niezgodny wynik {output.name!r}. Oczekiwano {output_dtype} {output.shape}, "
@@ -343,11 +355,11 @@ def _run(args):
         print(json.dumps(y.tolist(), allow_nan=False))
 
 
-def _inspect(args, snapshot=None):
-    model, _ = _model(args.model, snapshot)
+def _inspect(args, snapshot, limits):
+    model, _ = _model(args.model, snapshot, limits)
     ops = [n.op_type for n in model.graph.node]
-    info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0])),
-            "output": asdict(port(model.graph.output[0])), "operations": ops,
+    info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0], limits)),
+            "output": asdict(port(model.graph.output[0], limits)), "operations": ops,
             "graph_operations": [op for op in ops if op in GRAPH_OPS],
             "opset": model.opset_import[0].version, "ir_version": model.ir_version}
     if args.json:
@@ -364,6 +376,8 @@ def _multi(args, path=None, source=None):
     """multi nie przechodzi przez wykonawcę CPU."""
     from .multi import read_multi, translate_multi
 
+    if given(args):
+        raise ValueError("--max-weights i --max-steps nie dotyczą trybu multi. Ma on własne, stałe limity.")
     if args.command == "convert":
         if args.strict or args.flat or args.cases or args.with_probes:
             raise ValueError("--multi sprawdza strukturę bez --strict, --flat, --cases i --with-probes.")
@@ -396,6 +410,7 @@ def _multi(args, path=None, source=None):
 
 def command(args):
     action = args.command
+    limits = from_args(args)
     try:
         if action in ("build", "check", "verify"):
             if any(getattr(args, key, None) for key in
@@ -411,7 +426,7 @@ def command(args):
             if getattr(args, "lower_op", None):
                 raise ValueError("--lower-op wymaga --multi.")
         if action in ("convert", "verify"):
-            return _verify(args)
+            return _verify(args, limits)
         snapshot = None
         if action in ("check", "inspect", "build"):
             path = args.model if action == "inspect" else args.source
@@ -429,14 +444,14 @@ def command(args):
                     getattr(args, key) is not None for key in
                     ("units", "shared", "deadline", "resume", "save_state", "chunk_size")):
                 raise ValueError("--tensor wymaga CPU i pojedynczego wejścia bez opcji strumienia.")
-            _run(args)
+            _run(args, limits)
         elif action == "inspect":
-            _inspect(args, snapshot)
+            _inspect(args, snapshot, limits)
         elif action == "build":
-            _build(args.source, snapshot)
+            _build(args.source, snapshot, limits)
         elif action == "check":
-            net, files, _ = _source(args.source, snapshot)
-            model = build_net(net, files)
+            net, files, _ = _source(args.source, snapshot, limits)
+            model = build_net(net, files, limits)
             make_session(model)
             print(f"OK: net {net.name}, operacje: {len(model.graph.node)}, "
                   f"fragmenty graph: {len(net.graphs)}, funkcje fn: {len(net.functions)}.")

@@ -2,13 +2,13 @@
 
 import hashlib
 import unittest
-from unittest.mock import patch
 
 import numpy as np
 from safetensors.numpy import save
 
 from aim_lang.net.syntax import Function, Port, Step, format_net, parse_net
 from aim_lang.net.build import build_net, expand_functions
+from aim_lang.net.limits import Limits
 from aim_lang.net.verify import make_session, structure
 
 
@@ -233,5 +233,5 @@ class NetFunctionsTests(unittest.TestCase):
         self.assertEqual(len(expand_functions(parse_net(source + " return v1024 }"))), 2048)
         with self.assertRaisesRegex(ValueError, "2048"):
             build_net(parse_net(source + " let y = neg(v1024) return y }"), {})
-        with patch("aim_lang.net.build.MAX_BYTES", 100), self.assertRaisesRegex(ValueError, "argumentów"):
-            expand_functions(parse_net(SOURCE.replace("__fn1", "x" * 60)))
+        with self.assertRaisesRegex(ValueError, "argumentów"):
+            expand_functions(parse_net(SOURCE.replace("__fn1", "x" * 60)), limits=Limits(bytes=100))

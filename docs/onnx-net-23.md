@@ -127,8 +127,37 @@ Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznac
 
 ## Zakres wersji 23.0
 
-Program `net` jest samodzielny. Obsługuje jedno wejście i jedno wyjście o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, do 2048 działań i 64 MiB grafu z wagami. Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
+Program `net` jest samodzielny. Obsługuje jedno wejście i jedno wyjście o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, domyślnie do 2048 działań i 64 MiB grafu z wagami ([jak zwiększyć limity](#większe-sieci)). Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
 
 Konwerter odrzuca m.in. nieznane operatory, pętle, własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary. Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.
+
+### Większe sieci
+
+Domyślne limity chronią przed plikiem, który zająłby całą pamięć. Jeśli znasz program i masz dość RAM, podaj większe:
+
+```sh
+aim build siec.aim --max-weights 512MiB --max-steps 8192
+```
+
+| Opcja | Czego dotyczy | Domyślnie | Najwięcej |
+|---|---|---:|---:|
+| `--max-weights` | Wagi razem z grafem. Pojedynczy tensor może mieć tyle liczb, ile f32 mieści się w tym limicie. | `64MiB` | `2047MiB` |
+| `--max-steps` | Działania po rozwinięciu funkcji `fn`. Wag może być najwyżej dwa razy tyle. | `2048` | `65536` |
+
+- Obie opcje mają `check`, `build`, `convert`, `verify`, `inspect` i `run`. Podaj je w każdym poleceniu, które czyta większy program, także gotowy `.onnx` lub `.safetensors`. Po przekroczeniu limitu AIM wypisuje potrzebny rozmiar, jeśli go zna, i nazwę opcji.
+- Limitu nie da się ustawić w pliku `.aim`. Cudzy program nie może więc sam go podnieść.
+- Pozostałe kontrole działają bez zmian: sumy SHA-256, typy, wymiary i odrzucanie NaN.
+- Tryb `multi` ma [własne limity](multi-net-25.md) i nie przyjmuje tych opcji.
+- Górna granica wynika z formatu ONNX. Pojedynczy plik nie może mieć 2 GiB.
+
+**Budowanie potrzebuje znacznie więcej RAM niż same wagi.** W naszej próbie szczyt dla `build` rósł o około 14 MiB na każdy dodany 1 MiB wag, dla `check` o około 9, a dla `run` z ONNX o około 7. Pomiar na sztucznych wagach f32 w Windows, Python 3.14, po jednym przebiegu:
+
+| Wagi | `check` | `build` | `run` |
+|---:|---:|---:|---:|
+| 56 MiB | 591 MiB | 877 MiB | 477 MiB |
+| 128 MiB | 1239 MiB | 1885 MiB | 982 MiB |
+| 256 MiB | 2391 MiB | 3677 MiB | 1878 MiB |
+
+Większych wag nie mierzyliśmy. Przy tym samym tempie `build` z 512 MiB wag potrzebowałby około 7 GiB.
 
 Limity rozmiaru nie ograniczają czasu wykonania. Nawet mały graf z dużym oknem splotu lub łączenia wartości (`Conv`, `MaxPool`, `AveragePool`) może liczyć jedną próbkę bardzo długo. Przed weryfikacją dużego zbioru sprawdź czas na kilku reprezentatywnych wejściach. Dla automatycznych zadań ustaw limit czasu i pamięci procesu w środowisku uruchomieniowym.

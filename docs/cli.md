@@ -138,6 +138,7 @@ W poniższej tabeli `aim` oznacza zainstalowane polecenie albo wywołanie przez 
 | `aim check program.aim` | [Sprawdza](sprawdzanie.md) kod, rozmiar sieci, importy i zbiory danych. Pomija uczenie i wykonanie. |
 | `aim verify demos/tekst17/filtr.aim "A 1 2"` | Uruchamia program na podanym wejściu w obu formatach, z optymalizacją i bez. Zwraca jeden wspólny wynik. |
 | `aim build program.aim` | Zapisuje obok źródła `program.onnx` i `program.safetensors`. Dla bloków `train` w programie sekwencyjnym zapisuje też klasyfikatory. W programie ramkowym zapisz je poleceniem `train`. W obu przypadkach wypisuje trafność treningu i walidacji. |
+| `aim build siec.aim --max-weights 512MiB --max-steps 8192` | Buduje [większy program `net`](onnx-net-23.md#większe-sieci). Domyślne limity to 64 MiB wag z grafem i 2048 działań. |
 | `aim build -O program.aim` | Zapisuje [mniejsze pliki programu](optymalizacja.md) z końcówką `.opt.onnx` i `.opt.safetensors`. |
 | `aim train program.aim` | [Trenuje](trening.md) klasyfikatory i zapisuje po dwa pliki dla każdego, np. `program.rgb.onnx` i `program.rgb.safetensors`. |
 | `aim profile program.aim --json` | [Mierzy czas, rozmiar i pamięć procesu](profilowanie.md). |

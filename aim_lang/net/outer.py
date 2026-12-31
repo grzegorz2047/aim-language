@@ -3,14 +3,13 @@
 import numpy as np
 
 
-_LIMIT = 16 * 1024 * 1024
+_LIMIT = 16 * 1024 * 1024  # Tylko dla szukania przy konwersji. Rozmiar wag programu sprawdza build.
 _TILE = 64 * 1024
 
 
 def _shape(shape):
     return (isinstance(shape, tuple) and len(shape) == 2
-            and all(type(d) is int and d > 0 for d in shape)
-            and shape[0] * shape[1] <= _LIMIT)
+            and all(type(d) is int and d > 0 for d in shape))
 
 
 def _finite(a):
@@ -85,7 +84,8 @@ def _exceptions(matrix, x, y, limit):
 def factor(matrix: np.ndarray) -> tuple[np.ndarray, ...] | None:
     """Znajdź bezstratny rozkład lub zwróć None. Brak wyniku nie wyklucza innego rozkładu."""
     if (type(matrix) is not np.ndarray or matrix.dtype != np.float32
-            or not matrix.flags.c_contiguous or not _shape(matrix.shape)):
+            or not matrix.flags.c_contiguous or not _shape(matrix.shape)
+            or matrix.size > _LIMIT):
         return None
     m, n = matrix.shape
     if matrix.size <= m + n or not _finite(matrix):

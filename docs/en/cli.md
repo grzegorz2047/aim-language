@@ -138,6 +138,7 @@ In the table below, `aim` means the installed command or a call through `python 
 | `aim check program.aim` | [Checks](../sprawdzanie.md) the code, network size, imports and datasets. Skips training and execution. |
 | `aim verify demos/tekst17/filtr.aim "A 1 2"` | Runs the program on the given input in both formats, with and without optimisation. Returns one common result. |
 | `aim build program.aim` | Saves `program.onnx` and `program.safetensors` next to the source. For `train` blocks in a sequential program, it also saves the classifiers. In a frame program, save them with the `train` command. In both cases it prints the training and validation accuracy. |
+| `aim build siec.aim --max-weights 512MiB --max-steps 8192` | Builds [a larger `net` program](../onnx-net-23.md#większe-sieci) (guide in Polish). The default limits are 64 MiB of weights with the graph and 2048 operations. |
 | `aim build -O program.aim` | Saves [smaller program files](../optymalizacja.md) ending in `.opt.onnx` and `.opt.safetensors`. |
 | `aim train program.aim` | [Trains](trening.md) the classifiers and saves two files for each, for example `program.rgb.onnx` and `program.rgb.safetensors`. |
 | `aim profile program.aim --json` | [Measures time, size and process memory](../profilowanie.md). |

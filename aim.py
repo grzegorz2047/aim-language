@@ -431,7 +431,7 @@ def is_net_program(args):
                 return b"AIM.net/23" in stream.read(32)
             if path.suffix.lower() == ".safetensors":
                 size = int.from_bytes(stream.read(8), "little")
-                return size <= 2**20 and b'"aim.source":' in stream.read(size)
+                return size <= 2**25 and b'"aim.source":' in stream.read(size)
     return False
 
 
@@ -491,6 +491,7 @@ def main():
     commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
     generations.register(commands)
     evidence.register(commands)
+    from aim_lang.net import limits as net_limits
     from aim_lang.records import resolve
     resolve.register(commands)
     from aim_lang.records import offers
@@ -657,12 +658,20 @@ def main():
     runner.add_argument("--live", action="store_true",
                         help="Wysyłaj wyniki po każdej porcji, także przed końcem strumienia")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
+    for action in (converter, checker, verifier, compiler, inspector, runner):
+        net_limits.add_options(action)
     args = parser.parse_args()
     token = None
     try:
         if is_net_program(args):
             from aim_lang.net.cli import command
             raise SystemExit(command(args))
+        if net_limits.given(args):
+            path = args.model if args.command in ("inspect", "run") else args.source
+            path.stat()  # Przy błędnej ścieżce powiedz o braku pliku, a nie o rodzaju programu.
+            if args.command == "run":
+                raise ValueError("--max-weights i --max-steps w run wymagają programu net i --tensor.")
+            raise ValueError("--max-weights i --max-steps dotyczą tylko programów net.")
         if args.command in ("check", "test", "pack", "build"):
             if args.source and args.source.suffix.lower() == ".json":
                 if args.command == "test":

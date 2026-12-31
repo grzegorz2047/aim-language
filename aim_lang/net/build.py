@@ -9,6 +9,7 @@ import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
+from .limits import DEFAULT
 from .syntax import MAX_DEPTH, MAX_VECTOR_F32, Net, Port, Step, check_order
 from .matrix import restore_matrix
 
@@ -33,31 +34,31 @@ GRAPH_OPS = {
     "Conv", "MaxPool", "AveragePool", "BatchNormalization", "GlobalAveragePool",
     "GlobalMaxPool",
 }
-MAX_BYTES = 64 * 1024 * 1024
-MAX_ELEMENTS = 16 * 1024 * 1024
-MAX_STEPS = 2048
+MAX_BYTES = DEFAULT.bytes  # Stały limit trybu multi.
 
 
-def _check_shape(name, dtype, shape):
+def _check_shape(name, dtype, shape, limits):
     if dtype not in _TYPES:
         raise ValueError(f"Nieobsługiwany typ tensora {name!r} w sieci AIM.")
-    if len(shape) > 16 or any(n <= 0 for n in shape) or math.prod(shape) > MAX_ELEMENTS:
-        raise ValueError(f"Zbyt duży, pusty lub dynamiczny tensor {name!r}.")
+    if len(shape) > 16 or any(n <= 0 for n in shape):
+        raise ValueError(f"Pusty lub dynamiczny tensor {name!r} albo więcej niż 16 wymiarów.")
+    if math.prod(shape) > limits.elements:
+        raise limits.weights_error(f"Zbyt duży tensor {name!r}", 4 * math.prod(shape))
 
 
-def port(value_info) -> Port:
+def port(value_info, limits=DEFAULT) -> Port:
     tensor = value_info.type.tensor_type
     if not tensor.HasField("shape"):
         raise ValueError(f"Brak stałego kształtu tensora {value_info.name!r}.")
     shape = tuple(dim.dim_value for dim in tensor.shape.dim)
-    _check_shape(value_info.name, tensor.elem_type, shape)
+    _check_shape(value_info.name, tensor.elem_type, shape, limits)
     return Port(value_info.name, _TYPES[tensor.elem_type], shape)
 
 
-def _check_tensor(tensor):
+def _check_tensor(tensor, limits):
     if tensor.external_data or tensor.data_location != T.DEFAULT or tensor.HasField("segment"):
         raise ValueError("Sieć nie obsługuje zewnętrznych ani dzielonych tensorów ONNX.")
-    _check_shape(tensor.name, tensor.data_type, tensor.dims)
+    _check_shape(tensor.name, tensor.data_type, tensor.dims, limits)
     try:
         array = numpy_helper.to_array(tensor)
     except (ValueError, TypeError, OverflowError) as err:
@@ -66,7 +67,7 @@ def _check_tensor(tensor):
         raise ValueError(f"Tensor {tensor.name!r} zawiera NaN lub nieskończoność.")
 
 
-def _check_node(node):
+def _check_node(node, limits):
     op = node.op_type
     if node.domain or node.overload or (op not in OPS.values() and op not in GRAPH_OPS):
         raise ValueError(f"Nieobsługiwany operator ONNX {op!r} w sieci AIM.")
@@ -80,15 +81,15 @@ def _check_node(node):
         if (len(node.attribute) != 1 or node.attribute[0].name != "value"
                 or node.attribute[0].type != A.TENSOR):
             raise ValueError("Constant wymaga pojedynczego tensora value.")
-        _check_tensor(node.attribute[0].t)
+        _check_tensor(node.attribute[0].t, limits)
         return
     for attr in node.attribute:
         if attr.type not in (A.INT, A.FLOAT, A.INTS, A.STRING) or attr.ref_attr_name:
             raise ValueError(f"Nieobsługiwany atrybut {op}.{attr.name}.")
         if attr.name == "training_mode" and attr.i:
             raise ValueError("BatchNormalization nie obsługuje trybu treningu.")
-        if (not math.isfinite(attr.f) or len(attr.ints) > 32 or abs(attr.i) > MAX_ELEMENTS
-                or any(abs(d) > MAX_ELEMENTS for d in attr.ints)):
+        if (not math.isfinite(attr.f) or len(attr.ints) > 32 or abs(attr.i) > limits.elements
+                or any(abs(d) > limits.elements for d in attr.ints)):
             raise ValueError(f"Nieprawidłowa wartość {op}.{attr.name}.")
         if attr.name in ("kernel_shape", "strides", "dilations") and any(d < 1 for d in attr.ints):
             raise ValueError(f"Nieprawidłowy wymiar {op}.{attr.name}.")
@@ -104,8 +105,8 @@ def _match(actual: Port, expected: Port):
         )
 
 
-def _ports(graph):
-    tensors = {v.name: port(v) for v in (*graph.input, *graph.value_info, *graph.output)}
+def _ports(graph, limits):
+    tensors = {v.name: port(v, limits) for v in (*graph.input, *graph.value_info, *graph.output)}
     for weight in graph.initializer:
         tensors[weight.name] = Port(weight.name, _TYPES[weight.data_type], tuple(weight.dims))
     return tensors
@@ -122,9 +123,10 @@ def _check_conv(node, tensors):
         raise ValueError("Niezgodne wymiary wejścia, filtra lub przesunięcia Conv.")
 
 
-def _check_inferred(graph, tensors):
-    if sum(math.prod(t.shape) for t in tensors.values()) > 4 * MAX_ELEMENTS:
-        raise ValueError("Za duża suma rozmiarów tensorów w sieci AIM.")
+def _check_inferred(graph, tensors, limits):
+    total = sum(math.prod(t.shape) for t in tensors.values())
+    if total > 4 * limits.elements:
+        raise limits.weights_error("Za duża suma rozmiarów tensorów w sieci AIM", total)
     used = {graph.output[0].name}
     for node in reversed(graph.node):
         if node.output[0] not in used:
@@ -164,13 +166,19 @@ def standard_domain(model):
     return result
 
 
-def validate_model(model: onnx.ModelProto) -> onnx.ModelProto:
+def validate_model(model: onnx.ModelProto, limits=DEFAULT) -> onnx.ModelProto:
     """Zwróć sprawdzoną kopię z kształtami wynikającymi z działań i wejść."""
     model = standard_domain(model)
     graph = model.graph
-    if (model.ByteSize() > MAX_BYTES or not 1 <= len(graph.node) <= MAX_STEPS
-            or len(graph.initializer) > 4096):
-        raise ValueError("Pusta lub za duża sieć AIM (do 64 MiB i 2048 działań).")
+    if not graph.node:
+        raise ValueError("Pusta sieć AIM.")
+    if model.ByteSize() > limits.bytes:
+        raise limits.weights_error("Za duża sieć AIM", model.ByteSize())
+    if len(graph.node) > limits.steps:
+        raise limits.steps_error("Za dużo działań w sieci AIM", len(graph.node))
+    if len(graph.initializer) > 2 * limits.steps:
+        raise limits.steps_error(f"Za dużo wag w sieci AIM, {len(graph.initializer)} przy dwóch na działanie",
+                                 -(-len(graph.initializer) // 2))
     if (len(model.opset_import) != 1 or model.opset_import[0].domain
             or not 13 <= model.opset_import[0].version <= onnx.defs.onnx_opset_version()
             or not 7 <= model.ir_version <= onnx.IR_VERSION or model.functions
@@ -179,14 +187,14 @@ def validate_model(model: onnx.ModelProto) -> onnx.ModelProto:
                          "treningu i rzadkich wag.")
     if not graph.input or len(graph.output) != 1:
         raise ValueError("Sieć AIM wymaga wejścia i jednego wyjścia.")
-    declared = [port(v) for v in (*graph.input, *graph.value_info, *graph.output)]
+    declared = [port(v, limits) for v in (*graph.input, *graph.value_info, *graph.output)]
     inputs = {v.name for v in graph.input}
     for tensor in graph.initializer:
         if tensor.name in inputs:
             raise ValueError("Waga sieci nie może być równocześnie wejściem ONNX.")
-        _check_tensor(tensor)
+        _check_tensor(tensor, limits)
     for node in graph.node:
-        _check_node(node)
+        _check_node(node, limits)
     try:
         onnx.checker.check_model(model)
         # Nie ufamy deklaracjom kształtów pośrednich ani końcowego. Przykładowo
@@ -200,8 +208,8 @@ def validate_model(model: onnx.ModelProto) -> onnx.ModelProto:
     except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError,
             ValueError, RuntimeError) as err:
         raise ValueError(f"Niepoprawna sieć ONNX. {err}") from err
-    tensors = _ports(inferred.graph)
-    _check_inferred(inferred.graph, tensors)
+    tensors = _ports(inferred.graph, limits)
+    _check_inferred(inferred.graph, tensors, limits)
     for expected in declared:
         if expected.name not in tensors:
             raise ValueError(f"Nieznany tensor ONNX {expected.name!r}.")
@@ -209,16 +217,18 @@ def validate_model(model: onnx.ModelProto) -> onnx.ModelProto:
     return inferred
 
 
-def _verified(blobs, filename, digest):
+def _verified(blobs, filename, digest, limits):
     if filename not in blobs:
         raise ValueError(f"Brakuje pliku {filename!r}.")
     data = blobs[filename]
-    if len(data) > MAX_BYTES or hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f"Za duży plik lub niezgodna suma SHA-256 pliku {filename!r}.")
+    if len(data) > limits.bytes:
+        raise limits.weights_error(f"Za duży plik {filename!r}", len(data))
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(f"Niezgodna suma SHA-256 pliku {filename!r}.")
     return data
 
 
-def _weights(net, blobs):
+def _weights(net, blobs, limits):
     if net.weights_file is None:
         if net.weights or net.recipes:
             raise ValueError("Brakuje deklaracji pliku wag.")
@@ -230,12 +240,10 @@ def _weights(net, blobs):
     if len(rules) != len(net.recipes) or not rules.keys() <= names:
         raise ValueError("Powtórzona lub nieznana definicja wagi.")
     physical = names - rules.keys()
-    remaining = MAX_BYTES
+    total = 0
     for w in net.weights:
-        _check_shape(w.name, DTYPES[w.dtype], w.shape)
-        remaining -= math.prod(w.shape) * np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[w.dtype])).itemsize
-        if remaining < 0:
-            raise ValueError("Odtworzone wagi przekraczają łącznie 64 MiB.")
+        _check_shape(w.name, DTYPES[w.dtype], w.shape, limits)
+        total += math.prod(w.shape) * np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[w.dtype])).itemsize
         if w.name in rules:
             if w.dtype != "f32" or len(w.shape) != 2:
                 raise ValueError("Funkcja wagi wymaga dwuwymiarowej macierzy f32.")
@@ -243,7 +251,9 @@ def _weights(net, blobs):
                 if key in physical or key in names:
                     raise ValueError(f"Powtórzona nazwa składnika wagi {key!r}.")
                 physical.add(key)
-    data = _verified(blobs, net.weights_file, net.weights_sha256)
+    if total > limits.bytes:
+        raise limits.weights_error("Za duży łączny rozmiar wag po odtworzeniu", total)
+    data = _verified(blobs, net.weights_file, net.weights_sha256, limits)
     try:
         arrays = load(data)
     except Exception as err:
@@ -263,8 +273,8 @@ def _weights(net, blobs):
     return result
 
 
-def _fragment(net, decl, blobs):
-    data = _verified(blobs, decl.file, decl.sha256)
+def _fragment(net, decl, blobs, limits):
+    data = _verified(blobs, decl.file, decl.sha256, limits)
     try:
         model = onnx.load_model_from_string(data)
     except Exception as err:
@@ -273,7 +283,7 @@ def _fragment(net, decl, blobs):
     if (len(graph.node) != 1 or graph.node[0].op_type not in GRAPH_OPS or graph.initializer
             or len(graph.input) != len(decl.inputs)):
         raise ValueError(f"Fragment {decl.name!r} musi być jedną dozwoloną operacją bez wag.")
-    model = validate_model(model)
+    model = validate_model(model, limits)
     graph = model.graph
     node = graph.node[0]
     if (model.ir_version != net.ir_version or model.opset_import[0].version != net.opset
@@ -281,8 +291,8 @@ def _fragment(net, decl, blobs):
             or node.output[0] != graph.output[0].name):
         raise ValueError(f"Niezgodna wersja lub kolejność portów fragmentu {decl.name!r}.")
     for value, expected in zip(graph.input, decl.inputs, strict=True):
-        _match(port(value), expected)
-    _match(port(graph.output[0]), decl.output)
+        _match(port(value, limits), expected)
+    _match(port(graph.output[0], limits), decl.output)
     return node
 
 
@@ -309,14 +319,14 @@ def _constant(step, weights):
     return numpy_helper.from_array(array)
 
 
-def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
+def expand_functions(net: Net, calls: list | None = None, limits=DEFAULT) -> tuple[Step, ...]:
     """Rozwiń wywołania fn w miejscu użycia, bez zmiany kolejności działań.
 
     Do calls trafiają pary (funkcja, wywołanie) z nazwami z rozwiniętego programu.
     """
-    if (len(net.steps) > MAX_STEPS or len(net.graphs) > MAX_STEPS
-            or sum(len(fn.steps) for fn in net.functions) > MAX_STEPS):
-        raise ValueError(f"Sieć AIM może zawierać do {MAX_STEPS} działań.")
+    written = max(len(net.steps), len(net.graphs), sum(len(fn.steps) for fn in net.functions))
+    if written > limits.steps:
+        raise limits.steps_error("Za dużo działań w sieci AIM", written)
     if not net.functions:
         return net.steps
     functions = {fn.name: fn for fn in net.functions}
@@ -354,13 +364,14 @@ def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
         if depths[fn.name] > MAX_DEPTH:
             raise ValueError(f"Funkcja {fn.name!r} przekracza limit {MAX_DEPTH} poziomów wywołań fn.")
 
-    if sum(sizes.get(s.op, 1) for s in net.steps) > MAX_STEPS:
-        raise ValueError(f"Sieć AIM po rozwinięciu fn przekracza {MAX_STEPS} działań.")
+    expanded = sum(sizes.get(s.op, 1) for s in net.steps)
+    if expanded > limits.steps:
+        raise limits.steps_error("Za dużo działań w sieci AIM po rozwinięciu fn", expanded)
     occupied = {net.input.name, *(w.name for w in net.weights), *(s.output for s in net.steps)}
     candidates = (f"__fn{i}" for i in count(1))
     fresh = (name for name in candidates if name not in occupied)
     steps = []
-    remaining = MAX_BYTES
+    remaining = limits.bytes
 
     def expand(call):
         nonlocal remaining
@@ -380,7 +391,7 @@ def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
             # Wielokrotne użycie długiej nazwy nie może utworzyć olbrzymiego węzła.
             remaining -= sum(len(arg) + 2 for arg in args)
             if remaining < 0:
-                raise ValueError("Za duży rozmiar argumentów po rozwinięciu fn.")
+                raise limits.weights_error("Za duży rozmiar argumentów po rozwinięciu fn")
             out = call.output if s.output == fn.output.name else next(fresh)
             expand(Step(out, s.op, args, s.attrs))
             scope[s.output] = out
@@ -390,13 +401,13 @@ def expand_functions(net: Net, calls: list | None = None) -> tuple[Step, ...]:
     return tuple(steps)
 
 
-def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
+def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT) -> onnx.ModelProto:
     """Wstaw zachowane operacje wprost w graf. Nie zmieniaj kolejności obliczeń."""
     if not 13 <= net.opset <= onnx.defs.onnx_opset_version() or not 7 <= net.ir_version <= onnx.IR_VERSION:
         raise ValueError("Nieobsługiwana wersja ONNX w deklaracji opset lub ir.")
     calls = []
-    steps = expand_functions(net, calls)
-    weights = _weights(net, blobs)
+    steps = expand_functions(net, calls, limits)
+    weights = _weights(net, blobs, limits)
     unused = weights.keys() - {name for step in steps for name in step.args}
     if unused:
         raise ValueError(f"Nieużywana waga {min(unused)!r}.")
@@ -406,16 +417,16 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
         raise ValueError(f"Nieużywany fragment graph {min(unused_graphs)!r}.")
     if (OPS.keys() | DTYPES.keys()) & graphs.keys():
         raise ValueError("Nazwa fragmentu graph przesłania działanie sieci AIM.")
-    fragments = {g.name: _fragment(net, g, blobs) for g in net.graphs}
+    fragments = {g.name: _fragment(net, g, blobs, limits) for g in net.graphs}
     nodes = []
     initializers = set()
-    remaining = MAX_BYTES
+    remaining = limits.bytes
     for step in steps:
         # W programach 23.0 vector_f32 mogło nazywać jawnie zadeklarowany graph.
         if step.op in ("constant", "vector_f32") and step.op not in fragments:
             value = _constant(step, weights)
             if value.ByteSize() > remaining:
-                raise ValueError("Za duży łączny rozmiar stałych ONNX.")
+                raise limits.weights_error("Za duży łączny rozmiar stałych ONNX")
             node = helper.make_node("Constant", [], [step.output], value=value)
         elif step.op in DTYPES:
             if step.attrs or len(step.args) != 1:
@@ -438,15 +449,19 @@ def build_net(net: Net, blobs: dict[str, bytes]) -> onnx.ModelProto:
             raise ValueError(f"Nieznane działanie sieci {step.op!r}.")
         remaining -= node.ByteSize()
         if remaining < 0:
-            raise ValueError("Za duży łączny rozmiar działań ONNX.")
+            raise limits.weights_error("Za duży łączny rozmiar działań ONNX")
         nodes.append(node)
         initializers.update(node.input)
+    # Waga w constant i w zwykłym działaniu trafia do grafu dwa razy.
+    size = limits.bytes - remaining + sum(len(weights[n].raw_data) for n in weights.keys() & initializers)
+    if size > limits.bytes:
+        raise limits.weights_error("Za duża sieć AIM", size)
     graph = helper.make_graph(nodes, net.name, [_value(net.input)], [_value(net.output)],
                               [t for name, t in weights.items() if name in initializers])
     model = helper.make_model(graph, ir_version=net.ir_version, producer_name="AIM.net/23",
                               opset_imports=[helper.make_opsetid("", net.opset)])
-    result = validate_model(model)
-    tensors = _ports(result.graph)
+    result = validate_model(model, limits)
+    tensors = _ports(result.graph, limits)
     # Waga użyta wyłącznie w constant trafia do atrybutu, poza inicjalizatorami.
     tensors.update((w.name, w) for w in net.weights)
     calls += [(graphs[step.op], step) for step in net.steps if step.op in graphs]

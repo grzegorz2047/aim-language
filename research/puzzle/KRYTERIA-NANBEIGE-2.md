@@ -131,3 +131,18 @@ Bez B1 nie wolno pisać, że program AIM z opisem daje te same bity. Na C i T to
 - Prawdziwe wzory modelu losowo zamienione między 80 klockami. To pokazuje, na ile klocki są wymienne.
 - Mocniejsza połowa, klocki 1–40, ze wspólną regułą.
 - Lista zgodności z regułą dla każdego z 80 klocków.
+
+## Dopisane po doborze liczb, przed otwarciem tekstów końcowych
+
+**Wspólne liczby dla 80 klocków:** początek 100, zgodne miejsce 10, ważne słowo 1. Premia za ważne słowo jest więc wyłączona. Liczba 10 leży na brzegu siatki, której nie rozszerzamy.
+
+Sześć sposobów wyboru wskazało tylko dwie różne trójki. Wyniki prób w modelu na 16 ciągach i 16 fragmentach roboczych:
+
+| Trójka | Naprawa, ciągi | Wierność, ciągi | Naprawa, tekst | Wierność, tekst |
+|---|---:|---:|---:|---:|
+| **100, 10, 1** | 95% | 94% | 33% | −2% |
+| 300, 10, 2 | 74% | 77% | 26% | 9% |
+
+**Przewidywanie:** C1–C4 przejdą. T1–T3 nie przejdą, bo na zwykłym tekście reguła nie zbliża modelu do oryginału. C7 jest zagrożone: na ciągach reguła odtwarza średnio tylko 29% zmienności wyniku pojedynczego klocka.
+
+Wybór zapisuje [nanbeige-wiele-wybor.json](wyniki/nanbeige-wiele-wybor.json), SHA-256 `ad503ced81766df5eee3488174df157db1c798f223a2c8af072499d6aad716f9`.

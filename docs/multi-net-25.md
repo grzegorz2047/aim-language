@@ -36,7 +36,7 @@ Pierwszy krok ma trzy wiersze. Dodajemy do każdego poprzedni stan i zapamiętuj
 - Literał `Constant(value=i64 [-1])` zawiera wektor długości jeden. `Constant(value=i64 -1)` zawiera skalar. Ciąg po słowie `tensor` zachowuje bajty pojedynczego TensorProto w zapisie szesnastkowym.
 - Atrybut `f32bits "ff800000"` zachowuje dokładny zapis minus nieskończoności. Ta sama składnia służy do przenoszenia bitów NaN. Zwykłe liczby spoza zakresu FP32 są odrzucane.
 - Nazwy operatorów i atrybutów odpowiadają ONNX. Zachowujemy kolejność argumentów i wyników. Każda nazwa wyniku może zostać zdefiniowana tylko raz.
-- Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` ani `--names-template`.
+- Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` ani `--names-template`. Opcja `--blocks` działa tylko z `--multi`.
 
 ## Własne funkcje i moduły
 
@@ -89,6 +89,18 @@ python aim.py convert text.onnx --multi --lower-op GatedRMSNorm -o norm.aim
 Opcję `--lower-op` można powtarzać. Reguły eksperymentalne dotyczą `GatedRMSNorm`, `CausalConvWithState`, `BranchwiseRMSNorm`, `ScaledSiLU` i `GatedAdd`. Podstawą są [schematy operatorów ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/docs/ContribOperators.md). Konwerter zachowuje nieobsługiwane warianty. Zgłasza błąd, jeśli nie rozwinął żadnego wystąpienia wskazanej nazwy. Sprawdza granice każdego rozwinięcia, oryginalne porty i wagi oraz kolejność i pełny zapis pozostałych instrukcji.
 
 Dla `GatedRMSNorm` dzielimy ostatni wymiar na grupy o szerokości wektora wag. W grupie sumujemy kwadraty w kolejności elementów, dzielimy przez szerokość i dodajemy epsilon. Mnożymy dane przez odwrotność pierwiastka, skalę i wynik bramki. Użycie jawnego `Reciprocal` zachowuje na badanym CPU zaokrąglenie przed mnożeniem. Zwykłe `Div(1, x)` i `Mul` silnik potrafił połączyć w jedno dzielenie. Zmieniło to jeden wynik FP16 w próbce AMD.
+
+## Powtarzane bloki (raport)
+
+```powershell
+python aim.py convert model.onnx --multi --blocks -o model.aim
+```
+
+Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
+
+Metoda korzysta tylko z połączeń w grafie. Nie czyta nazw węzłów i nie zależy od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych. Nie zależy od wartości wag.
+
+Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
 
 ## Test na GPU
 

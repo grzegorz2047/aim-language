@@ -941,7 +941,7 @@ def _check_graph(model, ranges, calls=()):
         raise ValueError(f"{hint}Błąd struktury ONNX: {exc}") from exc
 
 
-def translate_multi(path, dest, operators=()):
+def translate_multi(path, dest, operators=(), blocks=False):
     """Odtwórz graf wyłącznie z kodu AIM i danych bez węzłów. Nie uruchamiaj go."""
     if path.suffix.lower() != ".onnx" or dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
         raise ValueError("multi wymaga pliku .onnx i celu .aim w istniejącym katalogu.")
@@ -986,6 +986,9 @@ def translate_multi(path, dest, operators=()):
                   roundtrip_exact=True, original_graph_exact=original == rebuilt,
                   lowered=lowered, expansion_spans=spans, source_bytes=len(source.encode()),
                   data_bytes=len(data))
+    if blocks:
+        from .blocks import find_blocks
+        report["blocks"] = find_blocks(rebuilt)
     return {dest: source.encode(), asset: data}, report
 
 

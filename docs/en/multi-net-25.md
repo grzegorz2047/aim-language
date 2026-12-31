@@ -36,7 +36,7 @@ The first step has three rows. We add the previous state to each of them and rem
 - The literal `Constant(value=i64 [-1])` contains a vector of length one. `Constant(value=i64 -1)` contains a scalar. The string after the word `tensor` keeps the bytes of a single TensorProto in hexadecimal.
 - The attribute `f32bits "ff800000"` keeps the exact representation of minus infinity. The same syntax is used to carry the bits of NaN. Ordinary numbers outside the FP32 range are rejected.
 - The names of operators and attributes match ONNX. We keep the order of arguments and outputs. Each output name can be defined only once.
-- Plain `aim convert` still extracts functions and runs the same trials as before. The `--multi` option is a separate mode for analysing the structure. It cannot be combined with `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` or `--names-template`.
+- Plain `aim convert` still extracts functions and runs the same trials as before. The `--multi` option is a separate mode for analysing the structure. It cannot be combined with `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` or `--names-template`. The `--blocks` option works only with `--multi`.
 
 ## Your own functions and modules
 
@@ -89,6 +89,18 @@ python aim.py convert text.onnx --multi --lower-op GatedRMSNorm -o norm.aim
 You can repeat the `--lower-op` option. There are experimental rules for `GatedRMSNorm`, `CausalConvWithState`, `BranchwiseRMSNorm`, `ScaledSiLU` and `GatedAdd`. They are based on the [ONNX Runtime operator schemas](https://github.com/microsoft/onnxruntime/blob/main/docs/ContribOperators.md). The converter keeps unsupported variants. It reports an error if it has not expanded any occurrence of the given name. It checks the boundaries of each expansion, the original ports and weights, and the order and full text of the remaining instructions.
 
 For `GatedRMSNorm`, we divide the last dimension into groups as wide as the weight vector. Within a group, we sum the squares in the order of the elements, divide by the width and add epsilon. We multiply the data by the reciprocal of the square root, the scale and the result of the gate. On the CPU we studied, an explicit `Reciprocal` keeps the rounding before the multiplication. The engine was able to merge plain `Div(1, x)` and `Mul` into one division. This changed one FP16 result in the AMD sample.
+
+## Repeated blocks (report)
+
+```powershell
+python aim.py convert model.onnx --multi --blocks -o model.aim
+```
+
+The `--blocks` option adds a `blocks` field to the report. The `.aim` code and the data stay the same. The report lists repeated blocks at four levels: layers, parts, fragments and single operators. For each kind of block it gives the number of nodes, the number of occurrences and the node numbers. It also says how many different weight sets the block uses. Fewer sets than occurrences means shared weights, for example a loop over the same layers.
+
+The method uses only the connections in the graph. It does not read node names and does not depend on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
+
+The report is only a hint. Nothing checks it, and it does not change the code. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
 
 ## Test on a GPU
 

@@ -537,6 +537,8 @@ def main():
                            help="Nazwij znalezione funkcje według pliku z nazwami i opisami")
     converter.add_argument("--names-template", type=Path, metavar="NAZWY.json",
                            help="Zapisz też plik do uzupełnienia nazw i opisów funkcji")
+    converter.add_argument("--blocks", action="store_true",
+                           help="W --multi dodaj do raportu powtarzane bloki i wspólne wagi (kod bez zmian)")
     converter.add_argument("--json", action="store_true", help="Wypisz raport porównania w JSON")
     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")

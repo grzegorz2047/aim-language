@@ -370,7 +370,7 @@ def _multi(args, path=None, source=None):
         if args.names or args.names_template:
             raise ValueError("--multi nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
         dest = args.output or args.model.with_name(args.model.stem + "-multi.aim")
-        files, report = translate_multi(args.model, dest, args.lower_op)
+        files, report = translate_multi(args.model, dest, args.lower_op, getattr(args, "blocks", False))
         files[dest.with_suffix(".report.json")] = _json(report).encode()
         _write_new(files)
     else:
@@ -391,6 +391,9 @@ def _multi(args, path=None, source=None):
             print("Wywołania funkcji: " + _terminal(report["functions"]))
         if report["unpinned_files"]:
             print("Brak potwierdzonych wag: " + _terminal(report["unpinned_files"]))
+        if "blocks" in report:
+            from .blocks import summary
+            print(_terminal(summary(report["blocks"])))
     return 0
 
 
@@ -410,6 +413,8 @@ def command(args):
                 return _multi(args)
             if getattr(args, "lower_op", None):
                 raise ValueError("--lower-op wymaga --multi.")
+            if getattr(args, "blocks", False):
+                raise ValueError("--blocks wymaga --multi.")
         if action in ("convert", "verify"):
             return _verify(args)
         snapshot = None

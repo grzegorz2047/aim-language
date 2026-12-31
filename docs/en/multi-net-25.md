@@ -98,7 +98,9 @@ python aim.py convert model.onnx --multi --blocks -o model.aim
 
 The `--blocks` option adds a `blocks` field to the report. The `.aim` code and the data stay the same. The report lists repeated blocks at four levels: layers, parts, fragments and single operators. For each kind of block it gives the number of nodes, the number of occurrences and the node numbers. It also says how many different weight sets the block uses. Fewer sets than occurrences means shared weights, for example a loop over the same layers.
 
-The method uses only the connections in the graph. It does not read node names and does not depend on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
+Some exports merge the residual addition and the norm into one operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Then the first layer looks different from the others. If the graph has such operators, the report also has a `blocks_unfused` field. It is the same measurement on a graph in which each such operator is split into an addition and a norm. Node numbers in this field refer to the split graph, and the `origin` list gives the original node and its role.
+
+The method uses only the connections in the graph. It does not depend on names (of nodes, values, weights, inputs and outputs) or on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
 
 The report is only a hint. Nothing checks it, and it does not change the code. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
 

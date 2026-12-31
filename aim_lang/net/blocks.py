@@ -16,17 +16,18 @@ Trzy poziomy:
    i powrót).
 
 Podpis bloku zależy od operacji, atrybutów, kształtu i typu wag oraz wartości
-małych stałych całkowitych (kształty, osie). Nazwy i wartości wag, także małych
-tablic liczb zmiennoprzecinkowych, nie wchodzą do podpisu. Wspólne wagi
-rozpoznajemy po nazwach tensorów użytych w tych samych miejscach bloku.
+małych stałych całkowitych (kształty, osie). Nazwy (węzłów, wartości, wag, wejść
+i wyjść) i wartości wag, także małych tablic liczb zmiennoprzecinkowych, nie
+wchodzą do podpisu. Podział na klasy węzłów liczymy do ustalenia się, więc
+kolejność węzłów w pliku nie zmienia podpisu. Wspólne wagi rozpoznajemy po
+wielozbiorze nazw tensorów użytych przez blok.
 """
 
 from collections import Counter, defaultdict
 import hashlib
 import heapq
-import re
 
-from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
+from onnx import AttributeProto as A, ModelProto, TensorProto as T, helper, numpy_helper
 
 
 SMALL = 64
@@ -42,6 +43,12 @@ def _hash(value):
     return hashlib.sha256(repr(value).encode()).hexdigest()[:16]
 
 
+def _ranks(keys):
+    """Zamień klucze na numery klas według ich posortowanej kolejności (bez zależności od pliku)."""
+    order = {key: k for k, key in enumerate(sorted(set(keys.values())))}
+    return {i: order[key] for i, key in keys.items()}
+
+
 def _attribute(a):
     if a.type in (A.TENSOR, A.SPARSE_TENSOR, A.GRAPH, A.TENSORS, A.GRAPHS, A.TYPE_PROTO, A.TYPE_PROTOS):
         return _hash(a.SerializeToString())
@@ -49,10 +56,6 @@ def _attribute(a):
     if isinstance(value, list):
         value = tuple(value)
     return value
-
-
-def _general(name):
-    return re.sub(r"\d+", "N", name)
 
 
 class _Graph:
@@ -83,6 +86,7 @@ class _Graph:
         self.position = {node: k for k, node in enumerate(self.order)}
         self.local = [self._local(i, exact=True) for i in range(len(self.nodes))]
         self.shape_free = [self._local(i, exact=False) for i in range(len(self.nodes))]
+        self._encoded = {}
 
     def _topological(self):
         missing = [len(p) for p in self.preds]
@@ -126,7 +130,8 @@ class _Graph:
 
     def _local(self, i, exact):
         node = self.nodes[i]
-        attributes = tuple(sorted((a.name, _attribute(a) if exact else a.type) for a in node.attribute))
+        # Szablon bez kształtów zachowuje wartości atrybutów (na przykład szerokość okna uwagi).
+        attributes = tuple(sorted((a.name, _attribute(a)) for a in node.attribute))
         return _hash((node.domain or "", node.op_type, attributes,
                       tuple(self._tag(v, exact) for v in node.input), len(node.output)))
 
@@ -134,18 +139,31 @@ class _Graph:
 
     def encode(self, nodes, exact=True):
         """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów."""
+        key = (frozenset(nodes), exact)
+        if key not in self._encoded:
+            self._encoded[key] = self._encode(nodes, exact)
+        signature, order = self._encoded[key]
+        return signature, list(order)
+
+    def _encode(self, nodes, exact):
         inside = set(nodes)
         base = self.local if exact else self.shape_free
-        labels = {i: base[i] for i in nodes}
-        for _ in range(3):
-            labels = {i: _hash((labels[i],
-                                tuple(labels[self.producer[v]] if self.producer.get(v) in inside else "x"
-                                      for v in self.nodes[i].input),
-                                tuple(sorted((labels[c], port) for v in self.nodes[i].output if v
-                                             for c in self.consumers[v] if c in inside
-                                             for port, w in enumerate(self.nodes[c].input) if w == v))))
-                      for i in nodes}
-        order = sorted(nodes, key=lambda i: (labels[i], self.position[i]))
+        labels = _ranks({i: base[i] for i in nodes})
+        classes = len(set(labels.values()))
+        ins = {i: [self.producer[v] if self.producer.get(v) in inside else -1 for v in self.nodes[i].input]
+               for i in nodes}
+        outs = {i: [(c, port) for v in self.nodes[i].output if v for c in self.consumers[v] if c in inside
+                    for port, w in enumerate(self.nodes[c].input) if w == v] for i in nodes}
+        while True:
+            # Powtarzamy, póki podział na klasy się zmienia: przy krótszym liczeniu
+            # bliźniacze gałęzie zostają nierozróżnione i o kolejności decyduje plik.
+            labels = _ranks({i: (labels[i], tuple(labels[p] if p >= 0 else -1 for p in ins[i]),
+                                 tuple(sorted((labels[c], port) for c, port in outs[i])))
+                             for i in nodes})
+            if len(set(labels.values())) == classes:
+                break
+            classes = len(set(labels.values()))
+        order = self._canonical(nodes, inside, labels)
         rank = {i: k for k, i in enumerate(order)}
         outside = {}
         parts = []
@@ -160,14 +178,38 @@ class _Graph:
                     refs.append(("x", outside.setdefault(v, len(outside))))
                 else:
                     refs.append(("t",))
-            uses = tuple(("out", _general(v)) if v in self.output_set else
+            uses = tuple(("out",) if v in self.output_set else
                          ("used", any(c not in inside for c in self.consumers[v]))
                          for v in node.output)
             parts.append((base[i], tuple(refs), uses))
         return _hash(tuple(parts)), order
 
+    def _canonical(self, nodes, inside, labels):
+        """Kolejność węzłów bloku: porządek przepływu danych, remisy rozstrzyga etykieta
+        i numery już ustawionych poprzedników, a nie miejsce węzła w pliku."""
+        missing = {i: len({p for p in self.preds[i] if p in inside}) for i in nodes}
+        rank = {}
+        ready = [i for i in nodes if not missing[i]]
+        def key(i):
+            refs = tuple((rank[self.producer[v]], list(self.nodes[self.producer[v]].output).index(v))
+                         if self.producer.get(v) in inside else (-1, 0) for v in self.nodes[i].input)
+            return (labels[i], refs)
+        order = []
+        while ready:
+            ready.sort(key=lambda i: (key(i), self.position[i]))
+            i = ready.pop(0)
+            rank[i] = len(order)
+            order.append(i)
+            for s in self.succs[i]:
+                if s in missing:
+                    missing[s] -= 1
+                    if not missing[s]:
+                        ready.append(s)
+        return order
+
     def weights(self, order):
-        return tuple(v for i in order for v in self.nodes[i].input if self.weight(v))
+        """Wagi bloku jako wielozbiór nazw: nie zależy od kolejności remisujących węzłów."""
+        return tuple(sorted(v for i in order for v in self.nodes[i].input if self.weight(v)))
 
     def ancestors(self, start, allowed=None):
         seen = set()
@@ -404,10 +446,81 @@ class _Kinds:
 _LEVELS = ("warstwy", "części", "fragmenty", "operatory")
 
 
-def find_blocks(model):
-    """Raport powtarzanych bloków i wspólnych wag dla grafu multi."""
+# Połączone operatory rozbijane przed drugim pomiarem: wynik 3 to suma (droga resztkowa),
+# wynik 0 to norma. Zasada zapisana przed pomiarem na grafach sprawdzających.
+_FUSED = {
+    ("com.microsoft", "SkipSimplifiedLayerNormalization"): ("", "SimplifiedLayerNormalization", 2, 3),
+    ("com.microsoft", "SkipLayerNormalization"): ("", "LayerNormalization", 3, 4),
+}
+
+
+# Wartości domyślne atrybutów normy według ONNX i ONNX Runtime; przy rozbiciu uzupełniamy je
+# we wszystkich normach, żeby norma z rozbicia i zwykła norma miały ten sam zapis.
+_NORM_DEFAULTS = {"axis": -1, "epsilon": 1e-5, "stash_type": 1}
+
+
+def _with_defaults(node):
+    if (node.domain or "") != "" or node.op_type not in ("SimplifiedLayerNormalization", "LayerNormalization"):
+        return node
+    have = {a.name for a in node.attribute}
+    missing = [helper.make_attribute(k, v) for k, v in _NORM_DEFAULTS.items() if k not in have]
+    if not missing:
+        return node
+    copy = helper.make_node(node.op_type, node.input, node.output, name=node.name, domain=node.domain)
+    copy.attribute.extend(sorted([*node.attribute, *missing], key=lambda a: a.name))
+    return copy
+
+
+def unfuse(model):
+    """Graf z rozbitymi operatorami Skip…Norm i lista (numer węzła w oryginale, rola)."""
+    graph = model.graph
+    used = {v for n in graph.node for v in n.input} | {v.name for v in graph.output}
+    nodes, origin = [], []
+    for k, node in enumerate(graph.node):
+        rule = _FUSED.get((node.domain or "", node.op_type))
+        extra = [v for v in list(node.output)[1:3] if v and v in used]
+        if rule is None or extra or len(node.input) < 3:
+            nodes.append(_with_defaults(node))
+            origin.append([k, "bez zmian"])
+            continue
+        domain, op, norm_inputs, bias_at = rule
+        total = node.output[3] if len(node.output) > 3 and node.output[3] else f"{node.name}/suma"
+        bias = node.input[bias_at] if len(node.input) > bias_at else ""
+        first = f"{node.name}/suma bez biasu" if bias else total
+        nodes.append(helper.make_node("Add", [node.input[0], node.input[1]], [first], name=f"{node.name}/Add"))
+        origin.append([k, "dodawanie resztkowe"])
+        if bias:
+            nodes.append(helper.make_node("Add", [first, bias], [total], name=f"{node.name}/Add bias"))
+            origin.append([k, "dodawanie biasu"])
+        norm = helper.make_node(op, [total, *node.input[2:2 + norm_inputs - 1]], [node.output[0]],
+                                name=f"{node.name}/Norm", domain=domain)
+        norm.attribute.extend(node.attribute)
+        nodes.append(_with_defaults(norm))
+        origin.append([k, "norma"])
+    copy = ModelProto()
+    copy.CopyFrom(model)
+    del copy.graph.node[:]
+    copy.graph.node.extend(nodes)
+    return copy, origin
+
+
+def find_blocks(model, unfused=False):
+    """Raport powtarzanych bloków i wspólnych wag dla grafu multi.
+
+    Z unfused=True raport dotyczy grafu po rozbiciu operatorów Skip…Norm; numery węzłów
+    odnoszą się wtedy do rozbitego grafu, a pole origin podaje węzeł oryginału i rolę.
+    """
+    origin = None
+    if unfused:
+        model, origin = unfuse(model)
     g = _Graph(model.graph)
     report = {"version": 1, "diagnostic_only": True, "nodes": len(g.nodes)}
+    if origin is not None:
+        report["origin"] = origin
+        report["split_nodes"] = len({k for k, role in origin if role != "bez zmian"})
+        if not report["split_nodes"]:
+            report["reason"] = "Graf nie ma operatorów do rozbicia."
+            return report
     if not g.nodes:
         report["reason"] = "Graf nie ma węzłów."
         return report

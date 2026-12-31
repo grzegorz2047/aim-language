@@ -64,6 +64,110 @@ def shuffled(model, seed):
     return copy
 
 
+def twins(sets=(0, 1, 0, 1), depth=5):
+    """Warstwy z dwiema jednakowymi gałęziami (MatMul i kilka Relu), Sub i droga resztkowa."""
+    rng = np.random.default_rng(1)
+    w, nodes, h = {}, [], "x"
+    for k, s in enumerate(sets):
+        ends = []
+        for b in "ab":
+            name = f"w{s}{b}"
+            if name not in w:
+                w[name] = numpy_helper.from_array(rng.standard_normal((4, 4)).astype("f"), name)
+            v = f"{k}{b}0"
+            nodes.append(helper.make_node("MatMul", [h, name], [v], name=f"/layers.{k}/{b}/mm"))
+            for d in range(depth):
+                nodes.append(helper.make_node("Relu", [v], [f"{k}{b}{d + 1}"], name=f"/layers.{k}/{b}/relu{d}"))
+                v = f"{k}{b}{d + 1}"
+            ends.append(v)
+        nodes.append(helper.make_node("Sub", ends, [f"d{k}"], name=f"/layers.{k}/sub"))
+        nodes.append(helper.make_node("Add", [h, f"d{k}"], [f"h{k}"], name=f"/layers.{k}/add"))
+        h = f"h{k}"
+    w["head"] = numpy_helper.from_array(rng.standard_normal((4, 3)).astype("f"), "head")
+    nodes.append(helper.make_node("MatMul", [h, "head"], ["y"], name="/head"))
+    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3])], list(w.values()))
+
+
+def with_layer_outputs(model):
+    """Każda warstwa oddaje też swój stan jako wyjście modelu (jak present.N.key)."""
+    copy = ModelProto()
+    copy.CopyFrom(model)
+    for node in copy.graph.node:
+        if node.name.endswith("/add"):
+            copy.graph.output.append(port(f"present.{node.name.split('.')[1].split('/')[0]}", T.FLOAT, ["n", 4]))
+            copy.graph.node.append(helper.make_node("Identity", [node.output[0]], [copy.graph.output[-1].name],
+                                                    name=node.name + "/present"))
+    return copy
+
+
+def renamed(model):
+    """Wszystkie identyfikatory zamienione na nazwy z samych liter."""
+    copy = ModelProto()
+    copy.CopyFrom(model)
+    names = {}
+    def new(value):
+        if not value:
+            return value
+        if value not in names:
+            k, text = len(names), ""
+            while True:
+                text = chr(97 + k % 26) + text
+                k //= 26
+                if not k:
+                    break
+            names[value] = "id_" + text
+        return names[value]
+    g = copy.graph
+    for t in g.initializer:
+        t.name = new(t.name)
+    for v in (*g.input, *g.output, *g.value_info):
+        v.name = new(v.name)
+    for k, node in enumerate(g.node):
+        node.name = new(node.name)
+        node.input[:] = [new(v) for v in node.input]
+        node.output[:] = [new(v) for v in node.output]
+    return copy
+
+
+def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
+    """Norma przed blokiem; od warstwy 1 norma połączona z dodawaniem (Skip…Norm)."""
+    rng = np.random.default_rng(0)
+    eps = eps or [1e-6] * (layers + 1)
+    w, nodes = {}, []
+    def weight(name, shape):
+        w[name] = numpy_helper.from_array(rng.standard_normal(shape).astype("f"), name)
+        return name
+    n, h = "n0", "x"
+    nodes.append(helper.make_node("SimplifiedLayerNormalization", ["x", weight("g0", (4,))], [n],
+                                  name="/layers.0/norm", epsilon=eps[0], axis=axis0))
+    for k in range(layers):
+        a = f"a{k}"
+        nodes += [helper.make_node("MatMul", [n, weight(f"w{k}", (4, 4))], [a + "m"], name=f"/layers.{k}/mm"),
+                  helper.make_node("Relu", [a + "m"], [a], name=f"/layers.{k}/relu")]
+        outs = [f"n{k + 1}", "", "", f"h{k + 1}"] if k < layers - 1 else ["nF"]
+        nodes.append(helper.make_node("SkipSimplifiedLayerNormalization", [a, h, weight(f"g{k + 1}", (4,))], outs,
+                                      name=f"/layers.{k + 1}/norm", domain="com.microsoft", epsilon=eps[k + 1]))
+        n, h = outs[0], outs[-1]
+    extra = []
+    if used_sum_at is not None:
+        nodes.append(helper.make_node("Identity", [f"h{used_sum_at}"], ["view"], name="/view"))
+        extra = [port("view", T.FLOAT, ["n", 4])]
+    nodes.append(helper.make_node("MatMul", ["nF", weight("head", (4, 3))], ["y"], name="/head"))
+    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3]), *extra],
+                 list(w.values()), ms=True)
+
+
+def same(report):
+    """Wszystko, co nie zależy od nazw."""
+    return sorted((k["signature"], k["occurrences"], k["weight_sets"], tuple(k["calls_per_weight_set"]),
+                   tuple(map(tuple, k["node_indices"]))) for k in report.get("kinds", []))
+
+
+def layer_counts(report, size):
+    return sorted(k["occurrences"] for k in report["kinds"]
+                  if k["nodes_per_occurrence"] == size and k["level"] in ("warstwy", "części"))
+
+
 def kinds(report, level=None):
     return [k for k in report["kinds"] if level is None or k["level"] == level]
 
@@ -118,6 +222,37 @@ class Blocks(unittest.TestCase):
         report = find_blocks(layered(sets=(0,)))
         self.assertEqual(kinds(report, "warstwy"), [])
 
+    def test_twin_branches_do_not_depend_on_file_order(self):
+        model = twins()
+        first = find_blocks(model)
+        key = lambda r: (sorted((k["signature"], k["occurrences"], k["weight_sets"],
+                                 tuple(k["calls_per_weight_set"])) for k in r["kinds"]),
+                         sorted((s["signature"], s["weight_sets"]) for s in r["shared_weights"]))
+        loop = [k for k in kinds(first, "warstwy") if k["nodes_per_occurrence"] == 2 * 14]
+        self.assertEqual([(k["occurrences"], k["weight_sets"]) for k in loop], [(2, 1)])
+        for seed in range(20):
+            self.assertEqual(key(find_blocks(shuffled(model, seed))), key(first), seed)
+
+    def test_renaming_every_identifier_keeps_the_report(self):
+        for model in (with_layer_outputs(layered(sets=(0, 1, 0, 1))), twins(), fused()):
+            self.assertEqual(same(find_blocks(renamed(model))), same(find_blocks(model)))
+            self.assertEqual(same(find_blocks(renamed(model), unfused=True)), same(find_blocks(model, unfused=True)))
+        report = find_blocks(renamed(with_layer_outputs(layered(sets=(0, 1, 0, 1)))))
+        pair = [k for k in kinds(report, "warstwy") if k["nodes_per_occurrence"] == 10]
+        self.assertEqual([(k["occurrences"], k["weight_sets"]) for k in pair], [(2, 1)])
+
+    def test_unfusing_makes_layers_alike_and_keeps_real_differences(self):
+        plain = find_blocks(fused())
+        split = find_blocks(fused(), unfused=True)
+        self.assertNotIn("origin", plain)
+        self.assertEqual(split["split_nodes"], 4)
+        self.assertEqual([role for _, role in split["origin"]].count("dodawanie resztkowe"), 4)
+        self.assertEqual(layer_counts(plain, 4), [])
+        self.assertEqual(layer_counts(split, 4), [4])
+        for other in (fused(eps=[1e-6, 1e-6, 1e-5, 1e-6, 1e-6]), fused(axis0=0), fused(used_sum_at=2)):
+            self.assertEqual(layer_counts(find_blocks(other, unfused=True), 4), [3])
+        self.assertEqual(find_blocks(layered(), unfused=True)["split_nodes"], 0)
+
 
 class BlocksCommand(unittest.TestCase):
     def setUp(self):
@@ -147,6 +282,12 @@ class BlocksCommand(unittest.TestCase):
                          with_blocks.with_suffix(".aimdata").read_bytes())
         for key in ("roundtrip_exact", "rebuilt_sha256", "reference_sha256"):
             self.assertEqual(first[key], second[key])
+
+    def test_unfused_report_only_when_something_was_split(self):
+        self.assertNotIn("blocks_unfused", json.loads(self.cli(self.dir / "e.aim", blocks=True)[0]))
+        self.ref.write_bytes(fused().SerializeToString())
+        report = json.loads(self.cli(self.dir / "f.aim", blocks=True)[0])
+        self.assertEqual(report["blocks_unfused"]["split_nodes"], 4)
 
     def test_blocks_require_multi(self):
         out = self.dir / "c.aim"

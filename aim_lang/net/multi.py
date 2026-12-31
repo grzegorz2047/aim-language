@@ -989,6 +989,9 @@ def translate_multi(path, dest, operators=(), blocks=False):
     if blocks:
         from .blocks import find_blocks
         report["blocks"] = find_blocks(rebuilt)
+        split = find_blocks(rebuilt, unfused=True)
+        if split.get("split_nodes"):
+            report["blocks_unfused"] = split
     return {dest: source.encode(), asset: data}, report
 
 

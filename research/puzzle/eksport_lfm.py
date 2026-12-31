@@ -76,8 +76,8 @@ def main(folder, out, first, last):
         if t == "conv":
             op("MatMul", n, W["i"], out=p + ".wej")
             nodes.append(h.make_node("Split", [p + ".wej", "trzy"], [p + ".b", p + ".przepust", p + ".x"], name=p + ".split", axis=-1))
-            op("Mul", p + ".b", p + ".x", out=p + ".u0"), op("Transpose", p + ".u0", out=p + ".u", perm=[0, 2, 1])
-            op("Conv", p + ".u", W["c"], out=p + ".splot0", group=d, kernel_shape=[K], pads=[K - 1, 0])
+            op("Mul", p + ".b", p + ".x", out=p + ".zbior0"), op("Transpose", p + ".zbior0", out=p + ".zbior", perm=[0, 2, 1])
+            op("Conv", p + ".zbior", W["c"], out=p + ".splot0", group=d, kernel_shape=[K], pads=[K - 1, 0])
             op("Transpose", p + ".splot0", out=p + ".splot", perm=[0, 2, 1])
             op("Mul", p + ".przepust", p + ".splot", out=p + ".z")
         else:

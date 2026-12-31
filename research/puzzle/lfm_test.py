@@ -4,6 +4,7 @@ python lfm_test.py teksty MODEL WIKI                  sumy SHA-256 i lista pospo
 python lfm_test.py kandydaci MODEL WIKI KATALOG       wzorce, wyłączanie B, przecięcia A→B
 python lfm_test.py rozbudowa MODEL WIKI KATALOG       zestawy z pliku KATALOG/zestawy.json
 python lfm_test.py licz MODEL WIKI KATALOG WYBÓR      teksty końcowe, raz, po commicie z wyborem
+python lfm_test.py podsumuj KATALOG WYNIK
 """
 from collections import Counter
 import json
@@ -16,6 +17,7 @@ import dane
 from lfm import Lfm
 from obwod import Plan, Task, random_sets, rule_a, rule_b
 from regula2 import rule_b2
+import runda2
 from runda2 import TRAIN, both
 
 dane.START = 124894         # <|startoftext|>
@@ -229,6 +231,16 @@ def final(folder, wiki, out, chosen):
             print(kind, k, "gotowe", flush=True)
 
 
+def summary(folder, out):
+    """Składa pliki w układ drugiej rundy i liczy to samo co ona."""
+    d = Path(folder)
+    x = [json.loads((d / f"losowe-{n}.json").read_text()) for n in ("obwody", "przecięcia")]
+    one = {"obwód": x[0]["badane"], "przecięcie": x[1]["badane"]}
+    (d / "losowe-0.json").write_text(json.dumps(one | {"obwody": x[0]["losowe"], "przecięcia": x[1]["losowe"]}))
+    (d / "losowe-1.json").write_text(json.dumps(one | {"obwody": [], "przecięcia": []}))
+    runda2.summary(folder, out)
+
+
 def random_pieces(chosen, banned, size):
     """Jak random_sets, ale liczba klocków zależy od warstwy: 7 odległości splotu albo 16 głowic."""
     top = max(size)
@@ -237,4 +249,5 @@ def random_pieces(chosen, banned, size):
 
 
 if __name__ == "__main__":
-    {"teksty": show_texts, "kandydaci": candidates, "rozbudowa": extend, "licz": final}[sys.argv[1]](*sys.argv[2:])
+    {"teksty": show_texts, "kandydaci": candidates, "rozbudowa": extend, "licz": final,
+     "podsumuj": summary}[sys.argv[1]](*sys.argv[2:])

@@ -2,6 +2,8 @@
 
 python opis.py buduj KATALOG                  KATALOG zawiera smol.aim z eksport.py i `aim convert --multi`
 python opis.py sprawdz KATALOG MODEL WIKI WYNIK
+
+Druga runda: dopisz `indukcja2` na końcu obu poleceń.
 """
 from hashlib import sha256
 import json
@@ -15,9 +17,9 @@ HERE = Path(__file__).resolve().parent
 A, B = [(16, 0)], [(17, 3), (18, 6), (18, 7)]
 
 
-def build(d):
+def build(d, module="indukcja"):
     s = (d / "smol.aim").read_text("utf8")
-    (d / "indukcja.aim").write_bytes((HERE / "aim/indukcja.aim").read_bytes())
+    (d / "indukcja.aim").write_bytes((HERE / f"aim/{module}.aim").read_bytes())
 
     def swap(old, new):
         nonlocal s
@@ -46,12 +48,18 @@ def build(d):
         subprocess.run([sys.executable, str(HERE.parents[1] / "aim.py"), "build", str(d / f"{f}.aim")], check=True)
 
 
-def check(d, folder, wiki, out):
+def check(d, folder, wiki, out, module="indukcja"):
     import onnxruntime as ort
     import dane
     from obwod import rule_a, rule_b
     tok = dane.tokenizer(folder)
     texts = {"ciągi": dane.repeated(tok, 2), "tekst": dane.natural(tok, f"{wiki}/test.parquet", "test", 64)[0]}
+    want = lambda ids: rule_b(ids, last=False)[0]
+    if module == "indukcja2":
+        import regula2
+        import runda2
+        texts = {"ciągi": runda2.texts(tok, wiki, "ciagi"), "tekst": runda2.texts(tok, wiki, "tekst")}
+        want = lambda ids: regula2.rule_b2(ids, regula2.common())
     opt = ort.SessionOptions()
     opt.intra_op_num_threads = 2
     s0, s1 = (ort.InferenceSession(str(d / f"{n}.onnx"), opt, providers=["CPUExecutionProvider"])
@@ -67,7 +75,7 @@ def check(d, folder, wiki, out):
             same += ref.tobytes() == got["logity"].tobytes()
             total += ref.size
             digest.update(ref.tobytes())
-            pb, known = rule_b(row[None], last=False)
+            pb, known = want(row[None]), rule_b(row[None], last=False)[1]
             rules += np.array_equal(got["wzor_a"], rule_a(row[None])) and np.array_equal(got["wzor_b"], pb)
             where = known[0] if kind == "tekst" else np.arange(len(row)) > dane.HALF
             for n in fit:
@@ -82,6 +90,6 @@ def check(d, folder, wiki, out):
 
 if __name__ == "__main__":
     if sys.argv[1] == "buduj":
-        build(Path(sys.argv[2]))
+        build(Path(sys.argv[2]), *sys.argv[3:])
     else:
         check(Path(sys.argv[2]), *sys.argv[3:])

@@ -1,0 +1,121 @@
+# Opis obwodu indukcji, druga runda, w SmolLM2-135M-Instruct. Bez uczonych wag i dla tekstu dowolnej długości.
+#
+# Klocek A, głowica 16/0: patrzy na poprzednie słowo.
+# Klocek B, głowice 17/3, 18/6 i 18/7: szukają miejsca, przed którym stało to samo co teraz.
+#   Im więcej słów z rzędu się zgadza, tym lepiej. Porównują najwyżej 4 słowa wstecz.
+#   Na najlepsze miejsca kierują połowę uwagi, po równo. Druga połowa trafia na początek tekstu.
+#   Jeśli bieżące słowo jest pospolite, jedno zgodne słowo nie wystarcza, potrzebne są co najmniej dwa.
+#   Bez dobrego miejsca cała uwaga trafia na początek tekstu.
+#
+# Wzór [b, i, k] mówi, jaką część uwagi słowo i kieruje na słowo k.
+
+# Numery słów od 1 do t.
+fn numery(ids: [i64; "b", "t"]) -> [f32; "b", "t"] {
+    let zera = Sub(ids, ids)
+    let jeden = Constant(value=i64 1)
+    let jedynki = Add(zera, jeden)
+    let os = Constant(value=i64 1)
+    let licznik = CumSum(jedynki, os)
+    let n = Cast(licznik, to=1)
+    return n
+}
+
+# Klocek A. Pierwsza pozycja patrzy na siebie.
+fn poprzednie_slowo(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let n = numery(ids)
+    let jeden = Constant(value=f32 1.0)
+    let cel0 = Sub(n, jeden)
+    let cel = Max(cel0, jeden)
+    let ax2 = Constant(value=i64 [2])
+    let ax1 = Constant(value=i64 [1])
+    let wiersze = Unsqueeze(cel, ax2)
+    let kolumny = Unsqueeze(n, ax1)
+    let trafienie = Equal(wiersze, kolumny)
+    let wzor = Cast(trafienie, to=1)
+    return wzor
+}
+
+# To samo porównanie o jedno słowo wcześniej: przesunięcie w dół i w prawo.
+fn slowo_wczesniej(x: [f32; "b", "t", "t"]) -> [f32; "b", "t", "t"] {
+    let o_jeden = Constant(value=i64 [0, 1, 1, 0, -1, -1])
+    let zero = Constant(value=f32 0.0)
+    let y = Pad(x, o_jeden, zero)
+    return y
+}
+
+# 1 przy 50 najpospolitszych tokenach. Znak _ oznacza spację przed tokenem:
+# _the _, _. _ _of _and _in _to 1 _a 0 _= _" _(nowy wiersz) _@ @ 2 _was _' 9 _The - s _as _that _for _on _with _by _is _) _( 3 8 5 4 6 _from 7 . _at _his _were _it _an _had _he _In _which _;
+fn czy_pospolite(ids: [i64; "b", "t"]) -> [f32; "b", "t"] {
+    let lista = Constant(value=i64 [260, 3297, 1673, 216, 282, 284, 281, 288, 33, 253, 32, 446, 476, 3717, 3394, 48, 34, 436, 637, 41, 378, 29, 99, 347, 338, 327, 335, 351, 411, 314, 2481, 365, 35, 40, 37, 36, 38, 429, 39, 30, 418, 650, 592, 357, 354, 761, 384, 533, 527, 8544])
+    let ax2 = Constant(value=i64 [2])
+    let kolumna = Unsqueeze(ids, ax2)
+    let rowne = Equal(kolumna, lista)
+    let rowne_f = Cast(rowne, to=1)
+    let wynik = ReduceMax(rowne_f, axes=[2], keepdims=0)
+    return wynik
+}
+
+# Ile słów z rzędu zgadza się z tym, co stało przed miejscem k: od 0 do 4.
+fn dlugosc_zgodnosci(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    let przesuniecie = Constant(value=i64 [0, 1, 0, -1])
+    let brak = Constant(value=i64 -1)
+    let przed = Pad(ids, przesuniecie, brak)
+    let biezace = Unsqueeze(ids, ax2)
+    let notatki = Unsqueeze(przed, ax1)
+    let zgodne = Equal(biezace, notatki)
+    let zgodne_f = Cast(zgodne, to=1)
+    let jedno = Trilu(zgodne_f, upper=0)
+    let s1 = slowo_wczesniej(jedno)
+    let dwa = Mul(jedno, s1)
+    let s2 = slowo_wczesniej(s1)
+    let trzy = Mul(dwa, s2)
+    let s3 = slowo_wczesniej(s2)
+    let cztery = Mul(trzy, s3)
+    let suma2 = Add(jedno, dwa)
+    let suma3 = Add(suma2, trzy)
+    let dlugosc = Add(suma3, cztery)
+    return dlugosc
+}
+
+# Klocek B.
+fn po_wczesniejszym(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let jeden = Constant(value=f32 1.0)
+    let pol = Constant(value=f32 0.5)
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    let dlugosc = dlugosc_zgodnosci(ids)
+    let najlepsza = ReduceMax(dlugosc, axes=[2], keepdims=1)
+    # Pospolite słowo potrzebuje 2 zgodnych słów, każde inne 1.
+    let pospolite = czy_pospolite(ids)
+    let pospolite_w = Unsqueeze(pospolite, ax2)
+    let prog = Add(jeden, pospolite_w)
+    let ufam = GreaterOrEqual(najlepsza, prog)
+    let ufam_f = Cast(ufam, to=1)
+    let rowna = Equal(dlugosc, najlepsza)
+    let rowna_f = Cast(rowna, to=1)
+    let miejsca = Mul(rowna_f, ufam_f)
+    let ile = ReduceSum(miejsca, ax2, keepdims=1)
+    let dzielnik = Max(ile, jeden)
+    let polowa = Mul(ufam_f, pol)
+    let waga = Mul(polowa, miejsca)
+    let na_miejsca = Div(waga, dzielnik)
+    let n = numery(ids)
+    let pierwsze = Equal(n, jeden)
+    let pierwsze_f = Cast(pierwsze, to=1)
+    let poczatek = Unsqueeze(pierwsze_f, ax1)
+    let reszta = Sub(jeden, polowa)
+    let na_poczatek = Mul(reszta, poczatek)
+    let wzor = Add(na_miejsca, na_poczatek)
+    return wzor
+}
+
+# Jaka część uwagi głowicy h pokrywa się z regułą, od 0 do 1. uwaga: [b, głowica, i, k].
+fn zgodnosc(uwaga: [f32; "b", "h", "t", "t"], h: [i64], wzor: [f32; "b", "t", "t"]) -> [f32; "b", "t"] {
+    let glowica = Gather(uwaga, h, axis=1)
+    let trafia = Min(glowica, wzor)
+    let ax2 = Constant(value=i64 [2])
+    let czesc = ReduceSum(trafia, ax2, keepdims=0)
+    return czesc
+}

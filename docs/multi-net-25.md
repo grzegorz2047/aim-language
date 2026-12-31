@@ -96,13 +96,13 @@ Dla `GatedRMSNorm` dzielimy ostatni wymiar na grupy o szerokości wektora wag. W
 python aim.py convert model.onnx --multi --blocks -o model.aim
 ```
 
-Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
+Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Zestaw to te same tensory na tych samych miejscach bloku. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
 
-Niektóre eksporty łączą dodawanie resztkowe z normą w jeden operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Wtedy pierwsza warstwa wygląda inaczej niż pozostałe. Jeśli graf ma takie operatory, raport ma też pole `blocks_unfused`. To ten sam pomiar na grafie, w którym każdy taki operator jest rozbity na dodawanie i normę. Numery węzłów w tym polu dotyczą rozbitego grafu, a lista `origin` wskazuje węzeł oryginału i jego rolę.
+Niektóre eksporty łączą dodawanie resztkowe z normą w jeden operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Wtedy pierwsza warstwa wygląda inaczej niż pozostałe. Jeśli graf ma takie operatory, raport ma też pole `blocks_unfused`. To ten sam pomiar na grafie, w którym każdy taki operator jest rozbity na dodawanie i normę. Numery węzłów w tym polu dotyczą rozbitego grafu, a lista `origin` wskazuje węzeł oryginału i jego rolę. Operator bez atrybutu `epsilon` daje normę z epsilonem 1e-12, bo taką wartość domyślną ma ONNX Runtime.
 
-Metoda korzysta tylko z połączeń w grafie. Nie zależy od nazw (węzłów, wartości, wag, wejść i wyjść) ani od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych. Nie zależy od wartości wag.
+Metoda korzysta tylko z połączeń w grafie. Nie zależy od nazw (węzłów, wartości, wag, wejść i wyjść) ani od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych, także z węzłów `Constant`. Nie zależy od wartości wag ani od kolejności argumentów działań przemiennych, takich jak `Add` i `Mul`.
 
-Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
+Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Ten sam podpis nie oznacza, że wolno zmienić kolejność działań: w liczbach zmiennoprzecinkowych inna kolejność dodawania może dać inny wynik. Kod zachowuje kolejność z oryginału. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
 
 ## Test na GPU
 

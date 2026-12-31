@@ -16,11 +16,13 @@ Trzy poziomy:
    i powrót).
 
 Podpis bloku zależy od operacji, atrybutów, kształtu i typu wag oraz wartości
-małych stałych całkowitych (kształty, osie). Nazwy (węzłów, wartości, wag, wejść
-i wyjść) i wartości wag, także małych tablic liczb zmiennoprzecinkowych, nie
-wchodzą do podpisu. Podział na klasy węzłów liczymy do ustalenia się, więc
-kolejność węzłów w pliku nie zmienia podpisu. Wspólne wagi rozpoznajemy po
-wielozbiorze nazw tensorów użytych przez blok.
+małych stałych całkowitych (kształty, osie), także tych z węzłów Constant. Nazwy
+(węzłów, wartości, wag, wejść i wyjść, także wewnątrz atrybutów) i wartości wag,
+także małych tablic i skalarów zmiennoprzecinkowych, nie wchodzą do podpisu.
+Podział na klasy węzłów liczymy do ustalenia się, a remisy rozstrzygamy przez
+wyróżnienie jednego węzła i dalsze liczenie, więc kolejność węzłów w pliku nie
+zmienia podpisu. Argumenty działań przemiennych (Add, Mul, …) nie mają kolejności.
+Wspólne wagi rozpoznajemy po tym, który tensor stoi w którym miejscu bloku.
 """
 
 from collections import Counter, defaultdict
@@ -37,10 +39,27 @@ WINDOW = 8
 MAX_DEPTH = 6
 _INTEGER = {T.INT8, T.INT16, T.INT32, T.INT64, T.UINT8, T.UINT16, T.UINT32, T.UINT64, T.BOOL}
 _LAYOUT = {"Reshape", "Transpose", "Unsqueeze", "Squeeze", "Flatten"}
+_COMMUTATIVE = {"Add", "Mul", "Sum", "Max", "Min", "Mean", "And", "Or", "Xor", "Equal", "BitwiseAnd",
+                "BitwiseOr", "BitwiseXor"}
 
 
 def _hash(value):
     return hashlib.sha256(repr(value).encode()).hexdigest()[:16]
+
+
+def _subgraph_uses(node):
+    """Wartości spoza podgrafów węzła (If, Loop, Scan), których te podgrafy używają."""
+    out = set()
+    for a in node.attribute:
+        graphs = [a.g] if a.type == A.GRAPH else list(a.graphs) if a.type == A.GRAPHS else []
+        for g in graphs:
+            defined = ({v.name for v in g.input} | {t.name for t in g.initializer}
+                       | {o for n in g.node for o in n.output})
+            for n in g.node:
+                out |= {v for v in n.input if v and v not in defined}
+                out |= _subgraph_uses(n) - defined
+            out |= {v.name for v in g.output if v.name not in defined}
+    return out
 
 
 def _ranks(keys):
@@ -49,8 +68,48 @@ def _ranks(keys):
     return {i: order[key] for i, key in keys.items()}
 
 
+def _small_integer(t):
+    count = 1
+    for d in t.dims:
+        count *= d
+    return t.data_type in _INTEGER and count <= SMALL and t.data_location != T.EXTERNAL
+
+
+def _tensor_key(t):
+    """Tensor bez nazwy: typ i wymiary, a dla małej stałej całkowitej także wartości."""
+    if _small_integer(t):
+        return ("tensor", t.data_type, tuple(t.dims), tuple(numpy_helper.to_array(t).reshape(-1).tolist()))
+    return ("tensor", t.data_type, tuple(t.dims))
+
+
+def _graph_key(g):
+    """Podgraf bez nazw: wartości numerowane w kolejności pierwszego pojawienia się."""
+    names = {}
+    def number(v):
+        return names.setdefault(v, len(names)) if v else -1
+    parts = [tuple(number(v.name) for v in g.input),
+             tuple((_tensor_key(t), number(t.name)) for t in g.initializer)]
+    for node in g.node:
+        parts.append((node.domain or "", node.op_type, tuple(number(v) for v in node.input),
+                      tuple(number(v) for v in node.output),
+                      tuple(sorted((a.name, _attribute(a)) for a in node.attribute))))
+    parts.append(tuple(number(v.name) for v in g.output))
+    return _hash(tuple(parts))
+
+
 def _attribute(a):
-    if a.type in (A.TENSOR, A.SPARSE_TENSOR, A.GRAPH, A.TENSORS, A.GRAPHS, A.TYPE_PROTO, A.TYPE_PROTOS):
+    if a.type == A.TENSOR:
+        return _tensor_key(a.t)
+    if a.type == A.TENSORS:
+        return tuple(_tensor_key(x) for x in a.tensors)
+    if a.type == A.GRAPH:
+        return _graph_key(a.g)
+    if a.type == A.GRAPHS:
+        return tuple(_graph_key(x) for x in a.graphs)
+    if a.type == A.SPARSE_TENSOR:
+        s = a.sparse_tensor
+        return ("sparse", _tensor_key(s.values), _tensor_key(s.indices), tuple(s.dims))
+    if a.type in (A.TYPE_PROTO, A.TYPE_PROTOS):
         return _hash(a.SerializeToString())
     value = helper.get_attribute_value(a)
     if isinstance(value, list):
@@ -73,14 +132,27 @@ class _Graph:
                                             for d in v.type.tensor_type.shape.dim)
         self.producer = {}
         self.consumers = defaultdict(list)
+        # Użycia wewnątrz podgrafów (If, Loop) liczymy jak zwykłe użycia wartości.
+        self.implicit = [sorted(_subgraph_uses(node)) for node in self.nodes]
         for i, node in enumerate(self.nodes):
             for value in node.output:
                 if value:
                     self.producer[value] = i
-            for value in node.input:
-                if value:
+            for value in [*node.input, *self.implicit[i]]:
+                if value and i not in self.consumers[value]:
                     self.consumers[value].append(i)
-        self.preds = [sorted({self.producer[v] for v in n.input if v in self.producer}) for n in self.nodes]
+        self.preds = [sorted({self.producer[v] for v in [*n.input, *self.implicit[k]] if v in self.producer})
+                      for k, n in enumerate(self.nodes)]
+        # Małe stałe całkowite z węzłów Constant (kształty, osie) wchodzą do podpisu jak inicjalizatory.
+        self.constants = {}
+        for node in self.nodes:
+            if (node.domain or "") == "" and node.op_type == "Constant" and node.output and node.output[0]:
+                for a in node.attribute:
+                    if a.name == "value" and a.type == A.TENSOR and _small_integer(a.t):
+                        self.constants[node.output[0]] = tuple(numpy_helper.to_array(a.t).reshape(-1).tolist())
+                    elif a.name in ("value_int", "value_ints"):
+                        value = helper.get_attribute_value(a)
+                        self.constants[node.output[0]] = tuple(value) if isinstance(value, list) else (value,)
         self.succs = [sorted({c for v in n.output if v for c in self.consumers[v]}) for n in self.nodes]
         self.order = self._topological()
         self.position = {node: k for k, node in enumerate(self.order)}
@@ -106,10 +178,7 @@ class _Graph:
 
     def small_constant(self, t):
         """Mała stała całkowita, na przykład kształt albo oś. Jej wartość wchodzi do podpisu."""
-        count = 1
-        for d in t.dims:
-            count *= d
-        return t.data_type in _INTEGER and count <= SMALL and t.data_location != T.EXTERNAL
+        return _small_integer(t)
 
     def weight(self, name):
         """Waga: inicjalizator, który nie jest małą stałą całkowitą."""
@@ -123,6 +192,8 @@ class _Graph:
             if exact and self.small_constant(t):
                 meta += (tuple(numpy_helper.to_array(t).reshape(-1).tolist()),)
             return meta
+        if exact and value in self.constants:
+            return ("v", self.constants[value])
         if value in self.producer or value in self.inputs:
             # Dla bloku wejście modelu i wartość policzona wcześniej to tak samo dane z zewnątrz.
             return ("v",)
@@ -132,80 +203,117 @@ class _Graph:
         node = self.nodes[i]
         # Szablon bez kształtów zachowuje wartości atrybutów (na przykład szerokość okna uwagi).
         attributes = tuple(sorted((a.name, _attribute(a)) for a in node.attribute))
-        return _hash((node.domain or "", node.op_type, attributes,
-                      tuple(self._tag(v, exact) for v in node.input), len(node.output)))
+        tags = tuple(self._tag(v, exact) for v in node.input)
+        if self._commutative(i):
+            tags = tuple(sorted(tags))
+        return _hash((node.domain or "", node.op_type, attributes, tags, len(node.output)))
+
+    def _commutative(self, i):
+        node = self.nodes[i]
+        return (node.domain or "") == "" and node.op_type in _COMMUTATIVE
 
     # Wspólne narzędzia dla zbiorów węzłów.
 
-    def encode(self, nodes, exact=True):
-        """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów."""
-        key = (frozenset(nodes), exact)
+    def encode(self, nodes, exact=True, named=False):
+        """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów.
+
+        Z named=True do zapisu wchodzą też nazwy wag na swoich miejscach: tak porównujemy
+        zestawy wag wystąpień jednego rodzaju.
+        """
+        key = (frozenset(nodes), exact, named)
         if key not in self._encoded:
-            self._encoded[key] = self._encode(nodes, exact)
+            self._encoded[key] = self._encode(nodes, exact, named)
         signature, order = self._encoded[key]
         return signature, list(order)
 
-    def _encode(self, nodes, exact):
+    def _encode(self, nodes, exact, named):
         inside = set(nodes)
         base = self.local if exact else self.shape_free
-        labels = _ranks({i: base[i] for i in nodes})
-        classes = len(set(labels.values()))
-        ins = {i: [self.producer[v] if self.producer.get(v) in inside else -1 for v in self.nodes[i].input]
-               for i in nodes}
-        outs = {i: [(c, port) for v in self.nodes[i].output if v for c in self.consumers[v] if c in inside
-                    for port, w in enumerate(self.nodes[c].input) if w == v] for i in nodes}
-        while True:
+
+        def uses(i):
+            return tuple(("out",) if v in self.output_set else
+                         ("used", any(c not in inside for c in self.consumers[v]))
+                         for v in self.nodes[i].output)
+
+        def head(i):
+            names = ()
+            if named:
+                names = tuple(v if self.weight(v) else "" for v in self.nodes[i].input)
+                if self._commutative(i):
+                    names = tuple(sorted(names))
+            return (0, base[i], uses(i), names)
+
+        # Wartość spoza bloku jest osobnym punktem: węzły, które czytają tę samą wartość, są powiązane.
+        outside_ids = {}
+        ins = {}
+        for i in nodes:
+            row = []
+            for v in self.nodes[i].input:
+                p = self.producer.get(v)
+                if p in inside:
+                    row.append(p)
+                elif v and (v in self.producer or v in self.inputs):
+                    row.append(outside_ids.setdefault(v, -2 - len(outside_ids)))
+                else:
+                    row.append(-1)
+            ins[i] = row
+        outs = defaultdict(list)
+        for i in nodes:
+            commutative = self._commutative(i)
+            for port, src in enumerate(ins[i]):
+                if src != -1:
+                    outs[src].append((i, 0 if commutative else port))
+        everything = [*nodes, *outside_ids.values()]
+
+        def refine(labels):
             # Powtarzamy, póki podział na klasy się zmienia: przy krótszym liczeniu
             # bliźniacze gałęzie zostają nierozróżnione i o kolejności decyduje plik.
-            labels = _ranks({i: (labels[i], tuple(labels[p] if p >= 0 else -1 for p in ins[i]),
-                                 tuple(sorted((labels[c], port) for c, port in outs[i])))
-                             for i in nodes})
-            if len(set(labels.values())) == classes:
-                break
             classes = len(set(labels.values()))
-        order = self._canonical(nodes, inside, labels)
+            while True:
+                new = {}
+                for i in everything:
+                    into = ()
+                    if i >= 0:
+                        into = [labels[p] if p != -1 else -1 for p in ins[i]]
+                        into = tuple(sorted(into) if self._commutative(i) else into)
+                    new[i] = (labels[i], into, tuple(sorted((labels[c], port) for c, port in outs[i])))
+                labels = _ranks(new)
+                if len(set(labels.values())) == classes:
+                    return labels
+                classes = len(set(labels.values()))
+
+        labels = refine(_ranks({**{i: head(i) for i in nodes}, **{x: (1,) for x in outside_ids.values()}}))
+        # Remisy po ustaleniu klas: wyróżniamy jeden węzeł najmniejszej klasy z remisem
+        # i liczymy dalej. Dla węzłów symetrycznych wybór nie zmienia zapisu.
+        while len({labels[i] for i in nodes}) < len(nodes):
+            counts = Counter(labels[i] for i in nodes)
+            target = min(c for c, n in counts.items() if n > 1)
+            pick = min((i for i in nodes if labels[i] == target), key=self.position.__getitem__)
+            labels = refine(_ranks({i: (labels[i], i == pick) for i in everything}))
+        order = sorted(nodes, key=labels.__getitem__)
         rank = {i: k for k, i in enumerate(order)}
         outside = {}
         parts = []
         for i in order:
             node = self.nodes[i]
+            items = list(zip(node.input, ins[i]))
+            if self._commutative(i):
+                items.sort(key=lambda item: (item[1] == -1, labels.get(item[1], 0),
+                                             outside.get(item[0], len(outside))))
             refs = []
-            for v in node.input:
-                p = self.producer.get(v)
-                if p in inside:
-                    refs.append(("n", rank[p], list(self.nodes[p].output).index(v)))
-                elif v in self.producer or v in self.inputs:
+            for v, src in items:
+                if src >= 0:
+                    refs.append(("n", rank[src], list(self.nodes[src].output).index(v)))
+                elif src != -1:
                     refs.append(("x", outside.setdefault(v, len(outside))))
                 else:
                     refs.append(("t",))
-            uses = tuple(("out",) if v in self.output_set else
-                         ("used", any(c not in inside for c in self.consumers[v]))
-                         for v in node.output)
-            parts.append((base[i], tuple(refs), uses))
+            parts.append((head(i)[1:], tuple(refs)))
         return _hash(tuple(parts)), order
 
-    def _canonical(self, nodes, inside, labels):
-        """Kolejność węzłów bloku: porządek przepływu danych, remisy rozstrzyga etykieta
-        i numery już ustawionych poprzedników, a nie miejsce węzła w pliku."""
-        missing = {i: len({p for p in self.preds[i] if p in inside}) for i in nodes}
-        rank = {}
-        ready = [i for i in nodes if not missing[i]]
-        def key(i):
-            refs = tuple((rank[self.producer[v]], list(self.nodes[self.producer[v]].output).index(v))
-                         if self.producer.get(v) in inside else (-1, 0) for v in self.nodes[i].input)
-            return (labels[i], refs)
-        order = []
-        while ready:
-            ready.sort(key=lambda i: (key(i), self.position[i]))
-            i = ready.pop(0)
-            rank[i] = len(order)
-            order.append(i)
-            for s in self.succs[i]:
-                if s in missing:
-                    missing[s] -= 1
-                    if not missing[s]:
-                        ready.append(s)
-        return order
+    def weight_set(self, order):
+        """Zestaw wag wystąpienia: które tensory stoją w których miejscach bloku."""
+        return self.encode(order, named=True)[0]
 
     def weights(self, order):
         """Wagi bloku jako wielozbiór nazw: nie zależy od kolejności remisujących węzłów."""
@@ -392,21 +500,23 @@ def _repair(sequences, frequency):
 def _rule_spans(sequences, frequency):
     """Wystąpienia reguł Re-Pair jako (początek, koniec) w każdej sekwencji."""
     rules, compressed = _repair(sequences, dict(frequency))
+    lengths = {}
+    for symbol, (left, right) in rules.items():  # reguła używa tylko wcześniejszych reguł
+        lengths[symbol] = lengths.get(left, 1) + lengths.get(right, 1)
     found = defaultdict(lambda: ([], []))
-    def walk(symbol, start, k):
-        if symbol in rules:
-            left, right = rules[symbol]
-            width = len(_expand(left, rules))
-            stop = start + width + len(_expand(right, rules))
-            found[symbol][0].append((start, stop))
-            found[symbol][1].append(k)
-            walk(left, start, k)
-            walk(right, start + width, k)
     for k, seq in enumerate(compressed):
         position = 0
         for symbol in seq:
-            walk(symbol, position, k)
-            position += len(_expand(symbol, rules))
+            stack = [(symbol, position)]
+            while stack:  # bez rekursji: długie łańcuchy reguł nie przekraczają limitu Pythona
+                s, start = stack.pop()
+                if s in rules:
+                    left, right = rules[s]
+                    found[s][0].append((start, start + lengths[s]))
+                    found[s][1].append(k)
+                    stack.append((right, start + lengths.get(left, 1)))
+                    stack.append((left, start))
+            position += lengths.get(symbol, 1)
     return list(found.values())
 
 
@@ -471,10 +581,39 @@ def _with_defaults(node):
     return copy
 
 
+def _depths(graph):
+    """Producent każdej wartości i najdłuższa droga od wejść grafu do każdego węzła."""
+    producer = {o: k for k, n in enumerate(graph.node) for o in n.output if o}
+    preds = [{producer[v] for v in n.input if v in producer} for n in graph.node]
+    depth = {}
+    left = list(range(len(graph.node)))
+    while left:
+        rest = [k for k in left if not all(p in depth for p in preds[k])]
+        for k in left:
+            if all(p in depth for p in preds[k]):
+                depth[k] = 1 + max((depth[p] for p in preds[k]), default=0)
+        if len(rest) == len(left):
+            break
+        left = rest
+    return producer, depth
+
+
 def unfuse(model):
     """Graf z rozbitymi operatorami Skip…Norm i lista (numer węzła w oryginale, rola)."""
     graph = model.graph
-    used = {v for n in graph.node for v in n.input} | {v.name for v in graph.output}
+    used = {v for n in graph.node for v in [*n.input, *_subgraph_uses(n)]} | {v.name for v in graph.output}
+    producer, depth = _depths(graph)
+    taken = ({v.name for v in [*graph.input, *graph.output, *graph.value_info]}
+             | {t.name for t in graph.initializer} | {o for n in graph.node for o in n.output})
+
+    def fresh(stem):
+        # Nowe nazwy z numeru węzła, nie z jego nazwy: puste albo powtórzone nazwy węzłów nie zlewają wartości.
+        name = stem
+        while name in taken:
+            name += "_"
+        taken.add(name)
+        return name
+
     nodes, origin = [], []
     for k, node in enumerate(graph.node):
         rule = _FUSED.get((node.domain or "", node.op_type))
@@ -484,17 +623,26 @@ def unfuse(model):
             origin.append([k, "bez zmian"])
             continue
         domain, op, norm_inputs, bias_at = rule
-        total = node.output[3] if len(node.output) > 3 and node.output[3] else f"{node.name}/suma"
+        total = node.output[3] if len(node.output) > 3 and node.output[3] else fresh(f"bloki_{k}_suma")
         bias = node.input[bias_at] if len(node.input) > bias_at else ""
-        first = f"{node.name}/suma bez biasu" if bias else total
-        nodes.append(helper.make_node("Add", [node.input[0], node.input[1]], [first], name=f"{node.name}/Add"))
+        first = fresh(f"bloki_{k}_suma_bez_biasu") if bias else total
+        # Najpierw droga resztkowa (płytszy producent), potem wynik podwarstwy (głębszy).
+        pair = sorted(node.input[:2], key=lambda v: depth.get(producer.get(v), -1))
+        if depth.get(producer.get(node.input[0]), -1) == depth.get(producer.get(node.input[1]), -1):
+            pair = list(node.input[:2])
+        nodes.append(helper.make_node("Add", pair, [first], name=f"{node.name}/Add"))
         origin.append([k, "dodawanie resztkowe"])
         if bias:
             nodes.append(helper.make_node("Add", [first, bias], [total], name=f"{node.name}/Add bias"))
             origin.append([k, "dodawanie biasu"])
-        norm = helper.make_node(op, [total, *node.input[2:2 + norm_inputs - 1]], [node.output[0]],
-                                name=f"{node.name}/Norm", domain=domain)
+        inputs = [total, *node.input[2:2 + norm_inputs - 1]]
+        while inputs and not inputs[-1]:
+            inputs.pop()
+        norm = helper.make_node(op, inputs, [node.output[0]], name=f"{node.name}/Norm", domain=domain)
         norm.attribute.extend(node.attribute)
+        if not any(a.name == "epsilon" for a in node.attribute):
+            # Domyślny epsilon Skip…Norm w ONNX Runtime to 1e-12, a zwykłej normy 1e-5.
+            norm.attribute.append(helper.make_attribute("epsilon", 1e-12))
         nodes.append(_with_defaults(norm))
         origin.append([k, "norma"])
     copy = ModelProto()
@@ -693,7 +841,7 @@ def find_blocks(model, unfused=False):
             continue
         occurrences.sort(key=lambda item: g.position[min(item[0], key=g.position.__getitem__)])
         orders = [order for _, order in occurrences]
-        weight_sets = Counter(g.weights(order) for order in orders)
+        weight_sets = Counter(g.weight_set(order) for order in orders)
         template, _ = g.encode(orders[0], exact=False)
         operators = Counter(g.nodes[i].op_type for i in orders[0])
         listed.append({

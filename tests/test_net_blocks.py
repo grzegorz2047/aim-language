@@ -12,7 +12,7 @@ import unittest
 import numpy as np
 from onnx import ModelProto, TensorProto as T, helper, numpy_helper
 
-from aim_lang.net.blocks import find_blocks, summary
+from aim_lang.net.blocks import _Graph, _rule_spans, find_blocks, summary, unfuse
 from aim_lang.net.cli import command
 from aim_lang.net.multi import translate_multi
 from tests.test_net_multi25 import graph, port
@@ -129,7 +129,7 @@ def renamed(model):
     return copy
 
 
-def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
+def fused(eps=None, axis0=-1, used_sum_at=None, layers=4, swap=()):
     """Norma przed blokiem; od warstwy 1 norma połączona z dodawaniem (Skip…Norm)."""
     rng = np.random.default_rng(0)
     eps = eps or [1e-6] * (layers + 1)
@@ -145,7 +145,8 @@ def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
         nodes += [helper.make_node("MatMul", [n, weight(f"w{k}", (4, 4))], [a + "m"], name=f"/layers.{k}/mm"),
                   helper.make_node("Relu", [a + "m"], [a], name=f"/layers.{k}/relu")]
         outs = [f"n{k + 1}", "", "", f"h{k + 1}"] if k < layers - 1 else ["nF"]
-        nodes.append(helper.make_node("SkipSimplifiedLayerNormalization", [a, h, weight(f"g{k + 1}", (4,))], outs,
+        pair = [h, a] if k in swap else [a, h]
+        nodes.append(helper.make_node("SkipSimplifiedLayerNormalization", [*pair, weight(f"g{k + 1}", (4,))], outs,
                                       name=f"/layers.{k + 1}/norm", domain="com.microsoft", epsilon=eps[k + 1]))
         n, h = outs[0], outs[-1]
     extra = []
@@ -155,6 +156,49 @@ def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
     nodes.append(helper.make_node("MatMul", ["nF", weight("head", (4, 3))], ["y"], name="/head"))
     return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3]), *extra],
                  list(w.values()), ms=True)
+
+
+def pairs(order):
+    """Warstwy MatMul(A) -> Relu -> MatMul(B) -> dodawanie; order[k] = (A, B) warstwy k."""
+    rng = np.random.default_rng(1)
+    weights = {n: numpy_helper.from_array(rng.standard_normal((4, 4)).astype("f"), n) for n in ("P", "Q")}
+    nodes, x = [], "x"
+    for k, (a, b) in enumerate(order):
+        nodes += [helper.make_node("MatMul", [x, a], [f"u{k}"], name=f"/layers.{k}/a"),
+                  helper.make_node("Relu", [f"u{k}"], [f"r{k}"], name=f"/layers.{k}/act"),
+                  helper.make_node("MatMul", [f"r{k}", b], [f"d{k}"], name=f"/layers.{k}/b"),
+                  helper.make_node("Add", [x, f"d{k}"], [f"h{k}"], name=f"/layers.{k}/add")]
+        x = f"h{k}"
+    weights["head"] = numpy_helper.from_array(rng.standard_normal((4, 3)).astype("f"), "head")
+    nodes.append(helper.make_node("MatMul", [x, "head"], ["y"], name="/head"))
+    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3])], list(weights.values()))
+
+
+def reshaped(targets):
+    """Warstwy z dwiema zmianami kształtu; cele pierwszej podaje węzeł Constant."""
+    rng = np.random.default_rng(2)
+    weights, nodes, x = [], [], "x"
+    back = numpy_helper.from_array(np.array([-1, 8], "int64"), "back")
+    for k, target in enumerate(targets):
+        w = numpy_helper.from_array(rng.standard_normal((8, 8)).astype("f"), f"w{k}")
+        weights.append(w)
+        value = numpy_helper.from_array(np.array(target, "int64"), f"c{k}")
+        nodes += [helper.make_node("Constant", [], [f"c{k}"], name=f"/layers.{k}/c", value=value),
+                  helper.make_node("Reshape", [x, f"c{k}"], [f"s{k}"], name=f"/layers.{k}/s"),
+                  helper.make_node("Reshape", [f"s{k}", "back"], [f"b{k}"], name=f"/layers.{k}/b"),
+                  helper.make_node("MatMul", [f"b{k}", f"w{k}"], [f"m{k}"], name=f"/layers.{k}/m"),
+                  helper.make_node("Add", [x, f"m{k}"], [f"h{k}"], name=f"/layers.{k}/add")]
+        x = f"h{k}"
+    return graph(nodes, [port("x", T.FLOAT, ["n", 8])], [port(x, T.FLOAT, ["n", 8])], [*weights, back])
+
+
+def without(model, attribute, op):
+    for node in model.graph.node:
+        if node.op_type == op:
+            keep = [a for a in node.attribute if a.name != attribute]
+            del node.attribute[:]
+            node.attribute.extend(keep)
+    return model
 
 
 def same(report):
@@ -252,6 +296,75 @@ class Blocks(unittest.TestCase):
         for other in (fused(eps=[1e-6, 1e-6, 1e-5, 1e-6, 1e-6]), fused(axis0=0), fused(used_sum_at=2)):
             self.assertEqual(layer_counts(find_blocks(other, unfused=True), 4), [3])
         self.assertEqual(find_blocks(layered(), unfused=True)["split_nodes"], 0)
+        # Zamienione wejścia (najpierw droga resztkowa, potem wynik podwarstwy) dają ten sam blok.
+        self.assertEqual(layer_counts(find_blocks(fused(swap=(1, 3)), unfused=True), 4), [4])
+
+    def test_symmetric_pairs_keep_one_encoding(self):
+        rng = np.random.default_rng(2)
+        weights = [numpy_helper.from_array(rng.standard_normal((4, 4)).astype("f"), n) for n in ("w1", "w2")]
+        nodes = []
+        for k, w in ((1, "w1"), (2, "w2")):
+            nodes += [helper.make_node("MatMul", ["x", w], [f"u{k}"], name=f"mm{k}"),
+                      helper.make_node("Relu", ["x"], [f"r{k}"], name=f"relu{k}"),
+                      helper.make_node("Add", [f"u{k}", f"r{k}"], [f"y{k}"], name=f"add{k}")]
+        model = graph(nodes, [port("x", T.FLOAT, ["n", 4])],
+                      [port(f"y{k}", T.FLOAT, ["n", 4]) for k in (1, 2)], weights)
+        encodings = set()
+        for seed in range(12):
+            g = _Graph(shuffled(model, seed).graph)
+            encodings.add(g.encode(list(range(len(g.nodes))))[0])
+        self.assertEqual(len(encodings), 1)
+
+    def test_weights_in_swapped_places_are_a_different_set(self):
+        swapped = find_blocks(pairs([("P", "Q"), ("Q", "P"), ("P", "Q"), ("Q", "P")]))
+        alike = find_blocks(pairs([("P", "Q")] * 4))
+        layer = lambda r: [(k["weight_sets"], k["calls_per_weight_set"]) for k in r["kinds"]
+                           if k["nodes_per_occurrence"] == 4 and k["occurrences"] == 4]
+        self.assertEqual(layer(swapped), [(2, [2])])
+        self.assertEqual(layer(alike), [(1, [4])])
+
+    def test_argument_order_of_commutative_operators_does_not_matter(self):
+        model = layered(sets=(0, 1, 2, 3))
+        flipped = ModelProto()
+        flipped.CopyFrom(model)
+        for node in flipped.graph.node:
+            if node.op_type == "Add" and node.name in ("/layers.1/add", "/layers.3/add"):
+                node.input[0], node.input[1] = node.input[1], node.input[0]
+        self.assertEqual(same(find_blocks(flipped)), same(find_blocks(model)))
+
+    def test_shapes_from_constant_nodes_enter_the_signature(self):
+        alike = find_blocks(reshaped([[-1, 2, 4]] * 4))
+        mixed = find_blocks(reshaped([[-1, 2, 4], [-1, 4, 2]] * 2))
+        self.assertIn(4, layer_counts(alike, 4))
+        self.assertNotIn(4, layer_counts(mixed, 4))
+
+    def test_split_norm_without_epsilon_takes_the_skip_default(self):
+        # Skip…Norm bez epsilon liczy z 1e-12 (ONNX Runtime), zwykła norma bez epsilon z 1e-5.
+        same_eps = without(fused(eps=[1e-12] + [1e-6] * 4), "epsilon", "SkipSimplifiedLayerNormalization")
+        other_eps = without(fused(eps=[1e-5] + [1e-6] * 4), "epsilon", "SkipSimplifiedLayerNormalization")
+        self.assertEqual(layer_counts(find_blocks(same_eps, unfused=True), 4), [4])
+        self.assertEqual(layer_counts(find_blocks(other_eps, unfused=True), 4), [3])
+
+    def test_unfusing_does_not_depend_on_node_names(self):
+        model = fused()
+        for node in model.graph.node:  # bez wyniku 3: rozbicie musi samo nazwać sumy
+            if node.op_type.startswith("Skip"):
+                del node.output[1:]
+            for k, v in enumerate(node.input):
+                if v.startswith("h"):
+                    node.input[k] = "n" + v[1:]
+        blank = ModelProto()
+        blank.CopyFrom(model)
+        for node in blank.graph.node:
+            node.name = ""
+        split, _ = unfuse(blank)
+        made = [v for n in split.graph.node for v in n.output if v]
+        self.assertEqual(len(made), len(set(made)))
+        self.assertEqual(same(find_blocks(blank, unfused=True)), same(find_blocks(model, unfused=True)))
+
+    def test_long_rule_chains_do_not_hit_the_recursion_limit(self):
+        spans = _rule_spans([list(range(1100)) * 2], {})
+        self.assertIn([(0, 1100), (1100, 2200)], [sorted(where) for where, _ in spans])
 
 
 class BlocksCommand(unittest.TestCase):

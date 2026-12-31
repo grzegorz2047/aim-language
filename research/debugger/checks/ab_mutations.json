@@ -1,0 +1,308 @@
+[
+ {
+  "blad": "strona B liczona z drobnym szumem",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_commands",
+   "test_everything_restored_is_exactly_the_other_side",
+   "test_same_calculation_as_the_runner",
+   "test_words_before_the_change_are_exactly_equal"
+  ]
+ },
+ {
+  "blad": "B liczona inną drogą: osobna funkcja uwagi dla ostatniej warstwy",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_changed_normalization_belongs_to_its_part",
+   "test_everything_restored_is_exactly_the_other_side"
+  ]
+ },
+ {
+  "blad": "stan po uwadze i po MLP zamienione miejscami",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_first_difference_in_every_layer"
+  ]
+ },
+ {
+  "blad": "różnica przesunięta o warstwę",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_first_difference_in_every_layer"
+  ]
+ },
+ {
+  "blad": "pierwsza różnica szuka najpierw po słowach",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_size_and_threshold"
+  ]
+ },
+ {
+  "blad": "próg pominięty",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_size_and_threshold"
+  ]
+ },
+ {
+  "blad": "różnica dzielona tylko przez wielkość A",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_size_and_threshold",
+   "test_swapping_sides"
+  ]
+ },
+ {
+  "blad": "odległość w jedną stronę",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_swapping_sides",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "znak zmiany szansy odwrócony",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "znak na jednej liście odwrócony",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_swapping_sides"
+  ]
+ },
+ {
+  "blad": "listy zamienione miejscami",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "odległość liczona od złej strony",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_changed_normalization_belongs_to_its_part",
+   "test_negative_values_stay_visible",
+   "test_stop",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "podmiana bierze wynik z tej samej strony",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_commands",
+   "test_everything_restored_is_exactly_the_other_side",
+   "test_negative_values_stay_visible",
+   "test_stop",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "podmiana głowicy pomija ostatnie słowo",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_commands",
+   "test_everything_restored_is_exactly_the_other_side",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "podmiana zawsze głowicy 0",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_everything_restored_is_exactly_the_other_side",
+   "test_stop",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "podmiana MLP nic nie robi",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_everything_restored_is_exactly_the_other_side"
+  ]
+ },
+ {
+  "blad": "start o warstwę za późno",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_changed_normalization_belongs_to_its_part",
+   "test_commands",
+   "test_everything_restored_is_exactly_the_other_side",
+   "test_negative_values_stay_visible",
+   "test_stop",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "zmiana wpisana do stanu nie jest przywracana",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_everything_restored_is_exactly_the_other_side"
+  ]
+ },
+ {
+  "blad": "odcięcie od odpowiedzi nie jest przywracane",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_everything_restored_is_exactly_the_other_side"
+  ]
+ },
+ {
+  "blad": "brak pomiaru zapisany jako zero",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_stop"
+  ]
+ },
+ {
+  "blad": "po przerwaniu zostaje niepełne zdanie",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_stop"
+  ]
+ },
+ {
+  "blad": "część taka sama w obu dostaje wynik zero",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_equal_sides_have_exactly_zero_everywhere"
+  ]
+ },
+ {
+  "blad": "ujemne wartości ucięte do zera",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_negative_values_stay_visible",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "lista ułożona według wielkości bez znaku",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_broken_part_is_first_and_restoring_it_gives_exactly_a",
+   "test_negative_values_stay_visible"
+  ]
+ },
+ {
+  "blad": "śledzone słowo zależy od kolejności stron",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_swapping_sides"
+  ]
+ },
+ {
+  "blad": "miejsce innej odpowiedzi: pierwsza warstwa zamiast „na stałe”",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_answers_that_differ_agree_and_differ_again"
+  ]
+ },
+ {
+  "blad": "wagi i zmiany naraz dozwolone",
+  "plik": "ab.py",
+  "zlapany": true,
+  "testy": [
+   "test_refusals"
+  ]
+ },
+ {
+  "blad": "przywracanie wag pomija normalizację",
+  "plik": "weights.py",
+  "zlapany": true,
+  "testy": [
+   "test_changed_normalization_belongs_to_its_part"
+  ]
+ },
+ {
+  "blad": "przywracanie wag pomija macierz V",
+  "plik": "weights.py",
+  "zlapany": true,
+  "testy": [
+   "test_everything_restored_is_exactly_the_other_side"
+  ]
+ },
+ {
+  "blad": "zaokrąglenie: jeden krok na cały wiersz",
+  "plik": "weights.py",
+  "zlapany": true,
+  "testy": [
+   "test_rounding_rule",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "zaokrąglenie: krok dzielony przez 8 zamiast 7",
+  "plik": "weights.py",
+  "zlapany": true,
+  "testy": [
+   "test_rounding_rule"
+  ]
+ },
+ {
+  "blad": "zaokrąglenie w dół",
+  "plik": "weights.py",
+  "zlapany": true,
+  "testy": [
+   "test_rounding_rule",
+   "test_values_match_separate_runs"
+  ]
+ },
+ {
+  "blad": "zaokrąglenie zmienia też model A",
+  "plik": "weights.py",
+  "zlapany": true,
+  "testy": [
+   "test_background_job",
+   "test_everything_restored_is_exactly_the_other_side",
+   "test_only_chosen_parts_change",
+   "test_refusals",
+   "test_saved_comparison_can_be_repeated",
+   "test_swapping_sides",
+   "test_values_match_separate_runs"
+  ]
+ }
+]

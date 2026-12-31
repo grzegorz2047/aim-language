@@ -74,10 +74,10 @@ def repeated(model, seed, n):
     return np.concatenate([np.zeros((n, 1), int), s, s], 1)
 
 
-def code_version():
+def code_version(names=("batch.py", "causes.py", "model.py")):
     """Suma plików obliczeń i commit, jeśli jest dostępny. Końce wierszy Windows nie zmieniają sumy."""
     folder, h = Path(__file__).resolve().parent, sha256()
-    for name in ("batch.py", "causes.py", "model.py"):
+    for name in names:
         h.update((folder / name).read_bytes().replace(b"\r\n", b"\n") + b"\0")
 
     def git(*args):

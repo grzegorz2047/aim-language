@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 import sys
 
-import aim_binding22 as binding
-import aim_sources19 as facts
+from . import binding
+from . import sources as facts
 from aim_wasm import compile_plan
 
 

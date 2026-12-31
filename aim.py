@@ -121,7 +121,7 @@ def run_tests(args):
     """Podsumuj asercje lub wiersze CSV, osobno zachowując błędy całych plików."""
     import json
     from program_tests import run_program, run_units
-    from aim_discovery import additional_tests, print_suggestions
+    from aim_lang.assistant.discovery import additional_tests, print_suggestions
 
     neighbors = {}
     display = Path.as_posix if args.json else str
@@ -449,15 +449,15 @@ def main():
         raise SystemExit(gguf_main(sys.argv[2:]))
     commands.add_parser("bind", help="Wypełnij rekord potwierdzonymi danymi i oblicz wynik AIM")
     if sys.argv[1:2] == ["bind"]:
-        from aim_binding22 import main as bind_main
+        from aim_lang.assistant.binding import main as bind_main
         raise SystemExit(bind_main(sys.argv[2:]))
     commands.add_parser("assistant", help="Czat, lekcje i odświeżanie wiedzy z wielu źródeł")
     if sys.argv[1:2] == ["assistant"]:
-        from aim_assistant_cli import main as assistant_main
+        from aim_lang.assistant.cli import main as assistant_main
         raise SystemExit(assistant_main(sys.argv[2:]))
     commands.add_parser("sources", help="Wersjonowane źródła, decyzje i cytaty")
     if sys.argv[1:2] == ["sources"]:
-        from aim_sources_cli import main as sources_main
+        from aim_lang.assistant.sources_cli import main as sources_main
         raise SystemExit(sources_main(sys.argv[2:]))
     commands.add_parser("library", help="AIM Lab • Nauka na podstawie cytatów z książki")
     commands.add_parser("mentor", help="AIM Lab • Wybór źródła przez lokalny model z importu")
@@ -662,14 +662,14 @@ def main():
         if args.command in ("check", "test", "pack", "build"):
             if args.source and args.source.suffix.lower() == ".json":
                 if args.command == "test":
-                    from aim_binding_tests221 import command
+                    from aim_lang.assistant.binding_tests import command
                     raise SystemExit(command(args))
                 if args.command == "pack":
-                    from aim_pack221 import command
+                    from aim_lang.assistant.binding_pack import command
                     raise SystemExit(command(args))
-            from aim_project21 import is_assistant
+            from aim_lang.assistant.project import is_assistant
             if is_assistant(args.source):
-                from aim_project_cli import command
+                from aim_lang.assistant.project_cli import command
                 raise SystemExit(command(args, write_outputs))
             if args.command == "pack" and args.include:
                 raise ValueError("--include dotyczy tylko asystenta lub wiązania.")

@@ -8,9 +8,9 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
 
-import aim_binding22 as binding
-import aim_sources19 as sources
-import aim_sources_cli as cli
+from aim_lang.assistant import binding
+from aim_lang.assistant import sources
+from aim_lang.assistant import sources_cli as cli
 
 
 DAY = "2027-01-15"

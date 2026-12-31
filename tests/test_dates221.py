@@ -5,9 +5,9 @@ import shutil
 import subprocess
 import unittest
 
-from aim_dialog21 import turn
-from aim_dialog21_js import JS
-from aim_facts21 import parse
+from aim_lang.assistant.dialog import turn
+from aim_lang.assistant.dialog_js import JS
+from aim_lang.assistant.facts import parse
 
 
 PLAN = parse("""assistant Terminarz {

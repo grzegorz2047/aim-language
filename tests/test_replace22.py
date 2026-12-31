@@ -7,9 +7,9 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
 
-from aim_facts21 import add_source, resolve, validate
-from aim_project21 import lesson, step
-from aim_sources19_model import policy_pair
+from aim_lang.assistant.facts import add_source, resolve, validate
+from aim_lang.assistant.project import lesson, step
+from aim_lang.assistant.sources_model import policy_pair
 
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "demos" / "zwroty21"

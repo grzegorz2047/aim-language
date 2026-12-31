@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from aim_binding22 import main, models
+from aim_lang.assistant.binding import main, models
 from aim_extensions import compile_pair, FORMATS
 from aim_wasm import compile_plan
 from demos.paczka22.scenarios import DAY, scenario, TITLES

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 import json
 
-from aim_sources_cli import main, check_cases, describe
+from aim_lang.assistant.sources_cli import main, check_cases, describe
 
 ROOT = Path(__file__).resolve().parents[1]
 CALENDAR = ROOT / "demos/zrodla19/kalendarz.json"
@@ -17,7 +17,7 @@ class SourcesCli(unittest.TestCase):
         self.assertEqual(suite["passed"], 4, suite)
 
     def test_printed_proof(self):
-        from aim_sources19 import query
+        from aim_lang.assistant.sources import query
         got = query(CALENDAR, scope="lipowa", intent="odbior", subject="papier", day="2027-01-01")
         visible = describe(got)
         self.assertIn("2027-01-11", visible)

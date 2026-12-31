@@ -5,8 +5,8 @@ import shutil
 import subprocess
 import unittest
 
-from aim_dialog21 import turn
-from aim_dialog21_js import JS
+from aim_lang.assistant.dialog import turn
+from aim_lang.assistant.dialog_js import JS
 
 
 TODAY = "2027-01-11"

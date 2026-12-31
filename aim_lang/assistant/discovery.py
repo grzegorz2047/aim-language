@@ -15,8 +15,8 @@ def _argument(path):
 
 
 def _binding(path, cases):
-    from aim_binding22 import read_config
-    from aim_binding_tests221 import read_cases
+    from .binding import read_config
+    from .binding_tests import read_cases
 
     try:
         # Tylko zawartość obu plików. Nie otwieraj programu, manifestu ani źródeł.
@@ -36,8 +36,8 @@ def _entry(path, kind, reason, args=None):
 
 def additional_tests(paths):
     """Opisz tylko zwykłe pliki znalezione w przeszukanych katalogach."""
-    from aim_project21 import assistant_declaration
-    from aim_sources19 import _read
+    from .project import assistant_declaration
+    from .sources import _read
 
     skipped, hints = [], []
     assistants, unreadable, paired = set(), {}, set()

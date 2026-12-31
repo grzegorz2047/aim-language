@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import aim_assistant20 as assistant
+from aim_lang.assistant import core as assistant
 
 
 class UpdateTests(unittest.TestCase):

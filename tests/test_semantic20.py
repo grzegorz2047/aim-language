@@ -10,7 +10,7 @@ import numpy as np
 import onnxruntime as ort
 
 from aim_extensions import compile_pair
-from aim_semantic20 import SemanticStudent, normalize
+from aim_lang.assistant.semantic import SemanticStudent, normalize
 from demos.semantyka20 import dojazd, porownaj
 from frame_io import FrameProgram
 

@@ -51,7 +51,7 @@ aim sources ask projekt.json --scope grupa-a --intent termin --subject spotkanie
 Wynik to 18 stycznia, o ile kopia jest aktualna. **Dzień sprawy i dzień kontroli to różne daty.** Opcja `--day` wskazuje, które reguły obowiązywały w wybranym dniu. Aktualność kopii CLI sprawdza według bieżącej lokalnej daty. Przy `STALE_SOURCE` sprawdź u wydawcy, czy dokument nadal obowiązuje. Podczas testu w Pythonie można ustawić zegar wprost.
 
 ```python
-from aim_sources19 import query
+from aim_lang.assistant.sources import query
 
 wynik = query("projekt.json", scope="grupa-a", intent="termin",
               subject="spotkanie", day="2027-01-02", today="2026-12-28")
@@ -120,7 +120,7 @@ Opcjonalny słownik w manifeście sklepu ma postać `"conditions": {"limit": ["p
 
 1. AIM rozlicza wszystkie źródła zadeklarowane dla wskazanego zakresu. Pliki tabelaryczne odczytuje w całości. W prozie wymaga pokrycia pełnego klucza `scope`, `intent` i `subject`. Odczytanie innej usługi z cennika nie wystarcza do potwierdzenia ceny zwrotu.
 2. Program sprawdza datę sprawy, warunek i jawne korekty. Pięć pasujących, aktywnych wpisów da `ASK` z `TOO_MANY_CLAIMS`, liczbą `count` i listą `slots`. Przeterminowane wpisy nie zużywają miejsca.
-3. [Program AIM w module reguł](../aim_sources19_model.py) wybiera najwyższą rangę. Przy remisie wybiera późniejszy początek obowiązywania, a następnie pasujący wyjątek. Jeżeli wśród najlepszych wpisów jest wyjątek, a pytanie nie określa warunku, program poprosi o doprecyzowanie.
+3. [Program AIM w module reguł](../aim_lang/assistant/sources_model.py) wybiera najwyższą rangę. Przy remisie wybiera późniejszy początek obowiązywania, a następnie pasujący wyjątek. Jeżeli wśród najlepszych wpisów jest wyjątek, a pytanie nie określa warunku, program poprosi o doprecyzowanie.
 4. Równorzędne różne wartości dają `CONFLICT`, jednakowe dają `HIT` i listę wszystkich dowodów. Odwołanie bez nowej daty daje `ASK` z `CANCELLED`. Program porównuje wynik SafeTensors i ONNX.
 
 W `slots` znajdziesz kolejność wpisów dla tego jednego pytania. Bity `mask` wskazują zwycięskie wpisy od najmłodszego bitu. Do dalszej pracy wybieraj trwałe `claim_id` z `evidence`. Pole `span` wskazuje bajty cytatu w oryginalnym UTF-8, od pierwszej pozycji włącznie do ostatniej wyłącznie. W JSON cytat pola może obejmować cudzysłowy i zapisane sekwencje specjalne. Odczytaną wartość znajdziesz obok w `value`.

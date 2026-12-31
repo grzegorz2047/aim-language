@@ -9,7 +9,7 @@ import tempfile
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_assistant20 import MANIFEST, SETTINGS, Project, check, digest, encode, locked, read, start
+from aim_lang.assistant.core import MANIFEST, SETTINGS, Project, check, digest, encode, locked, read, start
 from demos.biblioteka18 import biblioteka, uczen
 
 SCOPE = "katarynka"

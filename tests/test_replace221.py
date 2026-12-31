@@ -11,9 +11,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_facts21 import add_source, resolve
-import aim_replace221 as updater
-import aim_sources19 as facts
+from aim_lang.assistant.facts import add_source, resolve
+from aim_lang.assistant import replace as updater
+from aim_lang.assistant import sources as facts
 
 DEMOS = Path(__file__).resolve().parents[1] / "demos"
 HEAD = (",".join(facts.COLUMNS) + "\n").encode()

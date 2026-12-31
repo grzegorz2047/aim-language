@@ -7,8 +7,8 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from aim_pack21 import pack
-from aim_project21 import step, trace
+from aim_lang.assistant.pack import pack
+from aim_lang.assistant.project import step, trace
 from tools.pages_home import with_home
 
 

@@ -75,9 +75,11 @@ Pierwsze wywołanie pokazuje skróty kodu i wag. Kolejne wypisują podsumowanie 
 | Przedmiot zamrożenia | SHA-256 |
 |---|---|
 | `role.py` | `83e26a3ccbcdf052b2c6ad697f54f10b127eb73396e4c1103b11f0f437b645ab` |
-| `aim_semantic20.py` | `d4df3603434ba38e395076f13618ef12c5bcf10e27844618a974a1d83744ad37` |
+| `aim_lang/assistant/semantic.py` | `d4df3603434ba38e395076f13618ef12c5bcf10e27844618a974a1d83744ad37` |
 | `odbior_proba.py` | `9673a8e74a775cca58b7af65e813b3b3edc83fa3a5ffce6378e214f70e7053d6` |
 | Wagi pierwszego ucznia | `cf13336fcc7bbe721f070efefbe1407da226798350fbc47a110c047b04c75a42` |
 | Wagi wariantu z rolami | `9ddac45bbcf8a7b3352a743c1ac09780efd70bd7aeaa7a3fce6d8ab5e3a916b8` |
+
+Plik `aim_semantic20.py` leży teraz w `aim_lang/assistant/semantic.py` i ma ten sam skrót. Pod dawną nazwą zostało krótkie przekierowanie, dlatego pierwsze wywołanie wypisuje dla niej inny skrót niż tabela.
 
 **Wniosek** — warto rozdzielić rozpoznawanie czynności i sprawdzanie dopuszczalnego zakresu. W następnym doświadczeniu można mierzyć, czy użytkownik po jednym pytaniu zauważa błędnie rozpoznany przedmiot i potrafi poprawić wybór. Wymaga to udziału ludzi, ich zgody i nowego materiału.

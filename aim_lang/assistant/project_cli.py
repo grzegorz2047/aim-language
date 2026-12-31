@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import time
 
-import aim_project21 as project
-from aim_assistant20 import check, encode, digest
-import aim_facts21 as facts
+from . import project
+from .core import check, encode, digest
+from . import facts
 
 
 def command(args, write_outputs):
@@ -25,7 +25,7 @@ def command(args, write_outputs):
             print(f"Rozmowy {result['passed']}/{result['total']} • tury {result['turns']}")
         return int(not result["ok"])
     if args.command == "pack":
-        from aim_pack21 import pack
+        from .pack import pack
         check(not any(getattr(args, key) is not None for key in
               ("from_csv", "key", "before", "after", "delimiter", "tolerance", "examples")) and not args.wizard,
               "Asystent nie obsługuje opcji porównania CSV.")
@@ -46,7 +46,7 @@ def command(args, write_outputs):
     print("Wagi ONNX i SafeTensors wybierają decyzję oraz dowody z maksymalnie czterech wpisów.")
     print("Środowisko obsługuje rozmowę, daty, pliki, uprawnienia, cytaty i kolejność odczytów.")
     if args.command == "build":
-        from aim_sources19_model import policy_pair
+        from .sources_model import policy_pair
         weights = policy_pair()
         manifest = dict(version=21, plan=plan, contract=signature, lexicon=lex,
                         model_sha256=[digest(blob) for blob in weights],
@@ -83,7 +83,7 @@ def parser():
         if name == "learn":
             p.add_argument("--intent", required=True)
         if name == "add-source":
-            from aim_replace221 import arguments
+            from .replace import arguments
             arguments(p)
         if name == "migrate":
             p.add_argument("-o", "--output", type=Path)
@@ -95,7 +95,7 @@ def parser():
 
 
 def describe(row):
-    from aim_sources_cli import explain_selection
+    from .sources_cli import explain_selection
     state = row["state"]
     labels = [f"{k}={v}" + (" (z rozmowy)" if k in row["inherited"] else "")
               for k, v in state["fields"].items()]
@@ -148,7 +148,7 @@ def run(args):
     if action == "migrate":
         return facts.migrate(path, output=args.output, confirm=args.confirm)
     if action == "add-source":
-        from aim_replace221 import options
+        from .replace import options
         return facts.add_source(path, args.source, args.file, **options(args))
     if action == "forget" and args.scope:
         return facts.forget_migrated(path, args.scope, args.text, confirm=args.confirm)

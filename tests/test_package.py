@@ -90,6 +90,15 @@ class PackageTests(unittest.TestCase):
             "aim_lang/net/matrix.py", "aim_lang/net/memory.py", "aim_lang/net/modules.py",
             "aim_lang/net/multi.py", "aim_lang/net/ops.py", "aim_lang/net/outer.py",
             "aim_lang/net/syntax.py", "aim_lang/net/verify.py",
+            "aim_lang/assistant/__init__.py", "aim_lang/assistant/binding.py",
+            "aim_lang/assistant/binding_pack.py", "aim_lang/assistant/binding_tests.py",
+            "aim_lang/assistant/cli.py", "aim_lang/assistant/core.py", "aim_lang/assistant/dialog.py",
+            "aim_lang/assistant/dialog_js.py", "aim_lang/assistant/discovery.py",
+            "aim_lang/assistant/facts.py", "aim_lang/assistant/pack.py", "aim_lang/assistant/project.py",
+            "aim_lang/assistant/project_cli.py", "aim_lang/assistant/refresh.py",
+            "aim_lang/assistant/replace.py", "aim_lang/assistant/semantic.py",
+            "aim_lang/assistant/sources.py", "aim_lang/assistant/sources_cli.py",
+            "aim_lang/assistant/sources_model.py",
             "aim_lang/chat/__init__.py", "aim_lang/chat/bundle.py", "aim_lang/chat/candidate.py",
             "aim_lang/chat/memory.py", "aim_lang/chat/model.py", "aim_lang/chat/reader.py",
             "aim_lang/chat/session.py", "aim_lang/chat/study.py", "aim_lang/text/__init__.py",
@@ -99,24 +108,24 @@ class PackageTests(unittest.TestCase):
             "aim_lang/weights/__init__.py", "aim_lang/weights/archive.py", "aim_lang/weights/cli.py",
             "aim_lang/weights/filters.py", "aim_lang/weights/gguf.py", "aim_lang/weights/quant.py",
             "aim_lang/weights/rules.py",
-            "aim_facts21.py",
-            "aim_dialog21.py",
-            "aim_dialog21_js.py",
-            "aim_project21.py",
-            "aim_project_cli.py",
-            "aim_pack21.py",
-            "aim_binding22.py",
-            "aim_replace221.py",
-            "aim_binding_tests221.py",
-            "aim_discovery.py",
-            "aim_pack221.py",
-            "aim_assistant_cli.py",
-            "aim_assistant20.py",
-            "aim_semantic20.py",
-            "aim_refresh20.py",
-            "aim_sources_cli.py",
-            "aim_sources19.py",
-            "aim_sources19_model.py",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
             "aim_learn17.py",
             "aim_reader17.py",
             "aim_guard17.py",
@@ -132,6 +141,7 @@ class PackageTests(unittest.TestCase):
             "aim_notes15.py",
             "aim_pack_decide.py",
             "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
+            "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
             "aim_schema.py", "aim_values.py", "aim_measures.py",
             "aim_table14.py",
             "aim_table_ui.py",

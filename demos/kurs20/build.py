@@ -12,7 +12,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-import aim_assistant20 as assistant
+from aim_lang.assistant import core as assistant
 from aim_extensions import compile_pair, FORMATS
 from aim_wasm import compile_plan
 from frame_io import FrameProgram

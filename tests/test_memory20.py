@@ -11,8 +11,8 @@ from unittest.mock import patch
 from zipfile import ZipFile
 import zlib
 
-import aim_assistant20 as memory
-from aim_assistant_cli import main
+from aim_lang.assistant import core as memory
+from aim_lang.assistant.cli import main
 
 
 class MemoryTests(unittest.TestCase):
@@ -48,13 +48,13 @@ class MemoryTests(unittest.TestCase):
         args = dict(scope="B", texts=[text], intent="sala")
         token = memory.Project(self.root).update("learn", **args)["confirm"]
         script = """import os, sys
-import aim_assistant20 as memory
+from aim_lang.assistant import core as memory
 memory.os.replace = lambda *_: os._exit(9)
 memory.Project(sys.argv[1]).update('learn', scope='B', texts=[sys.argv[2]],
                                     intent='sala', confirm=sys.argv[3])
 """
         proc = subprocess.run([sys.executable, "-B", "-c", script, str(self.root), text, token],
-                              cwd=Path(memory.__file__).parent, timeout=30)
+                              cwd=Path(memory.__file__).parents[2], timeout=30)
         self.assertEqual(proc.returncode, 9)
         abandoned, = self.root.glob(".aim-tmp-*.part")
         self.assertIn(text.encode(), abandoned.read_bytes())
@@ -73,14 +73,14 @@ memory.Project(sys.argv[1]).update('learn', scope='B', texts=[sys.argv[2]],
         code = memory.Project(self.root).update(
             "learn", scope="B", texts=[text], intent="sala")["confirm"]
         script = """import os, sys
-import aim_assistant20 as memory
-from aim_assistant_cli import main
+from aim_lang.assistant import core as memory
+from aim_lang.assistant.cli import main
 memory.os.replace = lambda *_: os._exit(9)
 sys.exit(main(sys.argv[1:]))
 """
         args = ["learn", str(self.root), text, "--scope", "B", "--intent", "sala", "--confirm", code]
         proc = subprocess.run([sys.executable, "-B", "-c", script, *args],
-                              cwd=Path(memory.__file__).parent, timeout=30)
+                              cwd=Path(memory.__file__).parents[2], timeout=30)
         self.assertEqual(proc.returncode, 9)
         self.assertFalse((self.root / ".aim-write-lock").exists())
         with contextlib.redirect_stdout(io.StringIO()):

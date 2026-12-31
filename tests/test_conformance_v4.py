@@ -19,6 +19,8 @@ FRAMES = ROOT / "examples/frames"
 RENAMED = {
     "aim_text": "aim_lang.text.editor", "aim_text_profile": "aim_lang.text.profile",
     "aim_chat": "aim_lang.chat.session", "aim_memory_candidate": "aim_lang.chat.candidate",
+    "aim_facts21": "aim_lang.assistant.facts", "aim_sources19": "aim_lang.assistant.sources",
+    "aim_semantic20": "aim_lang.assistant.semantic",
 }
 
 
@@ -62,11 +64,14 @@ class Conformance40(unittest.TestCase):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
         old = (r"(?:aim_net\w*|aim_(?:matrix25|outer25"
                r"|gguf24|rules24|quant24|archive24|filters24|gguf_cli|experts25|moe25|shared25|rowdelta25|align25|subspace25"
-               r"|text\w*|assets|studio|chat\w*|memory\w*|study))")
+               r"|text\w*|assets|studio|chat\w*|memory\w*|study"
+               r"|assistant\w*|semantic20|refresh20|sources\w*|facts21|replace221|project\w*|dialog21\w*|binding\w*"
+               r"|pack21|pack221|discovery))")
         self.assertCountEqual([path.stem for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], RENAMED)
         files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
                                                        "site/python", "tests", "tools")
                                        for path in (ROOT / folder).rglob("*.py"))]
         found = [path.relative_to(ROOT).as_posix() for path in files
                  if re.search(rf"(?m)^\s*(?:from|import)\s+{old}\b", path.read_text("utf8"))]
-        self.assertEqual(found, [])
+        # Zamrożona próba z AIM Lab 20 ma zapisane skróty kodu, więc zachowuje dawny import.
+        self.assertCountEqual(found, ["demos/role20/role.py", "demos/semantyka20/odbior_proba.py"])

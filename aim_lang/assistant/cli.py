@@ -6,13 +6,13 @@ import json
 from pathlib import Path
 import sys
 
-from aim_assistant20 import Project, initialize, start, check, locked, normalize
-from aim_sources_cli import describe
+from .core import Project, initialize, start, check, locked, normalize
+from .sources_cli import describe
 
 
 def mentor(text, device):
     """Send only the chosen sample to the local teacher. Proposals are never applied."""
-    if (Path(__file__).parent / "demos/biblioteka18/__init__.py").is_file():
+    if (Path(__file__).parents[2] / "demos/biblioteka18/__init__.py").is_file():
         from demos.biblioteka18 import qwen_local, zrodla
     else:
         from aim_library import qwen_local, zrodla
@@ -235,7 +235,7 @@ def run(args):
         check(project.student(args.scope).exact(args.text), "Nauczyciel wymaga zatwierdzonego pytania.")
         return mentor(args.text, args.device)
     if action == "refresh":
-        from aim_refresh20 import refresh
+        from .refresh import refresh
         return refresh(project, args.source, online=args.online, file=args.file, days=args.days, confirm=args.confirm, also=args.also)
     params = {}
     if action == "learn":
@@ -249,7 +249,7 @@ def run(args):
 def main(argv):
     if (argv and argv[0] in ("project", "add-source", "migrate", "form", "guard")
             or len(argv) > 1 and argv[1].lower().endswith(".aim") and not Path(argv[1]).is_dir()):
-        from aim_project_cli import main as project_main
+        from .project_cli import main as project_main
         return project_main(argv[1:] if argv[0] == "project" else argv)
     args = parser().parse_args(argv)
     try:

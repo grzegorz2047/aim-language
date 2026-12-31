@@ -15,8 +15,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, BadZipFile
 
-from aim_semantic20 import SemanticStudent, normalize
-import aim_sources19 as facts
+from .semantic import SemanticStudent, normalize
+from . import sources as facts
 
 MEMORY = "memory.aimzip"
 MANIFEST = "sources.json"

@@ -188,8 +188,8 @@ class DocumentationTests(unittest.TestCase):
                     self.assertEqual(output.tolist(), [[n] for n in expected])
 
     def test_assistant_guides(self):
-        from aim_facts21 import parse, validate
-        from aim_project21 import step, trace
+        from aim_lang.assistant.facts import parse, validate
+        from aim_lang.assistant.project import step, trace
         guide = (ROOT / "docs/fakty-21.md").read_text(encoding="utf-8")
         blocks = re.findall(r"```aim-assistant\n(.*?)\n```", guide, re.S)
         cases = [
@@ -207,7 +207,7 @@ class DocumentationTests(unittest.TestCase):
 
     def test_binding_tutorial(self):
         import tempfile
-        from aim_binding_tests221 import run
+        from aim_lang.assistant.binding_tests import run
         guide = (ROOT / "docs/testy-wiazan-221.md").read_text("utf8")
         demo = ROOT / "demos/dojazd221"
         sample, = re.findall(r"```json\n(.*?)\n```", guide, re.S)

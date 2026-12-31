@@ -11,8 +11,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-import aim_binding22 as binding
-import aim_pack221 as export
+from aim_lang.assistant import binding
+from aim_lang.assistant import binding_pack as export
 
 
 ROOT = Path(__file__).resolve().parents[1]

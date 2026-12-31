@@ -55,7 +55,7 @@ def describe(result):
 
 
 def check_cases(path, cases):
-    from aim_sources19 import query
+    from .sources import query
     suite = json.loads(cases.read_text("utf8"))
     if not isinstance(suite, list) or not suite:
         raise ValueError("Oczekuję niepustej listy przypadków.")
@@ -79,9 +79,9 @@ def check_cases(path, cases):
 
 def main(argv):
     if argv[:1] == ["replace"]:
-        from aim_replace221 import main as replace_main
+        from .replace import main as replace_main
         return replace_main(argv[1:])
-    from aim_sources19 import query, review, confirm
+    from .sources import query, review, confirm
     parser = argparse.ArgumentParser(prog="aim sources", description=__doc__)
     cmd = parser.add_subparsers(dest="action", required=True)
     cmd.add_parser("replace", help="Porównaj i zatwierdź nowe wersje źródeł CSV lub JSON")

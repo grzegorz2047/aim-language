@@ -11,24 +11,24 @@ DEMO = ("__init__.py", "manifest.json", "lexicon.json", "features.json", "langua
 
 MODULES = (
 
-    "aim_facts21.py",
-    "aim_dialog21.py",
-    "aim_dialog21_js.py",
-    "aim_project21.py",
-    "aim_project_cli.py",
-    "aim_pack21.py",
-    "aim_binding22.py",
-    "aim_replace221.py",
-    "aim_binding_tests221.py",
-    "aim_discovery.py",
-    "aim_pack221.py",
-    "aim_assistant_cli.py",
-    "aim_assistant20.py",
-    "aim_semantic20.py",
-    "aim_refresh20.py",
-    "aim_sources_cli.py",
-    "aim_sources19.py",
-    "aim_sources19_model.py",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     "aim_learn17.py",
     "aim_reader17.py",
     "aim_guard17.py",
@@ -44,6 +44,7 @@ MODULES = (
     "aim_notes15.py",
     "aim_pack_decide.py",
     "aim_text.py", "aim_text_profile.py", "aim_chat.py", "aim_memory_candidate.py",
+    "aim_facts21.py", "aim_sources19.py", "aim_semantic20.py",
     "aim_schema.py",
     "aim_values.py",
     "aim_measures.py",

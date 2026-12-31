@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 import sys
 
-import aim_binding22 as binding
-import aim_sources19 as sources
+from . import binding
+from . import sources
 
 
 _RESULT = ("decision", "reason", "field", "output")

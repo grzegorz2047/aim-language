@@ -88,7 +88,7 @@ W danych Claude uczeń AIM trafił 0 z 6, w danych Antigravity 4 z 6. W obu grup
 W Pythonie zaimportuj `SemanticStudent` z zainstalowanego AIM albo z katalogu źródłowego projektu.
 
 ```python
-from aim_semantic20 import SemanticStudent
+from aim_lang.assistant.semantic import SemanticStudent
 
 lekcje = [
     {"text": "Kiedy odbiorą makulaturę?", "intent": "data"},

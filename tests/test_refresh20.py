@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_assistant20 import MANIFEST, Project, digest, encode, initialize
-from aim_refresh20 import refresh
+from aim_lang.assistant.core import MANIFEST, Project, digest, encode, initialize
+from aim_lang.assistant.refresh import refresh
 
 
 class PreviewTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class PreviewTests(unittest.TestCase):
             @classmethod
             def today(cls):
                 return cls(2027, 1, 1)
-        with patch("aim_refresh20.date", January), patch("aim_sources19.date", January):
+        with patch("aim_lang.assistant.refresh.date", January), patch("aim_lang.assistant.sources.date", January):
             new = refresh(self.project, "cennik", **args)
         self.assertIn("2027-01-11", new["warnings"][0])
         self.assertEqual(new["changed"][0]["before"]["value"], "10.00")
@@ -59,7 +59,7 @@ class PreviewTests(unittest.TestCase):
         target = self.root / ("aktualizacja-" + digest(file.read_bytes()) + ".json")
         target.write_bytes(b"[")
         code = refresh(self.project, "zmiany", file=file)["confirm"]
-        with patch("aim_assistant20.os.replace", side_effect=OSError("dysk")):
+        with patch("aim_lang.assistant.core.os.replace", side_effect=OSError("dysk")):
             with self.assertRaises(OSError):
                 refresh(self.project, "zmiany", file=file, confirm=code)
         self.assertEqual((self.root / MANIFEST).read_bytes(), old)

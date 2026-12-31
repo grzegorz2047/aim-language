@@ -11,8 +11,8 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 
-from aim_assistant20 import check, digest, encode, read
-import aim_sources19 as facts
+from .core import check, digest, encode, read
+from . import sources as facts
 
 _TABLES = (".csv", ".json")
 _META = ("rank", "scopes", "can_replace", "checked", "expires")
@@ -82,7 +82,7 @@ def _base(old, script):
     data = facts._json(old) if old is not None else dict(version=19, units={}, sources=[])
     if script is None:
         return data, None
-    import aim_facts21 as assistant
+    from . import facts as assistant
     plan = assistant.parse(script.decode("utf8"))
     units, conditions = assistant._schema(plan)
     for key, unit in units.items():
@@ -183,14 +183,14 @@ def _validate(data, proposal, files, plan, selected):
                 # If parsing itself failed, keep the source ID from the primary reader.
                 raise original from None
             if plan is not None:
-                import aim_facts21 as assistant
+                from . import facts as assistant
                 assistant._diagnose(plan, data, {s["path"]: files[s["id"]] for s in data["sources"]})
             raise
         for sid, status in states.items():
             check(status["state"] in ("READ", "UNCONFIRMED_CLAIM"), f"{sid} · {status['state']}.")
         facts._links(records, specs)
         if plan is not None:
-            import aim_facts21 as assistant
+            from . import facts as assistant
             assistant._check_domain(plan, data, records.values(), adding=selected)
     return records, states
 

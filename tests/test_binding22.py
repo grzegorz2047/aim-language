@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-import aim_binding22 as binding
+from aim_lang.assistant import binding
 from aim_schema import Schema
 from demos.paczka22.build import collect
 from demos.paczka22.scenarios import DAY, HERE, scenario

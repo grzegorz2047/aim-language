@@ -9,10 +9,10 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from aim_assistant20 import Project, MEMORY, MANIFEST, SETTINGS, encode, initialize, locked
-from aim_assistant_cli import main
-from aim_refresh20 import refresh
-from aim_semantic20 import SemanticStudent
+from aim_lang.assistant.core import Project, MEMORY, MANIFEST, SETTINGS, encode, initialize, locked
+from aim_lang.assistant.cli import main
+from aim_lang.assistant.refresh import refresh
+from aim_lang.assistant.semantic import SemanticStudent
 
 QUESTION = "Gdzie mamy warsztaty?"
 ROOM = "Gdzie jest pracownia?"
@@ -120,7 +120,7 @@ class AssistantTests(unittest.TestCase):
 
     def test_failure_does_not_replace_memory(self):
         before = self.project().raw
-        with patch("aim_assistant20.os.replace", side_effect=OSError("test")), self.assertRaises(OSError):
+        with patch("aim_lang.assistant.core.os.replace", side_effect=OSError("test")), self.assertRaises(OSError):
             self.commit()
         self.assertEqual(self.project().raw, before)
         with locked(self.root), self.assertRaises(ValueError), locked(self.root):
@@ -236,7 +236,7 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(changed["after"]["value"], "99.99")
 
     def test_start_new_project_and_omit_recommendations(self):
-        from aim_assistant20 import start
+        from aim_lang.assistant.core import start
         from shutil import copytree
         other = self.root.parent/"Drugi"
         copytree(self.root, other, ignore=lambda *args: {MEMORY})

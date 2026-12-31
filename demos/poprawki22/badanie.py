@@ -16,8 +16,8 @@ ROOT = HERE.parents[1]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
-from aim_semantic20 import SemanticStudent, normalize
-import aim_project21 as project
+from aim_lang.assistant.semantic import SemanticStudent, normalize
+from aim_lang.assistant import project
 from demos.semantyka20.porownaj import nearest, words
 
 SIZES = (0, 1, 5, 10, 20)

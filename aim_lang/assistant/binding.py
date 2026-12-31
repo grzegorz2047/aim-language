@@ -14,11 +14,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 
-import aim_sources19 as sources
+from . import sources
 from aim_extensions import compile_pair, FORMATS, source_kind
 from aim_records import tokens
 from aim_schema import Schema
-from aim_sources_cli import explain_selection
+from .sources_cli import explain_selection
 from frame_io import FrameProgram
 
 

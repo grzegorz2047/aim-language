@@ -13,8 +13,8 @@ import unittest
 
 import numpy as np
 
-from aim_sources19 import COLUMNS, SourceError, confirm, evaluate_prepared, query, review
-from aim_sources19_model import policy_pair, policy_row
+from aim_lang.assistant.sources import COLUMNS, SourceError, confirm, evaluate_prepared, query, review
+from aim_lang.assistant.sources_model import policy_pair, policy_row
 from aim_wasm import compile_plan
 from frame_io import FrameProgram
 

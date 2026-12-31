@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import aim_binding22 as binding
-import aim_binding_tests221 as suite
+from aim_lang.assistant import binding
+from aim_lang.assistant import binding_tests as suite
 
 
 ROOT = Path(__file__).resolve().parents[1]

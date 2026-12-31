@@ -8,9 +8,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import aim_facts21 as facts
-from aim_assistant20 import initialize, Project
-import aim_sources19 as source_api
+from aim_lang.assistant import facts
+from aim_lang.assistant.core import initialize, Project
+from aim_lang.assistant import sources as source_api
 
 DEMO = Path(__file__).resolve().parents[1] / "demos" / "dojazd21"
 DAY = "2027-01-12"

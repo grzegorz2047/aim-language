@@ -19,28 +19,28 @@ aim_demo = ["*.json", "*.onnx", "*.safetensors"]
 aim_library = ["uczen.aim"]
 
 [tool.setuptools]
-packages = ["aim_lang", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.weights", "aim_demo", "aim_library"]
+packages = ["aim_lang", "aim_lang.assistant", "aim_lang.chat", "aim_lang.net", "aim_lang.text", "aim_lang.weights", "aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
 
-  "aim_facts21",
-  "aim_dialog21",
-  "aim_dialog21_js",
-  "aim_project21",
-  "aim_project_cli",
-  "aim_pack21",
-  "aim_binding22",
-  "aim_replace221",
-  "aim_binding_tests221",
-  "aim_discovery",
-  "aim_pack221",
-  "aim_assistant_cli",
-  "aim_assistant20",
-  "aim_semantic20",
-  "aim_refresh20",
-  "aim_sources_cli",
-  "aim_sources19",
-  "aim_sources19_model",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   "aim_learn17",
   "aim_reader17",
   "aim_guard17",
@@ -56,6 +56,7 @@ py-modules = [
   "aim_notes15",
   "aim_pack_decide",
   "aim_text", "aim_text_profile", "aim_chat", "aim_memory_candidate",
+  "aim_facts21", "aim_sources19", "aim_semantic20",
   "aim_schema",
   "aim_values",
   "aim_measures",

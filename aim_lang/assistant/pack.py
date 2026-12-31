@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from aim_assistant20 import check, digest, encode
-from aim_dialog21_js import JS
-from aim_sources19_model import policy_pair
-from aim_project21 import contract, current_day, public
-import aim_facts21 as facts
-import aim_sources19 as sources
+from .core import check, digest, encode
+from .dialog_js import JS
+from .sources_model import policy_pair
+from .project import contract, current_day, public
+from . import facts
+from . import sources
 
 
 def snapshot(path):

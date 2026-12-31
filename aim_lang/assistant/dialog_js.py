@@ -1,7 +1,7 @@
 """Classic script embedded in the assistant page, including in zipapp installations."""
 import json
 
-from aim_dialog21 import _VOCAB
+from .dialog import _VOCAB
 
 
 JS = r"""

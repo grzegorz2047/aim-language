@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 import re
 
 import aim_http16
-from aim_assistant20 import MANIFEST, Project, atomic, check, decode, digest, encode, read
-from aim_sources19 import review
+from .core import MANIFEST, Project, atomic, check, decode, digest, encode, read
+from .sources import review
 
 
 def _snapshot(project, manifest, current, files):

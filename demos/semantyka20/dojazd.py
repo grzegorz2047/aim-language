@@ -8,8 +8,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 if not __package__:
     sys.path.insert(0, str(HERE.parents[1]))
-from aim_semantic20 import SemanticStudent
-from aim_sources19 import query
+from aim_lang.assistant.semantic import SemanticStudent
+from aim_lang.assistant.sources import query
 
 SOURCES = HERE / "zrodla" / "manifest.json"
 TODAY = "2027-01-03"  # Symulowany dzień odczytu dokumentów.

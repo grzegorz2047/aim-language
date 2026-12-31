@@ -177,13 +177,13 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_no_pasteable_cmd_metacharacters_and_no_raw_control_codes(self):
         from contextlib import redirect_stderr
-        from aim_discovery import print_suggestions
+        from aim_lang.assistant.discovery import print_suggestions
 
         for char in "&|<>^%!()":
             path = "moj" + char + "plik.aim"
             row = dict(kind="csv", path=path, args=["aim", "test", path, "dane.test.csv"], reason="CSV")
             text = StringIO()
-            with patch("aim_discovery.os.name", "nt"), redirect_stderr(text):
+            with patch("aim_lang.assistant.discovery.os.name", "nt"), redirect_stderr(text):
                 print_suggestions([row], [])
             self.assertIn("aim.cmd", text.getvalue())
             self.assertNotIn("aim test ", text.getvalue())
@@ -195,9 +195,9 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotIn("\u202e", terminal)
 
     def test_unreadable_source_and_unit_filename_are_distinguished(self):
-        from aim_discovery import additional_tests
+        from aim_lang.assistant.discovery import additional_tests
         paths = {p: p for p in map(Path, ("a.aim", "a.test.csv", "x.test.aim", "x.test.test.csv"))}
-        with patch("aim_sources19._read", side_effect=PermissionError("odmowa")):
+        with patch("aim_lang.assistant.sources._read", side_effect=PermissionError("odmowa")):
             skipped, hints = additional_tests(paths)
         self.assertEqual(hints, [])
         self.assertIsNone(skipped[0]["args"])
@@ -206,8 +206,8 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("jednostkowych", skipped[1]["reason"])
 
     def test_powershell_quotes_unusual_filenames(self):
-        from aim_discovery import _quote
-        with patch("aim_discovery.os.name", "nt"):
+        from aim_lang.assistant.discovery import _quote
+        with patch("aim_lang.assistant.discovery.os.name", "nt"):
             self.assertEqual(_quote("zestaw/test.aim"), "zestaw/test.aim")
             self.assertEqual(_quote("@x.aim"), "'@x.aim'")
             for mark in "'\u2018\u2019\u201a\u201b":

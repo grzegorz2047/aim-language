@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_assistant20 import Project, initialize
-from aim_assistant_cli import _choose, main
+from aim_lang.assistant.core import Project, initialize
+from aim_lang.assistant.cli import _choose, main
 
 
 class ChatTests(unittest.TestCase):

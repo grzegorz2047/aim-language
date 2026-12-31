@@ -10,10 +10,10 @@ import unittest
 from unittest.mock import patch
 
 import aim
-import aim_assistant20 as legacy
-import aim_facts21 as facts
-from aim_pack21 import pack
-from aim_project21 import contract, lesson, public, scenarios, step, trace
+from aim_lang.assistant import core as legacy
+from aim_lang.assistant import facts
+from aim_lang.assistant.pack import pack
+from aim_lang.assistant.project import contract, lesson, public, scenarios, step, trace
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demos" / "zwroty21"

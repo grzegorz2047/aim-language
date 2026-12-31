@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aim_pack221 import pack
+from aim_lang.assistant.binding_pack import pack
 from tools.pages_home import with_home
 
 

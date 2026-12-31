@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-import aim_pack221 as export
+from aim_lang.assistant import binding_pack as export
 from demos.paczka22.scenarios import DAY, scenario
 
 

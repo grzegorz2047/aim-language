@@ -13,7 +13,7 @@ import unicodedata
 HERE = Path(__file__).resolve().parent
 if not __package__:
     sys.path.insert(0, str(HERE.parents[1]))
-from aim_semantic20 import SemanticStudent, normalize
+from aim_lang.assistant.semantic import SemanticStudent, normalize
 
 # Stałe, niezależne od etykiet oceny. Źródłem są autorskie przykłady PL + EN.
 CONTEXTS = (

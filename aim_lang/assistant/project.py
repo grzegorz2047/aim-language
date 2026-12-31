@@ -5,9 +5,9 @@ from zoneinfo import ZoneInfo
 import json
 import re
 
-import aim_dialog21 as dialog
-import aim_facts21 as facts
-from aim_assistant20 import check, encode, digest, read, decode, atomic, locked
+from . import dialog
+from . import facts
+from .core import check, encode, digest, read, decode, atomic, locked
 
 
 def current_day():
@@ -230,7 +230,7 @@ def step(path, state, text, today=None, *, personal=True, shadow=False):
         if signature != contract(*public(path)):
             out.update(decision="ASK", reason="SOURCE_CHANGED", value=None, steps=[], unit=None)
     elif shadow and out["reason"] == "UNKNOWN":
-        from aim_semantic20 import SemanticStudent
+        from .semantic import SemanticStudent
         examples = [dict(text=t, intent=g) for g, items in lex.get("goals", {}).items() for t in items]
         examples.extend(dict(text=t, intent=None) for t in lex.get("guards", []))
         if examples:

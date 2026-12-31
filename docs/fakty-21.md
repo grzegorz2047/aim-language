@@ -89,7 +89,7 @@ Po sprawdzeniu drugiej tabeli zatwierdź ją jej własnym kodem. Uruchom `aim ch
 ### Sprawdź decyzję i dowody w teście
 
 ```python
-from aim_facts21 import resolve
+from aim_lang.assistant.facts import resolve
 
 result = resolve("demos/dojazd21/dojazd.aim", "przystanek", {"grupa": "B"},
                  day="2027-01-12", today="2027-01-12")

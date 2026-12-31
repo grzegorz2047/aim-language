@@ -20,7 +20,7 @@ Gotowe pytania pochodzą z projektu startowego CLI. Spróbuj też pytania kontro
 
 ## Co robi program AIM
 
-- [Generator](build.py) wywołuje `aim_assistant20.initialize` w katalogu tymczasowym. Przygotowuje dwie wersje tego samego zestawu dokumentów, przed dołączeniem ogłoszenia i po nim. Dla każdej z dwóch grup i trzech intencji pobiera rozstrzygnięcie przez `Project.fact` i `aim_sources19.query`. Sprawdza cytaty, wersje plików oraz wskazane wartości. Wszystkie 12 wyników wraz z cytatami trafia do HTML.
+- [Generator](build.py) wywołuje `aim_lang.assistant.core.initialize` w katalogu tymczasowym. Przygotowuje dwie wersje tego samego zestawu dokumentów, przed dołączeniem ogłoszenia i po nim. Dla każdej z dwóch grup i trzech intencji pobiera rozstrzygnięcie przez `Project.fact` i `aim_sources19.query`. Sprawdza cytaty, wersje plików oraz wskazane wartości. Wszystkie 12 wyników wraz z cytatami trafia do HTML.
 - [wybor.aim](wybor.aim) otrzymuje grupę, cel i sześć identyfikatorów potwierdzonych wpisów bieżącej wersji. Identyfikator 0 sygnalizuje brak potwierdzenia. AIM zwraca wskazanie odpowiedzi, potrzebę dopytania lub odmowę. Kolejność wpisów różni się między wersjami, więc numer nie ma sensu poza konkretnym planem.
 - [Interfejs](widok.html) rozpoznaje znane pytania według tekstu po ujednoliceniu wielkości liter, odstępów i zapisu Unicode NFC. Przy nowym pytaniu to użytkownik wybiera jego znaczenie. Przeglądarka uruchamia skompilowany model AIM w WebAssembly. Używa dostępnych w pliku rozstrzygnięć. Nie pobiera nowych dokumentów, nie trenuje wag, nie zapisuje rozmów na dysku i nie wysyła ich z przeglądarki. Rzeczywiste uczenie modelu odbywa się w projekcie CLI.
 

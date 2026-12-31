@@ -14,7 +14,7 @@
 #   LFM3:    14/5 = 100, 400, 2.   22/14 = 100, 10, 10.
 #
 # Tabele tak/nie dla każdego tokenu wynikają tylko ze słownika modelu:
-#   wazne_slowa: zaczyna się od litery i jest pisane wielką literą albo dokleja się do poprzedniego tokenu.
+#   wazne_slowa: zaczyna się od litery A-Z i jest pisane wielką literą albo dokleja się do poprzedniego tokenu.
 #   pospolite_slowa: 47 tokenów, lista 50 najczęstszych bez - i @. Pospolite słowo nigdy nie jest ważne.
 #
 # Wzór [b, i, k] mówi, jaką część uwagi słowo i kieruje na słowo k.

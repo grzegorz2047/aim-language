@@ -13,7 +13,7 @@ Klocki zostają te same. W SmolLM2 to 16/0 oraz 17/3, 18/6 i 18/7. W LFM3 to spl
 Głowica rozdaje punkty wszystkim miejscom, do których może zajrzeć. Uwaga to punkty podzielone przez ich sumę.
 
 1. Początek tekstu dostaje stałą liczbę punktów, a zwykłe miejsce 1 punkt.
-2. Miejsce z **ważnym słowem** dostaje więcej. Ważne słowo zaczyna się od litery, a do tego jest pisane wielką literą albo dokleja się do poprzedniego tokenu. W praktyce to głównie nazwy i kawałki rzadszych słów.
+2. Miejsce z **ważnym słowem** dostaje więcej. Ważne słowo zaczyna się od litery A–Z, a do tego jest pisane wielką literą albo dokleja się do poprzedniego tokenu. Pospolite słowo nigdy nie jest ważne. W praktyce to głównie nazwy i kawałki rzadszych słów.
 3. Miejsce, przed którym stało to samo słowo co teraz, dostaje wielokrotnie więcej. Za każde kolejne zgodne słowo punkty rosną 2 razy. Porównujemy najwyżej 4 słowa.
 4. Jeśli bieżące słowo jest pospolite, powtórzenie liczy się 8 razy słabiej.
 
@@ -27,19 +27,19 @@ Postać i liczby 2, 4 i 1/8 są wspólne. Trzy liczby są własne dla głowicy:
 | LFM3 14/5 | 100 | 400 | 2 |
 | LFM3 22/14 | 100 | 10 | 10 |
 
-To razem 18 dobranych liczb, choć część się powtarza. **Nie jest to więc jedna reguła z tymi samymi liczbami.** Taką też sprawdziliśmy i w LFM3 nie dawała zapasu ponad próg.
+To razem 18 dobranych liczb, choć część się powtarza, i dwie listy słów. **Nie jest to jedna reguła z tymi samymi liczbami, choć taki był cel po badaniu LFM3.** Cel zmieniliśmy, bo każda sprawdzona wersja z tymi samymi liczbami była w LFM3 poniżej progu już na tekstach roboczych.
 
-Pospolite słowa to lista 50 tokenów z drugiej rundy i z badania LFM3 bez `-` i `@`, czyli 47 tokenów. WikiText zapisuje łącznik jako `@-@`, więc te znaki są tam częste z powodu samego zapisu.
+Pospolite słowa to lista 50 tokenów z drugiej rundy i z badania LFM3 bez trzech tokenów: `-`, `@` i `@` ze spacją. Zostaje 47. WikiText zapisuje łącznik jako `@-@`, więc te znaki są tam częste z powodu samego zapisu.
 
 Zapis reguły: [regula3.py](regula3.py) i [indukcja3.aim](aim/indukcja3.aim). Tabele słów wynikają tylko ze słownika. SHA-256 obu tabel: SmolLM2 `d2f88feaa55972f0dcc3cf00d188a89e9254b3f8388ba9d6c3f0820a81d2d22c`, LFM3 `c4599aa0cb13664e78a88ab632c7c311cda17d798672521cd2c6d763bec88218`.
 
 ## Jak powstała
 
-Korzystaliśmy tylko z pierwszych 300 artykułów części `train` i z ciągów roboczych. Cztery podejścia opracowano niezależnie. Szybka ocena na zapisanej uwadze objęła ponad 10 000 zestawów liczb i około 500 postaci reguły. W prawdziwym modelu zmierzono około 45 wariantów i kontroli. Najlepszą postać uprościliśmy: wypadła ręczna lista 136 słów i jeden mnożnik.
+Regułę dobieraliśmy tylko na pierwszych 300 artykułach części `train` i na ciągach roboczych. Średnie do wyłączania klocków SmolLM2 pochodzą z części `validation`, jak w poprzednich rundach. Cztery podejścia opracowano niezależnie. Szybka ocena na zapisanej uwadze objęła ponad 10 000 zestawów liczb i około 500 postaci reguły. W prawdziwym modelu wykonano około 45 pomiarów. Najlepszą postać uprościliśmy: wypadła ręczna lista 136 słów i jeden mnożnik.
 
 Pierwsza uproszczona wersja psuła powtórzone ciągi w SmolLM2 (62%). Dlatego punkty rosną teraz z każdym zgodnym słowem.
 
-Wyniki na tekstach roboczych, które służyły do wyboru, więc nie są dowodem:
+Wyniki na tekstach roboczych, które służyły do wyboru, więc nie są dowodem ([surowe liczby](wyniki/runda3-robocze.json)):
 
 | Model | Sama B, tekst | Wierność B, tekst | A i B, ciągi |
 |---|---:|---:|---:|
@@ -70,12 +70,14 @@ Liczy się mniej korzystny koniec 95-procentowego przedziału.
 | **K4c. Samo B, zwykły tekst** | Reguła B wyjaśnia co najmniej 50% szkody. |
 | **K4d. Wierność B, zwykły tekst** | Reguła B usuwa co najmniej 50% rozbieżności z modelem. |
 | **K4e. Kontrole** | Na obu rodzajach tekstów reguły A i B są lepsze od zera, średniej i cudzego wzoru. Na zwykłym tekście to samo dotyczy samej reguły B. |
-| **K4f. Stara reguła B, zwykły tekst** | W LFM3 nowa jest lepsza. W SmolLM2 nie jest gorsza o więcej niż 0,01 nata, bo tam stara przeszła już próg. |
-| **K5. Bity** | Ten sam moduł AIM w obu modelach nie zmienia ani jednego bitu na żadnym z 352 tekstów. |
+| **K4f. Stara reguła B, zwykły tekst** | Nowa reguła B jest lepsza od reguły z drugiej rundy. Wcześniej ten warunek był częścią K4e. |
+| **K5. Bity** | Ten sam moduł AIM nie zmienia ani jednego bitu na żadnym z 352 tekstów każdego modelu, a jego wzory zgadzają się z NumPy z dokładnością do 0,000001. W SmolLM2 obejmuje to cały model, w LFM3 warstwy 13–22. |
 
-Progi K4a–K4d są te same co wcześniej. **Runda się udała, gdy oba modele spełnią wszystkie warunki.**
+Progi są te same co wcześniej. Jak dotąd, szkoda A i B poniżej 0,01 nata oznacza wynik nierozstrzygnięty. **Runda się udała, gdy oba modele spełnią wszystkie warunki.**
 
 K0–K3 dotyczą klocków, a nie opisu, więc ich nie powtarzamy. W LFM3 są spełnione. W SmolLM2 K3 zostaje niezaliczone bez względu na wynik tej rundy.
+
+W LFM3 splot zawsze bierze poprzednie słowo, więc K4a i K4b mierzą tam w praktyce regułę B.
 
 Osobno podamy wynik każdej głowicy. To informacja, a nie warunek.
 

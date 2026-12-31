@@ -14,8 +14,9 @@ import sys
 
 import numpy as np
 
+import dane
 from regula3 import NUMBERS, rule_b3, saved
-from runda3 import SIDES, STEP, places, texts
+from runda3 import SIDES, STEP, SUMS, places, texts
 
 HERE = Path(__file__).resolve().parent
 
@@ -77,7 +78,11 @@ def check(d, name, folder, wiki, measured, out):
     s0, s1 = (ort.InferenceSession(str(Path(d) / f"{n}.onnx"), opt, providers=["CPUExecutionProvider"])
               for n in ("bez_opisu", "z_opisem"))
     names, rep = [o.name for o in s1.get_outputs()], {"onnxruntime": ort.__version__}
+    if (Path(d) / "indukcja.aim").read_bytes() != (HERE / "aim/indukcja3.aim").read_bytes():
+        raise SystemExit("Program zbudowano z innym opisem")
     for kind, (ids, _) in texts(name, folder, wiki).items():
+        if dane.digest(ids) != SUMS[name][kind]:
+            raise SystemExit("Inne teksty końcowe niż w KRYTERIA-3.md")
         same = total = 0
         far, gap, fit, digest = 0.0, 0.0, {n: [] for n in names[1:] if not n.startswith("wzor")}, sha256()
         for i, row in enumerate(ids):
@@ -93,6 +98,8 @@ def check(d, name, folder, wiki, measured, out):
             digest.update(ref.tobytes())
             if name == "lfm":
                 far = max(far, float(np.abs(ref[0] - after[i % STEP]).max() / np.abs(ref).max()))
+            if not all(np.isfinite(v).all() for v in (ref, *got.values())):
+                raise SystemExit(f"Nieskończona wartość: {kind} {i}")
             for l, h in SIDES[name].B:
                 gap = max(gap, float(np.abs(got[f"wzor_{l}_{h}"] - rule_b3(row[None], name, (l, h))).max()))
             where = np.append(places(row[None])[0], False) if kind == "tekst" else np.arange(len(row)) > 32
@@ -103,6 +110,8 @@ def check(d, name, folder, wiki, measured, out):
                      "średnio": {n: float(np.concatenate(v).mean()) for n, v in fit.items()}}
         if name == "lfm":
             rep[kind]["największa względna różnica od lfm.py"] = far
+    rep["K5"] = all(r["identyczne wyniki"] == r["tekstów"] and r["największa różnica wzoru od NumPy"] <= 1e-6
+                    for r in rep.values() if isinstance(r, dict))
     Path(out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", "utf8")
     print(json.dumps(rep, ensure_ascii=False, indent=1))
 

@@ -1,4 +1,4 @@
-"""Trzecia runda: jedna reguła B dla SmolLM2 i LFM3. Definicje: KRYTERIA-3.md.
+"""Trzecia runda: jedna postać reguły B dla SmolLM2 i LFM3. Definicje: KRYTERIA-3.md.
 
 python runda3.py teksty NAZWA MODEL WIKI            sumy SHA-256 tekstów, bez pomiaru
 python runda3.py srednie NAZWA MODEL WIKI KATALOG   średnie wkłady klocków z tekstów roboczych

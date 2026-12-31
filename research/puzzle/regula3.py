@@ -5,7 +5,7 @@ Każde miejsce, do którego słowo i może zajrzeć, dostaje punkty. Uwaga to pu
  - miejsce z ważnym słowem: WAZNE punktów, każde inne: 1 punkt,
  - miejsce, przed którym stało to samo słowo co teraz: punkty razy ZGODNE,
    razy 2 za każde kolejne zgodne słowo z rzędu (najwyżej 4 słowa) i razy 1/8, gdy bieżące słowo jest pospolite.
-Ważne słowo zaczyna się od litery, a do tego jest pisane wielką literą albo dokleja się do poprzedniego tokenu.
+Ważne słowo zaczyna się od litery A-Z, a do tego jest pisane wielką literą albo dokleja się do poprzedniego tokenu.
 Pospolite słowa to lista 50 z drugiej rundy bez znaków - i @. Pospolite słowo nigdy nie jest ważne.
 """
 from functools import lru_cache

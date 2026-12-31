@@ -18,6 +18,8 @@ import subprocess
 import sys
 import tempfile
 
+BUDOWA = 3000
+
 
 def digest(data):
     return sha256(data).hexdigest()
@@ -274,6 +276,149 @@ def networks():
             yield f"uszkodzony {n} {i}", result(damaged)
 
 
+def structures(count, seed):
+    """Losowe uszkodzenia budowy: pola, węzły, nazwy, UTF-8 i nieznane pola w małych i dużych sieciach.
+
+    Zapisuje decyzję, bajty sprawdzonego modelu, wynik convert oraz porównania z nieuszkodzonym modelem.
+    """
+    import numpy as np
+    import onnx
+    from onnx import TensorProto as T, helper, numpy_helper
+    from aim_lang.net import build
+    from aim_lang.net.convert import translate
+    from aim_lang.net.limits import Limits
+    from aim_lang.net.verify import compare, structure
+
+    rng = np.random.default_rng(seed)
+
+    def pick(items):
+        return items[int(rng.integers(len(items)))]
+
+    def fresh(n, kind):
+        w = numpy_helper.from_array(np.arange(1, 2 * n + 1, dtype=np.float32).reshape(n, 2), "w")
+        c = numpy_helper.from_array(np.ones((1, 2), np.float32) if kind == "mała stała"
+                                    else np.ones((n, 2), np.float32), "c")
+        nodes = [helper.make_node("Gather", ["w", "x"], ["a"], axis=0, name="wybór")]
+        weights = [w]
+        if kind == "waga":
+            nodes.append(helper.make_node("Tanh", ["a"], ["y"]))
+        else:
+            nodes = [helper.make_node("Constant", [], ["c"], value=c), *nodes,
+                     helper.make_node("Gather", ["c", "x"], ["b"], axis=0), helper.make_node("Add", ["a", "b"], ["y"])]
+            if kind == "dwie stałe":
+                nodes[1:2] = [helper.make_node("Constant", [], ["w"], value=w), nodes[1]]
+                weights = []
+        return helper.make_model(helper.make_graph(
+            nodes, "g", [helper.make_tensor_value_info("x", T.INT64, [1])],
+            [helper.make_tensor_value_info("y", T.FLOAT, [1, 2])], weights),
+            ir_version=8, opset_imports=[helper.make_opsetid("", 17)])
+
+    def messages(message, path=""):
+        yield path, message
+        for field in message.DESCRIPTOR.fields:
+            if field.message_type is None:
+                continue
+            value = getattr(message, field.name)
+            if hasattr(value, "extend"):
+                for i, item in enumerate(value):
+                    yield from messages(item, f"{path}.{field.name}[{i}]")
+            elif message.HasField(field.name):
+                yield from messages(value, f"{path}.{field.name}")
+
+    texts = ["x", "w", "c", "a", "b", "y", "__shape1", "__shape2", "nie_ma", "", "value", "Constant",
+             "Identity", "ai.onnx", "ZASTAP"]
+
+    def scalar(field):
+        if field.type == field.TYPE_STRING:
+            return pick(texts)
+        if field.type == field.TYPE_BYTES:
+            return pick([b"", b"a", b"\0" * 4, b"\0" * 4800])
+        if field.type == field.TYPE_ENUM:
+            return pick([v.number for v in field.enum_type.values])
+        if field.type in (field.TYPE_FLOAT, field.TYPE_DOUBLE):
+            return pick([0.0, 1.0])
+        return pick([0, 1, 2, 7, 17, 300])
+
+    def damage(model):
+        # Połowa zmian trafia w stałe i wagi, bo tam zarys różni się od modelu.
+        places = list(messages(model))
+        special = [p for p in places if "attribute" in p[0] or "initializer" in p[0]
+                   or getattr(p[1], "op_type", "") == "Constant"]
+        path, message = pick(special if special and rng.integers(2) else places)
+        if rng.integers(8) == 0:
+            size = pick([1, 60, 200])
+            message.MergeFromString(b"\xba\x3e" + varint(size) + b"z" * size)
+            return path + " nieznane pole"
+        field = pick(list(message.DESCRIPTOR.fields))
+        value = getattr(message, field.name)
+        label = f"{path}.{field.name}"
+        if hasattr(value, "extend"):
+            action = pick(["dodaj", "powtórz", "usuń", "zamień"])
+            if action == "dodaj" or not len(value):
+                if field.message_type is not None:
+                    value.add()
+                else:
+                    value.append(scalar(field))
+                return label + " dodaj"
+            i = int(rng.integers(len(value)))
+            if action == "powtórz":
+                value.append(value[i])
+            elif action == "usuń":
+                del value[i]
+            elif field.message_type is None:
+                value[i] = scalar(field)
+            return f"{label} {action}"
+        if message.HasField(field.name) and rng.integers(3) == 0:
+            message.ClearField(field.name)
+            return label + " wyczyść"
+        if field.message_type is not None:
+            value.SetInParent()
+        else:
+            setattr(message, field.name, scalar(field))
+        return label + " ustaw"
+
+    kinds = ("waga", "stała", "mała stała", "dwie stałe")
+    for i in range(count):
+        # Te same uszkodzenia po obu stronach progu 256 elementów.
+        n, kind = (4, 600)[i % 2], kinds[i // 2 % 4]
+        if i % 2 == 0:
+            state = rng.bit_generator.state
+        else:
+            rng.bit_generator.state = state
+        model, notes = fresh(n, kind), []
+        for _ in range(1 + int(rng.integers(5) == 0)):
+            with contextlib.suppress(TypeError, ValueError):
+                notes.append(damage(model))
+        data = model.SerializeToString().replace(b"ZASTAP", b"\xff" * 6)
+        name = f"budowa {seed} {i} {kind} {n} " + ", ".join(notes)
+        try:
+            damaged = onnx.load_model_from_string(data)
+        except Exception:
+            yield name, "nieczytelny"
+            continue
+        for limit in (None, len(data) - 1, len(data), len(data) + 30):
+            limits = Limits() if limit is None else Limits(limit)
+            yield f"{name} limit {limit}", result(lambda: build.validate_model(damaged, limits).SerializeToString())
+        yield f"{name} bez zmian", digest(damaged.SerializeToString())
+        try:
+            checked = build.validate_model(damaged)
+        except Exception:
+            continue
+
+        def converted():
+            text, files, built, report = translate(checked, "m")
+            return repr((text, [(k, digest(v)) for k, v in files.items()], digest(built.SerializeToString()),
+                         report)).encode()
+        yield f"{name} convert", result(converted)
+        other = fresh(n, kind)
+        yield f"{name} struktura", result(lambda: repr(structure(other, damaged)).encode())
+        yield f"{name} porównanie", result(lambda: repr(compare(other, damaged)).encode())
+
+
+def varint(value):
+    return bytes([value]) if value < 128 else bytes([value & 127 | 128]) + varint(value >> 7)
+
+
 def comparisons(n, model, gather, fresh):
     """Raporty compare i structure dla modeli zgodnych, różnych i takich, których nie da się policzyć."""
     import numpy as np
@@ -324,7 +469,7 @@ def main():
     if sys.argv[1] == "_proces":
         sys.path.insert(0, sys.argv[2])
         kind = sys.argv[3]
-        cases = (networks() if kind == "sieci" else repository(sys.argv[4]) if kind == "repozytorium"
+        cases = (networks() if kind == "sieci" else structures(BUDOWA, int(kind[6:])) if kind.startswith("budowa") else repository(sys.argv[4]) if kind == "repozytorium"
                  else existing_tests(sys.argv[2]))
         found = dict(cases)
         print(json.dumps(found, ensure_ascii=False), file=sys.__stdout__)
@@ -338,19 +483,24 @@ def main():
                               env={**os.environ, "OPENBLAS_NUM_THREADS": "1"})
         if done.returncode:
             raise SystemExit(done.stderr[-3000:])
-        return json.loads(done.stdout.splitlines()[-1])
+        # Biblioteki mogą dopisać po wyniku własne ostrzeżenia.
+        return json.loads([line for line in done.stdout.splitlines() if line.startswith("{")][-1])
 
-    parts = ("sieci", "repozytorium", "testy")
+    parts = ("sieci", "repozytorium", "testy", "budowa1", "budowa2")
     with ThreadPoolExecutor(4) as pool:
         found = list(pool.map(run, [(repo, part) for part in parts for repo in (old, new)]))
     bad, c = 0, found[2]
-    for i, label in enumerate(("sztuczne sieci", "repozytorium", "wywołania w testach net")):
+    for i, label in enumerate(("sztuczne sieci", "repozytorium", "wywołania w testach net",
+                               "uszkodzona budowa 1", "uszkodzona budowa 2")):
         left, right = found[2 * i:2 * i + 2]
         different = [k for k in left.keys() | right.keys() if left.get(k) != right.get(k)]
         refused = sum(isinstance(v, str) and v.startswith(("ODMOWA", "WYJĄTEK")) for v in left.values())
         print(f"{label}: przypadki {len(left)}, w tym odmowy {refused}, różnice {len(different)}")
         for key in sorted(different)[:20]:
             print(" ", key, "|", left.get(key), "|", right.get(key))
+        refusal = [[isinstance(v, str) and v.startswith(("ODMOWA", "WYJĄTEK")) for v in (left.get(k), right.get(k))]
+                   for k in different]
+        print(f"  odrzucała tylko stara: {refusal.count([True, False])}, tylko nowa: {refusal.count([False, True])}")
         bad += len(different)
     built = [k for k, v in c.items() if k.startswith("pliki") and v]
     print(f"Programy net z repozytorium z porównanymi plikami wyniku: {len(built)}")

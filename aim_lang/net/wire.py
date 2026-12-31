@@ -4,6 +4,12 @@ ByteSize i SerializeToString w bibliotece protobuf kodują cały model naraz. Tu
 kodujemy go po kawałku, w tej samej kolejności pól. W pamięci jest najwyżej jeden tensor.
 """
 
+try:
+    from google.protobuf.unknown_fields import UnknownFieldSet
+except ImportError:  # Starszy protobuf.
+    def UnknownFieldSet(message):
+        return message.UnknownFields()
+
 _TENSOR = {"raw_data": None}
 _MODEL = {"graph": {"node": {"attribute": {"t": _TENSOR}}, "initializer": _TENSOR}}
 
@@ -22,6 +28,15 @@ def _field_size(size):
     return 1 + len(_varint(size)) + size
 
 
+class _Unusual(Exception):
+    """Wiadomości nie da się złożyć ze znanych pól."""
+
+
+def has_unknown(message):
+    """Czy sama wiadomość, bez zagnieżdżonych, ma pola spoza opisu formatu."""
+    return len(UnknownFieldSet(message)) > 0
+
+
 def copy_fields(target, source, skip=()):
     for field, value in source.ListFields():
         if field.name not in skip:
@@ -33,12 +48,17 @@ def _copy(target, field, value):
         getattr(target, field.name).extend(value)
     elif hasattr(value, "CopyFrom"):
         getattr(target, field.name).CopyFrom(value)
+    elif field.type == field.TYPE_STRING and isinstance(value, bytes):
+        # Niepoprawny UTF-8. Przepisz go bez zmian, bo o odmowie decyduje checker.
+        target.MergeFromString(_varint(field.number << 3 | 2) + _varint(len(value)) + value)
     else:
         setattr(target, field.name, value)
 
 
 def _plan(message, tree):
     """Zwróć rozmiar i części. Część to gotowe bajty albo tensor, którego raw_data odczytamy później."""
+    if has_unknown(message):
+        raise _Unusual
     size, parts, plain = 0, [], type(message)()
 
     def add(data):
@@ -72,17 +92,20 @@ def _plan(message, tree):
 
 
 def model_size(model):
-    """To samo co model.ByteSize(), jeśli model nie ma nieznanych pól."""
+    """To samo co model.ByteSize()."""
     try:
         return _plan(model, _MODEL)[0]
-    except UnicodeDecodeError:
-        # Uszkodzona nazwa. Odrzucą ją dalsze kontrole, tu wystarczy sam rozmiar.
+    except (_Unusual, UnicodeDecodeError):
+        # Nieznane pola też liczą się do limitu. Uszkodzoną nazwę odrzucą dalsze kontrole.
         return model.ByteSize()
 
 
 def same_bytes(model, data):
     """Porównaj wszystkie bajty model.SerializeToString() z data."""
-    size, parts = _plan(model, _MODEL)
+    try:
+        size, parts = _plan(model, _MODEL)
+    except (_Unusual, UnicodeDecodeError):
+        return model.SerializeToString() == data
     if size != len(data):
         return False
     view, start = memoryview(data), 0

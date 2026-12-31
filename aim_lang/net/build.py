@@ -14,7 +14,7 @@ from safetensors.numpy import load
 from .limits import DEFAULT
 from .syntax import MAX_DEPTH, MAX_VECTOR_F32, Net, Port, Step, check_order
 from .matrix import _chunks, restore_matrix
-from .wire import constant_size, copy_fields, model_size, tensor_size
+from .wire import constant_size, copy_fields, has_unknown, model_size, tensor_size
 
 
 DTYPES = {
@@ -169,16 +169,38 @@ def standard_domain(model):
     return result
 
 
+def _simple(message, texts, others=()):
+    """Czy wiadomość ma tylko podane pola, a nazwy w texts są poprawnym tekstem."""
+    for field in message.DESCRIPTOR.fields:
+        if field.name in others:
+            continue
+        value = getattr(message, field.name)
+        if hasattr(value, "extend"):
+            # Niepoprawny UTF-8 protobuf zwraca jako bytes.
+            fits = all(isinstance(v, str) for v in value) if field.name in texts else not len(value)
+        else:
+            fits = isinstance(value, str) if field.name in texts else not message.HasField(field.name)
+        if not fits:
+            return False
+    return not has_unknown(message)
+
+
 def _is_large(tensor):
     """Czy checker i wnioskowanie mogą dostać sam typ i wymiary tensora.
 
     Wartości liczb całkowitych i64 oraz i32 bywają wymiarami lub osiami, więc zostają.
-    Zostaje też tensor z danymi w innym polu, bo jego budowę ocenia checker.
+    Zostaje też każdy tensor o nietypowej budowie, bo ocenia ją checker.
     """
     return (tensor.data_type not in (T.INT64, T.INT32) and tensor.HasField("raw_data")
             and math.prod(tensor.dims) >= 256
-            and not any(getattr(tensor, k) for k in (
-                "float_data", "int32_data", "string_data", "int64_data", "double_data", "uint64_data")))
+            and _simple(tensor, {"name"}, {"data_type", "dims", "raw_data", "data_location"}))
+
+
+def _is_large_constant(node):
+    """Jak _is_large, ale dla Constant. Węzeł i atrybut też muszą mieć zwykłą budowę."""
+    return (node.op_type == "Constant" and len(node.attribute) == 1 and _is_large(node.attribute[0].t)
+            and _simple(node.attribute[0], {"name"}, {"type", "t"})
+            and _simple(node, {"name", "op_type", "domain", "output"}, {"attribute"}))
 
 
 def _outline(model):
@@ -186,6 +208,7 @@ def _outline(model):
 
     Duża waga staje się wejściem o tym samym typie i wymiarach, a duży Constant
     działaniem ConstantOfShape o tym samym wyniku. Dane sprawdził już _check_tensor.
+    Wszystko, co odbiega od zwykłego zapisu, przechodzi w całości i ocenia to checker.
     """
     if len({t.name for t in model.graph.initializer}) != len(model.graph.initializer):
         raise ValueError("Powtórzona nazwa wagi.")
@@ -198,12 +221,14 @@ def _outline(model):
             graph.input.append(helper.make_tensor_value_info(tensor.name, tensor.data_type, tensor.dims))
         else:
             graph.initializer.append(tensor)
-    names = {v.name for v in (*source.input, *source.initializer)} | {name for n in source.node for name in n.output}
+    # Także wejścia, których nic nie tworzy. Pomocnicza waga nie może ich zastąpić.
+    names = {v.name for v in (*source.input, *source.output, *source.value_info, *source.initializer)}
+    names.update(name for n in source.node for name in (*n.input, *n.output))
     fresh = (name for name in (f"__shape{i}" for i in count(1)) if name not in names)
     added = []
     for node in source.node:
-        tensor = node.attribute[0].t if node.op_type == "Constant" and len(node.attribute) == 1 else None
-        if tensor is not None and _is_large(tensor):
+        if _is_large_constant(node):
+            tensor = node.attribute[0].t
             added.append(next(fresh))
             dtype = helper.tensor_dtype_to_np_dtype(tensor.data_type)
             graph.initializer.append(numpy_helper.from_array(np.array(tensor.dims, np.int64), added[-1]))
@@ -367,7 +392,8 @@ def _weights(net, blobs, limits, consume):
             rule = rules[w.name]
             array = restore_matrix(w.shape, rule, tuple(arrays.pop(k) for k in rule.args))
         else:
-            array = arrays.pop(w.name)
+            # Powtórzona deklaracja wskazuje tę samą tablicę.
+            array = result[w.name] if w.name in result else arrays.pop(w.name)
         if array.dtype != helper.tensor_dtype_to_np_dtype(DTYPES[w.dtype]) or array.shape != w.shape:
             raise ValueError(f"Niezgodny typ lub kształt wagi {w.name!r}.")
         result[w.name] = array

@@ -1,5 +1,6 @@
 """Oszczędniejsze budowanie net daje te same bajty i te same odmowy."""
 
+from dataclasses import replace
 from hashlib import sha256
 import tempfile
 from pathlib import Path
@@ -119,6 +120,114 @@ class OutlineTests(unittest.TestCase):
         for pair in ((weight(), weight()), (weight(), other), (other, weight()), (weight(), weight(2))):
             with self.assertRaisesRegex(ValueError, "Niepoprawna sieć ONNX"):
                 validate_model(gather(*pair))
+
+
+def added(rows, constant):
+    """y = x + c, gdzie c to waga albo wynik Constant."""
+    tensor = numpy_helper.from_array(np.ones((1, rows), np.float32), "c")
+    nodes = [helper.make_node("Add", ["x", "c"], ["y"])]
+    if constant:
+        nodes.insert(0, helper.make_node("Constant", [], ["c"], value=tensor))
+    return helper.make_model(helper.make_graph(
+        nodes, "g", [helper.make_tensor_value_info("x", T.FLOAT, [1, rows])],
+        [helper.make_tensor_value_info("y", T.FLOAT, [1, rows])], [] if constant else [tensor]),
+        ir_version=8, opset_imports=[helper.make_opsetid("", 17)])
+
+
+class UnusualModelTests(unittest.TestCase):
+    """Nietypowa budowa daje tę samą decyzję dla małego i dużego tensora, w Constant i w wadze."""
+
+    def models(self, constant=(False, True)):
+        for rows in (4, 300):
+            for place in constant:
+                model = added(rows, place)
+                tensor = model.graph.node[0].attribute[0].t if place else model.graph.initializer[0]
+                validate_model(model)
+                yield model, tensor
+
+    def refused(self, model):
+        with self.assertRaisesRegex(ValueError, "Niepoprawna sieć ONNX", msg=str(model)[:300]):
+            validate_model(model)
+
+    def test_constant_with_an_input_is_refused(self):
+        for name in ("x", "nie_ma"):
+            for model, _ in self.models([True]):
+                model.graph.node[0].input.append(name)
+                self.refused(model)
+
+    def test_constant_with_a_second_value_is_refused(self):
+        changes = {"f": 1.0, "i": 1, "s": b"a", "floats": [1.0], "ints": [1], "strings": [b"a"],
+                   "tp": onnx.TypeProto()}
+        for field, value in changes.items():
+            for model, _ in self.models([True]):
+                attr = model.graph.node[0].attribute[0]
+                if isinstance(value, list):
+                    getattr(attr, field).extend(value)
+                elif field == "tp":
+                    attr.tp.CopyFrom(value)
+                else:
+                    setattr(attr, field, value)
+                self.refused(model)
+
+    def test_helper_name_does_not_fill_a_missing_input(self):
+        for model, _ in self.models([True]):
+            del model.graph.node[1:]
+            model.graph.node.extend([helper.make_node("Reshape", ["c", "__shape1"], ["d"]),
+                                     helper.make_node("Add", ["x", "d"], ["y"])])
+            self.refused(model)
+
+    def test_text_that_is_not_utf8_reaches_the_checker(self):
+        places = [lambda model, tensor: (tensor, "doc_string"), lambda model, tensor: (model, "producer_version"),
+                  lambda model, tensor: (model.graph, "doc_string")]
+        node = [lambda model, tensor: (model.graph.node[0], "name"),
+                lambda model, tensor: (model.graph.node[0], "doc_string"),
+                lambda model, tensor: (model.graph.node[0].attribute[0], "doc_string"),
+                lambda model, tensor: (tensor, "name")]
+        for constant, found in (([False, True], places), ([True], node)):
+            for place in found:
+                for model, tensor in self.models(constant):
+                    target, field = place(model, tensor)
+                    setattr(target, field, "ZASTAP")
+                    data = model.SerializeToString()
+                    self.assertEqual(data.count(b"ZASTAP"), 1)
+                    try:
+                        damaged = onnx.load_model_from_string(data.replace(b"ZASTAP", b"\xff" * 6))
+                    except Exception:
+                        continue  # Starszy protobuf odmawia już przy odczycie.
+                    try:
+                        onnx.checker.check_model(damaged)
+                    except Exception:
+                        self.refused(damaged)
+                    else:  # Starszy ONNX, na przykład 1.17, przyjmuje taki tekst.
+                        validate_model(damaged)
+
+    def test_unknown_fields_count_towards_the_limit(self):
+        extra = b"\xba\x3e\x64" + b"z" * 100  # Pole 999 o długości 100.
+        places = [lambda model, tensor: model, lambda model, tensor: model.graph, lambda model, tensor: tensor]
+        node = [lambda model, tensor: model.graph.node[0], lambda model, tensor: model.graph.node[0].attribute[0]]
+        for constant, found in (([False, True], places), ([True], node)):
+            for place in found:
+                for model, tensor in self.models(constant):
+                    before = model.ByteSize()
+                    place(model, tensor).MergeFromString(extra)
+                    size = model.ByteSize()
+                    self.assertGreaterEqual(size, before + 103)
+                    self.assertEqual(model_size(model), size)
+                    self.assertTrue(same_bytes(model, model.SerializeToString()))
+                    self.assertTrue(validate_model(model, Limits(size)))
+                    with self.assertRaisesRegex(ValueError, "Za duża sieć AIM"):
+                        validate_model(model, Limits(size - 1))
+
+    def test_repeated_weight_declaration_gives_the_same_network(self):
+        for rows in (4, 300):
+            source, files = program(rows=rows)
+            net = parse_net(source)
+            expected = build_net(net, files).SerializeToString()
+            twice = replace(net, weights=net.weights * 2)
+            self.assertEqual(build_net(twice, files).SerializeToString(), expected)
+            other = replace(net.weights[0], shape=(2, rows))
+            with self.assertRaisesRegex(ValueError, "Niezgodny typ lub kształt wagi"):
+                build_net(replace(net, weights=(*net.weights, other)), files)
 
 
 class BuildTests(unittest.TestCase):

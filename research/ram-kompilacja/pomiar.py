@@ -38,6 +38,10 @@ def shapes(kind, mib):
         # Jedna macierz czytana przez gather. ONNX Runtime nie przepakowuje jej na potrzeby mnożenia.
         rows = mib * MIB // 4 // 1024
         return {"w": (rows, 1024)}, ["let y = gather(w, x, axis=0)"], "[i64; 1]", "[f32; 1, 1024]"
+    if kind == "i64":
+        # Jak tablica, ale z liczbami i64. Mogą być wymiarami, więc zostają w zarysie modelu.
+        rows = mib * MIB // 8 // 1024
+        return {"w": (rows, 1024)}, ["let y = gather(w, x, axis=0)"], "[i64; 1]", "[i64; 1, 1024]"
     if kind == "wiele":
         # Słownik i łańcuch mnożeń przez macierze 1024×1024, po 4 MiB każda.
         weights, code = {"slownik": (1024, 1024)}, ["let v0 = gather(slownik, x, axis=0)"]
@@ -81,10 +85,10 @@ def prepare(folder, kind, mib):
         return path
     weights, code, source, result = shapes(kind, mib)
     path.parent.mkdir(parents=True, exist_ok=True)
-    header, offset = {}, 0
+    header, offset, wide = {}, 0, kind == "i64"
     for name in sorted(weights):
-        size = 4 * int(np.prod(weights[name]))
-        header[name] = {"dtype": "F32", "shape": list(weights[name]), "data_offsets": [offset, offset + size]}
+        size = (8 if wide else 4) * int(np.prod(weights[name]))
+        header[name] = {"dtype": "I64" if wide else "F32", "shape": list(weights[name]), "data_offsets": [offset, offset + size]}
         offset += size
     text = json.dumps(header, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 8)
@@ -96,11 +100,12 @@ def prepare(folder, kind, mib):
         write(len(text).to_bytes(8, "little") + text)
         left = offset // 4
         while left:
-            part = rng.standard_normal(min(left, MIB), dtype=np.float32) * np.float32(0.03)
+            part = (rng.integers(0, 1000, MIB // 2, dtype=np.int64) if wide else
+                    rng.standard_normal(min(left, MIB), dtype=np.float32) * np.float32(0.03))
             write(part.tobytes())
-            left -= part.size
+            left -= part.nbytes // 4
     lines = ["opset 17 ir 8", f'weights "p.weights.safetensors" sha256 "{checksum.hexdigest()}"']
-    lines += [f"weight {n}: [f32; {', '.join(map(str, s))}]" for n, s in weights.items()]
+    lines += [f"weight {n}: [{'i64' if wide else 'f32'}; {', '.join(map(str, s))}]" for n, s in weights.items()]
     last = code[-1].split()[1]
     lines += [f"net p(x: {source}) -> {result} {{", *("  " + c for c in code), f"  return {last}", "}"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -123,6 +128,11 @@ def command(folder, action, source):
         return ["aim", action, str(source), *options]
     if action == "convert":
         return ["aim", "convert", str(source.with_suffix(".onnx")), "-o", str(source.with_name("k.aim")), *options]
+    if action.startswith("multi-"):
+        action = action.removeprefix("multi-")
+        target = str(source.with_name("k.aim"))
+        return (["aim", "convert", str(source.with_suffix(".onnx")), "--multi", "-o", target] if action == "convert"
+                else ["aim", action, target])
     if action in ("verify", "verify-inny"):
         against = source.with_suffix(".onnx") if action == "verify" else source.with_name("inny.onnx")
         return ["aim", "verify", str(source), "--against", str(against), *options]
@@ -255,14 +265,18 @@ def measure(repo, source, action, trace=None, variant="-"):
             if action != "build" or item.suffix != ".onnx" and item.name != "p.safetensors":
                 os.link(item, Path(folder) / item.name)
         call = [sys.executable, "-X", "utf8", __file__, "_proces", str(repo), folder, action, variant]
+        if action in ("multi-check", "multi-build"):
+            # Program multi powstaje w osobnym procesie, poza pomiarem.
+            subprocess.run([*call[:-2], "multi-convert", variant], capture_output=True, check=True)
         done = subprocess.run(call + ([trace] if trace else []), capture_output=True, text=True,
                               env={**os.environ, **THREADS})
         if done.returncode or not done.stdout:
             return {"kod": done.returncode, "blad": done.stderr[-2000:]}
-        result = json.loads(done.stdout.splitlines()[-1])
+        # Biblioteki mogą dopisać po wyniku własne ostrzeżenia.
+        result = json.loads([line for line in done.stdout.splitlines() if line.startswith("{")][-1])
         if done.stderr:
             result["stderr"] = done.stderr[-2000:]
-        if action == "convert":
+        if action == "convert" or action.startswith("multi-"):
             result["pliki"] = {p.name: checksum(p) for p in sorted(Path(folder).glob("k.*"))}
         if action == "build":
             built = {p.suffix[1:]: p for p in Path(folder).iterdir()
@@ -343,11 +357,11 @@ def main():
     parser.add_argument("tryb", choices=("przygotuj", "seria", "mapa"))
     parser.add_argument("folder", help="Katalog na sztuczne wagi, poza repozytorium")
     parser.add_argument("--repo", action="append", help="Katalog AIM, w trybie seria jako NAZWA=KATALOG")
-    parser.add_argument("--ksztalt", nargs="+", default=["wiele"], choices=("jedna", "tablica", "wiele", "smol", "smol-r"))
+    parser.add_argument("--ksztalt", nargs="+", default=["wiele"], choices=("jedna", "tablica", "wiele", "smol", "smol-r", "i64"))
     parser.add_argument("--mib", nargs="+", type=int, default=[128], help="Dla smol i smol-r podaj 513")
     parser.add_argument("--polecenie", nargs="+", default=["build"],
                         choices=("build", "check", "convert", "verify", "verify-inny",
-                                 "run-safetensors", "run-onnx", "run-aim"))
+                                 "multi-convert", "multi-check", "multi-build", "run-safetensors", "run-onnx", "run-aim"))
     parser.add_argument("--dysk", action="store_true", help="W trybie mapa użyj wariant_dysk.py. "
                         "W trybie seria tak samo działa wersja o nazwie dysk")
     parser.add_argument("--powtorz", type=int, default=3)

@@ -1,0 +1,10 @@
+# Sygnał dla programu decyzji: jak pewna jest odpowiedź, gdyby odczytać ją już teraz. Bez własnych liczb.
+
+# Dla każdego słowa: szansa najlepszego z 8192 pierwszych wierszy tabeli słów, w promilach od 0 do 1000.
+fn pewnosc(x: [f32; 16, 576], tabela: [f32; 8192, 576], tysiac: [f32; 1]) -> [f32; 16, 1] {
+    let punkty = gemm(x, tabela, transB=1)
+    let szanse = softmax(punkty, axis=1)
+    let najlepsza = reducemax(szanse, axes=[1], keepdims=1)
+    let promile = najlepsza * tysiac
+    return promile
+}

@@ -1,0 +1,85 @@
+# Jedna warstwa SmolLM2: uwaga dziewięciu głowic i MLP. Bez wag, bez pętli i bez zmian.
+# Stan ma 16 wierszy, jeden na słowo, i 576 liczb w wierszu.
+
+# Wyrównaj długość każdego wiersza i przeskaluj liczby wyuczoną wagą (RMSNorm).
+fn normalizuj(x: [f32; 16, 576], waga: [f32; 576], eps: [f32; 1]) -> [f32; 16, 576] {
+    let kwadraty = x * x
+    let srednia = reducemean(kwadraty, axes=[1], keepdims=1)
+    let dodatnia = srednia + eps
+    let dlugosc = sqrt(dodatnia)
+    let rowne = x / dlugosc
+    let y = rowne * waga
+    return y
+}
+
+# Obróć wektor o kąt zależny od numeru słowa (RoPE). Dzięki temu głowica zna odległości.
+fn obroc(x: [f32; 9, 16, 64], kosinus: [f32; 16, 64], sinus: [f32; 16, 64], kolejnosc: [i64; 64], znak: [f32; 64]) -> [f32; 9, 16, 64] {
+    let a = x * kosinus
+    let przestawione = gather(x, kolejnosc, axis=2)
+    let zamienione = przestawione * znak
+    let b = zamienione * sinus
+    let y = a + b
+    return y
+}
+
+# Policz pytania: osobne dla każdej z 9 głowic.
+fn na_glowice(x: [f32; 16, 576], W: [f32; 576, 576], podzial: [i64; 3]) -> [f32; 9, 16, 64] {
+    let razem = gemm(x, W, transB=1)
+    let osobno = reshape(razem, podzial)
+    let y = transpose(osobno, perm=[1, 0, 2])
+    return y
+}
+
+# Policz klucze albo wartości: 3 komplety, każdy wspólny dla 3 kolejnych głowic.
+fn na_grupy(x: [f32; 16, 576], W: [f32; 192, 576], podzial: [i64; 3], grupa: [i64; 9]) -> [f32; 9, 16, 64] {
+    let razem = gemm(x, W, transB=1)
+    let osobno = reshape(razem, podzial)
+    let komplety = transpose(osobno, perm=[1, 0, 2])
+    let y = gather(komplety, grupa, axis=0)
+    return y
+}
+
+# Na które słowa patrzy każda głowica. Maska zakazuje patrzenia w przyszłość.
+fn wzor_uwagi(pytania: [f32; 9, 16, 64], klucze: [f32; 9, 16, 64], skala: [f32; 1], maska: [f32; 16, 16]) -> [f32; 9, 16, 16] {
+    let klucze_t = transpose(klucze, perm=[0, 2, 1])
+    let iloczyny = pytania @ klucze_t
+    let oceny = iloczyny / skala
+    let dozwolone = oceny + maska
+    let wzor = softmax(dozwolone, axis=2)
+    return wzor
+}
+
+fn uwaga(x: [f32; 16, 576], Q: [f32; 576, 576], K: [f32; 192, 576], V: [f32; 192, 576], O: [f32; 576, 576], kosinus: [f32; 16, 64], sinus: [f32; 16, 64], kolejnosc: [i64; 64], znak: [f32; 64], maska: [f32; 16, 16], skala: [f32; 1], na9: [i64; 3], na3: [i64; 3], grupa: [i64; 9], razem: [i64; 2]) -> [f32; 16, 576] {
+    let q = na_glowice(x, Q, na9)
+    let k = na_grupy(x, K, na3, grupa)
+    let wartosci = na_grupy(x, V, na3, grupa)
+    let pytania = obroc(q, kosinus, sinus, kolejnosc, znak)
+    let klucze = obroc(k, kosinus, sinus, kolejnosc, znak)
+    let wzor = wzor_uwagi(pytania, klucze, skala, maska)
+    let zebrane = wzor @ wartosci
+    let obok = transpose(zebrane, perm=[1, 0, 2])
+    let sklejone = reshape(obok, razem)
+    let y = gemm(sklejone, O, transB=1)
+    return y
+}
+
+fn mlp(x: [f32; 16, 576], bramka: [f32; 1536, 576], wejscie: [f32; 1536, 576], zapis: [f32; 576, 1536]) -> [f32; 16, 576] {
+    let b = gemm(x, bramka, transB=1)
+    let otwarcie = sigmoid(b)
+    let silu = b * otwarcie
+    let tresc = gemm(x, wejscie, transB=1)
+    let wartosci = silu * tresc
+    let y = gemm(wartosci, zapis, transB=1)
+    return y
+}
+
+# Cała warstwa: do stanu dopisuje najpierw uwaga, a potem MLP.
+fn warstwa(h: [f32; 16, 576], waga1: [f32; 576], waga2: [f32; 576], eps: [f32; 1], Q: [f32; 576, 576], K: [f32; 192, 576], V: [f32; 192, 576], O: [f32; 576, 576], bramka: [f32; 1536, 576], wejscie: [f32; 1536, 576], zapis: [f32; 576, 1536], kosinus: [f32; 16, 64], sinus: [f32; 16, 64], kolejnosc: [i64; 64], znak: [f32; 64], maska: [f32; 16, 16], skala: [f32; 1], na9: [i64; 3], na3: [i64; 3], grupa: [i64; 9], razem: [i64; 2]) -> [f32; 16, 576] {
+    let x1 = normalizuj(h, waga1, eps)
+    let z = uwaga(x1, Q, K, V, O, kosinus, sinus, kolejnosc, znak, maska, skala, na9, na3, grupa, razem)
+    let srodek = h + z
+    let x2 = normalizuj(srodek, waga2, eps)
+    let m = mlp(x2, bramka, wejscie, zapis)
+    let wynik = srodek + m
+    return wynik
+}

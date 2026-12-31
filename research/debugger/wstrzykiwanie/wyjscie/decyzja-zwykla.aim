@@ -1,0 +1,7 @@
+# Zwykła sieć: zawsze idź dalej.
+record Sygnal {
+    promile: u16le in 0..=1000
+}
+frame s: Sygnal output 8 {
+    print "dalej"
+}

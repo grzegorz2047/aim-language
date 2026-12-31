@@ -1,0 +1,41 @@
+# Warstwa 28 i sygnał: w kolumnie 577 stoi pewność odpowiedzi po każdym słowie.
+opset 17 ir 8
+
+import "warstwa.aim" as siec
+import "pewnosc.aim" as sygnal
+
+# Wyuczone wagi warstwy 15, bajt w bajt z SmolLM2 (tylko zapisane jako FP32).
+weights "sygnal-28.safetensors" sha256 "c6f1230aefafeaa12e9f61b766f82996248d83110c0625f05f1bebe13f5f13cd"
+weight waga1: [f32; 576]
+weight waga2: [f32; 576]
+weight Q: [f32; 576, 576]
+weight K: [f32; 192, 576]
+weight V: [f32; 192, 576]
+weight O: [f32; 576, 576]
+weight bramka: [f32; 1536, 576]
+weight wejscie: [f32; 1536, 576]
+weight zapis: [f32; 576, 1536]
+# Stałe wynikające z budowy sieci, nie z uczenia.
+weight eps: [f32; 1]
+weight kosinus: [f32; 16, 64]
+weight sinus: [f32; 16, 64]
+weight kolejnosc: [i64; 64]
+weight znak: [f32; 64]
+weight maska: [f32; 16, 16]
+weight skala: [f32; 1]
+weight na9: [i64; 3]
+weight na3: [i64; 3]
+weight grupa: [i64; 9]
+weight razem: [i64; 2]
+# Też z modelu: normalizacja przed odczytem i 8192 pierwsze wiersze tabeli słów.
+weight waga_odczytu: [f32; 576]
+weight tabela: [f32; 8192, 576]
+
+net warstwa28(h: [f32; 16, 576]) -> [f32; 16, 577] {
+    let stan = siec.warstwa(h, waga1, waga2, eps, Q, K, V, O, bramka, wejscie, zapis, kosinus, sinus, kolejnosc, znak, maska, skala, na9, na3, grupa, razem)
+    let odczyt = siec.normalizuj(stan, waga_odczytu, eps)
+    let tysiac = vector_f32(values=[1000])
+    let promile = sygnal.pewnosc(odczyt, tabela, tysiac)
+    let wynik = concat(stan, promile, axis=1)
+    return wynik
+}

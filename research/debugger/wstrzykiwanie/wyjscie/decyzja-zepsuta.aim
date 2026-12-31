@@ -1,0 +1,11 @@
+# CELOWO ZEPSUTA. Próg porównany w złą stronę: kończy, gdy odpowiedź jest niepewna. Kontrole muszą ją odrzucić.
+record Sygnal {
+    promile: u16le in 0..=1000
+}
+frame s: Sygnal output 8 {
+    if s.promile < 700 {
+        print "koniec"
+    } else {
+        print "dalej"
+    }
+}

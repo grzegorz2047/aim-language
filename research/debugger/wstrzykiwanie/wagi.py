@@ -21,6 +21,7 @@ from netdbg.runner import Runner
 
 HERE = Path(__file__).resolve().parent
 LAYER, WORDS = 15, 16
+SIGNAL, LAST, ROWS = (27, 28), 29, 8192   # Krok 3: warstwy z sygnałem, ostatnia warstwa i liczba wierszy tabeli słów.
 DIRECTION = ("The capital of Italy", "The capital of France")
 LEARNED = {"waga1": "n1", "waga2": "n2", "Q": "q", "K": "k", "V": "v", "O": "o", "bramka": "gate", "wejscie": "up", "zapis": "down"}
 FAR = np.float32(-1e30)   # AIM nie przyjmuje nieskończoności. Po softmax ta wartość też daje dokładne zero.
@@ -59,6 +60,12 @@ def added(heads, direction, words=WORDS):
     return {"warstwa": {}, "regula": rule, "kierunek": direction, "oba": rule | direction}
 
 
+def parts(model, layers=SIGNAL + (LAST,), words=WORDS):
+    """Tablice programów kroku 3, według pliku wag. Do sygnału dochodzi początek tabeli słów."""
+    reading = {"waga_odczytu": model.norm, "tabela": model.emb[:ROWS]}
+    return {("warstwa" if l == layers[-1] else "sygnal", l): tables(model, l, words) | ({} if l == layers[-1] else reading) for l in layers}
+
+
 def original():
     """Model z dysku, ale tylko gdy jego pliki mają oczekiwane sumy SHA-256."""
     folder = fetch()
@@ -79,9 +86,12 @@ def main():
     model, wrong = original(), []
     learned = tables(model)
     saved = json.loads((HERE / "regula" / "kierunek.json").read_text("utf-8"))["liczby"]
-    for folder, name, extra in (("petla", "warstwa", {}), *(("regula", k, v) for k, v in added(model.cfg.heads, saved).items())):
-        data = pack(learned | extra)
-        path, digest = HERE / folder / f"{name}-{LAYER}.safetensors", hashlib.sha256(data).hexdigest()
+    files = [("petla", "warstwa", LAYER, learned)]
+    files += [("regula", k, LAYER, learned | v) for k, v in added(model.cfg.heads, saved).items()]
+    files += [("wyjscie", k, l, v) for (k, l), v in parts(model).items()]
+    for folder, name, layer, arrays in files:
+        data = pack(arrays)
+        path, digest = HERE / folder / f"{name}-{layer}.safetensors", hashlib.sha256(data).hexdigest()
         path.write_bytes(data)
         print(f"{folder}/{path.name}  {len(data) / 1e6:.1f} MB  SHA-256 {digest}")
         for program in sorted((HERE / folder).glob("*.aim")):

@@ -113,7 +113,7 @@ python -m unittest research/debugger/wstrzykiwanie/test_petla.py
 
 Tu zwykły program jest rozpisany na kroki, żeby było gdzie wstawić zmianę. Daje te same wyniki co w kroku 1.
 
-**Reguła.** W SmolLM2 głowica 0 w tej warstwie patrzy głównie na pierwsze słowo. Zastępujemy jej wyuczoną uwagę regułą, którą da się przeczytać: **„patrz tylko na poprzednie słowo”**. Reguła to kilka działań w pliku [wlasna_regula.aim](regula/wlasna_regula.aim). Pozostałe osiem głowic zachowuje swoją uwagę.
+**Reguła.** W większości sprawdzonych zdań głowica 0 w tej warstwie patrzy głównie na pierwsze słowo. Zastępujemy jej wyuczoną uwagę regułą, którą da się przeczytać: **„patrz tylko na poprzednie słowo”**. Reguła to kilka działań w pliku [wlasna_regula.aim](regula/wlasna_regula.aim). Pozostałe osiem głowic zachowuje swoją uwagę.
 
 ```aim-net
 let uwaga = siec.wzor_uwagi(pytania, klucze, skala, maska)

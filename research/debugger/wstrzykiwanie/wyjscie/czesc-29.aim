@@ -1,0 +1,33 @@
+# Warstwa 29, ostatnia. Bez zmian i bez sygnału.
+opset 17 ir 8
+
+import "warstwa.aim" as siec
+
+# Wyuczone wagi warstwy 15, bajt w bajt z SmolLM2 (tylko zapisane jako FP32).
+weights "warstwa-29.safetensors" sha256 "7b29c455aeb343acb20d04e89e4181e043c7b6ac461a2a940ad075049f41afc6"
+weight waga1: [f32; 576]
+weight waga2: [f32; 576]
+weight Q: [f32; 576, 576]
+weight K: [f32; 192, 576]
+weight V: [f32; 192, 576]
+weight O: [f32; 576, 576]
+weight bramka: [f32; 1536, 576]
+weight wejscie: [f32; 1536, 576]
+weight zapis: [f32; 576, 1536]
+# Stałe wynikające z budowy sieci, nie z uczenia.
+weight eps: [f32; 1]
+weight kosinus: [f32; 16, 64]
+weight sinus: [f32; 16, 64]
+weight kolejnosc: [i64; 64]
+weight znak: [f32; 64]
+weight maska: [f32; 16, 16]
+weight skala: [f32; 1]
+weight na9: [i64; 3]
+weight na3: [i64; 3]
+weight grupa: [i64; 9]
+weight razem: [i64; 2]
+
+net warstwa29(h: [f32; 16, 576]) -> [f32; 16, 576] {
+    let wynik = siec.warstwa(h, waga1, waga2, eps, Q, K, V, O, bramka, wejscie, zapis, kosinus, sinus, kolejnosc, znak, maska, skala, na9, na3, grupa, razem)
+    return wynik
+}

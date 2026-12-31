@@ -1,0 +1,11 @@
+# Wcześniejsze wyjście: skończ, gdy odpowiedź ma już co najmniej 700 promili szansy.
+record Sygnal {
+    promile: u16le in 0..=1000
+}
+frame s: Sygnal output 8 {
+    if s.promile >= 700 {
+        print "koniec"
+    } else {
+        print "dalej"
+    }
+}

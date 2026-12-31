@@ -322,7 +322,7 @@ def verdicts(X, h, boot, room):
     if not carries:
         p2 = fate = "nie dotyczy"
     elif low(dv) >= WEAK:
-        p2 = "zależy" if to_lose else "nierozstrzygnięte, bo bez A i B nie ma czego tracić"
+        p2 = "zależy" if to_lose else "nierozstrzygnięte, bo nie wykazano, że bez A i B jest co tracić"
     else:
         p2 = "odwrotnie" if high(dv) <= -WEAK else "nie zależy" if inside(dv, WEAK) and low(va) >= WEAK else "nierozstrzygnięte"
     if carries:

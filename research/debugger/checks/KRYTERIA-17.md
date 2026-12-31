@@ -91,7 +91,7 @@ D to wzrost średniego błędu w natach. M to margines: logit właściwego słow
 O samych bliźniakach napiszemy jedno z trzech, zawsze na podstawie całego przedziału V i dla obu sposobów wyłączania:
 
 - „blisko zera”, gdy przedział leży między −0,10 a 0,10,
-- „H działa też poza kopiowaniem”, gdy cały leży od 0,10 w górę albo cały od −0,10 w dół,
+- „H działa też poza kopiowaniem”, gdy cały leży od 0,10 w górę albo cały od −0,10 w dół, w tę samą stronę dla obu sposobów,
 - „nierozstrzygnięte” w pozostałych przypadkach.
 
 **S usuwa nieliniowość softmaxu, ale nie usuwa nieliniowości normalizacji i dalszych warstw.** Dodatni wynik nie dowodzi więc mechanizmu.
@@ -119,14 +119,14 @@ Każdy warunek dotyczy obu sposobów wyłączania i obu liczeń: powtórek i ró
 - **„Nierozstrzygnięte”** znaczy: przedział przecina próg albo sposoby wyłączania, miary lub liczenia się nie zgadzają. Taki wynik nie przemawia za żadną stroną.
 - Gdy dolny koniec któregoś mianownika jest poniżej 0,3 nata (U) albo 0,3 logitu (V), P1a jest „nierozstrzygnięte”.
 - P2 i los bez A sprawdzamy tylko wtedy, gdy P1a daje „tak” albo „co najmniej słabo”. Inaczej „nie dotyczy”.
-- **„Jest co tracić”** znaczy: bez A i B margines na powtórkach jest większy niż u bliźniaków o co najmniej 0,3 logitu i o więcej niż to, co H niesie przy działającym A. Bez tego zerowy skutek H niczego by nie mówił.
+- **„Jest co tracić”** dotyczy przewagi: o ile bez A i B margines na powtórkach jest większy niż u bliźniaków. Dla obu sposobów dolny koniec przewagi musi wynosić co najmniej 0,3 logitu. Dolny koniec różnicy „przewaga minus to, co H niesie przy działającym A” musi być powyżej zera. To, co niesie H, liczymy tutaj tylko jako „powtórka minus bliźniak”, tak samo jak przewagę. Bez tego warunku zerowy skutek H niczego by nie mówił. Gdy P2 odpada tylko przez ten warunek, program pisze „nierozstrzygnięte, bo nie wykazano, że bez A i B jest co tracić”.
 
 **Skąd te liczby.**
 
 - **0,25 i 0,10 dla U i V** to progi poprzedniego testu, ustalone, zanim ktokolwiek zobaczył liczby dla 17/4 i 17/5. Tam dotyczyły udziału w natach. V to ten sam udział liczony w logitach, więc dostaje te same progi. Jedna czwarta tego, co daje dołączenie A, to droga warta osobnego opisu. Poniżej jednej dziesiątej opis obwodu bez H traci niewiele.
 - **0,10 dla V bez A i dla różnicy** to ta sama najmniejsza wielkość warta uwagi. Jedna czwarta V pilnuje, żeby słowem „znika” nie nazwać połowy małego efektu.
 - **0,10 nata dla S** zmienia szansę właściwego słowa średnio o jedną dziesiątą. W poprzednim teście T3 miało próg 0,5 nata, bo szukało dużego zapasu. Tu pytamy, czy współdziałanie w ogóle warto opisywać.
-- **0,3 w mianowniku:** jedna dziesiąta z 0,3 to 0,03. Mniejszych efektów na 256 ciągach prawie nie da się odróżnić od szumu.
+- **0,3 w mianowniku** to liczba z poprzedniego testu, tam w natach, tu także w logitach. Gdy jest mniej do podziału, udział staje się niestabilny. Jedna dziesiąta z 0,3 to też tylko 0,03, za mało, żeby to opisywać.
 
 ## Porównanie z innymi głowicami
 
@@ -139,7 +139,7 @@ Porównanie jest parowane, na tych samych ciągach, po odjęciu bliźniaków. Dl
 - **„Nie wyróżnia się”:** choć jedno porównanie ma dla obu sposobów cały przedział od zera w dół.
 - **„Nie wykazano, że się wyróżnia”:** pozostałe przypadki.
 
-To osobne zdanie obok werdyktu. „Tak” go nie wymaga, ale zawsze podajemy oba razem.
+To osobne zdanie obok werdyktu. „Tak” go nie wymaga, ale podajemy oba razem. Dla P1a podajemy je tylko przy „tak” i „co najmniej słabo”, a dla P1b tylko przy „tak” i „odwrotnie”. W pozostałych przypadkach piszemy „nie dotyczy”.
 
 **Czy para daje więcej niż jedna głowica?** Porównujemy ją z samą 17/4 i z samą 17/5. „Daje więcej” tylko wtedy, gdy obie różnice marginesu leżą powyżej zera dla obu sposobów. Porównania z 12 parami, w których jest jedna z tych głowic, podajemy jako opis.
 
@@ -148,7 +148,7 @@ To osobne zdanie obok werdyktu. „Tak” go nie wymaga, ale zawsze podajemy oba
 - 50 000 losowań całych ciągów ze zwracaniem, ziarno 46. Bliźniak, dawca i wszystkie zestawy jednego ciągu idą razem.
 - Zdań do ogłoszenia jest **22**: dla każdego z trzech zestawów H siedem (P1a, P1b, P2, los bez A, dwa razy „wyróżnia się”, bliźniaki) i jedno o parze.
 - Każde używa przedziału o poziomie **1 − 0,05/22, czyli 99,77%**. Łączna szansa choćby jednego fałszywego zdania jest wtedy nie większa niż około 5%.
-- Warunki wewnątrz jednego zdania muszą zajść wszystkie naraz, więc nie wymagają dalszej poprawki.
+- Warunki wewnątrz jednego zdania muszą zajść wszystkie naraz, więc nie wymagają dalszej poprawki. Wyjątek to „nie wyróżnia się”, gdzie wystarcza jedno porównanie. W symulacji na znanych ciągach fałszywe zdanie tego rodzaju i tak trafiało się w mniej niż 0,1% prób, bo muszą się zgodzić oba sposoby.
 - Zwykłe przedziały 95% podajemy obok. Nie wpływają na werdykt.
 
 ## Szansa wykrycia
@@ -175,6 +175,8 @@ Liczby pochodzą z symulacji ([proba-17.json](proba-17.json), surowe dane [proba
 | P1a „wyróżnia się”, gdy H jest mocniejsze od reszty o 0,10 | 77% | 61% | 24% |
 | P1b „wyróżnia się”, gdy H jest mocniejsze od reszty o 0,10 nata | 4% | 5% | 2% |
 
+W wierszach P1b, P2, „znika”, „zostaje” i „wyróżnia się” przyjęliśmy U = V = 0,40, a w ostatnim także S = 0,40 nata. Przy mniejszym V szansa na „znika” spada: przy V = 0,20 i V bez A = 0 wynosi około 70% dla 17/5 i 28% dla pary.
+
 **Co z tego wynika:**
 
 - **Efekt równy progowi prawie nigdy nie da „tak”.** Tak działa wymaganie, żeby cały przedział leżał od progu w górę. Wyjdzie wtedy „nierozstrzygnięte” albo słabszy werdykt. Dopiero efekt wyraźnie większy ma dużą szansę: około 0,35–0,40 przy progu 0,25 i około 0,20 przy progu 0,10 (dla P1b pary około 0,30).
@@ -195,20 +197,32 @@ Zmieniony wkład nie dowodzi, że głowica „przejmuje” pracę B. Może tylko
 
 ## Co zmieniono po próbie
 
-Pierwsza wersja progów powstała przed próbą (commit `55410e9`). Potem dwie niezależne recenzje znalazły w zasadach luki. Poprawki zapisano **po zobaczeniu wyników próby na znanych ciągach**, więc podajemy je wprost:
+Pierwsza wersja progów powstała przed próbą (commit `55410e9`). Potem niezależne recenzje znalazły w zasadach luki. Poprawki zapisano **po zobaczeniu wyników próby na znanych ciągach**, więc podajemy je wprost:
 
 - warunek musi zajść także na samych powtórkach; wcześniej wystarczała różnica wobec bliźniaków,
-- P2 dostało kierunek odwrotny i warunek „jest co tracić”, a „znika” nie wymaga już, żeby V bez A było bliskie zera od dołu,
+- P2 dostało kierunek odwrotny i warunek „jest co tracić”,
+- „los bez A” stał się osobnym pytaniem z odpowiedziami „zostaje” i „znika, a brak H nawet pomaga”,
+- „znika” nie wymaga już P2 „zależy” ani tego, żeby V bez A było bliskie zera od dołu; doszedł za to warunek „poniżej jednej czwartej V”,
+- różnica S i S bez A straciła próg 0,10 nata i werdykt; według starych zasad próba dawała tu „zależy” dla wszystkich trzech zestawów,
+- przy P1b „odwrotnie” porównanie z innymi głowicami szuka efektu w dół,
+- losowań jest 50 000 zamiast 20 000,
 - „nie zależy” wymaga, żeby bez A coś zostało,
 - „słabo” zmieniło nazwę na „co najmniej słabo”, a „wyróżnia się” i zdanie o bliźniakach mają po trzy możliwości,
 - poziom przedziału zaostrzono z 0,05/9 do 0,05/22,
 - doszło porównanie pary z pojedynczymi głowicami.
 
-Progi 0,25, 0,10 i 0,3 zostały takie same. Pomiar też się nie zmienił.
+Progi 0,25, 0,10 i 0,3 zostały takie same. Pomiar też się nie zmienił. Po próbie poprawiono w kodzie jeszcze jeden napis przy P2, dlatego suma kodu próby różni się od zamrożonej.
 
 ## Zamrożone sumy
 
-Do uzupełnienia razem z zamrożeniem.
+| Co | SHA-256 |
+|---|---|
+| ciągi robocze | `4ea9512e74bb5916e8da4d1f71198db25b52cef706fad666b6fb5c0d79aada91` |
+| ciągi znane | `2447936a6ccae72321f6ef818138a181a4d4aae6f8faccbd28560e0a6c0b6504` |
+| **ciągi nowe** | `3336f58db51eb97a18098fd08b8c3b3ac935447ec75d2a84c02849247d3b314c` |
+| **kod** | `2ec8cc3a81f78bc63efce2bc9b38f5772ab58cb55967566fa82affcf3b50506a` |
+
+Suma ciągów powstała z samych numerów słów (`glowice_17.py sumy`). Program ich nie pokazał i nie uruchomił na nich sieci.
 
 ## Czego wynik nie powie
 

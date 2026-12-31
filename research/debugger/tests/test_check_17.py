@@ -269,7 +269,7 @@ class JudgeTest(unittest.TestCase):
     def test_nothing_left_to_lose(self):
         """Bez A i B kopiowanie znika całkiem. Brak skutku H niczego wtedy nie mówi."""
         change = {**both(BH, 0.6), **both(ABH, -0.6), **both((*g.A, *g.B), -7.5 / 1.5, kind="bez_powtorki", tables=("margines",))}
-        self.check(change, P2="nierozstrzygnięte, bo bez A i B nie ma czego tracić", bez_A="nierozstrzygnięte")
+        self.check(change, P2="nierozstrzygnięte, bo nie wykazano, że bez A i B jest co tracić", bez_A="nierozstrzygnięte")
 
     def test_equal_neighbour(self):
         same = {**both(BH, 0.6), **both((*g.B, "L17.H0"), 0.6)}

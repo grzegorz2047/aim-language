@@ -45,9 +45,10 @@ def shapes(kind, mib):
             weights[f"w{i}"] = (1024, 1024)
             code += [f"let m{i} = v{i - 1} @ w{i}", f"let v{i} = tanh(m{i})"]
         return weights, code, "[i64; 1]", "[f32; 1, 1024]"
-    if kind == "smol":
+    if kind in ("smol", "smol-r"):
         # Te same liczby i rozmiary wag co w SmolLM2-135M (272 tensory, 513,1 MiB w FP32).
-        # To nie jest ten model ani jego obliczenia.
+        # To nie jest ten model ani jego obliczenia. W smol wynik zanika do zera, więc convert i verify
+        # odmawiają. smol-r dodaje wejście warstwy do jej wyniku i zależy od wejścia sieci.
         d, h, kv = 576, 1536, 192
         weights, code, v = {"slownik": (49152, d)}, ["let p0 = gather(slownik, x, axis=0)"], "p0"
         for i in range(30):
@@ -57,7 +58,9 @@ def shapes(kind, mib):
             code += [f"let a{i} = {v} * n1_{i}", f"let b{i} = a{i} @ q_{i}", f"let c{i} = b{i} @ o_{i}",
                      f"let e{i} = a{i} @ k_{i}", f"let f{i} = e{i} @ v_{i}", f"let r{i} = c{i} + f{i}",
                      f"let s{i} = r{i} * n2_{i}", f"let t{i} = s{i} @ g_{i}", f"let z{i} = s{i} @ u_{i}",
-                     f"let j{i} = t{i} * z{i}", f"let l{i} = j{i} @ d_{i}", f"let p{i + 1} = tanh(l{i})"]
+                     f"let j{i} = t{i} * z{i}", f"let l{i} = j{i} @ d_{i}"]
+            code += ([f"let p{i + 1} = tanh(l{i})"] if kind == "smol" else
+                     [f"let h{i} = tanh(l{i})", f"let p{i + 1} = h{i} + {v}"])
             v = f"p{i + 1}"
         weights["nk"] = (d,)
         code += [f"let koniec = {v} * nk", "let y = gemm(koniec, slownik, transB=1)"]
@@ -118,6 +121,11 @@ def command(folder, action, source):
     options = ["--max-weights", "2047MiB", "--max-steps", "65536"]
     if action in ("build", "check"):
         return ["aim", action, str(source), *options]
+    if action == "convert":
+        return ["aim", "convert", str(source.with_suffix(".onnx")), "-o", str(source.with_name("k.aim")), *options]
+    if action in ("verify", "verify-inny"):
+        against = source.with_suffix(".onnx") if action == "verify" else source.with_name("inny.onnx")
+        return ["aim", "verify", str(source), "--against", str(against), *options]
     path = source.with_suffix("." + action.removeprefix("run-"))
     tensor = "[" + json.dumps([0.5] * 1024) + "]" if "net p(x: [f32" in source.read_text(encoding="utf-8") else "[3]"
     return ["aim", "run", str(path), "--tensor", tensor, *options]
@@ -162,7 +170,7 @@ class Tracer:
     Czas i rozmiary z tego trybu nie trafiają do tabel „przed i po”.
     """
     FILES = ("/aim_lang/net/build.py", "/aim_lang/net/cli.py", "/aim_lang/net/verify.py",
-             "/aim_lang/net/wire.py", "/wariant_dysk.py")
+             "/aim_lang/net/wire.py", "/aim_lang/net/convert.py", "/wariant_dysk.py")
 
     def __init__(self, mode):
         self.mode, self.stack, self.rows = mode, [], []
@@ -254,6 +262,8 @@ def measure(repo, source, action, trace=None, variant="-"):
         result = json.loads(done.stdout.splitlines()[-1])
         if done.stderr:
             result["stderr"] = done.stderr[-2000:]
+        if action == "convert":
+            result["pliki"] = {p.name: checksum(p) for p in sorted(Path(folder).glob("k.*"))}
         if action == "build":
             built = {p.suffix[1:]: p for p in Path(folder).iterdir()
                      if p.name in ("p.onnx", "p.safetensors")}
@@ -263,6 +273,19 @@ def measure(repo, source, action, trace=None, variant="-"):
                 if not target.exists():
                     shutil.move(path, target)
         return result
+
+
+def changed_model(source):
+    """Kopia modelu z jedną inną wagą. Środek pliku to zawsze dane wag."""
+    target = source.with_name("inny.onnx")
+    if target.exists():
+        return
+    shutil.copyfile(source.with_suffix(".onnx"), target)
+    with target.open("r+b") as stream:
+        stream.seek(target.stat().st_size // 2)
+        part = stream.read(4)
+        stream.seek(-4, os.SEEK_CUR)
+        stream.write(bytes(b ^ 1 for b in part))
 
 
 def checksum(path):
@@ -279,6 +302,8 @@ def series(args):
         for mib in args.mib:
             source = prepare(args.folder, kind, mib)
             for action in args.polecenie:
+                if action == "verify-inny":
+                    changed_model(source)
                 for i in range(args.powtorz):
                     for label, repo in repos.items():
                         row = {"wersja": label, "ksztalt": kind, "wagi_mib": mib, "polecenie": action,
@@ -318,10 +343,11 @@ def main():
     parser.add_argument("tryb", choices=("przygotuj", "seria", "mapa"))
     parser.add_argument("folder", help="Katalog na sztuczne wagi, poza repozytorium")
     parser.add_argument("--repo", action="append", help="Katalog AIM, w trybie seria jako NAZWA=KATALOG")
-    parser.add_argument("--ksztalt", nargs="+", default=["wiele"], choices=("jedna", "tablica", "wiele", "smol"))
-    parser.add_argument("--mib", nargs="+", type=int, default=[128], help="Dla smol podaj 513")
+    parser.add_argument("--ksztalt", nargs="+", default=["wiele"], choices=("jedna", "tablica", "wiele", "smol", "smol-r"))
+    parser.add_argument("--mib", nargs="+", type=int, default=[128], help="Dla smol i smol-r podaj 513")
     parser.add_argument("--polecenie", nargs="+", default=["build"],
-                        choices=("build", "check", "run-safetensors", "run-onnx", "run-aim"))
+                        choices=("build", "check", "convert", "verify", "verify-inny",
+                                 "run-safetensors", "run-onnx", "run-aim"))
     parser.add_argument("--dysk", action="store_true", help="W trybie mapa użyj wariant_dysk.py. "
                         "W trybie seria tak samo działa wersja o nazwie dysk")
     parser.add_argument("--powtorz", type=int, default=3)

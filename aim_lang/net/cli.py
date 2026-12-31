@@ -13,8 +13,8 @@ from onnx import helper
 from safetensors.numpy import load, save
 
 from .syntax import format_net, parse_net
-from .build import DTYPES, GRAPH_OPS, build_net, port
-from .convert import LIMIT, digest, file_info, read_limited, read_program, reference, translate
+from .build import DTYPES, GRAPH_OPS, build_net, port, shapes_in
+from .convert import LIMIT, digest, file_info, load_reference, read_limited, read_program, translate
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
@@ -132,7 +132,7 @@ def _model(path, snapshot=None, limits=DEFAULT):
     if path.suffix.lower() == ".safetensors":
         raw = _read_compiled(path, limits)
         return _compiled(raw, limits), {path.name: file_info(raw)}
-    model, _, info = reference(path, limits)
+    model, _, info = load_reference(path, limits)
     return model, info["files"]
 
 
@@ -218,7 +218,7 @@ def _loss_warnings(report):
 def _verify(args, limits):
     converting = args.command == "convert"
     ref = args.model if converting else args.against
-    original, inferred, snapshot = reference(ref, limits)
+    original, shapes, snapshot = load_reference(ref, limits)
     files = {}
     if converting:
         dest = args.output or ref.with_name(ref.stem + "-net.aim")
@@ -231,8 +231,10 @@ def _verify(args, limits):
             raise ValueError("Podaj w --names-template plik .json w istniejącym katalogu.")
         raw_names = read_limited(args.names, MAX_NAMES_BYTES) if args.names else None
         names = None if raw_names is None else read_names(raw_names)
-        text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat,
-                                                names=names, limits=limits)
+        with shapes_in(original, shapes) as inferred:
+            text, assets, model, report = translate(inferred, dest.stem, strict=args.strict, flat=args.flat,
+                                                    names=names, limits=limits)
+        del inferred
         if names is not None:
             report["discovery"]["names"].update(file=args.names.name, **file_info(raw_names))
         files = {dest.parent / name: raw for name, raw in assets.items()}

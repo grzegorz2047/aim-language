@@ -5,14 +5,16 @@ import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+import weakref
 
 import numpy as np
 import onnx
 from onnx import TensorProto as T, helper, numpy_helper
 from safetensors.numpy import save
 
-from aim_lang.net import cli
-from aim_lang.net.build import DTYPES, _outline, build_net, validate_model
+from aim_lang.net import cli, verify
+from aim_lang.net.build import DTYPES, _outline, build_net, inferred_shapes, shapes_in, validate_model
+from aim_lang.net.convert import _views, load_reference, reference
 from aim_lang.net.limits import Limits
 from aim_lang.net.syntax import parse_net
 from aim_lang.net.wire import constant_size, model_size, same_bytes, tensor_size
@@ -150,6 +152,119 @@ class BuildTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "identycznego planu"):
                 cli._build(path)
             self.assertEqual(sorted(p.name for p in path.parent.iterdir()), ["p.aim", "w.safetensors"])
+
+
+class ConvertTests(unittest.TestCase):
+    def test_views_keep_order_type_shape_and_every_bit(self):
+        arrays = {"z": np.array([-0.0, np.nan, 1], np.float32), "a": np.array(5, np.int64),
+                  "pusta": np.zeros((0, 3), np.float64), "b": np.array([[True], [False]]),
+                  "h": np.arange(6, dtype=np.float16).reshape(2, 3)}
+        views = _views(save(arrays), arrays)
+        self.assertEqual(list(views), list(arrays))
+        for name, array in arrays.items():
+            view = views[name]
+            self.assertEqual((view.dtype, view.shape, view.tobytes()), (array.dtype, array.shape, array.tobytes()))
+
+    def test_shapes_are_written_only_for_the_block(self):
+        for model in (gather(weight()), gather(constant=weight())):
+            before, shapes = model.SerializeToString(), inferred_shapes(model)
+            with shapes_in(model, shapes) as shaped:
+                self.assertIs(shaped, model)
+                self.assertEqual(shaped.SerializeToString(), validate_model(gather_copy(before)).SerializeToString())
+            self.assertEqual(model.SerializeToString(), before)
+            with self.assertRaises(KeyError), shapes_in(model, shapes):
+                raise KeyError
+            self.assertEqual(model.SerializeToString(), before)
+
+    def test_reference_is_the_loaded_model_with_shapes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "m.onnx"
+            path.write_bytes(gather(weight()).SerializeToString())
+            model, shapes, info = load_reference(path)
+            other, shaped, other_info = reference(path)
+            self.assertEqual(info, other_info)
+            self.assertEqual(model, other)
+            self.assertLess(shapes.ByteSize(), 1000)
+            self.assertEqual(shaped.SerializeToString(), validate_model(model).SerializeToString())
+
+
+def gather_copy(data):
+    return onnx.load_model_from_string(data)
+
+
+class CompareTests(unittest.TestCase):
+    def model(self, change=None, value=0.0, op="Tanh"):
+        array = np.arange(1, 601, dtype=np.float32).reshape(300, 2) / 1000
+        if change is not None:
+            array.flat[change] = value
+        nodes = [helper.make_node("MatMul", ["x", "w"], ["m"]), helper.make_node(op, ["m"], ["y"])]
+        return helper.make_model(helper.make_graph(
+            nodes, "g", [helper.make_tensor_value_info("x", T.FLOAT, [1, 300])],
+            [helper.make_tensor_value_info("y", T.FLOAT, [1, 2])], [numpy_helper.from_array(array, "w")]),
+            ir_version=8, opset_imports=[helper.make_opsetid("", 17)])
+
+    def test_shortcut_gives_the_same_report_as_the_full_comparison(self):
+        rng = np.random.default_rng(1)
+        for cases, auto in ((None, True), (rng.standard_normal((3, 1, 300), np.float32), False),
+                            (rng.standard_normal((2, 1, 300), np.float32), True)):
+            with patch.object(verify, "_paired", side_effect=AssertionError):
+                quick = verify.compare(self.model(), self.model(), cases, auto=auto)
+            with patch.object(verify, "_identical", return_value=None):
+                full = verify.compare(self.model(), self.model(), cases, auto=auto)
+            self.assertEqual(quick, full)
+            self.assertTrue(quick["exact"])
+
+    def test_shortcut_never_accepts_a_difference(self):
+        close = np.nextafter(np.float32(0.6), np.float32(1))
+        for other in (self.model(-1, close), self.model(0, -7), self.model(op="Sin")):
+            with patch.object(verify, "_paired", wraps=verify._paired) as full:
+                report = verify.compare(self.model(), other)
+            full.assert_called_once()
+            self.assertFalse(report["exact"])
+            self.assertIsNotNone(report["first_mismatch"])
+
+    def test_difference_only_in_the_last_case_is_found(self):
+        cases = np.zeros((4, 1, 300), np.float32)
+        cases[:, 0, 0] = 1
+        cases[-1, 0, 5] = 1
+        report = verify.compare(self.model(), self.model(10, 9), cases, auto=False)
+        self.assertEqual((report["first_mismatch"]["index"], report["first_mismatch"]["layer"]), (3, 0))
+
+    def test_errors_keep_the_number_of_the_case(self):
+        cases = np.ones((3, 1, 300), np.float32)
+        cases[2, 0, 0] = np.nan
+        with self.assertRaisesRegex(ValueError, "na wejściu w próbie 2"):
+            verify.compare(self.model(), self.model(), cases)
+
+    def test_one_session_at_a_time_when_models_agree(self):
+        alive, most = weakref.WeakSet(), []
+        create = verify.make_session
+
+        class Session:
+            def __init__(self, session): self.session = session
+            def __getattr__(self, name): return getattr(self.session, name)
+
+        def make(*args, **kwargs):
+            session = Session(create(*args, **kwargs))
+            alive.add(session)
+            most.append(len(alive))
+            return session
+
+        with patch.object(verify, "make_session", make):
+            verify.compare(self.model(), self.model())
+        self.assertEqual(most, [1, 1, 1, 1])
+
+    def test_models_stay_unchanged(self):
+        for other in (self.model(), self.model(0, 3)):
+            model = self.model()
+            before = model.SerializeToString(), other.SerializeToString()
+            verify.compare(model, other)
+            verify.structure(model, other)
+            self.assertEqual((model.SerializeToString(), other.SerializeToString()), before)
+
+    def test_structure_compares_weight_bits(self):
+        self.assertTrue(verify.structure(self.model(0, -0.0), self.model(0, -0.0))["exact"])
+        self.assertFalse(verify.structure(self.model(0, -0.0), self.model(0, 0.0))["exact"])
 
 
 if __name__ == "__main__":

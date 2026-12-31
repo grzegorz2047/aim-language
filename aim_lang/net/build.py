@@ -3,6 +3,7 @@
 import hashlib
 import math
 from collections import Counter
+from contextlib import contextmanager
 from itertools import count
 
 import numpy as np
@@ -197,12 +198,12 @@ def _outline(model):
             graph.input.append(helper.make_tensor_value_info(tensor.name, tensor.data_type, tensor.dims))
         else:
             graph.initializer.append(tensor)
-    names = {v.name for v in (*source.input, *source.initializer)} | {n.output[0] for n in source.node}
+    names = {v.name for v in (*source.input, *source.initializer)} | {name for n in source.node for name in n.output}
     fresh = (name for name in (f"__shape{i}" for i in count(1)) if name not in names)
     added = []
     for node in source.node:
-        if node.op_type == "Constant" and _is_large(node.attribute[0].t):
-            tensor = node.attribute[0].t
+        tensor = node.attribute[0].t if node.op_type == "Constant" and len(node.attribute) == 1 else None
+        if tensor is not None and _is_large(tensor):
             added.append(next(fresh))
             dtype = helper.tensor_dtype_to_np_dtype(tensor.data_type)
             graph.initializer.append(numpy_helper.from_array(np.array(tensor.dims, np.int64), added[-1]))
@@ -215,12 +216,39 @@ def _outline(model):
 
 def validate_model(model: onnx.ModelProto, limits=DEFAULT) -> onnx.ModelProto:
     """Zwróć sprawdzoną kopię z kształtami wynikającymi z działań i wejść."""
-    source = standard_domain(model)
-    inferred = _inferred(source, limits)
-    if source is model:
-        source = onnx.ModelProto()
-        source.CopyFrom(model)
-    return _with_shapes(source, inferred)
+    return shaped_copy(model, inferred_shapes(model, limits))
+
+
+def inferred_shapes(model, limits=DEFAULT):
+    """Sprawdź model i zwróć jego zarys z kształtami, bez danych dużych wag. Model zostaje bez zmian."""
+    return _inferred(standard_domain(model), limits)
+
+
+def shaped_copy(model, shapes):
+    """Kopia modelu z kształtami z inferred_shapes."""
+    result = standard_domain(model)
+    if result is model:
+        result = onnx.ModelProto()
+        result.CopyFrom(model)
+    return _with_shapes(result, shapes)
+
+
+@contextmanager
+def shapes_in(model, shapes):
+    """Wpisz kształty w sam model na czas bloku, a potem przywróć jego porty. Nie kopiuje wag."""
+    if standard_domain(model) is not model:
+        yield shaped_copy(model, shapes)
+        return
+    fields = ("input", "output", "value_info")
+    graph, saved = model.graph, onnx.GraphProto()
+    for name in fields:
+        getattr(saved, name).extend(getattr(graph, name))
+    try:
+        yield _with_shapes(model, shapes)
+    finally:
+        for name in fields:
+            graph.ClearField(name)
+            getattr(graph, name).extend(getattr(saved, name))
 
 
 def _with_shapes(model, inferred):

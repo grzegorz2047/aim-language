@@ -81,14 +81,24 @@ def repository(repo):
 
 
 def existing_tests(repo):
-    """Wynik każdego wywołania build_net i validate_model w testach net z repozytorium."""
+    """Wynik każdego zewnętrznego wywołania głównych funkcji net w testach z repozytorium."""
     import unittest
     from aim_lang.net import build
+    import onnx
+
+    def content(value):
+        if isinstance(value, onnx.ModelProto):
+            return value.SerializeToString()
+        if isinstance(value, tuple):
+            return b"|".join(digest(content(v)).encode() for v in value)
+        if isinstance(value, dict):
+            return repr([(k, digest(v) if isinstance(v, bytes) else v) for k, v in value.items()]).encode()
+        return str(value).encode()
 
     calls, active = [], []
 
-    def record(name):
-        original = getattr(build, name)
+    def record(name, module=build, label=None, finish=lambda args, value: value):
+        original = getattr(module, name)
 
         def wrapper(*args, **kwargs):
             # Liczą się wywołania z zewnątrz. To, co build_net woła w środku, może się różnić.
@@ -102,13 +112,27 @@ def existing_tests(repo):
                 raise
             finally:
                 active.pop()
-            calls.append(digest(model.SerializeToString()))
+            active.append(name)
+            try:
+                calls.append(f"{label or name} {digest(content(finish(args, model)))}")
+            finally:
+                active.pop()
             return model
-        setattr(build, name, wrapper)
+        setattr(module, name, wrapper)
 
     # Testy i pozostałe moduły muszą zaimportować już podmienione funkcje.
     record("build_net")
     record("validate_model")
+    from aim_lang.net import verify
+    record("compare", verify)
+    record("structure", verify)
+    from aim_lang.net import convert
+    record("reference", convert)
+    if hasattr(convert, "load_reference"):
+        # Nowe polecenia wołają load_reference. Dorabiamy kopię z kształtami, którą dawała reference.
+        record("load_reference", convert, "reference",
+               lambda args, value: (value[0], build.shaped_copy(value[0], value[1]), value[2]))
+    record("translate", convert)
     os.chdir(repo)
     sys.path.insert(0, str(Path(repo) / "tests"))
     names = sorted(p.stem for p in Path(repo, "tests").glob("test_net_*.py")) + [
@@ -231,6 +255,7 @@ def networks():
             before = item.SerializeToString()
             yield f"graf {n} {label}", result(lambda: validate_model(item).SerializeToString())
             yield f"graf {n} {label} bez zmiany wejścia", item.SerializeToString() == before
+        yield from comparisons(n, model, gather, fresh)
         # Uszkodzone bajty całego pliku.
         import onnx
         raw = model([w], gather).SerializeToString()
@@ -247,6 +272,52 @@ def networks():
                 item.DiscardUnknownFields()
                 return validate_model(item).SerializeToString()
             yield f"uszkodzony {n} {i}", result(damaged)
+
+
+def comparisons(n, model, gather, fresh):
+    """Raporty compare i structure dla modeli zgodnych, różnych i takich, których nie da się policzyć."""
+    import numpy as np
+    from onnx import TensorProto as T, helper, numpy_helper
+    from aim_lang.net.verify import compare, structure
+
+    def changed(place, value, dtype=np.float32):
+        array = np.arange(1, 2 * n + 1, dtype=dtype).reshape(n, 2)
+        array.flat[place] = value
+        return numpy_helper.from_array(array, "w")
+
+    source = (T.FLOAT, [1, n])
+    product = [helper.make_node("MatMul", ["x", "w"], ["m"]), helper.make_node("Tanh", ["m"], ["y"])]
+    raised = [helper.make_node("MatMul", ["x", "w"], ["m"]), helper.make_node("Log", ["m"], ["y"])]
+    exp = [helper.make_node("MatMul", ["x", "w"], ["m"]), helper.make_node("Exp", ["m"], ["y"])]
+    base = changed(0, 1)
+    other = [helper.make_node("MatMul", ["x", "w"], ["m"]), helper.make_node("Identity", ["m"], ["t"]),
+             helper.make_node("Tanh", ["t"], ["y"])]
+    models = {"taki sam": model([base], product, source=source),
+              "inna waga": model([changed(-1, 7)], product, source=source),
+              "drobna różnica": model([changed(1, np.nextafter(np.float32(2), np.float32(3)))], product, source=source),
+              "ujemne zero": model([changed(0, -0.0)], product, source=source),
+              "zero": model([changed(0, 0.0)], product, source=source),
+              "inna liczba warstw": model([base], other, source=source),
+              "inne działanie": model([base], raised, source=source),
+              "nieskończoność": model([base], exp, source=source),
+              "stała": model([numpy_helper.from_array(np.zeros((n, 2), np.float32), "w")], product, source=source),
+              "waga w Constant": model([], [helper.make_node("Constant", [], ["w"], value=base), *product], source=source),
+              "gather": model([fresh()], gather)}
+    rng = np.random.default_rng(3)
+    inputs = {"bez danych": (None, True), "własne": (rng.standard_normal((3, 1, n), dtype=np.float32), False),
+              "własne i próby": (rng.standard_normal((2, 1, n), dtype=np.float32), True),
+              "zera": (np.zeros((2, 1, n), np.float32), False),
+              "NaN na końcu": (np.concatenate([np.ones((2, 1, n), np.float32), np.full((1, 1, n), np.nan, np.float32)]), True),
+              "zły typ": (np.zeros((2, 1, n)), True), "nic": (None, False)}
+    for left, a in models.items():
+        for right, b in models.items():
+            before = a.SerializeToString(), b.SerializeToString()
+            yield f"struktura {n} {left} / {right}", result(lambda: repr(structure(a, b)).encode())
+            for label, (cases, auto) in inputs.items():
+                yield (f"porównanie {n} {left} / {right} / {label}",
+                       result(lambda: repr(compare(a, b, cases, auto=auto)).encode()))
+            yield (f"porównanie {n} {left} / {right} bez zmiany modeli",
+                   before == (a.SerializeToString(), b.SerializeToString()))
 
 
 def main():

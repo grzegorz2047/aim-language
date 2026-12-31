@@ -210,7 +210,6 @@ def final(folder, wiki, out, chosen):
             size = [m.pieces(l) for l in range(m.L)]
             f = {"obwód": lambda s: t.off(s), "przecięcie": lambda s: t.cut(s, B)}
             for one, many, base in (("obwód", "obwody", C), ("przecięcie", "przecięcia", A)):
-                got = {m.name(p): 0 for p in base}
                 sets = random_pieces(base, C, size)
                 got = {"badane": saved(out / f"los-{one}.json", lambda: float(t.harm(f[one](base))))}
                 got["losowe"] = [saved(out / f"los-{one}-{i}.json", lambda: float(t.harm(f[one](s)))) for i, s in enumerate(sets)]

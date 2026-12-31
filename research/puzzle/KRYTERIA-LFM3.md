@@ -55,3 +55,11 @@ Takie same jak w drugiej rundzie: K0, K1, K2, K3, K4a, K4b, K4c, K4d i K4e. Zmie
 - **K5:** program AIM z warstwami od pierwszego do ostatniego klocka obwodu daje te same bity z opisem i bez niego na wszystkich 128 tekstach końcowych.
 
 Obwód uznajemy za **ten sam**, gdy spełnione są wszystkie warunki. Jeśli przejdą K0–K2, a zawiedzie K3 lub K4, napiszemy dokładnie, co się powtórzyło, a co nie.
+
+## Dopisane po wyborze klocków, przed otwarciem tekstów końcowych
+
+Wybór na ciągach roboczych: **A = 13/s1** (splot, jedno słowo wcześniej), **B = 14/5 i 22/14** (głowice). Liczby są w [kandydatach](wyniki/lfm3-kandydaci.json) i [zestawach](wyniki/lfm3-wybor.json).
+
+Wśród 19 kandydatów na A splot 13/s1 dał przy przecięciu 3,83 nata szkody, a następny 0,05. Policzyliśmy 9 zestawów do 3 klocków. Trzy z nich spełniły wszystkie trzy warunki, wygrał ten z największym K1. Większych nie liczyliśmy, bo przy remisie wygrywa mniejszy.
+
+Reguł nie sprawdzaliśmy na tekstach roboczych. Wynik końcowy będzie ich pierwszym pomiarem w LFM3.

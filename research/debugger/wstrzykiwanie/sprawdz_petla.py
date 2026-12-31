@@ -35,6 +35,20 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def rewrite(path, digest, words, double, change):
+    text = path.read_text("utf-8")
+    text = re.sub(r"\[(f32|i64); [\d, ]+\]", lambda m: re.sub(rf"\b{wagi.WORDS}\b", str(words), m[0]), text)
+    text = re.sub(r'sha256 "\w+"', f'sha256 "{digest}"', text)
+    if double:
+        text = text.replace("[f32;", "[f64;")
+        text = re.sub(r"let (\w+) = (vector_f32\(.*\))", r"let \1_f32 = \2\n    let \1 = f64(\1_f32)", text)
+    if change and path.stem == change[0]:
+        if text.count(change[1]) != 1:
+            raise ValueError(f"Nie znajduję jednego miejsca do zmiany: {change[1]}")
+        text = text.replace(change[1], change[2])
+    return text
+
+
 def variant(model, folder, layer=wagi.LAYER, words=wagi.WORDS, double=False, change=None):
     """Przepisz programy do katalogu dla innej długości tekstu, FP64 albo z celowym błędem. Działania zostają te same."""
     arrays = wagi.tables(model, layer, words)
@@ -44,17 +58,7 @@ def variant(model, folder, layer=wagi.LAYER, words=wagi.WORDS, double=False, cha
     data = wagi.pack(arrays)
     (folder / f"warstwa-{wagi.LAYER}.safetensors").write_bytes(data)
     for path in FOLDER.glob("*.aim"):
-        text = path.read_text("utf-8")
-        text = re.sub(r"\[(f32|i64); [\d, ]+\]", lambda m: re.sub(rf"\b{wagi.WORDS}\b", str(words), m[0]), text)
-        text = re.sub(r'sha256 "\w+"', f'sha256 "{sha(data)}"', text)
-        if double:
-            text = text.replace("[f32;", "[f64;")
-            text = re.sub(r"let (\w+) = (vector_f32\(.*\))", r"let \1_f32 = \2\n    let \1 = f64(\1_f32)", text)
-        if change and path.stem == change[0]:
-            if text.count(change[1]) != 1:
-                raise ValueError(f"Nie znajduję jednego miejsca do zmiany: {change[1]}")
-            text = text.replace(change[1], change[2])
-        (folder / path.name).write_text(text, "utf-8", newline="\n")
+        (folder / path.name).write_text(rewrite(path, sha(data), words, double, change), "utf-8", newline="\n")
     return folder
 
 

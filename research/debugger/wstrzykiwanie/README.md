@@ -5,7 +5,7 @@
 | Krok | Mechanizm | Stan |
 |---|---|---|
 | **1** | [pętla: ta sama warstwa działa drugi raz](#krok-1-pętla-w-jednej-warstwie) | gotowe |
-| 2 | czytelna reguła zamiast uwagi jednej głowicy, dodany kierunek w stanie | w planie |
+| **2** | [czytelna reguła zamiast uwagi jednej głowicy i wektor dodany do stanu](#krok-2-własna-reguła-i-dodany-kierunek) | gotowe |
 | 3 | wcześniejsze wyjście: dalsze warstwy ruszają tylko, gdy trzeba | w planie |
 
 ## Co liczy AIM, a co debugger
@@ -24,11 +24,13 @@ Program AIM kompiluje zwykły kompilator z tego repozytorium, a uruchamia ONNX R
 
 ## Przygotowanie
 
-Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i pliki SmolLM2. To polecenie raz tworzy plik wag obok programów. Plik nie trafia do repozytorium.
+Potrzebne są biblioteki debuggera ([jak go zainstalować](../README.md)) i pliki SmolLM2. To polecenie raz tworzy pliki wag obok programów, po około 14 MB. Nie trafiają do repozytorium.
 
 ```bash
 python research/debugger/wstrzykiwanie/wagi.py
 ```
+
+Wyuczone tablice są kopiowane bez zmian. Tablice kosinusów i sinusów dla pozycji słów są liczone na miejscu. Jeśli inny procesor policzy ich ostatni bit inaczej, polecenie to powie i podpowie, co zrobić.
 
 ## Krok 1: pętla w jednej warstwie
 
@@ -89,7 +91,7 @@ Wszystkie przeszły. Liczby są w [wynik.json](petla/wynik.json). Sprawdzono czt
 
 | Zasada | Wynik |
 |---|---|
-| Wynik zgadza się z osobnym rachunkiem debuggera | największa różnica 1,9 zapisu liczby, granica 256 |
+| Wynik zgadza się z osobnym rachunkiem debuggera | największa różnica 1,9 kroku zapisu, granica 256 |
 | `alfa` 0 daje **te same bity** co zwykła warstwa | tak |
 | `alfa` 1 zgadza się z dwiema rundami | tak, w granicy dwóch zaokrągleń |
 | `alfa` 0,25 zmienia wynik | tak, ponad 355 tys. kroków w FP32 |
@@ -98,7 +100,7 @@ Wszystkie przeszły. Liczby są w [wynik.json](petla/wynik.json). Sprawdzono czt
 | **Druga runda używa tych samych tablic, bez kopii** | tak: każda ma w grafie jeden zapis i dwa użycia, a łączny rozmiar się nie zmienia |
 | Zmiana ostatniego słowa nie rusza wcześniejszych | te same bity |
 
-- **Krok zapisu** to 2^-23 (FP32) albo 2^-52 (FP64) największej wartości w wierszu. Granicę 256 zapisano przed pierwszym uruchomieniem (commit `177b666`). W tej sieci pojedyncze liczby stanu bywają dużo większe od reszty, więc podajemy też surowszą miarę, względem typowej wartości w wierszu: 27,8.
+- **Krok zapisu** to 2^-23 (FP32) albo 2^-52 (FP64) największej wartości w wierszu. Granicę 256 zapisano przed pierwszym uruchomieniem (commit `177b666`). W tej sieci pojedyncze liczby stanu bywają dużo większe od reszty. Dlatego podajemy też surowszą miarę, względem typowej wartości w wierszu. Tam różnica to najwyżej 27,8 kroku.
 - **Inne celowe błędy też odpadają:** odwrócony znak `alfa`, zmiana liczona w złą stronę, dodanie do złego stanu i zamienione normalizacje w drugiej rundzie. Gdy druga runda pomija wynik pierwszej w programie bez `alfa`, odrzuca go już kompilator.
 
 Testy bez modelu, na warstwie z losowymi wagami o tych samych wymiarach:
@@ -107,10 +109,82 @@ Testy bez modelu, na warstwie z losowymi wagami o tych samych wymiarach:
 python -m unittest research/debugger/wstrzykiwanie/test_petla.py
 ```
 
+## Krok 2: własna reguła i dodany kierunek
+
+Tu zwykły program jest rozpisany na kroki, żeby było gdzie wstawić zmianę. Daje te same wyniki co w kroku 1.
+
+**Reguła.** W SmolLM2 głowica 0 w tej warstwie patrzy głównie na pierwsze słowo. Zastępujemy jej wyuczoną uwagę regułą, którą da się przeczytać: **„patrz tylko na poprzednie słowo”**. Reguła to kilka działań w pliku [wlasna_regula.aim](regula/wlasna_regula.aim). Pozostałe osiem głowic zachowuje swoją uwagę.
+
+```aim-net
+let uwaga = siec.wzor_uwagi(pytania, klucze, skala, maska)
+let jeden = vector_f32(values=[1])
+let numer = vector_f32(values=[0])
+let poprzednie = regula.poprzednie(numery, jeden)
+let wzor = regula.zamien(uwaga, poprzednie, glowice, numer, jeden)
+```
+
+**Kierunek.** Do stanu każdego słowa po warstwie dodajemy jeden wektor: stan przy słowie „Italy” minus stan przy słowie „France”, w zdaniach „The capital of Italy” i „The capital of France”. Wektor jest w pliku [kierunek.json](regula/kierunek.json).
+
+```aim-net
+let po_warstwie = srodek + m
+let sila = vector_f32(values=[1])
+let dodatek = sila * kierunek
+let wynik = po_warstwie + dodatek
+```
+
+| Wersja | Zmiana w sieci | Polecenie |
+|---|---|---|
+| [zwykla](regula/zwykla.aim) | brak | `python research/debugger/wstrzykiwanie/uruchom.py regula/zwykla.aim` |
+| [regula](regula/regula.aim) | 5 wierszy zamiast 1, plus moduł z regułą i 25 dodanych liczb | `python research/debugger/wstrzykiwanie/uruchom.py regula/regula.aim` |
+| [kierunek](regula/kierunek.aim) | 4 wiersze zamiast 1 i 576 dodanych liczb | `python research/debugger/wstrzykiwanie/uruchom.py regula/kierunek.aim` |
+| [oba](regula/oba.aim) | obie zmiany naraz | `python research/debugger/wstrzykiwanie/uruchom.py regula/oba.aim` |
+| [zepsuta](regula/zepsuta.aim) | **celowo zła:** reguła trafia do głowicy 1 | `python research/debugger/wstrzykiwanie/uruchom.py regula/zepsuta.aim` |
+
+Plik uruchamiający jest ten sam co w kroku 1. Dodane liczby to numery słów (16), numery głowic (9) i wektor kierunku (576). Leżą w pliku wag obok nietkniętych tablic modelu.
+
+### Skutek w całej sieci
+
+| Zdanie | zwykła | regula | kierunek | zepsuta |
+|---|---|---|---|---|
+| The capital of France is | Paris 46,9% | Paris 48,1% | **the 13,0%, Rome 8,3%** | Paris 41,2% |
+| The opposite of hot is | cold 87,4% | cold 89,7% | cold 84,0% | cold 91,1% |
+| One, two, three, four, | five 46,0% | five 39,1% | **and 19,5%** (five 7,7%) | five 46,0% |
+| My cat likes to sleep on the | couch 69,2% | couch 73,2% | **floor 13,8%** (couch 10,7%) | couch 67,3% |
+
+- **Kierunek** wypycha „Paris” z pierwszej trójki i wprowadza do niej „Rome”. Przy okazji mocno psuje zdania, które nie mają nic wspólnego ze stolicami. To nie jest więc precyzyjna podmiana jednej wiadomości.
+- Najpierw próbowaliśmy różnicy samych wierszy „Rome” i „Paris” z tabeli słów. Przy siłach od 1 do 32 „Rome” nie weszło do pierwszej trójki. Wtedy zmieniliśmy kierunek na obecny.
+- **Reguła** zmienia odpowiedzi tylko trochę. To dowód, że daje się wstawić, a nie że głowica 0 jest ważna albo że reguła opisuje jej pracę.
+
+### Kontrole
+
+```bash
+python research/debugger/wstrzykiwanie/sprawdz_regula.py
+```
+
+Wszystkie przeszły. Liczby są w [wynik.json](regula/wynik.json). Zakres i granica są takie same jak w kroku 1.
+
+| Zasada | Wynik |
+|---|---|
+| Wynik zgadza się z osobnym rachunkiem debuggera | największa różnica 1,8 kroku zapisu, granica 256 |
+| Odpowiedź z regułą zgadza się ze zmianą `L15.H0~poprzednie` w debuggerze | logity różnią się najwyżej o 0,00005 |
+| Mechanizm bez skutku daje **te same bity** co zwykła warstwa | tak: reguła dla głowicy 9, której nie ma, i kierunek z siłą 0 |
+| Zepsuta wersja odrzucona | tak, ponad 269 tys. kroków w FP32. Zgadza się za to z regułą w głowicy 1 |
+| Wyuczone tablice w grafie te same co w modelu, każda użyta raz | tak |
+| W grafie przybyły tylko podane małe dane | tak |
+| Zmiana ostatniego słowa nie rusza wcześniejszych | te same bity |
+
+Odpadły też inne celowe błędy: zły numer głowicy w wersji „oba”, reguła dodana do uwagi zamiast w jej miejsce, odwrócony znak kierunku i kierunek dodany przed MLP. Regułę „patrz na bieżące słowo” odrzucił kompilator, bo jeden z wyników przestał być używany.
+
+Testy bez modelu:
+
+```bash
+python -m unittest research/debugger/wstrzykiwanie/test_regula.py
+```
+
 ## Czego ten pokaz nie dowodzi
 
-- Nie pokazuje, że pętla pomaga. Zmienia odpowiedzi, a czy na lepsze, nie sprawdzono.
-- Nie jest szybszy. Druga runda to dodatkowy koszt całej warstwy.
+- Nie pokazuje, że któraś zmiana pomaga. Odpowiedzi się zmieniają, a czy na lepsze, nie sprawdzono.
+- Pętla nie przyspiesza sieci. Druga runda to dodatkowy koszt całej warstwy.
 - Dotyczy jednej warstwy, wybranej z góry ze środka sieci, bez szukania najlepszej.
 - Cały tekst liczymy naraz. Nie ma pamięci KV, której używa się przy szybkim generowaniu.
 - Reszta sieci działa w debuggerze, a nie w AIM.

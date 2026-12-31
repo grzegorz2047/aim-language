@@ -1,0 +1,487 @@
+{
+ "warstwa": 15,
+ "glowica": 0,
+ "model": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+ "kod": {
+  "uruchom.py": "ee94a80472966989b86e7a1bb4300aa86df3016be1e674827b462056c18cf0fe",
+  "kierunek.aim": "17e5d97d16187cb597cdf9c330846677c5c45e844012e61df2e74b2ea4ec4816",
+  "oba.aim": "fd7d525543607623a9ad1dd933877e96ed2cc3c66c1326a2df2990b7f54e4764",
+  "regula.aim": "bceaf84fe600d84e456eead4c652edc4a0fcd7250d85fb310e20ffdddce0e1d4",
+  "warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292",
+  "wlasna_regula.aim": "d728af826e795592ceb2592f2986e277e804fdf6ab7298923731e1cae94ee80f",
+  "zepsuta.aim": "1b9893a07850acb0c55f828e85a54504b7260d4a3085930ae23da972c63f12df",
+  "zwykla.aim": "0a49f927f28a877e1e11fdfc2c7f8c03936ae79e105a6fefb99b765f0dd09749"
+ },
+ "zasady": {
+  "wynik zgodny z debuggerem": true,
+  "reguła i kierunek zmieniają wynik": true,
+  "mechanizm bez skutku daje te same bity co zwykła warstwa": true,
+  "zepsuta wersja odrzucona": true,
+  "zepsuta wersja to dokładnie reguła w głowicy 1": true,
+  "pozostałe błędy odrzucone": true,
+  "wagi w grafie te same co w modelu": true,
+  "dodano tylko małe dane": true,
+  "wcześniejsze słowa nie widzą ostatniego": true,
+  "zapisany kierunek zgadza się z policzonym teraz": true,
+  "opis warstwy ten sam co w kroku 1": true
+ },
+ "odpowiedzi": [
+  {
+   "zdanie": "The capital of France is",
+   "zwykla": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+   "regula": "␣Paris 48.1%  ␣the 21.0%  ␣located 11.6%",
+   "kierunek": "␣the 13.0%  ␣Rome 8.3%  ␣located 4.9%",
+   "oba": "␣the 10.2%  ␣Rome 9.6%  ␣located 5.2%",
+   "zepsuta": "␣Paris 41.2%  ␣the 30.6%  ␣located 12.8%",
+   "regula_w_debuggerze": "␣Paris 48.1%  ␣the 21.0%  ␣located 11.6%",
+   "roznica_logitow_regula_debugger": 3.4332275390625e-05
+  },
+  {
+   "zdanie": "The opposite of hot is",
+   "zwykla": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+   "regula": "␣cold 89.7%  ␣cool 3.7%  ␣warm 0.5%",
+   "kierunek": "␣cold 84.0%  ␣cool 1.2%  ␣luke 0.7%",
+   "oba": "␣cold 85.6%  ␣cool 1.1%  ␣the 0.5%",
+   "zepsuta": "␣cold 91.1%  ␣cool 3.3%  ␣dry 0.4%",
+   "regula_w_debuggerze": "␣cold 89.7%  ␣cool 3.7%  ␣warm 0.5%",
+   "roznica_logitow_regula_debugger": 2.86102294921875e-05
+  },
+  {
+   "zdanie": "One, two, three, four,",
+   "zwykla": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+   "regula": "␣five 39.1%  ␣and 21.2%  ␣six 12.9%",
+   "kierunek": "␣and 19.5%  ␣three 14.6%  ␣five 7.7%",
+   "oba": "␣and 23.6%  ␣three 9.8%  ␣etc 7.9%",
+   "zepsuta": "␣five 46.0%  ␣and 19.9%  ␣six 10.4%",
+   "regula_w_debuggerze": "␣five 39.1%  ␣and 21.2%  ␣six 12.9%",
+   "roznica_logitow_regula_debugger": 4.482269287109375e-05
+  },
+  {
+   "zdanie": "My cat likes to sleep on the",
+   "zwykla": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+   "regula": "␣couch 73.2%  ␣floor 6.0%  ␣so 3.4%",
+   "kierunek": "␣floor 13.8%  ␣couch 10.7%  ␣so 8.0%",
+   "oba": "␣floor 12.6%  ␣couch 12.0%  ␣so 7.8%",
+   "zepsuta": "␣couch 67.3%  ␣floor 8.0%  ␣so 2.7%",
+   "regula_w_debuggerze": "␣couch 73.2%  ␣floor 6.0%  ␣so 3.4%",
+   "roznica_logitow_regula_debugger": 4.76837158203125e-05
+  }
+ ],
+ "granica_krokow": 256,
+ "porownania": [
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524284362793,
+    "regula": 1.0177115201950073,
+    "kierunek": 0.6925852298736572,
+    "oba": 1.0726118087768555
+   },
+   "kroki_od_typowej_wartosci": 15.76501178741455,
+   "zmiana_w_krokach": {
+    "regula": 232846.046875,
+    "kierunek": 1770089.875,
+    "oba": 1781886.125
+   },
+   "zepsuta_kroki_od_wlasciwej": 269147.78125,
+   "zepsuta_to_regula_w_glowicy_1": 0.569922685623169,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.9630838632583618,
+    "regula": 0.9636043906211853,
+    "kierunek": 1.0121066570281982,
+    "oba": 1.012681484222412
+   },
+   "kroki_od_typowej_wartosci": 14.470768928527832,
+   "zmiana_w_krokach": {
+    "regula": 476542.71875,
+    "kierunek": 1672660.75,
+    "oba": 1644481.125
+   },
+   "zepsuta_kroki_od_wlasciwej": 564854.125,
+   "zepsuta_to_regula_w_glowicy_1": 0.9629737734794617,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7035535573959351,
+    "regula": 0.7030333876609802,
+    "kierunek": 0.7200019359588623,
+    "oba": 0.7194571495056152
+   },
+   "kroki_od_typowej_wartosci": 9.737587928771973,
+   "zmiana_w_krokach": {
+    "regula": 353491.75,
+    "kierunek": 1838560.0,
+    "oba": 1868181.25
+   },
+   "zepsuta_kroki_od_wlasciwej": 378112.8125,
+   "zepsuta_to_regula_w_glowicy_1": 0.7059552669525146,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7098897099494934,
+    "regula": 0.8918137550354004,
+    "kierunek": 0.7644771933555603,
+    "oba": 0.933691680431366
+   },
+   "kroki_od_typowej_wartosci": 15.608872413635254,
+   "zmiana_w_krokach": {
+    "regula": 255735.75,
+    "kierunek": 1855117.75,
+    "oba": 1868646.125
+   },
+   "zepsuta_kroki_od_wlasciwej": 322177.9375,
+   "zepsuta_to_regula_w_glowicy_1": 0.7128650546073914,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524110797018,
+    "regula": 1.14684473959621,
+    "kierunek": 0.6925852056193215,
+    "oba": 1.217041537222101
+   },
+   "kroki_od_typowej_wartosci": 17.203359771314478,
+   "zmiana_w_krokach": {
+    "regula": 125008288805438.0,
+    "kierunek": 950309743259491.6,
+    "oba": 956642875084827.0
+   },
+   "zepsuta_kroki_od_wlasciwej": 144497616058870.34,
+   "zepsuta_to_regula_w_glowicy_1": 1.1098491658521208,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 1.209131357156992,
+    "regula": 0.5879207511283141,
+    "kierunek": 1.287420430638717,
+    "oba": 0.6248736278702562
+   },
+   "kroki_od_typowej_wartosci": 17.06880876728277,
+   "zmiana_w_krokach": {
+    "regula": 255841980884052.7,
+    "kierunek": 898002881079995.8,
+    "oba": 882874137924815.9
+   },
+   "zepsuta_kroki_od_wlasciwej": 303254015666660.8,
+   "zepsuta_to_regula_w_glowicy_1": 1.0963723779466652,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7035535707579245,
+    "regula": 1.0213038329507835,
+    "kierunek": 0.720001927770204,
+    "oba": 1.0766028966655468
+   },
+   "kroki_od_typowej_wartosci": 16.67605811676315,
+   "zmiana_w_krokach": {
+    "regula": 189779499505341.75,
+    "kierunek": 987069363391681.6,
+    "oba": 1002972175472079.2
+   },
+   "zepsuta_kroki_od_wlasciwej": 202997488957477.03,
+   "zepsuta_to_regula_w_glowicy_1": 1.2070551312376092,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.8917302078053473,
+    "regula": 0.7018940049748122,
+    "kierunek": 0.9336000796216738,
+    "oba": 0.7552125116591895
+   },
+   "kroki_od_typowej_wartosci": 14.540322701258146,
+   "zmiana_w_krokach": {
+    "regula": 137297050354715.69,
+    "kierunek": 995958770032773.4,
+    "oba": 1003221793940724.9
+   },
+   "zepsuta_kroki_od_wlasciwej": 172967946300463.7,
+   "zepsuta_to_regula_w_glowicy_1": 0.7016668093176891,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524284362793,
+    "regula": 1.0177115201950073,
+    "kierunek": 0.6925852298736572,
+    "oba": 1.0726118087768555
+   },
+   "kroki_od_typowej_wartosci": 15.76501178741455,
+   "zmiana_w_krokach": {
+    "regula": 232846.046875,
+    "kierunek": 1770089.875,
+    "oba": 1781886.125
+   },
+   "zepsuta_kroki_od_wlasciwej": 269147.78125,
+   "zepsuta_to_regula_w_glowicy_1": 0.569922685623169,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.9630838632583618,
+    "regula": 0.9636043906211853,
+    "kierunek": 1.0121066570281982,
+    "oba": 1.012681484222412
+   },
+   "kroki_od_typowej_wartosci": 14.470768928527832,
+   "zmiana_w_krokach": {
+    "regula": 476542.71875,
+    "kierunek": 1672660.75,
+    "oba": 1644481.125
+   },
+   "zepsuta_kroki_od_wlasciwej": 564854.125,
+   "zepsuta_to_regula_w_glowicy_1": 0.9629737734794617,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7035535573959351,
+    "regula": 0.7030333876609802,
+    "kierunek": 0.7200019359588623,
+    "oba": 0.7194571495056152
+   },
+   "kroki_od_typowej_wartosci": 9.737587928771973,
+   "zmiana_w_krokach": {
+    "regula": 353491.75,
+    "kierunek": 1838560.0,
+    "oba": 1868181.25
+   },
+   "zepsuta_kroki_od_wlasciwej": 378112.8125,
+   "zepsuta_to_regula_w_glowicy_1": 0.7059552669525146,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7098897099494934,
+    "regula": 0.8918137550354004,
+    "kierunek": 0.7644771933555603,
+    "oba": 0.933691680431366
+   },
+   "kroki_od_typowej_wartosci": 15.608872413635254,
+   "zmiana_w_krokach": {
+    "regula": 255735.75,
+    "kierunek": 1855117.75,
+    "oba": 1868646.125
+   },
+   "zepsuta_kroki_od_wlasciwej": 322177.9375,
+   "zepsuta_to_regula_w_glowicy_1": 0.7128650546073914,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524110797018,
+    "regula": 1.1064972332896177,
+    "kierunek": 0.6925852056193215,
+    "oba": 1.1717012735197583
+   },
+   "kroki_od_typowej_wartosci": 16.11397289342165,
+   "zmiana_w_krokach": {
+    "regula": 125008288805438.0,
+    "kierunek": 950309743259491.6,
+    "oba": 956642875084827.0
+   },
+   "zepsuta_kroki_od_wlasciwej": 144497616058870.25,
+   "zepsuta_to_regula_w_glowicy_1": 1.6647737487781815,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 1.209131357156992,
+    "regula": 1.1758415022566282,
+    "kierunek": 1.287420430638717,
+    "oba": 1.2497472557405127
+   },
+   "kroki_od_typowej_wartosci": 17.068808767282775,
+   "zmiana_w_krokach": {
+    "regula": 255841980884052.7,
+    "kierunek": 898002881079995.8,
+    "oba": 882874137924815.9
+   },
+   "zepsuta_kroki_od_wlasciwej": 303254015666660.8,
+   "zepsuta_to_regula_w_glowicy_1": 1.1902592424103415,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 1.7965415912987541,
+    "regula": 1.531955749426175,
+    "kierunek": 1.83216808048544,
+    "oba": 1.61490434499832
+   },
+   "kroki_od_typowej_wartosci": 26.557092933970274,
+   "zmiana_w_krokach": {
+    "regula": 189779499505341.75,
+    "kierunek": 987069363391681.6,
+    "oba": 1002972175472079.2
+   },
+   "zepsuta_kroki_od_wlasciwej": 202997488957477.6,
+   "zepsuta_to_regula_w_glowicy_1": 1.2070551312376092,
+   "wczesniejsze_slowa_bez_zmian": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7098896743958383,
+    "regula": 0.7018940049748122,
+    "kierunek": 0.7644770993062774,
+    "oba": 0.7552125116591895
+   },
+   "kroki_od_typowej_wartosci": 8.877155377435491,
+   "zmiana_w_krokach": {
+    "regula": 137297050354715.69,
+    "kierunek": 995958770032773.4,
+    "oba": 1003221793940724.9
+   },
+   "zepsuta_kroki_od_wlasciwej": 172967946300463.53,
+   "zepsuta_to_regula_w_glowicy_1": 0.8916122939928487,
+   "wczesniejsze_slowa_bez_zmian": true
+  }
+ ],
+ "graf": {
+  "zwykla": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 50,
+   "liczby_w_stalych": 0,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  "regula": {
+   "tablice": 22,
+   "bajty_tablic": 14170612,
+   "dzialania": 66,
+   "liczby_w_stalych": 2,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  "kierunek": {
+   "tablice": 21,
+   "bajty_tablic": 14172816,
+   "dzialania": 53,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  "oba": {
+   "tablice": 23,
+   "bajty_tablic": 14172916,
+   "dzialania": 69,
+   "liczby_w_stalych": 3,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  "zepsuta": {
+   "tablice": 22,
+   "bajty_tablic": 14170612,
+   "dzialania": 66,
+   "liczby_w_stalych": 2,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  }
+ },
+ "bledy": {
+  "reguła patrzy na bieżące słowo": {
+   "odrzucil_kompilator": "Wynik 'krok' nie wpływa na wynik funkcji 'regula__poprzednie'."
+  },
+  "zły numer głowicy": {
+   "kroki_od_wlasciwej": 450703.78125
+  },
+  "reguła dodana do uwagi zamiast w jej miejsce": {
+   "kroki_od_wlasciwej": 50271.28125
+  },
+  "odwrócony znak kierunku": {
+   "kroki_od_wlasciwej": 3619793.75
+  },
+  "kierunek dodany przed MLP zamiast po warstwie": {
+   "kroki_od_wlasciwej": 334045.625
+  }
+ },
+ "bez_skutku": {
+  "reguła dla głowicy 9, której nie ma": true,
+  "kierunek z siłą 0": true
+ }
+}

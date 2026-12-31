@@ -1,21 +1,27 @@
 """Przygotuj plik wag dla programów AIM: tablice jednej warstwy SmolLM2 i stałe wynikające z budowy sieci.
 
     python research/debugger/wstrzykiwanie/wagi.py
+    python research/debugger/wstrzykiwanie/wagi.py --przepisz-sumy    gdy inny procesor policzył ostatni bit inaczej
 
-Plik powstaje obok programów i nie trafia do repozytorium. Wyuczone tablice są te same bajt w bajt co w modelu.
+Pliki powstają obok programów i nie trafiają do repozytorium. Wyuczone tablice są te same bajt w bajt co w modelu.
 """
 
 import hashlib
+import json
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
+import uruchom
 from netdbg.model import FILES, Model, _digest, fetch, rope
+from netdbg.runner import Runner
 
 HERE = Path(__file__).resolve().parent
 LAYER, WORDS = 15, 16
+DIRECTION = ("The capital of Italy", "The capital of France")
 LEARNED = {"waga1": "n1", "waga2": "n2", "Q": "q", "K": "k", "V": "v", "O": "o", "bramka": "gate", "wejscie": "up", "zapis": "down"}
 FAR = np.float32(-1e30)   # AIM nie przyjmuje nieskończoności. Po softmax ta wartość też daje dokładne zero.
 
@@ -33,6 +39,26 @@ def tables(model, layer=LAYER, words=WORDS):
         "grupa": np.array([model.group(h) for h in range(c.heads)]), "razem": np.array([words, c.heads * c.head])}
 
 
+def difference(model, layer=LAYER, sentences=None):
+    """Kierunek: stan po warstwie przy ostatnim słowie pierwszego zdania minus to samo dla drugiego.
+
+    Zaokrąglamy do 1/64, żeby ostatnie bity nie zależały od komputera.
+    """
+    runner = Runner(model)
+
+    def state(ids):
+        return uruchom.layer(runner, layer, uruchom.before(runner, ids, layer, WORDS))[len(ids) - 1]
+    a, b = (state(ids) for ids in (sentences or [model.encode(t) for t in DIRECTION]))
+    return (np.round((a - b) * 64) / 64).astype(np.float32)
+
+
+def added(heads, direction, words=WORDS):
+    """Małe dane dodane w kroku 2, według pliku wag."""
+    rule = {"numery": np.arange(words, dtype=np.float32)[None], "glowice": np.arange(heads, dtype=np.float32)[:, None, None]}
+    direction = {"kierunek": np.asarray(direction, np.float32)}
+    return {"warstwa": {}, "regula": rule, "kierunek": direction, "oba": rule | direction}
+
+
 def original():
     """Model z dysku, ale tylko gdy jego pliki mają oczekiwane sumy SHA-256."""
     folder = fetch()
@@ -48,11 +74,26 @@ def pack(arrays):
 
 
 def main():
-    data = pack(tables(original()))
-    path = HERE / "petla" / f"warstwa-{LAYER}.safetensors"
-    path.write_bytes(data)
-    print(f"Zapisano {path.name}, {len(data) / 1e6:.1f} MB")
-    print("SHA-256", hashlib.sha256(data).hexdigest())
+    if sys.argv[1:] not in ([], ["--przepisz-sumy"]):
+        sys.exit(__doc__)
+    model, wrong = original(), []
+    learned = tables(model)
+    saved = json.loads((HERE / "regula" / "kierunek.json").read_text("utf-8"))["liczby"]
+    for folder, name, extra in (("petla", "warstwa", {}), *(("regula", k, v) for k, v in added(model.cfg.heads, saved).items())):
+        data = pack(learned | extra)
+        path, digest = HERE / folder / f"{name}-{LAYER}.safetensors", hashlib.sha256(data).hexdigest()
+        path.write_bytes(data)
+        print(f"{folder}/{path.name}  {len(data) / 1e6:.1f} MB  SHA-256 {digest}")
+        for program in sorted((HERE / folder).glob("*.aim")):
+            text = program.read_text("utf-8")
+            new = re.sub(rf'(weights "{path.name}" sha256 ")\w+"', rf'\g<1>{digest}"', text)
+            if new != text and sys.argv[1:]:
+                program.write_text(new, "utf-8", newline="\n")
+            elif new != text:
+                wrong.append(program.relative_to(HERE).as_posix())
+    if wrong:
+        sys.exit(f"Inna suma niż w programach: {', '.join(wrong)}. Wyuczone tablice są sprawdzone, więc różnią się ostatnie bity "
+                 "kosinusów albo sinusów policzonych na tym komputerze. Dodaj --przepisz-sumy, żeby wpisać nową sumę do programów.")
 
 
 if __name__ == "__main__":

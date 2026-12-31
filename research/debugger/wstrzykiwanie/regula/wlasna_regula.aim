@@ -1,0 +1,31 @@
+# Czytelna reguła uwagi i wstawienie jej do jednej głowicy. Bez wyuczonych liczb.
+
+# 1 tam, gdzie x jest zerem, i 0 przy każdej innej liczbie całkowitej.
+fn jest_zerem(x: [f32; 16, 16], jeden: [f32; 1]) -> [f32; 16, 16] {
+    let odleglosc = abs(x)
+    let inne = min(odleglosc, jeden)
+    let wynik = jeden - inne
+    return wynik
+}
+
+# Reguła: patrz tylko na poprzednie słowo. Pierwsze słowo patrzy na siebie.
+fn poprzednie(numery: [f32; 1, 16], jeden: [f32; 1]) -> [f32; 16, 16] {
+    let kolumna = transpose(numery, perm=[1, 0])
+    let odleglosc = kolumna - numery
+    let krok = min(kolumna, jeden)
+    let od_poprzedniego = odleglosc - krok
+    let wzor = jest_zerem(od_poprzedniego, jeden)
+    return wzor
+}
+
+# Głowica o podanym numerze dostaje regułę. Pozostałe zachowują swoją uwagę.
+fn zamien(uwaga: [f32; 9, 16, 16], regula: [f32; 16, 16], glowice: [f32; 9, 1, 1], numer: [f32; 1], jeden: [f32; 1]) -> [f32; 9, 16, 16] {
+    let roznica = glowice - numer
+    let daleko = abs(roznica)
+    let inna = min(daleko, jeden)
+    let wybrana = jeden - inna
+    let stare = uwaga * inna
+    let nowe = regula * wybrana
+    let wynik = stare + nowe
+    return wynik
+}

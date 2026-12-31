@@ -80,6 +80,6 @@ Pierwsze wywołanie pokazuje skróty kodu i wag. Kolejne wypisują podsumowanie 
 | Wagi pierwszego ucznia | `cf13336fcc7bbe721f070efefbe1407da226798350fbc47a110c047b04c75a42` |
 | Wagi wariantu z rolami | `9ddac45bbcf8a7b3352a743c1ac09780efd70bd7aeaa7a3fce6d8ab5e3a916b8` |
 
-Plik `aim_semantic20.py` leży teraz w `aim_lang/assistant/semantic.py` i ma ten sam skrót. Pod dawną nazwą zostało krótkie przekierowanie, dlatego pierwsze wywołanie wypisuje dla niej inny skrót niż tabela.
+Tabela podaje skróty kodu z dnia próby. Później w tych trzech plikach zmieniły się tylko [nazwy modułów](../../docs/nazwy-modulow.md#zamrożone-próby), dlatego pierwsze wywołanie wypisuje dla nich inne skróty. Skróty wag są takie same.
 
 **Wniosek** — warto rozdzielić rozpoznawanie czynności i sprawdzanie dopuszczalnego zakresu. W następnym doświadczeniu można mierzyć, czy użytkownik po jednym pytaniu zauważa błędnie rozpoznany przedmiot i potrafi poprawić wybór. Wymaga to udziału ludzi, ich zgody i nowego materiału.

@@ -125,7 +125,7 @@ try {
   // check ONNX including type inference, compare all SafeTensors bytes and execute.
   execFileSync(python,['-X','utf8','-c',[
     'from pathlib import Path','import sys, onnx, numpy as np, onnxruntime as rt',
-    'from compiler import compile_source','from sparse import output_pair',
+    'from aim_lang.core.compiler import compile_source','from aim_lang.core.sparse import output_pair',
     'graph, safe, src = map(Path, sys.argv[1:])',
     'onnx.checker.check_model(graph,full_check=True)',
     'ref,model=output_pair(compile_source(src.read_text("utf8"),optimize=True,layout="sparse"))',

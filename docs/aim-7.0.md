@@ -29,7 +29,7 @@ pipeline Ticket input 34 {
 }
 ```
 
-- `input W` to jeden rekord złożony z W bajtów, 1…65536. Pierwsze 6 bajtów karty to cyfry ASCII, kolejny bajt to ziarno, dalej [27 bajtów planisty](aim-5.0.md). Możesz użyć `planner.encode_jobs`. Jeden krok korzysta z wejścia i poprzednich kroków. Pipeline ma 1…8 kroków o różnych nazwach. Nie zagnieżdżaj `pipeline` i nie trenuj planisty w kroku.
+- `input W` to jeden rekord złożony z W bajtów, 1…65536. Pierwsze 6 bajtów karty to cyfry ASCII, kolejny bajt to ziarno, dalej [27 bajtów planisty](aim-5.0.md). Możesz użyć `aim_lang.planning.planner.encode_jobs`. Jeden krok korzysta z wejścia i poprzednich kroków. Pipeline ma 1…8 kroków o różnych nazwach. Nie zagnieżdżaj `pipeline` i nie trenuj planisty w kroku.
 - `źródło[i:j]` bierze bajty od i włącznie do j wyłącznie. Numeracja zaczyna się od zera. `źródło[i]` to jeden element. Sama nazwa bierze całą zadeklarowaną szerokość. Automatyczna kontrola odrzuca zbyt krótki wynik, także gdy port ma dodatkowe zerowe wypełnienie.
 - Z `plan` i `decide` wybierz pojedynczą liczbę i określ docelowy typ `as u8` lub `as u16le`. Kompilator sprawdza liczbę przekazanych bajtów. Wykonanie zgłasza przekroczenie zakresu. Nie dochodzi do obcięcia liczby. Każdy krok ma do 256 argumentów.
 - Po kroku dodaj do 64 warunków `require`. Porównaj pojedynczy element przez `==`, `!=`, `<`, `<=`, `>` lub `>=` ze stałą 0…2147483647. **Sam status 0 oznacza poprawne wykonanie.** Dobierz osobny warunek dla dopuszczalnej decyzji. W [planiście](planista-graf.md) 1 oznacza OPTIMAL. W [decyzji](aim-6.0.md) 1 to FEASIBLE, a 2 to OPTIMAL.

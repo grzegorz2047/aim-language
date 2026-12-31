@@ -75,18 +75,34 @@ FROZEN = {
         ('from aim_lang.core.models import export_classifier, load_classifier',
          'from models import export_classifier, load_classifier'),
     ]),
+    "demos/uczenie17/freeze.json": ("85eb45fb83b15898b3c2df4de0bc6999a2d454585d6b9d8c0c8cb95d5985ebea", [
+        ('  "demos/uczenie17/reader.py": "b6eb8b44594ec638f6a692578141ad82c221ed393993fcd0347dfcd7c262b4c7",',
+         '  "demos/uczenie17/reader.py": "25c994ad993855f9a939815451518dfa7cacb6a4fc14a6592bcd1653aa6d23e3",'),
+        ('  "demos/uczenie17/ocena.py": "5609d021edd03e516c40d1870d535093e8b23cbe6f050b19fee0705aab1ab49c",',
+         '  "demos/uczenie17/ocena.py": "5b1e646c89ccbb20db5d4cfbd004cf49a6a0d931eeaafbb273f963f6be92a313",'),
+        ('  "aim_lang/learn/notes.py": "195c2a25e1b8fe8fd10b38dd1dae9a6c487baac9a9ebfdf4b8104ac50f5ce7db",',
+         '  "aim_notes15.py": "195c2a25e1b8fe8fd10b38dd1dae9a6c487baac9a9ebfdf4b8104ac50f5ce7db",'),
+        ('  "demos/lekcje/ocena.py": "abb9e950c854a6ec0584bb16e76ef4cc1d0c32be538840f784d716d86237d96b",',
+         '  "demos/lekcje/ocena.py": "e86f8091df60b1abf7dcfe1f407475174dddc4619e768c31fd00857817d996f1",'),
+    ]),
 }
+
+
+def original(name):
+    """Treść pliku z dawnymi nazwami modułów."""
+    text = (ROOT / name).read_text("utf8")
+    for now, before in FROZEN[name][1]:
+        if text.count(now) != 1:
+            raise AssertionError(f"{name}: {now}")
+        text = text.replace(now, before)
+    return text.encode()
 
 
 class FrozenNames(unittest.TestCase):
     def test_only_names_changed(self):
-        for name, (digest, lines) in FROZEN.items():
+        for name, (digest, _) in FROZEN.items():
             with self.subTest(file=name):
-                text = (ROOT / name).read_text("utf8")
-                for now, before in lines:
-                    self.assertEqual(text.count(now), 1, now)
-                    text = text.replace(now, before)
-                self.assertEqual(sha256(text.encode()).hexdigest(), digest)
+                self.assertEqual(sha256(original(name)).hexdigest(), digest)
 
     def test_saved_lessons_keep_their_rules(self):
         # Inne oznaczenie zażądałoby migracji każdego projektu z lekcjami. Zmiana zasad czytania wymaga nowego.

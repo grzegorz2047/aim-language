@@ -9,6 +9,7 @@ if __package__:
     from . import naglowki as demo
 else:
     import naglowki as demo
+from tests.test_frozen_names import original
 
 
 class HeaderTests(unittest.TestCase):
@@ -91,10 +92,12 @@ class HeaderTests(unittest.TestCase):
 
     def test_frozen_sources_and_unique_texts(self):
         fingerprints = {
-            "naglowki.py": "b1d0f0759849914ab6d0ba7b5457f1cf834804145c04fa4ce2b6e64f99149163",
             "proby.jsonl": "2553deb66e0e1e58c837d1a36b9226aebd5ebbbccd010518881d4f45644c381b",
             "oddzielne.jsonl": "9cdafe5a38a537b08ad1057f0265ca5c773613a6139e4cf0be5e6310b1cb91f3",
         }
+        # Od dnia próby w kodzie zmieniły się tylko nazwy modułów.
+        self.assertEqual(sha256(original("demos/naglowki18/naglowki.py")).hexdigest(),
+                         "b1d0f0759849914ab6d0ba7b5457f1cf834804145c04fa4ce2b6e64f99149163")
         seen = set()
         for name, fingerprint in fingerprints.items():
             text = (demo.HERE/name).read_text(encoding="utf-8")

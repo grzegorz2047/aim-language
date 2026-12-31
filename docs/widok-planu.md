@@ -33,4 +33,4 @@ Strona odczytuje wyłącznie przydział zapisany w JSON. Sprawdza status, zakres
 
 ## Testy
 
-Uruchom `python -m unittest discover -s tests -p "test_plan_view.py" -v`. Testy kodu strony korzystają z lokalnego Node.js. Porównanie pięciu gotowych przykładów z rzeczywistym planistą wymaga także modułu `planner_graph`. Do oglądania strony nie potrzeba żadnego z tych narzędzi.
+Uruchom `python -m unittest discover -s tests -p "test_plan_view.py" -v`. Testy kodu strony korzystają z lokalnego Node.js. Porównanie pięciu gotowych przykładów z rzeczywistym planistą wymaga także modułu `aim_lang.planning.graph`. Do oglądania strony nie potrzeba żadnego z tych narzędzi.

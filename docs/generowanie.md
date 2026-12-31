@@ -161,7 +161,7 @@ if status[0] == 0:
 ```
 
 Dla [SafeTensors](../examples/generation/notice.safetensors) skorzystaj z ogólnego
-wykonawcy AIM. Po `from generation import prepare_generation` wywołaj
+wykonawcy AIM. Po `from aim_lang.generation.program import prepare_generation` wywołaj
 `run = prepare_generation(Path("notice.safetensors").read_bytes())`, importując
 wcześniej `Path` z `pathlib`. Funkcja `run(rows)` zwraca te same cztery tablice.
 

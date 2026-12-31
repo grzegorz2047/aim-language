@@ -1,5 +1,6 @@
 """Uruchom z repozytorium poleceniem python -m unittest demos.uczenie17.test_uczenie17."""
 from contextlib import redirect_stdout
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
@@ -11,6 +12,7 @@ from aim_lang.learn.generations_model import execute, models
 from demos.uczenie17.ocena import HERE, assess, train_demo, verify
 from demos.uczenie17.pracownia import EXAMPLES, LESSONS, demo, interactive
 from demos.uczenie17.reader import Book
+from tests.test_frozen_names import original
 
 
 def grant(book, lesson):
@@ -184,7 +186,10 @@ class Evaluation(unittest.TestCase):
         self.assertEqual(corrections, [(2, n, "ASK", "ASK") for n in (28, 38, 47)])
 
     def test_frozen_regression(self):
-        self.assertEqual(verify(), "85eb45fb83b15898b3c2df4de0bc6999a2d454585d6b9d8c0c8cb95d5985ebea")
+        self.assertEqual(verify(), "493fa84c57970917bea1e96d51207ec118b695538e0a2120aa1a301d0a0837db")
+        # Ten sam manifest z nazwami modułów z dnia próby.
+        self.assertEqual(sha256(original("demos/uczenie17/freeze.json")).hexdigest(),
+                         "85eb45fb83b15898b3c2df4de0bc6999a2d454585d6b9d8c0c8cb95d5985ebea")
         result = assess(confirm=True)
         self.assertNotIn("evaluation", result)
         self.assertNotIn("rows", result["regression"])

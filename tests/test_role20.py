@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 from demos.role20 import role
+from tests.test_frozen_names import original
 
 HERE = Path(role.__file__).resolve().parent
 
@@ -26,11 +27,12 @@ class RoleTests(unittest.TestCase):
             raw = b"".join(v.astype("<f4").tobytes() for p in model._layers for v in p)
             self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
         for name, sha in [
-            ("role.py", "83e26a3ccbcdf052b2c6ad697f54f10b127eb73396e4c1103b11f0f437b645ab"),
             ("ag2.json", "836fa015626d190df53458733adca7a00261273c703ed5447986ad9af859cba5"),
             ("claude2.json", "2e3462cfaaddf1b5859212837b258a93e4ec810e7f71c48bcfb55d4db8bca4db"),
         ]:
             self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), sha)
+        self.assertEqual(hashlib.sha256(original("demos/role20/role.py")).hexdigest(),
+                         "83e26a3ccbcdf052b2c6ad697f54f10b127eb73396e4c1103b11f0f437b645ab")
 
     def test_seed_questions_are_separate(self):
         seeds = role.score(role.TRAIN)

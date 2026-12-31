@@ -195,7 +195,7 @@ Drugie wymaga Playwrighta. Porównanie z wzorcem (`checks/reference.py`) wymaga 
 - Widok wag nie szuka głowic patrzących według położenia, np. zawsze na poprzednie słowo.
 - Grup K i V (`L5.K2`, `L5.V0`) nie da się wyłączyć osobno. Można je tylko obejrzeć.
 - Import znalezisk sprawdzono wyłącznie na [wpisach wymyślonych](examples/findings.wymyslone.json). Plik z prawdziwego detektora wczytano na innym komputerze bez odrzuceń. Tutaj go nie było. `pass` strona pokazuje słowami: `any` to zwykły przebieg, `own` to przebieg po odjęciu wspólnych kierunków.
-- **Windows:** uruchomiono tam testy (Python 3.14). Dwa miały zbyt ciasną granicę szumu FP32. Granice zależą teraz od wielkości logitów, ale na Windows jeszcze ich nie powtórzono. Strony tam nie sprawdzano.
+- **Windows:** testy przechodzą (Python 3.14, wersja `55410e9`, 117 testów, 1 pominięty). Pakiet `tokenizers` zastąpiono tam atrapą. Strony i prawdziwego SmolLM2 na Windows nie uruchamiano.
 - Nie uruchamiano na macOS ani w innych przeglądarkach.
 
 ## Na tle innych narzędzi

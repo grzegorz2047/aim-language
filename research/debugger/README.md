@@ -12,7 +12,7 @@ pip install -r research/debugger/requirements.txt
 python research/debugger
 ```
 
-Drugie polecenie otwiera stronę w przeglądarce. Za pierwszym razem pobiera model (około 270 MB) do pamięci podręcznej i sprawdza sumy SHA-256. Potem sieć nie jest potrzebna. Własny katalog z modelem wskazuje `--model KATALOG`.
+Drugie polecenie otwiera stronę w przeglądarce, domyślnie na porcie 8791. Gdy jest zajęty, program bierze inny wolny. Za pierwszym razem pobiera model (około 270 MB) do pamięci podręcznej i sprawdza sumy SHA-256. Potem sieć nie jest potrzebna. Własny katalog z modelem wskazuje `--model KATALOG`.
 
 Bez pobierania można obejrzeć małą sieć, w której odpowiedź jest z góry znana: `python research/debugger --siec mala`.
 
@@ -31,6 +31,7 @@ Nazwy części: `L23.H4` to głowica 4 w warstwie 23, `L10.N17` to neuron, `L24.
 | Podgląd | odpowiedź, uwaga, najsilniejsze neurony i liczby stanu w wybranym miejscu | na stronie |
 | Przed zmianą i po niej | wyłączenie, osłabienie, ustawienie wartości, przecięcie połączenia, wynik z innego zdania | `porownaj "zdanie" --zmiana L23.H4=off` |
 | Skąd ta odpowiedź | wkład każdej części w logit, dowolnie głęboko; obok próba wyłączenia | `slad "zdanie" --droga L23.H4:4` |
+| Mapa przyczyn | skutek wyłączenia każdej głowicy i każdego MLP, potem par | `mapa "zdanie"` |
 | Wybrana część | same wagi: jakie słowa czyta i zapisuje, czy kopiuje, partnerzy, powtórki | `wagi L23.H4` |
 | Kod AIM | dokładny program albo czytelny szkic, uruchomione obok sieci | `kod L23.H4 "zdanie"` |
 | Znaleziska | wpisy z `findings.json` przy częściach, klikalne | `--znaleziska PLIK` przed poleceniem |
@@ -57,6 +58,46 @@ Zdanie „The capital of France is”. Sieć odpowiada „␣Paris” z szansą 
 Próba zamiany: wynik samej L23.H4 wzięty ze zdania „The capital of Poland is” obniża „␣Paris” do 0,4%, a „␣Warsaw” rośnie od zera do 12,7%. Głowica przenosi więc informację o kraju. To jeszcze nie znaczy, że sama zna stolice. W zdaniu o Polsce sieć i tak odpowiada „␣the”, a wyłączenie L23.H4 nie obniża tam „␣Warsaw”.
 
 **Ślad nie pokazał wszystkiego.** L12.H0 ma wkład zaledwie −0,30, a jej wyłączenie obniża „␣Paris” do 15,2%, mocniej niż wyłączenie L23.H4. Działa pośrednio, przez późniejsze części. Z dziesięciu głowic o największym wkładzie próba potwierdziła tu jedną, a w zdaniu o rowerach cztery ([pomiar](checks/base_rate.json)). Wkład traktuj więc jako wskazówkę, co sprawdzić.
+
+## Mapa przyczyn
+
+Ślad mówi, ile część **dopisała** do odpowiedzi. Mapa mówi, co się **stanie, gdy jej zabraknie**. To dwie różne rzeczy, więc mapa pokazuje je obok siebie.
+
+Program wyłącza po kolei każdą z 270 głowic i każdy z 30 bloków MLP. Za każdym razem mierzy, o ile gorzej sieć przewiduje właściwe słowo. Potem bierze 12 części o największym skutku i wyłącza je parami, czyli 66 razy.
+
+| Kolumna | Znaczenie |
+|---|---|
+| **skutek** | wzrost błędu w natach po wyłączeniu. 0,1 to szansa mniejsza o około 10%, a 0,7 o połowę. Ujemny: część przeszkadzała. |
+| **wkład** | rachunek ze śladu, w sieci bez zmian, ponad średnią wszystkich słów |
+| **duży wkład, mały skutek** | część dużo dopisuje, ale bez niej sieć radzi sobie podobnie |
+| **mały wkład, duży skutek** | część sama prawie nic nie dopisuje, ale inne na niej polegają |
+| **dodatek** (pary) | skutek pary minus oba skutki osobno. Dodatni sugeruje zapas, ujemny wspólną drogę. |
+
+„Duży” znaczy od 0,2, a „mały” poniżej 0,2 i co najmniej 3 razy mniej. To umowa.
+
+```bash
+python research/debugger mapa "The capital of France is" --zapisz mapa.json
+```
+
+```bash
+python research/debugger mapa --powtorz mapa.json
+```
+
+Przydatne dodatki:
+
+- `--plik zdania.txt` albo `--ciagi 32`: wiele zdań albo losowe ciągi z powtórką. Mapa podaje wtedy średnią i rozrzut.
+- `--wylaczanie srednia`: wstaw średni wynik części zamiast zera. Mapa zawsze pisze, co wybrano.
+- `--stale L16.H0`: części wyłączone przez cały czas.
+- `--zestaw L17.H3+L18.H6`: własna para lub większy zestaw.
+
+Przycisk „Przerwij” albo Ctrl+C kończy liczenie i pokazuje to, co już zmierzono. Reszta ma napis „nie zmierzono”, nigdy zero. Zapis zawiera zdania, ustawienia, sumy plików modelu i wersję kodu.
+
+**Jak ostrożnie to czytać:**
+
+- Mapa dotyczy tylko podanych tekstów i wybranego sposobu wyłączania. Zero i średnia dają inne kolejności.
+- Dodatni dodatek nie dowodzi zapasu. Błąd w natach rośnie szybciej, gdy sieć już się myli, więc dodatek wychodzi też u części, które na siebie nie reagują.
+- Ujemny dodatek wychodzi również wtedy, gdy jedna część psuje już prawie wszystko.
+- Mapa par obejmuje tylko 12 najsilniejszych części. Zapas, którego brak sam nie szkodzi, do nich nie trafi. Do tego służą `--stale` i `--zestaw`.
 
 ## Czas i pamięć
 
@@ -93,14 +134,14 @@ Drugie wymaga Playwrighta. Porównanie z wzorcem (`checks/reference.py`) wymaga 
 ## Czego nie umie i czego nie sprawdzono
 
 - Ślad zamraża uwagę, bramki i normalizację. Suma jest dokładna, ale skutków pośrednich nie widać.
-- Wyłączenie jednej części nie wykrywa zapasowych dróg. „Bez wpływu” nie znaczy „niepotrzebna”.
+- Wyłączenie jednej części nie wykrywa zapasowych dróg. „Bez wpływu” nie znaczy „niepotrzebna”. Pary w mapie przyczyn pokazują tylko niektóre z nich.
 - Ślad liczy się tylko dla sieci bez zmian. Naraz jedno zdanie, najwyżej 160 tokenów.
 - Słowa przy wagach pomijają wszystko, co dzieje się po MLP warstwy 0. Przy neuronach często nic nie mówią.
 - Progi podobieństwa pochodzą z losowych obrotów. Prawdziwe wagi nie są losowe, więc próg przekracza wiele par: sam nie wystarcza.
 - Widok wag nie szuka głowic patrzących według położenia, np. zawsze na poprzednie słowo.
 - Grup K i V (`L5.K2`, `L5.V0`) nie da się wyłączyć osobno. Można je tylko obejrzeć.
-- Import znalezisk sprawdzono wyłącznie na [wpisach wymyślonych](examples/findings.wymyslone.json). `pass` (`any`, `own`) strona pokazuje dosłownie, bo jego znaczenia nie znam.
-- Nie uruchamiano na Windows, macOS ani w innych przeglądarkach.
+- Import znalezisk sprawdzono wyłącznie na [wpisach wymyślonych](examples/findings.wymyslone.json). Plik z prawdziwego detektora wczytano na innym komputerze bez odrzuceń. Tutaj go nie było. `pass` strona pokazuje słowami: `any` to zwykły przebieg, `own` to przebieg po odjęciu wspólnych kierunków.
+- **Nie uruchamiano na Windows**, macOS ani w innych przeglądarkach. Kod pod kątem Windows tylko przejrzano: ścieżki, kodowanie plików i wypisywania, zajęty port, Ctrl+C.
 
 ## Na tle innych narzędzi
 
@@ -118,7 +159,7 @@ Własny jest widok AIM: część sieci jako program, który można uruchomić i 
 
 ## Trzy ulepszenia, które pokażą najwięcej
 
-1. **Mapa przyczyn.** Automatycznie wyłączyć każdą głowicę i MLP, a potem pary, i ułożyć listę według skutku. To znajdzie części takie jak L12.H0 i drogi zapasowe. Jedna głowica to kilkanaście do kilkudziesięciu milisekund.
+1. **Mapa połączeń.** Mapa przyczyn mówi, które części są ważne, ale nie którędy działają. Następny krok to przecinanie po kolei połączeń między najważniejszymi częściami i narysowanie tych, które mają skutek.
 2. **Czytelna reguła zamiast głowicy, na wielu zdaniach.** Dziś regułę można wstawić na jednym zdaniu (`L5.H6~takie_samo`). Sprawdzanie na setkach zdań pokaże, które głowice naprawdę dają się zapisać jako krótki kod. To najkrótsza droga do `decode` i `simplify`.
 3. **Rozkład MLP na czytelne części.** W przykładzie większość wkładu dają bloki MLP, a ich neurony trudno nazwać. Potrzebne są uczone cechy albo rozkład parametrów, pokazywane w tym samym śladzie.
 

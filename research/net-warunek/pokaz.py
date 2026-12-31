@@ -27,7 +27,7 @@ from aim_lang.net.syntax import format_net, parse_net
 from aim_lang.net.verify import compare, make_session, structure
 
 FOLDER = Path(__file__).with_name("pokaz")
-FULL, SHORT, REPEATS = 24, 2, 1000
+FULL, SHORT, REPEATS, SERIES = 24, 2, 500, 10
 
 BLOCK = """fn blok(x: [f32; 256, 64], a: [f32; 64, 64], b: [f32; 64, 64]) -> [f32; 256, 64] {
   let m = x @ a let r = relu(m) let n = r @ b let s = x + n let y = tanh(s) return y }"""
@@ -71,14 +71,17 @@ def create():
         (FOLDER / name).write_bytes(raw)
 
 
-def timed(active, x):
-    active.run(None, {"x": x})
-    times = []
-    for _ in range(REPEATS):
-        start = time.perf_counter()
-        active.run(None, {"x": x})
-        times.append((time.perf_counter() - start) * 1000)
-    return statistics.median(times)
+def timed(first, second, x):
+    """Mediany obu sieci w ms z jednej serii. Uruchomienia idą na przemian, w zmiennej kolejności."""
+    times = [], []
+    for i in range(REPEATS + 20):
+        for which in ((0, 1) if i % 2 else (1, 0)):
+            active = (first, second)[which]
+            start = time.perf_counter()
+            active.run(None, {"x": x})
+            if i >= 20:  # Pierwsze uruchomienia tylko rozgrzewają.
+                times[which].append((time.perf_counter() - start) * 1000)
+    return tuple(map(statistics.median, times))
 
 
 def profile(model, x, optimize):
@@ -138,10 +141,13 @@ def main():
     print(f"verify z sobą samym: struktura {structure(net, net)['exact']}, liczby {result['exact']}, "
           f"próby {[(c['then'], c['else']) for c in result['conditions']]}, pełne pokrycie {result['branches_complete']}")
 
-    print(f"\nCzas, mediana z {REPEATS} powtórzeń:")
+    print(f"\nCzas w ms. {SERIES} serii, każda z nowymi sesjami i po {REPEATS} uruchomień na przemian. "
+          "Mediana z serii [najmniejsza, największa]:")
     for early, label, name in ((True, "krótka", "krotka"), (False, "pełna", "pelna")):
-        x = samples[early][0]
-        print(f"  ścieżka {label}: sieć z if {timed(active['siec'], x):.3f} ms, osobny program {timed(active[name], x):.3f} ms")
+        rows = [timed(make_session(net), make_session(models[name]), samples[early][0]) for _ in range(SERIES)]
+        rows = [(a, b, a - b) for a, b in rows]
+        shown = [f"{statistics.median(v):.3f} [{min(v):.3f}, {max(v):.3f}]" for v in zip(*rows)]
+        print(f"  ścieżka {label}: sieć z if {shown[0]}, osobny program {shown[1]}, różnica {shown[2]}")
 
     print("\nProfil ONNX Runtime, działania uruchomione w jednym przebiegu:")
     for early, label in ((True, "krótka"), (False, "pełna")):

@@ -1,0 +1,49 @@
+# Python 3.14.6, numpy 2.6.0, onnx 1.24.0, onnxruntime 1.32.0, safetensors 0.8.0, protobuf 7.37.1 (44c53d7 i ta gałąź)
+sztuczne sieci: przypadki 3354, w tym odmowy 1566, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+repozytorium: przypadki 97, w tym odmowy 0, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+wywołania w testach net: przypadki 836, w tym odmowy 160, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+uszkodzona budowa 1: przypadki 17916, w tym odmowy 9721, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+uszkodzona budowa 2: przypadki 17841, w tym odmowy 9761, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+Programy net z repozytorium z porównanymi plikami wyniku: 6
+
+# Python 3.12.3, numpy 1.26.4, onnx 1.17.0, onnxruntime 1.20.1, safetensors 0.5.3, protobuf 7.37.1 (44c53d7 i ta gałąź)
+sztuczne sieci: przypadki 3354, w tym odmowy 1569, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+repozytorium: przypadki 97, w tym odmowy 0, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+wywołania w testach net: przypadki 836, w tym odmowy 160, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+uszkodzona budowa 1: przypadki 17946, w tym odmowy 9670, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+uszkodzona budowa 2: przypadki 17703, w tym odmowy 9870, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+Programy net z repozytorium z porównanymi plikami wyniku: 6
+
+# Kontrola samego skryptu: 44c53d7 i pierwsza wersja prototypu 27a4fb5, która miała luki. Różnice skrócone do 5 na część.
+sztuczne sieci: przypadki 3354, w tym odmowy 1566, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+repozytorium: przypadki 97, w tym odmowy 0, różnice 0
+  odrzucała tylko stara: 0, tylko nowa: 0
+wywołania w testach net: przypadki 836, w tym odmowy 160, różnice 1
+  test_net_limits testy | [20, 0] | [18, 0]
+  odrzucała tylko stara: 0, tylko nowa: 0
+uszkodzona budowa 1: przypadki 17916, w tym odmowy 9721, różnice 451
+  budowa 1 1014 dwie stałe 4 .graph.node[0] nieznane pole limit 488 | ODMOWA Za duża sieć AIM. Potrzeba co najmniej 1 MiB. Limit to 1 MiB. Jeśli ufasz temu plikowi, podaj większy w --max-weights, np. --max-weights 1MiB. | 1ca0cb0a66f75
+  budowa 1 1015 dwie stałe 600 .graph.node[0] nieznane pole limit 10033 | ODMOWA Za duża sieć AIM. Potrzeba co najmniej 1 MiB. Limit to 1 MiB. Jeśli ufasz temu plikowi, podaj większy w --max-weights, np. --max-weights 1MiB. | a7e50ff2f
+  budowa 1 1018 stała 4 .graph.node[0].attribute[0].t nieznane pole, .graph.node[0].attribute[0].t.int64_data dodaj limit 263 | ODMOWA Za duża sieć AIM. Potrzeba co najmniej 1 MiB. Limit to 1 MiB. Jeśli ufasz temu plikowi, podaj większ
+  budowa 1 1019 stała 600 .graph.node[0].attribute[0].t nieznane pole, .graph.node[0].attribute[0].t.int64_data dodaj limit 9807 | ODMOWA Za duża sieć AIM. Potrzeba co najmniej 1 MiB. Limit to 1 MiB. Jeśli ufasz temu plikowi, podaj wię
+  budowa 1 1030 dwie stałe 4 .graph.node[1].attribute[0].t nieznane pole limit 347 | ODMOWA Za duża sieć AIM. Potrzeba co najmniej 1 MiB. Limit to 1 MiB. Jeśli ufasz temu plikowi, podaj większy w --max-weights, np. --max-weights 1MiB. 
+  odrzucała tylko stara: 293, tylko nowa: 16
+uszkodzona budowa 2: przypadki 17841, w tym odmowy 9761, różnice 480
+  budowa 2 1015 dwie stałe 600 .graph.node[1].attribute[0].type_protos dodaj convert | None | 5d88e73b393cd8cb3cd4a273b03490270c42af8f93e89e8a12190f8c98dbb70b
+  budowa 2 1015 dwie stałe 600 .graph.node[1].attribute[0].type_protos dodaj limit 9832 | ODMOWA Niepoprawna sieć ONNX. | 98d127578bf8fca3d722c8a47844f6822b127b944f094d530145a0572e0d6485
+  budowa 2 1015 dwie stałe 600 .graph.node[1].attribute[0].type_protos dodaj limit 9862 | ODMOWA Niepoprawna sieć ONNX. | 98d127578bf8fca3d722c8a47844f6822b127b944f094d530145a0572e0d6485
+  budowa 2 1015 dwie stałe 600 .graph.node[1].attribute[0].type_protos dodaj limit None | ODMOWA Niepoprawna sieć ONNX. | 98d127578bf8fca3d722c8a47844f6822b127b944f094d530145a0572e0d6485
+  budowa 2 1015 dwie stałe 600 .graph.node[1].attribute[0].type_protos dodaj porównanie | None | fca365a0ebd39451b3c4ece20cab3703ca2ca2801378f0ab604bfa7f0d0f8769
+  odrzucała tylko stara: 301, tylko nowa: 15
+Programy net z repozytorium z porównanymi plikami wyniku: 6

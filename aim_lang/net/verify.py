@@ -9,14 +9,15 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 
-from .build import standard_domain
+from .build import _outline, standard_domain
+from .memory import _raw
 
 
 ATOL, RTOL = 1e-6, 1e-5
 SEED = 230
 
 
-def make_session(model: onnx.ModelProto, *, optimize: bool = True) -> ort.InferenceSession:
+def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True) -> ort.InferenceSession:
     options = ort.SessionOptions()
     # Przechwycone błędy trafią do CLI. Natywny logger może wypisać surowe nazwy z pliku.
     options.log_severity_level = 4
@@ -24,7 +25,8 @@ def make_session(model: onnx.ModelProto, *, optimize: bool = True) -> ort.Infere
     options.graph_optimization_level = (ort.GraphOptimizationLevel.ORT_ENABLE_ALL if optimize
                                         else ort.GraphOptimizationLevel.ORT_DISABLE_ALL)
     try:
-        return ort.InferenceSession(model.SerializeToString(), options,
+        data = model if isinstance(model, bytes) else model.SerializeToString()
+        return ort.InferenceSession(data, options,
                                     providers=["CPUExecutionProvider"])
     except Exception as exc:
         raise ValueError(f"Nie można uruchomić grafu w ONNX Runtime: {exc}") from exc
@@ -71,7 +73,7 @@ def _tensor_key(tensor):
     # Sprowadzamy je do tych samych bajtów, bez zaokrąglania ani tolerancji.
     if tensor.external_data or tensor.data_location != onnx.TensorProto.DEFAULT:
         raise ValueError("Przed porównaniem struktury trzeba wczytać zewnętrzne wagi.")
-    return tensor.data_type, tuple(tensor.dims), onnx.numpy_helper.to_array(tensor).tobytes()
+    return tensor.data_type, tuple(tensor.dims), _raw(onnx.numpy_helper.to_array(tensor))
 
 
 def _attributes(node):
@@ -152,10 +154,10 @@ def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
     return dict(exact=first is None, first_mismatch=first, layers=layers)
 
 
-def _trace(model):
-    # infer_shapes zwraca kopię. Wzorzec musi pozostać bez zmian dla zwykłej sesji.
+def _layer_outputs(model):
+    """Opisy wyników wszystkich warstw. Kształty nie zależą od danych dużych wag."""
     try:
-        traced = onnx.shape_inference.infer_shapes(standard_domain(model), strict_mode=True)
+        traced = onnx.shape_inference.infer_shapes(_outline(model)[0], strict_mode=True)
     except Exception as exc:
         raise ValueError(f"Nie można ustalić kształtów warstw ONNX: {exc}") from exc
     graph = traced.graph
@@ -165,10 +167,23 @@ def _trace(model):
         if len(node.output) != 1 or node.output[0] not in infos:
             raise ValueError(f"Potrzebny pojedynczy wynik o znanym typie dla {node.op_type}.")
         names.append(node.output[0])
-    outputs = [infos[name] for name in names]
-    del graph.output[:]
-    graph.output.extend(outputs)
-    return make_session(traced, optimize=False), names, [_layout(v) for v in outputs]
+    return [infos[name] for name in names]
+
+
+def _trace(model):
+    model = standard_domain(model)
+    outputs = _layer_outputs(model)
+    graph, saved = model.graph, onnx.GraphProto()
+    saved.output.extend(graph.output)
+    # Wzorzec musi pozostać bez zmian dla zwykłej sesji. Podmieniamy wyjścia tylko na czas zapisu.
+    try:
+        graph.ClearField("output")
+        graph.output.extend(outputs)
+        data = model.SerializeToString()
+    finally:
+        graph.ClearField("output")
+        graph.output.extend(saved.output)
+    return make_session(data, optimize=False), [v.name for v in outputs], [_layout(v) for v in outputs]
 
 
 def _run(session, names, feed, index):
@@ -225,30 +240,68 @@ def _difference(expected, actual, x, index, user_count, layer):
                 candidate=value)
 
 
-def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
-            cases: np.ndarray | None = None, *, auto: bool = True) -> dict:
-    """Porównaj zwalidowane grafy. Indeksy od zera, najpierw dane użytkownika.
+def _inputs(cases, auto, info):
+    """Kolejne próby. Każde wywołanie daje te same wejścia w tej samej kolejności."""
+    shape, dtype = info
+    user = () if cases is None else (cases[i:i + 1].reshape(shape) for i in range(len(cases)))
+    for index, x in enumerate(chain(user, _probes(shape, dtype) if auto else ())):
+        if dtype.kind == "f" and not np.isfinite(x).all():
+            raise ValueError(f"NaN lub nieskończoność na wejściu w próbie {index}.")
+        yield index, x
 
-    Warstwy liczymy bez optymalizacji, wynik końcowy w osobnych, zwykłych sesjach.
-    Gdy nie da się zestawić warstw parami, porównujemy wyłącznie wyniki końcowe.
-    Opcja auto=False ogranicza sprawdzenie do dostarczonych danych.
-    Zgodność dotyczy tylko zbadanych przypadków. Stały wzorzec nie rozstrzyga próby.
+
+def _is_classifier(info):
+    return sum(d > 1 for d in info[0]) == 1
+
+
+def _identical(original, candidate, cases, auto, xinfo, yinfo):
+    """Potwierdź zgodność co do bitu wszystkich warstw i wyniku albo zwróć None.
+
+    Naraz działa jedna sesja, więc w pamięci nie ma czterech kopii wag. Wyniki obu modeli
+    porównujemy przez typ, wymiary i SHA-256. None nie rozstrzyga niczego. Różnicę lub błąd
+    opisuje wtedy _paired.
     """
+    def digest(model, session, names, layouts):
+        checksum, first, constant, total = sha256(), None, True, 0
+        for index, x in _inputs(cases, auto, xinfo):
+            values = _run(session, names, {model.graph.input[0].name: x}, index)
+            for value, layout in zip(values, layouts, strict=True):
+                if (value.shape, value.dtype) != layout:
+                    raise ValueError("Niezgodny kształt lub typ wyniku.")
+                _check_reference(value, "", index)
+                checksum.update(_raw(value))
+            if first is None:
+                first = values[-1].copy()
+            constant = constant and np.array_equal(first, values[-1])
+            total += 1
+        return checksum.digest(), constant, total
+
+    if len(original.graph.node) != len(candidate.graph.node):
+        return None
+    try:
+        found = []
+        for model in (original, candidate):
+            session, names, layouts = _trace(model)
+            found.append((names, layouts, digest(model, session, names, layouts)[0]))
+            del session
+        (left, layouts, a), (right, other, b) = found
+        if layouts != other or a != b:
+            return None
+        result = digest(original, make_session(original), None, [yinfo])
+        if digest(candidate, make_session(candidate), None, [yinfo])[0] != result[0]:
+            return None
+    except ValueError:
+        return None
+    layers = [dict(_stats(*names, layout), layer=i, op=original.graph.node[i].op_type)
+              for i, (*names, layout) in enumerate(zip(left, right, layouts))]
+    final = _stats(original.graph.output[0].name, candidate.graph.output[0].name, yinfo)
+    return layers, final, None, result[1], 0, result[2]
+
+
+def _paired(original, candidate, cases, auto, xinfo, yinfo):
+    """Porównaj wyniki parami, żeby wskazać pierwszą różnicę. Wszystkie sesje działają naraz."""
     a, b = original.graph, candidate.graph
-    if any(len(g.input) != 1 or len(g.output) != 1 for g in (a, b)):
-        raise ValueError("Porównanie wymaga jednego wejścia i jednego wyjścia.")
-    if cases is None and not auto:
-        raise ValueError("Bez prób automatycznych trzeba podać dane do porównania.")
-    xinfo, yinfo = _layout(a.input[0]), _layout(a.output[0])
-    if xinfo != _layout(b.input[0]) or yinfo != _layout(b.output[0]):
-        raise ValueError("Niezgodny kształt lub typ wejścia albo wyjścia.")
-    shape, dtype = xinfo
-    if cases is not None and (not isinstance(cases, np.ndarray) or cases.dtype != dtype
-                              or cases.ndim != len(shape) + 1 or cases.shape[1:] != shape
-                              or not len(cases)):
-        raise ValueError(f"Podaj niepustą tablicę typu {dtype} o kształcie (N, *{shape}).")
     user_count = 0 if cases is None else len(cases)
-    user = (cases[i:i + 1].reshape(shape) for i in range(user_count))
     left, left_names, layouts = _trace(original)
     layers = []
     if len(a.node) == len(b.node):
@@ -258,14 +311,11 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
                       for i, (ln, rn, data) in enumerate(zip(left_names, right_names, layouts))]
     reference, program = make_session(original), make_session(candidate)
     final = _stats(a.output[0].name, b.output[0].name, yinfo)
-    classes = sum(d > 1 for d in yinfo[0]) == 1
+    classes = _is_classifier(yinfo)
     class_mismatches = total = 0
     first = initial = None
     constant = True
-    generated = _probes(shape, dtype) if auto else ()
-    for index, x in enumerate(chain(user, generated)):
-        if dtype.kind == "f" and not np.isfinite(x).all():
-            raise ValueError(f"NaN lub nieskończoność na wejściu w próbie {index}.")
+    for index, x in _inputs(cases, auto, xinfo):
         f1, f2 = {a.input[0].name: x}, {b.input[0].name: x}
         before = _run(left, left_names, f1, index)
         if layers:
@@ -289,7 +339,35 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
         elif constant and not np.array_equal(initial, u):
             constant = False
         total += 1
+    return layers, final, first, constant, class_mismatches, total
 
+
+def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
+            cases: np.ndarray | None = None, *, auto: bool = True) -> dict:
+    """Porównaj zwalidowane grafy. Indeksy od zera, najpierw dane użytkownika.
+
+    Warstwy liczymy bez optymalizacji, wynik końcowy w osobnych, zwykłych sesjach.
+    Gdy nie da się zestawić warstw parami, porównujemy wyłącznie wyniki końcowe.
+    Opcja auto=False ogranicza sprawdzenie do dostarczonych danych.
+    Zgodność dotyczy tylko zbadanych przypadków. Stały wzorzec nie rozstrzyga próby.
+    """
+    a, b = original.graph, candidate.graph
+    if any(len(g.input) != 1 or len(g.output) != 1 for g in (a, b)):
+        raise ValueError("Porównanie wymaga jednego wejścia i jednego wyjścia.")
+    if cases is None and not auto:
+        raise ValueError("Bez prób automatycznych trzeba podać dane do porównania.")
+    xinfo, yinfo = _layout(a.input[0]), _layout(a.output[0])
+    if xinfo != _layout(b.input[0]) or yinfo != _layout(b.output[0]):
+        raise ValueError("Niezgodny kształt lub typ wejścia albo wyjścia.")
+    shape, dtype = xinfo
+    if cases is not None and (not isinstance(cases, np.ndarray) or cases.dtype != dtype
+                              or cases.ndim != len(shape) + 1 or cases.shape[1:] != shape
+                              or not len(cases)):
+        raise ValueError(f"Podaj niepustą tablicę typu {dtype} o kształcie (N, *{shape}).")
+    user_count = 0 if cases is None else len(cases)
+    args = original, candidate, cases, auto, xinfo, yinfo
+    layers, final, first, constant, class_mismatches, total = _identical(*args) or _paired(*args)
+    classes = _is_classifier(yinfo)
     return dict(exact=first is None, within_tolerance=all(
                     s["within_tolerance"] for s in [*layers, final]),
                 atol=ATOL, rtol=RTOL, constant_reference=constant, first_mismatch=first,

@@ -150,14 +150,22 @@ aim build siec.aim --max-weights 512MiB --max-steps 8192
 - Tryb `multi` ma [własne limity](multi-net-25.md) i nie przyjmuje tych opcji.
 - Górna granica wynika z formatu ONNX. Pojedynczy plik nie może mieć 2 GiB.
 
-**Budowanie potrzebuje znacznie więcej RAM niż same wagi.** W naszej próbie szczyt dla `build` rósł o około 14 MiB na każdy dodany 1 MiB wag, dla `check` o około 9, a dla `run` z ONNX o około 7. Pomiar na sztucznych wagach f32 w Windows, Python 3.14, po jednym przebiegu:
+**Każde polecenie potrzebuje więcej RAM niż same wagi.** Szczyt w naszych próbach:
 
-| Wagi | `check` | `build` | `run` |
-|---:|---:|---:|---:|
-| 56 MiB | 591 MiB | 877 MiB | 477 MiB |
-| 128 MiB | 1239 MiB | 1885 MiB | 982 MiB |
-| 256 MiB | 2391 MiB | 3677 MiB | 1878 MiB |
+| System | Wagi | `check` | `run` z ONNX | `build` | `verify` | `convert` |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows | 56 MiB | 255 MiB | 254 MiB | 312 MiB | – | – |
+| Windows | 64 MiB | – | – | – | 414 MiB | 472 MiB |
+| Windows | 128 MiB | 472 MiB | 470 MiB | 600 MiB | – | – |
+| Windows | 256 MiB | 856 MiB | 855 MiB | 1112 MiB | – | – |
+| Linux | 128 MiB | 478 MiB | 471 MiB | 615 MiB | 760 MiB | 942 MiB |
+| Linux | 256 MiB | 862 MiB | 855 MiB | 1140 MiB | 1432 MiB | 1663 MiB |
+| Linux | 513 MiB | 1639 MiB | 1628 MiB | 2349 MiB | 2685 MiB | 3137 MiB |
 
-Większych wag nie mierzyliśmy. Przy tym samym tempie `build` z 512 MiB wag potrzebowałby około 7 GiB.
+- To sztuczne wagi f32 i Python 3.14. Na Windows są to pojedyncze pomiary, a na Linuksie środkowy wynik z trzech. Kreska oznacza brak pomiaru.
+- Na każdy dodany 1 MiB wag szczyt rósł o około 3 MiB dla `check` i `run` oraz 4–5 dla `build`. Dla `verify` było to na Linuksie około 5, a dla `convert` 6.
+- Gdy `verify` znajdzie różnicę, potrzebuje znacznie więcej: 799 MiB przy 64 MiB wag na Windows i 6182 MiB przy 513 MiB na Linuksie.
+- Duże wagi `i64` też kosztują więcej. Przy 128 MiB na Linuksie `check` potrzebował 853 MiB, a `build` 1109 MiB.
+- Większych wag nie mierzyliśmy.
 
 Limity rozmiaru nie ograniczają czasu wykonania. Nawet mały graf z dużym oknem splotu lub łączenia wartości (`Conv`, `MaxPool`, `AveragePool`) może liczyć jedną próbkę bardzo długo. Przed weryfikacją dużego zbioru sprawdź czas na kilku reprezentatywnych wejściach. Dla automatycznych zadań ustaw limit czasu i pamięci procesu w środowisku uruchomieniowym.

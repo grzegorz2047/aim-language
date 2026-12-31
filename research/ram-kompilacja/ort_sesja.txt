@@ -1,0 +1,25 @@
+Krotności rozmiaru modelu ponad stan po imporcie. W trybie bajty 1× to sam odczytany plik.
+jedna_128    bajty    zwykłe             szczyt 3.07× po 2.08×  0.31 s
+jedna_128    bajty    bez-prepack        szczyt 3.07× po 2.08×  0.14 s
+jedna_128    bajty    bez-optymalizacji  szczyt 3.07× po 2.07×  0.32 s
+jedna_128    ścieżka  zwykłe             szczyt 2.07× po 1.08×  0.32 s
+jedna_128    ścieżka  bez-prepack        szczyt 2.07× po 1.08×  0.14 s
+jedna_128    ścieżka  bez-optymalizacji  szczyt 2.07× po 1.07×  0.31 s
+tablica_128  bajty    zwykłe             szczyt 3.07× po 2.08×  0.19 s
+tablica_128  bajty    bez-prepack        szczyt 3.07× po 2.08×  0.19 s
+tablica_128  bajty    bez-optymalizacji  szczyt 3.07× po 2.07×  0.18 s
+tablica_128  ścieżka  zwykłe             szczyt 2.07× po 1.08×  0.19 s
+tablica_128  ścieżka  bez-prepack        szczyt 2.07× po 1.08×  0.16 s
+tablica_128  ścieżka  bez-optymalizacji  szczyt 2.07× po 1.07×  0.14 s
+wiele_128    bajty    zwykłe             szczyt 3.01× po 2.11×  0.21 s
+wiele_128    bajty    bez-prepack        szczyt 3.01× po 2.08×  0.13 s
+wiele_128    bajty    bez-optymalizacji  szczyt 3.01× po 2.29×  0.22 s
+wiele_128    ścieżka  zwykłe             szczyt 1.11× po 1.11×  0.23 s
+wiele_128    ścieżka  bez-prepack        szczyt 1.11× po 1.08×  0.10 s
+wiele_128    ścieżka  bez-optymalizacji  szczyt 1.20× po 1.20×  0.16 s
+smol_513     bajty    zwykłe             szczyt 3.01× po 2.64×  1.20 s
+smol_513     bajty    bez-prepack        szczyt 3.01× po 2.02×  0.70 s
+smol_513     bajty    bez-optymalizacji  szczyt 3.01× po 2.64×  1.14 s
+smol_513     ścieżka  zwykłe             szczyt 1.64× po 1.64×  0.85 s
+smol_513     ścieżka  bez-prepack        szczyt 1.23× po 1.02×  0.53 s
+smol_513     ścieżka  bez-optymalizacji  szczyt 1.64× po 1.64×  0.84 s

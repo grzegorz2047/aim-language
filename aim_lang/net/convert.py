@@ -3,15 +3,17 @@
 from collections import Counter
 from dataclasses import replace
 from hashlib import sha256
+import json
 from pathlib import PureWindowsPath
 import re
 
+import numpy as np
 import onnx
 from onnx import helper, numpy_helper
 from safetensors.numpy import save
 
 from .syntax import Graph, Net, Step, format_net, is_identifier, parse_net
-from .build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
+from .build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, inferred_shapes, port, shaped_copy
 from .limits import DEFAULT
 from .discover import discover_functions
 from .memory import memory_report
@@ -84,6 +86,13 @@ def _bind_external(tensor, base, files, used, limits):
 
 
 def reference(path, limits=DEFAULT):
+    """Wczytany wzorzec, jego kopia z kształtami i opis plików."""
+    model, shapes, info = load_reference(path, limits)
+    return model, shaped_copy(model, shapes), info
+
+
+def load_reference(path, limits=DEFAULT):
+    """Jak reference, ale zamiast kopii z wagami zwraca tylko zarys z inferred_shapes."""
     if path.suffix.lower() != ".onnx":
         raise ValueError("Wzorcem musi być model .onnx.")
     name = path.name
@@ -95,22 +104,22 @@ def reference(path, limits=DEFAULT):
         model = onnx.load_model_from_string(raw)
     except Exception as exc:
         raise ValueError("Nie można odczytać modelu ONNX.") from exc
+    manifest, used = {name: file_info(raw)}, len(raw)
+    del raw
     model.DiscardUnknownFields()
     if len(model.graph.input) != 1 or len(model.graph.output) != 1:
         raise ValueError("net wymaga jednego wejścia i jednego wyjścia.")
     files = {}
-    used = len(raw)
     for tensor in model.graph.initializer:
         if tensor.data_location == onnx.TensorProto.EXTERNAL:
             used += _bind_external(tensor, path.parent, files, used, limits)
-    inferred = validate_model(model, limits)
+    shapes = inferred_shapes(model, limits)
     if name in files:
         raise ValueError("Nazwa pliku zewnętrznych wag koliduje z nazwą modelu ONNX.")
-    manifest = {name: file_info(raw)}
     manifest.update({k: file_info(v) for k, v in files.items()})
     info = {"sha256": manifest[name]["sha256"], "bytes": sum(v["bytes"] for v in manifest.values()),
             "external": {k: manifest[k]["sha256"] for k in files}, "files": manifest}
-    return model, inferred, info
+    return model, shapes, info
 
 
 def _fresh(used, name, fallback):
@@ -147,6 +156,14 @@ def _fragment(model, node, types, name, stem, limits):
     data = helper.make_model(graph, opset_imports=model.opset_import,
                              ir_version=model.ir_version).SerializeToString()
     return Graph(name, tuple(port(v, limits) for v in inputs), port(output, limits), f"{stem}.{name}.onnx", digest(data)), data
+
+
+def _views(packed, arrays):
+    """Te same tablice w tej samej kolejności, ale jako widoki na gotowy plik wag z save."""
+    start = 8 + int.from_bytes(packed[:8], "little")
+    header = json.loads(packed[8:start])
+    return {name: np.frombuffer(packed, array.dtype, array.size, start + header[name]["data_offsets"][0]
+                                ).reshape(array.shape) for name, array in arrays.items()}
 
 
 def _weight_usage(net, arrays):
@@ -258,6 +275,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
     if arrays:
         filename = f"{stem}.weights.safetensors"
         blobs[filename] = save(arrays)
+        arrays = _views(blobs[filename], arrays)
         checksum = digest(blobs[filename])
     size = sum(map(len, blobs.values()))
     if size > limits.bytes:
@@ -279,6 +297,8 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
     if filename:
         blobs[filename] = packed
     text = add_descriptions(format_net(program), functions)
+    usage, memory = _weight_usage(net, arrays), memory_report(net, arrays, ports)
+    del arrays, packed
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
     rebuilt = build_net(parse_net(text), blobs, limits)
     # Po rozwinięciu fn lokalne nazwy pośrednie zależą od miejsca wywołania.
@@ -296,8 +316,8 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
                     stored_program_bytes=stored + discovery["source_bytes"])
     info = {"mode": "hybrid" if graphs else "net", "native_ops": native,
             "total_ops": total, "auxiliary_ops": auxiliary, "fragments": fragments,
-            **_weight_usage(net, arrays),
-            "discovery": discovery, "memory": memory_report(net, arrays, ports),
+            **usage,
+            "discovery": discovery, "memory": memory,
             "weight_encoding": encoding,
             "input": source.name, "output": g.output[0].name,
             "names": names, "opset": net.opset, "ir_version": net.ir_version}

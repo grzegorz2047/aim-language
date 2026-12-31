@@ -1,0 +1,533 @@
+{
+ "warstwa": 15,
+ "model": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+ "kod": {
+  "uruchom.py": "ee94a80472966989b86e7a1bb4300aa86df3016be1e674827b462056c18cf0fe",
+  "warstwa.aim": "dadb68ba98a0d030a9aff4a381bc575eb72485ec66eea8cf4081ebc6738f8292",
+  "programy": {
+   "zwykla": {
+    "sha256": "c0a468316f26ba46114eed13085253faff6838fbb87966e42f9169a2ca55e8fd",
+    "dodane_wiersze": 0,
+    "usuniete_wiersze": 0
+   },
+   "alfa-0": {
+    "sha256": "25e81df366b67850a64041c49bd71becbfebca9f5e00ee7f3da7d8e28e990278",
+    "dodane_wiersze": 6,
+    "usuniete_wiersze": 1
+   },
+   "alfa-025": {
+    "sha256": "0dbfddd66f21d60661c745ba703731aaa4bba29022d5cbe31c491f3699abc7bb",
+    "dodane_wiersze": 6,
+    "usuniete_wiersze": 1
+   },
+   "alfa-1": {
+    "sha256": "808b19affe2e31cbb91f7a306c7f0a5765521c37884544e437a860335c0171c1",
+    "dodane_wiersze": 6,
+    "usuniete_wiersze": 1
+   },
+   "dwie-rundy": {
+    "sha256": "44bdec4f36b8433ad27c1209affc65620f10981d9bbadbf2f87a4c014dbb7047",
+    "dodane_wiersze": 2,
+    "usuniete_wiersze": 1
+   },
+   "zepsuta": {
+    "sha256": "7844270b7fa1333f753f09ae839b99ff77bf4d9de6c0ef7be72832fe9d97c133",
+    "dodane_wiersze": 6,
+    "usuniete_wiersze": 1
+   }
+  }
+ },
+ "zasady": {
+  "wynik zgodny z debuggerem": true,
+  "alfa 0 daje te same bity co zwykła warstwa": true,
+  "alfa 1 zgadza się z dwiema rundami": true,
+  "alfa 0,25 zmienia wynik": true,
+  "zepsuta wersja odrzucona": true,
+  "pozostałe błędy odrzucone": true,
+  "wagi w grafie te same co w modelu": true,
+  "druga runda bez kopii wag": true,
+  "wcześniejsze słowa nie widzą ostatniego": true
+ },
+ "odpowiedzi": [
+  {
+   "zdanie": "The capital of France is",
+   "debugger": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+   "zwykla": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+   "alfa-0": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+   "alfa-025": "␣Paris 45.9%  ␣the 27.2%  ␣located 7.2%",
+   "alfa-1": "␣the 32.9%  ␣Paris 31.1%  ␣located 7.7%",
+   "dwie-rundy": "␣the 32.9%  ␣Paris 31.1%  ␣located 7.7%",
+   "zepsuta": "␣Paris 46.9%  ␣the 26.6%  ␣located 8.3%",
+   "najwieksza_zmiana_logitu": {
+    "zwykla": 0.0,
+    "alfa-0": 0.0,
+    "alfa-025": 1.0360479354858398,
+    "alfa-1": 3.940577983856201,
+    "dwie-rundy": 3.9405784606933594,
+    "zepsuta": 0.0
+   }
+  },
+  {
+   "zdanie": "The opposite of hot is",
+   "debugger": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+   "zwykla": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+   "alfa-0": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+   "alfa-025": "␣cold 86.7%  ␣cool 4.0%  ␣dry 0.8%",
+   "alfa-1": "␣cold 82.1%  ␣cool 5.0%  ␣warm 1.0%",
+   "dwie-rundy": "␣cold 82.1%  ␣cool 5.0%  ␣warm 1.0%",
+   "zepsuta": "␣cold 87.4%  ␣cool 3.9%  ␣dry 0.8%",
+   "najwieksza_zmiana_logitu": {
+    "zwykla": 0.0,
+    "alfa-0": 0.0,
+    "alfa-025": 0.7478923797607422,
+    "alfa-1": 2.550114631652832,
+    "dwie-rundy": 2.550114631652832,
+    "zepsuta": 0.0
+   }
+  },
+  {
+   "zdanie": "One, two, three, four,",
+   "debugger": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+   "zwykla": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+   "alfa-0": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+   "alfa-025": "␣five 50.4%  ␣and 18.4%  ␣six 10.6%",
+   "alfa-1": "␣five 60.7%  ␣and 13.7%  ␣six 11.3%",
+   "dwie-rundy": "␣five 60.7%  ␣and 13.7%  ␣six 11.3%",
+   "zepsuta": "␣five 46.0%  ␣and 19.4%  ␣six 10.8%",
+   "najwieksza_zmiana_logitu": {
+    "zwykla": 0.0,
+    "alfa-0": 0.0,
+    "alfa-025": 0.7353229522705078,
+    "alfa-1": 2.2148590087890625,
+    "dwie-rundy": 2.2148494720458984,
+    "zepsuta": 0.0
+   }
+  },
+  {
+   "zdanie": "My cat likes to sleep on the",
+   "debugger": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+   "zwykla": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+   "alfa-0": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+   "alfa-025": "␣couch 72.6%  ␣floor 8.1%  ␣so 2.5%",
+   "alfa-1": "␣couch 75.3%  ␣floor 10.3%  ␣bed 2.4%",
+   "dwie-rundy": "␣couch 75.3%  ␣floor 10.3%  ␣bed 2.4%",
+   "zepsuta": "␣couch 69.2%  ␣floor 7.9%  ␣so 3.0%",
+   "najwieksza_zmiana_logitu": {
+    "zwykla": 0.0,
+    "alfa-0": 0.0,
+    "alfa-025": 0.8027839660644531,
+    "alfa-1": 2.8526225090026855,
+    "dwie-rundy": 2.8526206016540527,
+    "zepsuta": 0.0
+   }
+  }
+ ],
+ "granica_krokow": 256,
+ "porownania": [
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524284362793,
+    "alfa-0": 0.6773524284362793,
+    "alfa-025": 0.6460515856742859,
+    "alfa-1": 1.1347856521606445,
+    "dwie-rundy": 1.1347856521606445
+   },
+   "kroki_od_typowej_wartosci": 15.90939998626709,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 406423.65625,
+   "zepsuta_kroki_od_wlasciwej": 387642.5625,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.9630838632583618,
+    "alfa-0": 0.9630838632583618,
+    "alfa-025": 1.8585013151168823,
+    "alfa-1": 1.6359649896621704,
+    "dwie-rundy": 1.6359649896621704
+   },
+   "kroki_od_typowej_wartosci": 27.78508186340332,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 385608.34375,
+   "zepsuta_kroki_od_wlasciwej": 376831.46875,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7035535573959351,
+    "alfa-0": 0.7035535573959351,
+    "alfa-025": 0.6815292239189148,
+    "alfa-1": 1.2460386753082275,
+    "dwie-rundy": 1.2460386753082275
+   },
+   "kroki_od_typowej_wartosci": 16.28536033630371,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 401733.09375,
+   "zepsuta_kroki_od_wlasciwej": 383373.78125,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7098897099494934,
+    "alfa-0": 0.7098897099494934,
+    "alfa-025": 0.701842188835144,
+    "alfa-1": 1.3575165271759033,
+    "dwie-rundy": 1.3575165271759033
+   },
+   "kroki_od_typowej_wartosci": 15.914589881896973,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 355644.75,
+   "zepsuta_kroki_od_wlasciwej": 341180.03125,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524110797018,
+    "alfa-0": 0.6773524110797018,
+    "alfa-025": 0.6460515538792692,
+    "alfa-1": 1.1347857389024076,
+    "dwie-rundy": 1.1347857389024076
+   },
+   "kroki_od_typowej_wartosci": 15.909399036777378,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 218197027741517.5,
+   "zepsuta_kroki_od_wlasciwej": 208114013500806.6,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 1.209131357156992,
+    "alfa-0": 1.209131357156992,
+    "alfa-025": 1.1816120937587873,
+    "alfa-1": 1.6813084166422085,
+    "dwie-rundy": 1.6813084166422085
+   },
+   "kroki_od_typowej_wartosci": 24.600181938337595,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 207021770085746.2,
+   "zepsuta_kroki_od_wlasciwej": 202310051556215.2,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7035535707579245,
+    "alfa-0": 0.7035535707579245,
+    "alfa-025": 0.681529184633899,
+    "alfa-1": 1.144798248574907,
+    "dwie-rundy": 1.144798248574907
+   },
+   "kroki_od_typowej_wartosci": 16.366796735833464,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 215678947026573.88,
+   "zepsuta_kroki_od_wlasciwej": 205822057364908.88,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 16,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.8917302078053473,
+    "alfa-0": 0.8917302078053473,
+    "alfa-025": 1.4036842278358257,
+    "alfa-1": 1.1841748080840688,
+    "dwie-rundy": 1.1841748080840688
+   },
+   "kroki_od_typowej_wartosci": 16.36629858185345,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 190935411852458.0,
+   "zepsuta_kroki_od_wlasciwej": 183169715953999.22,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524284362793,
+    "alfa-0": 0.6773524284362793,
+    "alfa-025": 0.6460515856742859,
+    "alfa-1": 1.1347856521606445,
+    "dwie-rundy": 1.1347856521606445
+   },
+   "kroki_od_typowej_wartosci": 15.90939998626709,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 406423.65625,
+   "zepsuta_kroki_od_wlasciwej": 387642.5625,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.9630838632583618,
+    "alfa-0": 0.9630838632583618,
+    "alfa-025": 1.8585013151168823,
+    "alfa-1": 1.6359649896621704,
+    "dwie-rundy": 1.6359649896621704
+   },
+   "kroki_od_typowej_wartosci": 27.78508186340332,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 385608.34375,
+   "zepsuta_kroki_od_wlasciwej": 376831.46875,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7035535573959351,
+    "alfa-0": 0.7035535573959351,
+    "alfa-025": 0.6815292239189148,
+    "alfa-1": 1.2460386753082275,
+    "dwie-rundy": 1.2460386753082275
+   },
+   "kroki_od_typowej_wartosci": 16.28536033630371,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 401733.09375,
+   "zepsuta_kroki_od_wlasciwej": 383373.78125,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP32",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7098897099494934,
+    "alfa-0": 0.7098897099494934,
+    "alfa-025": 0.701842188835144,
+    "alfa-1": 1.3575165271759033,
+    "dwie-rundy": 1.3575165271759033
+   },
+   "kroki_od_typowej_wartosci": 15.914589881896973,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 355644.75,
+   "zepsuta_kroki_od_wlasciwej": 341180.03125,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 0,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.6773524110797018,
+    "alfa-0": 0.6773524110797018,
+    "alfa-025": 0.6460515538792692,
+    "alfa-1": 1.7021786083536112,
+    "dwie-rundy": 1.7021786083536112
+   },
+   "kroki_od_typowej_wartosci": 23.86409855516607,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 218197027741517.5,
+   "zepsuta_kroki_od_wlasciwej": 208114013500806.6,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 5,
+   "zdanie": 1,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 1.209131357156992,
+    "alfa-0": 1.209131357156992,
+    "alfa-025": 1.1816120937587873,
+    "alfa-1": 1.0906434988841864,
+    "dwie-rundy": 1.0906434988841864
+   },
+   "kroki_od_typowej_wartosci": 17.068808767282775,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 207021770085746.2,
+   "zepsuta_kroki_od_wlasciwej": 202310051556215.2,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 8,
+   "zdanie": 2,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 1.7965415912987541,
+    "alfa-0": 1.7965415912987541,
+    "alfa-025": 1.2340697802044245,
+    "alfa-1": 1.6009895808320485,
+    "dwie-rundy": 1.6009895808320485
+   },
+   "kroki_od_typowej_wartosci": 26.557092933970274,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 215678947026573.88,
+   "zepsuta_kroki_od_wlasciwej": 205822057364909.4,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  },
+  {
+   "dlugosc_programu": 9,
+   "slowa": 7,
+   "zdanie": 3,
+   "liczby": "FP64",
+   "kroki_od_debuggera": {
+    "zwykla": 0.7098896743958383,
+    "alfa-0": 0.7098896743958383,
+    "alfa-025": 0.8780003514524636,
+    "alfa-1": 1.3575163704149409,
+    "dwie-rundy": 1.3575163704149409
+   },
+   "kroki_od_typowej_wartosci": 15.91459058416341,
+   "alfa_0_te_same_bity_co_zwykla": true,
+   "alfa_1_w_granicy_od_dwoch_rund": true,
+   "alfa_025_zmiana_w_krokach": 190935411852458.0,
+   "zepsuta_kroki_od_wlasciwej": 183169715953999.22,
+   "wczesniejsze_slowa_bez_zmian": true,
+   "ostatnie_slowo_zmienione": true
+  }
+ ],
+ "graf": {
+  "zwykla": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 50,
+   "liczby_w_stalych": 0,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    1
+   ]
+  },
+  "alfa-0": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 104,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    2
+   ]
+  },
+  "alfa-025": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 104,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    2
+   ]
+  },
+  "alfa-1": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 104,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    2
+   ]
+  },
+  "dwie-rundy": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 100,
+   "liczby_w_stalych": 0,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    2
+   ]
+  },
+  "zepsuta": {
+   "tablice": 20,
+   "bajty_tablic": 14170512,
+   "dzialania": 104,
+   "liczby_w_stalych": 1,
+   "te_same_co_w_modelu": true,
+   "zadna_nie_powtorzona": true,
+   "uzycia_wyuczonych": [
+    2
+   ]
+  }
+ },
+ "bledy": {
+  "odwrócony znak alfa": {
+   "kroki_od_wlasciwej": 775285.125
+  },
+  "zmiana liczona w złą stronę": {
+   "kroki_od_wlasciwej": 2723567.25
+  },
+  "druga runda dostaje stan sprzed pierwszej": {
+   "odrzucil_kompilator": "Wynik działania 'h1' nie wpływa na wyjście sieci."
+  },
+  "trzecia runda zamiast drugiej": {
+   "kroki_od_wlasciwej": 1361781.375
+  },
+  "druga runda z zamienionymi normalizacjami": {
+   "kroki_od_wlasciwej": 2163060.75
+  }
+ }
+}

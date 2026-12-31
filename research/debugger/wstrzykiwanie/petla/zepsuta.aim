@@ -4,7 +4,7 @@ opset 17 ir 8
 import "warstwa.aim" as siec
 
 # Wyuczone wagi warstwy 15, bajt w bajt z SmolLM2 (tylko zapisane jako FP32).
-weights "warstwa-15.safetensors" sha256 "SUMA"
+weights "warstwa-15.safetensors" sha256 "5ff463c45f6f587350774f7eed3080fd2afbc01f7baf7b35b94f1442ca12b889"
 weight waga1: [f32; 576]
 weight waga2: [f32; 576]
 weight Q: [f32; 576, 576]

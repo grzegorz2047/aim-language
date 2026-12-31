@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import uruchom
 import wagi
-from netdbg.model import FILES, Model, fetch
+from netdbg.model import FILES
 from netdbg.runner import Runner
 
 GRANICA = 256
@@ -72,6 +72,12 @@ def distance(a, b):
     return float((np.abs(a - b) / unit).max())
 
 
+def typical(a, b):
+    """To samo, ale w krokach liczonych od typowej wartości w wierszu (pierwiastek ze średniej kwadratów). Tylko opis."""
+    unit = np.finfo(b.dtype).eps * np.sqrt(np.square(b).mean(1, keepdims=True))
+    return float((np.abs(a - b) / unit).max())
+
+
 def same_bits(a, b):
     return a.dtype == b.dtype and a.tobytes() == b.tobytes()
 
@@ -113,6 +119,7 @@ def check(model, layer, sentences, words=(wagi.WORDS, 9)):
                     out["porownania"].append({
                         "dlugosc_programu": T, "slowa": len(ids), "zdanie": number, "liczby": "FP64" if double else "FP32",
                         "kroki_od_debuggera": {k: distance(got[k], want[k]) for k in want},
+                        "kroki_od_typowej_wartosci": max(typical(got[k], want[k]) for k in want),
                         "alfa_0_te_same_bity_co_zwykla": same_bits(got["alfa-0"], got["zwykla"]),
                         "alfa_1_w_granicy_od_dwoch_rund": bool((np.abs(got["alfa-1"].astype(np.longdouble) - got["dwie-rundy"]) <= room).all()),
                         "alfa_025_zmiana_w_krokach": distance(got["alfa-025"], got["zwykla"]),
@@ -178,7 +185,7 @@ def answers(model):
 
 
 def main():
-    model = Model.load(fetch())
+    model = wagi.original()
     out = check(model, wagi.LAYER, [model.encode(t) for t in uruchom.SENTENCES])
     rules = verdict(out)
     result = {"warstwa": wagi.LAYER, "model": FILES["model.safetensors"], "kod": code_facts(), "zasady": rules, "odpowiedzi": answers(model), **out}

@@ -12,7 +12,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from netdbg.model import Model, fetch, rope
+from netdbg.model import FILES, Model, _digest, fetch, rope
 
 HERE = Path(__file__).resolve().parent
 LAYER, WORDS = 15, 16
@@ -33,13 +33,22 @@ def tables(model, layer=LAYER, words=WORDS):
         "grupa": np.array([model.group(h) for h in range(c.heads)]), "razem": np.array([words, c.heads * c.head])}
 
 
+def original():
+    """Model z dysku, ale tylko gdy jego pliki mają oczekiwane sumy SHA-256."""
+    folder = fetch()
+    wrong = [f for f, digest in FILES.items() if _digest(folder / f) != digest]
+    if wrong:
+        sys.exit(f"Plik modelu ma inną sumę niż oczekiwana: {', '.join(wrong)}.")
+    return Model.load(folder)
+
+
 def pack(arrays):
     from safetensors.numpy import save
     return save({k: np.ascontiguousarray(v) for k, v in arrays.items()})
 
 
 def main():
-    data = pack(tables(Model.load(fetch())))
+    data = pack(tables(original()))
     path = HERE / "petla" / f"warstwa-{LAYER}.safetensors"
     path.write_bytes(data)
     print(f"Zapisano {path.name}, {len(data) / 1e6:.1f} MB")

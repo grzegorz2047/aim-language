@@ -30,11 +30,11 @@ Przedziały mają poziom 99,77%. Każdy warunek musiał zajść dla obu sposobó
 |---|---|---|---|---|
 | **U**, udział w natach | średnia | 0,46 (0,43 do 0,48) | 0,23 (0,22 do 0,25) | 0,68 (0,65 do 0,70) |
 | | dawca | 0,57 (0,55 do 0,59) | 0,32 (0,31 do 0,34) | 0,85 (0,83 do 0,87) |
-| **V**, udział w marginesie | średnia | 0,44 (0,41 do 0,47) | 0,25 (0,22 do 0,29) | 0,68 (0,64 do 0,73) |
-| | dawca | 0,57 (0,52 do 0,62) | 0,44 (0,38 do 0,51) | 0,96 (0,89 do 1,02) |
+| **V**, udział w marginesie | średnia | 0,44 (0,41 do 0,47) | 0,25 (0,22 do 0,29) | 0,68 (0,63 do 0,73) |
+| | dawca | 0,57 (0,52 do 0,62) | 0,44 (0,38 do 0,51) | 0,95 (0,89 do 1,02) |
 | **S**, nata ponad sumę logitów | średnia | 0,59 (0,54 do 0,64) | 0,12 (0,08 do 0,15) | 0,68 (0,61 do 0,75) |
 | | dawca | 0,40 (0,28 do 0,51) | 0,44 (0,38 do 0,50) | 1,03 (0,88 do 1,18) |
-| **V bez A** | średnia | −0,09 (−0,11 do −0,06) | −0,24 (−0,27 do −0,21) | −0,35 (−0,39 do −0,30) |
+| **V bez A** | średnia | −0,08 (−0,11 do −0,06) | −0,24 (−0,27 do −0,21) | −0,35 (−0,39 do −0,30) |
 | | dawca | 0,01 (−0,01 do 0,02) | 0,12 (0,06 do 0,19) | 0,13 (0,07 do 0,19) |
 
 **Mianowniki, czyli ile daje jeszcze A po wyłączeniu B:**
@@ -47,23 +47,25 @@ Przedziały mają poziom 99,77%. Każdy warunek musiał zajść dla obu sposobó
 
 ### Dlaczego 17/5 jest nierozstrzygnięta
 
-**Zabrakło bardzo niewiele, i to w jednym z ośmiu warunków.** Na samych powtórkach, przy wyłączaniu średnią, V wynosi 0,123, a dolny koniec przedziału 0,096. Próg to 0,10. Progu nie zmieniamy po zobaczeniu wyniku. W próbie na znanych ciągach ten sam warunek przeszedł o włos.
+**Do werdyktu „co najmniej słabo” zabrakło bardzo niewiele, i to w jednym z ośmiu warunków.** Na samych powtórkach, przy wyłączaniu średnią, V wynosi 0,123, a dolny koniec przedziału 0,096. Próg tego werdyktu to 0,10. Nie zmieniamy go po zobaczeniu wyniku. Do „tak” (próg 0,25) było dalej: nie zaszło pięć z ośmiu warunków. W próbie na znanych ciągach ten sam warunek przeszedł o włos.
+
+P1b też jest nierozstrzygnięte. Przy średniej dolny koniec S wynosi 0,08 nata, a próg to 0,10.
 
 Na bliźniakach, bez niczego do skopiowania, V dla 17/5 jest ujemne: −0,13 i −0,20. Przy wyłączonym B brak 17/5 podnosi tam margines, czyli głowica przeszkadza. Różnica wobec bliźniaków jest więc dla niej większa niż efekt na samych powtórkach. Dlatego zasady wymagały obu liczeń.
 
 ### Dlaczego los pary bez A jest nierozstrzygnięty
 
-Sposoby się nie zgadzają. Przy średniej brak pary bez A nawet pomaga, a przy dawcy przedział różnicy (0,07 do 0,19) przecina próg 0,10.
+Sposoby się nie zgadzają. Przy średniej brak pary bez A nawet pomaga, a przy dawcy przedział różnicy (0,07 do 0,19) przecina próg 0,10. Ta dodatnia różnica pochodzi z bliźniaków. Na samych powtórkach V bez A pary przy dawcy jest ujemne: −0,06 (−0,11 do −0,03).
 
 ## Ograniczenia
 
-Tych siedem punktów ustalono w trakcie pomiaru, przed zobaczeniem wyniku.
+Te punkty zebraliśmy w trakcie pomiaru, ale do repozytorium trafiły dopiero z wynikiem. Liczby z wyniku dopisano po ocenie.
 
 1. **„Zależy” i „znika” nie dowodzą, że H czyta zapis A.** Warunek „jest co tracić” liczy margines, a powtórka i jej bliźniak mają różnych konkurentów. Warunek może więc przejść, gdy kopiowania prawie nie ma. Widać to przy dawcy: bez A i B zostaje 4,67 z 8,12 logitu, ale tylko 1,24 z 8,47 nata.
 2. **P2 nie ma głowicy kontrolnej.** Przebieg bez A, B i dodatkowej głowicy zmierzono tylko dla 17/4, 17/5 i pary. Nie wiadomo, czy inne głowice zachowują się inaczej.
 3. **Średni spadek nie mówi, że tak jest w każdym ciągu.** Ile ciągów idzie w tę stronę, podaje tabela niżej.
 4. **„Nie wyróżnia się” nie mieściłoby się w gwarancji 5% dla wszystkich zdań razem,** bo wystarcza do niego jedno porównanie. W tym wyniku takie zdanie nie padło.
-5. **U i V to udziały w tym, co po wyłączeniu B daje jeszcze A,** a nie w całym kopiowaniu. W całym kopiowaniu udział 17/4 jest dużo mniejszy (niżej).
+5. **U i V to udziały w tym, co po wyłączeniu B daje jeszcze A,** a nie w całym kopiowaniu. W całym zysku z powtórki (8,47 nata) wkład 17/4 to około 7% przy średniej i 9% przy dawcy. Tabela w dodatkowym opisie podaje jeszcze coś innego: udział w tym, co zostaje po wyłączeniu B.
 6. **Średnie do wyłączania pochodzą z 32 ciągów,** a ich błąd nie wchodzi do przedziałów.
 7. **Opis wyłączania zerem jest niepełny.** Bliźniaków ani innych głowic z zerem nie mierzono, więc nie ma dla niego ani różnicy „powtórka minus bliźniak”, ani „wyróżnia się”.
 
@@ -87,13 +89,13 @@ Zysk z powtórki to różnica między powtórką a bliźniakiem.
 „Wkład” to tyle, ile głowica niesie przy działającym A i wyłączonym B.
 
 - **Dla 17/4 jest co tracić także w natach.** Po odjęciu jej wkładu zostaje wyraźnie więcej niż zero.
-- **Dla pary przy dawcy w natach prawie nie ma czego tracić.** „Zależy” dla pary trzeba więc czytać ostrożniej.
+- **Dla pary przy dawcy w natach zostaje tylko tyle, ile sama para niosła z A:** 1,24 wobec 1,19 nata. „Zależy” dla pary trzeba więc czytać ostrożniej.
 
 ### Czy wkład spada mocniej niż całe kopiowanie
 
 Część zysku z powtórki, którą niesie głowica, gdy B jest wyłączone:
 
-| | Miara, sposób | z A | bez A | ciągi, w których pomaga: z A, bez A |
+| | Miara, sposób | z A | bez A | ciągi z dodatnią różnicą wobec bliźniaka: z A, bez A |
 |---|---|---|---|---|
 | **17/4** | nata, średnia | 13,8% | −3,3% | 99,6%, 18% |
 | | nata, dawca | 31,0% | 5,5% | 100%, 93% |
@@ -122,7 +124,7 @@ Najsłabsze porównanie, czyli najniższy dolny koniec przedziału. 17/4 i 17/5 
 | 17/5 | 0,04 (0,02 do 0,06) | 0,00 (−0,02 do 0,02) | −0,01 (−0,05 do 0,03) | 0,42 (0,36 do 0,48) |
 | para | 0,28 (0,25 do 0,31) | 0,18 (0,15 do 0,22) | 0,53 (0,46 do 0,60) | 1,04 (0,89 do 1,19) |
 
-V jest tu w logitach, a S w natach. **17/4 i para mają przewagę także bez odejmowania bliźniaków.** Dla 17/5 przewaga nad 17/0 jest bliska zera.
+V jest tu w logitach, a S w natach. **17/4 i para mają przewagę także bez odejmowania bliźniaków.** Dla 17/5 przewaga nad 17/0 jest bliska zera w V oraz w S przy średniej. W S przy dawcy jest wyraźna.
 
 ### Wyłączanie zerem
 
@@ -130,12 +132,12 @@ Tylko na powtórkach.
 
 | Miara | 17/4 | 17/5 | obie razem |
 |---|---|---|---|
-| U | 0,55 (0,52 do 0,57) | 0,43 (0,41 do 0,44) | 0,93 (0,91 do 0,95) |
+| U | 0,55 (0,52 do 0,57) | 0,43 (0,41 do 0,45) | 0,93 (0,91 do 0,95) |
 | V | 0,50 (0,44 do 0,55) | 0,32 (0,27 do 0,37) | 0,77 (0,72 do 0,82) |
 | S, nata | 0,28 (0,17 do 0,40) | 0,41 (0,34 do 0,48) | 1,07 (0,95 do 1,20) |
-| V bez A | 0,01 (−0,01 do 0,03) | 0,04 (0,02 do 0,06) | 0,06 (0,03 do 0,08) |
+| V bez A | 0,01 (−0,01 do 0,03) | 0,04 (0,02 do 0,06) | 0,05 (0,03 do 0,08) |
 
-Obraz jest podobny jak przy dawcy.
+U, V i S są duże tak jak przy dawcy. V bez A dla 17/5 i pary ma jednak inny znak: przy zerze 0,04 i 0,05, a przy dawcy na samych powtórkach −0,07 i −0,06.
 
 ### P3: późne głowice po wyłączeniu B
 

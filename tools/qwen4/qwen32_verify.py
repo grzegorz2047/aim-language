@@ -18,7 +18,7 @@ import sys
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import aim_gguf24 as gguf
+from aim_lang.weights import gguf
 from tools.qwen4.atomic import publish
 
 

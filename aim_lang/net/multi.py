@@ -52,9 +52,10 @@ def _imports(model):
         raise ValueError(f"Wersja IR {model.ir_version} przekracza zakres lokalnego ONNX.")
     imports = {i.domain: i.version for i in model.opset_import}
     if ("" not in imports or len(imports) != len(model.opset_import)
-            or set(imports) - {"", "com.microsoft"} or min(imports.values()) < 1
+            or set(imports) - {"", "com.microsoft", "aim.iq"} or min(imports.values()) < 1
+            or len(imports) > 2 or imports.get("aim.iq", 1) != 1
             or model.ir_version < 1):
-        raise ValueError("multi wymaga dodatnich wersji IR i opset domen ONNX i opcjonalnie com.microsoft.")
+        raise ValueError("multi wymaga dodatnich wersji IR i opset ONNX oraz opcjonalnie com.microsoft lub aim.iq 1.")
     return imports
 
 
@@ -161,6 +162,8 @@ def _format(model, asset, hashes):
     lines = [f"opset {imports['']} ir {model.ir_version} multi"]
     if "com.microsoft" in imports:
         lines.append(f'domain "com.microsoft" {imports["com.microsoft"]}')
+    if "aim.iq" in imports:
+        lines.append('domain "aim.iq" 1')
     lines.append(f"weights {json.dumps(asset)} sha256 {json.dumps(digest(raw))}")
     for w in g.initializer:
         line = f"weight {_name(w.name)}: {_type(w.data_type, w.dims)}"
@@ -413,6 +416,11 @@ class _Multi(_Parser):
             self.expect("microsoft")
             self.expect(".")
             node.domain = "com.microsoft"
+        elif ("aim.iq" in self.imports or self.in_function) and self.accept("aim"):
+            self.expect(".")
+            self.expect("iq")
+            self.expect(".")
+            node.domain = "aim.iq"
         elif self.accept("onnx"):
             self.expect(".")
             node.domain = ""
@@ -465,9 +473,10 @@ class _Multi(_Parser):
         self.expect("multi")
         self.imports = {"": opset}
         if self.accept("domain"):
-            if self.string() != "com.microsoft":
+            domain = self.string()
+            if domain not in ("com.microsoft", "aim.iq"):
                 self.error("Nieobsługiwana domena operatorów.")
-            self.imports["com.microsoft"] = self.number(integer=True, positive=True)
+            self.imports[domain] = self.number(integer=True, positive=True)
         self.import_modules()
         self.expect("weights")
         filename, checksum = self.asset(".aimdata")
@@ -837,7 +846,21 @@ def _unknown_operator(calls, version):
     return ""
 
 
+def _has_iq(model):
+    return any(i.domain == "aim.iq" for i in model.opset_import)
+
+
+def _verified_pins(path, model, ranges):
+    if _has_iq(model):
+        from aim_lang.weights.iq import checked_pins
+        return checked_pins(path, model, ranges)
+    return _pins(path, ranges)
+
+
 def _check_graph(model, ranges, calls=()):
+    if _has_iq(model):
+        from aim_lang.weights.iq import check_binding
+        check_binding(model, ranges)
     # Nie przekazuj checkerowi ani inferencji ścieżek do plików. Zastąp
     # zewnętrzne inicjalizatory na kopii wyłącznie ich typami i kształtami.
     checked = onnx.ModelProto()
@@ -910,7 +933,7 @@ def translate_multi(path, dest, operators=()):
                                       for ext in (".aimdata", ".report.json", ".onnx"))}
     if any(part.location.casefold() in targets for part in ranges.values()):
         raise ValueError("Ścieżka wagi koliduje z plikiem wynikowym.")
-    pins = _pins(path, ranges)
+    pins = _verified_pins(path, model, ranges)
     asset = dest.with_suffix(".aimdata")
     source, data = _format(model, asset.name, pins)
     rebuilt, checked, declared = _Multi(source).parse({asset.name: data}.__getitem__, dest)
@@ -939,6 +962,9 @@ def read_multi(source, path, *, inspect=False):
 
     parser = _Multi(source, Modules(path))
     model, ranges, pins = parser.parse(asset, path.with_suffix(".onnx"))
+    if _has_iq(model):
+        from aim_lang.weights.iq import check_binding
+        check_binding(model, ranges, pins)
     report = _summary(model, ranges, pins)
     if parser.calls:
         # Funkcje znikają z ONNX, więc raport zachowuje ich nazwy i liczbę wywołań.
@@ -948,6 +974,6 @@ def read_multi(source, path, *, inspect=False):
         if report["unpinned_files"]:
             raise ValueError("Brak skrótów wag. Uzupełnij pliki i ponów konwersję --multi.")
         report["constant_scalar_annotations"] = _check_graph(model, ranges, parser.calls)
-        if _pins(path, ranges) != pins:
+        if _verified_pins(path, model, ranges) != pins:
             raise ValueError("Zewnętrzne wagi są niedostępne lub zmieniły się po konwersji.")
     return model, report

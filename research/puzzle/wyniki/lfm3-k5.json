@@ -1,0 +1,29 @@
+{
+ "onnxruntime": "1.29.0",
+ "ciagi": {
+  "tekstów": 64,
+  "identyczne wyniki": 64,
+  "porównanych liczb": 8519680,
+  "reguła B zgodna z NumPy": 64,
+  "największa względna różnica od lfm.py": 3.6061933883502206e-07,
+  "SHA-256 wyników": "a59f09b7f4d03bafc9be606c3f5b3be3f9ac539b7093c825bd850aff622a810a",
+  "średnio": {
+   "udzial_13_s1": 0.28748446702957153,
+   "zgodnosc_14_5": 0.49972495436668396,
+   "zgodnosc_22_14": 0.3120128810405731
+  }
+ },
+ "tekst": {
+  "tekstów": 64,
+  "identyczne wyniki": 64,
+  "porównanych liczb": 33685504,
+  "reguła B zgodna z NumPy": 64,
+  "największa względna różnica od lfm.py": 3.3940645494112687e-07,
+  "SHA-256 wyników": "b62d305fa68c9842b477b8bcb7061e5474e8954ccc8344abd654298148234732",
+  "średnio": {
+   "udzial_13_s1": 0.27683109045028687,
+   "zgodnosc_14_5": 0.35221797227859497,
+   "zgodnosc_22_14": 0.19785510003566742
+  }
+ }
+}

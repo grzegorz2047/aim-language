@@ -1,4 +1,4 @@
-"""Czy testy porównania A/B i mapy przyczyn łapią błędy? Psujemy kopię kodu w jednym miejscu naraz i uruchamiamy testy.
+"""Czy testy porównania A/B i mapy przyczyn oraz pomiaru i oceny głowic 17/4 i 17/5 łapią błędy? Psujemy kopię kodu w jednym miejscu naraz i uruchamiamy testy.
 
     python research/debugger/checks/ab_mutations.py
 """
@@ -54,7 +54,37 @@ MISTAKES = [  # Opis, plik, dobry zapis, zepsuty zapis.
     ("mapa: MLP bez normalizacji", "batch.py", "* L.n2\n        return multiply", "* np.float32(1.002)\n        return multiply"),
     ("mapa: wyłączona zawsze głowica 0", "batch.py", "z[:, h] = 0 if value is None else value", "z[:, 0] = 0 if value is None else value"),
     ("mapa: błąd liczony dla sąsiedniego słowa", "batch.py", "y = x[b[s:s + 1024], i[s:s + 1024]]", "y = x[b[s:s + 1024], i[s:s + 1024] - 1]"),
+    ("17: bliźniak taki sam jak ciąg z powtórką", "glowice_17.py", "np.full((n, 1), START), first, same", "np.full((n, 1), START), same[:, 1:HALF + 1], same"),
+    ("17: wspólne słowa w pierwszej połowie bliźniaka", "glowice_17.py", "np.setdiff1d(words, row[1:])", "words"),
+    ("17: dawcy bez przydziału", "glowice_17.py", "donors[np.random.default_rng(order).permutation(n)]", "donors"),
+    ("17: dawcy z powtórką", "glowice_17.py", 'given_other, n)["bez_powtorki"]', 'given_other, n)["powtorka"]'),
+    ("17: średnia zawsze z głowicy 0", "glowice_17.py", "z[(p := parse_piece(h)).layer][:, p.index].mean(0)", "z[(p := parse_piece(h)).layer][:, 0].mean(0)"),
+    ("17: te same średnie dla obu rodzajów ciągów", "glowice_17.py", "z = Batch(model).clean(ids).z\n", "z = Batch(model).clean(twins(model, *FIT)['powtorka']).z\n"),
+    ("17: znane ciągi zamiast nowych", "glowice_17.py", "(41, 47, 43, 44, 45, 256)", "(31, 36, 37, 38, 39, 256)"),
+    ("17: konkurent może być właściwym słowem", "glowice_17.py", "other[rows, target] = -np.inf", "pass"),
+    ("17: suma logitów bez odjęcia przebiegu bez zmian", "glowice_17.py", "nll(one + two - base, target, n)", "nll(one + two, target, n)"),
+    ("17: suma bez A liczona od przebiegu bez zmian", "glowice_17.py", "together(za, zab, zah,", "together(z0, zab, zah,"),
+    ("17: wkład późnych głowic ze skali 1", "glowice_17.py", "* size[:, None]", ""),
+    ("17: wystarcza jeden sposób wyłączania", "glowice_17.py", "for m in METHODS for k in kinds for key in keys]", "for m in METHODS[1:] for k in kinds for key in keys]"),
+    ("17: wystarcza różnica wobec bliźniaka", "glowice_17.py", 'kinds=("roznica", "powtorka")):', 'kinds=("roznica",)):'),
+    ("17: kontrola bez powtórki pominięta", "glowice_17.py", 'kinds=("roznica", "powtorka")):', 'kinds=("powtorka",)):'),
+    ("17: porównanie z innymi głowicami bez bliźniaków", "glowice_17.py", '(X[m][h][key + "_r"] - X[m][h][key + "_n"] - X[m][other][key + "_r"] + X[m][other][key + "_n"])', '(X[m][h][key + "_r"] - X[m][other][key + "_r"])'),
+    ("17: próg 0,35 zamiast 0,25", "glowice_17.py", "STRONG, WEAK, NATS, ROOM = 0.25", "STRONG, WEAK, NATS, ROOM = 0.35"),
+    ("17: brak poprawki na liczbę zdań", "glowice_17.py", "LEVEL = 0.05 / CLAIMS", "LEVEL = 0.05"),
+    ("17: przedział z niewłaściwych końców", "glowice_17.py", "[50 * LEVEL, 100 - 50 * LEVEL, 2.5, 97.5]", "[2.5, 97.5, 2.5, 97.5]"),
+    ("17: miejsce sprawdzane tylko w natach", "glowice_17.py", "for r in room.values() for x in r.values()]) < ROOM", 'for r in room.values() for x in [r["u"]]]) < ROOM'),
+    ("17: brak kierunku odwrotnego w P1b", "glowice_17.py", '"odwrotnie" if high(s) <= -NATS else ', ""),
+    ("17: brak kierunku odwrotnego w P2", "glowice_17.py", '"odwrotnie" if high(dv) <= -WEAK else ', ""),
+    ("17: „znika”, choć nie ma czego tracić", "glowice_17.py", "if not gone or not to_lose else", "if not gone else"),
+    ("17: „nie zależy”, choć bez A nic nie zostaje", "glowice_17.py", "if inside(dv, WEAK) and low(va) >= WEAK else", "if inside(dv, WEAK) else"),
+    ("17: brak pomiaru nie zatrzymuje oceny", "glowice_17.py", " or any(len(x) != n for x in lists)", ""),
+    ("17: zamrożenie bez sprawdzenia wypchnięcia", "glowice_17.py", 'if not commit or not git("branch", "-r", "--contains", commit):', "if not commit:"),
+    ("17: zamrożenie bez sprawdzenia sum", "glowice_17.py", 'if key != "zasady"):', "if False):"),
+    ("17: drugi pomiar dozwolony", "glowice_17.py", "    if RAW.exists():", "    if False:"),
+    ("17: ocena nie sprawdza startów", "glowice_17.py", '    for x in raw["starty"]:', "    for x in []:"),
+    ("17: zmiana samego tekstu zasad niezauważona", "glowice_17.py", '("kod", "Kod"), ("zasady", "Zasady")', '("kod", "Kod"),'),
 ]
+TESTS = {"batch.py": "test_causes", "glowice_17.py": "test_check_17"}
 
 
 def test(folder, name="test_ab"):
@@ -63,26 +93,28 @@ def test(folder, name="test_ab"):
     return sorted({line.split()[1] for line in r.stderr.splitlines() if line.startswith(("FAIL:", "ERROR:"))}), r.returncode
 
 
-def one(job):
+def one(job, check=""):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         for name in ("netdbg", "tests", "web"):
             shutil.copytree(ROOT / name, folder / name, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(ROOT / "__main__.py", folder)
+        shutil.copytree(HERE, folder / "checks", ignore=shutil.ignore_patterns("__pycache__", "*.json"))
         if job:
             _, name, good, bad = job
-            path = folder / "netdbg" / name
+            path = folder / ("checks" if name == "glowice_17.py" else "netdbg") / name
             text = path.read_text("utf-8")
             if text.count(good) != 1:
                 raise SystemExit(f"Nie znajduję jednego miejsca do zepsucia: {job[0]}")
             path.write_text(text.replace(good, bad), "utf-8")
-        return test(folder, "test_causes" if job and job[1] == "batch.py" else "test_ab")
+        return test(folder, TESTS.get(job[1] if job else check, "test_ab"))
 
 
 def main():
-    failed, code = one(None)
-    if code:
-        sys.exit(f"Testy nie przechodzą bez psucia: {failed}")
+    for check in ("", *TESTS):
+        failed, code = one(None, check)
+        if code:
+            sys.exit(f"Testy nie przechodzą bez psucia: {failed}")
     with ThreadPoolExecutor(3) as pool:
         found = list(pool.map(one, MISTAKES))
     rows = [{"blad": job[0], "plik": job[1], "zlapany": bool(code), "testy": tests} for job, (tests, code) in zip(MISTAKES, found)]

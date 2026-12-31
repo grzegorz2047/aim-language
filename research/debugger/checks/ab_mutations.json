@@ -343,5 +343,242 @@
    "test_pairs_and_own_set",
    "test_same_as_the_runner"
   ]
+ },
+ {
+  "blad": "17: bliźniak taki sam jak ciąg z powtórką",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_donors",
+   "test_twins"
+  ]
+ },
+ {
+  "blad": "17: wspólne słowa w pierwszej połowie bliźniaka",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_donors",
+   "test_twins"
+  ]
+ },
+ {
+  "blad": "17: dawcy bez przydziału",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_donors"
+  ]
+ },
+ {
+  "blad": "17: dawcy z powtórką",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_donors"
+  ]
+ },
+ {
+  "blad": "17: średnia zawsze z głowicy 0",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_means"
+  ]
+ },
+ {
+  "blad": "17: te same średnie dla obu rodzajów ciągów",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_means"
+  ]
+ },
+ {
+  "blad": "17: znane ciągi zamiast nowych",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_settings"
+  ]
+ },
+ {
+  "blad": "17: konkurent może być właściwym słowem",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_every_number_against_separate_arithmetic"
+  ]
+ },
+ {
+  "blad": "17: suma logitów bez odjęcia przebiegu bez zmian",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_every_number_against_separate_arithmetic"
+  ]
+ },
+ {
+  "blad": "17: suma bez A liczona od przebiegu bez zmian",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_every_number_against_separate_arithmetic"
+  ]
+ },
+ {
+  "blad": "17: wkład późnych głowic ze skali 1",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_every_number_against_separate_arithmetic"
+  ]
+ },
+ {
+  "blad": "17: wystarcza jeden sposób wyłączania",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_both_methods_and_both_measures_are_needed"
+  ]
+ },
+ {
+  "blad": "17: wystarcza różnica wobec bliźniaka",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_effect_only_without_repetition_gives_no_yes",
+   "test_the_same_harm_without_repetition_does_not_count"
+  ]
+ },
+ {
+  "blad": "17: kontrola bez powtórki pominięta",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_effect_only_without_repetition_gives_no_yes",
+   "test_the_same_harm_without_repetition_does_not_count"
+  ]
+ },
+ {
+  "blad": "17: porównanie z innymi głowicami bez bliźniaków",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_neighbour_is_compared_after_subtracting_its_twin"
+  ]
+ },
+ {
+  "blad": "17: próg 0,35 zamiast 0,25",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_settings"
+  ]
+ },
+ {
+  "blad": "17: brak poprawki na liczbę zdań",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_interval_level",
+   "test_settings"
+  ]
+ },
+ {
+  "blad": "17: przedział z niewłaściwych końców",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_interval_level"
+  ]
+ },
+ {
+  "blad": "17: miejsce sprawdzane tylko w natach",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_no_room"
+  ]
+ },
+ {
+  "blad": "17: brak kierunku odwrotnego w P1b",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_opposite_interaction"
+  ]
+ },
+ {
+  "blad": "17: brak kierunku odwrotnego w P2",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_what_is_left_without_a"
+  ]
+ },
+ {
+  "blad": "17: „znika”, choć nie ma czego tracić",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_nothing_left_to_lose"
+  ]
+ },
+ {
+  "blad": "17: „nie zależy”, choć bez A nic nie zostaje",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_small_effect_that_vanishes_is_not_called_independent"
+  ]
+ },
+ {
+  "blad": "17: brak pomiaru nie zatrzymuje oceny",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_missing_numbers_stop_the_judge"
+  ]
+ },
+ {
+  "blad": "17: zamrożenie bez sprawdzenia wypchnięcia",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_frozen_only_when_committed_and_pushed"
+  ]
+ },
+ {
+  "blad": "17: zamrożenie bez sprawdzenia sum",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_frozen_only_when_committed_and_pushed"
+  ]
+ },
+ {
+  "blad": "17: drugi pomiar dozwolony",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_second_measurement_is_refused"
+  ]
+ },
+ {
+  "blad": "17: ocena nie sprawdza startów",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_grade_checks_every_start"
+  ]
+ },
+ {
+  "blad": "17: zmiana samego tekstu zasad niezauważona",
+  "plik": "glowice_17.py",
+  "zlapany": true,
+  "testy": [
+   "test_only_the_rules_text_changes"
+  ]
  }
 ]

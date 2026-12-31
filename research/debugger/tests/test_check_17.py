@@ -1,8 +1,13 @@
 """Test 17/4 i 17/5: pomiar zgodny z osobnym rachunkiem w FP64 i ocena na sztucznych liczbach o znanym werdykcie. Bez modelu SmolLM2."""
 
 from pathlib import Path
+import shutil
+import subprocess
 import sys
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -45,6 +50,54 @@ def error(z, target):
     return float(np.mean(np.log(np.exp(z).sum(-1)) - z[np.arange(len(z)), target]))
 
 
+def with_words(m, count=400):
+    """Mała sieć z udawanym słownikiem: słowa z trzech liter i kilka tokenów, których nie wolno losować."""
+    letters = "abcdefghij"
+    vocab = {f"Ġ{a}{b}{c}": n + 5 for n, (a, b, c) in enumerate((a, b, c) for a in letters for b in letters for c in letters) if n < count}
+    m.emb = np.random.default_rng(9).normal(0, 0.05, (count + 5, m.cfg.width)).astype(np.float32)
+    m.tokenizer = SimpleNamespace(get_vocab=lambda: {**vocab, "abc": 1, "Ġab": 2, "ĠAbc": 3})
+    return m
+
+
+class TextTest(unittest.TestCase):
+    def setUp(self):
+        self.m = with_words(synthetic.control(3))
+
+    def test_twins(self):
+        t = g.twins(self.m, 1, 2, 6)
+        same, other = t["powtorka"], t["bez_powtorki"]
+        self.assertTrue(np.array_equal(same[:, 1:33], same[:, 33:]))
+        self.assertTrue(np.array_equal(same[:, 33:], other[:, 33:]))
+        for row in other:
+            self.assertEqual(len(set(row[1:])), 64)   # 32 inne słowa, bez wspólnych z drugą połową.
+        self.assertTrue((other[:, 0] == 0).all() and (other[:, 1:] >= 5).all())
+
+    def test_donors(self):
+        seeds = (1, 2, 3, 4, 5, 12)
+        texts, donors = g.material(self.m, seeds)
+        pool = g.twins(self.m, 3, 4, 12)["bez_powtorki"]
+        self.assertTrue(np.array_equal(texts["powtorka"], g.twins(self.m, 1, 2, 12)["powtorka"]))
+        self.assertFalse(np.array_equal(donors, pool))
+        self.assertEqual(sorted(map(tuple, donors)), sorted(map(tuple, pool)))
+        self.assertTrue(all(len(set(row[1:])) == 64 for row in donors))
+        self.assertTrue(np.array_equal(donors, g.material(self.m, seeds)[1]))
+
+    def test_means(self):
+        with mock.patch.multiple(g, A=("L0.H0",), B=("L1.H0",), FREE=("L1.H1", "L2.H3"), FIT=(1, 2, 5)):
+            means = g.fit_means(self.m)
+            for kind, ids in g.twins(self.m, 1, 2, 5).items():
+                for h, l, i in (("L0.H0", 0, 0), ("L2.H3", 2, 3)):
+                    want = np.mean([forward(self.m, row, {})[1][l][i] for row in ids], 0)
+                    self.assertLess(abs(means[kind][h] - want).max(), 1e-5)
+
+    def test_settings(self):
+        """Zasady podają te liczby wprost. Zmiana w kodzie musi być zmianą zasad."""
+        self.assertEqual((g.FIT, g.KNOWN, g.FINAL), ((1, 35, 32), (31, 36, 37, 38, 39, 64), (41, 47, 43, 44, 45, 256)))
+        self.assertEqual((g.STRONG, g.WEAK, g.NATS, g.ROOM, g.CLAIMS, g.DRAWS, g.BOOT, g.LATE), (0.25, 0.10, 0.10, 0.3, 22, 50_000, 46, 19))
+        self.assertEqual(g.LEVEL, 0.05 / 22)
+        self.assertEqual((g.A, g.B, g.MAIN), (("L16.H0",), ("L17.H3", "L18.H6", "L18.H7"), (("L17.H4",), ("L17.H5",), ("L17.H4", "L17.H5"))))
+
+
 class MeasureTest(unittest.TestCase):
     def setUp(self):
         self.old = {k: getattr(g, k) for k in SMALL}
@@ -61,6 +114,8 @@ class MeasureTest(unittest.TestCase):
         half, other = rng.integers(1, V, (n, 32)), rng.integers(1, V, (n, 32))
         start = np.zeros((n, 1), int)
         texts = {"powtorka": np.concatenate([start, half, half], 1), "bez_powtorki": np.concatenate([start, other, half], 1)}
+        for j in range(33, 65):   # Tutaj właściwe słowo jest najlepszą odpowiedzią, więc konkurentem musi być drugie.
+            texts["bez_powtorki"][0, j] = forward(m, texts["bez_powtorki"][0, :j], {})[0][-1].argmax()
         donors = np.concatenate([start, rng.integers(1, V, (n, 64))], 1)
         heads = (*g.A, *g.B, *g.FREE)
         means = {k: {h: rng.normal(size=(65, m.cfg.head)).astype(np.float32) for h in heads} for k in g.KINDS}
@@ -116,13 +171,14 @@ class MeasureTest(unittest.TestCase):
 
 
 def raw(change=None, n=64, noise=0.02):
-    """Sztuczne liczby. Szkoda: B 4, A i B razem 5,3, reszta nic. Margines spada o tyle samo razy 1,5. Suma logitów trafia idealnie."""
+    """Sztuczne liczby. Szkoda: B 4, A i B razem 5,3, reszta nic. Margines spada o tyle samo razy 1,5. Suma logitów trafia idealnie.
+    Bliźniak nie ma czego kopiować, więc jego margines jest niski."""
     rng, change = np.random.default_rng(0), change or {}
     out = {}
     for kind in g.KINDS:
         rep = kind == "powtorka"
         base = rng.normal(1, 0.1, n)
-        out[kind] = {"bez_zmian": {"blad": base.tolist(), "margines": (10 - base).tolist(), "pozne": {f"L{l}.H{h}": [0.1] * n for l in range(19, 30) for h in range(9)}}}
+        out[kind] = {"bez_zmian": {"blad": base.tolist(), "margines": ((10 if rep else -6) - base).tolist(), "pozne": {f"L{l}.H{h}": [0.1] * n for l in range(19, 30) for h in range(9)}}}
         for method in (*g.METHODS, *((g.ZERO,) if rep else ())):
             sets, together = g.expected(kind, method)
 
@@ -134,9 +190,9 @@ def raw(change=None, n=64, noise=0.02):
                         h += v
                 return h
             jitter = lambda: rng.normal(0, noise, n)
-            out[kind][method] = {"blad": {s: (base + harm(s, "blad") + jitter()).tolist() for s in sets},
-                                 "margines": {s: (10 - base - 1.5 * harm(s, "margines") + jitter()).tolist() for s in sets},
-                                 "suma": {s: (base + harm(s, "suma") + jitter()).tolist() for s in together},
+            out[kind][method] = {"blad": {s: (base + harm(s, "blad") + jitter()).tolist() for s in sorted(sets)},
+                                 "margines": {s: ((10 if rep else -6) - base - 1.5 * harm(s, "margines") + jitter()).tolist() for s in sorted(sets)},
+                                 "suma": {s: (base + harm(s, "suma") + jitter()).tolist() for s in sorted(together)},
                                  "pozne": {f"L{l}.H{h}": [0.1 + 0.2 * (l == 20 and h == 3)] * n for l in range(19, 30) for h in range(9)}}
     return out
 
@@ -149,69 +205,228 @@ def both(names, v, kind="powtorka", method=None, tables=("blad", "margines")):
     return {(kind, method, t, names): v for t in tables}
 
 
+ALL = ("blad", "margines", "suma")   # Czysta suma: szkoda jest, ale przewidują ją dodane logity.
+
+
 class JudgeTest(unittest.TestCase):
-    def verdict(self, change=None, h=H, **o):
-        return g.judge(raw(change, **o), draws=1500)["zestawy"][h]["werdykt"]
+    def result(self, change=None, h=H, **o):
+        return g.judge(raw(change, **o), draws=3000)["zestawy"][h]
+
+    def verdict(self, *args, **o):
+        return self.result(*args, **o)["werdykt"]
+
+    def check(self, change, h=H, noise=0.02, **want):
+        got = self.verdict(change, h, noise=noise)
+        self.assertEqual({k: got[k] for k in want}, want)
 
     def test_lists(self):
         self.assertEqual((len(g.SINGLE), len(g.PAIRS), len(g.rivals(g.MAIN[2])[0]), len(g.rivals(g.MAIN[2])[1]), len(g.rivals(g.MAIN[0])[0])), (8, 28, 15, 12, 6))
         self.assertEqual(len(g.expected("powtorka", "srednia")[0]), 3 + 2 * 36 + 2 * 3)
 
     def test_nothing_there(self):
-        v = self.verdict()
-        self.assertEqual((v["P1a"], v["P1b"], v["P2"], v["bez_powtorki_blisko_zera"]), ("nie", "nie", "nie dotyczy", True))
-        self.assertFalse(v["P1a_wyroznia_sie"])
+        self.check(None, P1a="nie", P1a_na_tle="nie dotyczy", P1b="nie", P1b_na_tle="nie dotyczy", P2="nie dotyczy", bez_A="nie dotyczy", bez_powtorki="blisko zera")
 
     def test_additive_road_is_a_road_without_interaction(self):
-        """Szkoda jest duża, ale suma logitów przewiduje ją w całości. P1a: tak. P1b: nie."""
-        v = self.verdict({**both(BH, 0.6, tables=("blad", "margines", "suma")), **both(ABH, -0.6, tables=("blad", "margines", "suma"))})
-        self.assertEqual((v["P1a"], v["P1a_wyroznia_sie"], v["P1b"], v["P2"], v["P2_znika"]), ("tak", True, "nie", "zależy", True))
+        self.check({**both(BH, 0.6, tables=ALL), **both(ABH, -0.6, tables=ALL)}, P1a="tak", P1a_na_tle="wyróżnia się", P1b="nie", P2="zależy", bez_A="znika")
 
     def test_interaction(self):
-        v = self.verdict(both(BH, 0.6))
-        self.assertEqual((v["P1a"], v["P1b"], v["P1b_wyroznia_sie"], v["P2"], v["P2_znika"]), ("tak", "tak", True, "nie zależy", False))
+        self.check(both(BH, 0.6), P1a="tak", P1b="tak", P1b_na_tle="wyróżnia się", P2="nie zależy", bez_A="zostaje")
+
+    def test_opposite_interaction(self):
+        down = both(BH, 0.5, tables=("suma",))
+        self.check(down, P1b="odwrotnie", P1b_na_tle="wyróżnia się")
+        self.check({**down, **{k: 0.9 for x in g.SINGLE[:3] for k in both((*g.B, *x), 0, tables=("suma",))}}, P1b="odwrotnie", P1b_na_tle="nie wyróżnia się")
 
     def test_weak(self):
-        self.assertEqual(self.verdict(both(BH, 0.22))["P1a"], "słabo")
+        self.check(both(BH, 0.22), P1a="co najmniej słabo")
 
     def test_both_methods_and_both_measures_are_needed(self):
-        self.assertEqual(self.verdict(both(BH, 0.6, method="dawca"))["P1a"], "nierozstrzygnięte")
-        self.assertEqual(self.verdict(both(BH, 0.6, tables=("blad",)))["P1a"], "nierozstrzygnięte")
+        self.check(both(BH, 0.6, method="dawca"), P1a="nierozstrzygnięte", P1b="nierozstrzygnięte")
+        self.check(both(BH, 0.6, tables=("blad",)), P1a="nierozstrzygnięte")
+        self.check(both(BH, 0.6, tables=("margines",)), P1a="nierozstrzygnięte")
 
     def test_the_same_harm_without_repetition_does_not_count(self):
-        v = self.verdict(both(BH, 0.6, kind=None))
-        self.assertEqual((v["P1a"], v["P1b"], v["bez_powtorki_blisko_zera"]), ("nie", "nie", False))
+        self.check(both(BH, 0.6, kind=None), P1a="nierozstrzygnięte", P1b="nierozstrzygnięte", bez_powtorki="działa też poza kopiowaniem")
+
+    def test_effect_only_without_repetition_gives_no_yes(self):
+        """Sama różnica wobec bliźniaka nie wystarcza, gdy na powtórkach nic się nie dzieje."""
+        self.check(both(BH, -0.6, kind="bez_powtorki"), P1a="nierozstrzygnięte", P1b="nierozstrzygnięte", P2="nie dotyczy")
+
+    def test_what_is_left_without_a(self):
+        for left, p2, fate in ((-0.6, "zależy", "znika"), (-0.47, "zależy", "nierozstrzygnięte"), (-1.0, "zależy", "znika, a brak H nawet pomaga"), (-0.3, "zależy", "zostaje"),
+                               (0.0, "nie zależy", "zostaje"), (0.6, "odwrotnie", "zostaje")):
+            self.check({**both(BH, 0.6), **both(ABH, left)}, P2=p2, bez_A=fate)
+
+    def test_small_effect_that_vanishes_is_not_called_independent(self):
+        self.check({**both(BH, 0.155), **both(ABH, -0.125)}, noise=0.005, P1a="co najmniej słabo", P2="nierozstrzygnięte")
+
+    def test_twin_counts_in_every_measure(self):
+        r = self.result({**both(BH, 0.6), **both(ABH, 0.3, kind="bez_powtorki", tables=("blad", "margines"))})["miary"]["srednia"]
+        for key, want in (("V_bez_A", (0.6 - 0.3) / 1.3), ("dV", 0.3 / 1.3), ("S_bez_A", 0.3), ("dS", 0.3)):
+            self.assertAlmostEqual(r["roznica"][key]["wartosc"], want, delta=0.03)
+            self.assertAlmostEqual(r["roznica"][key]["wartosc"], r["powtorka"][key]["wartosc"] - r["blizniak"][key]["wartosc"], places=9)
+
+    def test_nothing_left_to_lose(self):
+        """Bez A i B kopiowanie znika całkiem. Brak skutku H niczego wtedy nie mówi."""
+        change = {**both(BH, 0.6), **both(ABH, -0.6), **both((*g.A, *g.B), -7.5 / 1.5, kind="bez_powtorki", tables=("margines",))}
+        self.check(change, P2="nierozstrzygnięte, bo bez A i B nie ma czego tracić", bez_A="nierozstrzygnięte")
 
     def test_equal_neighbour(self):
-        v = self.verdict({**both(BH, 0.6), **both((*g.B, "L17.H0"), 0.6)})
-        self.assertEqual((v["P1a"], v["P1a_wyroznia_sie"], v["P1b_wyroznia_sie"]), ("tak", False, False))
+        same = {**both(BH, 0.6), **both((*g.B, "L17.H0"), 0.6)}
+        self.assertIn(self.verdict(same)["P1a_na_tle"], ("nie wykazano, że się wyróżnia", "nie wyróżnia się"))
+        self.check({**both(BH, 0.6), **both((*g.B, "L17.H0"), 0.9)}, P1a="tak", P1a_na_tle="nie wyróżnia się")
+
+    def test_neighbour_is_compared_after_subtracting_its_twin(self):
+        only_twin = {**both(BH, 0.6), **both((*g.B, "L17.H0"), 0.9, kind=None)}
+        self.check(only_twin, P1a="tak", P1a_na_tle="wyróżnia się")
 
     def test_pair(self):
-        r = g.judge(raw(both(BH, 0.6)), draws=1500)["zestawy"][f"{H}+{OTHER}"]
-        self.assertTrue(r["werdykt"]["P1a_wyroznia_sie"])
-        self.assertLess(r["wobec_par_z_jedna_z_nich"]["v"]["L17.H0+L17.H4"]["srednia"]["przedzial"][0], 0)   # Para nic nie dodaje do samej 17/4.
+        name = f"{H}+{OTHER}"
+        r = self.result(both(BH, 0.6), name)
+        self.assertEqual((r["werdykt"]["P1a_na_tle"], r["werdykt"]["para"]), ("wyróżnia się", "nie wykazano, że daje więcej niż jedna z głowic"))
+        self.assertAlmostEqual(r["wobec_par_z_jedna_z_nich"]["L17.H0+L17.H4"]["srednia"]["wartosc"], 0, delta=0.03)
+        self.check({**both(BH, 0.6), **both((*g.B, OTHER), 0.4)}, name, para="daje więcej niż każda z głowic osobno")
 
     def test_noise_means_undecided(self):
-        self.assertEqual(self.verdict(both(BH, 0.2), noise=1.0)["P1a"], "nierozstrzygnięte")
+        self.check(both(BH, 0.2), noise=1.0, P1a="nierozstrzygnięte", bez_powtorki="nierozstrzygnięte")
 
     def test_no_room(self):
-        self.assertEqual(self.verdict(both((*g.A, *g.B), -1.2))["P1a"], "nierozstrzygnięte")
+        self.check(both((*g.A, *g.B), -1.2), P1a="nierozstrzygnięte")
+        self.check({**both(BH, 0.6), **both((*g.A, *g.B), -1.2, tables=("margines",))}, P1a="nierozstrzygnięte")
 
     def test_missing_numbers_stop_the_judge(self):
         for spoil in (lambda r: r["powtorka"]["dawca"]["blad"].pop(H), lambda r: r["bez_powtorki"]["srednia"]["suma"][f"{'+'.join(BH)}"].pop(),
-                      lambda r: r["powtorka"].pop("zero"), lambda r: r["powtorka"]["zero"]["margines"].__setitem__(H, [float("nan")] * 64)):
+                      lambda r: r["powtorka"].pop("zero"), lambda r: r["powtorka"]["zero"]["margines"].__setitem__(H, [float("nan")] * 64),
+                      lambda r: r["powtorka"]["bez_zmian"]["pozne"].pop("L20.H3"), lambda r: r.pop("bez_powtorki"), lambda r: r["powtorka"]["srednia"]["pozne"].pop("L20.H3")):
             r = raw()
             spoil(r)
             with self.assertRaises(ValueError):
                 g.judge(r, draws=10)
+        g.complete(raw(), 64)
+        with self.assertRaises(ValueError):   # Wszystkie listy równe, ale za krótkie.
+            g.complete(raw(), 65)
 
-    def test_later_heads_and_power(self):
-        r = raw()
-        top = g.judge(r, draws=200)["P3_tylko_opis"]["powtorka"]["srednia"][0]
+    def test_later_heads(self):
+        top = g.judge(raw(), draws=200)["tylko_opis"]["P3"]["powtorka"]["srednia"][0]
         self.assertEqual((top["glowica"], round(top["zmiana"]["wartosc"], 6)), ("L20.H3", 0.2))
-        p = g.power(r)[H]["S"]
-        self.assertAlmostEqual(p["szansa_tak_gdy_efekt_rowny_progowi"], g.LEVEL / 2, places=6)
-        self.assertGreater(p["efekt_dajacy_tak_w_80_proc"], g.NATS)
+
+    def test_interval_level(self):
+        """Poziom przedziału na liczbach o znanym rozkładzie."""
+        y = np.random.default_rng(3).normal(0, 1, 400)
+        e = y.std(ddof=1) / 20
+        for boot in (g.Boot(400, 20_000), g.Normal()):
+            a, b = boot.show(y)["przedzial"]
+            self.assertAlmostEqual((b - a) / 2 / e, 3.05, delta=0.12)
+        d = np.random.default_rng(4).normal(5, 1, 400)
+        a, b = g.Boot(400, 20_000).show(y + d, d)["przedzial"], g.Normal().show(y + d, d)["przedzial"]
+        self.assertLess(abs(np.subtract(a, b)).max(), 0.01)
+
+    def test_power(self):
+        p = g.power(raw(), n=64, times=10)[H]
+        self.assertEqual((p["P1a"]["0"], p["P1a"]["0.4"], p["P1b"]["0.4"], p["P2"]["0"], p["bez_A"]["0"]), ({"nie": 1}, {"tak": 1}, {"tak": 1}, {"nie zależy": 1}, {"znika": 1}))
+        self.assertEqual((p["P1a_na_tle"]["0.1"], p["P1b_na_tle"]["0.1"]), ({"wyróżnia się": 1}, {"wyróżnia się": 1}))
+        self.assertNotIn("tak", p["P1a"]["0.25"])
+
+
+class VersionTest(unittest.TestCase):
+    """Zmiana samego tekstu zasad albo samego kodu zatrzymuje wznowienie i ocenę."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        names = {k: Path(folder.name) / getattr(g, k).name for k in ("RULES", "RAW", "STARTS", "PART")}
+        for k, v in {**names, "FINAL": (*g.FINAL[:-1], 64), "DRAWS": 50, "git": lambda *a: ""}.items():
+            patch = mock.patch.object(g, k, v)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(g, "frozen", lambda checked: "commit")
+        patch.start()
+        self.addCleanup(patch.stop)
+        g.RULES.write_bytes("Próg 0,25\n".encode())
+        self.sums = {"kod": g.code_digest(), "zasady": g.rules_digest()}
+
+    def test_only_the_rules_text_changes(self):
+        g.opening(self.sums, "commit")
+        g.write(g.PART, {**self.sums, "dane": raw()})
+        starts, part = g.opening(self.sums, "commit")   # Ta sama wersja: wznowienie działa.
+        self.assertEqual((len(starts), starts[1]["gotowe_ciagi"]), (2, 64))
+        g.write(g.RAW, {"sumy": self.sums, "starty": starts, "dane": part})
+        with mock.patch.object(g, "judge", lambda r: {"ok": True}):
+            self.assertTrue(g.grade()["ok"])
+            g.RULES.write_bytes("Próg 0,25\r\n".encode())   # Same końce wierszy to nie zmiana.
+            self.assertTrue(g.grade()["ok"])
+            g.RULES.write_bytes("Próg 0,20\n".encode())
+            with self.assertRaisesRegex(SystemExit, "Zasady"):
+                g.grade()
+        new = {**self.sums, "zasady": g.rules_digest()}
+        with self.assertRaisesRegex(SystemExit, "wcześniejszy start"):
+            g.opening(new, "nowy commit")
+        saved = g.STARTS.read_bytes()
+        g.STARTS.unlink()
+        with self.assertRaisesRegex(SystemExit, "brakuje zapisu startów"):   # Usunięty zapis startów nie otwiera drogi od nowa.
+            g.opening(new, "nowy commit")
+        g.PART.unlink()
+        with mock.patch.object(g, "git", lambda *a: "commit z zapisem startów"), self.assertRaisesRegex(SystemExit, "brakuje zapisu startów"):
+            g.opening(new, "nowy commit")
+        g.STARTS.write_bytes(b"[]")
+        g.write(g.PART, {**self.sums, "dane": raw()})
+        with self.assertRaisesRegex(SystemExit, "zapis części"):
+            g.opening(new, "nowy commit")
+        g.STARTS.write_bytes(saved)
+
+    def test_grade_checks_every_start(self):
+        starts, _ = g.opening(self.sums, "commit")
+        g.write(g.RAW, {"sumy": self.sums, "starty": [{**starts[0], "kod": "inny"}], "dane": raw()})
+        with self.assertRaisesRegex(SystemExit, "start pomiaru"):
+            g.grade()
+
+    def test_only_the_code_changes(self):
+        g.opening(self.sums, "commit")
+        with self.assertRaisesRegex(SystemExit, "Kod"):
+            g.opening({**self.sums, "kod": "inny"}, "commit")
+
+
+class FreezeTest(unittest.TestCase):
+    def test_frozen_only_when_committed_and_pushed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home, remote = Path(folder) / "praca", Path(folder) / "zdalne"
+
+            def git(*args, cwd=home):
+                subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "commit.gpgsign=false", *args], cwd=cwd, check=True, capture_output=True)
+            (home / "checks").mkdir(parents=True)
+            (home / "netdbg").mkdir()
+            for f in g.CODE:
+                shutil.copy(g.ROOT / f, home / f)
+            rules = home / "checks" / "KRYTERIA-17.md"
+            rules.write_text("suma-a suma-b\n", "utf-8")
+            subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+            git("init", "-q", "-b", "praca")
+            git("remote", "add", "origin", str(remote))
+            sums = {"nowe": "suma-a", "kod": "suma-b", "zasady": "tego nie ma w tekście"}
+            with mock.patch.multiple(g, ROOT=home, RULES=rules):
+                with self.assertRaisesRegex(SystemExit, "bez commita"):
+                    g.frozen(sums)
+                git("add", "."); git("commit", "-qm", "zasady")
+                with self.assertRaisesRegex(SystemExit, "wypchnięte"):
+                    g.frozen(sums)
+                git("push", "-q", "origin", "praca")
+                self.assertEqual(len(g.frozen(sums)), 40)
+                with self.assertRaisesRegex(SystemExit, "różnią się"):
+                    g.frozen({**sums, "kod": "inna"})
+                rules.write_text("suma-a suma-b, stan: szkic\n", "utf-8")
+                with self.assertRaisesRegex(SystemExit, "szkic"):
+                    g.frozen(sums)
+                rules.write_text("suma-a suma-b, zmiana\n", "utf-8")
+                with self.assertRaisesRegex(SystemExit, "bez commita"):
+                    g.frozen(sums)
+
+    def test_second_measurement_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            done = Path(folder) / "wynik.json"
+            done.write_text("{}", "utf-8")
+            with mock.patch.multiple(g, RAW=done, fetch=lambda: Path(folder), _digest=lambda p: g.FILES[p.name], Model=SimpleNamespace(load=lambda f: None)), \
+                    mock.patch.object(sys, "argv", ["x", "pomiar"]), self.assertRaisesRegex(SystemExit, "Pomiar już był"):
+                g.main()
 
 
 if __name__ == "__main__":

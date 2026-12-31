@@ -1,6 +1,7 @@
 """Czy 17/4 i 17/5 to równoległa droga kopiowania obok 17/3, 18/6 i 18/7? Zasady i progi: KRYTERIA-17.md.
 
     python research/debugger/checks/glowice_17.py proba     znane ciągi (ziarno 31): sprawdzenie kodu i moc testu
+    python research/debugger/checks/glowice_17.py moc       ocena i moc jeszcze raz z zapisanej próby, bez modelu
     python research/debugger/checks/glowice_17.py sumy      SHA-256 ciągów i kodu
     python research/debugger/checks/glowice_17.py pomiar    jeden pomiar na nowych ciągach
     python research/debugger/checks/glowice_17.py ocena     werdykty z zapisanych surowych wyników
@@ -13,6 +14,7 @@ import json
 from math import erf, sqrt
 from pathlib import Path
 import re
+import subprocess
 import sys
 import time
 
@@ -21,26 +23,28 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT)]
-from glowica_18_8 import HALF, START, digest, git, name, places, repeated, write
+from glowica_18_8 import HALF, START, digest, name, places, repeated, write
 from netdbg.batch import Batch
 from netdbg.model import FILES, REVISION, Model, _digest, fetch, parse_piece, scale
 
 RULES, RAW, VERDICT = HERE / "KRYTERIA-17.md", HERE / "wynik-17-surowy.json", HERE / "wynik-17.json"
-STARTS, PART, POWER = HERE / "wynik-17-starty.json", HERE / "wynik-17-surowy.czesc", HERE / "proba-17.json"
+STARTS, PART = HERE / "wynik-17-starty.json", HERE / "wynik-17-surowy.czesc"
+TRIAL, POWER = HERE / "proba-17-surowa.json", HERE / "proba-17.json"
 CODE = ("checks/glowice_17.py", "checks/glowica_18_8.py", "netdbg/batch.py", "netdbg/model.py")
 
 A, B = ("L16.H0",), ("L17.H3", "L18.H6", "L18.H7")
 FREE = tuple(f"L17.H{h}" for h in range(9) if h != 3)   # Warstwa 17 poza B.
 SINGLE, PAIRS = tuple((h,) for h in FREE), tuple(combinations(FREE, 2))
 MAIN = (("L17.H4",), ("L17.H5",), ("L17.H4", "L17.H5"))
-LAYERS, HEADS, LATE = 30, 9, 19   # Dopiero od tej warstwy głowica może zareagować na wyłączenie B.
+LAYERS, HEADS, LATE = 30, 9, 19   # Od tej warstwy głowica może zareagować na brak całego B. Warstwa 18 widzi tylko brak 17/3.
 KINDS, METHODS, ZERO = ("powtorka", "bez_powtorki"), ("srednia", "dawca"), "zero"
 
 # Ziarna: (ciągi z powtórką, inna pierwsza połowa bliźniaka, ciągi dawców, inna połowa dawców, przydział dawców, liczba ciągów)
 FIT, KNOWN, FINAL = (1, 35, 32), (31, 36, 37, 38, 39, 64), (41, 47, 43, 44, 45, 256)
-BOOT, DRAWS = 46, 20_000
+BOOT, DRAWS = 46, 50_000
 STRONG, WEAK, NATS, ROOM = 0.25, 0.10, 0.10, 0.3
-LEVEL = 0.05 / 9   # Trzy zestawy H razy trzy werdykty: P1a, P1b i P2.
+CLAIMS = 3 * 7 + 1   # Trzy zestawy H razy: P1a, P1b, P2, los bez A, dwa razy „wyróżnia się”, bliźniaki. Do tego para wobec pojedynczych.
+LEVEL = 0.05 / CLAIMS
 
 
 # Ciągi.
@@ -201,10 +205,14 @@ def expected(kind, method, groups=(*SINGLE, *PAIRS)):
 def complete(raw, n=None):
     """Przerwij, gdy czegokolwiek brakuje. Brak pomiaru nie może udawać wyniku."""
     lists, late = [], {f"L{l}.H{h}" for l in range(LATE, LAYERS) for h in range(HEADS)}
+    if set(raw) != set(KINDS):
+        raise ValueError("Surowe wyniki mają inną listę rodzajów ciągów.")
     for kind in KINDS:
         methods = {*METHODS, *({ZERO} if kind == "powtorka" else ())}
         if set(raw[kind]) != {"bez_zmian", *methods}:
             raise ValueError("Surowe wyniki mają inną listę sposobów wyłączania.")
+        if set(raw[kind]["bez_zmian"]) != {"blad", "margines", "pozne"} or set(raw[kind]["bez_zmian"]["pozne"]) != late:
+            raise ValueError("Surowe wyniki mają niepełny przebieg bez zmian.")
         lists += [raw[kind]["bez_zmian"][k] for k in ("blad", "margines")] + list(raw[kind]["bez_zmian"]["pozne"].values())
         for method in methods:
             part, (sets, sums_) = raw[kind][method], expected(kind, method)
@@ -225,7 +233,7 @@ def numbers(raw, method, h, kinds=KINDS):
         out |= {"u_" + k: E[name(B + h)] - E[name(B)], "v_" + k: M[name(B)] - M[name(B + h)], "s_" + k: E[name(B + h)] - S[name(B + h)]}
         if h in MAIN:
             out |= {"va_" + k: M[name(A + B)] - M[name(A + B + h)], "sa_" + k: E[name(A + B + h)] - S[name(A + B + h)],
-                    "ua_" + k: E[name(A + B + h)] - E[name(A + B)]}
+                    "zostaje_" + k: M[name(A + B)]}
         if k == "r":
             out |= {"miejsce_u": E[name(A + B)] - E[name(B)], "miejsce_v": M[name(B)] - M[name(A + B)],
                     "samo_u": E[name(h)] - np.array(raw[kind]["bez_zmian"]["blad"]), "samo_v": np.array(raw[kind]["bez_zmian"]["margines"]) - M[name(h)]}
@@ -235,9 +243,10 @@ def numbers(raw, method, h, kinds=KINDS):
 class Boot:
     """Losowanie całych ciągów. Bliźniak, dawca i wszystkie zestawy jednego ciągu idą zawsze razem."""
 
-    def __init__(self, n, draws=DRAWS, seed=BOOT):
+    def __init__(self, n, draws=None, seed=BOOT):
         rng = np.random.default_rng(seed)
-        self.w = np.stack([np.bincount(rng.integers(0, n, n), minlength=n) for _ in range(draws)]) / n
+        self.n = n
+        self.w = np.stack([np.bincount(rng.integers(0, n, n), minlength=n) for _ in range(draws or DRAWS)]) / n
 
     def show(self, top, bottom=None):
         draw, value = self.w @ top, top.mean()
@@ -255,6 +264,10 @@ def high(x):
     return max(v["przedzial"][1] for v in x)
 
 
+def inside(x, limit):
+    return low(x) > -limit and high(x) < limit
+
+
 def rivals(h):
     """Z kim porównujemy H. Pary z dokładnie jedną z głowic 17/4 i 17/5 podajemy osobno."""
     if len(h) == 1:
@@ -263,55 +276,90 @@ def rivals(h):
     return [x for x in rest if not set(x) & set(h)], [x for x in rest if set(x) & set(h)]
 
 
-def judge(raw, draws=DRAWS):
+def tables(x, boot):
+    """Miary jednego zestawu H i jednego sposobu wyłączania. roznica: powtórka minus bliźniak. Udziały dzielimy przez miejsce z powtórek."""
+    ru, rv = x["miejsce_u"], x["miejsce_v"]
+    dv, ds = {k: x["v_" + k] - x["va_" + k] for k in "rn"}, {k: x["s_" + k] - x["sa_" + k] for k in "rn"}
+    out = {}
+    for title, pick in (("roznica", lambda f: f("r") - f("n")), ("powtorka", lambda f: f("r")), ("blizniak", lambda f: f("n"))):
+        out[title] = {
+            "U": boot.show(pick(lambda k: x["u_" + k]), ru), "V": boot.show(pick(lambda k: x["v_" + k]), rv), "S": boot.show(pick(lambda k: x["s_" + k])),
+            "V_bez_A": boot.show(pick(lambda k: x["va_" + k]), rv), "S_bez_A": boot.show(pick(lambda k: x["sa_" + k])),
+            "dV": boot.show(pick(lambda k: dv[k]), rv), "dS": boot.show(pick(lambda k: ds[k])),
+            "V_bez_A_minus_cwierc_V": boot.show(pick(lambda k: x["va_" + k] - x["v_" + k] / 4), rv)}
+    left = x["zostaje_r"] - x["zostaje_n"]
+    out["kopiowanie_bez_A_i_B"] = {"margines": boot.show(left), "ponad_V": boot.show(left - (x["v_r"] - x["v_n"]))}
+    return out
+
+
+def compare(X, h, other, key, boot, down=False):
+    """Różnica parowana na tych samych ciągach: H minus inny zestaw, powtórka minus bliźniak. down: szukamy efektu w dół."""
+    rows = {m: boot.show((X[m][h][key + "_r"] - X[m][h][key + "_n"] - X[m][other][key + "_r"] + X[m][other][key + "_n"]) * (-1 if down else 1)) for m in METHODS}
+    return rows
+
+
+def stands_out(rows):
+    if min(low(r.values()) for r in rows) > 0:
+        return "wyróżnia się"
+    return "nie wyróżnia się" if any(high(r.values()) <= 0 for r in rows) else "nie wykazano, że się wyróżnia"
+
+
+def verdicts(X, h, boot, room):
+    """Wszystkie zdania o jednym zestawie H, dokładnie według tabel z KRYTERIA-17.md."""
+    t = {m: tables(X[m][h], boot) for m in METHODS}
+
+    def get(*keys, kinds=("roznica", "powtorka")):   # Warunek musi zajść w różnicy i w samych powtórkach, dla obu sposobów.
+        return [t[m][k][key] for m in METHODS for k in kinds for key in keys]
+    uv, s, dv, va = get("U", "V"), get("S"), get("dV"), get("V_bez_A")
+    if low([x for r in room.values() for x in r.values()]) < ROOM:
+        p1a = "nierozstrzygnięte"
+    else:
+        p1a = "tak" if low(uv) >= STRONG else "co najmniej słabo" if low(uv) >= WEAK else "nie" if high(uv) < WEAK else "nierozstrzygnięte"
+    p1b = "tak" if low(s) >= NATS else "odwrotnie" if high(s) <= -NATS else "nie" if inside(s, NATS) else "nierozstrzygnięte"
+    carries = p1a in ("tak", "co najmniej słabo")
+    left = [t[m]["kopiowanie_bez_A_i_B"] for m in METHODS]
+    to_lose = low([x["margines"] for x in left]) >= ROOM and low([x["ponad_V"] for x in left]) > 0
+    if not carries:
+        p2 = fate = "nie dotyczy"
+    elif low(dv) >= WEAK:
+        p2 = "zależy" if to_lose else "nierozstrzygnięte, bo bez A i B nie ma czego tracić"
+    else:
+        p2 = "odwrotnie" if high(dv) <= -WEAK else "nie zależy" if inside(dv, WEAK) and low(va) >= WEAK else "nierozstrzygnięte"
+    if carries:
+        gone = high(va) < WEAK and high(get("V_bez_A_minus_cwierc_V")) < 0
+        fate = ("zostaje" if low(va) >= WEAK else "nierozstrzygnięte" if not gone or not to_lose else
+                "znika, a brak H nawet pomaga" if high(va) <= -WEAK else "znika")
+    main, mixed = rivals(h)
+    against = {"V": {name(o): compare(X, h, o, "v", boot) for o in main}, "S": {name(o): compare(X, h, o, "s", boot, p1b == "odwrotnie") for o in main}}
+    twin = get("V", kinds=("blizniak",))
+    out = {"werdykt": {
+        "P1a": p1a, "P1a_na_tle": stands_out(against["V"].values()) if carries else "nie dotyczy",
+        "P1b": p1b, "P1b_na_tle": stands_out(against["S"].values()) if p1b in ("tak", "odwrotnie") else "nie dotyczy",
+        "P2": p2, "bez_A": fate,
+        "bez_powtorki": "blisko zera" if inside(twin, WEAK) else "działa też poza kopiowaniem" if low(twin) >= WEAK or high(twin) <= -WEAK else "nierozstrzygnięte"},
+        "miary": t, "wobec_innych": against}
+    if len(h) > 1:
+        parts = {x: compare(X, h, (x,), "v", boot) for x in h}
+        out["wobec_pojedynczych"] = parts
+        out["wobec_par_z_jedna_z_nich"] = {name(o): compare(X, h, o, "v", boot) for o in mixed}
+        out["werdykt"]["para"] = "daje więcej niż każda z głowic osobno" if min(low(r.values()) for r in parts.values()) > 0 else "nie wykazano, że daje więcej niż jedna z głowic"
+    return out
+
+
+def judge(raw, draws=None):
     complete(raw)
     boot = Boot(len(raw["powtorka"]["bez_zmian"]["blad"]), draws)
     X = {m: {h: numbers(raw, m, h) for h in (*SINGLE, *PAIRS)} for m in METHODS}
     room = {m: {k: boot.show(X[m][MAIN[0]]["miejsce_" + k]) for k in "uv"} for m in METHODS}
-    enough = low([x for r in room.values() for x in r.values()]) >= ROOM
-    out = {"poziom": LEVEL, "ciagi": boot.w.shape[1], "miejsce": room, "zestawy": {}}
-    for h in MAIN:
-        r = {"miary": {}}
-        for m in METHODS:
-            x = X[m][h]
-            ru, rv = x["miejsce_u"], x["miejsce_v"]
-            r["miary"][m] = {
-                "U": boot.show(x["u_r"] - x["u_n"], ru), "V": boot.show(x["v_r"] - x["v_n"], rv), "S": boot.show(x["s_r"] - x["s_n"]),
-                "V_bez_A": boot.show(x["va_r"] - x["va_n"], rv), "S_bez_A": boot.show(x["sa_r"] - x["sa_n"]),
-                "dV": boot.show(x["v_r"] - x["v_n"] - x["va_r"] + x["va_n"], rv), "dS": boot.show(x["s_r"] - x["s_n"] - x["sa_r"] + x["sa_n"]),
-                "tylko_powtorka": {"U": boot.show(x["u_r"], ru), "V": boot.show(x["v_r"], rv), "S": boot.show(x["s_r"])},
-                "tylko_bez_powtorki": {"U": boot.show(x["u_n"], ru), "V": boot.show(x["v_n"], rv), "S": boot.show(x["s_n"])},
-                "samo_H": {"blad": boot.show(x["samo_u"]), "margines": boot.show(x["samo_v"])}}
-
-        def over(others, key):   # Różnica parowana: H minus inny zestaw, na tych samych ciągach.
-            return {name(o): {m: boot.show(X[m][h][key + "_r"] - X[m][h][key + "_n"] - X[m][o][key + "_r"] + X[m][o][key + "_n"]) for m in METHODS} for o in others}
-        main, mixed = rivals(h)
-        r["wobec_innych"] = {k: over(main, k) for k in "vs"}
-        r["wobec_par_z_jedna_z_nich"] = {k: over(mixed, k) for k in "vs"}
-        best = {k: low([x[m] for x in r["wobec_innych"][k].values() for m in METHODS]) > 0 for k in "vs"}
-        get = lambda *keys: [r["miary"][m][k] for m in METHODS for k in keys]
-        uv, s = get("U", "V"), get("S")
-        a = ("nierozstrzygnięte" if not enough else "tak" if low(uv) >= STRONG else "słabo" if low(uv) >= WEAK else
-             "nie" if high(uv) < WEAK else "nierozstrzygnięte")
-        b = "tak" if low(s) >= NATS else "odwrotnie" if high(s) <= -NATS else "nie" if low(s) > -NATS and high(s) < NATS else "nierozstrzygnięte"
-        if a in ("tak", "słabo"):
-            dv = get("dV")
-            p2 = "zależy" if low(dv) >= WEAK else "nie zależy" if low(dv) > -WEAK and high(dv) < WEAK else "nierozstrzygnięte"
-            gone = p2 == "zależy" and low(get("V_bez_A")) > -WEAK and high(get("V_bez_A")) < WEAK
-        else:
-            p2, gone = "nie dotyczy", False
-        still = [r["miary"][m]["tylko_bez_powtorki"]["V"] for m in METHODS]
-        ds = get("dS")
-        r["werdykt"] = {"P1a": a, "P1a_wyroznia_sie": best["v"], "P1b": b, "P1b_wyroznia_sie": best["s"], "P2": p2, "P2_znika": gone,
-                        "P2_ponad_sume": "zależy" if low(ds) >= NATS else "nie zależy" if low(ds) > -NATS and high(ds) < NATS else "nierozstrzygnięte",
-                        "bez_powtorki_blisko_zera": low(still) > -WEAK and high(still) < WEAK}
-        out["zestawy"][name(h)] = r
-    out["wzorzec_A"] = {m: boot.show(np.array(raw["powtorka"][m]["blad"][name(A + B)]) - np.array(raw["powtorka"][m]["suma"][name(B + A)])) for m in METHODS}
     zero = {h: numbers(raw, ZERO, h, ("powtorka",)) for h in MAIN}
-    out["zero_tylko_opis"] = {name(h): {"U": boot.show(x["u_r"], x["miejsce_u"]), "V": boot.show(x["v_r"], x["miejsce_v"]), "S": boot.show(x["s_r"]),
-                                        "V_bez_A": boot.show(x["va_r"], x["miejsce_v"]), "S_bez_A": boot.show(x["sa_r"])} for h, x in zero.items()}
-    out["P3_tylko_opis"] = {kind: {m: later(raw, kind, m, boot) for m in METHODS} for kind in KINDS}
-    return out
+    return {
+        "poziom": LEVEL, "ciagi": boot.n, "miejsce": room, "zestawy": {name(h): verdicts(X, h, boot, room) for h in MAIN},
+        "tylko_opis": {
+            "samo_H": {name(h): {m: {"blad": boot.show(X[m][h]["samo_u"]), "margines": boot.show(X[m][h]["samo_v"])} for m in METHODS} for h in MAIN},
+            "S_dla_A_zamiast_H": {m: boot.show(np.array(raw["powtorka"][m]["blad"][name(A + B)]) - np.array(raw["powtorka"][m]["suma"][name(B + A)])) for m in METHODS},
+            "zero": {name(h): {"U": boot.show(x["u_r"], x["miejsce_u"]), "V": boot.show(x["v_r"], x["miejsce_v"]), "S": boot.show(x["s_r"]),
+                               "V_bez_A": boot.show(x["va_r"], x["miejsce_v"]), "S_bez_A": boot.show(x["sa_r"])} for h, x in zero.items()},
+            "P3": {kind: {m: later(raw, kind, m, boot) for m in METHODS} for kind in KINDS}}}
 
 
 def later(raw, kind, method, boot):
@@ -335,33 +383,69 @@ def quantile(p):
     return a
 
 
-def power(raw, n=FINAL[-1]):
-    """Szansa przejścia jednego warunku na n ciągach, ze zmienności znanych ciągów. Większy z dwóch błędów (średnia, dawca)."""
+class Normal:
+    """Przedział z rozkładu normalnego. Zastępuje losowanie tylko przy liczeniu mocy, bo jest tysiące razy szybszy."""
     crit = quantile(1 - LEVEL / 2)
+
+    def show(self, top, bottom=None):
+        value, y = top.mean(), top
+        if bottom is not None:   # Błąd ilorazu, metoda delta.
+            d = bottom.mean()
+            value = value / d
+            y = (top - value * bottom) / d
+        e = self.crit * y.std(ddof=1) / sqrt(len(y))
+        return {"wartosc": value, "przedzial": [value - e, value + e]}
+
+
+def shifted(X, h, share, extra, without):
+    """Zmienność ze znanych ciągów, a średnie efekty ustalone: U = V = share, S = extra, V bez A = without. Bliźniaki i S bez A: zero.
+    Pozostałe głowice i pary są słabsze o 0,10 miejsca i o 0,10 nata."""
+    def moved(v, mean):
+        return v - v.mean() + mean
+    out = {}
+    for m in METHODS:
+        out[m] = {}
+        for o, x in X[m].items():
+            a, b = (share, extra) if o == h else (share - WEAK, extra - NATS)
+            ru, rv, y = x["miejsce_u"].mean(), x["miejsce_v"].mean(), dict(x)
+            for k, mean in {"u_r": a * ru, "v_r": a * rv, "s_r": b, "va_r": without * rv, "sa_r": 0, **dict.fromkeys(("u_n", "v_n", "s_n", "va_n", "sa_n"), 0)}.items():
+                if k in y:
+                    y[k] = moved(y[k], mean)
+            out[m][o] = y
+    return out
+
+
+def power(raw, n=None, times=400, seed=48):
+    """Jak często całe zasady dają dany werdykt, gdy prawdziwy efekt jest znany. Ciągi losujemy ze znanych, ze zwracaniem."""
+    n, rng, boot = n or FINAL[-1], np.random.default_rng(seed), Normal()
+    X = {m: {h: numbers(raw, m, h) for h in (*SINGLE, *PAIRS)} for m in METHODS}
+    size = len(raw["powtorka"]["bez_zmian"]["blad"])
+    plans = {"P1a": [(e, 0, 0, e) for e in (0, 0.1, 0.15, 0.25, 0.3, 0.35, 0.4)], "P1b": [(0.4, e, 0, e) for e in (0, 0.1, 0.2, 0.3, 0.4)],
+             "P2": [(0.4, 0, 0.4 - e, e) for e in (0, 0.1, 0.15, 0.2)], "bez_A": [(0.4, 0, e, e) for e in (0, 0.05, 0.1, 0.15, 0.2)],
+             "P1a_na_tle": [(0.4, 0, 0, 0.1)], "P1b_na_tle": [(0.4, 0.4, 0, 0.1)]}
     out = {}
     for h in MAIN:
-        X = [numbers(raw, m, h) for m in METHODS]
-
-        def error(make, bottom=None):
-            worst = 0
-            for x in X:
-                y, d = make(x), 1.0
-                if bottom:
-                    d = x[bottom].mean()
-                    y = y - y.mean() / d * x[bottom]   # Błąd ilorazu, metoda delta.
-                worst = max(worst, y.std(ddof=1) / sqrt(n) / abs(d))
-            return worst
-        rows = {"U": (error(lambda x: x["u_r"] - x["u_n"], "miejsce_u"), STRONG, WEAK), "V": (error(lambda x: x["v_r"] - x["v_n"], "miejsce_v"), STRONG, WEAK),
-                "S": (error(lambda x: x["s_r"] - x["s_n"]), NATS, NATS), "dS": (error(lambda x: x["s_r"] - x["s_n"] - x["sa_r"] + x["sa_n"]), NATS, NATS),
-                "dV": (error(lambda x: x["v_r"] - x["v_n"] - x["va_r"] + x["va_n"], "miejsce_v"), WEAK, WEAK)}
-        out[name(h)] = {k: {"blad_standardowy": e, "prog_tak": yes, "szansa_tak_gdy_efekt_rowny_progowi": normal(-crit),
-                            "szansa_wykryc_ze_nie_zero_gdy_efekt_rowny_progowi": normal(yes / e - crit),
-                            "efekt_dajacy_tak_w_80_proc": yes + (crit + quantile(0.8)) * e,
-                            "szansa_nie_gdy_efekt_zero": (normal(no / e - crit) if k in "UV" else 2 * normal(no / e - crit) - 1)} for k, (e, yes, no) in rows.items()}
+        for key, plan in plans.items():
+            for share, extra, without, shown in plan:
+                Y, found = shifted(X, h, share, extra, without), {}
+                for _ in range(times):
+                    pick = rng.integers(0, size, n)
+                    Z = {m: {o: {k: v[pick] for k, v in x.items()} for o, x in Y[m].items()} for m in METHODS}
+                    room = {m: {k: boot.show(Z[m][h]["miejsce_" + k]) for k in "uv"} for m in METHODS}
+                    v = verdicts(Z, h, boot, room)["werdykt"][key]
+                    found[v] = found.get(v, 0) + 1
+                out.setdefault(name(h), {}).setdefault(key, {})[str(shown)] = {k: c / times for k, c in sorted(found.items(), key=lambda x: -x[1])}
     return out
 
 
 # Zamrożenie i polecenia.
+
+def git(*args):
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"Nie mogę sprawdzić zamrożenia: git {args[0]} zwrócił błąd.")
+    return r.stdout.strip()
+
 
 def code_digest():
     """Jedna suma dla plików pomiaru. Końce wierszy Windows nie zmieniają wyniku."""
@@ -371,11 +455,25 @@ def code_digest():
     return h.hexdigest()
 
 
-def frozen(values):
+def rules_digest():
+    """Suma treści zasad. Końce wierszy Windows nie zmieniają wyniku."""
+    return sha256(RULES.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def same_version(saved, now, what):
+    """Kod i zasady muszą być te same od pierwszego otwarcia ciągów do oceny."""
+    for key, title in (("kod", "Kod"), ("zasady", "Zasady")):
+        if saved.get(key) != now[key]:
+            sys.exit(f"{title}: inna wersja niż ta, z którą powstał {what}. Przerywam.")
+
+
+def frozen(checked):
     """Commit z zamrożonymi zasadami. Odmów, gdy cokolwiek różni się od wersji zapisanej i wypchniętej."""
     rules = RULES.read_text("utf-8")
-    if any(s not in rules for s in values):
+    if any(s not in rules for key, s in checked.items() if key != "zasady"):
         sys.exit("Kod albo ciągi różnią się od zamrożonych w KRYTERIA-17.md.")
+    if re.search("szkic|do uzupełnienia", rules, re.I):
+        sys.exit("KRYTERIA-17.md to jeszcze szkic.")
     files = [str(RULES), *(str(ROOT / f) for f in CODE)]
     if git("status", "--porcelain", "--", *files):
         sys.exit("Zasady albo kod mają zmiany bez commita.")
@@ -385,24 +483,63 @@ def frozen(values):
     return commit
 
 
+def opening(checked, commit):
+    """Dopisz otwarcie nowych ciągów i zwróć gotową część pomiaru. Odmów, gdy poprzednie starty miały inny kod albo inne zasady."""
+    if not STARTS.exists() and (PART.exists() or git("log", "--all", "--format=%H", "--", str(STARTS))):
+        sys.exit("Nowe ciągi były już otwierane, ale brakuje zapisu startów. Przywróć wynik-17-starty.json.")
+    starts = json.loads(STARTS.read_text("utf-8")) if STARTS.exists() else []
+    for x in starts:
+        same_version(x, checked, "wcześniejszy start")
+    part = json.loads(PART.read_text("utf-8")) if PART.exists() else {}
+    if part:
+        same_version(part, checked, "zapis części pomiaru")
+    raw = part.get("dane", {})
+    starts.append({"czas_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kod": checked["kod"], "zasady": checked["zasady"],
+                   "commit_kryteriow": commit, "gotowe_ciagi": len(raw["powtorka"]["bez_zmian"]["blad"]) if raw else 0})
+    write(STARTS, starts)
+    return starts, raw
+
+
+def grade():
+    """Ocena zapisanych surowych wyników tą samą wersją kodu i zasad, z którą zrobiono pomiar."""
+    raw, now = json.loads(RAW.read_text("utf-8")), {"kod": code_digest(), "zasady": rules_digest()}
+    same_version(raw["sumy"], now, "surowy wynik")
+    for x in raw["starty"]:
+        same_version(x, now, "start pomiaru")
+    frozen(raw["sumy"])
+    complete(raw["dane"], FINAL[-1])
+    return {"suma_surowych": sha256(RAW.read_bytes().replace(b"\r\n", b"\n")).hexdigest(), **{"suma_" + k: v for k, v in now.items()}, **judge(raw["dane"])}
+
+
 def short(result):
     for h, r in result["zestawy"].items():
         print(h, json.dumps(r["werdykt"], ensure_ascii=False))
-        for m, x in r["miary"].items():
-            print("  ", m, "  ".join(f"{k} {x[k]['wartosc']:.3f} [{x[k]['przedzial'][0]:.3f}, {x[k]['przedzial'][1]:.3f}]" for k in ("U", "V", "S", "V_bez_A", "S_bez_A", "dV", "dS")))
+        for m, t in r["miary"].items():
+            for k in ("roznica", "powtorka", "blizniak"):
+                print(f"   {m:8}{k:9}", "  ".join(f"{key} {x['wartosc']:.3f} [{x['przedzial'][0]:.3f}, {x['przedzial'][1]:.3f}]" for key, x in t[k].items() if "cwierc" not in key))
+            print("   ", {k: [round(q, 3) for q in x["przedzial"]] for k, x in t["kopiowanie_bez_A_i_B"].items()})
+
+
+def trial():
+    """Ocena i moc z zapisanej próby na znanych ciągach."""
+    saved = json.loads(TRIAL.read_text("utf-8"))
+    result, chance = judge(saved["dane"]), power(saved["dane"])
+    write(POWER, {"opis": "Znane ciągi, ziarno 31. To próba kodu i mocy, a nie wynik.", "ciagi": KNOWN[-1], "kod_proby": saved["kod"], "kod_oceny": code_digest(),
+                  "sekundy_proby": saved["sekundy"], "moc_na_256_ciagach": chance, "ocena": result})
+    short(result)
+    for h, x in chance.items():
+        for key, rows in x.items():
+            print(h, key, json.dumps(rows, ensure_ascii=False))
 
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     if mode == "ocena":
-        raw = json.loads(RAW.read_text("utf-8"))
-        if raw["sumy"]["kod"] != code_digest():
-            sys.exit("Kod oceny jest inny niż przy pomiarze. Nie oceniam.")
-        frozen(raw["sumy"].values())
-        complete(raw["dane"], FINAL[-1])
-        result = {"suma_surowych": sha256(RAW.read_bytes().replace(b"\r\n", b"\n")).hexdigest(), "suma_kodu": code_digest(), **judge(raw["dane"])}
+        result = grade()
         write(VERDICT, result)
         return short(result)
+    if mode == "moc":
+        return trial()
     if mode not in ("proba", "sumy", "pomiar"):
         sys.exit(__doc__)
     folder = fetch()
@@ -413,31 +550,21 @@ def main():
     if mode == "sumy":
         return print(json.dumps({**sums(model), "kod": code_digest()}, indent=1))
     if mode == "proba":
-        started = time.time()
+        started, code = time.time(), code_digest()
         raw = measure(model, *material(model, KNOWN), fit_means(model))
-        result = judge(raw)
-        write(POWER, {"opis": "Znane ciągi, ziarno 31. To próba kodu i mocy, a nie wynik.", "ciagi": KNOWN[-1], "kod": code_digest(),
-                      "sekundy": round(time.time() - started), "moc_na_256_ciagach": power(raw), "ocena": result})
-        short(result)
-        return print(json.dumps(power(raw), indent=1))
+        if code != code_digest():
+            sys.exit("Kod zmienił się w trakcie próby. Nie zapisuję.")
+        write(TRIAL, {"opis": "Próba na znanych ciągach, ziarno 31. Układ jak w wynik-17-surowy.json. To nie jest wynik.", "kod": code,
+                      "sekundy": round(time.time() - started), "dane": raw})
+        return trial()
     if RAW.exists():
         sys.exit("Pomiar już był. Nowe ciągi otwieramy tylko raz.")
-    checked = {**sums(model), "kod": code_digest()}
-    commit = frozen(checked.values())
-    starts = json.loads(STARTS.read_text("utf-8")) if STARTS.exists() else []
-    if any(x["kod"] != checked["kod"] for x in starts):
-        sys.exit("Nowe ciągi otwarto już innym kodem. Nie mierzę.")
-    raw = json.loads(PART.read_text("utf-8")) if PART.exists() else {}
-    if raw and raw["kod"] != checked["kod"]:
-        sys.exit("Część pomiaru powstała innym kodem. Nie mierzę.")
-    raw = raw.get("dane", {})
-    starts.append({"czas_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kod": checked["kod"], "commit_kryteriow": commit,
-                   "gotowe_ciagi": len(raw["powtorka"]["bez_zmian"]["blad"]) if raw else 0})
-    write(STARTS, starts)
+    checked = {**sums(model), "kod": code_digest(), "zasady": rules_digest()}
+    starts, raw = opening(checked, frozen(checked))
     started = time.time()
-    raw = measure(model, *material(model, FINAL), fit_means(model), raw, lambda r: write(PART, {"kod": checked["kod"], "dane": r}))
+    raw = measure(model, *material(model, FINAL), fit_means(model), raw, lambda r: write(PART, {"kod": checked["kod"], "zasady": checked["zasady"], "dane": r}))
     write(RAW, {"opis": "Każda lista ma jedną liczbę dla każdego ciągu. Klucze: rodzaj ciągów, sposób wyłączania, miara, zestaw. Miary opisuje KRYTERIA-17.md.",
-                "sumy": checked, "commit_kryteriow": commit, "starty": starts, "rewizja_modelu": REVISION, "pliki_modelu": files,
+                "sumy": checked, "commit_kryteriow": starts[-1]["commit_kryteriow"], "starty": starts, "rewizja_modelu": REVISION, "pliki_modelu": files,
                 "numpy": np.__version__, "sekundy_ostatniego_startu": round(time.time() - started), "dane": raw})
     PART.unlink()
     print("Zapisano surowe wyniki. Ocena: glowice_17.py ocena")

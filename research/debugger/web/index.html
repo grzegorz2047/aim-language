@@ -53,6 +53,19 @@
   <section id="podglad" data-title="Podgląd"><h2>Podgląd w tym miejscu</h2><div id="watch"></div></section>
   <section id="zmiana" data-title="Zmiana"><h2>Przed zmianą i po niej</h2><div id="compare"></div></section>
   </div>
+  <section id="przyczyny" data-title="Przyczyny" class="wide"><h2>Mapa przyczyn</h2>
+    <p class="muted">Wyłącza po kolei każdą głowicę i każdy blok MLP i mierzy, o ile gorzej sieć przewiduje właściwe słowo. Potem sprawdza pary najważniejszych części. Zmian z góry strony tu nie widać. Części wyłączone na stałe wpisz poniżej.</p>
+    <form id="causeform">
+      <label class="full">Zdania, jedno w wierszu <textarea id="ctexts" rows="2" spellcheck="false"></textarea></label>
+      <label>albo losowe ciągi z powtórką <input id="cseq" type="number" min="0" max="256" value="0"></label>
+      <label>Wyłączanie <select id="cmethod"><option value="zero">zero</option><option value="srednia">średnia</option></select></label>
+      <label>Pomiar <select id="cmeasure"><option value="">domyślny</option><option value="odpowiedz">odpowiedź na końcu</option><option value="powtorka">w powtórkach</option><option value="nastepne">każde następne słowo</option></select></label>
+      <label>Stale wyłączone <input id="cfixed" placeholder="np. L16.H0" spellcheck="false" autocomplete="off"></label>
+      <label>Własna para lub zestaw <input id="csets" placeholder="np. L17.H3+L18.H6" spellcheck="false" autocomplete="off"></label>
+      <label class="check"><input id="cpairs" type="checkbox" checked> sprawdź też 66 par</label>
+      <button class="main">Policz mapę</button>
+    </form>
+    <div id="causes"></div></section>
   <section id="czesc" data-title="Część" class="wide"><h2>Wybrana część</h2><div id="piece"></div></section>
   <section id="spis" data-title="Spis"><h2>Spis głowic</h2><div id="heads"></div></section>
   <section id="znaleziska" data-title="Znaleziska"><h2>Znaleziska z pliku</h2><div id="findings"></div></section>

@@ -91,6 +91,18 @@ td, th { padding: 2px 6px 2px 0; vertical-align: middle; }
 .scale { display: inline-block; width: 90px; height: 9px; border-radius: 3px; vertical-align: middle; }
 pre { margin: 0; max-height: 420px; overflow: auto; background: var(--page); border-radius: 6px; padding: 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; }
 pre .c { color: var(--soft); } pre .k { color: var(--link); }
+textarea { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; width: 100%; resize: vertical; }
+#causeform { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-bottom: 10px; }
+#causeform label:not(.check) { display: grid; gap: 2px; color: var(--soft); font-size: 12.5px; }
+#causeform label > * { color: var(--ink); font-size: 14px; }
+#causeform .full { flex-basis: 100%; }
+#causeform .check { padding-bottom: 5px; }
+progress { width: 100%; height: 10px; accent-color: var(--blue); }
+.heat .none { background: repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 6px); }
+.causes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 16px; align-items: start; }
+.causes > * { min-width: 0; }
+.sets { max-width: 720px; }
+.mark { font-size: 12px; white-space: nowrap; }
 .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
 .path button[aria-current] { font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; align-items: center; }
@@ -107,8 +119,9 @@ pre .c { color: var(--soft); } pre .k { color: var(--link); }
   #tabs button[aria-current] { border-color: var(--link); font-weight: 600; }
   section { display: none; padding: 10px; }
   body[data-tab=mapa] #mapa, body[data-tab=podglad] #podglad, body[data-tab=slad] #slad, body[data-tab=zmiana] #zmiana,
-  body[data-tab=czesc] #czesc, body[data-tab=spis] #spis, body[data-tab=znaleziska] #znaleziska { display: block; }
+  body[data-tab=przyczyny] #przyczyny, body[data-tab=czesc] #czesc, body[data-tab=spis] #spis, body[data-tab=znaleziska] #znaleziska { display: block; }
   .flow { columns: 1; }
+  .causes { grid-template-columns: minmax(0, 1fr); }
   .col { display: block; }
   #map { max-height: none; }
 }
@@ -116,8 +129,9 @@ pre .c { color: var(--soft); } pre .k { color: var(--link); }
   header { position: static; }
   #tabs { position: sticky; top: 0; background: var(--surface); }
   .group > span, .long { display: none; }
-  button, input, select { min-height: 34px; }
+  button, input, select, textarea { min-height: 34px; }
   .chip button, button.piece { min-height: 26px; }
+  #causeform label:not(.check) { flex: 1 1 100%; }
   .heat button, #map .cell { min-height: 0; }
   #map .cell { height: 26px; line-height: 26px; }
   #helptext { grid-template-columns: 1fr; }

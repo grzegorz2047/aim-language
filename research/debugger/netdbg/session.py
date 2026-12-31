@@ -9,6 +9,7 @@ import numpy as np
 
 from . import rules
 from .aimview import AimView
+from .causes import Causes, repeated
 from .findings import KINDS, Findings
 from .model import parse_piece, softmax
 from .runner import Runner, parse_edit
@@ -35,6 +36,7 @@ class Session:
         self.found = findings or Findings()
         self.examples = examples or EXAMPLES
         self._runs, self._lock = OrderedDict(), threading.RLock()
+        self.causes, self._job = Causes(model), {"state": "idle"}
 
     # Przebiegi.
     def _ids(self, text=None, ids=None, chat=False):
@@ -203,6 +205,59 @@ class Session:
                 "layers_before": by_layer(a), "layers_after": by_layer(b), "ms": round(b.ms, 1),
                 "from_layer": min([self.cfg.layers, *(e.piece.layer for e in (parse_edit(x, self.cfg) for x in edits)
                                                      if e.piece.layer >= 0)])}
+
+    # Mapa przyczyn.
+    def map_input(self, texts=(), sequences=0, seed=1, chat=False, target=None, fixed=(), sets=(), **options):
+        """Teksty z formularza albo wiersza poleceń zamień na wejście mapy."""
+        if sequences:
+            if texts:
+                raise ValueError("Podaj zdania albo liczbę ciągów, nie jedno i drugie.")
+            rows, texts, kind = repeated(self.m, int(seed), max(1, min(int(sequences), 256))).tolist(), None, "ciagi"
+            source = {"sequences": len(rows), "seed": int(seed)}
+        else:
+            texts = [t for t in texts if t.strip()]
+            if not texts:
+                raise ValueError("Wpisz co najmniej jedno zdanie.")
+            rows, kind, source = [self._ids(t, chat=chat) for t in texts], "zdania", {"chat": bool(chat)}
+        return {"rows": rows, "texts": texts, "kind": kind, "source": source, "fixed": fixed, "sets": sets,
+                "target": self.m.find_word(target) if isinstance(target, str) else target, **options}
+
+    def map_start(self, texts=(), sequences=0, seed=1, chat=False, measure=None, method="zero", fixed=(), sets=(), pairs=True):
+        """Zacznij liczyć w tle. Postęp podaje map_status, a przerywa map_stop."""
+        args = self.map_input(texts, sequences, seed, chat, None, fixed, sets, measure=measure or None, method=method, pairs=pairs)
+        with self._lock:
+            if self._job["state"] == "running":
+                raise ValueError("Mapa już się liczy. Przerwij ją albo poczekaj.")
+            job = self._job = {"state": "running", "done": 0, "total": 0, "stage": "przebieg bez zmian", "started": time.time(),
+                               "stop": threading.Event()}
+
+        def progress(done, total, stage):
+            job.update(done=done, total=total, stage=stage)
+
+        def work():
+            try:
+                job["result"] = self.causes.run(**args, progress=progress, stopped=job["stop"].is_set)
+                job["state"] = "stopped" if job["result"]["stopped"] else "done"
+            except ValueError as err:
+                job.update(state="error", error=str(err))
+            except Exception as err:  # Wątek nie może zniknąć po cichu.
+                job.update(state="error", error=f"Błąd debuggera: {type(err).__name__}: {err}")
+        threading.Thread(target=work, daemon=True).start()
+        return self.map_status()
+
+    def map_status(self):
+        job = self._job
+        r = {k: job[k] for k in ("state", "done", "total", "stage", "error") if k in job}
+        if job["state"] == "running":
+            r["seconds"] = round(time.time() - job["started"], 1)
+        elif "result" in job:
+            r["result"] = job["result"]
+        return r
+
+    def map_stop(self):
+        if "stop" in self._job:
+            self._job["stop"].set()
+        return self.map_status()
 
     # Same wagi.
     def weights(self, piece):

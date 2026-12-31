@@ -1,8 +1,10 @@
 """Lokalna strona. Tylko biblioteka standardowa, tylko ten komputer, bez połączeń z siecią."""
 
+import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import inspect
 import json
+import os
 from pathlib import Path
 import threading
 
@@ -10,11 +12,13 @@ import threading
 WEB = Path(__file__).resolve().parents[1] / "web"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 CALLS = ("info", "run", "stop", "watch", "here", "trail", "why", "verify", "compare", "weights", "heads",
-         "findings", "load_findings", "aim")
+         "findings", "load_findings", "aim", "map_start", "map_status", "map_stop")
+QUICK = ("map_status", "map_stop")  # Nie czekają na inne obliczenia.
+PORT = 8791
 MAX_BODY = 8 * 1024 * 1024
 
 
-def make_server(session, port=8765):
+def make_server(session, port=PORT):
     lock = threading.Lock()  # Obliczenia po kolei. NumPy i tak używa wszystkich rdzeni.
 
     class Handler(BaseHTTPRequestHandler):
@@ -64,7 +68,7 @@ def make_server(session, port=8765):
                     inspect.signature(call).bind(**args)
                 except TypeError as err:
                     raise ValueError(f"Niepoprawne pola zapytania {name}: {err}.") from None
-                with lock:
+                with contextlib.nullcontext() if name in QUICK else lock:
                     result = call(**args)
             except ValueError as err:
                 return self.reply(400, {"error": str(err)})
@@ -78,6 +82,9 @@ def make_server(session, port=8765):
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.daemon_threads = True
+    class Server(ThreadingHTTPServer):
+        daemon_threads = True
+        allow_reuse_address = os.name != "nt"  # Na Windows ta opcja wpuściłaby dwa programy na jeden port.
+
+    server = Server(("127.0.0.1", port), Handler)
     return server

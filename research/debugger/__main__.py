@@ -5,6 +5,7 @@
   python research/debugger krok "…" --stop "L23.H4[:3]>0.5"        biegnij do warunku
   python research/debugger porownaj "…" --zmiana L23.H4=off        przed zmianą i po niej
   python research/debugger slad "…" --droga L23.H4:4 L0.MLP:3      skąd wzięła się odpowiedź
+  python research/debugger mapa "The capital of France is"         wyłącz osobno każdą głowicę i MLP, potem pary
   python research/debugger wagi L23.H4                             same wagi, bez tekstu
   python research/debugger kod L23.H4 "…" --zapisz wynik           część jako program AIM
   python research/debugger --siec mala …                           mała sieć ze znaną odpowiedzią
@@ -12,15 +13,20 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
+import signal
 import sys
+import threading
+import time
 import webbrowser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from netdbg import runner, synthetic
+from netdbg import causes, runner, synthetic
 from netdbg.findings import Findings
 from netdbg.model import Model, fetch, parse_piece
+from netdbg.server import PORT, make_server
 from netdbg.session import Session
 
 
@@ -106,6 +112,66 @@ def slad(s, a):
     return r, "\n".join(lines)
 
 
+def mapa(s, a):
+    last = [0.0]
+
+    def progress(done, total, stage):
+        if time.time() - last[0] > 0.5 or done == total:
+            last[0] = time.time()
+            print(f"\r{stage}: {done} z {total}   ", end="", file=sys.stderr, flush=True)
+    stop = threading.Event()
+    before = signal.signal(signal.SIGINT, lambda *_: stop.set())  # Ctrl+C kończy liczenie i pokazuje to, co już jest.
+    try:
+        if a.powtorz:
+            r, same = causes.again(s.causes, json.loads(Path(a.powtorz).read_text("utf-8")), progress=progress, stopped=stop.is_set)
+        else:
+            texts = [*a.zdania, *(Path(a.plik).read_text("utf-8-sig").splitlines() if a.plik else [])]
+            args = s.map_input(texts, a.ciagi, a.ziarno, a.rozmowa, a.odpowiedz, a.stale, [x.split("+") for x in a.zestaw])
+            r, same = s.causes.run(**args, measure=a.mierz, method=a.wylaczanie, pairs=not a.bez_par, pos=a.slowo,
+                                   progress=progress, stopped=stop.is_set), None
+    finally:
+        signal.signal(signal.SIGINT, before)
+        print(file=sys.stderr)
+    if a.zapisz:
+        path = Path(a.zapisz)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+
+    def value(x, key="effect"):
+        return "nie zmierzono" if x[key] is None else f"{x[key]:+.3f}"
+
+    def noise(x):
+        return "" if x["sd"] is None else f"  ±{x['sd']:.3f}, dodatni w {x['helps']} z {x['n']}"
+    lines = [f"Mapa przyczyn. Teksty: {len(r['texts'])}. Pomiar: {r['measure_text']}. Wyłączanie: {r['method_text']}."
+             + (f" Stale wyłączone: {', '.join(r['fixed'])}." if r["fixed"] else "")]
+    if len(r["texts"]) == 1 and r["measure"] == "odpowiedz" and r["places"][0]["words"]:
+        lines.append(f"Śledzone słowo: „{r['places'][0]['words'][0]}”, szansa {pct(math.exp(-r['loss'][0]))}")
+    if r["stopped"]:
+        lines.append(f"PRZERWANO. Zmierzone części: {r['measured']} z {len(r['parts'])}. Pozostałych nie zmierzono.")
+    lines.append(f"  {'część':10}{'skutek':>9}{'wkład':>9}")
+    for x in r["parts"][:a.ile]:
+        share = "" if x["share"] is None else f"{x['share']:+.3f}"
+        lines.append(f"  {x['piece']:10}{value(x):>9}{share:>9}{noise(x)}" + (f"  [{x['mark']}]" if x["mark"] else ""))
+    for mark in ("duży wkład, mały skutek", "mały wkład, duży skutek"):
+        found = [x["piece"] for x in r["parts"] if x["mark"] == mark]
+        lines.append(f"{mark[0].upper() + mark[1:]}: {', '.join(found[:a.ile]) or 'nic'}" + (f" i {len(found) - a.ile} innych" if len(found) > a.ile else ""))
+    for title, rows in (("Własne zestawy", r["sets"]), ("Pary", r["pairs"] or [])):
+        if rows:
+            rows = sorted(rows, key=lambda x: -abs(x["extra"]["effect"] or 0))[:a.ile]
+            lines.append(f"{title}: skutek razem i dodatek ponad sumę osobnych skutków")
+            lines += [f"  {' + '.join(x['pieces']):22}{value(x['together']):>9}{value(x['extra']):>9}{noise(x['extra'])}" for x in rows]
+    if r["pairs"] is None or (r["wanted_pairs"] and not r["pairs"]):
+        lines.append("Pary: nie zmierzono.")
+    lines.append("Skutek to wzrost błędu w natach po wyłączeniu, czyli pomiar. Wkład to rachunek w sieci bez zmian.")
+    if same:
+        gap = "brak wspólnych pomiarów" if same["largest"] is None else f"największa różnica {same['largest']:.1e} na {same['compared']} pomiarach"
+        lines.append(f"Powtórzenie: {gap}. Ten sam kod: {'tak' if same['same_code'] else 'nie'}. Ta sama rewizja modelu: {'tak' if same['same_revision'] else 'nie'}.")
+        r["repetition"] = same
+    if a.zapisz:
+        lines.append(f"Zapisano {Path(a.zapisz).name}.")
+    return r, "\n".join(lines)
+
+
 def wagi(s, a):
     v = s.weights(a.czesc)
     lines = [f"{v['piece']} (same wagi, bez tekstu)"]
@@ -134,7 +200,7 @@ def wagi(s, a):
     for key, x in v.get("repeats", {}).items():
         title = {"output": "Podobny zapis", "attention": "Podobna uwaga", "whole": "Podobny cały neuron"}[key]
         lines.append(f"{title}: " + (", ".join(f"{r['piece']} ({r['strength']:+.2f})" for r in x["found"]) or "nic nie znaleziono"))
-    lines += [f"Znalezisko: {r['label']}: {r['a']} – {r['b'] or ''} siła {r['strength']} {r['note']}" for r in v["findings"]]
+    lines += [f"Znalezisko: {r['label']}: {r['a']} – {r['b'] or ''} siła {r['strength']}, {r['pass_text']} {r['note']}" for r in v["findings"]]
     return v, "\n".join([*lines, "To podobieństwo wag, nie dowód działania. Przyczynę pokaże polecenie porownaj."])
 
 
@@ -171,7 +237,7 @@ def main():
     p.add_argument("--json", action="store_true", help="wypisz pełne dane zamiast skrótu")
     sub = p.add_subparsers(dest="polecenie")
     page = sub.add_parser("strona", help="lokalna strona")
-    page.add_argument("--port", type=int, default=8765)
+    page.add_argument("--port", type=int, default=PORT, help=f"domyślnie {PORT}, a gdy zajęty, dowolny wolny")
     page.add_argument("--bez-przegladarki", action="store_true")
     text = argparse.ArgumentParser(add_help=False)
     text.add_argument("zdanie")
@@ -191,6 +257,22 @@ def main():
     x.add_argument("--wzgledem", help="odejmij logit innego słowa albo średnią (mean)")
     x.add_argument("--ile", type=int, default=12)
     x.add_argument("--bez-sprawdzenia", action="store_true", help="pomiń próby wyłączenia")
+    x = sub.add_parser("mapa", help="wyłącz osobno każdą głowicę i MLP, potem pary")
+    x.add_argument("zdania", nargs="*", metavar="zdanie")
+    x.add_argument("--plik", help="plik tekstowy, jedno zdanie w wierszu")
+    x.add_argument("--ciagi", type=int, default=0, metavar="N", help="zamiast zdań: N losowych ciągów z powtórką")
+    x.add_argument("--ziarno", type=int, default=1, help="ziarno losowania ciągów")
+    x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
+    x.add_argument("--wylaczanie", choices=list(causes.METHODS), default="zero", help="co wstawić zamiast wyniku części")
+    x.add_argument("--mierz", choices=list(causes.MEASURES), help="domyślnie odpowiedz dla zdań i powtorka dla ciągów")
+    x.add_argument("--slowo", type=int, default=-1, help="po którym słowie mierzyć odpowiedź")
+    x.add_argument("--odpowiedz", help="które słowo śledzić (domyślnie najlepsze w sieci bez zmian)")
+    x.add_argument("--stale", nargs="+", default=[], metavar="CZĘŚĆ", help="części wyłączone przez cały czas")
+    x.add_argument("--zestaw", action="append", default=[], help="własna para lub zestaw, np. L17.H3+L18.H6, można powtórzyć")
+    x.add_argument("--bez-par", action="store_true", help="pomiń 66 par")
+    x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")
+    x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
+    x.add_argument("--powtorz", metavar="PLIK", help="powtórz zapisaną mapę i porównaj")
     x = sub.add_parser("wagi", help="jedna część sieci bez żadnego tekstu")
     x.add_argument("czesc")
     x = sub.add_parser("kod", help="część jako program AIM", parents=[])
@@ -208,8 +290,7 @@ def main():
     try:
         s = open_session(a)
         if a.polecenie in (None, "strona"):
-            from netdbg.server import make_server
-            port = getattr(a, "port", 8765)
+            port = getattr(a, "port", PORT)
             try:
                 server = make_server(s, port)
             except OSError:

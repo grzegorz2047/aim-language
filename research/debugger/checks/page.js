@@ -37,6 +37,30 @@ const root = path.resolve(__dirname, '..');
       await wait('trail', 'ślad się kończy');
       assert.ok(!(await page.innerText('body')).includes('[object'));
 
+      // Mapa przyczyn: wszczepione głowice na czele, własna para, pusta lista zdań i ciągi.
+      await tab('przyczyny');
+      await page.fill('#csets', 'L1.H0+L2.H0');
+      await page.click('#causeform button.main');
+      await wait('causes', 'Zapisz JSON');
+      const first = await page.$$eval('#causes .causes table button.piece', b => b.slice(0, 2).map(x => x.innerText).sort());
+      assert.deepEqual(first, ['L0.H0', 'L1.H0']);
+      const causes = await text('causes');
+      for (const part of ['przyczyna, sprawdzona zmianą', 'mały wkład, duży skutek', 'Własne zestawy', 'Pary']) assert.ok(causes.includes(part), part);
+      const [file] = await Promise.all([page.waitForEvent('download'), page.click('#causes button:text("Zapisz JSON")')]);
+      const saved = JSON.parse(require('fs').readFileSync(await file.path(), 'utf8'));
+      assert.equal(saved.parts.length, 15);
+      assert.equal(saved.pairs.length, 66);
+      await page.fill('#cfixed', 'L0.H0');
+      await page.fill('#cseq', '3');
+      await page.click('#causeform button.main');
+      await wait('causes', 'Tekstów: 3.');
+      assert.ok((await text('causes')).includes('Stale wyłączone: L0.H0'));
+      await page.click('#causes button:text("Pokaż wszystkie")');
+      await wait('causes', 'stale wyłączona');
+      await page.fill('#cfixed', 'L9.H9');
+      await page.click('#causeform button.main');
+      await wait('message', 'nie ma części L9.H9');
+
       // Część: wszystkie widoki i kod dokładny.
       await tab('czesc');
       await page.fill('#piece input', 'L1.H0');

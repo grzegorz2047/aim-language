@@ -1,7 +1,8 @@
 """Import znalezisk z pliku findings.json i dopasowanie ich do części sieci.
 
-Plik to lista wpisów {"kind", "a", "b", "strength", "certainty", "pass"}. Dodatkowe pole "note" jest
-pokazywane obok. Wpisy z błędem odrzucamy pojedynczo i podajemy powód. Pozostałe działają.
+Plik to lista wpisów {"kind", "a", "b", "strength", "certainty", "pass"}. Pole pass mówi,
+w którym przebiegu detektora wyszedł wpis (PASSES). Dodatkowe pole "note" jest pokazywane obok.
+Wpisy z błędem odrzucamy pojedynczo i podajemy powód. Pozostałe działają.
 """
 
 import json
@@ -20,6 +21,7 @@ KINDS = {
     "connection": "połączenie: a zapisuje, b czyta",
     "shared_direction": "wspólny kierunek",
 }
+PASSES = {"any": "zwykły przebieg", "own": "przebieg po odjęciu wspólnych kierunków"}
 SINGLE = {"copying", "matching"}  # Znalezisko o jednej części. Pole b może być puste.
 
 
@@ -37,7 +39,7 @@ def _entry(row, cfg):
     kind, b = row["kind"], row.get("b")
     if not isinstance(kind, str) or kind not in KINDS:
         raise ValueError(f"nieznany rodzaj {kind!r}")
-    if row["pass"] not in ("any", "own"):
+    if not isinstance(row["pass"], str) or row["pass"] not in PASSES:
         raise ValueError(f"pole pass musi mieć wartość any albo own, a jest {row['pass']!r}")
     if b in (None, "") and kind not in SINGLE:
         raise ValueError("brakuje drugiej części b")
@@ -46,7 +48,7 @@ def _entry(row, cfg):
             "b": None if b in (None, "") else str(parse_piece(b, cfg)),
             "strength": _number(row["strength"], "strength"),
             "certainty": certainty if isinstance(certainty, str) else _number(certainty, "certainty"),
-            "pass": row["pass"], "note": str(row.get("note", ""))[:200]}
+            "pass": row["pass"], "pass_text": PASSES[row["pass"]], "note": str(row.get("note", ""))[:200]}
 
 
 def related(piece, cfg):

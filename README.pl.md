@@ -130,12 +130,12 @@ Z `ZAM-00` i ` 73/Ł` w następnym wierszu powstaje `ZAM-0073/Ł`. [Uruchom go w
 
 ## Nowości w 26.0
 
-- **Funkcje w osobnych plikach.** Podziel większą sieć na kilka plików `.aim` i [importuj z nich funkcje](docs/funkcje-net-25.md#funkcje-z-innych-plików). Gotowy model to nadal jeden plik, który działa bez modułów.
+- **Funkcje w osobnych plikach.** Podziel większą sieć na kilka plików `.aim` i [importuj z nich funkcje](docs/funkcje-net-25.md#funkcje-z-innych-plików). Gotowy model nie potrzebuje importowanych plików.
 - **Własne funkcje w dużych grafach.** Nazwij powtarzający się fragment [grafu `net multi`](docs/multi-net-25.md#własne-funkcje-i-moduły) i zapisz go raz.
 - **Nazwy z ONNX zostają.** `aim convert` zachowuje nazwy wejść i wyjść, a gdy musi którąś zmienić, mówi o tym.
-- **Nowe nazwy modułów Pythona.** Dotyczy to tylko osób, które importują AIM we własnym skrypcie. [Zobacz tabelę nazw](docs/nazwy-modulow.md).
+- **Nowe nazwy modułów Pythona.** Twój skrypt importuje AIM albo wpisujesz `python -m aim_text` lub `python aim_cost.py`? [Zobacz, czego użyć teraz](docs/aim-26.md#nowe-nazwy-modułów-pythona).
 
-Programy, modele i zapisane projekty z 25.0.1 działają bez zmian. [Więcej o 26.0](docs/aim-26.md) · [Co przyniosło 25.0](docs/aim-25.md) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
+Programy, modele i zapisane projekty z 25.0.1 nadal otworzysz poleceniem `aim`, bez migracji. [Więcej o 26.0](docs/aim-26.md) · [Co przyniosło 25.0](docs/aim-25.md) · [Przewodniki po wcześniejszych wersjach](docs/przewodniki.md)
 
 **Masz pliki ONNX zbudowane w AIM 25.0 lub wcześniej?** Część programów, które mnożą wynik dzielenia całkowitego, trzeba zbudować ponownie. [Sprawdź, czy to dotyczy Twojego pliku](docs/aim-25.md#które-pliki-onnx-zbudować-ponownie). Przy plikach z 24.0 lub starszych [sprawdź też tę listę](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
 

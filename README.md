@@ -134,12 +134,12 @@ print scal_numer(input)
 
 ## What's new in 26.0
 
-- **Functions in separate files.** Split a larger network into several `.aim` files and [import functions from them](docs/en/funkcje-net-25.md#functions-from-other-files). The finished model is still a single file that works without the modules.
+- **Functions in separate files.** Split a larger network into several `.aim` files and [import functions from them](docs/en/funkcje-net-25.md#functions-from-other-files). The finished model does not need the imported files.
 - **Your own functions in large graphs.** Name a repeated part of a [`net multi` graph](docs/en/multi-net-25.md#your-own-functions-and-modules) and write it once.
 - **ONNX names stay.** `aim convert` keeps the names of inputs and outputs, and tells you when it has to change one.
-- **New names of Python modules.** This concerns you only if your own script imports AIM. [See the table of names](docs/en/nazwy-modulow.md).
+- **New names of Python modules.** Does your own script import AIM, or do you type `python -m aim_text` or `python aim_cost.py`? [See what to use now](docs/en/aim-26.md#new-names-of-python-modules).
 
-Programs, models and saved projects from 25.0.1 work without changes. [More about 26.0](docs/en/aim-26.md) · [What came with 25.0](docs/en/aim-25.md) · [Guides to earlier versions, in Polish](docs/przewodniki.md)
+You can still open your programs, models and saved projects from 25.0.1 with the `aim` command, without migration. [More about 26.0](docs/en/aim-26.md) · [What came with 25.0](docs/en/aim-25.md) · [Guides to earlier versions, in Polish](docs/przewodniki.md)
 
 **Do you have ONNX files built with AIM 25.0 or earlier?** Some programs that multiply the result of integer division need to be built again. [Check whether this affects your file](docs/en/aim-25.md#which-onnx-files-to-rebuild). For files from 24.0 or earlier, [check this as well](https://github.com/grzegorz2047/aim-language/releases/tag/v24.0.1).
 

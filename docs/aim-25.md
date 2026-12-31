@@ -15,7 +15,7 @@ Sprawdź programy, które mnożą wynik dzielenia całkowitego, np. `1 / x * 6`.
 
 Uwzględnij też wyrażenia, w których między dzieleniem a mnożeniem występuje `+ 0`, `- 0`, `/ 1` lub suma jednoelementowa, np. `sum(i in 0..1, 1 / (p.a + 1)) * p.b`. Optymalizator może najpierw usunąć działanie, które nie zmienia wartości, a potem połączyć dzielenie z mnożeniem.
 
-Jeśli Twój program zawiera takie obliczenia, zachowaj poprzednie pliki i skopiuj źródła do osobnego katalogu. W tym katalogu uruchom `aim build program.aim` w AIM 25.0.1, zastępując `program.aim` nazwą swojego pliku. Sprawdź nowy plik ONNX w aplikacji z jej zwykłymi ustawieniami sesji. Sama aktualizacja AIM nie zmienia wcześniej wyeksportowanych plików.
+Jeśli Twój program zawiera takie obliczenia, zachowaj poprzednie pliki i skopiuj źródła do osobnego katalogu. W tym katalogu uruchom `aim build program.aim` w AIM 25.0.1 lub nowszym, zastępując `program.aim` nazwą swojego pliku. Sprawdź nowy plik ONNX w aplikacji z jej zwykłymi ustawieniami sesji. Sama aktualizacja AIM nie zmienia wcześniej wyeksportowanych plików.
 
 ### Pozostałe poprawki
 

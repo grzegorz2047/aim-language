@@ -15,7 +15,7 @@ Check programs that multiply the result of integer division, such as `1 / x * 6`
 
 Also check expressions with `+ 0`, `- 0`, `/ 1` or a sum with a single term between division and multiplication, such as `sum(i in 0..1, 1 / (p.a + 1)) * p.b`. The optimizer can first remove an operation that leaves the value unchanged, then combine the division and multiplication.
 
-If your program includes these calculations, keep the previous files and copy the sources to a separate folder. In that folder, run `aim build program.aim` with AIM 25.0.1, replacing `program.aim` with your file name. Check the new ONNX file in your application using its usual session settings. Updating AIM alone leaves previously exported files unchanged.
+If your program includes these calculations, keep the previous files and copy the sources to a separate folder. In that folder, run `aim build program.aim` with AIM 25.0.1 or later, replacing `program.aim` with your file name. Check the new ONNX file in your application using its usual session settings. Updating AIM alone leaves previously exported files unchanged.
 
 ### Other fixes
 

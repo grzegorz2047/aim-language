@@ -189,7 +189,7 @@ const texts={pl:{
   '.onnx model':'Model .onnx',
   'Weights':'Wagi',
   'What\'s new in AIM 26.0':'Nowości w AIM 26.0',
-  'Version 26.0 lets you split a network into several files and import functions from them. Your programs work without changes.':'W wersji 26.0 podzielisz sieć na kilka plików i zaimportujesz z nich funkcje. Twoje programy działają bez zmian.',
+  'Version 26.0 lets you split a network into several files and import functions from them. You can still open your .aim programs from 25.0.1.':'W wersji 26.0 podzielisz sieć na kilka plików i zaimportujesz z nich funkcje. Programy .aim z 25.0.1 nadal otworzysz.',
   'See what else is new.':'Zobacz, co jeszcze nowego.',
   'A calculator in one file':'Kalkulator w jednym pliku',
   'Write a rule and three tests. AIM creates an HTML form that you can send to someone. If a test doesn\'t match, no file is created.':'Zapisz regułę i trzy testy. AIM utworzy formularz HTML, który możesz komuś wysłać. Gdy test się nie zgadza, plik nie powstanie.',

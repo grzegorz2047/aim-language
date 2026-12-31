@@ -17,7 +17,7 @@ import numpy as np
 import onnx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_archive24 import _check_windows_output
+from aim_lang.weights.archive import _check_windows_output
 from tools.qwen4 import smol_resident as resident
 from tools.qwen4.atomic import write_report
 from tools.qwen4.compact_smol import split_model

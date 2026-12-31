@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-import aim_archive24 as archive
-import aim_gguf24 as gguf_index
+from aim_lang.weights import archive
+from aim_lang.weights import gguf as gguf_index
 
 
 def gguf(*tensors):

@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_moe25 import projection
+from tools.qwen4.moe import projection
 from tools.qwen4.atomic import write_report
 from tools.qwen4.collect_routes import _LOCAL, _NAMES, _PLE, _ROWS, _ROW_BYTES, _VOCAB, _ple_indices
 from tools.qwen4.route_store import REVISION, RouteStore, _read

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_moe25 import ExpertStream, projection
+from tools.qwen4.moe import ExpertStream, projection
 from tests.test_moe25 import STRIDES, payload, triplet
 from tools.qwen4 import record
 

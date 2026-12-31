@@ -19,10 +19,10 @@ aim_demo = ["*.json", "*.onnx", "*.safetensors"]
 aim_library = ["uczen.aim"]
 
 [tool.setuptools]
-packages = ["aim_lang", "aim_lang.net", "aim_demo", "aim_library"]
+packages = ["aim_lang", "aim_lang.net", "aim_lang.weights", "aim_demo", "aim_library"]
 package-dir = {aim_demo = "examples/text9/model", aim_library = "demos/biblioteka18"}
 py-modules = [
-  "aim_gguf24", "aim_rules24", "aim_quant24", "aim_archive24", "aim_filters24", "aim_gguf_cli",
+
   "aim_facts21",
   "aim_dialog21",
   "aim_dialog21_js",

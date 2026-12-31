@@ -7,7 +7,7 @@ import random
 import unittest
 from unittest.mock import patch
 
-import aim_shared25 as shared
+from tools.qwen4 import shared
 
 
 def forged(mode, n, width, parts, *, original=b"", sizes=None):

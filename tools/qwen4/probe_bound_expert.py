@@ -22,7 +22,7 @@ from tools import bench_onnx_gpu25 as gpu
 from tools.qwen4 import external_expert, probe_expert_gpu as expert
 from tools.qwen4.atomic import write_report
 from tools.qwen4.bench_experts import recorded_trace
-from aim_moe25 import projection
+from tools.qwen4.moe import projection
 
 
 def weights(trace, layer, lib):

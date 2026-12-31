@@ -11,8 +11,8 @@ import unittest
 
 import numpy as np
 
-from aim_gguf24 import read_index
-from aim_gguf_cli import main
+from aim_lang.weights.gguf import read_index
+from aim_lang.weights.cli import main
 from aim_lang.net.syntax import parse_net
 from aim_lang.net.build import build_net
 from aim_lang.net.verify import make_session

@@ -6,7 +6,7 @@ from zlib import crc32
 
 import numpy as np
 
-from aim_quant24 import decode, encode
+from aim_lang.weights.quant import decode, encode
 
 
 TYPES = [(12, 144), (13, 176), (14, 210)]

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_gguf24 import Tensor
+from aim_lang.weights.gguf import Tensor
 from tests.test_route_store25 import digest, manifest
 from tools.qwen4 import pack_ranges as pack, route_store as store
 

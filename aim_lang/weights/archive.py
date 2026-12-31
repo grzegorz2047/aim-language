@@ -15,9 +15,9 @@ try:
 except ImportError:  # Python 3.10–3.13
     from backports import zstd
 
-from aim_gguf24 import read_index
-from aim_rules24 import encode_f32, decode_f32
-import aim_quant24
+from .gguf import read_index
+from .rules import encode_f32, decode_f32
+from . import quant
 
 
 MAGIC = b"AIMGG24\n"
@@ -171,7 +171,7 @@ def _encode(raw, typ, *, header=False):
         if len(data) < len(best[1]):
             return RULE, data, b"", info["rule"]
     if typ in WIDTH:
-        meta, body = aim_quant24.encode(raw, typ)
+        meta, body = quant.encode(raw, typ)
         data = compress(meta)
         if len(data) + len(body) < len(best[1]):
             return typ, data, body, QUANT[typ]
@@ -183,7 +183,7 @@ def _decode(tag, n, a, b):
         blocks, remainder = divmod(n, WIDTH[tag])
         _check(not remainder and 0 < blocks <= 32768 and b)
         meta = decompress(a, blocks * (18 if tag == 14 else 16))
-        return aim_quant24.decode(meta, b, tag, n)
+        return quant.decode(meta, b, tag, n)
     _check(not b)
     if tag == RAW:
         return a

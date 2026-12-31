@@ -14,7 +14,7 @@ from time import perf_counter, perf_counter_ns
 
 import numpy as np
 
-from aim_moe25 import ExpertStream, projection
+from tools.qwen4.moe import ExpertStream, projection
 from tools.qwen4.verify import MODEL, verify_files
 
 

@@ -16,9 +16,9 @@ from time import perf_counter_ns
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-import aim_shared25 as shared
-from aim_moe25 import projection
-from aim_quant24 import _split
+from tools.qwen4 import shared
+from tools.qwen4.moe import projection
+from aim_lang.weights.quant import _split
 from tools.qwen4 import probe_bound_expert as bound, probe_expert_gpu as expert
 from tools.qwen4.bench_experts import recorded_trace
 from tools.qwen4.atomic import write_report

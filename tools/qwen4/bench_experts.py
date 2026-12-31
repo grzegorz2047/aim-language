@@ -18,9 +18,9 @@ import sys
 from time import perf_counter_ns
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_experts25 import expert_path, read_expert
-from aim_gguf24 import read_index
-from aim_moe25 import ExpertStream, projection
+from tools.qwen4.experts import expert_path, read_expert
+from aim_lang.weights.gguf import read_index
+from tools.qwen4.moe import ExpertStream, projection
 from tools.qwen4.verify import MODEL, PARTS
 
 
@@ -283,7 +283,7 @@ def main():
             raw = subprocess.check_output(cmd)
             runs.append(dict(round=number, **json.loads(raw)))
     root = Path(__file__).resolve().parents[2]
-    sources = [Path(__file__), root / "aim_moe25.py", root / "aim_experts25.py"]
+    sources = [Path(__file__), root / "tools/qwen4/moe.py", root / "tools/qwen4/experts.py"]
     report = dict(benchmark="Qwen4 dev3 Hello, expert I/O only", inference=False,
                   code_sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in sources},
                   bounds=[reuse_bound(trace, mib) for mib in dict.fromkeys(args.memory_mib)],

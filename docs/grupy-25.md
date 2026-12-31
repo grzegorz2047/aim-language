@@ -6,7 +6,7 @@ Próba obejmuje 3480 różnych projekcji wskazanych przez [osiem kroków po sło
 
 ## Jak odtwarzamy macierze
 
-[Moduł aim_shared25](../aim_shared25.py) przyjmuje listę macierzy o jednakowej długości. Zachowuje oryginalne skwantowane bajty wraz ze skalami i wszystkimi bitami nagłówków. `auto` porównuje dostępne warianty i wybiera najmniejszy kompletny kontener. Koszt wyboru powstaje przy pakowaniu. Można też jawnie wskazać metodę. Dane testowe mają po 4096 bloków GGUF w macierzy.
+[Moduł shared](../tools/qwen4/shared.py) przyjmuje listę macierzy o jednakowej długości. Zachowuje oryginalne skwantowane bajty wraz ze skalami i wszystkimi bitami nagłówków. `auto` porównuje dostępne warianty i wybiera najmniejszy kompletny kontener. Koszt wyboru powstaje przy pakowaniu. Można też jawnie wskazać metodę. Dane testowe mają po 4096 bloków GGUF w macierzy.
 
 | Metoda | Co zapisujemy | Bajty dla 120 kontenerów |
 |---|---|---:|
@@ -43,7 +43,7 @@ Te wyniki przemawiają przeciw poprawkom XOR na odpowiadających sobie pozycjach
 ```python
 from hashlib import sha256
 from io import BytesIO
-from aim_shared25 import encode_group, decode_group, read_row
+from tools.qwen4.shared import encode_group, decode_group, read_row
 
 def sprawdz(macierz_a, macierz_b):
     wzorzec = sha256(macierz_b).hexdigest()

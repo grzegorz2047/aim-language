@@ -7,7 +7,7 @@ import re
 from threading import Lock
 from time import perf_counter_ns
 
-from aim_experts25 import cache_expert, expert_path, read_expert
+from tools.qwen4.experts import cache_expert, expert_path, read_expert
 
 
 _NAME = re.compile(r"blk\.(\d+)\.ffn_(gate|up|down)_exps\.weight")

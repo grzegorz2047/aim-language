@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-import aim_align25 as alignment
-from aim_align25 import align
+from tools.qwen4 import align as alignment
+from tools.qwen4.align import align
 
 
 def weights(seed=25, hidden=17, width=19, out=15):

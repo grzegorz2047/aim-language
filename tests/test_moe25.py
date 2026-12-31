@@ -8,9 +8,9 @@ from threading import Barrier
 import unittest
 from unittest.mock import Mock, patch
 
-from aim_experts25 import cache_expert
-from aim_gguf24 import Tensor
-from aim_moe25 import ExpertStream, projection
+from tools.qwen4.experts import cache_expert
+from aim_lang.weights.gguf import Tensor
+from tools.qwen4.moe import ExpertStream, projection
 
 
 STRIDES = (589824, 720896, 860160)
@@ -164,7 +164,7 @@ class Stream(unittest.TestCase):
     def test_fill_returns_verified_source_without_a_second_decode(self):
         for existing in (False, True):
             with self.subTest(existing=existing), patch(
-                    "aim_moe25.read_expert", side_effect=AssertionError("drugi odczyt")):
+                    "tools.qwen4.moe.read_expert", side_effect=AssertionError("drugi odczyt")):
                 with ExpertStream(self.tensors, self.folder, read_range=payload, mode="zstd") as stream:
                     for tensor, stride in zip(self.tensors.values(), STRIDES):
                         result = stream.load(tensor.name, [1], stride)
@@ -248,8 +248,8 @@ class Stream(unittest.TestCase):
             rendezvous.wait(timeout=5)
             return payload(offset, size)
 
-        with (patch("aim_moe25.read_expert", side_effect=AssertionError),
-              patch("aim_moe25.cache_expert", side_effect=AssertionError),
+        with (patch("tools.qwen4.moe.read_expert", side_effect=AssertionError),
+              patch("tools.qwen4.moe.cache_expert", side_effect=AssertionError),
               ExpertStream(self.tensors, self.folder, read_range=reader, digests=self.pins([1]),
                            mode="direct", workers=3) as stream):
             self.batch(stream, [1, 1])

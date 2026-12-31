@@ -10,7 +10,7 @@ import struct
 from threading import BoundedSemaphore, Lock
 from time import perf_counter_ns, sleep
 
-import aim_archive24 as archive
+from aim_lang.weights import archive
 
 
 _MAGIC = b"AIMEXP25"

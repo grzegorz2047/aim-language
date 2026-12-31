@@ -42,9 +42,11 @@ class Conformance40(unittest.TestCase):
                    for path in (ROOT / "aim_lang").rglob("*.py")}
         self.assertCountEqual([name for name in packages if name.split(".")[0] == "aim_lang"], folders)
 
-    def test_net_modules_stay_in_their_folder(self):
+    def test_moved_modules_stay_in_their_folders(self):
         # Scalenie starszej gałęzi może bez konfliktu przywrócić pliki lub importy sprzed przeniesienia.
-        old = r"(?:aim_net\w*|aim_matrix25|aim_outer25)"
+        old = (r"(?:aim_net\w*|aim_(?:matrix25|outer25"
+               r"|gguf24|rules24|quant24|archive24|filters24|gguf_cli|experts25|moe25|shared25|rowdelta25|align25|subspace25"
+               r"))")
         self.assertEqual([path.name for path in ROOT.glob("*.py") if re.fullmatch(old, path.stem)], [])
         files = [*ROOT.glob("*.py"), *(path for folder in ("aim_lang", "demos", "examples", "research",
                                                        "site/python", "tests", "tools")

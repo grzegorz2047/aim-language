@@ -8,8 +8,8 @@ import struct
 import tempfile
 import unittest
 
-from aim_archive24 import pack, unpack
-from aim_gguf24 import read_index
+from aim_lang.weights.archive import pack, unpack
+from aim_lang.weights.gguf import read_index
 from tools.gguf_demo24 import demo_bytes, main
 
 

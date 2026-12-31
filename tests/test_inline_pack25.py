@@ -13,7 +13,7 @@ from unittest.mock import patch
 import numpy as np
 from onnx import helper, ModelProto, numpy_helper, TensorProto as T
 
-from aim_archive24 import compress
+from aim_lang.weights.archive import compress
 from tools.qwen4 import inline_pack as pack
 
 

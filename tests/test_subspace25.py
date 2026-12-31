@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from aim_subspace25 import analyze, prepare
+from tools.qwen4.subspace import analyze, prepare
 
 
 def interleave(train, test):

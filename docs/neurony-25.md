@@ -35,7 +35,7 @@ W każdej z 40 warstw wybraliśmy jedną parę o najwyższej ocenie na parzystyc
 
 Użyliśmy [lokalnego zapisu GGUF](eksperci-25.md) Qwen4-35B-A3B UD-Q4_K_XL. Z pierwszego kroku wzięliśmy po ośmiu ekspertów z każdej warstwy. Baza to zawsze pierwszy wybór routera. Porównaliśmy ją z pozostałymi siedmioma, łącznie 280 par ekspertów. To mniejsza próbka od ośmiu kroków użytych przy porównaniu metod zapisu. Pary w jednej warstwie współdzielą bazę.
 
-[Algorytm](../aim_align25.py) normalizuje osobno każdą badaną część wektora. Dla każdej pary neuronów liczy na współrzędnych parzystych sumę podobieństwa `gate` i wartości bezwzględnej sumy podobieństw `up` oraz `down`. Znak tej ostatniej sumy wyznacza wspólny znak obu ról. Kolejno wybiera najlepszą wolną parę i usuwa oba neurony z dalszych wyborów. Jest to przypisanie zachłanne, bez gwarancji optimum globalnego.
+[Algorytm](../tools/qwen4/align.py) normalizuje osobno każdą badaną część wektora. Dla każdej pary neuronów liczy na współrzędnych parzystych sumę podobieństwa `gate` i wartości bezwzględnej sumy podobieństw `up` oraz `down`. Znak tej ostatniej sumy wyznacza wspólny znak obu ról. Kolejno wybiera najlepszą wolną parę i usuwa oba neurony z dalszych wyborów. Jest to przypisanie zachłanne, bez gwarancji optimum globalnego.
 
 Na współrzędnych nieparzystych oceniamy ustaloną mapę i znaki, bez ponownego dopasowania. Jako kontrolę losową przestawiamy parzyste współrzędne celu jednakowo dla `gate` i `up`, oddzielnie dla `down`, po czym wyznaczamy mapę od początku. Zostawiamy dane oceny bez zmian. Powtarzamy próbę z podziałem całymi blokami po 256 współrzędnych, żeby ograniczyć wpływ wspólnej skali kwantyzacji.
 
@@ -53,7 +53,7 @@ Dodatkowo dla pierwszych dwóch ekspertów każdej warstwy porównaliśmy po 256
 
 ## Koszt dokładnego odtworzenia
 
-[Zapis poprawek](../aim_rowdelta25.py) porządkuje całe wiersze skwantyzowanej bazy według mapy celu. Dla `gate` i `up` wybiera krótszą z dwóch reprezentacji, pełny XOR lub maskę i XOR tylko zmienionych wierszy. Sprawdza SHA-256 bazy, kontenera i odtworzonego celu. Znaki służą wyłącznie do analizy podobieństwa. Nie zmieniamy skwantowanych kodów ani znaków przy zapisie. W macierzy `down` neurony są kolumnami wewnątrz bloków o współdzielonej skali, więc zapisujemy ją w dotychczasowym formacie.
+[Zapis poprawek](../tools/qwen4/rowdelta.py) porządkuje całe wiersze skwantyzowanej bazy według mapy celu. Dla `gate` i `up` wybiera krótszą z dwóch reprezentacji, pełny XOR lub maskę i XOR tylko zmienionych wierszy. Sprawdza SHA-256 bazy, kontenera i odtworzonego celu. Znaki służą wyłącznie do analizy podobieństwa. Nie zmieniamy skwantowanych kodów ani znaków przy zapisie. W macierzy `down` neurony są kolumnami wewnątrz bloków o współdzielonej skali, więc zapisujemy ją w dotychczasowym formacie.
 
 | Zapis dla 320 ekspertów z kroku 0 | Bajty |
 |---|---:|

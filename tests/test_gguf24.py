@@ -4,7 +4,7 @@ from io import BytesIO
 from struct import pack
 import unittest
 
-from aim_gguf24 import read_index, Tensor
+from aim_lang.weights.gguf import read_index, Tensor
 
 
 def string(data):

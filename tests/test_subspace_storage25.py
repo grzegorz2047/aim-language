@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_archive24 import compress
+from aim_lang.weights.archive import compress
 from tools.qwen4 import subspace_storage as ss
 
 

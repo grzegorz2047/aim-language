@@ -17,10 +17,10 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_align25 import align
-from aim_moe25 import projection
-from aim_rowdelta25 import encode_delta, decode_delta, inspect_delta
-from aim_shared25 import encode_group, decode_group, inspect_group
+from tools.qwen4.align import align
+from tools.qwen4.moe import projection
+from tools.qwen4.rowdelta import encode_delta, decode_delta, inspect_delta
+from tools.qwen4.shared import encode_group, decode_group, inspect_group
 from tools.qwen4.atomic import write_report
 from tools.qwen4.bench_experts import recorded_trace
 from tools.qwen4 import probe_shared_gpu as shared, probe_expert_gpu as expert

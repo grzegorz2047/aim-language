@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aim_gguf24 import Tensor
+from aim_lang.weights.gguf import Tensor
 from tools.qwen4 import probe_expert_gpu as probe
 
 

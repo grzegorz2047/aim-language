@@ -16,7 +16,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 import onnx
 
-from aim_gguf24 import Tensor
+from aim_lang.weights.gguf import Tensor
 from tools.qwen4 import probe_shared_gpu as probe
 
 

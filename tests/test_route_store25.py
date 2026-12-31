@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from aim_gguf24 import Tensor
+from aim_lang.weights.gguf import Tensor
 from tools.qwen4 import route_store as store
 
 

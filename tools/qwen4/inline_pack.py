@@ -16,7 +16,7 @@ import struct
 import numpy as np
 from onnx import GraphProto, ModelProto, TensorProto as T
 
-from aim_archive24 import decompress, zstd
+from aim_lang.weights.archive import decompress, zstd
 from tools.qwen4.dense_hf import _fields, _initializer, _snapshot
 
 

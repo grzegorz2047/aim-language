@@ -8,7 +8,7 @@ from decimal import localcontext
 
 import numpy as np
 
-from aim_rules24 import RULES, decode_f32, encode_f32, predict_f32
+from aim_lang.weights.rules import RULES, decode_f32, encode_f32, predict_f32
 
 
 def uncompressed(data, limit):

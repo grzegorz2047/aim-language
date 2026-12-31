@@ -15,7 +15,7 @@ from time import sleep
 import urllib.error
 import urllib.request
 
-from aim_moe25 import projection
+from tools.qwen4.moe import projection
 from tools.qwen4.atomic import publish
 from tools.qwen4.verify import MODEL, PARTS, verify_files
 

@@ -84,12 +84,15 @@ class PackageTests(unittest.TestCase):
         self.python("-I", "-S", BUILDER, "--output", other)
         self.assertEqual(self.archive.read_bytes(), other.read_bytes())
         modules = (
-            "aim_gguf24.py", "aim_rules24.py", "aim_quant24.py", "aim_archive24.py", "aim_filters24.py", "aim_gguf_cli.py",
+
             "aim_lang/__init__.py", "aim_lang/net/__init__.py", "aim_lang/net/build.py", "aim_lang/net/cli.py",
             "aim_lang/net/convert.py", "aim_lang/net/discover.py", "aim_lang/net/external.py",
             "aim_lang/net/matrix.py", "aim_lang/net/memory.py", "aim_lang/net/modules.py",
             "aim_lang/net/multi.py", "aim_lang/net/ops.py", "aim_lang/net/outer.py",
             "aim_lang/net/syntax.py", "aim_lang/net/verify.py",
+            "aim_lang/weights/__init__.py", "aim_lang/weights/archive.py", "aim_lang/weights/cli.py",
+            "aim_lang/weights/filters.py", "aim_lang/weights/gguf.py", "aim_lang/weights/quant.py",
+            "aim_lang/weights/rules.py",
             "aim_facts21.py",
             "aim_dialog21.py",
             "aim_dialog21_js.py",

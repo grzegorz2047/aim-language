@@ -9,8 +9,8 @@ W [dev5](bufor-25.md) dodaliśmy bezpośredni odczyt GGUF przez `--mode direct` 
 ## Jak działa przyrost
 
 1. W każdej warstwie router wyznacza osiem indeksów spośród 256 ekspertów. Ten sam kod obsługuje wszystkie 10 240 miejsc na ekspertów. Silnik llama.cpp zachowuje kolejność obliczeń i sumowania.
-2. [ExpertStream](../aim_moe25.py) wyznacza z indeksu GGUF zakresy trzech macierzy każdego wybranego eksperta. Pobiera projekcje `gate`, `up` i `down` równolegle. Nie wczytuje całej tablicy ekspertów do bufora.
-3. [Pamięć podręczna](../aim_experts25.py) przechowuje każdą projekcję osobno. Obsługuje Q4_K, Q5_K i Q6_K po 4096 bloków kwantyzacji. Wariant `aim24` korzysta z kodeka [AIM 24](gguf-24.md), a `zstd` z szybkiego Zstandard. Jeśli zapis z nagłówkiem zajmuje więcej lub tyle samo miejsca, AIM pozostawia oryginalne bajty. Sprawdza SHA-256 odtworzonej projekcji i porównuje ją przy zapisie z oryginałem.
+2. [ExpertStream](../tools/qwen4/moe.py) wyznacza z indeksu GGUF zakresy trzech macierzy każdego wybranego eksperta. Pobiera projekcje `gate`, `up` i `down` równolegle. Nie wczytuje całej tablicy ekspertów do bufora.
+3. [Pamięć podręczna](../tools/qwen4/experts.py) przechowuje każdą projekcję osobno. Obsługuje Q4_K, Q5_K i Q6_K po 4096 bloków kwantyzacji. Wariant `aim24` korzysta z kodeka [AIM 24](gguf-24.md), a `zstd` z szybkiego Zstandard. Jeśli zapis z nagłówkiem zajmuje więcej lub tyle samo miejsca, AIM pozostawia oryginalne bajty. Sprawdza SHA-256 odtworzonej projekcji i porównuje ją przy zapisie z oryginałem.
 4. [Most CPU](../tools/qwen4/engine.c) przed operacją `MUL_MAT_ID` udostępnia oryginalne bloki GGUF w miejscach wskazanych przez router. Rezerwuje przestrzeń adresową dla całego tensora, przydziela strony tylko dla żądanych projekcji i zwalnia bufor po operacji. Dla tabeli `per_layer_token_embd.weight` pobiera przez `GET_ROWS` tylko 16 wierszy po 72 B na token.
 
 Przy powtórzeniu kroku AIM odtwarza projekcje z plików podręcznych. Brak lub uszkodzenie potrzebnego wpisu przerywa obliczenia. Zwykłe wagi modelu pozostają w pliku mapowanym do pamięci. [Konwersja macierzy ONNX](macierz-net-25.md) jest osobnym mechanizmem.

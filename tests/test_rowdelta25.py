@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-import aim_rowdelta25 as rd
+from tools.qwen4 import rowdelta as rd
 
 
 def forged(*, n=3, width=2, count=1, tag=1, mapping=b"\x00\x01\x02", mask=b"\x02",

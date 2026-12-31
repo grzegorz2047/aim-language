@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from aim_experts25 import cache_expert
-from aim_gguf24 import Tensor
+from tools.qwen4.experts import cache_expert
+from aim_lang.weights.gguf import Tensor
 from tools.qwen4 import bench_experts as bench
 
 

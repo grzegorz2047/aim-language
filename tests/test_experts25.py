@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-import aim_archive24 as archive
-import aim_experts25 as cache
-from aim_experts25 import cache_expert, expert_path, read_expert
+from aim_lang.weights import archive
+from tools.qwen4 import experts as cache
+from tools.qwen4.experts import cache_expert, expert_path, read_expert
 
 
 def projection(typ):

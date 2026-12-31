@@ -16,9 +16,9 @@ from onnx import helper, numpy_helper, TensorProto as T
 import onnxruntime as ort
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_moe25 import ExpertStream, projection
+from tools.qwen4.moe import ExpertStream, projection
 from tools.qwen4.atomic import write_report
-from aim_quant24 import _split
+from aim_lang.weights.quant import _split
 from tools import bench_onnx_gpu25 as gpu
 from tools.qwen4 import build_engine, verify
 

@@ -10,9 +10,9 @@ from time import perf_counter
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_experts25 import expert_path
-from aim_gguf24 import read_index
-from aim_moe25 import ExpertStream
+from tools.qwen4.experts import expert_path
+from aim_lang.weights.gguf import read_index
+from tools.qwen4.moe import ExpertStream
 
 
 MODEL = "Qwen4-35B-A3B-UD-Q4_K_XL-{:05d}-of-00002.gguf"

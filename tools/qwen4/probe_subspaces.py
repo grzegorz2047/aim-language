@@ -8,7 +8,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from aim_subspace25 import prepare
+from tools.qwen4.subspace import prepare
 from tools.qwen4.atomic import write_report
 
 

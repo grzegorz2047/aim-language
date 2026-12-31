@@ -4,7 +4,7 @@ from collections import Counter
 from hashlib import sha256
 import unittest
 
-from aim_moe25 import ExpertStream, projection
+from tools.qwen4.moe import ExpertStream, projection
 from tests.test_moe25 import STRIDES, payload, triplet
 
 

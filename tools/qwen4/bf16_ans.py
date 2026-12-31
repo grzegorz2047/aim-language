@@ -1,7 +1,7 @@
 """Experimental, independent rANS blocks for FP32 LE with zero low words.
 
 The high byte is coded first, then the next byte conditioned on the high
-byte. Like aim_quant24, interleave uint32 states with a stack of LE uint16
+byte. Like aim_lang.weights.quant, interleave uint32 states with a stack of LE uint16
 words. Each payload includes its own frequencies, states and checksum.
 There is no floating-point conversion and no change to the AIMON format.
 """

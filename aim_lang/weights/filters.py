@@ -6,9 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
-from aim_archive24 import F32_LIMIT, _check, _read, _snapshot, compress, decompress, output_file
-from aim_gguf24 import read_index
-from aim_rules24 import RULES, encode_f32, decode_f32
+from .archive import F32_LIMIT, _check, _read, _snapshot, compress, decompress, output_file
+from .gguf import read_index
+from .rules import RULES, encode_f32, decode_f32
 
 
 PATTERNS = {

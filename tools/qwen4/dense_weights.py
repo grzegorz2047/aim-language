@@ -8,7 +8,7 @@ import stat
 
 import numpy as np
 
-from aim_gguf24 import read_index
+from aim_lang.weights.gguf import read_index
 from tools.qwen4 import build_engine
 
 

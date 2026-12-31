@@ -27,7 +27,7 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser():
-    from aim_filters24 import PATTERNS
+    from .filters import PATTERNS
 
     parser = _Parser(prog="aim gguf", description="Analiza i bezstratna kompresja GGUF v3 LE.")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -55,8 +55,8 @@ def _parser():
 
 
 def _run(args):
-    from aim_archive24 import pack, unpack, verify
-    from aim_filters24 import discover, extract
+    from .archive import pack, unpack, verify
+    from .filters import discover, extract
 
     for path in vars(args).values():
         if isinstance(path, Path) and path.is_dir():

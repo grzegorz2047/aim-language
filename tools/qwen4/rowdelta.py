@@ -10,7 +10,7 @@ import struct
 
 import numpy as np
 
-from aim_archive24 import decompress, zstd
+from aim_lang.weights.archive import decompress, zstd
 
 
 MODES = ("xor", "sparse")

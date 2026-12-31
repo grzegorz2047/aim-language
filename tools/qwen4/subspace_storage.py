@@ -5,7 +5,7 @@ import struct
 
 import numpy as np
 
-from aim_archive24 import compress, decompress
+from aim_lang.weights.archive import compress, decompress
 
 
 _METHODS = ("raw", "zstd5", "bytelanes_zstd5")

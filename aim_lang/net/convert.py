@@ -12,6 +12,7 @@ from safetensors.numpy import save
 
 from .syntax import Graph, Net, Step, format_net, is_identifier, parse_net
 from .build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, port, validate_model
+from .limits import DEFAULT
 from .discover import discover_functions
 from .memory import memory_report
 from .matrix import encode_matrices
@@ -40,7 +41,14 @@ def read_limited(path, limit=LIMIT):
     return raw
 
 
-def _bind_external(tensor, base, files, budget):
+def read_program(path, limits, used=0):
+    """Czytaj plik wag lub grafu. used to rozmiar wczytanych już plików tego programu."""
+    if path.is_file() and used + path.stat().st_size > limits.bytes:
+        raise limits.weights_error(f"Za duży plik {path.name!r}", used + path.stat().st_size)
+    return read_limited(path, limits.bytes - used)
+
+
+def _bind_external(tensor, base, files, used, limits):
     # Czytamy tylko jawne, gęste inicjalizatory. Nie przekazujemy ORT żadnych ścieżek.
     fields = {kv.key: kv.value for kv in tensor.external_data}
     if (len(fields) != len(tensor.external_data) or tensor.HasField("raw_data")
@@ -59,26 +67,28 @@ def _bind_external(tensor, base, files, budget):
             raise ValueError(f"Brak pliku wag {name!r} obok modelu ONNX.") from exc
         if not path.is_relative_to(base):
             raise ValueError("Zewnętrzne wagi poza katalogiem modelu.")
-        files[name] = read_limited(path, LIMIT - sum(map(len, files.values())))
+        files[name] = read_program(path, limits, sum(map(len, files.values())))
     data = files[name]
     if any(not re.fullmatch("[0-9]{1,18}", fields[k]) for k in ("offset", "length") if k in fields):
         raise ValueError("Niepoprawny zakres zewnętrznych wag.")
     offset = int(fields.get("offset", "0"))
     end = offset + int(fields["length"]) if "length" in fields else len(data)
-    if not offset < end <= len(data) or end - offset > budget:
-        raise ValueError("Niepełne lub za duże zewnętrzne wagi.")
+    if not offset < end <= len(data):
+        raise ValueError("Niepełne zewnętrzne wagi.")
+    if used + end - offset > limits.bytes:
+        raise limits.weights_error("Za duże zewnętrzne wagi", used + end - offset)
     tensor.raw_data = data[offset:end]
     tensor.ClearField("external_data")
     tensor.ClearField("data_location")
     return end - offset
 
 
-def reference(path):
+def reference(path, limits=DEFAULT):
     if path.suffix.lower() != ".onnx":
         raise ValueError("Wzorcem musi być model .onnx.")
     name = path.name
     path = path.resolve(strict=True)
-    raw = read_limited(path)
+    raw = read_program(path, limits)
     if not raw:
         raise ValueError(f"Plik ONNX {path.name!r} jest pusty.")
     try:
@@ -89,11 +99,11 @@ def reference(path):
     if len(model.graph.input) != 1 or len(model.graph.output) != 1:
         raise ValueError("net wymaga jednego wejścia i jednego wyjścia.")
     files = {}
-    budget = LIMIT - len(raw)
+    used = len(raw)
     for tensor in model.graph.initializer:
         if tensor.data_location == onnx.TensorProto.EXTERNAL:
-            budget -= _bind_external(tensor, path.parent, files, budget)
-    inferred = validate_model(model)
+            used += _bind_external(tensor, path.parent, files, used, limits)
+    inferred = validate_model(model, limits)
     if name in files:
         raise ValueError("Nazwa pliku zewnętrznych wag koliduje z nazwą modelu ONNX.")
     manifest = {name: file_info(raw)}
@@ -124,11 +134,11 @@ def _attr(attr):
     raise ValueError(f"Nieobsługiwany atrybut ONNX: {attr.name}.")
 
 
-def _fragment(model, node, types, name, stem):
+def _fragment(model, node, types, name, stem, limits):
     inputs = [helper.make_tensor_value_info(f"arg{i}", types[k].type.tensor_type.elem_type,
-                                           port(types[k]).shape) for i, k in enumerate(node.input)]
+                                           port(types[k], limits).shape) for i, k in enumerate(node.input)]
     output = helper.make_tensor_value_info("result", types[node.output[0]].type.tensor_type.elem_type,
-                                           port(types[node.output[0]]).shape)
+                                           port(types[node.output[0]], limits).shape)
     op = onnx.NodeProto()
     op.CopyFrom(node)
     op.input[:] = [v.name for v in inputs]
@@ -136,7 +146,7 @@ def _fragment(model, node, types, name, stem):
     graph = helper.make_graph([op], name, inputs, [output])
     data = helper.make_model(graph, opset_imports=model.opset_import,
                              ir_version=model.ir_version).SerializeToString()
-    return Graph(name, tuple(map(port, inputs)), port(output), f"{stem}.{name}.onnx", digest(data)), data
+    return Graph(name, tuple(port(v, limits) for v in inputs), port(output, limits), f"{stem}.{name}.onnx", digest(data)), data
 
 
 def _weight_usage(net, arrays):
@@ -170,7 +180,7 @@ def _weight_usage(net, arrays):
     }
 
 
-def translate(model, stem, *, strict=False, flat=False, names=None):
+def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAULT):
     """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk.
 
     names to wynik read_names, czyli nazwa i opis dla każdej sygnatury funkcji.
@@ -193,7 +203,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
         value = helper.make_tensor_value_info(key, tensor.data_type, list(tensor.dims))
         types[key] = value
         name = _fresh(used, key, f"w{len(weights) + 1}")
-        weights.append(replace(port(value), name=name))
+        weights.append(replace(port(value, limits), name=name))
         arrays[name] = numpy_helper.to_array(tensor)
         return name
 
@@ -216,7 +226,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
             # conv1 to pierwszy Conv w sieci. Pozycję wśród wszystkich działań podaje step w raporcie.
             kinds[kind] += 1
             op = _fresh(used, f"{kind.lower()}{kinds[kind]}", f"part{i}")
-            graph, data = _fragment(model, node, types, op, stem)
+            graph, data = _fragment(model, node, types, op, stem, limits)
             graphs.append(graph)
             blobs[graph.file] = data
             fragments.append({"step": i, "operator": kind, "file": graph.file,
@@ -232,7 +242,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
             else:
                 attrs = {a.name: _attr(a) for a in node.attribute}
                 if op == "cast" and attrs.keys() == {"to"}:
-                    op, attrs = port(types[output]).dtype, {}
+                    op, attrs = port(types[output], limits).dtype, {}
         else:
             raise ValueError(f"Krok {i}: nieobsługiwana operacja {kind}.")
         steps.append(Step(names[output], op, args, attrs))
@@ -249,13 +259,14 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
         filename = f"{stem}.weights.safetensors"
         blobs[filename] = save(arrays)
         checksum = digest(blobs[filename])
-    if sum(map(len, blobs.values())) > LIMIT:
-        raise ValueError("Łączny rozmiar wag i fragmentów przekracza 64 MiB.")
-    net = Net(net_name, replace(port(source), name=names[source.name]),
-              replace(port(g.output[0]), name=names[g.output[0].name]),
+    size = sum(map(len, blobs.values()))
+    if size > limits.bytes:
+        raise limits.weights_error("Za duży łączny rozmiar wag i fragmentów", size)
+    net = Net(net_name, replace(port(source, limits), name=names[source.name]),
+              replace(port(g.output[0], limits), name=names[g.output[0].name]),
               model.opset_import[0].version, model.ir_version, filename, checksum,
               tuple(weights), tuple(graphs), tuple(steps))
-    ports = {name: replace(port(types[key]), name=name) for key, name in names.items()}
+    ports = {name: replace(port(types[key], limits), name=name) for key, name in names.items()}
     ports.update((weight.name, weight) for weight in net.weights)
     program, functions = (net, []) if flat else discover_functions(net, ports)
     program, packed, encoding = encode_matrices(program, arrays, blobs.get(filename, b""),
@@ -269,7 +280,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None):
         blobs[filename] = packed
     text = add_descriptions(format_net(program), functions)
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
-    rebuilt = build_net(parse_net(text), blobs)
+    rebuilt = build_net(parse_net(text), blobs, limits)
     # Po rozwinięciu fn lokalne nazwy pośrednie zależą od miejsca wywołania.
     for before, after in zip(g.node, rebuilt.graph.node, strict=True):
         names[before.output[0]] = after.output[0]

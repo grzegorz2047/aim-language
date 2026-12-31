@@ -42,4 +42,4 @@ W `pola.report.json` sekcja `weight_encoding` zawiera kilka niezależnych miar.
 - `plain_file_bytes` i `stored_file_bytes` obejmują cały plik wag. Od różnicy AIM odejmuje koszt dodatkowego tekstu `source_extra_bytes`, uzyskując `saved_bytes`.
 - `flat_program_bytes` i `stored_program_bytes` sumują kod UTF-8, plik wag i fragmenty `graph` przy tej samej nazwie programu. Uwzględniają również wpływ wydzielenia `fn`. Raport JSON i produkty polecenia `build` są poza sumą.
 
-Opcja `--flat` zachowuje osobne operacje i pełne tablice. W obu trybach obowiązują [limity sieci](onnx-net-23.md). Przed odtwarzaniem AIM sprawdza wymiary i łączny rozmiar rozwiniętych wag do 64 MiB. Przy budowie ONNX odtwarza całe macierze. Mniejszy plik źródłowy z wagami nie gwarantuje niższego szczytu RAM.
+Opcja `--flat` zachowuje osobne operacje i pełne tablice. W obu trybach obowiązują [limity sieci](onnx-net-23.md). Przed odtwarzaniem AIM sprawdza wymiary i łączny rozmiar rozwiniętych wag, domyślnie do 64 MiB. Przy budowie ONNX odtwarza całe macierze. Mniejszy plik źródłowy z wagami nie gwarantuje niższego szczytu RAM.

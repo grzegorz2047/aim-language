@@ -491,6 +491,7 @@ def main():
     commands.add_parser("devices", help="Wykonawcy AIM dostępni w tym środowisku")
     generations.register(commands)
     evidence.register(commands)
+    from aim_lang.net import limits as net_limits
     from aim_lang.records import resolve
     resolve.register(commands)
     from aim_lang.records import offers
@@ -657,12 +658,16 @@ def main():
     runner.add_argument("--live", action="store_true",
                         help="Wysyłaj wyniki po każdej porcji, także przed końcem strumienia")
     runner.add_argument("--trace", action="store_true", help="Pokaż kroki .safetensors na stderr")
+    for action in (converter, checker, verifier, compiler, inspector, runner):
+        net_limits.add_options(action)
     args = parser.parse_args()
     token = None
     try:
         if is_net_program(args):
             from aim_lang.net.cli import command
             raise SystemExit(command(args))
+        if net_limits.given(args):
+            raise ValueError("--max-weights i --max-steps dotyczą tylko programów net.")
         if args.command in ("check", "test", "pack", "build"):
             if args.source and args.source.suffix.lower() == ".json":
                 if args.command == "test":

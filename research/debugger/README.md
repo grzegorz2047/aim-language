@@ -153,18 +153,24 @@ python research/debugger --siec zapasowa zapas --przyklady 16
 
 Stratę mierzymy w przewadze właściwego słowa nad pozostałymi, a nie w natach. W natach dwie niezależne części też wyglądają jak zapas, gdy sieć jest bardzo pewna. Progi 50% (zapas czynny) i 75% (równoległe) to umowa.
 
-Po wyłączeniu części dalsze części dostają wzmocnione wejście, bo normalizacja wyrównuje wielkość stanu. To nie jest zapas, więc wzrost liczymy ze skalą wejścia z sieci bez zmian.
+Sam wzrost zapisu może być złudzeniem. Gdy po wyłączeniu części stan maleje, normalizacja wzmacnia wejście wszystkich dalszych części. Gdy stan rośnie, skala z sieci bez zmian wpuszcza go w całości i daje absurdalnie duże liczby. Gdy część psuje odpowiedź, ta sama skala robi z tego równie absurdalną liczbę ujemną. Dlatego w każdym miejscu liczymy zapis przy obu skalach i bierzemy ten bliższy zwykłemu. Gdy jedna skala pokazuje wzrost, a druga spadek, przyjmujemy brak zmiany. Kolumna „pisze bez reszty” też tak powstaje.
+
+Wzrost nadal nie mówi, czy pomaga. Nazwa „zapas czynny” opisuje to, co część pisze wprost, a nie zysk z tej reakcji.
 
 Kilka mocnych części, które nic o sobie nie wiedzą, też może wyjść jako równoległe. Jest tak, gdy brak jednej z nich naprawdę prawie nic nie kosztuje.
+
+Dwie skale nie wykryją też wzmocnienia z drugiej ręki. Jeśli normalizacja wzmocniła wcześniejszą część, a ta pisze więcej do wejścia późniejszej, to późniejsza wyjdzie jako zapas czynny, choć nic nie wie o braku. Zestaw naprawdę pokrywa wtedy stratę, tylko nazwa sugeruje za dużo.
 
 **Czego nie zobaczy:**
 
 - Zapasu, który nie pisze wprost do odpowiedzi, tylko podaje coś dalszym częściom.
 - Zapasu, który pokrywa mniej niż połowę straty.
+- Części, która naprawdę pisze mniej niż o połowę więcej, jeśli zestaw pokrywa poniżej 75% straty.
+- Czasem zapasu po częściach, których brak powiększa stan wiele razy. Skala z sieci bez zmian może wtedy ukryć prawdziwy wzrost. W sieciach próbnych działo się to od około 9 razy.
 - Zapasu czynnego przy `--wylaczanie srednia`, jeśli budzi go brak jakiegoś znaku. Średnia nadal ten znak zawiera. W sieciach próbnych średnia nie znalazła żadnego takiego zapasu, a zero znalazło wszystkie.
 - Zapasu równoległego spoza 8 części o największym wkładzie. Polecenie pisze wtedy, ile części pominęło.
 
-Sprawdzone tylko na małych sieciach z ukrytym zapasem. Wyniku na SmolLM2 jeszcze nie ma.
+Sprawdzone na małych sieciach z ukrytym zapasem. Na SmolLM2 był na razie jeden przebieg, jeszcze przed tą poprawką liczenia wzrostu, więc mógł zacząć od złych miejsc.
 
 ## Porównanie A/B
 

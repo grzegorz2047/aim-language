@@ -14,8 +14,11 @@ musi jeszcze pokrywać dużą część straty każdej części (COVER). Rodzaj z
     zapas czynny   gdy reszty zestawu brakuje, któraś część dopisuje co najmniej o połowę więcej niż zwykle
     równoległe     każda robi zawsze swoje, a reszta prawie wystarcza
 
-Wzrost liczymy tak, jakby skala wejścia każdej warstwy się nie zmieniła. Po wyłączeniu części stan jest mniejszy, więc normalizacja
-wzmacnia wejście wszystkich dalszych części, choć żadna nie wie, że czegoś brakuje.
+Zmiana musi być widoczna w tę samą stronę przy dwóch skalach wejścia: prawdziwej i z sieci bez zmian. Liczy się bliższa zera. Gdy skale się
+nie zgadzają, przyjmujemy brak zmiany. Każda skala osobno potrafi zmyślić:
+    prawdziwa      gdy stan po wyłączeniu maleje, normalizacja wzmacnia wejście wszystkich dalszych części
+    bez zmian      gdy stan rośnie, bo wyłączona część coś w nim znosiła, dalsze części dostają wejście wiele razy za duże
+Dwie skale nie wykryją wzmocnienia, które dociera do części przez inną, wcześniej wzmocnioną część: jej wejście naprawdę wtedy rośnie.
 
 Domyślnie wyłączamy zerem. Średni wynik części może nadal nieść znak „zrobione”, na który czeka zapas, i wtedy zapas się nie budzi.
 Czego nie widać: zapasu, który nie pisze wprost do odpowiedzi, tylko podaje coś dalszym częściom. Brak znaleziska nie dowodzi braku zapasu.
@@ -50,14 +53,15 @@ class Backups:
     def look(self, clean, places, off):
         """Przewaga w każdym miejscu oraz to, ile każda część dopisała wprost: dwie tablice [części, miejsca].
 
-        Druga tablica liczy każdą część na tym samym zmienionym stanie, ale ze skalą wejścia z sieci bez zmian.
+        Druga tablica służy do szukania wzrostu. Każdy dopisek liczymy na tym samym zmienionym stanie dwa razy: z prawdziwą skalą wejścia
+        i ze skalą z sieci bez zmian. W każdym miejscu zostaje ten bliższy zwykłemu, a zwykły, gdy jeden jest większy od niego, a drugi mniejszy.
 
         Dopisek liczymy względem średniej wszystkich słów i zawsze w skali sieci bez zmian. Inaczej samo
         zmniejszenie stanu po wyłączeniu udawałoby wzrost wszystkich pozostałych części.
         """
         c, m, (b, i, target) = self.cfg, self.m, places
         d = ((m.emb[target] - m.emb.mean(0)) * m.norm * scale(clean.last[b, i], c.eps)[:, None]).astype(np.float64)
-        wrote, same, first = np.empty((len(self.pieces), len(b))), np.empty((len(self.pieces), len(b))), min((p.layer for p in off), default=c.layers)
+        (wrote, same, usual), first = np.empty((3, len(self.pieces), len(b))), min((p.layer for p in off), default=c.layers)
         x = clean.resid[first] if first < c.layers else clean.last
         for l in range(c.layers):
             z, block, touched = clean.z[l], Piece("MLP", l), {p.index: v for p, v in off.items() if p.kind == "H" and p.layer == l}
@@ -80,10 +84,11 @@ class Backups:
                 x = x + out
             ways = (d @ m.layers[l].o).reshape(len(b), c.heads, c.head)
             start = self.at[Piece("H", l, 0)]
-            for table, heads, mlp in ((wrote, z, out), (same, held, kept)):
+            for table, heads, mlp in ((wrote, z, out), (same, held, kept), (usual, clean.z[l], clean.mlp[l])):
                 table[start:start + c.heads] = np.einsum("nhd,nhd->hn", ways, heads[b, :, i])
                 table[self.at[block]] = np.einsum("nd,nd->n", d, mlp[b, i])
-        return self._ahead(x, places), wrote, same
+        near = np.where(np.abs(wrote - usual) < np.abs(same - usual), wrote, same)
+        return self._ahead(x, places), wrote, np.where((wrote > usual) == (same > usual), near, usual)
 
     def _attention(self, layer, x, size):
         """Wyniki głowic jak w Batch.attention, ale z podaną skalą wejścia."""
@@ -160,7 +165,7 @@ class Backups:
         if kind == "ciagi" and method == "srednia" and (source or {}).get("seed") == FIT_SEED:
             notes.append("Średnia pochodzi z ciągów o tym samym ziarnie, więc skutki mogą być trochę zaniżone.")
         files = getattr(self.m, "files", None)
-        return {"format": "zapas 1", "model": self.m.name, "revision": REVISION if files == FILES else None, "files": files, "code": code_version(CODE),
+        return {"format": "zapas 1.1", "model": self.m.name, "revision": REVISION if files == FILES else None, "files": files, "code": code_version(CODE),
                 "kind": kind, "source": source or {}, "texts": [{"text": texts[n] if texts else None, "ids": list(map(int, r))} for n, r in enumerate(rows)],
                 "measure": measure, "measure_text": MEASURES[measure], "pos": pos, "target": target, "method": method, "method_text": METHODS[method],
                 "mean": look.about, "limits": {"big": BIG, "starts": STARTS, "quiet": QUIET, "max_set": MAX_SET, "split": SPLIT, "sure": SURE, "more": MORE, "cover": COVER, "split_seed": SPLIT_SEED},

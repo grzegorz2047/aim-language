@@ -6,6 +6,7 @@ Tokeny: 0–11 odpowiedzi, 12–21 wypełnienie, 22 początek, 23 koniec. Tekst 
 import numpy as np
 
 from netdbg.model import Config, Model
+from netdbg.runner import Runner
 
 ANSWERS, FILLERS, START, END, VOCAB, WIDTH = 12, 10, 22, 23, 24, 128
 
@@ -93,6 +94,53 @@ def passenger(strength, seed=0):
     pair = n.head(1, 6, tells=2), n.head(2, 6, sleeps=True)
     n.head(4, strength, only=np.random.default_rng(seed).choice(ANSWERS, 3, replace=False))
     return n.model(), [pair]
+
+
+def hidden(size, backup, seed=0):
+    """Duży stały kierunek, który blok L3 usuwa. Bez tego bloku stan jest wiele razy większy, a blok L4 czyta ten kierunek.
+
+    Ze skalą wejścia z sieci bez zmian L4 dopisuje wtedy bardzo dużo, a naprawdę prawie nic. Niczego nie przejmuje.
+    """
+    n = Net(seed, 5)
+    known = np.stack([*n.word, *n.carry, n.flag, n.always, n.answer, n.start, n.end, n.rng.standard_normal(WIDTH)])
+    big, small = np.linalg.qr(known.T)[0][:, -1], n.rms
+    n.w["model.embed_tokens.weight"] += size * big
+    n.rms = np.sqrt((n.ballast ** 2 + 8 + size ** 2) / WIDTH)
+    n.head(0, 2, to_carry=True)
+    pair = [n.head(1, 6, tells=2)] + ([n.head(2, 6, sleeps=True)] if backup else [])
+    gate, up, down = (n.part(3, f"mlp.{x}") for x in ("gate", "up", "down"))
+    gate[20], up[20], down[:, 20] = 6 * n.rms * big / size, n.rms * big / size, -size * big / 6
+    gate, up, down = (n.part(4, f"mlp.{x}") for x in ("gate", "up", "down"))
+    gate[:ANSWERS], up[:ANSWERS], down[:, :ANSWERS] = small * big, small * n.carry, n.word[:ANSWERS].T
+    return n.model(), [tuple(pair)] if backup else []
+
+
+def spoiled(size, seed=0):
+    """Głowica L1 pisze odpowiedź, stawia znak „zrobione” i znosi duży kierunek. Blok L2 przejmuje odpowiedź, gdy znaku nie ma.
+
+    Jeden neuron bloku L2 czyta duży kierunek i psuje odpowiedź 0. Po wyłączeniu głowicy teksty z tą odpowiedzią mają dużą liczbę
+    ujemną, a ze skalą wejścia z sieci bez zmian jest ona wiele razy większa.
+    """
+    n = Net(seed)
+    known = np.stack([*n.word, *n.carry, n.flag, n.always, n.answer, n.start, n.end, n.rng.standard_normal(WIDTH)])
+    big, small, full = np.linalg.qr(known.T)[0][:, -1], n.rms, np.sqrt((n.ballast ** 2 + 8 + size ** 2) / WIDTH)
+    n.head(0, 2, to_carry=True)
+    name = n.head(1, 6, tells=2)
+    h = int(name.split("H")[1])
+    gate, up, down = (n.part(0, f"mlp.{x}") for x in ("gate", "up", "down"))
+    gate[21], up[21], down[:, 21] = 3 * small * n.end, small * n.end / 2, size / 6 * big
+    n.part(1, "self_attn.q")[h * 64:h * 64 + 64] *= full / small
+    n.part(1, "self_attn.o")[:, h * 64:h * 64 + ANSWERS] -= size * small / 2 * big[:, None]
+    gate, up, down = (n.part(2, f"mlp.{x}") for x in ("gate", "up", "down"))
+    gate[:ANSWERS], up[:ANSWERS] = 6 * small * (n.carry - n.flag), small * n.always / n.ballast
+    down[:, :ANSWERS] = 2 * size / 9 * n.word[:ANSWERS].T
+    gate[22], up[22], down[:, 22] = big, big / WIDTH, 10 * (n.word[:ANSWERS].mean(0) - n.word[0])
+    left = Runner(n.model()).run(texts(1, seed)[0], [f"{name}=off"]).resid[3][-1]   # Blok L3 usuwa to, co zostało z dużego kierunku.
+    rest = float(big @ left)
+    unit = np.sqrt((left ** 2).mean()) / rest
+    gate, up, down = (n.part(3, f"mlp.{x}") for x in ("gate", "up", "down"))
+    gate[20], up[20], down[:, 20] = 6 * unit * big, unit * big, -rest / 6 * big
+    return n.model(), [(name, "L2.MLP")]
 
 
 def two_blocks(seed=0):

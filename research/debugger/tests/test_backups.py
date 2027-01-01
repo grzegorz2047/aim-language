@@ -113,22 +113,42 @@ class SearchTest(unittest.TestCase):
                 self.assertTrue(np.array_equal(got[1], got[2]))
 
     def test_steady_amounts_match_a_separate_calculation(self):
-        """Druga tablica: te same wzory, ale ze skalą wejścia z sieci bez zmian. Liczone słowo po słowie w FP64."""
-        m = hard.later("mlp", 1)[0]
-        row, b, c = hard.texts(1, 3)[0], Backups(Causes(m)), m.cfg
+        """Druga tablica: dopisek bliższy zwykłemu z liczonych przy prawdziwej skali i przy skali z sieci bez zmian, słowo po słowie w FP64."""
+        for m, off in ((hard.later("mlp", 1)[0], ("L1.H1", "L1.H2")), (hard.hidden(60, 1)[0], ("L3.MLP",)), (hard.hidden(20, 1)[0], ("L0.H1", "L3.MLP"))):
+            self.steady(m, off, hard.texts(1, 3)[0])
+
+    def test_steady_amounts_are_chosen_in_every_text_before_the_mean(self):
+        """W jednych tekstach bliższa jest skala prawdziwa, w innych z sieci bez zmian, a w tekstach z odpowiedzią 0 obie liczby są ujemne."""
+        for m, off, part in ((hard.spoiled(30)[0], hard.spoiled(30)[1][0][:1], "L2.MLP"), (hard.later("mlp", 1)[0], ("L1.H1", "L1.H2"), "L3.MLP"), (hard.hidden(20, 1)[0], ("L0.H1", "L3.MLP"), "L4.MLP")):
+            rows = hard.texts(40, 3)
+            rows = [r for r in rows if 0 in r][:2] + [r for r in rows if 0 not in r][:6]
+            b = Backups(Causes(m))
+            look = _Look(b, rows, "zdania", "odpowiedz", "zero", -1, None, 0, lambda: False, lambda *a: None)
+            key = b._key(tuple(parse_piece(p) for p in off))
+            look.add([key], "")
+            n = b.at[parse_piece(part)]
+            want = [self.steady(m, off, r)[n] for r in rows]
+            self.assertLess(abs(look.same[key][n] - np.mean(want)), 1e-3 + 1e-5 * max(map(abs, want)))
+            if part == "L2.MLP":
+                self.assertLess(max(want[:2]), 0)
+                self.assertGreater(min(want[2:]), 1)
+
+    def steady(self, m, names, row):
+        b, c, wants = Backups(Causes(m)), m.cfg, {}
         clean, i = b.b.clean([row]), len(row) - 1
-        word, off = int(Runner(m).run(row).logits[-1].argmax()), {parse_piece("L1.H1"): None, parse_piece("L1.H2"): None}
-        got = b.look(clean, (np.array([0]), np.array([i]), np.array([word])), off)
-        t, size = Runner(m).run(row, ["L1.H1=off", "L1.H2=off"]), lambda x: 1 / np.sqrt((x.astype(float) ** 2).mean(-1, keepdims=True) + c.eps)
+        word, off = int(Runner(m).run(row).logits[-1].argmax()), {parse_piece(p): None for p in names}
+        places = np.array([0]), np.array([i]), np.array([word])
+        got, usual = b.look(clean, places, off), b.look(clean, places, {})[1]
+        t, size = Runner(m).run(row, [f"{p}=off" for p in names]), lambda x: 1 / np.sqrt((x.astype(float) ** 2).mean(-1, keepdims=True) + c.eps)
         last = clean.last[0, i].astype(float)
         d = (m.emb[word] - m.emb.mean(0)) * m.norm / np.sqrt((last ** 2).mean() + c.eps)
-        for l in (2, 3):
+        for l in range(max(p.layer for p in off) + 1, c.layers):
             L = m.layers[l]
             x = t.resid[l].astype(float)
             mid = x + np.concatenate(list(t.z[l]), -1) @ L.o.T
             y = mid[i] * size(clean.mid[l][0])[i] * L.n2
             gate = L.gate @ y
-            self.assertAlmostEqual(got[2][b.at[parse_piece(f"L{l}.MLP")], 0], float(d @ (L.down @ (gate / (1 + np.exp(-gate)) * (L.up @ y)))), places=3)
+            self.same(wants, got, usual, b.at[parse_piece(f"L{l}.MLP")], float(d @ (L.down @ (gate / (1 + np.exp(-np.clip(gate, -80, None))) * (L.up @ y)))))
             y = x * size(clean.resid[l][0]) * L.n1
             for h in range(c.heads):
                 q, k, v = (y @ w[h * c.head:(h + 1) * c.head].T for w in (L.q, L.k, L.v))
@@ -136,7 +156,13 @@ class SearchTest(unittest.TestCase):
                 turn = lambda v, a: v[..., :c.head // 2] * np.cos(a) - v[..., c.head // 2:] * np.sin(a), lambda v, a: v[..., c.head // 2:] * np.cos(a) + v[..., :c.head // 2] * np.sin(a)
                 qq, kk = np.concatenate([f(q[i], angle[0]) for f in turn], -1), np.concatenate([f(k, angle[1]) for f in turn], -1)
                 a = softmax((kk @ qq)[None] / np.sqrt(c.head))[0]
-                self.assertAlmostEqual(got[2][b.at[parse_piece(f"L{l}.H{h}")], 0], float(d @ L.o[:, h * c.head:(h + 1) * c.head] @ (a @ v)), places=3)
+                self.same(wants, got, usual, b.at[parse_piece(f"L{l}.H{h}")], float(d @ L.o[:, h * c.head:(h + 1) * c.head] @ (a @ v)))
+        return wants
+
+    def same(self, wants, got, usual, n, frozen):
+        real, base = float(got[1][n, 0]), float(usual[n, 0])
+        want = wants[n] = sorted((real, base, frozen))[1]   # Środkowa z trzech liczb to ta sama reguła zapisana inaczej.
+        self.assertLess(abs(got[2][n, 0] - want), 1e-3 + 1e-5 * abs(want))
 
     def test_search_agrees_with_all_pairs(self):
         """Wszystkie pary głowic po kolei. Szukanie nie może pominąć żadnej, w której zapas pisze wprost do odpowiedzi."""
@@ -270,6 +296,27 @@ class HardTest(unittest.TestCase):
         r = search("lancuch", 1, starts=("L0.H1",))[3]
         self.assertTrue(all("L0.H1" in s["pieces"] for s in r["sets"]))
         self.assertEqual(search("rownolegle", 1, starts=("L0.H1",))[3]["sets"], [])
+
+    def test_bigger_state_does_not_fake_a_takeover(self):
+        """Blok L3 usuwa duży kierunek. Bez niego skala z sieci bez zmian daje blokowi L4 wzrost o ponad 50, a prawdziwy jest mały."""
+        for seed in range(3):
+            for backup in (0, 1):
+                m, truth = hard.hidden(200, backup, seed)
+                r = hunt(m, seed=seed)
+                block = next(p for p in r["parts"] if p["piece"] == "L3.MLP")
+                self.assertGreater(block["ahead"], 1)
+                self.assertIsNone(block["takes_over"])
+                self.assertEqual(sure(r), truth)
+                with mock.patch.object(backups, "STARTS", 1):   # Zmyślony wzrost nie może zabrać miejsca prawdziwej parze.
+                    self.assertEqual(sure(hunt(m, seed=seed)), truth)
+
+    def test_spoiled_texts_do_not_hide_a_takeover(self):
+        """Zapas działa w większości tekstów, a w kilku skala z sieci bez zmian daje ogromną liczbę ujemną. Nie może ona przeważyć średniej."""
+        for seed in range(4):
+            m, truth = hard.spoiled(30, seed)
+            r = hunt(m, 64, seed=seed)
+            self.assertEqual(next(p for p in r["parts"] if p["piece"] == truth[0][0])["takes_over"], "L2.MLP")
+            self.assertIn(truth[0], sure(r))
 
     def test_amplified_part_does_not_take_over(self):
         r = hunt(hard.later("mlp", 0)[0])
@@ -419,7 +466,7 @@ class CommandTest(unittest.TestCase):
             truth = synthetic.spare("lancuch")[1][0]
             for text in (" + ".join(truth) + ": zapas czynny, potwierdzony", "reszta pokrywa", "nie pisze wprost do odpowiedzi", "Zapisano zapas.json"):
                 self.assertIn(text, out)
-            self.assertEqual(json.loads(path.read_text("utf-8"))["format"], "zapas 1")
+            self.assertEqual(json.loads(path.read_text("utf-8"))["format"], "zapas 1.1")
         code, _, err = self.call("--siec", "mala", "zapas", "--przyklady", "3")
         self.assertNotEqual(code, 0)
         self.assertIn("tylko z --siec zapasowa", err)

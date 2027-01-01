@@ -723,7 +723,9 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
     calls = []
     steps = expand_functions(net, calls, limits)
     weights = _weights(net, blobs, limits, consume)
-    unused = weights.keys() - {name for step in all_steps(steps) for name in step.args}
+    # Waga podana w return dostanie odmowę w check_frame. Przy jednym wyjściu zostaje dawny komunikat.
+    returned = {p.name for p in net.outputs} if len(net.outputs) > 1 else set()
+    unused = weights.keys() - {name for step in all_steps(steps) for name in step.args} - returned
     if unused:
         raise ValueError(f"Nieużywana waga {min(unused)!r}.")
     graphs = {g.name: g for g in net.graphs}
@@ -802,8 +804,7 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
             add_if(step)
         else:
             add(step, nodes)
-    if len(net.outputs) > 1:
-        initializers.update(p.name for p in net.outputs)  # Waga podana w return dostanie odmowę w check_frame.
+    initializers |= returned
     # Waga w constant i w zwykłym działaniu trafia do grafu dwa razy.
     size = limits.bytes - remaining + sum(weights[n].nbytes for n in weights.keys() & initializers)
     if size > limits.bytes:

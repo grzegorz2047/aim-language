@@ -23,6 +23,8 @@ from aim_lang.net import cli
 from aim_lang.net.branches import dependent
 from aim_lang.net.build import build_net, validate_model
 from aim_lang.net.convert import port_names, translate
+from aim_lang.net.limits import DEFAULT
+from aim_lang.net.origin import compare_origin
 from aim_lang.net.syntax import MAX_OUTPUTS, format_net, parse_net
 from aim_lang.net.verify import compare, structure
 
@@ -294,6 +296,16 @@ class RefusalTests(Commands):
         self.change("[f32; 4, 3]) {", "[f32; 1, 4]) {")
         self.assertIn("wprost wejście sieci", self.cli("check", self.program, code=1))
 
+    def test_weight_used_only_in_return(self):
+        raw = save({"w": floats(1, 4)})
+        (self.root / "w.safetensors").write_bytes(raw)
+        source = (f'opset 17 ir 8 weights "w.safetensors" sha256 "{cli.digest(raw)}" weight w: [f32; 1, 4] net n(x: [f32; 1, 4]) '
+                  "-> ([f32; 1, 4], [f32; 1, 4]) { let a = tanh(x) let b = identity(w) return (a, b) }")
+        self.program.write_text(source, encoding="utf-8")
+        self.cli("check", self.program)
+        self.program.write_text(source.replace(" let b = identity(w)", "").replace("(a, b)", "(a, w)"), encoding="utf-8")
+        self.assertIn("'w' to wprost waga", self.cli("check", self.program, code=1))
+
     def test_condition_of_an_if(self):
         self.convert(choice())
         model = choice()
@@ -304,7 +316,7 @@ class RefusalTests(Commands):
         self.assertIn("warunkiem If", message)
 
     def test_no_outputs(self):
-        self.assertIn("co najmniej jednego wyjścia", self.refused(self.base(outputs=())))
+        self.assertIn("ten model ONNX nie ma żadnego", self.refused(self.base(outputs=())))
         with self.assertRaisesRegex(ValueError, "co najmniej jednego wyjścia"):
             validate_model(self.base(outputs=()))
 
@@ -329,7 +341,7 @@ class RefusalTests(Commands):
     def test_output_that_only_exists_in_a_branch(self):
         model = choice()
         model.graph.output.append(helper.make_tensor_value_info("m", F, [1, 3]))
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "'m' nie tworzy żadne działanie"):
             validate_model(model)
         self.refused(model)
 
@@ -472,6 +484,9 @@ class CompareTests(Commands):
         found = dependent(graph)
         self.assertIn("c", found)  # Przez sam warunek.
         self.assertNotIn("p", found)
+        graph = choice().graph
+        graph.node[-1].input[0] = "stały"
+        self.assertIn("c", dependent(graph))  # Przez same gałęzie.
 
     def test_classes_are_counted_for_each_output(self):
         model, copy = self.models(("a", "b"))
@@ -681,17 +696,25 @@ class ReportTests(Commands):
         def numbers(report):
             return {key: value for key, value in report.items() if "weight" in key and isinstance(value, int)}
         self.assertEqual(set(numbers(one)), set(numbers(two)))
-        for key, value in numbers(one).items():
-            self.assertGreaterEqual(numbers(two)[key], value, key)
+        self.assertEqual(two["native_weights_bytes"], one["native_weights_bytes"] + size)
+        self.assertEqual(two["native_weights_bytes"], two["weights_bytes"])
+        # Waga przepisana wprost na drugie wyjście też należy do obliczeń AIM, a nie do fragmentu graph.
+        model = network([node("Tanh", ["x"], ["a"]), node("Identity", ["w"], ["b"])], [1, 4], {"a": [1, 4], "b": [1, 3]},
+                        {"w": floats(1, 3)})
+        report = self.convert(model, "--json")
+        self.assertEqual((report["native_weights_bytes"], report["weights_bytes"]), (12, 12))
 
     def test_activation_peak_keeps_every_output(self):
         """Oba wyniki żyją do końca, więc szczyt obejmuje je razem."""
         model = network([node("Tanh", ["x"], ["a"]), node("Relu", ["x"], ["m"]), node("Exp", ["m"], ["n"]),
                          node("Sigmoid", ["n"], ["b"])], [1, 4], {"a": [1, 4], "b": [1, 4]})
         alone = network(model.graph.node[1:], [1, 4], {"b": [1, 4]})
-        _, _, _, both = translate(validate_model(model), "siec")
         _, _, _, last = translate(validate_model(alone), "siec")
-        self.assertEqual(both["memory"]["peak_live_activation_bytes"], last["memory"]["peak_live_activation_bytes"] + 16)
+        for names in (("a", "b"), ("b", "a")):
+            both = network(model.graph.node, [1, 4], {name: [1, 4] for name in names})
+            _, _, _, report = translate(validate_model(both), "siec")
+            self.assertEqual(report["memory"]["peak_live_activation_bytes"],
+                             last["memory"]["peak_live_activation_bytes"] + 16)
 
 
 class OperationTests(Commands):
@@ -872,6 +895,13 @@ class SizeTests(Commands):
             report = self.verify("--dim", "N=3", "--json", code=1)
         self.assertTrue(report["verification"]["exact"])
         found = report["original"]
+        # Bez porównania wyników pośrednich różnicę musi pokazać samo drugie wyjście.
+        sized = broken({"N": 3}, self.source(), DEFAULT)
+        program = onnx.ModelProto.FromString(sized.model.SerializeToString())
+        self.assertFalse(compare_origin(sized, program, None, True, False)["exact"])
+        sized = real({"N": 3}, self.source(), DEFAULT)
+        program = onnx.ModelProto.FromString(sized.model.SerializeToString())
+        self.assertTrue(compare_origin(sized, program, None, True, False)["exact"])
         self.assertEqual([item["exact"] for item in found["finals"]], [True, False])
         self.assertEqual([item["exact"] for item in found["untouched"]["plain"]], [True, False])
         self.assertFalse(found["exact"])

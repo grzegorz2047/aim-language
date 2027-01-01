@@ -120,6 +120,7 @@ class _Walk:
         self.types, self.total = {}, 0
         self.fixed = {}  # Wagi i stałe zapisane w pliku.
         self.made = {}   # Działania już obejrzane, według nazwy wyniku.
+        self.branched = set()  # Wyniki działań w gałęziach if.
         self.values = Values(model, limits, self.types, self.fixed)
         # Warunku If nie liczymy nigdy, nawet jeśli zależy tylko od rozmiaru.
         self.tests = {node.input[0] for node in self.graph.node if node.op_type == "If"}
@@ -152,6 +153,8 @@ class _Walk:
     def visit(self, node, inside=False):
         name = node.output[0]
         self.made[name] = node
+        if inside:
+            self.branched.add(name)
         if node.op_type == "Constant":
             self.add_fixed(name, node.attribute[0].t)
             return
@@ -181,6 +184,7 @@ class _Walk:
         names = node.input[0], *found
         match_ifs({node.output[0]: names}, self.ports(*names))
         self.add(node.output[0], self.types[found[0]])
+        self.made[node.output[0]] = node
 
     def data(self, node, name, ready):
         """Wartość, od której może zależeć kształt: krótka lista liczb całkowitych, np. wymiary lub osie."""
@@ -219,8 +223,9 @@ class _Walk:
                 dim.WhichOneof("value") != "dim_value" for dim in kind.tensor_type.shape.dim):
             obstacle = self.obstacle(node)
             raise ValueError(f"Nie udało się ustalić wymiarów wyniku {node.output[0]!r} działania {node.op_type}. " + (
-                f"Zależą od wyniku {obstacle.output[0]!r} działania {obstacle.op_type}, "
-                "a tego działania AIM nie liczy z góry." if obstacle else
+                f"Zależą od wyniku {obstacle.output[0]!r} działania {obstacle.op_type}, a " + (
+                    "w gałęziach if AIM niczego nie liczy z góry." if obstacle.output[0] in self.branched else
+                    "tego działania AIM nie liczy z góry.") if obstacle else
                 "Zależą od danych albo od działań na stałych, a nie tylko od rozmiaru wejścia."))
         shape = shape_of(kind)
         # Samo wnioskowanie ONNX nie porównuje liczby elementów przed zmianą kształtu i po niej.
@@ -230,7 +235,7 @@ class _Walk:
         return kind
 
     def obstacle(self, node):
-        """Działanie spoza listy, które dostało rozmiar, a od jego wyniku zależą wymiary.
+        """Działanie spoza listy albo z gałęzi if, które dostało rozmiar, a od jego wyniku zależą wymiary.
 
         Gdy wymiary zależą też od danych, samo to działanie niczego nie tłumaczy.
         """
@@ -244,9 +249,14 @@ class _Walk:
                 return None  # Wejście sieci, czyli dane.
             seen.add(name)
             made = self.made[name]
-            if made.op_type not in PRECOMPUTED and not self.values.sized.isdisjoint(made.input):
+            uses = list(made.input)
+            if made.op_type == "If":  # Warunku też nie liczymy, więc patrzymy, z czego powstaje.
+                uses += [*(self.made[uses[0]].input if uses[0] in self.made else ()),
+                         *(branch.output[0].name for branch in subgraphs(made))]
+            if ((made.op_type not in PRECOMPUTED or name in self.branched)
+                    and not self.values.sized.isdisjoint(uses)):
                 found = made
-            waiting += made.input
+            waiting += uses
         return found
 
     def misfit(self, node, data):

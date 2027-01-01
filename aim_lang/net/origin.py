@@ -15,7 +15,7 @@ import onnx
 
 from .branches import flat_nodes, subgraphs
 from .build import standard_domain
-from .precompute import PRECOMPUTED, shape_of
+from .precompute import PRECOMPUTED
 from .verify import _attributes, _difference, _inputs, _layout, _run, _tensor_key, make_session
 
 
@@ -160,45 +160,67 @@ class _Optimized:
     Równe skróty wyjść oznaczają więc te same obliczenia. Nazwy i działania bez wpływu na wynik pomijamy.
     """
 
-    def __init__(self, model, shapes, what):
-        self.shapes, self.nodes = shapes, []  # Działania z nazwą pierwszego wyniku i skrótem.
+    def __init__(self, model, what):
+        self.nodes = []  # Działania jako pary: nazwy wyników i skrót.
         with TemporaryDirectory() as folder:
             self.folder = Path(folder)
             path = self.folder / "siec.onnx"
             try:
                 make_session(model, save=path)  # Sesja znika od razu, więc pliki są już zamknięte.
+                saved = onnx.load(path, load_external_data=False)
+                self.shapes = self.reshaped(saved)
             except ValueError as exc:
                 raise ValueError(f"{what}: {exc}") from exc
-            saved = onnx.load(path, load_external_data=False)
+            self.opsets = {item.domain or "ai.onnx": item.version for item in saved.opset_import}
             self.outputs = self.visit(saved.graph, {value.name: f"wejście {i}"
                                                     for i, value in enumerate(saved.graph.input)})
 
-    def attributes(self, node, scope):
-        return sorted((attr.name, self.visit(attr.g, scope) if attr.type == attr.GRAPH else
-                       _tensor_digest(attr.t, self.folder) if attr.type == attr.TENSOR else
-                       repr(onnx.helper.get_attribute_value(attr))) for attr in node.attribute)
+    def reshaped(self, saved):
+        """Prawdziwe wymiary po Reshape ze stałym kształtem.
 
-    def visit(self, graph, scope):
+        Ten sam kształt bywa zapisany liczbami albo jako 0 i -1. Nie bierzemy go z przygotowania, bo ONNX Runtime
+        mógł policzyć go inaczej. Wymiary nie zależą od danych, więc wystarczy jedna próba.
+        """
+        fixed = {tensor.name for tensor in saved.graph.initializer}
+        names = [node.output[0] for node in saved.graph.node if node.op_type == "Reshape" and node.input[1] in fixed]
+        if not names:
+            return {}
+        measured = onnx.ModelProto.FromString(saved.SerializeToString())  # Duże wagi są w osobnym pliku.
+        outputs = [f"{name} (wymiary)" for name in names]  # Zajęta nazwa dałaby odmowę.
+        for name, output in zip(names, outputs):
+            measured.graph.node.append(onnx.helper.make_node("Shape", [name], [output]))
+            measured.graph.output.append(onnx.ValueInfoProto(name=output))
+        path = self.folder / "wymiary.onnx"
+        onnx.save(measured, path)
+        session, entry = make_session(path, optimize=False), saved.graph.input[0]
+        index, x = next(_inputs(None, True, _layout(entry)))
+        return {name: shape.tolist() for name, shape in zip(names, _run(session, outputs, {entry.name: x}, index))}
+
+    def attributes(self, node, scope):
+        found = {attr.name: self.visit(attr.g, scope, inside=True) if attr.type == attr.GRAPH else
+                 _tensor_digest(attr.t, self.folder) if attr.type == attr.TENSOR else
+                 repr(onnx.helper.get_attribute_value(attr)) for attr in node.attribute}
+        domain = node.domain or "ai.onnx"
+        try:  # W gałęziach if ONNX Runtime raz dopisuje wartości domyślne, a raz nie.
+            schema = onnx.defs.get_schema(node.op_type, self.opsets[domain], "" if domain == "ai.onnx" else domain)
+        except (KeyError, onnx.defs.SchemaError):
+            return sorted(found.items())  # Własne działanie ONNX Runtime.
+        for name, attr in schema.attributes.items():
+            if attr.default_value.type:
+                found.setdefault(name, repr(onnx.helper.get_attribute_value(attr.default_value)))
+        return sorted(found.items())
+
+    def visit(self, graph, scope, inside=False):
         scope = {**scope, **{t.name: _tensor_digest(t, self.folder) for t in graph.initializer}}
         for node in graph.node:
             attributes = self.attributes(node, scope)
             args = [scope[name] if name else "" for name in node.input]
-            if node.op_type == "Reshape" and node.output[0] in self.shapes:
-                # Ten sam kształt bywa zapisany liczbami albo jako 0 i -1. Dane są wtedy te same.
+            if not inside and node.output[0] in self.shapes:
                 args[1], attributes = self.shapes[node.output[0]], ()
             key = sha256(repr((node.domain, node.op_type, attributes, args)).encode()).hexdigest()
             scope.update({name: f"{key} {i}" for i, name in enumerate(node.output) if name})
-            self.nodes.append((node, next(name for name in node.output if name), key))
+            self.nodes.append((node.output, key))
         return [scope[value.name] for value in graph.output]
-
-
-def _known_shapes(graph):
-    """Wymiary wyników, także w gałęziach if. Nazwy w całej sieci są różne."""
-    found = {value.name: shape_of(value.type) for value in (*graph.value_info, *graph.output)}
-    for node in graph.node:
-        for branch in subgraphs(node) if node.op_type == "If" else ():
-            found.update(_known_shapes(branch))
-    return found
 
 
 def check_optimized(sized, candidate):
@@ -208,28 +230,24 @@ def check_optimized(sized, candidate):
     ONNX Runtime nie zamienia rozmiaru na stałą, zamienia go na inną liczbę albo łączy działania w innej kolejności.
     """
     source = sized.source
-    shapes = _known_shapes(sized.shapes.graph)
-    renamed = {y.output[0]: shapes[x.output[0]] for (_, x), (_, y) in
-               zip(flat_nodes(sized.model.graph), flat_nodes(candidate.graph), strict=True) if x.output[0] in shapes}
-    bound = _Optimized(source, shapes, "Oryginał z wpisanymi wymiarami")
-    program = _Optimized(candidate, renamed, "Program AIM")
+    bound, program = _Optimized(source, "Oryginał z wpisanymi wymiarami"), _Optimized(candidate, "Program AIM")
     if bound.outputs == program.outputs:
         return
     reason = ("Oryginał i program mogłyby więc dać inne bity, nawet gdy próby tego nie pokazują. "
               "AIM nie tworzy takiego programu.")
-    made = {node.output[0]: node.op_type for node in source.graph.node}
-    gone = (_from_sizes(source.graph) & made.keys()) - {node.output[0] for node in sized.model.graph.node}
-    # Przy f16 ONNX Runtime zostawia działanie, ale wynikowi dopisuje przedrostek.
-    names = (name.removeprefix("InsertedPrecisionFreeCast_") for _, name, _ in bound.nodes)
+    made = {node.output[0]: node.op_type for _, node in flat_nodes(source.graph)}
+    known = {key for _, key in program.nodes}
+    # Nazwy działań bierzemy z oryginału. Przy f16 ONNX Runtime dopisuje wynikowi przedrostek.
+    names = [name for outputs, key in bound.nodes if key not in known for output in outputs
+             if (name := output.removeprefix("InsertedPrecisionFreeCast_")) in made]
+    gone = _from_sizes(source.graph) - {node.output[0] for node in sized.model.graph.node}
     left = next((name for name in names if name in gone), None)
     if left is not None:
         raise ValueError(f"ONNX Runtime nie zamienia na stałą działania {made[left]}, które daje {left!r}, choć zależy "
                          f"ono tylko od rozmiaru wejścia. Dlatego inaczej optymalizuje oryginał niż program. {reason}")
-    known = {key for _, _, key in program.nodes}
-    place = next((f"działania {node.op_type}, które daje {name!r}" for node, name, key in bound.nodes
-                  if key not in known), f"wyniku {source.graph.output[0].name!r}")
+    first = names[0] if names else source.graph.output[0].name
     raise ValueError(f"ONNX Runtime inaczej optymalizuje oryginał niż program, choć bez optymalizacji oba liczą to samo. "
-                     f"Pierwsza różnica dotyczy {place}. {reason}")
+                     f"Pierwsza różnica dotyczy działania {made[first]}, które daje {first!r}. {reason}")
 
 
 @contextmanager

@@ -121,6 +121,19 @@ class Builder:
                  for top in (self.fixed(np.float32(1)), one)]
         self.current = self.op("Mul", *self.rng.sample(parts, 2))
 
+    def regrouped(self):
+        """Podział na wiersze, których liczbę daje dzielenie liczb całkowitych.
+
+        ONNX Runtime zamienia (1/n)*k na k/n, więc wychodzi mu inny kształt. Próby widzą to rzadko, bo wynik jest
+        ograniczony z dołu. Podział nie zawsze pasuje do liczby elementów i wtedy jest odmowa.
+        """
+        part = self.op("Div", self.fixed(np.int64(1)), self.size(0))
+        rows = self.op("Mul", part, self.fixed(np.int64(self.rng.randint(2, 7))))
+        rows = self.op("Add", rows, self.fixed(np.int64(self.rng.choice([1, 1, 2]))))
+        parts = self.op("Reshape", self.current, self.op("Concat", self.lifted(rows), self.fixed([-1]), axis=0))
+        top = self.op("ReduceMax", self.op("ReduceSum", parts, self.fixed([1]), keepdims=0), keepdims=0)
+        self.current = self.op("Add", self.current, self.op("Max", top, self.fixed(np.float32(3000))))
+
     def scale(self):
         value = self.op("Cast", self.size(self.rng.choice([0, 1])), to=T.FLOAT)
         value = self.op(self.rng.choice(["Sqrt", "Log", "Identity", "Sin"]), self.op("Add", value, self.fixed(np.float32(1))))
@@ -160,7 +173,7 @@ class Builder:
         for name in ("then", "else"):
             first, last = f"{test}_{name}_1", f"{test}_{name}_2"
             steps = [helper.make_node(self.rng.choice(["Add", "Mul", "Div"]), [self.current, value], [first]),
-                     helper.make_node(self.rng.choice(["Tanh", "Relu", "Neg"]), [first], [last])]
+                     helper.make_node(self.rng.choice(["Tanh", "Relu", "Neg", "Softmax", "LeakyRelu"]), [first], [last])]
             branches.append(helper.make_graph(steps, name, [], [helper.make_tensor_value_info(
                 last, T.FLOAT, self.rng.choice([None, ["N", "T", self.width]]))]))
         self.current = self.op("If", test, then_branch=branches[0], else_branch=branches[1])
@@ -270,7 +283,7 @@ def network(rng):
     b.plain()
     for _ in range(rng.randint(1, 4)):
         rng.choice([b.reshape, b.positions, b.scale, b.mask, b.last, b.spread, b.plain, b.choice, b.scaled_conv,
-                    b.sign_of_zero, b.reciprocals])()
+                    b.sign_of_zero, b.reciprocals, b.regrouped])()
     b.finish()
     names = rng.choice([("N", "T"), ("N", "N"), (None, "T"), ("batch size", "seq.len")])
     graph = helper.make_graph(
@@ -315,7 +328,7 @@ def optimized_form(model):
                     if attr.default_value.type:
                         attrs.setdefault(name, helper.get_attribute_value(attr.default_value))
             args = [scope.get(name, "") for name in node.input]
-            if node.op_type == "Reshape":  # Ten sam wymiar bywa zapisany liczbą albo jako -1.
+            if node.op_type == "Reshape" and node.output[0] in sizes:  # Ten sam wymiar bywa zapisany liczbą albo jako -1.
                 args[1] = sizes[node.output[0]]
             key = digest(node.domain, node.op_type, sorted(attrs.items()), args)
             scope.update({name: digest(key, i) for i, name in enumerate(node.output)})
@@ -335,7 +348,8 @@ def optimized_form(model):
         result = onnx.load(path)
     opset = next(v.version for v in result.opset_import if v.domain in ("", "ai.onnx"))
     graph, probed = result.graph, onnx.ModelProto.FromString(result.SerializeToString())
-    names = [node.output[0] for node in graph.node if node.op_type == "Reshape"]
+    fixed = {t.name for t in graph.initializer}  # Kształt liczony w trakcie to zawsze różnica.
+    names = [node.output[0] for node in graph.node if node.op_type == "Reshape" and node.input[1] in fixed]
     probed.graph.output.extend(onnx.ValueInfoProto(name=name) for name in names)
     shape = [d.dim_value for d in graph.input[0].type.tensor_type.shape.dim]
     found = load(probed).run(names, {graph.input[0].name: np.ones(shape, np.float32)}) if names else ()

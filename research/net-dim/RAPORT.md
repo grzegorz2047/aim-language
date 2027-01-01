@@ -40,17 +40,17 @@ Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, o ile nie zaznaczono inaczej.
 | Kryterium | Wynik |
 |---|---|
 | Sztuczne sieci 1–9, po co najmniej 3 długości, w tym 1 | spełnione, `tests/test_net_dims.py` |
-| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 5063 przyjęte, 937 odmów, 0 błędów. Opis niżej |
-| Losowe uszkodzenia B albo B i C | 4537, wszystkie wykryte |
+| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 4548 przyjętych, 1452 odmowy, 0 błędów. Opis niżej |
+| Losowe uszkodzenia B albo B i C | 4094, wszystkie wykryte |
 | Celowe błędy 1–6 | wszystkie wykryte, testy `Differences` i `DeliberateFaults` |
-| Wyłączanie kontroli po kolei | 114 zmian, wszystkie wykryte przez testy |
+| Wyłączanie kontroli po kolei | 120 zmian, wszystkie wykryte przez testy |
 | Sześć pułapek jako testy | spełnione |
 | Zgodność wstecz | 40 624 przypadki, zero różnic poza dopisanym zdaniem o dynamicznym wejściu |
 | Przykłady `net` przez zwykłe polecenia | 24 polecenia, te same kody, raporty i pliki |
 | Pamięć i czas bez `--dim` | bez zmian, tabela niżej |
-| Cały zestaw testów AIM | 3157 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
-| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 399 testów `net` przechodzi, 2 pominięte. 1500 losowych sieci: 1271 przyjętych, 229 odmów, 0 błędów |
-| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | 399 testów `net` przechodzi. 1500 losowych sieci: 1228 przyjętych, 272 odmowy, 0 błędów |
+| Cały zestaw testów AIM | 3162 testy w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
+| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | NETOLD testów `net` przechodzi, 2 pominięte. 2000 losowych sieci: 1566 przyjętych, 434 odmowy, 0 błędów |
+| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | NETNEW testów `net` przechodzi. 2000 losowych sieci: 1491 przyjętych, 509 odmów, 0 błędów |
 | Windows, Python 3.14, ONNX Runtime 1.32 | tylko dla commita `f7757ef`, czyli przed poprawkami z drugiej rundy, opis niżej |
 | Niezależny przegląd | zero fałszywych „zgodne”, potwierdzone uwagi poprawione, opis niżej |
 
@@ -69,7 +69,15 @@ Teraz decydują same sieci, a nie próby. ONNX Runtime zapisuje A i C po optymal
 całości. Różnica to odmowa z kodem 2 i nazwą działania. Jeśli liczby różnią się już bez optymalizacji, zostaje
 kod 1 ze wskazaniem miejsca, jak dotąd.
 
-LICZBY
+W 6000 losowych sieci było 1080 takich odmów. W 459 różnicę widziały też zwykłe próby. W 9 pokazały ją dopiero
+dodatkowe wejścia, więc poprzednia wersja przyjęłaby te sieci. W pozostałych 612 żadne wejście nie dało
+innych bitów, ale sieci po optymalizacji naprawdę się różnią i nic nie dowodzi zgodności. Następne 372 odmowy to
+sieci, które liczą NaN lub nieskończoność w próbie. Udział odmów nie mówi nic o prawdziwych modelach, bo generator
+celowo często używa takich wzorców.
+
+Każdą z 4548 przyjętych sieci `losowe.py` uruchamia na 205 własnych wejściach w zwykłych sesjach. Porównuje też
+postać po optymalizacji własnym kodem, niezależnym od `origin.py`. Wynik zawsze był ten sam. Sieci typu
+transformer z 4, 12 i 24 warstwami, maską i kształtami liczonymi z wejścia są przyjmowane.
 
 ### Pamięć i czas bez `--dim`
 
@@ -134,9 +142,12 @@ PRZEGLAD
 - Jeden program to jedna długość. Kilka wejść lub wyjść, `Slice`, `Split` i `Pad` na danych, pętle i
   `Shape` w gałęzi `if` nadal dają odmowę.
 - `f16`: sieci z tabelą położeń z `Sin` lub `Cos` są zwykle odrzucane. ONNX Runtime liczy ją w `f32` i
-  pomija część zaokrągleń, a wyniku nie zamienia na stałą.
-- Sieć, w której policzona stała zależy od `Size`, jest zawsze odrzucana. Tak samo zwykle `<=` i `>=` na
-  rozmiarach sprzed opsetu 16. Wiele z tych sieci dałoby te same bity, ale próby tego nie dowodzą.
+  pomija część zaokrągleń, więc gotowa tabela ma inne bity. Odrzucane są też zwykle maski z `Where`.
+- Sieci, w których policzona stała zależy od `Size`, są prawie zawsze odrzucane, podobnie `<=` i `>=` na
+  rozmiarach sprzed opsetu 16. Wiele z nich dałoby te same bity, ale próby tego nie dowodzą.
+- Odrzucana bywa tabela położeń z `(1/n)*t`. Przy `t/n` ten problem nie występuje.
+- ONNX Runtime 1.20 przerywa cały proces przy otwieraniu niektórych oryginałów z `(1/n)*t`. Dzieje się to także
+  bez AIM.
 
 ## Czego nie sprawdzono
 

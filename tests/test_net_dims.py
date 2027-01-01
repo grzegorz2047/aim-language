@@ -507,6 +507,34 @@ class Folding(Commands):
         self.assertIn("inaczej optymalizuje oryginał niż program, choć bez optymalizacji oba liczą to samo", message)
         self.assertIn("Pierwsza różnica dotyczy działania Clip, które daje 'y'", message)
 
+    def test_shape_folded_to_another_number(self):
+        """To samo (1/n)*6 w kształcie Reshape. Oryginał daje 40000, a program dałby 70000."""
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Div", ["one", "n"], ["q"]),
+                         node("Mul", ["q", "six"], ["r"]), node("Add", ["r", "two"], ["rows"]),
+                         node("Unsqueeze", ["rows", "axis"], ["rows1"]), node("Concat", ["rows1", "rest"], ["target"], axis=0),
+                         node("Reshape", ["x", "target"], ["t"]), node("ReduceSum", ["t", "last"], ["s"], keepdims=0),
+                         node("ReduceMax", ["s"], ["m"], keepdims=0), node("Max", ["m", "floor"], ["c"]),
+                         node("ReduceMax", ["x"], ["e"], keepdims=0), node("Add", ["c", "e"], ["y"])], ["n", 4], [],
+                        {"zero": np.int64(0), "one": np.int64(1), "six": np.int64(6), "two": np.int64(2), "axis": ints(0),
+                         "rest": ints(-1), "last": ints(1), "floor": np.float32(30000)})
+        sized, program = Differences.prepared(self, model, n=3)
+        self.assertTrue(compare_origin(sized, program, None, True, True)["exact"])
+        left, right = self.ordinary(sized, program, [np.float32([10000] * 6 + [-10000] * 6).reshape(3, 4)])
+        self.assertEqual((np.frombuffer(left[0], np.float32)[0], np.frombuffer(right[0], np.float32)[0]), (40000, 70000))
+        self.assertIn("działania Reshape, które daje 't'", self.refused(model, n=3))
+
+    def test_default_values_in_branches(self):
+        """ONNX Runtime dopisuje wartości domyślne w gałęziach tylko jednej z tych samych sieci."""
+        branches = [helper.make_graph([node(op, ["r"], [op])], op, [], [info(op, T.FLOAT, None)])
+                    for op in ("Softmax", "LeakyRelu")]
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Unsqueeze", ["n", "axis"], ["n1"]),
+                         node("Concat", ["n1", "rest"], ["target"], axis=0), node("Reshape", ["x", "target"], ["r"]),
+                         node("ReduceMax", ["x"], ["top"], keepdims=0), node("Greater", ["top", "limit"], ["test"]),
+                         node("If", ["test"], ["c"], then_branch=branches[0], else_branch=branches[1]),
+                         node("Mul", ["c", "half"], ["y"])], ["N", 2, 2], ["N", 4],
+                        {"zero": np.int64(0), "axis": ints(0), "rest": ints(-1), "limit": np.float32(1), "half": np.float32(.5)})
+        self.assertTrue(self.convert(model, "--json", N=3)["ok"])
+
     def chosen(self, *nodes, shape, **weights):
         """Ułamek 1 wybrany przez Where. Zostaje wagą programu, a w oryginale powstaje po pierwszym kroku."""
         weights = {"zero": np.int64(0), "four": np.int64(4), "one": np.float32(1), "other": np.float32(2), **weights}
@@ -564,6 +592,12 @@ class Folding(Commands):
                         {"one": np.int64(1), "twenty": np.int64(20), "first": ints(0), "two": ints(2)})
         self.assertTrue(self.convert(model, "--json", N=3, T=5)["ok"])
 
+    def test_size_left_in_a_shape_is_refused(self):
+        """Size, z którego powstaje tylko kształt, zostaje w oryginale jako działanie."""
+        model = network([node("Size", ["x"], ["s"]), node("Unsqueeze", ["s", "first"], ["s1"]), node("Reshape", ["x", "s1"], ["r"]),
+                         node("Relu", ["r"], ["y"])], ["N"], ["N"], {"first": ints(0)})
+        self.assertIn("nie zamienia na stałą działania Size, które daje 's'", self.refused(model, N=3))
+
     def test_half_precision_names_the_operation(self):
         """Przy f16 ONNX Runtime zostawia w oryginale działania, których wynik program ma gotowy."""
         model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Less", ["n", "four"], ["t"]),
@@ -574,7 +608,7 @@ class Folding(Commands):
     def test_every_part_of_the_optimized_network_counts(self):
         """Zmiana wagi, atrybutu, argumentu albo gałęzi daje inny skrót, a zmiana nazwy nie."""
         def form(model):
-            return origin._Optimized(model, {}, "Próba").outputs
+            return origin._Optimized(model, "Próba").outputs
 
         def conv(weights, strides=(1, 1), pair=("x", "h")):
             return network([node("Conv", ["x", "w"], ["h"], strides=list(strides), kernel_shape=[1, 1], group=1),
@@ -805,6 +839,21 @@ class FromSizes(Commands):
         self.assertIn("Zależą od wyniku 'm' działania ReduceMax, a tego działania AIM nie liczy z góry", direct)
         later = message(longest, node("Add", ["m", "one"], ["e"]), node("Range", ["zero", "e", "one"], ["r"]), **weights)
         self.assertIn("wyniku 'm' działania ReduceMax", later)
+        branches = [helper.make_graph([node("Identity", [source], [name])], name, [], [info(name, T.INT64, None)])
+                    for name, source in (("a", "one"), ("b", "four"))]
+        chosen = message(node("Gather", ["sh", "zero"], ["len"]), node("Less", ["len", "four"], ["test"]),
+                         node("If", ["test"], ["m"], then_branch=branches[0], else_branch=branches[1]),
+                         node("Range", ["zero", "m", "one"], ["r"]), four=np.int64(4), **weights)
+        self.assertIn("wyniku 'm' działania If, a tego działania AIM nie liczy z góry", chosen)
+        branches = [helper.make_graph([node("Concat", ["len", "rest"], [name + "s"], axis=0),
+                                       node("Reshape", ["x", name + "s"], [name])], name, [], [info(name, T.FLOAT, None)])
+                    for name in ("a", "b")]
+        inside = self.refused(network([
+            node("Shape", ["x"], ["sh"]), node("Slice", ["sh", "first", "second"], ["len"]),
+            node("ReduceMax", ["x"], ["top"], keepdims=0), node("Greater", ["top", "limit"], ["test"]),
+            node("If", ["test"], ["c"], then_branch=branches[0], else_branch=branches[1]), node("Abs", ["c"], ["y"])],
+            ["N", 4], ["N", 4], {"first": ints(0), "second": ints(1), "rest": ints(-1), "limit": np.float32(1)}), N=3)
+        self.assertIn("wyniku 'as' działania Concat, a w gałęziach if AIM niczego nie liczy z góry", inside)
         # Gdy rozmiar naprawdę zależy od danych albo samych stałych, zostaje dawne wyjaśnienie.
         data = message(node("ReduceMax", ["x"], ["d"], keepdims=0), node("Cast", ["d"], ["m"], to=T.INT64),
                        node("Range", ["zero", "m", "one"], ["r"]), **weights)

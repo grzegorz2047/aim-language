@@ -5,6 +5,7 @@ from collections import ChainMap
 from hashlib import sha256
 from itertools import chain, islice
 from math import prod
+from pathlib import Path
 from struct import pack
 from types import SimpleNamespace
 
@@ -29,7 +30,7 @@ MIN_BATCH, MAX_BATCH, ARRAY = 32 << 20, 256 << 20, 512
 SEED, GENERATED = 230, 16
 
 
-def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True, save=None) -> ort.InferenceSession:
+def make_session(model: onnx.ModelProto | bytes | Path, *, optimize: bool = True, save=None) -> ort.InferenceSession:
     """save to plik w istniejącym katalogu, w którym ONNX Runtime zapisze sieć po optymalizacji."""
     options = ort.SessionOptions()
     # Przechwycone błędy trafią do CLI. Natywny logger może wypisać surowe nazwy z pliku.
@@ -37,12 +38,13 @@ def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True, save=
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     options.graph_optimization_level = (ort.GraphOptimizationLevel.ORT_ENABLE_ALL if optimize
                                         else ort.GraphOptimizationLevel.ORT_DISABLE_ALL)
-    if save is not None:
-        options.optimized_model_filepath = str(save)
-        # Duże wagi osobno. Można je czytać po kawałku, a plik nie przekroczy limitu 2 GiB.
-        options.add_session_config_entry("session.optimized_model_external_initializers_file_name", save.name + ".wagi")
     try:
-        data = model if isinstance(model, bytes) else model.SerializeToString()
+        if save is not None:
+            options.optimized_model_filepath = str(save)
+            # Duże wagi osobno. Można je czytać po kawałku, a plik nie przekroczy limitu 2 GiB.
+            options.add_session_config_entry("session.optimized_model_external_initializers_file_name", save.name + ".wagi")
+        data = (model if isinstance(model, bytes) else str(model) if isinstance(model, Path)
+                else model.SerializeToString())
         return ort.InferenceSession(data, options,
                                     providers=["CPUExecutionProvider"])
     except Exception as exc:

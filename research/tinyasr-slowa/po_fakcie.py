@@ -3,6 +3,7 @@
 python po_fakcie.py KATALOG_POBRANYCH KATALOG_ROBOCZY   zapisuje po_fakcie.json
 """
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 import json
 from pathlib import Path
 import pickle
@@ -92,16 +93,28 @@ def pairs_b():
     return json.loads((HERE / "slowa.json").read_text(encoding="utf-8"))["końcowe"]["tak_samo"]
 
 
+@lru_cache(None)
+def tools(folder, name):
+    """Model i głos wczytane raz na proces."""
+    from mowa import Voice
+    return tools_model(folder), Voice(folder, name)
+
+
+@lru_cache(None)
+def tools_model(folder):
+    from model import Asr
+    return Asr(folder)
+
+
 def foreign_job(args):
     """Słowo jednej pary wstawione do zdań innych par. Dodatkowo (przesunięcie 0) własne zdania z 1,28 s ciszy dopisanej na końcu pliku."""
-    from model import Asr, centres
-    from mowa import Voice
+    from model import centres
     from pomiar_b import DO_KONCA, OD_STARTU, sentences, spelling_score
     folder, work, name, pair = args
     out = Path(work) / f"po-{name}-{pair.replace('/', '_')}.pkl"
     if out.exists():
         return
-    asr, voice, everyone = Asr(folder), Voice(folder, name), pairs_b()
+    (asr, voice), everyone = tools(folder, name), pairs_b()
     result = {}
     for shift in (0, *DAWCY):
         for key, s in sentences(voice, pair, everyone[(everyone.index(pair) + shift) % len(everyone)]).items():
@@ -114,7 +127,8 @@ def foreign_job(args):
             score = [spelling_score(asr, frames[first:last], at[2], at[3], w) for w in pair.split("/")]
             result[shift, *key] = dict(score=score[0] - score[1], layers=[h[(c >= s["start"]) & (c < s["end"])].astype(np.float32)
                                                                           for i, h in enumerate(parts) for c in [centres(i, len(h))]])
-    out.write_bytes(pickle.dumps(result))
+    out.with_suffix(".tmp").write_bytes(pickle.dumps(result))
+    out.with_suffix(".tmp").rename(out)
 
 
 def same_side(h):

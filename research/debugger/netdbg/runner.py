@@ -12,6 +12,7 @@ Zmiany (jeden zapis na stronie i w poleceniach):
     L3.R40=0               ustaw jedną liczbę stanu po warstwie 3
     L0.H0->L1.H0=off       przetnij jedno połączenie: L1.H0 nie widzi tego, co zapisała L0.H0
     L0.H0[2]->L1.H0=off    tylko tego, co L0.H0 zapisała przy słowie 2
+    L0.H0->L1.Q0<-Inne.    L1.Q0 widzi wynik L0.H0 z innego zdania o tej samej liczbie tokenów, a reszta sieci zwykły
 
 Zatrzymania:
     L10                    po warstwie 10
@@ -47,6 +48,12 @@ class Edit:
     source: int | None = ANY  # z którego słowa (tylko uwaga)
     edge: bool = False
     value: object = None
+    other: str | None = None  # Zdanie, z którego przecięte połączenie bierze wynik. None: nie bierze nic.
+
+    @property
+    def donor(self):
+        """Zdanie, którego przebieg jest potrzebny do tej zmiany, albo None."""
+        return self.value if self.mode == "patch" else self.other
 
 
 def _target(text, cfg):
@@ -62,7 +69,7 @@ def _target(text, cfg):
 
 def parse_edit(text, cfg) -> Edit:
     text = text.strip()
-    m = re.fullmatch(r"([A-Za-z0-9.]+)(?:\[(\d+)\])?\s*->\s*([A-Za-z0-9.]+)\s*=\s*off", text)
+    m = re.fullmatch(r"([A-Za-z0-9.]+)(?:\[(\d+)\])?\s*->\s*([A-Za-z0-9.]+)\s*(?:=\s*off|<-\s*(\S.*))", text, re.S)
     if m:
         a, b = parse_piece(m[1], cfg), parse_piece(m[3], cfg)
         a = {"O": Piece("H", a.layer, a.index), "down": Piece("MLP", a.layer)}.get(a.kind, a)
@@ -72,7 +79,7 @@ def parse_edit(text, cfg) -> Edit:
         same_layer = a.kind == "H" and b.kind in ("MLP", "N") and a.layer == b.layer
         if b.kind != "out" and not (a.layer < b.layer or same_layer):
             raise ValueError(f"{a} nie poprzedza {b}, więc nie ma takiego połączenia.")
-        return Edit(text, "cut", b, int(m[2]) if m[2] else ANY, value=a)
+        return Edit(text, "cut", b, int(m[2]) if m[2] else ANY, value=a, other=m[4])
     piece, pos, edge, source, rest = _target(text, cfg)
     if edge and (piece.kind != "H" or rest != "=off"):
         raise ValueError("Zapis [słowo:źródło] działa tylko jako wyłączenie w głowicy, np. L3.H1[5:0]=off.")
@@ -97,12 +104,13 @@ def parse_edit(text, cfg) -> Edit:
 
 class Trace:
     """Zapis jednego przejścia. Indeksy: warstwa, głowica, słowo."""
+    LISTS = ("resid", "mid", "s1", "s2", "attn", "q", "v", "z", "gate", "act")   # Listy z jednym wpisem na warstwę.
 
     def __init__(self, ids, edits=()):
         self.ids, self.edits = list(ids), tuple(edits)
         self.resid, self.mid = [], []   # stan przed warstwą i po uwadze
         self.s1, self.s2 = [], []       # skala normalizacji przed uwagą i przed MLP
-        self.attn, self.v, self.z = [], [], []
+        self.attn, self.q, self.v, self.z = [], [], [], []   # q po RoPE, takie, jakiego głowica naprawdę użyła
         self.gate, self.act = [], []
         self.logits = self.sf = None
 
@@ -110,8 +118,7 @@ class Trace:
         return len(self.ids)
 
     def bytes(self):
-        parts = (self.resid, self.mid, self.s1, self.s2, self.attn, self.v, self.z, self.gate, self.act)
-        return sum(a.nbytes for p in parts for a in p) + (0 if self.logits is None else self.logits.nbytes)
+        return sum(a.nbytes for name in self.LISTS for a in getattr(self, name)) + (0 if self.logits is None else self.logits.nbytes)
 
 
 class Runner:
@@ -120,6 +127,11 @@ class Runner:
 
     # Obliczenia jednej warstwy.
     def attention(self, layer, xq, xk=None, xv=None):
+        """Uwaga, V i wyniki głowic."""
+        return self._attend(layer, xq, xk, xv)[1:]
+
+    def _attend(self, layer, xq, xk=None, xv=None):
+        """To samo, a na początku jeszcze Q po RoPE."""
         L, c, T = self.m.layers[layer], self.cfg, len(xq)
         xk = xq if xk is None else xk
         xv = xq if xv is None else xv
@@ -134,7 +146,7 @@ class Runner:
         scores = q @ k[g].transpose(0, 2, 1) / np.float32(np.sqrt(c.head))
         scores[:, ~np.tri(T, dtype=bool)] = -np.inf
         a = softmax(scores)
-        return a, v, a @ v[g]
+        return q, a, v, a @ v[g]
 
     def mlp(self, layer, x):
         L = self.m.layers[layer]
@@ -155,9 +167,11 @@ class Runner:
             return trace.act[l] @ L.down.T
         raise ValueError(f"{piece} nie zapisuje do stanu.")
 
-    def _hidden(self, t, e):
-        """To, czego po przecięciu połączenia nie widzi część czytająca."""
+    def _hidden(self, t, e, others):
+        """To, czego po przecięciu połączenia nie widzi część czytająca. Wynik z innego zdania wchodzi tu ze znakiem minus."""
         out = self.output(t, e.value)
+        if e.other is not None:
+            out = out - self.output(others[e.other], e.value)
         return out if e.pos is None else out * (np.arange(len(t)) == e.pos)[:, None].astype(out.dtype)
 
     def answer_logits(self, x):
@@ -178,18 +192,18 @@ class Runner:
         t = Trace(ids, edits)
         others = {}
         for e in edits:
-            if e.mode == "patch" and e.value not in others:
-                other = self.m.encode(e.value, chat)
+            if e.donor is not None and e.donor not in others:
+                other = self.m.encode(e.donor, chat)
                 if len(other) != T:
                     raise ValueError(f"Zdanie do wstawienia ma {len(other)} tokenów, a bieżące {T}. "
                                      "Wstawianie wymaga tej samej liczby.")
-                others[e.value] = self.run(other)
+                others[e.donor] = self.run(other)
         start = 0
         if base is not None:
             if base.ids != t.ids or base.edits:
                 raise ValueError("Punkt startu musi pochodzić z czystego przebiegu tego samego tekstu.")
             start = min([self.cfg.layers, *(e.piece.layer for e in edits if e.piece.kind != "out")])
-            for name in ("resid", "mid", "s1", "s2", "attn", "v", "z", "gate", "act"):
+            for name in Trace.LISTS:
                 setattr(t, name, list(getattr(base, name)[:start]))
         x = self.m.emb[np.asarray(ids)] if start == 0 else base.resid[start]
         for l in range(self.cfg.layers):
@@ -200,9 +214,9 @@ class Runner:
             here = [e for e in edits if e.piece.layer == l]
             t.resid.append(x)
             t.s1.append(scale(x, self.cfg.eps))
-            a, v, z = self.attention(l, x)
-            a, z = self._edit_attention(t, l, x, a, v, z, here, others)
-            t.attn.append(a); t.v.append(v); t.z.append(z)
+            q, a, v, z = self._attend(l, x)
+            q, a, z = self._edit_attention(t, l, x, q, a, v, z, here, others)
+            t.attn.append(a); t.q.append(q); t.v.append(v); t.z.append(z)
             x = x + z.transpose(1, 0, 2).reshape(T, -1) @ self.m.layers[l].o.T
             t.mid.append(x)
             yield l, "uwaga", t
@@ -216,7 +230,7 @@ class Runner:
         t.sf = scale(x, self.cfg.eps)
         for e in edits:
             if e.mode == "cut" and e.piece.kind == "out":
-                x = x - self._hidden(t, e)
+                x = x - self._hidden(t, e, others)
         t.logits = self.answer_logits(x)
         yield self.cfg.layers, "koniec", t
 
@@ -225,10 +239,10 @@ class Runner:
             pass
         return t
 
-    def _edit_attention(self, t, l, x, a, v, z, here, others):
+    def _edit_attention(self, t, l, x, q, a, v, z, here, others):
         c = self.cfg
         cuts = [e for e in here if e.mode == "cut" and e.piece.kind in "HQKV"]
-        z, a = (z.copy(), a.copy()) if here else (z, a)
+        q, z, a = (q.copy(), z.copy(), a.copy()) if here else (q, z, a)
         vh = {}  # Wartości V widziane przez głowicę po przecięciu połączeń.
         for h in range(c.heads):
             g, inputs = self.m.group(h), {}
@@ -236,10 +250,10 @@ class Runner:
                 index = g if e.piece.kind in "KV" else h
                 if e.piece.index == index:
                     for part in "QKV" if e.piece.kind == "H" else e.piece.kind:
-                        inputs[part] = inputs.get(part, x) - self._hidden(t, e)
+                        inputs[part] = inputs.get(part, x) - self._hidden(t, e, others)
             if inputs:
-                a2, v2, z2 = self.attention(l, *(inputs.get(p, x) for p in "QKV"))
-                a[h], z[h], vh[h] = a2[h], z2[h], v2[g]
+                q2, a2, v2, z2 = self._attend(l, *(inputs.get(p, x) for p in "QKV"))
+                q[h], a[h], z[h], vh[h] = q2[h], a2[h], z2[h], v2[g]
         for e in here:
             h = e.piece.index
             at = slice(None) if e.pos is None else e.pos
@@ -258,7 +272,7 @@ class Runner:
                 z[h, at] = others[e.value].z[l][h, at]
             else:
                 z[h, at] *= e.value
-        return a, z
+        return q, a, z
 
     def _edit_mlp(self, t, l, x, act, here, others):
         if here:
@@ -268,7 +282,7 @@ class Runner:
             if e.mode == "cut" and e.piece.kind in ("MLP", "N"):
                 n = slice(None) if e.piece.kind == "MLP" else e.piece.index
                 cut.setdefault(e.piece.index, [n, x])
-                cut[e.piece.index][1] = cut[e.piece.index][1] - self._hidden(t, e)
+                cut[e.piece.index][1] = cut[e.piece.index][1] - self._hidden(t, e, others)
         for n, y in cut.values():
             act[:, n] = self.mlp(l, y)[1][:, n]
         for e in here:

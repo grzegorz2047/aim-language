@@ -16,8 +16,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MISTAKES = [  # Opis, plik, dobry zapis, zepsuty zapis.
     ("strona B liczona z drobnym szumem", "ab.py", "        t.end = x\n        return t", "        t.end = x * np.float32(1 + 1e-7 * (id(self) % 2 or len(edits) % 2))\n        return t"),
-    ("B liczona inną drogą: osobna funkcja uwagi dla ostatniej warstwy", "ab.py", "            a, v, z = self.attention(l, x)\n",
-     "            a, v, z = self.attention(l, x)\n            z = z + np.float32(1e-6) * (l == 2 and bool(host))\n"),
+    ("B liczona inną drogą: osobna funkcja uwagi dla ostatniej warstwy", "ab.py", "            q, a, v, z = self._attend(l, x)\n",
+     "            q, a, v, z = self._attend(l, x)\n            z = z + np.float32(1e-6) * (l == 2 and bool(host))\n"),
     ("stan po uwadze i po MLP zamienione miejscami", "ab.py", "[relative(a.mid[l], b.mid[l]), relative(a.resid[l + 1], b.resid[l + 1])]", "[relative(a.resid[l + 1], b.resid[l + 1]), relative(a.mid[l], b.mid[l])]"),
     ("różnica przesunięta o warstwę", "ab.py", "relative(a.resid[l + 1], b.resid[l + 1])]", "relative(a.resid[l], b.resid[l])]"),
     ("pierwsza różnica szuka najpierw po słowach", "ab.py", "    for n, row in enumerate(rows):\n        for word, v in enumerate(row):\n            if v > 0 and v >= limit:",

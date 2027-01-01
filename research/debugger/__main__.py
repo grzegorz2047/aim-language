@@ -7,6 +7,7 @@
   python research/debugger slad "…" --droga L23.H4:4 L0.MLP:3      skąd wzięła się odpowiedź
   python research/debugger mapa "The capital of France is"         wyłącz osobno każdą głowicę i MLP, potem pary
   python research/debugger ab "…" --b-zmiana L16.H0=off            gdzie dwa przebiegi się rozchodzą i przez którą część
+  python research/debugger drogi "…" --zrodla L1.H0 --czytajaca L3.H0   którędy zmiana głowic dociera do innej głowicy
   python research/debugger wagi L23.H4                             same wagi, bez tekstu
   python research/debugger kod L23.H4 "…" --zapisz wynik           część jako program AIM
   python research/debugger --siec mala …                           mała sieć ze znaną odpowiedzią
@@ -24,7 +25,7 @@ import webbrowser
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from netdbg import ab as compare
-from netdbg import causes, runner, synthetic
+from netdbg import causes, paths, runner, synthetic
 from netdbg.findings import Findings
 from netdbg.model import Model, fetch, parse_piece
 from netdbg.server import PORT, make_server
@@ -338,6 +339,48 @@ def ab(s, a):
     return r, "\n".join(lines)
 
 
+def drogi(s, a):
+    target = save_place(a.zapisz)
+
+    def encode(texts):
+        return [s._ids(t, chat=a.rozmowa) for t in texts]
+
+    def lines_of(name):
+        return [t for t in read(name).splitlines() if t.strip()]
+    texts = [*(t for t in a.zdania if t.strip()), *(lines_of(a.plik) if a.plik else [])]
+    groups = {}
+    for x in a.grupa:
+        name, _, parts = x.partition("=")
+        if not name.strip() or not parts.strip() or name.strip() in groups:
+            raise ValueError("Grupę podaj raz, jako nazwa=części, np. uwaga=L16.uwaga+L15.uwaga.")
+        groups[name.strip()] = parts.split("+")
+    given = {"fit_rows": encode(lines_of(a.srednia_plik)) if a.srednia_plik else None, "constants": saved_result(a.stala_plik) if a.stala_plik else None,
+             "donors": encode([*a.dawca, *(lines_of(a.dawca_plik) if a.dawca_plik else [])]) if a.dawca or a.dawca_plik else None}
+    r = count(lambda **o: paths.Paths(s.m).run(encode(texts), [p for x in a.zrodla for p in x.replace(",", " ").split()], a.czytajaca, a.wylaczanie,
+                                               groups or None, channels=a.kanal, texts=texts, **given, **o))
+    r["chat"] = a.rozmowa
+    end = save(target, r) if target else None
+
+    def value(x):
+        return "nie zmierzono" if x is None else f"{x:.4g}"
+    lines = [f"Drogi od {', '.join(r['sources'])} do {r['reader']}. Zastępowanie: {r['method_text']}.", *r["notes"]]
+    for n, x in enumerate(r["texts"][:a.ile]):
+        lines.append(f"Tekst {n + 1} „{x['text']}”: " + (x["reason"] if x["reason"] else f"D {value(x['h']['D'])}, pełna zmiana Q, K i V {value(x['h']['pelna'])}"))
+        if x["reason"]:
+            continue
+        lines.append(f"  {'grupa':22}{'S: tylko ona':>14}{'N: bez niej':>14}{'kierunek':>14}")
+        lines += [f"  {g:22}{value(x['h']['S'][g]):>14}{value(x['h']['N'][g]):>14}{value(x['h']['cos'][g]):>14}" for g in x["h"]["S"]]
+        lines += [f"  {name}: tylko V {value(c['S']['v'])}, tylko Q i K {value(c['S']['qk'])}, cała {value(c['S']['whole'])}, reszta składnika {value(c['size']['rest'])}"
+                  for name, c in x["channels"].items()]
+    if len(r["texts"]) > a.ile:
+        lines.append(f"Dalsze teksty: {len(r['texts']) - a.ile}. Wszystkie są w zapisie JSON.")
+    lines.append("D, S i N to kwadrat długości zmiany zapisu głowicy, średnia po słowach od 2. N mówi, ile zmiany znika bez tej grupy.")
+    lines.append("Dotyczy tylko tych tekstów i tego sposobu zastępowania.")
+    if end:
+        lines.append(end)
+    return r, "\n".join(lines)
+
+
 def wagi(s, a):
     v = s.weights(a.czesc)
     lines = [f"{v['piece']} (same wagi, bez tekstu)"]
@@ -469,6 +512,21 @@ def main():
     x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")
     x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
     x.add_argument("--powtorz", metavar="PLIK", help="powtórz zapisane porównanie")
+    x = sub.add_parser("drogi", help="którędy zmiana głowic jednej warstwy dociera do głowicy dalszej warstwy")
+    x.add_argument("zdania", nargs="*", metavar="zdanie")
+    x.add_argument("--plik", help="plik tekstowy, jedno zdanie w wierszu")
+    x.add_argument("--zrodla", action="append", required=True, metavar="GŁOWICE", help="głowice jednej warstwy, np. L15.H6,L15.H7")
+    x.add_argument("--czytajaca", required=True, metavar="GŁOWICA", help="głowica dalszej warstwy, np. L17.H0")
+    x.add_argument("--wylaczanie", choices=list(paths.METHODS), default="zero", help="co wstawić zamiast wyniku źródeł, domyślnie zero")
+    x.add_argument("--srednia-plik", metavar="PLIK", help="inne zdania, z których pochodzi średnia, jedno w wierszu")
+    x.add_argument("--dawca", action="append", default=[], metavar="ZDANIE", help="zdanie, z którego pochodzi wynik źródeł, po jednym na każde zdanie")
+    x.add_argument("--dawca-plik", metavar="PLIK", help="to samo z pliku")
+    x.add_argument("--stala-plik", metavar="PLIK", help='JSON z wektorem dla każdego źródła: {"L15.H6": [...]}')
+    x.add_argument("--grupa", action="append", default=[], metavar="NAZWA=CZĘŚCI", help="np. mlp=L15.MLP+L16.MLP; grupy razem muszą objąć wszystko")
+    x.add_argument("--kanal", action="append", default=[], metavar="GŁOWICE", help="głowice warstwy pośredniej osobno przez V oraz przez Q i K, np. L16.H3+L16.H5")
+    x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
+    x.add_argument("--ile", type=int, default=5, help="ile tekstów wypisać")
+    x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
     x = sub.add_parser("wagi", help="jedna część sieci bez żadnego tekstu")
     x.add_argument("czesc")
     x = sub.add_parser("kod", help="część jako program AIM", parents=[])

@@ -790,7 +790,8 @@ function showTab(name) {
 
 const HELP = [['Zmiany'], ['L23.H4=off', 'wyłącz głowicę'], ['L23.H4[4]=off', 'tylko przy słowie 4'], ['L23.H4[4:3]=off', 'słowo 4 nie patrzy na słowo 3'], ['L23.H4*0.5', 'osłab o połowę'],
   ['L23.H4~pierwsze', 'zastąp uwagę regułą'], ['L23.H4<-The capital of Poland is', 'weź wynik z innego zdania o tej samej liczbie tokenów'], ['L10.N17=2.5', 'ustaw neuron'], ['L10.MLP=off', 'wyłącz MLP'],
-  ['L10=off', 'wyłącz całą warstwę'], ['L10.R40=0', 'ustaw jedną liczbę stanu'], ['L0.MLP->L23.H4=off', 'przetnij jedno połączenie'], ['L23.H4->out=off', 'odetnij część od samej odpowiedzi'],
+  ['L10=off', 'wyłącz całą warstwę'], ['L10.R40=0', 'ustaw jedną liczbę stanu'], ['L0.MLP->L23.H4=off', 'przetnij jedno połączenie'], ['L0.MLP->L23.Q4<-The capital of Poland is', 'jedno połączenie widzi wynik z innego zdania'],
+  ['L23.H4->out=off', 'odetnij część od samej odpowiedzi'],
   ['Zatrzymania'], ['L10', 'po warstwie 10'], ['L23.H4[:3]>0.5', 'głowica patrzy na słowo 3'], ['L10.N17>3', 'neuron powyżej progu'], ['L10.R40<-5', 'liczba stanu poniżej progu'],
   ['slowo=␣is', 'krok dochodzi do słowa'], ['odpowiedz=␣Paris', 'to słowo jest już najlepszą odpowiedzią']];
 

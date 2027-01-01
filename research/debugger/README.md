@@ -29,10 +29,11 @@ Nazwy części: `L23.H4` to głowica 4 w warstwie 23, `L10.N17` to neuron, `L24.
 | Mapa i krok | co sieć odpowiedziałaby po każdej warstwie, przy każdym słowie | `krok "zdanie"` |
 | Zatrzymania | bieg do warunku, np. `L23.H4[:3]>0.5` (głowica patrzy na słowo 3) albo `odpowiedz=␣Paris` | `krok "zdanie" --stop …` |
 | Podgląd | odpowiedź, uwaga, najsilniejsze neurony i liczby stanu w wybranym miejscu | na stronie |
-| Przed zmianą i po niej | wyłączenie, osłabienie, ustawienie wartości, przecięcie połączenia, wynik z innego zdania | `porownaj "zdanie" --zmiana L23.H4=off` |
+| Przed zmianą i po niej | wyłączenie, osłabienie, ustawienie wartości, przecięcie połączenia, wynik z innego zdania (całej części albo jednego połączenia) | `porownaj "zdanie" --zmiana L23.H4=off` |
 | Skąd ta odpowiedź | wkład każdej części w logit, dowolnie głęboko; obok próba wyłączenia | `slad "zdanie" --droga L23.H4:4` |
 | Mapa przyczyn | skutek wyłączenia każdej głowicy i każdego MLP, potem par | `mapa "zdanie"` |
 | Porównanie A/B | gdzie dwa przebiegi się rozchodzą i przez którą część | `ab "zdanie" --b-zmiana L16.H0=off` |
+| Drogi sygnału | którędy zmiana głowic jednej warstwy dociera do głowicy dalszej warstwy | `drogi "zdanie" --zrodla L15.H6 --czytajaca L17.H0` |
 | Wybrana część | same wagi: jakie słowa czyta i zapisuje, czy kopiuje, partnerzy, powtórki | `wagi L23.H4` |
 | Kod AIM | dokładny program albo czytelny szkic, uruchomione obok sieci | `kod L23.H4 "zdanie"` |
 | Znaleziska | wpisy z `findings.json` przy częściach, klikalne | `--znaleziska PLIK` przed poleceniem |
@@ -170,6 +171,34 @@ Sześć krótkich zdań, odpowiedź po ostatnim słowie ([liczby](checks/ab_smol
 - Strony mogą różnić się wagami albo zmianami i zdaniem, ale nie wszystkim naraz.
 - Tabela wzrostu mierzy długość różnicy. Mała różnica w ważnym kierunku może znaczyć więcej niż duża w nieważnym.
 - Drugi katalog modelu sprawdzono na małej sieci i na kopii tych samych wag, a nie na innym wytrenowanym modelu.
+
+## Drogi sygnału
+
+Zmieniamy wynik kilku głowic jednej warstwy i patrzymy na jedną głowicę dalszej warstwy. Pytanie brzmi: **którędy ta zmiana do niej dociera?** Zmiana stanu przed głowicą czytającą to suma: sama zmiana źródeł, zmiana MLP tej warstwy oraz zmiany głowic i MLP warstw pośrednich. Te składniki łączy się w grupy, najwyżej sześć.
+
+```bash
+python research/debugger drogi --plik zdania.txt --zrodla L15.H6,L15.H7,L15.H8 --czytajaca L17.H0 --wylaczanie srednia --srednia-plik inne.txt --kanal L16.uwaga --zapisz drogi.json
+```
+
+Głowica czytająca dostaje Q ze stanu, w którym zmieniły się tylko wybrane grupy. K i V zostają bez zmian. Dla każdego zdania zapisujemy:
+
+| Liczba | Znaczenie |
+|---|---|
+| **D** | jak bardzo zmienia się zapis głowicy, gdy zmienią się wszystkie grupy |
+| **S** | to samo, gdy zmieni się tylko jedna grupa |
+| **N** | ile z tej zmiany znika, gdy jedna grupa zostanie bez zmian |
+| **kierunek** (`cos`) | czy zmiana od jednej grupy idzie w tę samą stronę co cała |
+| **pełna zmiana** (`pelna`) | gdy zmienią się Q, K i V |
+
+To kwadraty długości, średnia po słowach od numeru 2. Zdania krótsze niż 3 słowa program odrzuca i o tym pisze. Brak pomiaru to `null`, nigdy zero.
+
+- `--wylaczanie` wybiera, co wstawić zamiast wyniku źródeł: `zero`, `srednia` z innych zdań, `dawca` (drugie zdanie tej samej długości) albo `stala` (podany wektor).
+- `--grupa nazwa=L15.MLP+L16.uwaga` tworzy własne grupy. Każdy składnik musi być w dokładnie jednej.
+- `--kanal L16.H3` liczy osobno zmianę tej głowicy przez V oraz przez Q i K. Suma tych dwóch zwykle nie równa się całości, więc resztę podajemy jako osobną liczbę.
+
+S i N nie muszą się sumować do D, bo uwaga i skala normy nie są liniowe. Liczby dotyczą podanych zdań i jednego sposobu zastępowania. Program nie liczy udziałów ani przedziałów.
+
+Od warstwy źródeł liczymy w FP64, a stan przed nią pochodzi ze zwykłego przebiegu FP32. Na sztucznej sieci wynik zgadza się z osobnym, wolnym rachunkiem słowo po słowie, a 20 celowych błędów zostało wykrytych (`tests/test_paths.py`). Na prawdziwym modelu tego polecenia jeszcze nie uruchomiono.
 
 ## Czas i pamięć
 

@@ -47,12 +47,12 @@ class _Walk(Runner):
         for e in edits:
             if e.pos is not None and e.pos >= len(ids) or e.source is not None and e.source >= len(ids):
                 raise ValueError(f"W zmianie {e.text!r} jest numer słowa spoza zdania (0–{len(ids) - 1}).")
-            if e.mode == "patch" and len(other := self.m.encode(e.value, chat)) != len(ids):
+            if e.donor is not None and len(other := self.m.encode(e.donor, chat)) != len(ids):
                 raise ValueError(f"Zdanie do wstawienia ma {len(other)} tokenów, a bieżące {len(ids)}. Wstawianie wymaga tej samej liczby.")
 
     def sources(self, edits, chat):
-        """Przebiegi zdań, z których zmiany typu L3.H1<-zdanie biorą wynik."""
-        return {text: self.go(self.m.encode(text, chat)) for text in {e.value for e in edits if e.mode == "patch"}}
+        """Przebiegi zdań, z których zmiany typu L3.H1<-zdanie i L0.H0->L1.Q0<-zdanie biorą wynik."""
+        return {text: self.go(self.m.encode(text, chat)) for text in {e.donor for e in edits if e.donor is not None}}
 
     def go(self, ids, edits=(), others=None, parts=(), donor=None, host=None, start=0):
         """Cały przebieg. Wyniki części z listy parts pochodzą z przebiegu donor. Warstwy przed start bierzemy z host."""
@@ -60,7 +60,7 @@ class _Walk(Runner):
         t = Trace(ids, edits)
         t.others = others
         if start:
-            for name in ("resid", "mid", "s1", "s2", "attn", "v", "z", "gate", "act"):
+            for name in Trace.LISTS:
                 setattr(t, name, list(getattr(host, name)[:start]))
             x = host.resid[start]
         else:
@@ -69,13 +69,13 @@ class _Walk(Runner):
             here = [e for e in edits if e.piece.layer == l]
             t.resid.append(x)
             t.s1.append(scale(x, self.cfg.eps))
-            a, v, z = self.attention(l, x)
-            a, z = self._edit_attention(t, l, x, a, v, z, here, others)
+            q, a, v, z = self._attend(l, x)
+            q, a, z = self._edit_attention(t, l, x, q, a, v, z, here, others)
             heads = [h for h in range(self.cfg.heads) if f"L{l}.H{h}" in parts]
             if heads:
                 z = z.copy()
                 z[heads] = donor.z[l][heads]
-            t.attn.append(a); t.v.append(v); t.z.append(z)
+            t.attn.append(a); t.q.append(q); t.v.append(v); t.z.append(z)
             x = x + z.transpose(1, 0, 2).reshape(T, -1) @ self.m.layers[l].o.T
             t.mid.append(x)
             t.s2.append(scale(x, self.cfg.eps))
@@ -90,7 +90,7 @@ class _Walk(Runner):
         t.resid.append(x)
         for e in donor.edits if "out" in parts else edits:
             if e.mode == "cut" and e.piece.kind == "out":
-                x = x - self._hidden(t, e)
+                x = x - self._hidden(t, e, (donor if "out" in parts else t).others)
         t.end = x
         return t
 

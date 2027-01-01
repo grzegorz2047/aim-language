@@ -245,7 +245,7 @@ aim run pomiar.aim --tensor "[[2,-4,1,0]]"
 
 Typy wyjść stoją w nawiasach po `->`, a nazwy w nawiasach po `return`, w tej samej kolejności. Kolejność jest taka jak w pliku ONNX. Jedno wyjście zapisuj bez nawiasów, tak jak dotąd. Funkcja `fn` i gałąź `if` nadal dają jeden wynik.
 
-Dla modelu ONNX z kilkoma wyjściami `convert`, `check`, `build`, `verify`, `inspect` i `run` działają tak samo jak dla jednego. Możesz też użyć `--dim`, `--names`, `--flat` i `--cases`.
+Polecenia `convert`, `check`, `build`, `verify`, `inspect` i `run` działają tak samo jak dla jednego wyjścia. `inspect` i `run` podawaj program AIM albo plik z `aim build`, a nie oryginalny model ONNX. Możesz też użyć `--dim`, `--names`, `--flat` i `--cases`.
 
 ### Kiedy net, a kiedy net multi
 
@@ -274,6 +274,7 @@ Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych.
 - **Każde wyjście osobno, co do bitu.** Program jest zgodny dopiero wtedy, gdy zgadzają się wszystkie. Przy różnicy `verify` podaje numer i nazwę wyjścia. Numery zaczynają się od zera.
 - **Wyjście, które się nie zmienia.** Jeśli wynik zależy od danych, ale we wszystkich próbach był taki sam, AIM kończy pracę kodem 2 i podaje jego nazwę. Nie wystarczy, że zmieniają się inne wyjścia. Dodaj w `--cases` dane, które go zmienią.
 - **Wyjście, które nie zależy od wejścia**, np. zapisany w modelu numer wersji. AIM je przyjmuje, jeśli zgadzają się budowa, wagi i wartość, a co najmniej jedno inne wyjście zależy od danych. Takie wyjścia są wymienione w komunikacie i w raporcie.
+- **Sieć z `if`.** AIM sprawdza też, czy ONNX Runtime tak samo optymalizuje wzorzec i program. Nazwa w programie może się zderzyć z nazwą, którą ONNX Runtime sam dopisuje w gałęzi. Wtedy wyniki byłyby inne tylko dla niektórych danych, więc AIM odmawia z kodem 2.
 
 ### Zamienione nazwy
 

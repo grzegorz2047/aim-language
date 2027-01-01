@@ -588,8 +588,11 @@ class _Finals:
 
 
 def _earliest(first, different):
-    """Pierwsza różnica. Gdy w tej samej próbie zmiana działania dotarła do wyjścia, wskazujemy też to wyjście."""
-    if first and different and first["index"] == different["index"]:
+    """Pierwsza różnica. Gdy to zmiana działania, dopisujemy pierwsze wyjście, do którego dotarła.
+
+    Mogła do niego dotrzeć dopiero w późniejszej próbie. Przy jednym wyjściu niczego nie dopisujemy.
+    """
+    if first and different and "output" not in first:
         first.update({key: different[key] for key in ("output", "output_name") if key in different})
     return first or different
 

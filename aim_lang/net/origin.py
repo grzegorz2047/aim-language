@@ -302,6 +302,21 @@ def check_optimized(sized, candidate, cases=None, auto=True):
                      f"Pierwsza różnica dotyczy działania {made[first]}, które daje {first!r}. {reason}")
 
 
+def check_same_optimized(original, candidate, cases=None, auto=True):
+    """Odmów, gdy ONNX Runtime optymalizuje wzorzec i program o tej samej budowie na dwa różne sposoby.
+
+    W gałęziach if ONNX Runtime dopisuje własne nazwy i nie sprawdza, czy są wolne. Taka sama nazwa w programie
+    po cichu zmienia wtedy obliczenia, a próby nie muszą tego pokazać.
+    """
+    _, x = next(_inputs(cases, auto, _layout(original.graph.input[0])))
+    left, right = _Optimized(original, "Wzorzec", x), _Optimized(candidate, "Program AIM", x)
+    if left.raw[0] == right.raw[0] or left.measured and right.measured and left.measured[0] == right.measured[0]:
+        return
+    raise ValueError("ONNX Runtime inaczej optymalizuje wzorzec niż program, choć mają tę samą budowę. Zwykle winna jest "
+                     "nazwa w programie lub wzorcu taka sama jak nazwa, którą ONNX Runtime dopisuje w gałęzi if. "
+                     "Na innych danych wyniki mogłyby się różnić, więc AIM nie przyjmuje takiego programu.")
+
+
 @contextmanager
 def _showing(model, names):
     """Dodatkowe wyjścia na czas bloku. ONNX Runtime sam ustala ich typ."""

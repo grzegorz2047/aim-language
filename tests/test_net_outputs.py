@@ -224,6 +224,10 @@ class SyntaxTests(unittest.TestCase):
         model = build_net(parse_net(source(256)), {})
         self.assertEqual(len(model.graph.output), 256)
         self.refused(source(257), "najwyżej 256")
+        self.refused(START + "([f32; 1, 4], [f32; 1, 4]) { let a = relu(x) return (" + ", ".join(["a"] * 2) + ") }", "dwa razy")
+        lets = " ".join(f"let a{i} = relu(x)" for i in range(257))
+        self.refused(START + f"([f32; 1, 4], [f32; 1, 4]) {{ {lets} return ({', '.join(f'a{i}' for i in range(257))}) }}",
+                     "najwyżej 256")
 
     def test_functions_and_branches_still_give_one_result(self):
         fn = "opset 17 ir 8 fn f(a: [f32; 1, 4]) -> {} {{ let b = relu(a) {} }} net n(x: [f32; 1, 4]) -> [f32; 1, 4] {{ " \
@@ -514,6 +518,57 @@ class CompareTests(Commands):
         first = report["first_mismatch"]
         self.assertEqual((first["index"], first["output"], first["output_name"]), (0, 1, "b"))
 
+    def test_layer_difference_names_the_output_it_reaches_later(self):
+        """Działanie różni się od pierwszej próby, a do wyjścia różnica dociera dopiero w drugiej."""
+        def source(kind):
+            return validate_model(network([node("Tanh", ["x"], ["a"]), node(kind, ["x"], ["m"]), node("Relu", ["m"], ["b"])],
+                                          [1, 1], {"a": [1, 1], "b": [1, 1]}))
+        cases = np.float32([[[1]], [[-1]]])
+        self.assertTrue(compare(source("Neg"), source("Neg"), cases, auto=False)["exact"])
+        report = compare(source("Neg"), source("Sigmoid"), cases, auto=False)
+        self.assertEqual((report["first_mismatch"]["stage"], report["first_mismatch"]["output_name"]), ("layer", "b"))
+        report = compare(source("Identity"), source("Neg"), np.float32([[[0]], [[-1]]]), auto=False)
+        self.assertEqual((report["first_mismatch"]["stage"], report["first_mismatch"]["output"]), ("layer", 1))
+        report = compare(source("Softmax"), source("Abs"), np.float32([[[1]], [[-2]]]), auto=False)
+        self.assertEqual(report["first_mismatch"]["output_name"], "b")
+
+    def test_name_that_onnx_runtime_makes_up_in_a_branch(self):
+        """ONNX Runtime łączy MatMul i Add na f16 i dopisuje w gałęzi własną nazwę, nie patrząc, czy jest wolna.
+
+        Różnica jest dopiero dla wejść powyżej 1000, więc 16 prób jej nie widzi.
+        """
+        bad = "InsertedPrecisionFreeCast_gemm_input_reshape_arg"
+
+        def source(name):
+            value = lambda v, shape: helper.make_tensor_value_info(v, F, shape)
+            then = helper.make_graph(
+                [node("MatMul", ["half", "w"], ["m"]), node("Add", ["m", "b"], ["q"]), node("Cast", ["q"], ["c"], to=F),
+                 node("Reshape", [name, "full"], ["t"]), node("Add", ["c", "t"], ["p"])], "then", [], [value("p", [2, 3, 4])])
+            other = helper.make_graph([node("Reshape", [name, "full"], ["r"])], "else", [], [value("r", [2, 3, 4])])
+            half = lambda *shape: floats(*shape).astype(np.float16)
+            return network(
+                [node("Cast", ["x"], ["half"], to=T.FLOAT16), node("Sub", ["x", "limit"], ["d"]), node("Relu", ["d"], ["over"]),
+                 node("Cast", ["half"], ["back"], to=F), node("Add", ["back", "over"], ["sum"]),
+                 node("Reshape", ["sum", "flat"], [name]), node("ReduceMax", ["x"], ["top"], keepdims=0),
+                 node("Greater", ["top", "zero"], ["test"]), node("If", ["test"], ["y"], then_branch=then, else_branch=other),
+                 node("Neg", ["x"], ["z"])], [2, 3, 4], {"y": [2, 3, 4], "z": [2, 3, 4]},
+                {"w": half(4, 4), "b": half(4), "limit": np.float32(1000), "zero": np.float32(0), "flat": np.int64([6, 4]),
+                 "full": np.int64([2, 3, 4])})
+        self.convert(source("zwykla"))
+        self.verify()
+        self.same_numbers(source("zwykla"))
+        self.program.write_text(re.sub(r"\bzwykla\b", bad, self.text()), encoding="utf-8")
+        for suffix in (".onnx", ".safetensors"):
+            self.program.with_suffix(suffix).unlink()
+        self.cli("build", self.program)
+        x = np.ones((2, 3, 4), np.float32)
+        x[1, 2, 3] = 3000
+        y = [session(m).run(["y"], {"x": x})[0].tobytes() for m in (source("zwykla"), onnx.load(self.program.with_suffix(".onnx")))]
+        # Gdy ta wersja ONNX Runtime liczy poprawnie, program też jest dobry i AIM może go przyjąć.
+        if y[0] != y[1]:
+            self.assertIn("inaczej optymalizuje", self.verify(code=2))
+            self.assertIn("inaczej optymalizuje", self.refused(source("/" + bad)))
+
 
 class NameTests(Commands):
     def swapped(self, names, order, code=1):
@@ -604,6 +659,22 @@ class NameTests(Commands):
         self.assertTrue(report["ok"])
         self.assertNotIn("swapped_ports", report)
         self.assertEqual(set(report["renamed_ports"]), {"input", "output"})
+
+    def test_exchanged_names_with_different_shapes(self):
+        """Nazwy stoją na cudzych miejscach, a kształty się różnią. Liczb nie da się porównać, ale powód jest jasny."""
+        model = network([node("Tanh", ["x"], ["a"]), node("MatMul", ["x", "w"], ["b"])], [1, 4], {"a": [1, 4], "b": [1, 3]},
+                        {"w": floats(4, 3)})
+        self.convert(model)
+        self.verify()
+        self.change("([f32; 1, 4], [f32; 1, 3])", "([f32; 1, 3], [f32; 1, 4])")
+        self.change("return (a, b)", "return (b, a)")
+        report = self.verify("--json", code=1)
+        self.assertFalse(report["ok"])
+        self.assertIsNone(report["verification"])
+        self.assertEqual([item["belongs_to"] for item in report["swapped_ports"]], [1, 0])
+        message = self.verify(code=1)
+        self.assertIn("Zamienione nazwy wyjść", message)
+        self.assertIn("Niezgodny kształt lub typ wyjścia 0", message)
 
     def test_network_result_and_inner_names_give_way_to_outputs(self):
         """Wynik w środku sieci nie może zabrać nazwy, którą po poprawieniu dostaje wyjście."""

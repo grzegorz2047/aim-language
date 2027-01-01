@@ -486,6 +486,8 @@ class _Parser:
             names.append(self.name(defined=values))
         elif not self.accept(")"):
             while True:
+                if len(names) >= MAX_OUTPUTS:
+                    self.error(f"Sieć może mieć najwyżej {MAX_OUTPUTS} wyjść.")
                 if self.token in names:
                     self.error(f"Wynik {self.token!r} stoi w return dwa razy. Każde wyjście wymaga osobnego działania.")
                 names.append(self.name(defined=values))

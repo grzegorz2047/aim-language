@@ -20,7 +20,7 @@ from .convert import LIMIT, digest, file_info, load_reference, port_names, read_
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
-from .origin import check_optimized, check_structure, compare_origin
+from .origin import check_optimized, check_same_optimized, check_structure, compare_origin
 from .sizes import parse_dims, resize
 from .verify import compare, make_session, structure
 from .wire import same_bytes
@@ -212,7 +212,7 @@ def _losses(original, model):
     Przy kilku wyjściach wpis podaje numer i nazwę portu, a zamienione nazwy wyjść mają osobną listę.
     """
     several = len(original.graph.output) > 1
-    swapped = _swapped(original, model) if several else []
+    swapped = _swapped(original, model)
     wrong = {item["position"] for item in swapped}
     renamed = [(kind, i, {"reference": a.name, "program": b.name})
                for (kind, i, a), (*_, b) in zip(_ports(original), _ports(model), strict=True)
@@ -239,6 +239,8 @@ def _swapped(original, model):
     Dobre są dwie nazwy: z pliku ONNX i ta, którą nadałby convert. Aplikacja czyta wyniki po nazwie,
     więc dostałaby liczby z innego wyjścia.
     """
+    if not 1 < len(original.graph.output) == len(model.graph.output):
+        return []
     converted = port_names(original.graph)
     names = [v.name for v in original.graph.output]
     owner = {good: i for i, name in enumerate(names) for good in (name, converted[name])}
@@ -338,6 +340,14 @@ def _unsettled(proof, independent):
             if item["constant_reference"] and item["position"] not in fixed]
 
 
+def _swapped_error(original, swapped):
+    names = [v.name for v in original.graph.output]
+    return "\n".join(
+        f"Zamienione nazwy wyjść: program nazywa {item['program']!r} wynik, który we wzorcu nazywa się "
+        f"{item['reference']!r}, a ta nazwa należy do wyjścia {names[item['belongs_to']]!r}. Aplikacja czytająca "
+        "wyniki po nazwie dostałaby złe liczby." for item in swapped)
+
+
 def _sized_compare(original, model, cases, auto):
     """Jak compare, ale błąd wykonania tłumaczy się tym, że sieć może nie pasować do długości."""
     try:
@@ -401,14 +411,29 @@ def _verify(args, limits):
             raise ValueError(f"Program ma wejście {found.dtype} {list(found.shape)}, a oryginał z --dim "
                              f"{expected.dtype} {list(expected.shape)}. Podaj te same wymiary co przy konwersji.")
     graph_check = structure(original, model)
-    proof = (_sized_compare if sized else compare)(original, model, cases, auto=auto)
+    several, swapped = len(original.graph.output) > 1, _swapped(original, model)
     origin = None
-    if sized:
-        origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
-        if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
-            check_optimized(sized, model, cases, auto)  # Próby niczego tu nie rozstrzygają.
-        report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
-    several = len(original.graph.output) > 1
+    try:
+        proof = (_sized_compare if sized else compare)(original, model, cases, auto=auto)
+        if sized:
+            origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
+            if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
+                check_optimized(sized, model, cases, auto)  # Próby niczego tu nie rozstrzygają.
+            report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
+        elif several and has_if(original.graph) and proof["exact"] and graph_check["exact"]:
+            check_same_optimized(original, model, cases, auto)
+    except ValueError as exc:
+        if not swapped or len(model.graph.input) != 1:
+            raise
+        # Zamienione nazwy to błąd także wtedy, gdy liczb nie da się porównać, np. przez inne kształty.
+        report.update(reference=snapshot, structure=graph_check, verification=None, cases_sha256=checksum, ok=False,
+                      **_losses(original, model), error=f"{_swapped_error(original, swapped)}\n{exc}")
+        if args.json:
+            print(_json(report), end="")
+        else:
+            for line in report["error"].split("\n"):
+                print(_terminal(line), file=sys.stderr)
+        return 1
     # Zależność czytamy z oryginału, więc wyjście liczone z samego rozmiaru nie uchodzi za niezależne.
     independent = _independent((sized.source if sized else original).graph) if several else []
     # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
@@ -420,7 +445,6 @@ def _verify(args, limits):
                           f" Nie zaliczono {changed[name]} prób, w których optymalizacja ONNX Runtime zmieniła "
                           "wybór gałęzi." if changed[name] else "") for name, missing in _missing_branches(proof)]
     losses = _losses(original, model)
-    swapped = losses.get("swapped_ports", [])
     agree = proof["exact"] and graph_check["exact"] and (not origin or origin["exact"]) and not swapped
     report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
                   ok=agree and not unsettled, **losses, **({"independent_outputs": independent} if several else {}))
@@ -439,11 +463,7 @@ def _verify(args, limits):
     elif origin and not origin["exact"]:
         report["error"] = "Program daje inne bity niż oryginał z wymiarami z --dim."
     elif swapped:
-        names = [v.name for v in original.graph.output]
-        report["error"] = "\n".join(
-            f"Zamienione nazwy wyjść: program nazywa {item['program']!r} wynik, który we wzorcu nazywa się "
-            f"{item['reference']!r}, a ta nazwa należy do wyjścia {names[item['belongs_to']]!r}. Aplikacja czytająca "
-            "wyniki po nazwie dostałaby złe liczby." for item in swapped)
+        report["error"] = _swapped_error(original, swapped)
     elif unsettled:
         report["error"] = "\n".join(unsettled)
     if report["ok"] and converting:

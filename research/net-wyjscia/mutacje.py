@@ -20,6 +20,7 @@ B, N, S, C, V, O, Z, X, D, M = (f"aim_lang/net/{n}.py" for n in (
 CHANGES = [
     # Zapis w programie.
     ("limit wyjść w zapisie", S, "if len(types) >= MAX_OUTPUTS:", "if False:"),
+    ("limit nazw w return", S, "                if len(names) >= MAX_OUTPUTS:", "                if False:"),
     ("nawiasy przy jednym typie", S, "        if len(types) < 2:\n", "        if len(types) < 1:\n"),
     ("nawiasy przy jednej nazwie", S, "            if len(names) == count == 1:", "            if False:"),
     ("nazwa dwa razy w return", S, "                if self.token in names:", "                if False:"),
@@ -41,6 +42,8 @@ CHANGES = [
     ("kształt każdego wyjścia", V, "    if alike and len(yinfos) > 1 and yinfos != others:", "    if False:"),
     ("nazwa wyjścia przy różnicy budowy", V, "        if len(out_a) == len(out_b) > 1:", "        if False:"),
     ("nazwa wyjścia przy różnicy liczb", V, " | _output(self.graph, i)\n", "\n"),
+    ("wyjście, do którego dotarła zmiana działania", V, '    if first and different and "output" not in first:', "    if False:"),
+    ("ta sama optymalizacja sieci z if", X, "            check_same_optimized(original, model, cases, auto)", "            pass"),
     ("liczniki każdego wyjścia", V, "            if _record(self.stats[i], u, v, self.yinfos[i], index):", "            if _record(self.stats[i], u, v, self.yinfos[i], index) or i:"),
     ("pierwsza różnica, a nie ostatnia", V, "            if different is None:\n                different = _diff", "            if True:\n                different = _diff"),
     ("stały wynik osobno dla każdego", V, "            self.constant = [same and np.array_equal(first, u)\n", "            self.constant = [all(self.constant) and np.array_equal(first, u)\n"),
@@ -53,6 +56,7 @@ CHANGES = [
     ("zależność przez gałęzie", B, "                    uses.update(v.name for v in branch.output)\n", "                    pass\n"),
     # Nazwy.
     ("zamienione nazwy", X, "if owner.get(value.name, i) != i]", "if False]"),
+    ("zamienione nazwy przy innych kształtach", X, "        if not swapped or len(model.graph.input) != 1:", "        if True:"),
     ("zamienione nazwy dają kod 1", X, " and not swapped\n", "\n"),
     ("nazwa oryginalna innego wyjścia", X, "for good in (name, converted[name])}", "for good in (converted[name],)}"),
     ("nazwa od konwertera innego wyjścia", X, "for good in (name, converted[name])}", "for good in (name,)}"),

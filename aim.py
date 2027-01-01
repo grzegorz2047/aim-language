@@ -412,6 +412,24 @@ def is_net_program(args):
     if args.command == "verify" and (args.against or args.cases or args.with_probes
                                        or args.require_branches or args.dim):
         return True
+    if args.command == "run":
+        path = args.model
+        if not path.is_file():
+            return False
+        if path.suffix.lower() == ".aim":
+            head = path.read_text(encoding="utf-8-sig")[:4096]
+            return 'domain "aim.gguf"' in head
+        if path.suffix.lower() == ".onnx":
+            with path.open("rb") as stream:
+                head = stream.read(4096)
+                if b"aim.gguf" in head:
+                    return True
+                size = os.fstat(stream.fileno()).st_size
+                if size > 4096:
+                    stream.seek(max(0, size - 65536))
+                    return b"aim.gguf" in stream.read(65536)
+            return False
+        return False
     if args.command not in ("check", "build", "verify", "inspect"):
         return False
     path = args.model if args.command == "inspect" else args.source

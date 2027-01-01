@@ -18,7 +18,11 @@ from aim_lang.records.extensions import compile_pair
 from aim_lang.tools.page import digest, fnv, samples
 from aim_lang.tools.wasm import compile_plan
 from aim_lang.tools.wasm_gguf import SUPPORTED_GGML_TYPES, compile_gguf_wasm
-from aim_lang.weights.bind import SUPPORTED_ARCHITECTURES, _ALLOWED_QWEN2_KEYS
+from aim_lang.weights.bind import (
+    SUPPORTED_ARCHITECTURES,
+    _ALLOWED_QWEN2_KEYS,
+    _ALLOWED_TOKENIZER_KEYS,
+)
 
 PROBES = 64
 FRAME_MODULES = ("audio", "turn")
@@ -98,6 +102,7 @@ def build(output_path: Path) -> dict:
             sha256=sha256(gguf_wasm).hexdigest(),
             supported_architectures=list(SUPPORTED_ARCHITECTURES),
             allowed_qwen2_keys=sorted(_ALLOWED_QWEN2_KEYS),
+            allowed_tokenizer_keys=sorted(_ALLOWED_TOKENIZER_KEYS),
             supported_types={
                 str(tid): dict(name=tname, block_elems=elems, block_bytes=nbytes)
                 for tid, (tname, elems, nbytes) in sorted(SUPPORTED_GGML_TYPES.items())

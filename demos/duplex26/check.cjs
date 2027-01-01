@@ -7,7 +7,8 @@ const {pathToFileURL} = require("node:url");
 const {chromium, firefox} = require("../../site/node_modules/playwright");
 
 if (!process.argv[2]) throw new Error("Usage: node demos/duplex26/check.cjs <path-to-duplex26.html>");
-const file = pathToFileURL(resolve(process.argv[2])).href;
+const htmlPath = resolve(process.argv[2]);
+const file = pathToFileURL(htmlPath).href;
 
 function packStr(s) {
   const raw = Buffer.from(s, "utf8");
@@ -37,24 +38,21 @@ function makeF32Tensor(count, seed) {
 }
 
 function makeNoEosHeadF32(dim, vocab) {
-  // Guarantees at least 16 normal word tokens (rows 3..34) have strictly positive logits > logit[2] === 0,
-  // so top-16 sampling never terminates early on <|im_end|> (token 2) during barge-in abort tests.
+  // Pair 17 normal Polish word rows (8..24) with their negatives (25..41) while keeping
+  // row 2 (<|im_end|>) at 0.0 and rows 0, 1, 3..7 <= 0, so top-16 sampling always picks
+  // space-separated Polish word tokens and never terminates early on <|im_end|>.
   const buf = Buffer.alloc(vocab * dim * 4);
-  for (let k = 0; k < 16; k++) {
-    const posRow = 3 + k;
-    const negRow = 19 + k;
+  for (let k = 0; k < 17; k++) {
+    const posRow = 8 + k;
+    const negRow = 25 + k;
+    if (negRow >= vocab) break;
     for (let i = 0; i < dim; i++) {
-      const w = 8.0 * Math.cos((i + 1) * (k + 1) * 0.41) + (i % 16 === k ? 12.0 : 0.0);
+      const w = 8.0 * Math.cos((i + 1) * (k + 1) * 0.41) + (i % 17 === k ? 12.0 : 0.0);
       buf.writeFloatLE(w, (posRow * dim + i) * 4);
       buf.writeFloatLE(-w, (negRow * dim + i) * 4);
     }
   }
-  for (const r of [0, 1, 35]) {
-    if (r < vocab) {
-      for (let i = 0; i < dim; i++) buf.writeFloatLE(-5.0, (r * dim + i) * 4);
-    }
-  }
-  // Row 2 (<|im_end|>) remains 0.0 -> strictly below the 16 positive paired rows.
+  // Row 2 (<|im_end|>) and control/framing rows 0..7 remain 0.0 -> strictly below >= 16 positive paired rows.
   return buf;
 }
 
@@ -111,16 +109,17 @@ function buildSyntheticGgufBuffer(opts = {}) {
   const kvHeads = opts.kvHeads || 4;
   const contextLen = opts.contextLength || 160;
   const badKType = opts.badKType || null;
+  const addBosToken = opts.addBosToken;
   const suppressEos = opts.suppressEos !== false;
 
   const tokens = [
-    " ", "Tatry", "<|im_end|>", "<|im_start|>", "user", "assistant", "system", "\n",
-    "Cześć", "są", "piękne", "!", "Polska", "góry", "echo", "ok",
-    "kawa", "herbata", "rozmowa", "głos", "szlak", "dolina", "szczyt", "śnieg",
-    "wiatr", "słońce", "potok", "las", "schronisko", "widok", "droga", "czas",
-    "dzień", "dobry", "tak", "nie"
+    " ", " Tatry", "<|im_end|>", "<|im_start|>", "user", "assistant", "system", "\n",
+    " Cześć", " są", " piękne", " bardzo", " Polska", " góry", " echo", " zawsze",
+    " kawa", " herbata", " rozmowa", " głos", " szlak", " dolina", " szczyt", " śnieg", " potok",
+    " wiatr", " słońce", " lasy", " schronisko", " widok", " droga", " czas", " dzień",
+    " dobry", " szumią", " czyste", " blisko", " morze", " rzeka", " jezioro", " chmury", " polana"
   ];
-  const vocab = tokens.length; // 36 tokens
+  const vocab = tokens.length; // 42 tokens
   const tokTypes = tokens.map((_, idx) => (idx === 2 || idx === 3 ? 3 : 1));
 
   const kvs = [];
@@ -136,6 +135,10 @@ function buildSyntheticGgufBuffer(opts = {}) {
     const b = Buffer.alloc(8); b.writeUInt32LE(6, 0); b.writeFloatLE(v, 4);
     kvs.push(Buffer.concat([packStr(k), b]));
   };
+  const kvBool = (k, v) => {
+    const b = Buffer.alloc(5); b.writeUInt32LE(7, 0); b[4] = v ? 1 : 0;
+    kvs.push(Buffer.concat([packStr(k), b]));
+  };
   kvStr("general.architecture", arch);
   kvU32("general.alignment", 32);
   kvU32(arch + ".block_count", layers);
@@ -146,6 +149,9 @@ function buildSyntheticGgufBuffer(opts = {}) {
   kvU32(arch + ".context_length", contextLen);
   kvF32(arch + ".rope.freq_base", 1000000.0);
   kvF32(arch + ".attention.layer_norm_rms_epsilon", 1e-6);
+  kvStr("tokenizer.ggml.model", "gpt2");
+  kvStr("tokenizer.ggml.pre", "qwen2");
+  if (addBosToken !== undefined) kvBool("tokenizer.ggml.add_bos_token", addBosToken);
   kvU32("tokenizer.ggml.eos_token_id", 2);
 
   const strArrHdr = Buffer.alloc(16);
@@ -218,11 +224,24 @@ function buildSyntheticGgufBuffer(opts = {}) {
   return Buffer.concat([prefix, Buffer.alloc(prefixPad), ...payloads]);
 }
 
-function startFixtureServer(fixtures) {
+function startFixtureServer(fixtures, htmlBytes) {
   return new Promise((resolveServer, rejectServer) => {
     const srv = http.createServer((req, res) => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", "no-store");
+      if (req.url === "/favicon.ico") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      if (req.url === "/duplex26.html") {
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Length": String(htmlBytes.length)
+        });
+        res.end(htmlBytes);
+        return;
+      }
       if (req.url === "/truncated.gguf") {
         const full = fixtures.valid;
         const cut = Math.floor(full.length * 0.55);
@@ -237,8 +256,11 @@ function startFixtureServer(fixtures) {
       }
       const map = {
         "/valid_qwen2.gguf": fixtures.valid,
+        "/dir_a/same.gguf": fixtures.valid,
+        "/dir_b/same.gguf": fixtures.shortCtx,
         "/bad_llama.gguf": fixtures.badLlama,
-        "/bad_q5_0.gguf": fixtures.badQ50
+        "/bad_q5_0.gguf": fixtures.badQ50,
+        "/bad_bos.gguf": fixtures.badBos
       };
       const body = map[req.url];
       if (!body) {
@@ -270,10 +292,15 @@ async function check(browser, baseUrl, fixtures) {
   try {
     const context = await instance.newContext({viewport: {width: 1150, height: 900}});
     await context.addInitScript(() => {
+      const synthQueue = [];
       const rig = {
         rms: 0.01,
         sr: null,
         results: [],
+        openedTracks: 0,
+        stoppedTracks: 0,
+        spoken: [],
+        cancelCount: 0,
         emitInterim(index, transcript) {
           if (!this.sr || !this.sr.onresult) return;
           this.results[index] = Object.assign([{transcript}], {isFinal: false});
@@ -283,13 +310,82 @@ async function check(browser, baseUrl, fixtures) {
           if (!this.sr || !this.sr.onresult) return;
           this.results[index] = Object.assign([{transcript}], {isFinal: true});
           this.sr.onresult({resultIndex: index, results: this.results});
+        },
+        emitMulti(resultIndex, entries) {
+          if (!this.sr || !this.sr.onresult) return;
+          for (const e of entries) {
+            this.results[e.index] = Object.assign([{transcript: e.transcript}], {isFinal: Boolean(e.isFinal)});
+          }
+          this.sr.onresult({resultIndex, results: this.results});
+        },
+        finishTts() {
+          while (synthQueue.length > 0) {
+            const cur = synthQueue.shift();
+            mockSynth.speaking = synthQueue.length > 0;
+            mockSynth.pending = synthQueue.length > 1;
+            if (typeof cur.onend === "function") cur.onend();
+            if (synthQueue.length > 0 && typeof synthQueue[0].onstart === "function") {
+              synthQueue[0].onstart();
+            }
+          }
+          mockSynth.speaking = false;
+          mockSynth.pending = false;
         }
       };
+
+      const mockSynth = {
+        speaking: false,
+        pending: false,
+        speak(utt) {
+          rig.spoken.push(utt.text);
+          synthQueue.push(utt);
+          this.speaking = true;
+          this.pending = synthQueue.length > 1;
+          if (synthQueue.length === 1 && typeof utt.onstart === "function") {
+            utt.onstart();
+          }
+        },
+        cancel() {
+          synthQueue.length = 0;
+          this.speaking = false;
+          this.pending = false;
+          rig.cancelCount++;
+        }
+      };
+
       window.__micTestRig = rig;
+      window.SpeechSynthesisUtterance = class MockSpeechSynthesisUtterance {
+        constructor(text) {
+          this.text = String(text || "");
+          this.lang = "pl-PL";
+          this.rate = 1.0;
+          this.onstart = null;
+          this.onend = null;
+          this.onerror = null;
+        }
+      };
+      try {
+        Object.defineProperty(window, "speechSynthesis", {
+          configurable: true,
+          get: () => mockSynth
+        });
+      } catch (_) {}
+
       if (!navigator.mediaDevices) navigator.mediaDevices = {};
-      navigator.mediaDevices.getUserMedia = async () => ({
-        getTracks: () => [{stop() {}}]
-      });
+      navigator.mediaDevices.getUserMedia = async () => {
+        rig.openedTracks++;
+        let stopped = false;
+        return {
+          getTracks: () => [{
+            stop() {
+              if (!stopped) {
+                stopped = true;
+                rig.stoppedTracks++;
+              }
+            }
+          }]
+        };
+      };
       window.AudioContext = class MockAudioContext {
         createMediaStreamSource() {
           return {connect() {}};
@@ -310,12 +406,18 @@ async function check(browser, baseUrl, fixtures) {
           this.continuous = false;
           this.interimResults = false;
           this.onresult = null;
+          this.onerror = null;
           this.onend = null;
+          this.startCalls = 0;
           rig.sr = this;
           rig.results = [];
         }
-        start() {}
-        stop() {}
+        start() {
+          this.startCalls++;
+        }
+        stop() {
+          if (typeof this.onend === "function") this.onend();
+        }
       };
     });
 
@@ -332,7 +434,7 @@ async function check(browser, baseUrl, fixtures) {
       }
     });
 
-    // 1. Offline startup Wasm verification, preset sanity, and visible microphone privacy disclosure.
+    // 1. Offline file:// startup Wasm verification, preset sanity, and visible microphone privacy disclosure.
     await page.goto(file);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.ready), "128");
     assert.match(await page.locator("#wasmBadge").textContent(), /128\/128/);
@@ -348,8 +450,9 @@ async function check(browser, baseUrl, fixtures) {
 
     // 2. Verify audio.aim Wasm full-duplex VAD state machine (cough rejection vs 200 ms barge-in + turn commit).
     const vadReport = await page.evaluate(() => {
-      const {runAudioFrame, audioState} = window.aimDuplex;
-      Object.assign(audioState, {noiseFloor: 8, phase: 0, speechMs: 0, silenceMs: 0, interrupted: 0, turnHadBargeIn: 0});
+      const {runAudioFrame, resetVadTurnState} = window.aimDuplex;
+      resetVadTurnState();
+      window.aimDuplex.audioState.noiseFloor = 8;
       const coughActions = [];
       for (let i = 0; i < 5; i++) coughActions.push(runAudioFrame(62, true)[0]);
       const afterCough = runAudioFrame(8, true)[0];
@@ -362,6 +465,7 @@ async function check(browser, baseUrl, fixtures) {
       for (let i = 0; i < 6; i++) breathActions.push(runAudioFrame(6, false)[0]);
       let endAction = 0;
       for (let i = 0; i < 20; i++) endAction = runAudioFrame(6, false)[0];
+      resetVadTurnState();
       return {coughActions, afterCough, bargeActions, breathActions, endAction};
     });
     assert.deepEqual(vadReport.coughActions, [6, 6, 6, 6, 6]);
@@ -425,10 +529,30 @@ async function check(browser, baseUrl, fixtures) {
     assert.equal(echoReport.longAfterGluedPrefix.action, 1);
     assert.equal(echoReport.longAfterGluedPrefix.cleaned, longPolish);
 
-    // 4. Enable loopback network to test HTTP URL loading, truncated Content-Length rejection,
-    //    and unsupported GGUF architecture / tensor quantization rejection.
+    // 4. Enable loopback network on http://127.0.0.1 origin so real browser OPFS is active,
+    //    then test HTTP URL loading, truncation, strict validation, full-URL OPFS cache keys,
+    //    and scoped clearCacheBtn preserving non-model root OPFS files.
     await context.setOffline(false);
+    await page.goto(baseUrl + "/duplex26.html");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.ready), "128");
+
+    const opfsSupported = await page.evaluate(async () => {
+      if (!navigator.storage || !navigator.storage.getDirectory) return false;
+      const root = await navigator.storage.getDirectory();
+      const fh = await root.getFileHandle("keep_site_note.txt", {create: true});
+      if (fh.createWritable) {
+        const w = await fh.createWritable();
+        await w.write("important-site-data");
+        await w.close();
+      }
+      return true;
+    });
+    assert.equal(opfsSupported, true, "Expected OPFS on http://127.0.0.1 loopback origin");
+
     await page.click("#clearCacheBtn");
+    await page.waitForFunction(() =>
+      /Wyczyszczono pamięć podręczną/.test(document.getElementById("progressText").textContent)
+    );
 
     // 4a. Truncated HTTP stream wrt Content-Length must fail cleanly and not poison OPFS cache.
     await page.fill("#modelUrl", baseUrl + "/truncated.gguf");
@@ -444,7 +568,7 @@ async function check(browser, baseUrl, fixtures) {
       /Nieobsługiwana architektura GGUF 'llama'/.test(document.getElementById("progressText").textContent)
     );
 
-    // 4c. Unsupported GGML quantization type (Q5_0 = 6) must be rejected cleanly.
+    // 4c. Unsupported GGML quantization type (Q5_0 = 6) and add_bos_token=true must be rejected cleanly.
     await page.fill("#modelUrl", baseUrl + "/bad_q5_0.gguf");
     await page.click("#loadUrlBtn");
     await page.waitForFunction(() =>
@@ -452,11 +576,85 @@ async function check(browser, baseUrl, fixtures) {
       /Nieobsługiwany typ kwantyzacji GGML \(kod 6\)/.test(document.getElementById("progressText").textContent)
     );
 
-    // 4d. Valid HTTP URL download into OPFS + Wasm SIMD128 engine.
+    await page.fill("#modelUrl", baseUrl + "/bad_bos.gguf");
+    await page.click("#loadUrlBtn");
+    await page.waitForFunction(() =>
+      document.getElementById("modelBadge").dataset.state === "err" &&
+      /add_bos_token/.test(document.getElementById("progressText").textContent)
+    );
+
+    // 4d. Full-URL OPFS cache keys: /dir_a/same.gguf (2 layers) vs /dir_b/same.gguf (1 layer) must NOT collide!
+    await page.fill("#modelUrl", baseUrl + "/dir_a/same.gguf");
+    await page.click("#loadUrlBtn");
+    await page.waitForFunction(() =>
+      document.getElementById("modelBadge").dataset.state === "ok" &&
+      /qwen2 · 2 warstw · 27 tensorów/.test(document.getElementById("modelBadge").textContent)
+    );
+
+    // Reloading /dir_a/same.gguf must hit OPFS cache when createWritable is available in OPFS.
+    const hasOpfsWritable = await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const fh = await root.getFileHandle("keep_site_note.txt");
+      return typeof fh.createWritable === "function";
+    });
+    if (hasOpfsWritable) {
+      assert.match(await page.locator("#progressText").textContent(), /\[zapisano w OPFS\]/);
+      await page.click("#loadUrlBtn");
+      await page.waitForFunction(() =>
+        document.getElementById("modelBadge").dataset.state === "ok" &&
+        /\[cache OPFS\/lokalny\]/.test(document.getElementById("progressText").textContent)
+      );
+    }
+
+    // Loading /dir_b/same.gguf (identical basename same.gguf, different URL path) must load 1-layer model, NOT stale 2-layer cache!
+    await page.fill("#modelUrl", baseUrl + "/dir_b/same.gguf");
+    await page.click("#loadUrlBtn");
+    await page.waitForFunction(() =>
+      document.getElementById("modelBadge").dataset.state === "ok" &&
+      /qwen2 · 1 warstw · 15 tensorów/.test(document.getElementById("modelBadge").textContent)
+    );
+
+    if (hasOpfsWritable) {
+      const cacheEntriesBeforeClear = await page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory();
+        const dir = await root.getDirectoryHandle("aim-duplex-gguf-v1");
+        const names = [];
+        for await (const [name] of dir.entries()) names.push(name);
+        return names.sort();
+      });
+      assert.equal(cacheEntriesBeforeClear.length, 2, "Expected 2 distinct hashed OPFS entries for /dir_a/same.gguf and /dir_b/same.gguf");
+      assert.ok(cacheEntriesBeforeClear.every(n => /^[0-9a-f]{16,24}_same\.gguf$/.test(n)));
+    }
+
+    // Clearing OPFS cache must wipe aim-duplex-gguf-v1 while preserving unrelated root OPFS files!
+    await page.click("#clearCacheBtn");
+    await page.waitForFunction(() =>
+      /Wyczyszczono pamięć podręczną/.test(document.getElementById("progressText").textContent)
+    );
+    const rootSentinelCheck = await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const fh = await root.getFileHandle("keep_site_note.txt");
+      const f = await fh.getFile();
+      const txt = await f.text();
+      let cacheCount = 0;
+      try {
+        const dir = await root.getDirectoryHandle("aim-duplex-gguf-v1");
+        for await (const _ of dir.entries()) cacheCount++;
+      } catch (_) {}
+      await root.removeEntry("keep_site_note.txt");
+      return {exists: true, size: f.size, txt, cacheCount};
+    });
+    assert.equal(rootSentinelCheck.exists, true);
+    assert.equal(rootSentinelCheck.cacheCount, 0);
+    if (hasOpfsWritable) assert.equal(rootSentinelCheck.txt, "important-site-data");
+
+    // 4e. Load valid 2-layer model for generation & prefill-abort tests.
     await page.fill("#modelUrl", baseUrl + "/valid_qwen2.gguf");
     await page.click("#loadUrlBtn");
-    await page.locator('#modelBadge[data-state="ok"]').waitFor();
-    assert.match(await page.locator("#modelBadge").textContent(), /qwen2 · 2 warstw · 27 tensorów/);
+    await page.waitForFunction(() =>
+      document.getElementById("modelBadge").dataset.state === "ok" &&
+      /qwen2 · 2 warstw · 27 tensorów/.test(document.getElementById("modelBadge").textContent)
+    );
 
     const aimCode = await page.locator("#dynamicAimSource").textContent();
     assert.match(aimCode, /opset 17 ir 8 multi/);
@@ -464,36 +662,77 @@ async function check(browser, baseUrl, fixtures) {
     assert.match(aimCode, /aim\.gguf\.TransformerBlock\(/);
     assert.match(aimCode, /aim\.gguf\.Head\(/);
 
-    // 5. Verify live mid-generation barge-in abort stops the Web Worker early (< 56 tokens)
-    //    and allows the interrupting utterance to complete cleanly.
-    await page.fill("#chatInput", "Opowiedz długą historię o Tatrach");
+    // 5. Stopping during the first prefill (after chunk 1 advanced kvPos, before token 1)
+    //    must roll back kvPos and initializedSystem so the next prompt STILL includes the system prompt!
+    const longFirstPrompt = (
+      "Pierwsza bardzo długa wiadomość testowa przerywana w samym środku wieloporcjowego prefillu " +
+      "transformera Qwen2.5 w WebAssembly SIMD128, zanim pojawi się pierwszy wygenerowany token odpowiedzi, " +
+      "aby upewnić się że instrukcja systemowa nie zniknie w kolejnej turze rozmowy!"
+    );
+    await page.fill("#chatInput", longFirstPrompt);
+    await page.click("#sendBtn");
+    const prefillGenId = await page.evaluate(() => String(window.aimDuplex.getActiveGenId()));
+    await page.waitForFunction(
+      expectedId => document.body.dataset.prefillGenId === expectedId,
+      prefillGenId
+    );
+    await page.click("#stopTtsBtn");
+    await page.waitForFunction(
+      expectedId => document.body.dataset.lastAbortedGenId === expectedId,
+      prefillGenId
+    );
+    assert.equal(
+      await page.evaluate(() => document.body.dataset.lastAbortedTokens),
+      "0",
+      "Expected prefill abort before first generated token"
+    );
+
+    await page.fill("#chatInput", "Pytanie po anulowanym prefillu");
     await page.click("#sendBtn");
     await page.waitForFunction(() => {
-      const firstAi = document.querySelector('.msg.ai[data-gen-state="streaming"]');
-      return firstAi && Number(firstAi.dataset.tokens || 0) >= 2;
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === 1 && list[0].dataset.genState === "done";
     });
+    assert.equal(
+      await page.locator(".msg.ai").first().getAttribute("data-system-included"),
+      "1",
+      "Expected system prompt to be included on turn following aborted first prefill"
+    );
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    // 6. Verify live mid-generation barge-in abort stops the Web Worker early (< 56 tokens)
+    //    and allows the interrupting utterance to complete cleanly.
+    const aiOffsetBeforeBarge = await page.locator(".msg.ai").count();
+    await page.fill("#chatInput", "Opowiedz długą historię o Tatrach");
+    await page.click("#sendBtn");
+    await page.waitForFunction(offset => {
+      const list = document.querySelectorAll(".msg.ai");
+      const cur = list[offset];
+      return cur && cur.dataset.genState === "streaming" && Number(cur.dataset.tokens || 0) >= 2;
+    }, aiOffsetBeforeBarge);
 
     await page.fill("#chatInput", "Przerywam w połowie zdania");
     await page.click("#sendBtn");
-    await page.waitForFunction(() => {
+    await page.waitForFunction(offset => {
       const bubbles = document.querySelectorAll(".msg.ai");
       return (
-        bubbles.length >= 2 &&
-        bubbles[0].dataset.workerAborted === "1" &&
-        bubbles[1].dataset.genState === "done"
+        bubbles.length >= offset + 2 &&
+        bubbles[offset].dataset.workerAborted === "1" &&
+        bubbles[offset + 1].dataset.genState === "done"
       );
-    });
+    }, aiOffsetBeforeBarge);
 
-    const bargeStats = await page.evaluate(() => {
+    const bargeStats = await page.evaluate(offset => {
       const bubbles = Array.from(document.querySelectorAll(".msg.ai"));
       return {
-        firstState: bubbles[0].dataset.genState,
-        firstWorkerAborted: bubbles[0].dataset.workerAborted,
-        firstWorkerTokens: Number(bubbles[0].dataset.workerTokens),
-        secondState: bubbles[1].dataset.genState,
-        secondTokens: Number(bubbles[1].dataset.tokens)
+        firstState: bubbles[offset].dataset.genState,
+        firstWorkerAborted: bubbles[offset].dataset.workerAborted,
+        firstWorkerTokens: Number(bubbles[offset].dataset.workerTokens),
+        secondState: bubbles[offset + 1].dataset.genState,
+        secondTokens: Number(bubbles[offset + 1].dataset.tokens),
+        spokenCount: window.__micTestRig.spoken.length
       };
-    });
+    }, aiOffsetBeforeBarge);
     assert.equal(bargeStats.firstState, "aborted");
     assert.equal(bargeStats.firstWorkerAborted, "1");
     assert.ok(
@@ -502,45 +741,231 @@ async function check(browser, baseUrl, fixtures) {
     );
     assert.equal(bargeStats.secondState, "done");
     assert.equal(bargeStats.secondTokens, 56);
+    assert.ok(bargeStats.spokenCount >= 1, "Expected SpeechSynthesis mock to receive spoken AI reply");
 
-    // 6. Verify mocked Full-Duplex microphone (WebAudio 25 ms VAD commit + late SpeechRecognition isFinal deduplication).
-    const userCountBeforeMic = await page.locator(".msg.user").count();
+    // 7. Full-Duplex microphone end-to-end verification:
+    //    7a) Late loudspeaker echo arriving 350 ms AFTER TTS playback ends must still be rejected!
     await page.click("#micBtn");
     assert.match(await page.locator("#micBtn").textContent(), /Wyłącz mikrofon/);
 
-    await page.evaluate(() => {
-      window.aimDuplex.audioState.phase = 0;
-      window.aimDuplex.audioState.speechMs = 0;
-      window.aimDuplex.audioState.silenceMs = 0;
-      window.aimDuplex.audioState.turnHadBargeIn = 0;
-      window.__micTestRig.rms = 0.16; // energy ~67 > threshold 22
-      window.__micTestRig.emitInterim(0, "kawę poproszę");
+    const lateEchoSlice = await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01;
+      window.aimDuplex.resetVadTurnState();
+      window.__micTestRig.finishTts();
+      const tts = window.aimDuplex.getLastSpokenTts();
+      const words = tts.trim().split(/\s+/).slice(0, 5).join(" ");
+      return words;
     });
-    await page.waitForTimeout(140);
+    assert.ok(Buffer.byteLength(lateEchoSlice, "utf8") >= 16, `Expected >=16B spoken TTS slice, got '${lateEchoSlice}'`);
+
+    const usersBeforeLateEcho = await page.locator(".msg.user").count();
+    const notesBeforeLateEcho = await page.locator(".msg.note").count();
+    await page.waitForTimeout(350);
+    await page.evaluate(echoText => {
+      window.__micTestRig.emitFinal(0, echoText);
+    }, lateEchoSlice);
+    await page.waitForFunction(
+      prevNotes => document.querySelectorAll(".msg.note").length > prevNotes,
+      notesBeforeLateEcho
+    );
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeLateEcho, "Late loudspeaker echo after TTS end must NOT be sent as user turn");
+    assert.match(await page.locator(".msg.note").last().textContent(), /odrzucił pogłos głośnika/);
+
+    //    7b) Real microphone barge-in during active TTS + late glued transcript 350 ms after interruptAiNow
+    //        must strip the loudspeaker prefix via turn.wasm and submit ONLY the user's words!
+    const aiBeforeRealBarge = await page.locator(".msg.ai").count();
+    await page.fill("#chatInput", "Opowiedz o szlakach w górach");
+    await page.click("#sendBtn");
+    await page.waitForFunction(expected => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === expected && list[list.length - 1].dataset.genState === "done" && window.speechSynthesis.speaking === true;
+    }, aiBeforeRealBarge + 1);
+
+    const gluedPrefix = await page.evaluate(() => {
+      const tts = window.aimDuplex.getLastSpokenTts().trim();
+      return tts.split(/\s+/).slice(0, 4).join(" ");
+    });
+    assert.ok(Buffer.byteLength(gluedPrefix, "utf8") >= 14, `Expected >=14B glued prefix, got '${gluedPrefix}'`);
+
+    // Drive real microphone energy >= threshold (40) for >= 200 ms so audio.wasm fires action 7 (PRZERWIJ_AI)
+    // and cancels active speechSynthesis!
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.18; // energy ~76 >= 40
+    });
+    await page.waitForFunction(() => window.speechSynthesis.speaking === false);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01;
+    });
+    // Wait 350 ms after speechSynthesis was canceled before recognition finalizes the glued barge-in transcript.
+    await page.waitForTimeout(350);
+    const usersBeforeGluedBarge = await page.locator(".msg.user").count();
+    await page.evaluate(prefix => {
+      window.__micTestRig.emitFinal(1, prefix + " Poproszę zieloną herbatę");
+    }, gluedPrefix);
+    await page.waitForFunction(
+      expected => document.querySelectorAll(".msg.user").length === expected,
+      usersBeforeGluedBarge + 1
+    );
+    const cleanedBargeText = await page.locator(".msg.user").last().locator("div").first().textContent();
+    const cleanedBargeMeta = await page.locator(".msg.user").last().locator("small").textContent();
+    assert.equal(cleanedBargeText, "Poproszę zieloną herbatę");
+    assert.match(cleanedBargeMeta, /trim_prefix/);
+    assert.match(cleanedBargeMeta, /barge-in/);
+    await page.waitForFunction(expected => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === expected && list[list.length - 1].dataset.genState === "done";
+    }, aiBeforeRealBarge + 2);
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7c) Genuine short post-TTS user answer ("kawę") spoken >= 150 ms with 720 ms STT delay must pass!
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.16;
+    });
+    await page.waitForTimeout(190);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01;
+    });
+    await page.waitForTimeout(720);
+    const usersBeforeShortReply = await page.locator(".msg.user").count();
+    const aiBeforeShortReply = await page.locator(".msg.ai").count();
+    const shortSpokenWord = await page.evaluate(() =>
+      window.aimDuplex.getLastSpokenTts().trim().split(/\s+/).find(w => w.length >= 4 && w.length <= 10)
+    );
+    assert.ok(shortSpokenWord && Buffer.byteLength(shortSpokenWord, "utf8") >= 4 && Buffer.byteLength(shortSpokenWord, "utf8") < 16);
+    await page.evaluate(shortWord => {
+      window.__micTestRig.emitFinal(2, shortWord);
+    }, shortSpokenWord);
+    await page.waitForFunction(
+      expected => document.querySelectorAll(".msg.user").length === expected,
+      usersBeforeShortReply + 1
+    );
+    await page.waitForFunction(expected => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === expected && list[list.length - 1].dataset.genState === "done";
+    }, aiBeforeShortReply + 1);
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7d) Short 40 ms click right after an early isFinal (before 650 ms VAD silence) must NOT cancel the new answer!
+    const aiBeforeClickTest = await page.locator(".msg.ai").count();
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.16; // accumulate ~175 ms speechMs on the question
+    });
+    await page.waitForTimeout(185);
+    await page.evaluate(() => {
+      // Early isFinal arrives before silence timeout, resetting VAD turn state.
+      window.__micTestRig.rms = 0.01;
+      window.__micTestRig.emitFinal(3, "Pytanie przed ciszą VAD");
+    });
+    await page.waitForTimeout(15);
+    // 40 ms click/noise spike while AI starts generating — must NOT inherit old 175 ms speechMs!
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.18;
+    });
+    await page.waitForTimeout(40);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01;
+    });
+    await page.waitForFunction(expected => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === expected && (list[list.length - 1].dataset.genState === "done" || list[list.length - 1].dataset.genState === "aborted");
+    }, aiBeforeClickTest + 1);
+    assert.equal(
+      await page.locator(".msg.ai").last().getAttribute("data-gen-state"),
+      "done",
+      "40 ms click after early isFinal must not trigger false barge-in cancellation"
+    );
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7e) Two-part interim VAD commit + corrected two-part isFinal ("bilet do" + "gdyńi" -> "Bilet do" + "Gdyni.")
+    //        must NOT double-send or abort the active AI answer!
+    const usersBeforeDedup = await page.locator(".msg.user").count();
+    const aiBeforeDedup = await page.locator(".msg.ai").count();
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.16;
+      window.__micTestRig.emitMulti(4, [
+        {index: 4, transcript: "bilet do", isFinal: false},
+        {index: 5, transcript: "gdyńi", isFinal: false}
+      ]);
+    });
+    await page.waitForTimeout(180);
     await page.evaluate(() => {
       window.__micTestRig.rms = 0.01; // silence -> reaches 650 ms COMMIT_TURN (3)
     });
     await page.waitForFunction(
       expected => document.querySelectorAll(".msg.user").length === expected,
-      userCountBeforeMic + 1
+      usersBeforeDedup + 1
+    );
+    assert.equal(
+      await page.locator(".msg.user").last().locator("div").first().textContent(),
+      "bilet do gdyńi"
+    );
+    // Deliver spelling/case-corrected isFinal for indices 4 & 5 while AI reply runs -> must be deduplicated!
+    await page.evaluate(() => {
+      window.__micTestRig.emitMulti(4, [
+        {index: 4, transcript: "Bilet do", isFinal: true},
+        {index: 5, transcript: "Gdyni.", isFinal: true}
+      ]);
+    });
+    await page.waitForFunction(expected => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === expected && list[list.length - 1].dataset.genState === "done";
+    }, aiBeforeDedup + 1);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeDedup + 1, "Corrected isFinal for already-committed result indices must not duplicate");
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7f) recognition.onerror("not-allowed") must shut down microphone cleanly without restart loop,
+    //        and AudioContext failure must stop the opened MediaStreamTrack cleanly.
+    const srShutdown = await page.evaluate(() => {
+      const sr = window.__micTestRig.sr;
+      const startsBefore = sr.startCalls;
+      if (sr.onerror) sr.onerror({error: "not-allowed"});
+      if (sr.onend) sr.onend();
+      return {
+        startsBefore,
+        startsAfter: sr.startCalls,
+        opened: window.__micTestRig.openedTracks,
+        stopped: window.__micTestRig.stoppedTracks
+      };
+    });
+    await page.waitForFunction(() =>
+      /Włącz mikrofon Full-Duplex/.test(document.getElementById("micBtn").textContent)
+    );
+    assert.equal(srShutdown.startsAfter, srShutdown.startsBefore, "not-allowed error must not restart SpeechRecognition");
+    assert.equal(
+      await page.evaluate(() => window.__micTestRig.stoppedTracks),
+      srShutdown.opened,
+      "MediaStreamTrack must be stopped when SpeechRecognition is refused"
     );
 
-    // Deliver late isFinal for the exact same SpeechRecognition result index 0 -> must NOT duplicate!
     await page.evaluate(() => {
-      window.__micTestRig.emitFinal(0, "Kawę poproszę.");
+      window.__SavedAudioContext = window.AudioContext;
+      window.AudioContext = function ThrowingAudioContext() {
+        throw new Error("Syntetyczny błąd AudioContext");
+      };
     });
-    await page.waitForTimeout(150);
-    assert.equal(await page.locator(".msg.user").count(), userCountBeforeMic + 1);
-    const lastUserText = await page.locator(".msg.user").last().locator("div").first().textContent();
-    assert.equal(lastUserText, "kawę poproszę");
-    await page.waitForFunction(() => {
-      const bubbles = document.querySelectorAll(".msg.ai");
-      return bubbles.length >= 3 && bubbles[bubbles.length - 1].dataset.genState === "done";
-    });
+    const tracksBeforeThrow = await page.evaluate(() => ({
+      opened: window.__micTestRig.openedTracks,
+      stopped: window.__micTestRig.stoppedTracks
+    }));
     await page.click("#micBtn");
-    assert.match(await page.locator("#micBtn").textContent(), /Włącz mikrofon/);
+    await page.waitForFunction(() =>
+      !document.getElementById("micBtn").disabled &&
+      /Włącz mikrofon Full-Duplex/.test(document.getElementById("micBtn").textContent)
+    );
+    const tracksAfterThrow = await page.evaluate(() => {
+      window.AudioContext = window.__SavedAudioContext;
+      delete window.__SavedAudioContext;
+      return {
+        opened: window.__micTestRig.openedTracks,
+        stopped: window.__micTestRig.stoppedTracks,
+        lastNote: document.querySelector(".msg.note:last-of-type")?.textContent || ""
+      };
+    });
+    assert.equal(tracksAfterThrow.opened, tracksBeforeThrow.opened + 1);
+    assert.equal(tracksAfterThrow.stopped, tracksBeforeThrow.stopped + 1, "Opened MediaStreamTrack must be stopped if AudioContext fails");
+    assert.match(tracksAfterThrow.lastNote, /Syntetyczny błąd AudioContext/);
 
-    // 7. Verify context window wrap-around past maxSeq (context_length = 44) across consecutive turns without -2 errors.
+    // 8. Verify context window wrap-around past maxSeq (context_length = 44) and prompt_truncated notice.
     await page.locator("#ggufFile").setInputFiles({
       name: "short_ctx_qwen2.gguf",
       mimeType: "application/octet-stream",
@@ -553,7 +978,7 @@ async function check(browser, baseUrl, fixtures) {
 
     const aiBeforeWrap = await page.locator(".msg.ai").count();
     for (let turnIdx = 1; turnIdx <= 3; turnIdx++) {
-      await page.fill("#chatInput", "Krótka tura numer " + turnIdx + " w małym oknie kontekstu");
+      await page.fill("#chatInput", "Krótka tura " + turnIdx);
       await page.click("#sendBtn");
       await page.waitForFunction(
         expectedCount => {
@@ -562,6 +987,7 @@ async function check(browser, baseUrl, fixtures) {
         },
         aiBeforeWrap + turnIdx
       );
+      await page.evaluate(() => window.__micTestRig.finishTts());
     }
     const wrapResetSeen = await page.evaluate(startIdx => {
       const list = Array.from(document.querySelectorAll(".msg.ai")).slice(startIdx);
@@ -569,7 +995,23 @@ async function check(browser, baseUrl, fixtures) {
     }, aiBeforeWrap);
     assert.equal(wrapResetSeen, true, "Expected KV cache wrap-around reset when exceeding context_length=44");
 
-    // 8. Verify responsive layout across desktop, tablet, and narrow mobile widths.
+    await page.fill("#chatInput", longPolish);
+    await page.click("#sendBtn");
+    await page.waitForFunction(
+      expectedCount => {
+        const list = document.querySelectorAll(".msg.ai");
+        return list.length === expectedCount && list[list.length - 1].dataset.genState === "done";
+      },
+      aiBeforeWrap + 4
+    );
+    const truncNotes = await page.locator(".msg.note").evaluateAll(els => els.map(e => e.textContent));
+    assert.ok(
+      truncNotes.some(t => /przekroczyła rozmiar okna kontekstu/.test(t)),
+      "Expected user-visible notice when prompt exceeds maxSeq=44"
+    );
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    // 9. Verify responsive layout across desktop, tablet, and narrow mobile widths.
     for (const width of [1150, 770, 390, 320]) {
       await page.setViewportSize({width, height: 900});
       assert.ok(
@@ -579,10 +1021,13 @@ async function check(browser, baseUrl, fixtures) {
     }
 
     await page.click("#clearCacheBtn");
+    await page.waitForFunction(() =>
+      /Wyczyszczono pamięć podręczną/.test(document.getElementById("progressText").textContent)
+    );
     assert.deepEqual(problems, []);
     console.log(
       browser.name(),
-      "128/128 probes, privacy note, VAD, turn gate (>340B UTF-8 & short replies), URL+truncation+validation, live barge-in abort, mic dedup, maxSeq wrap, 4 widths OK"
+      "128/128 probes, OPFS URL-hash & scoped clear, prefill-abort system rollback, live barge-in, post-TTS echo+glued barge-in+click+2-part dedup+mic error cleanup, maxSeq wrap+trunc notice, 4 widths OK"
     );
   } finally {
     await instance.close();
@@ -590,13 +1035,15 @@ async function check(browser, baseUrl, fixtures) {
 }
 
 (async () => {
+  const htmlBytes = fs.readFileSync(htmlPath);
   const fixtures = {
     valid: buildSyntheticGgufBuffer({layers: 2, contextLength: 384, suppressEos: true}),
     shortCtx: buildSyntheticGgufBuffer({layers: 1, contextLength: 44, suppressEos: true}),
     badLlama: buildSyntheticGgufBuffer({arch: "llama", layers: 1}),
-    badQ50: buildSyntheticGgufBuffer({layers: 1, badKType: 6})
+    badQ50: buildSyntheticGgufBuffer({layers: 1, badKType: 6}),
+    badBos: buildSyntheticGgufBuffer({layers: 1, addBosToken: true})
   };
-  const {server, baseUrl} = await startFixtureServer(fixtures);
+  const {server, baseUrl} = await startFixtureServer(fixtures, htmlBytes);
   try {
     await check(chromium, baseUrl, fixtures);
     await check(firefox, baseUrl, fixtures);

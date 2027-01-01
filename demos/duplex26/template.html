@@ -264,6 +264,7 @@ const audioState = {
   silenceMs: 0,
   interrupted: 0,
   turnHadBargeIn: 0,
+  postTtsVoiceMs: 0,
   activeThreshold: 22,
   lastAction: 0,
   energyHistory: new Uint8Array(120),
@@ -281,15 +282,40 @@ const ACTION_NAMES = {
   7: "PRZERWIJ AI! (7)"
 };
 
+const ECHO_TAIL_MS = 1800;
+const BARGE_LATCH_MS = 4500;
 let aiSpeaking = false;
 let modelGenerating = false;
 let modelReady = false;
 let lastSpokenTts = "";
+let lastTtsEndTime = -1e9;
+let latchedBargeInUntil = -1e9;
+let latchedPostTtsVoiceUntil = -1e9;
 let activeGenId = 0;
 let genShared = typeof SharedArrayBuffer === "function" ? new Int32Array(new SharedArrayBuffer(4)) : null;
 
-function effectiveLastTts() {
-  return aiSpeaking ? lastSpokenTts : "";
+function isEchoWindowActive() {
+  if (!lastSpokenTts) return false;
+  const now = performance.now();
+  return aiSpeaking || (now - lastTtsEndTime < ECHO_TAIL_MS) || (now < latchedBargeInUntil);
+}
+
+function hasConfirmedMicVoice() {
+  const now = performance.now();
+  if (audioState.turnHadBargeIn === 1 || now < latchedBargeInUntil) return true;
+  if (!aiSpeaking && (audioState.postTtsVoiceMs >= 125 || now < latchedPostTtsVoiceUntil)) return true;
+  return false;
+}
+
+function resetVadTurnState() {
+  audioState.phase = 0;
+  audioState.speechMs = 0;
+  audioState.silenceMs = 0;
+  audioState.interrupted = 0;
+  audioState.turnHadBargeIn = 0;
+  audioState.postTtsVoiceMs = 0;
+  latchedBargeInUntil = -1e9;
+  latchedPostTtsVoiceUntil = -1e9;
 }
 
 function sliceUtf8Prefix(bytes, maxBytes) {
@@ -327,7 +353,18 @@ function runAudioFrame(energy, isAiActive) {
   audioState.speechMs = out[3] | (out[4] << 8);
   audioState.silenceMs = out[5] | (out[6] << 8);
   audioState.interrupted = out[7];
-  if (out[8] === 1) audioState.turnHadBargeIn = 1;
+  if (out[8] === 1) {
+    audioState.turnHadBargeIn = 1;
+    latchedBargeInUntil = performance.now() + BARGE_LATCH_MS;
+  }
+  if (!isAiActive && energy >= out[9]) {
+    audioState.postTtsVoiceMs = Math.min(30000, audioState.postTtsVoiceMs + 25);
+    if (audioState.postTtsVoiceMs >= 125) {
+      latchedPostTtsVoiceUntil = performance.now() + BARGE_LATCH_MS;
+    }
+  } else if (action === 0 || action === 4) {
+    audioState.postTtsVoiceMs = 0;
+  }
   audioState.activeThreshold = out[9];
   audioState.lastAction = action;
 
@@ -339,7 +376,10 @@ function runAudioFrame(energy, isAiActive) {
   el("energyStat").textContent = energy + " / " + out[9];
   el("speechStat").textContent = audioState.noiseFloor + " / " + audioState.speechMs + " ms";
 
-  if (action === 7) interruptAiNow("Wykryto barge-in użytkownika (" + audioState.speechMs + " ms)");
+  if (action === 7) {
+    latchedBargeInUntil = performance.now() + BARGE_LATCH_MS;
+    interruptAiNow("Wykryto barge-in użytkownika (" + audioState.speechMs + " ms)");
+  }
   return out;
 }
 
@@ -378,7 +418,15 @@ function runTurnGate(rawText, ttsReference, opts = {}) {
 }
 
 // Expose deterministic Wasm controllers for automated verification in check.cjs.
-window.aimDuplex = {runAudioFrame, runTurnGate, sliceUtf8Prefix, audioState};
+window.aimDuplex = {
+  runAudioFrame,
+  runTurnGate,
+  resetVadTurnState,
+  sliceUtf8Prefix,
+  audioState,
+  getLastSpokenTts: () => lastSpokenTts,
+  getActiveGenId: () => activeGenId
+};
 
 // Draw 25 ms oscilloscope
 const scopeCanvas = el("scope");
@@ -439,14 +487,22 @@ function speakSentenceChunk(chunk) {
     while (start < combinedBytes.length && (combinedBytes[start] & 0xc0) === 0x80) start++;
     lastSpokenTts = utf8Dec.decode(combinedBytes.subarray(start)).trim();
   }
+  lastTtsEndTime = performance.now();
   const utt = new SpeechSynthesisUtterance(clean);
   utt.lang = "pl-PL";
   utt.rate = 1.03;
-  utt.onstart = () => { aiSpeaking = true; };
+  utt.onstart = () => {
+    aiSpeaking = true;
+    lastTtsEndTime = performance.now();
+  };
   utt.onend = () => {
+    lastTtsEndTime = performance.now();
     if (!speechSynthesis.pending && !speechSynthesis.speaking) aiSpeaking = false;
   };
-  utt.onerror = () => { aiSpeaking = false; };
+  utt.onerror = () => {
+    lastTtsEndTime = performance.now();
+    aiSpeaking = false;
+  };
   aiSpeaking = true;
   speechSynthesis.speak(utt);
 }
@@ -461,7 +517,10 @@ function interruptAiNow(reason) {
   if (worker) worker.postMessage({type: "abort", genId: activeGenId});
   modelGenerating = false;
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-  if (aiSpeaking) aiSpeaking = false;
+  if (aiSpeaking) {
+    aiSpeaking = false;
+    lastTtsEndTime = performance.now();
+  }
   if (reason) el("genStats").textContent = reason;
 }
 
@@ -487,8 +546,10 @@ let initializedSystem = false;
 let turnOpen = false;
 let supportedArchs = new Set(["qwen2"]);
 let allowedQwen2Keys = new Set();
+let allowedTokenizerKeys = new Set();
 let supportedTypes = {};
 let workQueue = Promise.resolve();
+const OPFS_CACHE_DIR = "aim-duplex-gguf-v1";
 
 const dec = new TextDecoder("utf-8");
 const enc = new TextEncoder();
@@ -561,6 +622,9 @@ function parseGgufHeader(u8, baseOffset, availLen) {
     else if (typ in widths) { need(widths[typ]); pos += widths[typ]; }
     else if (typ === 9) {
       const et = u32(), len = u64();
+      if (key.startsWith("tokenizer.") && allowedTokenizerKeys.size > 0 && !allowedTokenizerKeys.has(key)) {
+        throw new Error("Nieobsługiwane pole metadanych tokenizera GGUF: '" + key + "'.");
+      }
       if (key === "tokenizer.ggml.tokens" || key === "tokenizer.ggml.merges") {
         const arr = new Array(len);
         for (let j = 0; j < len; j++) arr[j] = str();
@@ -640,16 +704,18 @@ function buildTokenizerState(meta) {
   const nextSpecials = [];
   for (let i = 0; i < nextVocab.length; i++) {
     nextTokToId.set(nextVocab[i], i);
-    if (nextTypes && nextTypes[i] === 3 && nextVocab[i].startsWith("<|")) nextSpecials.push(nextVocab[i]);
+    if (nextVocab[i] && nextTypes && (nextTypes[i] === 3 || nextTypes[i] === 4)) {
+      nextSpecials.push(nextVocab[i]);
+    }
   }
-  nextSpecials.sort((a, b) => b.length - a.length);
+  nextSpecials.sort((a, b) => (b.length - a.length) || (nextTokToId.get(a) - nextTokToId.get(b)));
   const nextMerges = new Map();
   const merges = meta["tokenizer.ggml.merges"] || [];
   for (let i = 0; i < merges.length; i++) nextMerges.set(merges[i], i);
   return {nextVocab, nextTypes, nextTokToId, nextSpecials, nextMerges};
 }
 
-const pieceRegex = /(?:\\x27s|\\x27t|\\x27re|\\x27ve|\\x27m|\\x27ll|\\x27d)|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+/gu;
+const pieceRegex = /(?:\\x27[sS]|\\x27[tT]|\\x27[rR][eE]|\\x27[vV][eE]|\\x27[mM]|\\x27[lL][lL]|\\x27[dD])|[^\\r\\n\\p{L}\\p{N}]?\\p{L}+|\\p{N}| ?[^\\s\\p{L}\\p{N}]+[\\r\\n]*|\\s*[\\r\\n]+|\\s+(?!\\S)|\\s+/gu;
 
 function bpePiece(bytes) {
   if (mergeRanks.size === 0) {
@@ -664,7 +730,17 @@ function bpePiece(bytes) {
       if (r !== undefined && r < bestRank) { bestRank = r; bestIdx = i; }
     }
     if (bestIdx < 0) break;
-    word.splice(bestIdx, 2, word[bestIdx] + word[bestIdx + 1]);
+    const pa = word[bestIdx], pb = word[bestIdx + 1], next = [];
+    for (let i = 0; i < word.length; ) {
+      if (i + 1 < word.length && word[i] === pa && word[i + 1] === pb) {
+        next.push(pa + pb);
+        i += 2;
+      } else {
+        next.push(word[i]);
+        i++;
+      }
+    }
+    word = next;
   }
   return word.map(t => tokToId.get(t) ?? 0);
 }
@@ -673,20 +749,24 @@ function encodeText(text) {
   const ids = [];
   let idx = 0;
   while (idx < text.length) {
-    let matched = null;
-    for (const sp of specialTokens) {
-      if (text.startsWith(sp, idx)) { matched = sp; break; }
-    }
-    if (matched) { ids.push(tokToId.get(matched)); idx += matched.length; continue; }
-    let nextSp = text.length;
+    let hitSpec = null;
+    let hitAt = text.length;
     for (const sp of specialTokens) {
       const p = text.indexOf(sp, idx);
-      if (p >= 0 && p < nextSp) nextSp = p;
+      if (p >= 0 && p < hitAt) {
+        hitAt = p;
+        hitSpec = sp;
+      }
     }
-    const seg = text.slice(idx, nextSp);
+    const seg = text.slice(idx, hitAt).normalize("NFC");
     const pieces = seg.match(pieceRegex) || [];
     for (const p of pieces) ids.push(...bpePiece(enc.encode(p)));
-    idx = nextSp;
+    if (hitSpec !== null) {
+      ids.push(tokToId.get(hitSpec));
+      idx = hitAt + hitSpec.length;
+    } else {
+      break;
+    }
   }
   return ids.length ? ids : [0];
 }
@@ -694,6 +774,7 @@ function encodeText(text) {
 function tokenToBytes(id) {
   if (tokTypes && tokTypes[id] === 3) return [];
   const s = vocabList[id] || "";
+  if (tokTypes && (tokTypes[id] === 4 || tokTypes[id] === 5)) return Array.from(enc.encode(s));
   const out = [];
   let allMapped = s.length > 0;
   for (const ch of s) {
@@ -714,11 +795,23 @@ function validateGgufModel(meta, tensors, tensorList, fileSize, vocabLen) {
       Array.from(supportedArchs).join(", ") + "."
     );
   }
-  if (allowedQwen2Keys.size > 0) {
-    for (const key of Object.keys(meta)) {
-      if (key.startsWith(arch + ".") && !allowedQwen2Keys.has(key)) {
-        throw new Error("Nieobsługiwany parametr architektury " + arch + " w GGUF: '" + key + "'.");
-      }
+  for (const key of Object.keys(meta)) {
+    if (allowedQwen2Keys.size > 0 && key.startsWith(arch + ".") && !allowedQwen2Keys.has(key)) {
+      throw new Error("Nieobsługiwany parametr architektury " + arch + " w GGUF: '" + key + "'.");
+    }
+    if (allowedTokenizerKeys.size > 0 && key.startsWith("tokenizer.") && !allowedTokenizerKeys.has(key)) {
+      throw new Error("Nieobsługiwane pole metadanych tokenizera GGUF: '" + key + "'.");
+    }
+  }
+  if (meta["tokenizer.ggml.model"] !== undefined && meta["tokenizer.ggml.model"] !== "gpt2") {
+    throw new Error("Nieobsługiwany model tokenizera GGUF '" + meta["tokenizer.ggml.model"] + "' (wymagany 'gpt2').");
+  }
+  if (meta["tokenizer.ggml.pre"] !== undefined && meta["tokenizer.ggml.pre"] !== "qwen2") {
+    throw new Error("Nieobsługiwany pre-tokenizer GGUF '" + meta["tokenizer.ggml.pre"] + "' (wymagany 'qwen2').");
+  }
+  for (const fk of ["tokenizer.ggml.add_bos_token", "tokenizer.ggml.add_eos_token", "tokenizer.ggml.add_space_prefix"]) {
+    if (meta[fk] !== undefined && meta[fk] !== false) {
+      throw new Error("Nieobsługiwana wartość " + fk + "=" + meta[fk] + " (wymagane false dla qwen2).");
     }
   }
   if (meta[arch + ".attention.causal"] === false) {
@@ -733,18 +826,32 @@ function validateGgufModel(meta, tensors, tensorList, fileSize, vocabLen) {
   if (![layers, dim, inner, heads, kvHeads].every(v => Number.isInteger(v) && v >= 1)) {
     throw new Error("Brakujące lub nieprawidłowe wymiary modelu " + arch + " w nagłówku GGUF.");
   }
+  if (inner % 4 !== 0) {
+    throw new Error("Szerokość warstwy FFN (" + inner + ") musi być wielokrotnością 4 dla SIMD128.");
+  }
   if (dim % heads !== 0) {
     throw new Error("embedding_length (" + dim + ") nie dzieli się przez head_count (" + heads + ").");
   }
   const headDim = dim / heads;
-  if (headDim < 2 || headDim % 2 !== 0) {
-    throw new Error("Wymiar głowy uwagi (" + headDim + ") musi być parzysty i >= 2.");
+  if (headDim < 4 || headDim % 4 !== 0) {
+    throw new Error("Wymiar głowy uwagi (" + headDim + ") musi być wielokrotnością 4 dla RoPE i SIMD128.");
   }
   if (heads % kvHeads !== 0) {
     throw new Error("head_count (" + heads + ") nie dzieli się przez head_count_kv (" + kvHeads + ").");
   }
   if (meta[arch + ".rope.dimension_count"] !== undefined && Number(meta[arch + ".rope.dimension_count"]) !== headDim) {
     throw new Error("Niezgodny " + arch + ".rope.dimension_count (" + meta[arch + ".rope.dimension_count"] + " != " + headDim + ").");
+  }
+  if (meta[arch + ".context_length"] === undefined || !Number.isInteger(Number(meta[arch + ".context_length"])) || Number(meta[arch + ".context_length"]) < 1) {
+    throw new Error("Brak lub nieprawidłowe pole " + arch + ".context_length w pliku GGUF.");
+  }
+  const ropeBase = Number(meta[arch + ".rope.freq_base"]);
+  if (meta[arch + ".rope.freq_base"] === undefined || !Number.isFinite(ropeBase) || ropeBase <= 0) {
+    throw new Error("Brak lub nieprawidłowe pole " + arch + ".rope.freq_base w pliku GGUF.");
+  }
+  const rmsEps = Number(meta[arch + ".attention.layer_norm_rms_epsilon"]);
+  if (meta[arch + ".attention.layer_norm_rms_epsilon"] === undefined || !Number.isFinite(rmsEps) || rmsEps <= 0) {
+    throw new Error("Brak lub nieprawidłowe pole " + arch + ".attention.layer_norm_rms_epsilon w pliku GGUF.");
   }
 
   if (!tensors["token_embd.weight"]) throw new Error("Brak wymaganego tensora 'token_embd.weight' w GGUF.");
@@ -756,6 +863,10 @@ function validateGgufModel(meta, tensors, tensorList, fileSize, vocabLen) {
   const vocab = embShape[1];
   if (vocabLen > 0 && vocabLen !== vocab) {
     throw new Error("Rozmiar słownika tokenizera (" + vocabLen + ") różni się od wymiaru token_embd.weight (" + vocab + ").");
+  }
+  const eosId = meta["tokenizer.ggml.eos_token_id"];
+  if (!Number.isInteger(eosId) || eosId < 0 || eosId >= vocab) {
+    throw new Error("Brak lub nieprawidłowe pole tokenizer.ggml.eos_token_id w pliku GGUF.");
   }
 
   const reqRoles = [
@@ -804,8 +915,8 @@ function validateGgufModel(meta, tensors, tensorList, fileSize, vocabLen) {
     heads,
     kv_heads: kvHeads,
     vocab,
-    rope_base: Number(meta[arch + ".rope.freq_base"] || 10000.0),
-    rms_norm_eps: Number(meta[arch + ".attention.layer_norm_rms_epsilon"] || 1e-5)
+    rope_base: ropeBase,
+    rms_norm_eps: rmsEps
   };
 }
 
@@ -1007,7 +1118,12 @@ async function prefillBatch(ids, computeFinalLogits, myGenId) {
     if (res < 0 || (myGenId !== null && isStale(myGenId))) return -1;
     kvPos += chunk;
     off += chunk;
-    if (off < ids.length && myGenId !== null) await yieldTurn();
+    if (off < ids.length && myGenId !== null) {
+      if (off === chunk) {
+        self.postMessage({type: "prefill_chunk", genId: myGenId, done: off, total: ids.length});
+      }
+      await yieldTurn();
+    }
   }
   return res;
 }
@@ -1017,11 +1133,12 @@ function buildBoundedPromptIds(userText) {
   const hasChatTemplate = tokToId.has("<|im_start|>");
   const systemStr = "<|im_start|>system\\nJesteś polskim rozmówcą głosowym. Odpowiadaj naturalnie po polsku w 1-2 krótkich zdaniach.<|im_end|>\\n";
 
-  const assemble = () => {
+  const assemble = (useTurnOpen, useInitSys) => {
     let prefix = "";
     let suffix = "";
-    if (turnOpen) prefix += "…<|im_end|>\\n";
-    if (!initializedSystem && hasChatTemplate) prefix += systemStr;
+    const systemIncluded = !useInitSys && hasChatTemplate;
+    if (useTurnOpen) prefix += "…<|im_end|>\\n";
+    if (systemIncluded) prefix += systemStr;
     if (hasChatTemplate) {
       prefix += "<|im_start|>user\\n";
       suffix = "<|im_end|>\\n<|im_start|>assistant\\n";
@@ -1029,27 +1146,28 @@ function buildBoundedPromptIds(userText) {
     const prefixIds = prefix ? encodeText(prefix) : [];
     const userIds = encodeText(userText);
     const suffixIds = suffix ? encodeText(suffix) : [];
-    return {prefixIds, userIds, suffixIds};
+    return {prefixIds, userIds, suffixIds, systemIncluded};
   };
 
-  let parts = assemble();
+  let curKv = kvPos;
+  let parts = assemble(turnOpen, initializedSystem);
   let totalPrompt = parts.prefixIds.length + parts.userIds.length + parts.suffixIds.length;
   let kvReset = false;
 
-  if (kvPos > 0 && kvPos + totalPrompt + minGenBudget > maxSeq) {
-    kvPos = 0;
-    initializedSystem = false;
-    turnOpen = false;
+  if (curKv > 0 && curKv + totalPrompt + minGenBudget > maxSeq) {
+    curKv = 0;
     kvReset = true;
-    parts = assemble();
+    parts = assemble(false, false);
     totalPrompt = parts.prefixIds.length + parts.userIds.length + parts.suffixIds.length;
   }
 
-  const maxPromptBudget = Math.max(2, maxSeq - kvPos - minGenBudget);
+  const maxPromptBudget = Math.max(2, maxSeq - curKv - minGenBudget);
   let promptIds;
+  let promptTruncated = false;
   if (totalPrompt <= maxPromptBudget) {
     promptIds = parts.prefixIds.concat(parts.userIds, parts.suffixIds);
   } else {
+    promptTruncated = true;
     const framingLen = parts.prefixIds.length + parts.suffixIds.length;
     if (framingLen + 1 <= maxPromptBudget) {
       const keepUser = maxPromptBudget - framingLen;
@@ -1060,28 +1178,50 @@ function buildBoundedPromptIds(userText) {
     }
   }
 
-  turnOpen = false;
-  initializedSystem = true;
-  return {promptIds, kvReset};
+  return {promptIds, kvReset, promptTruncated, systemIncluded: parts.systemIncluded};
 }
 
-async function getOpfsRoot() {
+async function getOpfsCacheDir(create) {
   if (navigator.storage && navigator.storage.getDirectory) {
-    try { return await navigator.storage.getDirectory(); } catch (_) { return null; }
+    try {
+      const root = await navigator.storage.getDirectory();
+      return await root.getDirectoryHandle(OPFS_CACHE_DIR, {create: Boolean(create)});
+    } catch (_) {
+      return null;
+    }
   }
   return null;
 }
 
+async function computeUrlCacheKey(url, displayName) {
+  const bytes = enc.encode(url);
+  if (self.crypto && self.crypto.subtle && self.crypto.subtle.digest) {
+    try {
+      const digest = new Uint8Array(await self.crypto.subtle.digest("SHA-256", bytes));
+      let hex = "";
+      for (let i = 0; i < 12; i++) hex += digest[i].toString(16).padStart(2, "0");
+      return hex + "_" + displayName;
+    } catch (_) {}
+  }
+  let h1 = 2166136261, h2 = 16777619;
+  for (let i = 0; i < bytes.length; i++) {
+    h1 = Math.imul(h1 ^ bytes[i], 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ bytes[i], 2166136261) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0") + "_" + displayName;
+}
+
 async function handleLoadUrl(msg) {
   const url = msg.url;
-  const safeName = (url.split("/").pop() || "model.gguf").split("?")[0].replace(/[^A-Za-z0-9._-]/g, "_");
-  const root = await getOpfsRoot();
+  const displayName = (url.split("/").pop() || "model.gguf").split("?")[0].replace(/[^A-Za-z0-9._-]/g, "_") || "model.gguf";
+  const cacheKey = await computeUrlCacheKey(url, displayName);
+  const cacheDir = await getOpfsCacheDir(true);
   let cachedFile = null;
-  if (root) {
+  if (cacheDir) {
     try {
-      const fh = await root.getFileHandle(safeName);
+      const fh = await cacheDir.getFileHandle(cacheKey);
       const f = await fh.getFile();
-      if (f.size > 1024) cachedFile = f;
+      if (f.size > 64) cachedFile = f;
     } catch (_) {}
   }
   const t0 = performance.now();
@@ -1090,17 +1230,18 @@ async function handleLoadUrl(msg) {
       const {cfg: c, tensors} = await loadFromFileObject(msg.wasmBytes, cachedFile, true);
       self.postMessage({
         type: "loaded",
-        filename: safeName,
+        filename: displayName,
+        cacheKey,
         bytes: cachedFile.size,
         ms: performance.now() - t0,
         cached: true,
         cfg: c,
         tensorCount: Object.keys(tensors).length,
-        aimSource: formatAimMultiPreview(safeName, c, tensors)
+        aimSource: formatAimMultiPreview(displayName, c, tensors)
       });
       return;
     } catch (_) {
-      try { await root.removeEntry(safeName); } catch (_e) {}
+      try { await cacheDir.removeEntry(cacheKey); } catch (_e) {}
     }
   }
 
@@ -1108,9 +1249,9 @@ async function handleLoadUrl(msg) {
   if (!resp.ok) throw new Error("HTTP " + resp.status + " podczas pobierania GGUF.");
   const contentLen = Number(resp.headers.get("content-length") || 0);
   let writer = null;
-  if (root) {
+  if (cacheDir) {
     try {
-      const fh = await root.getFileHandle(safeName, {create: true});
+      const fh = await cacheDir.getFileHandle(cacheKey, {create: true});
       if (fh.createWritable) writer = await fh.createWritable();
     } catch (_) {}
   }
@@ -1171,13 +1312,14 @@ async function handleLoadUrl(msg) {
       });
       self.postMessage({
         type: "loaded",
-        filename: safeName,
+        filename: displayName,
+        cacheKey,
         bytes: contentLen,
         ms: performance.now() - t0,
         cached: false,
         cfg: c,
         tensorCount: Object.keys(tensors).length,
-        aimSource: formatAimMultiPreview(safeName, c, tensors)
+        aimSource: formatAimMultiPreview(displayName, c, tensors)
       });
     } else {
       const ab = await resp.arrayBuffer();
@@ -1196,18 +1338,19 @@ async function handleLoadUrl(msg) {
       }
       self.postMessage({
         type: "loaded",
-        filename: safeName,
+        filename: displayName,
+        cacheKey,
         bytes: u8All.byteLength,
         ms: performance.now() - t0,
         cached: false,
         cfg: c,
         tensorCount: Object.keys(tensors).length,
-        aimSource: formatAimMultiPreview(safeName, c, tensors)
+        aimSource: formatAimMultiPreview(displayName, c, tensors)
       });
     }
   } catch (err) {
     if (writer) { try { await writer.abort(); } catch (_) {} }
-    if (root) { try { await root.removeEntry(safeName); } catch (_) {} }
+    if (cacheDir) { try { await cacheDir.removeEntry(cacheKey); } catch (_) {} }
     throw err;
   }
 }
@@ -1222,18 +1365,38 @@ async function handleGenerate(msg) {
   const dv = new DataView(inst.memory.buffer);
   dv.setInt32(132, 0, true);
 
-  const {promptIds, kvReset} = buildBoundedPromptIds(msg.text);
+  const {promptIds, kvReset, promptTruncated, systemIncluded} = buildBoundedPromptIds(msg.text);
+  if (kvReset) {
+    kvPos = 0;
+    initializedSystem = false;
+    turnOpen = false;
+  }
+  const prefillBaseKv = kvPos;
+  const prefillBaseInit = initializedSystem;
+  const prefillBaseTurn = turnOpen;
+
+  if (promptTruncated) {
+    self.postMessage({type: "prompt_truncated", genId: myGenId, keptTokens: promptIds.length, maxSeq});
+  }
+
   const t0 = performance.now();
   const prefillRes = await prefillBatch(promptIds, 1, myGenId);
   if (isStale(myGenId) || prefillRes === -1) {
+    kvPos = prefillBaseKv;
+    initializedSystem = prefillBaseInit;
+    turnOpen = prefillBaseTurn;
     self.postMessage({type: "aborted", genId: myGenId, tokens: 0});
     return;
   }
   if (prefillRes < 0) {
+    kvPos = prefillBaseKv;
+    initializedSystem = prefillBaseInit;
+    turnOpen = prefillBaseTurn;
     throw new Error("Silnik aim.gguf odrzucił prefill (kod " + prefillRes + ", kvPos=" + kvPos + ", maxSeq=" + maxSeq + ").");
   }
-  const prefillMs = performance.now() - t0;
+  initializedSystem = true;
   turnOpen = tokToId.has("<|im_start|>");
+  const prefillMs = performance.now() - t0;
 
   const genIds = [];
   let pendingBytes = [];
@@ -1302,6 +1465,7 @@ async function handleGenerate(msg) {
     tokens: genIds.length,
     kvPos,
     kvReset,
+    systemIncluded,
     prefillMs,
     decodeMs: performance.now() - t1
   });
@@ -1324,6 +1488,9 @@ self.onmessage = ev => {
       if (Array.isArray(msg.kernelSpec.allowed_qwen2_keys)) {
         allowedQwen2Keys = new Set(msg.kernelSpec.allowed_qwen2_keys);
       }
+      if (Array.isArray(msg.kernelSpec.allowed_tokenizer_keys)) {
+        allowedTokenizerKeys = new Set(msg.kernelSpec.allowed_tokenizer_keys);
+      }
       if (msg.kernelSpec.supported_types) {
         supportedTypes = msg.kernelSpec.supported_types;
       }
@@ -1338,9 +1505,9 @@ self.onmessage = ev => {
   }
   if (msg.type === "clear_cache") {
     enqueueWork(async () => {
-      const root = await getOpfsRoot();
-      if (root) {
-        for await (const [name] of root.entries()) await root.removeEntry(name);
+      const cacheDir = await getOpfsCacheDir(false);
+      if (cacheDir) {
+        for await (const [name] of cacheDir.entries()) await cacheDir.removeEntry(name);
       }
       self.postMessage({type: "cache_cleared"});
     });
@@ -1390,6 +1557,7 @@ function ensureWorker() {
     kernelSpec: {
       supported_architectures: payload.gguf_kernel.supported_architectures,
       allowed_qwen2_keys: payload.gguf_kernel.allowed_qwen2_keys,
+      allowed_tokenizer_keys: payload.gguf_kernel.allowed_tokenizer_keys,
       supported_types: payload.gguf_kernel.supported_types
     }
   });
@@ -1418,7 +1586,23 @@ function ensureWorker() {
       return;
     }
     if (m.type === "cache_cleared") {
-      el("progressText").textContent = "Wyczyszczono pamięć podręczną OPFS.";
+      el("progressText").textContent = "Wyczyszczono pamięć podręczną modeli GGUF w OPFS.";
+      return;
+    }
+    if (m.type === "prompt_truncated") {
+      if (m.genId === activeGenId) {
+        appendMessage(
+          "note",
+          "Wiadomość przekroczyła rozmiar okna kontekstu (" + m.maxSeq + " tok) — zachowano końcową część wypowiedzi (" + m.keptTokens + " tok)."
+        );
+      }
+      return;
+    }
+    if (m.type === "prefill_chunk") {
+      if (m.genId === activeGenId) {
+        document.body.dataset.prefillGenId = String(m.genId);
+        el("genStats").textContent = "Prefill aim.gguf SIMD128 · " + m.done + "/" + m.total + " tok…";
+      }
       return;
     }
     if (m.type === "token") {
@@ -1454,7 +1638,9 @@ function ensureWorker() {
       if (entry) {
         entry.div.dataset.genState = "done";
         entry.div.dataset.tokens = String(m.tokens);
+        entry.div.dataset.kvPos = String(m.kvPos);
         entry.div.dataset.kvReset = m.kvReset ? "1" : "0";
+        entry.div.dataset.systemIncluded = m.systemIncluded ? "1" : "0";
         const rest = entry.full.slice(entry.spokenLen).trim();
         if (rest) speakSentenceChunk(rest);
       }
@@ -1463,6 +1649,8 @@ function ensureWorker() {
       return;
     }
     if (m.type === "aborted") {
+      document.body.dataset.lastAbortedGenId = String(m.genId);
+      document.body.dataset.lastAbortedTokens = String(m.tokens ?? 0);
       const entry = activeBubbles.get(m.genId);
       if (entry) {
         entry.div.dataset.genState = "aborted";
@@ -1489,21 +1677,21 @@ function submitUserUtterance(rawTranscript, sourceLabel, opts = {}) {
   const text = (rawTranscript || "").trim();
   if (!text) return;
   const fromMic = Boolean(opts.fromMic);
-  const aiWasSpeaking = opts.aiSpeaking !== undefined ? Boolean(opts.aiSpeaking) : aiSpeaking;
-  const vadConfirmedBarge = opts.hadBargeIn !== undefined ? Boolean(opts.hadBargeIn) : (audioState.turnHadBargeIn === 1);
-  const ttsRef = opts.ttsReference !== undefined ? opts.ttsReference : (aiWasSpeaking ? effectiveLastTts() : "");
+  const echoActive = opts.aiSpeaking !== undefined ? Boolean(opts.aiSpeaking) : isEchoWindowActive();
+  const confirmedMic = opts.hadBargeIn !== undefined ? Boolean(opts.hadBargeIn) : hasConfirmedMicVoice();
+  const ttsRef = opts.ttsReference !== undefined ? opts.ttsReference : (echoActive ? lastSpokenTts : "");
 
   const gate = runTurnGate(text, ttsRef, {
     fromMic,
-    aiSpeaking: aiWasSpeaking,
-    hadBargeIn: vadConfirmedBarge
+    aiSpeaking: echoActive,
+    hadBargeIn: confirmedMic
   });
   if (gate.action === 0) {
     appendMessage("note", "AIM turn.wasm odrzucił pogłos głośnika („" + text + "”, pokrycie " + gate.overlapPct + "%)");
     return;
   }
-  const interruptedPrev = vadConfirmedBarge || aiSpeaking || modelGenerating;
-  audioState.turnHadBargeIn = 0;
+  const interruptedPrev = (confirmedMic && echoActive) || aiSpeaking || modelGenerating;
+  resetVadTurnState();
   if (aiSpeaking || modelGenerating) interruptAiNow("Przerwano poprzednią wypowiedź AI");
 
   const metaParts = [sourceLabel || "Wejście"];
@@ -1516,6 +1704,7 @@ function submitUserUtterance(rawTranscript, sourceLabel, opts = {}) {
     return;
   }
   lastSpokenTts = "";
+  lastTtsEndTime = -1e9;
   activeGenId++;
   if (genShared) Atomics.store(genShared, 0, activeGenId);
   modelGenerating = true;
@@ -1590,124 +1779,178 @@ document.querySelectorAll("[data-probe]").forEach(btn => {
 
 // Full-Duplex Microphone (WebAudio 25 ms VAD + continuous pl-PL SpeechRecognition)
 let micActive = false;
+let micBusy = false;
 let audioCtx = null;
 let micStream = null;
 let vadTimer = null;
 let recognition = null;
+let recognitionSessionId = 0;
+let recognitionBlocked = false;
 let interimTranscript = "";
-let activeInterimIndices = [];
-const vadCommittedByIndex = new Map();
+let activeInterimKeys = [];
+const committedResultKeys = new Set();
 
-function normalizeSpeechKey(s) {
-  return (s || "").trim().toLowerCase().replace(/[\s.,!?;:…]+/g, " ").trim();
+async function closeMicrophoneResources() {
+  micActive = false;
+  if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+  if (recognition) {
+    const r = recognition;
+    recognition = null;
+    try { r.onend = null; r.onerror = null; r.onresult = null; r.stop(); } catch (_) {}
+  }
+  if (micStream) {
+    try { micStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    micStream = null;
+  }
+  if (audioCtx) {
+    const ctx = audioCtx;
+    audioCtx = null;
+    try { await ctx.close(); } catch (_) {}
+  }
+  interimTranscript = "";
+  activeInterimKeys = [];
+  committedResultKeys.clear();
+  el("micBtn").textContent = "Włącz mikrofon Full-Duplex";
+  el("micBtn").classList.remove("danger");
+  el("micBtn").classList.add("primary");
 }
 
 async function toggleMicrophone() {
-  if (micActive) {
-    micActive = false;
-    if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
-    if (recognition) { try { recognition.onend = null; recognition.stop(); } catch (_) {} recognition = null; }
-    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
-    if (audioCtx) { try { await audioCtx.close(); } catch (_) {} audioCtx = null; }
-    interimTranscript = "";
-    activeInterimIndices = [];
-    vadCommittedByIndex.clear();
-    el("micBtn").textContent = "Włącz mikrofon Full-Duplex";
-    el("micBtn").classList.remove("danger");
-    el("micBtn").classList.add("primary");
-    return;
-  }
+  if (micBusy) return;
+  micBusy = true;
+  el("micBtn").disabled = true;
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}
-    });
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = audioCtx.createMediaStreamSource(micStream);
-    const analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 512;
-    src.connect(analyser);
-    const pcm = new Float32Array(analyser.fftSize);
-
-    vadTimer = setInterval(() => {
-      analyser.getFloatTimeDomainData(pcm);
-      let sumSq = 0;
-      for (let i = 0; i < pcm.length; i++) sumSq += pcm[i] * pcm[i];
-      const rms = Math.sqrt(sumSq / pcm.length);
-      const energy = Math.min(255, Math.round(rms * 420));
-      const out = runAudioFrame(energy, aiSpeaking || modelGenerating);
-      drawScope();
-      if (out[0] === 3 && interimTranscript.trim()) {
-        const committed = interimTranscript.trim();
-        for (const idx of activeInterimIndices) vadCommittedByIndex.set(idx, committed);
-        interimTranscript = "";
-        activeInterimIndices = [];
-        submitUserUtterance(committed, "Mikrofon (VAD AIM)", {fromMic: true});
-      }
-    }, 25);
-
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SR) {
-      recognition = new SR();
-      recognition.lang = "pl-PL";
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      vadCommittedByIndex.clear();
-      activeInterimIndices = [];
-      recognition.onresult = ev => {
-        const finalParts = [];
-        const interimParts = [];
-        const interimIdxs = [];
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const piece = (ev.results[i][0].transcript || "").trim();
-          if (!piece) continue;
-          if (ev.results[i].isFinal) {
-            if (vadCommittedByIndex.has(i)) {
-              const prevRaw = vadCommittedByIndex.get(i);
-              vadCommittedByIndex.delete(i);
-              const prevKey = normalizeSpeechKey(prevRaw);
-              const curKey = normalizeSpeechKey(piece);
-              if (!curKey || curKey === prevKey || prevKey.startsWith(curKey)) {
-                continue;
-              }
-              if (piece.toLowerCase().startsWith(prevRaw.toLowerCase())) {
-                const extra = piece.slice(prevRaw.length).replace(/^[\s.,!?;:…]+/, "").trim();
-                if (extra) finalParts.push(extra);
-                continue;
-              }
-            }
-            finalParts.push(piece);
-          } else {
-            interimParts.push(piece);
-            interimIdxs.push(i);
-          }
-        }
-        interimTranscript = interimParts.join(" ").trim();
-        activeInterimIndices = interimIdxs;
-        const finalChunk = finalParts.join(" ").trim();
-        if (finalChunk) {
-          interimTranscript = "";
-          activeInterimIndices = [];
-          submitUserUtterance(finalChunk, "Mikrofon (pl-PL)", {fromMic: true});
-        }
-      };
-      recognition.onend = () => {
-        if (micActive && recognition) {
-          vadCommittedByIndex.clear();
-          activeInterimIndices = [];
-          try { recognition.start(); } catch (_) {}
-        }
-      };
-      recognition.start();
-    } else {
-      appendMessage("note", "Przeglądarka nie udostępnia Web Speech API (użyj Chrome/Edge dla STT pl-PL lub wpisuj tekst poniżej; detektor VAD audio.wasm działa).");
+    if (micActive) {
+      await closeMicrophoneResources();
+      return;
     }
 
-    micActive = true;
-    el("micBtn").textContent = "Wyłącz mikrofon Full-Duplex";
-    el("micBtn").classList.remove("primary");
-    el("micBtn").classList.add("danger");
-  } catch (err) {
-    appendMessage("note", "Nie udało się otworzyć mikrofonu: " + err.message);
+    let localStream = null;
+    let localCtx = null;
+    let localTimer = null;
+    let localRec = null;
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}
+      });
+      const CtxClass = window.AudioContext || window.webkitAudioContext;
+      if (!CtxClass) throw new Error("Brak wsparcia WebAudio AudioContext w tej przeglądarce.");
+      localCtx = new CtxClass();
+      const src = localCtx.createMediaStreamSource(localStream);
+      const analyser = localCtx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      const pcm = new Float32Array(analyser.fftSize);
+
+      micStream = localStream;
+      audioCtx = localCtx;
+      committedResultKeys.clear();
+      activeInterimKeys = [];
+      interimTranscript = "";
+      recognitionBlocked = false;
+
+      localTimer = setInterval(() => {
+        analyser.getFloatTimeDomainData(pcm);
+        let sumSq = 0;
+        for (let i = 0; i < pcm.length; i++) sumSq += pcm[i] * pcm[i];
+        const rms = Math.sqrt(sumSq / pcm.length);
+        const energy = Math.min(255, Math.round(rms * 420));
+        const out = runAudioFrame(energy, aiSpeaking || modelGenerating);
+        drawScope();
+        if (out[0] === 3 && interimTranscript.trim()) {
+          const committed = interimTranscript.trim();
+          for (const key of activeInterimKeys) committedResultKeys.add(key);
+          interimTranscript = "";
+          activeInterimKeys = [];
+          submitUserUtterance(committed, "Mikrofon (VAD AIM)", {fromMic: true});
+        }
+      }, 25);
+      vadTimer = localTimer;
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SR) {
+        localRec = new SR();
+        localRec.lang = "pl-PL";
+        localRec.continuous = true;
+        localRec.interimResults = true;
+        let curSession = ++recognitionSessionId;
+
+        localRec.onresult = ev => {
+          const finalParts = [];
+          const interimParts = [];
+          const interimKeys = [];
+          for (let i = 0; i < ev.results.length; i++) {
+            const key = curSession + ":" + i;
+            if (committedResultKeys.has(key)) continue;
+            const piece = (ev.results[i][0].transcript || "").trim();
+            if (!piece) continue;
+            if (ev.results[i].isFinal) {
+              committedResultKeys.add(key);
+              finalParts.push(piece);
+            } else {
+              interimParts.push(piece);
+              interimKeys.push(key);
+            }
+          }
+          interimTranscript = interimParts.join(" ").trim();
+          activeInterimKeys = interimKeys;
+          const finalChunk = finalParts.join(" ").trim();
+          if (finalChunk) {
+            interimTranscript = "";
+            activeInterimKeys = [];
+            submitUserUtterance(finalChunk, "Mikrofon (pl-PL)", {fromMic: true});
+          }
+        };
+
+        localRec.onerror = ev => {
+          const code = (ev && ev.error) || "unknown";
+          if (code === "no-speech" || code === "aborted") return;
+          if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture" || code === "language-not-supported") {
+            recognitionBlocked = true;
+            appendMessage("note", "Rozpoznawanie mowy zostało odrzucone (" + code + ") — wyłączono mikrofon.");
+            closeMicrophoneResources();
+            return;
+          }
+          appendMessage("note", "Błąd rozpoznawania mowy (" + code + ").");
+        };
+
+        localRec.onend = () => {
+          if (micActive && recognition === localRec && !recognitionBlocked) {
+            curSession = ++recognitionSessionId;
+            activeInterimKeys = [];
+            interimTranscript = "";
+            try { localRec.start(); } catch (_) {}
+          }
+        };
+
+        recognition = localRec;
+        localRec.start();
+      } else {
+        appendMessage("note", "Przeglądarka nie udostępnia Web Speech API (użyj Chrome/Edge dla STT pl-PL lub wpisuj tekst poniżej; detektor VAD audio.wasm działa).");
+      }
+
+      micActive = true;
+      el("micBtn").textContent = "Wyłącz mikrofon Full-Duplex";
+      el("micBtn").classList.remove("primary");
+      el("micBtn").classList.add("danger");
+    } catch (err) {
+      if (localTimer) clearInterval(localTimer);
+      if (localRec) { try { localRec.onend = null; localRec.onerror = null; localRec.stop(); } catch (_) {} }
+      if (localStream) { try { localStream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+      if (localCtx) { try { await localCtx.close(); } catch (_) {} }
+      vadTimer = null;
+      recognition = null;
+      micStream = null;
+      audioCtx = null;
+      micActive = false;
+      el("micBtn").textContent = "Włącz mikrofon Full-Duplex";
+      el("micBtn").classList.remove("danger");
+      el("micBtn").classList.add("primary");
+      appendMessage("note", "Nie udało się otworzyć mikrofonu: " + err.message);
+    }
+  } finally {
+    micBusy = false;
+    el("micBtn").disabled = false;
   }
 }
 

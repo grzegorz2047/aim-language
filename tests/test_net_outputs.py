@@ -879,6 +879,14 @@ class SizeTests(Commands):
         model = self.source([node("Identity", ["v"], ["wersja"])], {"wersja": [2]}, {"v": floats(2)})
         report = self.convert(model, "--dim", "N=3", "--json")
         self.assertEqual(report["independent_outputs"], [{"position": 2, "name": "wersja"}])
+        # Rozmiar wagi AIM liczy z góry, więc po działaniu zostaje sama waga. Następne działanie to zmienia.
+        for kind in ("Shape", "Size"):
+            shape = [1] if kind == "Shape" else []
+            model = self.source([node(kind, ["v"], ["s"])], {"s": (shape, I)}, {"v": floats(2)})
+            self.assertIn("'s' to stała liczona z rozmiaru wagi", Commands.refused(self, model, "--dim", "N=3"))
+            model = self.source([node(kind, ["v"], ["s"]), node("Cast", ["s"], ["f"], to=F)], {"f": shape}, {"v": floats(2)})
+            report = self.convert(model, "--dim", "N=3", "--json")
+            self.assertEqual(report["independent_outputs"], [{"position": 2, "name": "f"}])
 
     def test_difference_with_the_original_names_the_output(self):
         self.convert(self.source(), "--dim", "N=3")

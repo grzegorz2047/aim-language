@@ -67,6 +67,7 @@ CHANGES = [
     # --dim.
     ("wyjście tylko z rozmiaru", Z, "    return [name for name in names if name in reached and name not in data]", "    return [name for name in names if name in replaced]"),
     ("dowolne wyjście, nie tylko pierwsze", Z, "    for name in _only_sizes(graph, replaced):", "    for name in _only_sizes(graph, replaced)[:0]:"),
+    ("stała z rozmiaru wagi", Z, "        if value.name in replaced:", "        if False:"),
     ("potrzebne działania od każdego wyjścia", Z, "    found = {v.name for v in graph.output}\n    for node in reversed(graph.node):\n        if node.output[0] in found and", "    found = {graph.output[0].name}\n    for node in reversed(graph.node):\n        if node.output[0] in found and"),
     ("każde wyjście zgodne z oryginałem", O, '(report["layers"], *final, *plain)', '(report["layers"], final[0], plain[0])'),
     ("osobny wpis każdego wyjścia", O, "finals, what, separate=True)", "finals, what, separate=not several) * len(finals)"),

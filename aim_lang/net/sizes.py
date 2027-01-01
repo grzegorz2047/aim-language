@@ -379,6 +379,10 @@ def _prepare(source, limits):
     replaced = _replaced(graph, walk, limits)
     for name in _only_sizes(graph, replaced):
         raise ValueError(f"Wyjście {name!r} zależy tylko od rozmiaru wejścia, a nie od danych.")
+    for value in graph.output:
+        if value.name in replaced:  # Możliwe tylko przy kilku wyjściach, np. Size na wadze.
+            raise ValueError(f"Wyjście {value.name!r} to stała liczona z rozmiaru wagi działaniem, którego nie ma w AIM. "
+                             "Program musiałby zwrócić samą wagę, a wyjście wymaga działania.")
     after = _needed(graph, replaced)
 
     result = onnx.ModelProto()

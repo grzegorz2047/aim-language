@@ -43,6 +43,8 @@ CHANGES = [
     ("nazwa wyjścia przy różnicy budowy", V, "        if len(out_a) == len(out_b) > 1:", "        if False:"),
     ("nazwa wyjścia przy różnicy liczb", V, " | _output(self.graph, i)\n", "\n"),
     ("wyjście, do którego dotarła zmiana działania", V, '    if first and different and "output" not in first:', "    if False:"),
+    ("ta sama optymalizacja przy jednym wyjściu", X, "        elif has_if(original.graph) and proof",
+     "        elif several and has_if(original.graph) and proof"),
     ("ta sama optymalizacja sieci z if", X, "            check_same_optimized(original, model, cases, auto)", "            pass"),
     ("liczniki każdego wyjścia", V, "            if _record(self.stats[i], u, v, self.yinfos[i], index):", "            if _record(self.stats[i], u, v, self.yinfos[i], index) or i:"),
     ("pierwsza różnica, a nie ostatnia", V, "            if different is None:\n                different = _diff", "            if True:\n                different = _diff"),

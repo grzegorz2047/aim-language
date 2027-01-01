@@ -207,6 +207,10 @@ Dwa inne zdania przy liczniku to informacje, a nie błędy:
 - „Gałąź spoza ścieżki, policzona na siłę, dała błąd, NaN lub nieskończoność”. Przy samych zerach `probki / szczyt` to dzielenie zera przez zero. Zwykłe wykonanie nie liczy wtedy tej gałęzi.
 - „Optymalizacja ONNX Runtime zmieniła wybór gałęzi”. Wartość leży tuż przy progu i drobna różnica zaokrągleń przenosi ją na drugą stronę. Takiej próby nie zalicza się żadnej gałęzi, także przy `--require-branches`. Dodaj próbę dalej od progu.
 
+### Nazwa, która zmienia wynik
+
+AIM sprawdza też, czy ONNX Runtime tak samo optymalizuje wzorzec i program z `if`. Nazwa w programie może się zderzyć z nazwą, którą ONNX Runtime sam dopisuje w gałęzi. Wtedy wyniki byłyby inne tylko dla niektórych danych, więc AIM odmawia z kodem 2, nawet gdy wszystkie próby są zgodne. Zmień wtedy nazwę w programie.
+
 ### NaN w warunku
 
 NaN to wynik działania bez sensownej odpowiedzi, np. logarytmu z liczby ujemnej. Każde porównanie z NaN jest fałszywe, więc sieć po cichu wybiera `else`. Tak działa ONNX i tak zachowuje się `run`. `verify` przerywa wtedy pracę z kodem 2 i podaje nazwę wartości oraz numer próby. Jeśli NaN może wystąpić w prawdziwych danych, usuń jego przyczynę przed warunkiem.
@@ -274,7 +278,6 @@ Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych.
 - **Każde wyjście osobno, co do bitu.** Program jest zgodny dopiero wtedy, gdy zgadzają się wszystkie. Przy różnicy `verify` podaje numer i nazwę wyjścia. Numery zaczynają się od zera.
 - **Wyjście, które się nie zmienia.** Jeśli wynik zależy od danych, ale we wszystkich próbach był taki sam, AIM kończy pracę kodem 2 i podaje jego nazwę. Nie wystarczy, że zmieniają się inne wyjścia. Dodaj w `--cases` dane, które go zmienią.
 - **Wyjście, które nie zależy od wejścia**, np. zapisany w modelu numer wersji. AIM je przyjmuje, jeśli zgadzają się budowa, wagi i wartość, a co najmniej jedno inne wyjście zależy od danych. Takie wyjścia są wymienione w komunikacie i w raporcie.
-- **Sieć z `if`.** AIM sprawdza też, czy ONNX Runtime tak samo optymalizuje wzorzec i program. Nazwa w programie może się zderzyć z nazwą, którą ONNX Runtime sam dopisuje w gałęzi. Wtedy wyniki byłyby inne tylko dla niektórych danych, więc AIM odmawia z kodem 2.
 
 ### Zamienione nazwy
 

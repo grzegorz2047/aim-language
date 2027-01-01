@@ -540,7 +540,7 @@ class CompareTests(Commands):
         """
         bad = "InsertedPrecisionFreeCast_gemm_input_reshape_arg"
 
-        def source(name):
+        def source(name, outputs):
             value = lambda v, shape: helper.make_tensor_value_info(v, F, shape)
             then = helper.make_graph(
                 [node("MatMul", ["half", "w"], ["m"]), node("Add", ["m", "b"], ["q"]), node("Cast", ["q"], ["c"], to=F),
@@ -552,23 +552,28 @@ class CompareTests(Commands):
                  node("Cast", ["half"], ["back"], to=F), node("Add", ["back", "over"], ["sum"]),
                  node("Reshape", ["sum", "flat"], [name]), node("ReduceMax", ["x"], ["top"], keepdims=0),
                  node("Greater", ["top", "zero"], ["test"]), node("If", ["test"], ["y"], then_branch=then, else_branch=other),
-                 node("Neg", ["x"], ["z"])], [2, 3, 4], {"y": [2, 3, 4], "z": [2, 3, 4]},
+                 *([node("Neg", ["x"], ["z"])] if outputs > 1 else [])],
+                [2, 3, 4], {v: [2, 3, 4] for v in ("y", "z")[:outputs]},
                 {"w": half(4, 4), "b": half(4), "limit": np.float32(1000), "zero": np.float32(0), "flat": np.int64([6, 4]),
                  "full": np.int64([2, 3, 4])})
-        self.convert(source("zwykla"))
-        self.verify()
-        self.same_numbers(source("zwykla"))
-        self.program.write_text(re.sub(r"\bzwykla\b", bad, self.text()), encoding="utf-8")
-        for suffix in (".onnx", ".safetensors"):
-            self.program.with_suffix(suffix).unlink()
-        self.cli("build", self.program)
         x = np.ones((2, 3, 4), np.float32)
         x[1, 2, 3] = 3000
-        y = [session(m).run(["y"], {"x": x})[0].tobytes() for m in (source("zwykla"), onnx.load(self.program.with_suffix(".onnx")))]
-        # Gdy ta wersja ONNX Runtime liczy poprawnie, program też jest dobry i AIM może go przyjąć.
-        if y[0] != y[1]:
-            self.assertIn("inaczej optymalizuje", self.verify(code=2))
-            self.assertIn("inaczej optymalizuje", self.refused(source("/" + bad)))
+        for outputs in (1, 2):
+            with self.subTest(outputs=outputs):
+                good = source("zwykla", outputs)
+                self.convert(good)
+                self.verify()
+                self.same_numbers(good)
+                self.program.write_text(re.sub(r"\bzwykla\b", bad, self.text()), encoding="utf-8")
+                for suffix in (".onnx", ".safetensors"):
+                    self.program.with_suffix(suffix).unlink()
+                self.cli("build", self.program)
+                built = onnx.load(self.program.with_suffix(".onnx"))
+                y = [session(m).run(["y"], {"x": x})[0].tobytes() for m in (good, built)]
+                # Gdy ta wersja ONNX Runtime liczy poprawnie, program też jest dobry i AIM może go przyjąć.
+                if y[0] != y[1]:
+                    self.assertIn("inaczej optymalizuje", self.verify(code=2))
+                    self.assertIn("inaczej optymalizuje", self.refused(source("/" + bad, outputs)))
 
 
 class NameTests(Commands):

@@ -269,6 +269,6 @@ aim build siec.aim --max-weights 512MiB --max-steps 8192
 - Gdy `verify` znajdzie różnicę, potrzebuje znacznie więcej: 799 MiB przy 64 MiB wag na Windows i 6182 MiB przy 513 MiB na Linuksie.
 - Duże wagi `i64` też kosztują więcej. Przy 128 MiB na Linuksie `check` potrzebował 853 MiB, a `build` 1109 MiB.
 - Większych wag nie mierzyliśmy.
-- Dla sieci z `if` polecenie `verify` liczy gałęzie jedna po drugiej, więc naraz trzyma kopię wag najwyżej jednej z nich. Odmawia, gdy jedna gałąź sięga po więcej niż 1 GiB wag albo gdy wszystkie kopie razem przekraczają 64 GiB. Chroni to przed małym plikiem, który liczyłby się godzinami.
+- Dla sieci z `if` polecenie `verify` liczy gałęzie jedna po drugiej, więc naraz trzyma kopię wag najwyżej jednej z nich. Odmawia, gdy jedna gałąź sięga po więcej niż 1 GiB wag albo gdy łączny koszt wszystkich gałęzi przekracza 64 GiB. Do kosztu wchodzi każda kopia wag i 1 MiB za samo utworzenie sesji. Chroni to przed małym plikiem, który liczyłby się godzinami. Gdy jedna próba daje setki megabajtów wyników pośrednich, sesje powstają od nowa co kilka prób i porównanie trwa kilka razy dłużej.
 
 Limity rozmiaru nie ograniczają czasu wykonania. Nawet mały graf z dużym oknem splotu lub łączenia wartości (`Conv`, `MaxPool`, `AveragePool`) może liczyć jedną próbkę bardzo długo. Przed weryfikacją dużego zbioru sprawdź czas na kilku reprezentatywnych wejściach. Dla automatycznych zadań ustaw limit czasu i pamięci procesu w środowisku uruchomieniowym.

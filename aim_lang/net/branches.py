@@ -106,9 +106,10 @@ def _check_branch(name, branch, limits, check_node):
     _only(branch, {"name", "node", "output", "value_info"}, f"Gałąź {name}")
     if not branch.node or len(branch.output) != 1:
         raise ValueError(f"Gałąź {name} wymaga działań i jednego wyniku.")
+    # Najpierw to, bo inaczej odmowa dotyczyłaby porównania stojącego przed wewnętrznym If.
+    if any(node.op_type == "If" for node in branch.node):
+        raise ValueError("Zagnieżdżone działanie If nie jest jeszcze obsługiwane.")
     for node in branch.node:
-        if node.op_type == "If":
-            raise ValueError("Zagnieżdżone działanie If nie jest jeszcze obsługiwane.")
         if node.op_type == "Constant":
             raise ValueError(f"Gałąź {name} zawiera stałą. Zapisz ją przed if.")
         if has_unknown(node) or any(map(has_unknown, node.attribute)):

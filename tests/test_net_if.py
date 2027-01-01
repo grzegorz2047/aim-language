@@ -735,10 +735,10 @@ class CompareTests(unittest.TestCase):
             self.assertTrue(verify.compare(model, model)["exact"])
         with patch.multiple(verify, MIN_BATCH=1, MAX_BATCH=1, MAX_BRANCH_WORK=5 * work):
             self.assertTrue(verify.compare(model, model, cases(*[[1, 1]] * 5), auto=False)["exact"])
-            with self.assertRaisesRegex(ValueError, "zbyt wielu kopii wag"):
+            with self.assertRaisesRegex(ValueError, "zbyt wiele sesji i kopii wag"):
                 verify.compare(model, model)  # 16 prób, każda w osobnej porcji.
         for name, limit, pattern in (("MAX_BRANCH_WEIGHTS", size - 1, "osobnej kopii wag"),
-                                     ("MAX_BRANCH_WORK", work - 1, "zbyt wielu kopii wag")):
+                                     ("MAX_BRANCH_WORK", work - 1, "zbyt wiele sesji i kopii wag")):
             with patch.object(verify, name, limit), patch.object(verify, "make_session") as create, \
                     self.assertRaisesRegex(ValueError, pattern):
                 verify.compare(model, model)
@@ -748,10 +748,44 @@ class CompareTests(unittest.TestCase):
         """Mało warunków to małe porcje. Dużo sesji do odtworzenia to porcja większa, ale ograniczona."""
         side, info = verify._Conditional(build()), ((1, 2), np.dtype(np.float32))
         probe = 2 * sum(verify.ARRAY + size for size in (4, 8, 1, 8, 8, 8, 8)) + 5 * (verify.ARRAY + 8)
+        copies = 4 * WEIGHTS["w"].nbytes
         for low, high, work, expected in ((4, 9, 0, 4), (4, 9, 7, 7), (4, 9, 20, 9), (0, 0, 0, 1)):
             with patch.multiple(verify, MIN_BATCH=low * probe, MAX_BATCH=high * probe,
                                 SESSION_WORK=work * probe / 6):
                 self.assertEqual(verify._batch_size(side, side, info, info, 16), expected)
+        # Porcja może zająć tyle, ile zajęłyby wszystkie kopie naraz, ale nie więcej niż limit.
+        with patch.multiple(verify, MIN_BATCH=0, MAX_BATCH=0, ARRAY=0):
+            for factor, limit, expected in ((1, 1 << 30, 1), (100, 1 << 30, 100 * copies // (2 * 45 + 40)),
+                                            (100, 50 * copies, 50 * copies // (2 * 45 + 40))):
+                large = verify._Conditional(build())
+                large.sizes = {**large.sizes, "w": factor * large.sizes["w"]}
+                with patch.object(verify, "MAX_BRANCH_WEIGHTS", limit):
+                    self.assertEqual(verify._batch_size(large, large, info, info, 16), max(
+                        expected, sum(large.sizes.values()) // (2 * 45 + 40)))
+
+    def test_cost_counts_every_own_sample_only_for_large_copies(self):
+        side, info = verify._Conditional(build()), ((1, 2), np.dtype(np.float32))
+        copies = 4 * WEIGHTS["w"].nbytes
+        once = copies + 6 * verify.SESSION_WORK
+        for weights, accepted in ((copies, True), (copies - 1, False)):
+            with patch.multiple(verify, MIN_BATCH=1, MAX_BATCH=1, MAX_BRANCH_WORK=16 * once,
+                                MAX_BRANCH_WEIGHTS=weights):
+                self.assertEqual(verify._batch_size(side, side, info, info, 16), 1)
+                if accepted:
+                    self.assertEqual(verify._batch_size(side, side, info, info, 1000), 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, "liczbą prób"):
+                        verify._batch_size(side, side, info, info, 17)
+
+    def test_cost_uses_the_size_in_memory_and_not_in_the_file(self):
+        body = f"{HEAD}let i = i64(x) let y = if p > prog {{ let m = i * mask f32(m) }} else {{ x }} return y"
+        model = build(body, weights={"mask": np.array([[1]], np.int64)})
+        mask = next(t for t in model.graph.initializer if t.name == "mask")
+        plain = sorted(verify._Conditional(model).costs())
+        mask.ClearField("raw_data")
+        mask.int64_data.append(1)
+        self.assertEqual(sorted(verify._Conditional(model).costs()), plain)
+        self.assertEqual(plain[-1], 8)
 
     def test_one_copy_of_weights_at_a_time_and_models_stay_unchanged(self):
         """Najwyżej jedna sesja naraz, także po błędzie w gałęzi spoza ścieżki i przy kilku porcjach."""
@@ -825,6 +859,20 @@ class CompareTests(unittest.TestCase):
                 other = build(f"{HEAD}let q = log(p) let z = if q <= two {{ let m = x @ w m + a }} else {{ x }} return z",
                               weights=weights)
                 verify.compare(other, other, cases(fine, nan), auto=False)
+
+    def test_first_error_of_the_unchanged_networks(self):
+        """Zwykłe przebiegi obu sieci też liczymy osobno. Liczy się próba, a potem kolejność sieci."""
+        model, finals, values = build(), verify._finals, cases(*[[.75, 1]] * 4)
+        for left, right, expected in ((3, 1, "program 1"), (1, 3, "wzorzec 1"), (2, 2, "wzorzec 2"), (None, 0, "program 0")):
+            names = iter((("wzorzec", left), ("program", right)))
+
+            def failing(network, probes):
+                name, number = next(names)
+                found, failure = finals(network, probes)
+                return (found[:number], f"Błąd {name} {number}.") if number is not None and number < len(probes) else (
+                    found, failure)
+            with patch.object(verify, "_finals", failing), self.assertRaisesRegex(ValueError, f"Błąd {expected}"):
+                verify.compare(model, model, values, auto=False)
 
     def test_failed_session_wins_over_a_failed_probe(self):
         model, create = build(f"{HEAD}let q = log(p) let y = if q > prog {{ x }} else {{ x @ w }} return y"), \
@@ -1012,7 +1060,10 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.aim("verify", path, "--require-branches")[0], 2)
         plain = self.folder / "zwykly.aim"
         plain.write_text("source text = \"a\"\n", encoding="utf-8")
-        self.assertEqual(self.aim("verify", plain, "--require-branches")[0], 2)
+        for extra in ((), ("A 1 2",)):
+            code, _, err = self.aim("verify", plain, *extra, "--require-branches")
+            self.assertEqual((code, err), (2, "aim: --require-branches działa tylko dla programu net z "
+                                              "--against MODEL.onnx.\n"))
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.aim("convert", path.with_suffix(".onnx"), "--require-branches")[0], 2)
 

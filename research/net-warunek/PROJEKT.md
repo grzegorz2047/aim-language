@@ -103,6 +103,21 @@ innym niż porównanie, kilka wyników `If`, tryb `multi` (bez zmian, ma własne
 
 ## Pamięć
 
-Bez `If` wszystko idzie dotychczasową drogą. Z `If` `verify` trzyma naraz sesje obu modeli, więc
-zużywa więcej pamięci niż dla sieci bez warunku. Każda gałąź ma własne kopie wag, dlatego przed
-utworzeniem sesji działa limit: 1 GiB kopii i 256 warunków.
+Bez `If` wszystko idzie dotychczasową drogą. Z `If` `verify` tworzy sesje jedna po drugiej: kopia
+diagnostyczna, gałęzie, kopia ze znacznikami i zwykła sieć, najpierw dla wzorca, potem dla programu.
+Każda sesja liczy od razu całą porcję prób i znika przed następną. Naraz istnieje więc najwyżej
+jedna kopia wag gałęzi.
+
+- **Kolejność błędów.** Próby są porównywane po kolei dopiero po policzeniu porcji. Sesja przerywa
+  na pierwszej próbie z błędem, a następne liczą już tylko wcześniejsze próby. Zgłaszany błąd jest
+  więc ten sam co przy liczeniu próba po próbie.
+- **Zachowane wyniki to kopie.** Tablica z ONNX Runtime jest oknem na pamięć sesji i trzymałaby
+  kopię wag także po usunięciu sesji.
+- **Wielkość porcji.** Wyniki prób mieszczą się w 32 MiB albo w rozmiarze wag. Gdy ponowne tworzenie
+  sesji jest drogie, porcja rośnie do 256 MiB. Zawsze mieści co najmniej jedną próbę.
+- **Limity.** Największa gałąź może użyć 1 GiB wag. Suma kopii we wszystkich porcjach to najwyżej
+  64 GiB, a najmniejsza sesja liczy się jak 1 MiB. Wszystko, co przyjmował dawny limit (1 GiB
+  łącznie i 256 warunków), nadal przechodzi.
+
+`verify --require-branches` kończy się kodem 2, gdy któraś gałąź nie miała żadnej próby. Różnica
+między sieciami ma pierwszeństwo i daje kod 1. Bez opcji brak pokrycia nie zmienia kodu.

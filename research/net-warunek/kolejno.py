@@ -105,6 +105,19 @@ def failing(numbers):
             raise ValueError("Sesja " + key)
         return create(model, optimize=optimize)
     return make
+class Unstable:
+    # Sesja, która zawodzi dla części wejść. Decyduje treść grafu i danych, a nie kolejność wywołań.
+    def __init__(self, model, seed, **kwargs):
+        data = model if isinstance(model, bytes) else model.SerializeToString()
+        graph = onnx.load_model_from_string(data).graph
+        nodes = [[n.op_type, *n.input] for n in graph.node if n.op_type != "If"]
+        self.key = json.dumps([seed, str(kwargs), nodes, [o.name for o in graph.output]])
+        self.session = create(model, **kwargs)
+    def run(self, names, feed):
+        mark = sha256(self.key.encode() + b"".join(feed[k].tobytes() for k in sorted(feed))).digest()
+        if mark[0] < 12:
+            raise RuntimeError("awaria " + mark.hex()[:12])
+        return self.session.run(names, feed)
 if batch and hasattr(verify, "MIN_BATCH"):
     verify.MIN_BATCH = verify.MAX_BATCH = batch
     verify.ARRAY = 0
@@ -112,8 +125,9 @@ for path in sorted(folder.glob("*.npy"))[part::parts]:
     a, b = (onnx.load_model_from_string(path.with_suffix(s).read_bytes()) for s in (".a", ".b"))
     before = a.SerializeToString(), b.SerializeToString()
     rows = np.load(path)
-    for mode, (cases, auto) in enumerate(((rows, False), (rows, True), (None, True), (rows, True))):
-        verify.make_session = failing(path.stem) if mode == 3 else create
+    for mode, (cases, auto) in enumerate((
+            (rows, False), (rows, True), (None, True), (rows, True), (np.abs(rows), True))):
+        verify.make_session = {3: failing(path.stem), 4: lambda m, **kw: Unstable(m, path.stem, **kw)}.get(mode, create)
         try:
             found = json.dumps(verify.compare(a, b, cases, auto=auto), sort_keys=True)
         except ValueError as exc:
@@ -149,7 +163,7 @@ def main():
                 if any(c["forced_undefined"] for c in report.get("conditions", ())):
                     kind += " z niepoliczalną gałęzią"
             else:
-                kind = next((name for text, name in (("warunku if", "NaN w warunku"), ("na wejściu", "NaN na wejściu"),
+                kind = next((name for text, name in (("awaria", "wstrzyknięty błąd wykonania"), ("warunku if", "NaN w warunku"), ("na wejściu", "NaN na wejściu"),
                                                      ("we wzorcu", "NaN lub inf we wzorcu"), ("Runtime dla", "błąd wykonania"),
                                                      ("Sesja", "błąd budowy sesji"),
                                                      ("Nie można uruchomić", "działanie bez obsługi w ORT")) if text in found), found[:60])

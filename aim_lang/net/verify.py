@@ -273,6 +273,9 @@ class _Conditional:
         self.layouts = [_layout(self.infos[name]) for name in self.names]
         self.top = [node.output[0] for node in graph.node]
         self.weights = _fixed(graph)
+        # Małe liczby całkowite zajmują w pliku nawet 8 razy mniej niż w sesji.
+        self.sizes = {name: prod(t.dims) * np.dtype(onnx.helper.tensor_dtype_to_np_dtype(t.data_type)).itemsize
+                      for name, t in self.weights.items()}
         taken = {*self.infos, *self.weights, *self.names}
         self.ifs, self.markers = [], []
         for i, node in enumerate(graph.node):
@@ -333,10 +336,9 @@ class _Conditional:
 
     def costs(self):
         """Bajty wag kopiowanych przez kolejne sesje gałęzi."""
-        sizes = {name: len(t.raw_data) or t.ByteSize() for name, t in self.weights.items()}
         for *_, branches in self.ifs:
             for branch in branches:
-                yield from [sum(sizes.get(name, 0) for name in _captured(branch))] * min(2, len(branch.node))
+                yield from [sum(self.sizes.get(name, 0) for name in _captured(branch))] * min(2, len(branch.node))
 
     def run(self, probes, check):
         """Policz po kolei każdy graf dla wszystkich prób (numer, wejście).
@@ -459,16 +461,21 @@ def _batch_size(left, right, xinfo, yinfo, total):
     if largest > MAX_BRANCH_WEIGHTS:
         raise ValueError(f"Porównanie sieci z if wymaga osobnej kopii wag dla gałęzi, największa ma "
                          f"{-(-largest >> 20)} MiB. Limit to {MAX_BRANCH_WEIGHTS >> 20} MiB.")
-    weights = max(sum(t.ByteSize() for t in side.weights.values()) for side in (left, right))
+    weights = max(sum(side.sizes.values()) for side in (left, right))
     probe = sum(ARRAY + prod(shape) * dtype.itemsize
                 for shape, dtype in (xinfo, *left.layouts, *right.layouts, *[yinfo] * 4))
-    work = sum(cost + SESSION_WORK for cost in costs)
-    size = max(1, max(MIN_BATCH, weights, min(MAX_BATCH, work)) // probe)
-    # Własne dane mogą być dowolnie duże i to świadomy wybór, więc limit liczy najwyżej 16 prób.
-    work *= -(-min(GENERATED, total) // size)
+    copies = sum(costs)
+    work = copies + len(costs) * SESSION_WORK
+    # Dla 1 GiB kopii opłaca się porcja 1 GiB. Trzymane naraz zajęłyby tyle samo.
+    size = max(1, max(MIN_BATCH, weights, min(MAX_BATCH, work), min(MAX_BRANCH_WEIGHTS, copies)) // probe)
+    # Przy umiarkowanych kopiach liczba własnych prób to wybór użytkownika. Przy większych
+    # o czasie decyduje plik, więc liczy się każda próba.
+    counted = total if copies > MAX_BRANCH_WEIGHTS else min(GENERATED, total)
+    work *= -(-counted // size)
     if work > MAX_BRANCH_WORK:
-        raise ValueError("Porównanie sieci z if wymaga zbyt wielu kopii wag dla gałęzi, "
-                         f"łącznie {-(-work >> 30)} GiB. Limit to {MAX_BRANCH_WORK >> 30} GiB.")
+        raise ValueError("Porównanie sieci z if tworzy zbyt wiele sesji i kopii wag dla gałęzi. Łączny koszt to "
+                         f"{-(-work >> 30)} GiB, a limit {MAX_BRANCH_WORK >> 30} GiB. Koszt rośnie z liczbą warunków, "
+                         "rozmiarem wag i liczbą prób.")
     return size
 
 
@@ -691,7 +698,8 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
                 else:
                     entry["choice_differs"] += 1
             if j == len(programs):
-                raise ValueError(reference_failure or program_failure)
+                # Program liczył tylko próby sprzed błędu wzorca, więc jego błąd jest wcześniejszy.
+                raise ValueError(program_failure or reference_failure)
             u, v = references[j], programs[j]
             # Znacznik nie może zmienić obliczeń, inaczej mówiłby o innym grafie niż badany.
             if _raw(u) != _raw(p.final) or _raw(v) != _raw(q.final):

@@ -481,6 +481,8 @@ def command(args):
     action = args.command
     limits = from_args(args)
     try:
+        if getattr(args, "require_branches", False) and not args.against:
+            raise ValueError("--require-branches działa tylko dla programu net z --against MODEL.onnx.")
         if action in ("build", "check", "verify"):
             if any(getattr(args, key, None) for key in
                    ("target", "precision", "layout", "optimize", "stream", "rows_json",

@@ -46,7 +46,7 @@ CHANGES = [
     ("opis nieznanego tensora", S, "        if value.name not in own:\n            raise ValueError(f\"Nieznany tensor ONNX {value.name!r}.\")", "        if value.name not in own:\n            continue"),
     ("limit kształtu każdego wyniku", S, "        _check_shape(name, kind.tensor_type.elem_type, shape, self.limits)\n", ""),
     ("suma rozmiarów oryginału", S, "        if self.total > 4 * self.limits.elements:", "        if False:"),
-    ("porównania sprzed opsetu 16", S, 'max(self.opset, 16) if node.op_type in ("LessOrEqual", "GreaterOrEqual") else self.opset', "self.opset"),
+    ("porównania bez kształtu w ONNX", S, '"Less" if node.op_type in ("LessOrEqual", "GreaterOrEqual") else node.op_type', "node.op_type"),
     ("ogromny kształt przed wnioskowaniem", S, "            if largest > self.limits.elements:", "            if False:"),
     ("wymiar zależny od danych", S, 'if not kind.tensor_type.HasField("shape") or any(', "if False and any("),
     ("liczba elementów w Reshape", S, "math.prod(shape) != math.prod(shape_of(kinds[node.input[0]]))", "False"),

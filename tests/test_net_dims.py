@@ -578,7 +578,7 @@ class FromSizes(Commands):
             self.assertIn("if top > limit", self.program.read_text(encoding="utf-8"))
 
     def test_older_comparisons_without_a_shape_in_onnx(self):
-        """Przed opsetem 16 ONNX nie podaje kształtu LessOrEqual i GreaterOrEqual."""
+        """Przed opsetem 16, a w ONNX 1.17 zawsze, opis LessOrEqual i GreaterOrEqual jest bez kształtu."""
         for opset in (13, 15, 16):
             for kind in ("LessOrEqual", "GreaterOrEqual"):
                 model = network([node("Shape", ["x"], ["shape"]), node("Gather", ["shape", "one"], ["t"], axis=0),
@@ -763,11 +763,14 @@ class Traps(Commands):
                            node("Range", ["far", "e", "one"], ["r"]), node("Size", ["r"], ["q"]),
                            node("Cast", ["q"], ["v"], to=T.FLOAT)], {"far": np.int64(2**60), "one": np.int64(1)})
         self.assertIn("spoza bezpiecznego zakresu", self.refused(model, N=3))
-        model = from_size([node("Squeeze", ["n"], ["s"]), node("Add", ["s", "far"], ["e"]),
-                           node("Range", ["far", "e", "one"], ["r"]), node("Sub", ["r", "far"], ["q"]),
-                           node("Cast", ["q"], ["v"], to=T.FLOAT)], {"far": np.int64(2**60), "one": np.int64(1)})
-        with patch.object(precompute.Values, "refuse_unsafe", lambda *args: None):
-            self.assertIn("a ONNX zapowiada", self.refused(model, N=3))
+
+    def test_other_size_than_announced_is_refused(self):
+        class Wrong:
+            def run(self, *args):
+                return [np.zeros(9, np.int64)]
+        model = from_size([node("Add", ["n", "first"], ["a"]), node("Cast", ["a"], ["v"], to=T.FLOAT)])
+        with patch.object(precompute, "make_session", lambda *args, **options: Wrong()):
+            self.assertIn("a ONNX zapowiada int64 [1]", self.refused(model, N=3))
 
     def test_weights_that_disappear_are_checked(self):
         nodes = [node("Cast", ["n"], ["f"], to=T.FLOAT), node("Mul", ["f", "extra"], ["m"]), node("Size", ["m"], ["s"]),

@@ -201,11 +201,11 @@ class _Walk:
                            for size in numpy_helper.to_array(data[name]).reshape(-1).tolist()), default=0)
             if largest > self.limits.elements:
                 raise self.limits.weights_error(f"Zbyt duży tensor {node.output[0]!r}", 4 * largest)
-        # Przed opsetem 16 opis tych dwóch porównań w ONNX nie podaje kształtu, a działanie jest to samo.
-        opset = max(self.opset, 16) if node.op_type in ("LessOrEqual", "GreaterOrEqual") else self.opset
+        # Opis tych dwóch porównań w ONNX bywa bez kształtu, a reguły typów i wymiarów mają takie jak Less.
+        rules = "Less" if node.op_type in ("LessOrEqual", "GreaterOrEqual") else node.op_type
         try:
             found = onnx.shape_inference.infer_node_outputs(
-                onnx.defs.get_schema(node.op_type, opset, ""), node, kinds, data,
+                onnx.defs.get_schema(rules, self.opset, ""), node, kinds, data,
                 opset_imports=list(self.opsets), ir_version=self.ir)
         except onnx.checker.ValidationError as exc:
             raise ValueError(f"Niepoprawna sieć ONNX. Działanie {node.op_type}, które daje {node.output[0]!r}. "

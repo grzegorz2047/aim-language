@@ -13,14 +13,14 @@ import numpy as np
 from onnx import helper
 from safetensors.numpy import load, save
 
-from .branches import flat_nodes, has_if, subgraphs
+from .branches import dependent, flat_nodes, has_if, subgraphs
 from .syntax import format_net, parse_net
 from .build import DTYPES, GRAPH_OPS, OpenInput, build_net, port, shapes_in
-from .convert import LIMIT, digest, file_info, load_reference, read_limited, read_program, translate
+from .convert import LIMIT, digest, file_info, load_reference, port_names, read_limited, read_program, translate
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
-from .origin import check_optimized, check_structure, compare_origin
+from .origin import check_optimized, check_same_optimized, check_structure, compare_origin
 from .sizes import parse_dims, resize
 from .verify import compare, make_session, structure
 from .wire import same_bytes
@@ -180,39 +180,82 @@ def _cases(path):
     return cases, digest(raw)
 
 
+def _ports(model):
+    """Rodzaj, numer i opis każdego portu. Przy jednym wyjściu numer to None, bo raport go nie podaje."""
+    graph = model.graph
+    several = len(graph.output) > 1
+    return [(kind, i if several else None, port) for kind, ports in (("input", graph.input), ("output", graph.output))
+            for i, port in enumerate(ports)]
+
+
 def _metadata(model):
-    """Zbierz opisy modelu, grafu i portów. Bez producenta oraz nazw i opisów węzłów."""
+    """Zbierz opisy modelu, grafu i portów. Bez producenta oraz nazw i opisów węzłów.
+
+    Opis modelu i grafu ma klucz tekstowy, a opis portu trójkę: rodzaj, numer i pole.
+    """
     graph = model.graph
     # Jawna wersja 0 jest informacją, więc odróżnij ją od braku pola.
     version = str(model.model_version) if model.HasField("model_version") else None
     fields = {"doc_string": model.doc_string, "domain": model.domain, "model_version": version,
               "graph.doc_string": graph.doc_string,
               "graph.metadata_props": {p.key: p.value for p in graph.metadata_props}}
-    for kind, port in (("input", graph.input[0]), ("output", graph.output[0])):
+    for kind, i, port in _ports(model):
         marks = [port.type.denotation, *(d.denotation for d in port.type.tensor_type.shape.dim)]
-        fields |= {f"{kind}.doc_string": port.doc_string, f"{kind}.denotation": marks if any(marks) else [],
-                   f"{kind}.metadata_props": {p.key: p.value for p in port.metadata_props}}
+        fields |= {(kind, i, "doc_string"): port.doc_string, (kind, i, "denotation"): marks if any(marks) else [],
+                   (kind, i, "metadata_props"): {p.key: p.value for p in port.metadata_props}}
     return {p.key: p.value for p in model.metadata_props}, fields
 
 
 def _losses(original, model):
-    """Wymień nazwy portów i opisy, których nie obejmuje kontrola obliczeń."""
-    ports = {kind: {"reference": a.name, "program": b.name}
-             for kind, a, b in (("input", original.graph.input[0], model.graph.input[0]),
-                                ("output", original.graph.output[0], model.graph.output[0]))
-             if a.name != b.name}
+    """Wymień nazwy portów i opisy, których nie obejmuje kontrola obliczeń.
+
+    Przy kilku wyjściach wpis podaje numer i nazwę portu, a zamienione nazwy wyjść mają osobną listę.
+    """
+    several = len(original.graph.output) > 1
+    swapped = _swapped(original, model)
+    wrong = {item["position"] for item in swapped}
+    renamed = [(kind, i, {"reference": a.name, "program": b.name})
+               for (kind, i, a), (*_, b) in zip(_ports(original), _ports(model), strict=True)
+               if a.name != b.name and not (kind == "output" and i in wrong)]
+    names = {(kind, i): port.name for kind, i, port in _ports(original)}
+
+    def shown(key):
+        if isinstance(key, str):
+            return key
+        kind, i, field = key
+        return {"port": kind, "position": i, "name": names[kind, i], "field": field} if several else f"{kind}.{field}"
+
     (props, fields), (kept_props, kept) = _metadata(original), _metadata(model)
-    return {"renamed_ports": ports, "missing_metadata": {
+    report = {"renamed_ports": [{"port": kind, "position": i, **pair} for kind, i, pair in renamed] if several else
+              {kind: pair for kind, _, pair in renamed}, "missing_metadata": {
         "metadata_props": [key for key, value in props.items() if kept_props.get(key) != value],
-        "fields": [name for name, value in fields.items() if value and kept[name] != value]}}
+        "fields": [shown(key) for key, value in fields.items() if value and kept[key] != value]}}
+    return {**report, "swapped_ports": swapped} if several else report
+
+
+def _swapped(original, model):
+    """Wyjścia programu z nazwą, która należy do innego wyjścia wzorca.
+
+    Dobre są dwie nazwy: z pliku ONNX i ta, którą nadałby convert. Aplikacja czyta wyniki po nazwie,
+    więc dostałaby liczby z innego wyjścia.
+    """
+    if not 1 < len(original.graph.output) == len(model.graph.output):
+        return []
+    converted = port_names(original.graph)
+    names = [v.name for v in original.graph.output]
+    owner = {good: i for i, name in enumerate(names) for good in (name, converted[name])}
+    return [{"port": "output", "position": i, "reference": names[i], "program": value.name, "belongs_to": owner[value.name]}
+            for i, value in enumerate(model.graph.output) if owner.get(value.name, i) != i]
 
 
 def _loss_warnings(report):
     labels = {"input": "wejścia", "output": "wyjścia"}
-    for kind, names in report["renamed_ports"].items():
+    renamed = report["renamed_ports"]
+    for kind, names in renamed.items() if isinstance(renamed, dict) else ((item["port"], item) for item in renamed):
         yield (f"Zmieniona nazwa {labels[kind]}: {names['reference']!r} → {names['program']!r}. "
                "Aplikacja musi użyć nowej nazwy.")
-    missing = [n for names in report["missing_metadata"].values() for n in names]
+    missing = [n if isinstance(n, str) else f"{n['port']} {n['name']!r}.{n['field']}"
+               for names in report["missing_metadata"].values() for n in names]
     if missing:
         more = f" i {len(missing) - 5} innych" if len(missing) > 5 else ""
         yield (f"Brakujące lub inne metadane niż we wzorcu: {', '.join(missing[:5])}{more}. "
@@ -262,13 +305,47 @@ def _origin_lines(report):
                f"w tym ułamkowe: {len(ready['floats'])}. Usunięte działania: {ready['removed_operations']}, "
                f"wagi: {ready['removed_weights']}.")
     found = report["original"]
-    yield _bits_line("Oryginał z tymi wymiarami", found["final"])
-    yield _bits_line("Nietknięty oryginał bez optymalizacji ONNX Runtime", found["untouched"]["plain"])
-    yield _bits_line("Nietknięty oryginał z optymalizacją", found["untouched"]["optimized"])
+
+    def lines(what, part):
+        if isinstance(part, dict):
+            return [_bits_line(what, part)]
+        return [_bits_line(f"{what}, wyjście {item['reference']!r}", item) for item in part]
+
+    untouched = found["untouched"]["optimized"]
+    yield from lines("Oryginał z tymi wymiarami", found["final"] if "final" in found else found["finals"])
+    yield from lines("Nietknięty oryginał bez optymalizacji ONNX Runtime", found["untouched"]["plain"])
+    yield from lines("Nietknięty oryginał z optymalizacją", untouched)
     threads, optimized = found["notes"]
-    if not found["untouched"]["optimized"]["exact"]:
+    if not all(part["exact"] for part in ([untouched] if isinstance(untouched, dict) else untouched)):
         yield optimized
     yield threads
+
+
+def _independent(graph):
+    """Wyjścia, do których w grafie nie prowadzi żadna droga od wejścia. Próby nie mają tu głosu."""
+    reached = dependent(graph)
+    return [{"position": i, "name": v.name} for i, v in enumerate(graph.output) if v.name not in reached]
+
+
+def _unsettled(proof, independent):
+    """Powody, dla których stały wynik wzorca niczego nie rozstrzyga."""
+    if "constant_reference" in proof:
+        return ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
+                ] if proof["constant_reference"] else []
+    if len(independent) == len(proof["finals"]):
+        return ["Żadne wyjście sieci nie zależy od jej wejścia. Sprawdzenie nierozstrzygające."]
+    fixed = {item["position"] for item in independent}
+    return [f"Wyjście {item['reference']!r} zależy od danych, ale wzorzec daje na nim wynik stały na całej próbie. "
+            "Sprawdzenie nierozstrzygające." for item in proof["finals"]
+            if item["constant_reference"] and item["position"] not in fixed]
+
+
+def _swapped_error(original, swapped):
+    names = [v.name for v in original.graph.output]
+    return "\n".join(
+        f"Zamienione nazwy wyjść: program nazywa {item['program']!r} wynik, który we wzorcu nazywa się "
+        f"{item['reference']!r}, a ta nazwa należy do wyjścia {names[item['belongs_to']]!r}. Aplikacja czytająca "
+        "wyniki po nazwie dostałaby złe liczby." for item in swapped)
 
 
 def _sized_compare(original, model, cases, auto):
@@ -334,25 +411,43 @@ def _verify(args, limits):
             raise ValueError(f"Program ma wejście {found.dtype} {list(found.shape)}, a oryginał z --dim "
                              f"{expected.dtype} {list(expected.shape)}. Podaj te same wymiary co przy konwersji.")
     graph_check = structure(original, model)
-    proof = (_sized_compare if sized else compare)(original, model, cases, auto=auto)
+    several, swapped = len(original.graph.output) > 1, _swapped(original, model)
     origin = None
-    if sized:
-        origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
-        if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
-            check_optimized(sized, model, cases, auto)  # Próby niczego tu nie rozstrzygają.
-        report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
+    try:
+        proof = (_sized_compare if sized else compare)(original, model, cases, auto=auto)
+        if sized:
+            origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
+            if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
+                check_optimized(sized, model, cases, auto)  # Próby niczego tu nie rozstrzygają.
+            report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
+        elif has_if(original.graph) and proof["exact"] and graph_check["exact"]:
+            check_same_optimized(original, model, cases, auto)
+    except ValueError as exc:
+        if not swapped or len(model.graph.input) != 1:
+            raise
+        # Zamienione nazwy to błąd także wtedy, gdy liczb nie da się porównać, np. przez inne kształty.
+        report.update(reference=snapshot, structure=graph_check, verification=None, cases_sha256=checksum, ok=False,
+                      **_losses(original, model), error=f"{_swapped_error(original, swapped)}\n{exc}")
+        if args.json:
+            print(_json(report), end="")
+        else:
+            for line in report["error"].split("\n"):
+                print(_terminal(line), file=sys.stderr)
+        return 1
+    # Zależność czytamy z oryginału, więc wyjście liczone z samego rozmiaru nie uchodzi za niezależne.
+    independent = _independent((sized.source if sized else original).graph) if several else []
     # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
-    unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
-                 ] if proof["constant_reference"] else []
+    unsettled = _unsettled(proof, independent)
     if getattr(args, "require_branches", False):
         changed = {item["output"]: item["choice_differs"] for item in proof.get("conditions", ())}
         unsettled += [f"Warunek if {name!r}: żadna próba nie wybrała gałęzi {' ani '.join(missing)}, "
                       "a --require-branches tego wymaga." + (
                           f" Nie zaliczono {changed[name]} prób, w których optymalizacja ONNX Runtime zmieniła "
                           "wybór gałęzi." if changed[name] else "") for name, missing in _missing_branches(proof)]
+    losses = _losses(original, model)
+    agree = proof["exact"] and graph_check["exact"] and (not origin or origin["exact"]) and not swapped
     report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
-                  ok=proof["exact"] and graph_check["exact"] and not unsettled and (not origin or origin["exact"]),
-                  **_losses(original, model))
+                  ok=agree and not unsettled, **losses, **({"independent_outputs": independent} if several else {}))
     if cases is None:
         report["warning"] = "Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych."
     if not proof["exact"]:
@@ -367,6 +462,8 @@ def _verify(args, limits):
                            "ONNX Runtime daje inne bity niż nietknięty plik.")
     elif origin and not origin["exact"]:
         report["error"] = "Program daje inne bity niż oryginał z wymiarami z --dim."
+    elif swapped:
+        report["error"] = _swapped_error(original, swapped)
     elif unsettled:
         report["error"] = "\n".join(unsettled)
     if report["ok"] and converting:
@@ -422,8 +519,12 @@ def _verify(args, limits):
                       "Bez pomiaru RAM procesu.")
                 if memory.get("both_branches_counted"):
                     print("Szczyt aktywacji to górna granica. Policzono obie gałęzie if, choć działa jedna.")
-            print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i wyniku na {proof['cases']} próbach, "
+            what = f"każdego z {len(original.graph.output)} wyjść" if several else "wyniku"
+            print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i {what} na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
+            if independent:
+                print(_terminal(f"Wyjścia, które nie zależą od wejścia: {', '.join(repr(v['name']) for v in independent)}. "
+                                "Porównano ich budowę, wagi i wartość."))
             for line in _branch_lines(proof):
                 print(_terminal(line))
             for line in _origin_lines(report) if sized else ():
@@ -436,7 +537,6 @@ def _verify(args, limits):
                 print(_terminal(warning), file=sys.stderr)
         if "warning" in report:
             print(report["warning"], file=sys.stderr)
-    agree = proof["exact"] and graph_check["exact"] and (not origin or origin["exact"])
     return 0 if report["ok"] else (2 if agree else 1)
 
 
@@ -468,33 +568,38 @@ def _run(args, limits):
             raise ValueError
     except (ValueError, TypeError, OverflowError) as exc:
         raise ValueError(f"Oczekiwano tensora {expected.dtype} o kształcie {expected.shape}.") from exc
-    output = port(model.graph.output[0], limits)
+    outputs = [port(v, limits) for v in model.graph.output]
     # Model i jego bajty nie są potrzebne w czasie obliczeń.
     data = model.SerializeToString()
     del model
     session = make_session(data)
     del data
     try:
-        y, = session.run(None, {expected.name: x})
+        results = session.run(None, {expected.name: x})
     except Exception as exc:
         raise ValueError(f"Błąd wykonania sieci: {exc}") from exc
-    output_dtype = np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[output.dtype]))
-    if y.shape != output.shape or y.dtype != output_dtype:
-        raise ValueError(f"Niezgodny wynik {output.name!r}. Oczekiwano {output_dtype} {output.shape}, "
-                         f"otrzymano {y.dtype} {y.shape}.")
-    if not np.isfinite(y).all():
-        raise ValueError("Wynik sieci zawiera NaN lub nieskończoność.")
+    several = len(outputs) > 1
+    for output, y in zip(outputs, results, strict=True):
+        output_dtype = np.dtype(helper.tensor_dtype_to_np_dtype(DTYPES[output.dtype]))
+        if y.shape != output.shape or y.dtype != output_dtype:
+            raise ValueError(f"Niezgodny wynik {output.name!r}. Oczekiwano {output_dtype} {output.shape}, "
+                             f"otrzymano {y.dtype} {y.shape}.")
+        if not np.isfinite(y).all():
+            raise ValueError(f"Wynik sieci {f'{output.name!r} ' if several else ''}zawiera NaN lub nieskończoność.")
+    found = [{"output": y.tolist(), **asdict(output)} for output, y in zip(outputs, results)]
     if args.json:
-        print(_json({"ok": True, "output": y.tolist(), **asdict(output)}), end="")
+        print(_json({"ok": True, **({"outputs": found} if several else found[0])}), end="")
     else:
-        print(json.dumps(y.tolist(), allow_nan=False))
+        print(json.dumps({item["name"]: item["output"] for item in found} if several else found[0]["output"],
+                         allow_nan=False))
 
 
 def _inspect(args, snapshot, limits):
     model, _ = _model(args.model, snapshot, limits)
     ops = [n.op_type for _, n in flat_nodes(model.graph)]
+    outputs = [asdict(port(v, limits)) for v in model.graph.output]
     info = {"kind": "net", "name": model.graph.name, "input": asdict(port(model.graph.input[0], limits)),
-            "output": asdict(port(model.graph.output[0], limits)), "operations": ops,
+            **({"outputs": outputs} if len(outputs) > 1 else {"output": outputs[0]}), "operations": ops,
             "graph_operations": [op for op in ops if op in GRAPH_OPS],
             "opset": model.opset_import[0].version, "ir_version": model.ir_version}
     # Lista operations obejmuje obie gałęzie, a conditions mówi, które działania do nich należą.
@@ -509,8 +614,7 @@ def _inspect(args, snapshot, limits):
         print(_json(info), end="")
     else:
         print(f"Sieć AIM {_terminal(info['name'])}  (opset {info['opset']}, IR {model.ir_version})")
-        for key in ("input", "output"):
-            t = info[key]
+        for key, t in (("input", info["input"]), *(("output", t) for t in outputs)):
             print(f"{key} {_terminal(t['name'])}  {t['dtype']} {t['shape']}")
         def shown(node):
             if node.op_type != "If":

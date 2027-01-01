@@ -6,6 +6,7 @@ Każda wersja działa w osobnym procesie. Dla każdego przypadku zapisuje skrót
 albo rodzaj odmowy. Treść komunikatu sprawdzamy, gdy nie pochodzi wprost z biblioteki ONNX.
 """
 
+from collections import Counter
 import contextlib
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -19,6 +20,7 @@ import sys
 import tempfile
 
 BUDOWA = 3000
+SIECI = 120  # Zwykłych sieci dla poleceń. Tyle samo z --dim i tyle samo z if.
 
 
 def digest(data):
@@ -35,22 +37,28 @@ def result(work):
         return f"WYJĄTEK {type(exc).__name__} {exc}"
 
 
+def cli(*args):
+    """Kod wyjścia i cały tekst polecenia aim, bez nowego procesu."""
+    import aim
+    out, err = io.StringIO(), io.StringIO()
+    out.reconfigure = err.reconfigure = lambda **kwargs: None
+    sys.argv = ["aim", *map(str, args)]
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            aim.main()
+            code = 0
+        except SystemExit as exc:
+            code = exc.code or 0
+    return code, out.getvalue() + err.getvalue()
+
+
+def several(model):
+    """Dopisek do nazwy przypadku. Sieć bez wyjścia albo z kilkoma wyjściami może dziś dać co innego niż kiedyś."""
+    return "" if len(model.graph.output) == 1 else f" [wyjścia: {len(model.graph.output)}]"
+
+
 def repository(repo):
     """Wszystkie programy net i modele ONNX z repozytorium, przez zwykłe polecenia."""
-    import aim
-
-    def cli(*args):
-        out, err = io.StringIO(), io.StringIO()
-        out.reconfigure = err.reconfigure = lambda **kwargs: None
-        sys.argv = ["aim", *map(str, args)]
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            try:
-                aim.main()
-                code = 0
-            except SystemExit as exc:
-                code = exc.code or 0
-        return code, out.getvalue() + err.getvalue()
-
     skip = {"node_modules", ".git", "dist", "ram-kompilacja"}
     files = [p for p in sorted(Path(repo).rglob("*")) if p.suffix in (".aim", ".onnx")
              and not skip & set(p.relative_to(repo).parts) and p.stat().st_size < 64 << 20]
@@ -72,7 +80,8 @@ def repository(repo):
                 shutil.copyfile(path, folder / path.name)
                 code, text = cli("convert", folder / path.name, "-o", folder / "k.aim")
                 source, before = folder / "k.aim", {folder / path.name}
-                yield f"convert {name}", [code, text.replace(str(folder), "")]
+                import onnx
+                yield f"convert {name}{several(onnx.load(path, load_external_data=False))}", [code, text.replace(str(folder), "")]
                 if code:
                     continue
             for action in ("check", "build"):
@@ -80,6 +89,114 @@ def repository(repo):
                 yield f"{action} {name}", [code, text.replace(str(folder), "")]
             yield f"pliki {name}", {p.name: digest(p.read_bytes()) for p in sorted(folder.iterdir())
                                     if p not in before and p.is_file()}
+
+
+def write_models(folder):
+    """Sieci z jednym wyjściem dla porównania poleceń. Obie wersje AIM dostają te same pliki.
+
+    Zwykłe sieci mają różne typy, nazwy portów i opisy. Do tego losowe sieci z --dim i z if z obu generatorów.
+    """
+    import importlib.util
+    import random
+    import numpy as np
+    import onnx
+    from onnx import TensorProto as T, helper, numpy_helper
+    from aim_lang.net.build import build_net
+    from aim_lang.net.syntax import parse_net
+
+    def generator(name):
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).parents[1] / name / "losowe.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def write(name, model, dims=()):
+        onnx.save(model, folder / f"{name}.onnx")
+        info = model.graph.input[0].type.tensor_type
+        shape = [dict(dims).get(d.dim_param or f"{model.graph.input[0].name}:{i}", d.dim_value)
+                 for i, d in enumerate(info.shape.dim)]
+        rng = np.random.default_rng(sum(name.encode()))
+        dtype = helper.tensor_dtype_to_np_dtype(info.elem_type)
+        cases = rng.normal(size=(3, *shape), scale=2) if dtype.kind == "f" else np.ones((3, *shape))
+        np.save(folder / f"{name}.npy", cases.astype(dtype))
+        (folder / f"{name}.json").write_text(json.dumps([f"{k}={v}" for k, v in dict(dims).items()]), encoding="utf-8")
+
+    rng = random.Random(23)
+    for i in range(SIECI):
+        names = rng.choice([("x", "y"), ("input.1", "wynik"), ("x", "out/0"), ("a b", "a_b"), ("relu", "add"), ("y", "x")])
+        width, last, nodes, weights = rng.randint(1, 5), names[0], [], []
+        for k in range(rng.randint(1, 6)):
+            kind, out = rng.choice(["MatMul", "Gemm", "Add", "Relu", "Tanh", "Softmax", "Identity"]), f"h{k}"
+            args = [last]
+            if kind in ("MatMul", "Gemm", "Add"):
+                size = (width, width) if kind != "Add" else (width,)
+                value = np.random.default_rng(i * 10 + k).normal(size=size).astype(np.float32)
+                weights.append(numpy_helper.from_array(value, f"w.{k}"))
+                args.append(f"w.{k}")
+            nodes.append(helper.make_node(kind, args, [out]))
+            last = out
+        kind = rng.choice([T.FLOAT, T.FLOAT, T.DOUBLE, T.INT64])
+        nodes.append(helper.make_node("Identity", [last], [names[1]]) if kind == T.FLOAT else
+                     helper.make_node("Cast", [last], [names[1]], to=kind))
+        graph = helper.make_graph(nodes, "g", [helper.make_tensor_value_info(names[0], T.FLOAT, [1, width])],
+                                  [helper.make_tensor_value_info(names[1], kind, [1, width])], weights)
+        model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=8)
+        if i % 3 == 0:
+            model.doc_string, graph = "opis", model.graph
+            graph.input[0].doc_string, graph.output[0].doc_string = "obraz", "klasy"
+            graph.output[0].type.tensor_type.shape.dim[0].denotation = "DATA_BATCH"
+            graph.output[0].metadata_props.add(key="k", value="v")
+            model.metadata_props.add(key="names", value="kot, pies")
+        write(f"zwykla{i}", model)
+    sizes, choices = generator("net-dim"), generator("net-warunek")
+    for i in range(SIECI):
+        model, dims, _ = sizes.network(random.Random(i))
+        write(f"wymiary{i}", model, dims)
+        r = random.Random(i)
+        arrays = {k: np.random.default_rng([i, j]).normal(size=(3, 3) if k in "wu" else (1, 3)).astype(np.float32)
+                  for j, k in enumerate("wuab")} | {"prog": np.float32([[r.uniform(-1, 1)]])}
+        source, files = choices.network(r, arrays)
+        write(f"warunek{i}", build_net(parse_net(source), files))
+
+
+def commands(folder):
+    """Polecenia dla sieci z write_models: raporty JSON, komunikaty i kody, także dla zepsutych programów."""
+    import numpy as np
+
+    for model in sorted(Path(folder).glob("*.onnx")):
+        name, dims = model.stem, json.loads(model.with_suffix(".json").read_text("utf-8"))
+        bind = [part for value in dims for part in ("--dim", value)]
+        with tempfile.TemporaryDirectory() as place:
+            place = Path(place)
+            source, program, cases = place / "m.onnx", place / "m.aim", place / "m.npy"
+            shutil.copyfile(model, source)
+            shutil.copyfile(model.with_suffix(".npy"), cases)
+
+            def said(*args):
+                code, text = cli(*args)
+                return [code, text.replace(str(place), "")]
+
+            yield f"{name} convert", said("convert", source, "-o", program, *bind)
+            yield f"{name} convert --json", said("convert", source, "-o", place / "drugi.aim", *bind, "--cases", cases, "--json")
+            yield f"{name} pliki", {p.name: digest(p.read_bytes()) for p in sorted(place.iterdir())}
+            if not program.exists():
+                continue
+            against = ("verify", program, "--against", source)
+            for label, args in {"": (), "--json": ("--json",), "--cases": ("--cases", cases),
+                                "--cases --json": ("--cases", cases, "--json"), "--require-branches --json":
+                                ("--require-branches", "--json")}.items():
+                yield f"{name} verify {label}", said(*against, *bind, *args)
+            value = json.dumps(np.load(cases)[0].tolist())
+            for args in (("inspect", program), ("inspect", program, "--json"), ("check", program),
+                         ("run", program, "--tensor", value), ("run", program, "--tensor", value, "--json")):
+                yield f"{name} {args[0]} {args[-1] if args[-1] == '--json' else ''}", said(*args)
+            text = program.read_text(encoding="utf-8")
+            for old, new in (("relu(", "tanh("), ("tanh(", "sigmoid("), (" + ", " - "), ("return ", "return nowe_"),
+                             ("softmax(", "logsoftmax(")):
+                if old in text:
+                    program.write_text(text.replace(old, new), encoding="utf-8")
+                    yield f"{name} zepsute {old} verify", said(*against, *bind)
+                    yield f"{name} zepsute {old} verify --json", said(*against, *bind, "--json")
 
 
 def existing_tests(repo):
@@ -140,14 +257,25 @@ def existing_tests(repo):
     names = sorted(p.stem for p in Path(repo, "tests").glob("test_net_*.py")) + [
         "test_matrix25", "test_vector24", "test_gguf_cli24"]
     for name in names:
-        if name in ("test_net_multi25", "test_net_ram"):
+        # test_net_outputs dotyczy sieci z kilkoma wyjściami, których starsze wersje nie znają.
+        if name in ("test_net_multi25", "test_net_ram", "test_net_outputs"):
             continue
-        calls.clear()
-        report = unittest.TextTestRunner(stream=io.StringIO()).run(
+        found = {}
+
+        class Result(unittest.TextTestResult):
+            # Numerujemy wywołania osobno w każdym teście, więc zmiana jednego testu nie przesuwa pozostałych.
+            def startTest(self, test):
+                super().startTest(test)
+                calls.clear()
+
+            def stopTest(self, test):
+                super().stopTest(test)
+                found.update({f"{test.id()} {i}": value for i, value in enumerate(calls)})
+
+        report = unittest.TextTestRunner(stream=io.StringIO(), resultclass=Result).run(
             unittest.defaultTestLoader.loadTestsFromName(name))
         yield f"{name} testy", [report.testsRun, len(report.errors) + len(report.failures)]
-        for i, value in enumerate(calls):
-            yield f"{name} {i}", value
+        yield from found.items()
 
 
 def networks():
@@ -396,6 +524,7 @@ def structures(count, seed):
         except Exception:
             yield name, "nieczytelny"
             continue
+        name += several(damaged)
         for limit in (None, len(data) - 1, len(data), len(data) + 30):
             limits = Limits() if limit is None else Limits(limit)
             yield f"{name} limit {limit}", result(lambda: build.validate_model(damaged, limits).SerializeToString())
@@ -469,7 +598,11 @@ def main():
     if sys.argv[1] == "_proces":
         sys.path.insert(0, sys.argv[2])
         kind = sys.argv[3]
-        cases = (networks() if kind == "sieci" else structures(BUDOWA, int(kind[6:])) if kind.startswith("budowa") else repository(sys.argv[4]) if kind == "repozytorium"
+        if kind == "modele":
+            write_models(Path(sys.argv[5]))
+            return 0
+        cases = (networks() if kind == "sieci" else structures(BUDOWA, int(kind[6:])) if kind.startswith("budowa")
+                 else repository(sys.argv[4]) if kind == "repozytorium" else commands(sys.argv[5]) if kind == "polecenia"
                  else existing_tests(sys.argv[2]))
         found = dict(cases)
         print(json.dumps(found, ensure_ascii=False), file=sys.__stdout__)
@@ -478,30 +611,39 @@ def main():
 
     def run(job):
         repo, part = job
-        done = subprocess.run([sys.executable, "-X", "utf8", __file__, "_proces", repo, part, old],
+        done = subprocess.run([sys.executable, "-X", "utf8", __file__, "_proces", repo, part, old, models],
                               capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "OPENBLAS_NUM_THREADS": "1"})
         if done.returncode:
             raise SystemExit(done.stderr[-3000:])
+        if part == "modele":
+            return None
         # Biblioteki mogą dopisać po wyniku własne ostrzeżenia.
         return json.loads([line for line in done.stdout.splitlines() if line.startswith("{")][-1])
 
-    parts = ("sieci", "repozytorium", "testy", "budowa1", "budowa2")
-    with ThreadPoolExecutor(4) as pool:
+    parts = ("sieci", "repozytorium", "testy", "budowa1", "budowa2", "polecenia")
+    with tempfile.TemporaryDirectory() as models, ThreadPoolExecutor(4) as pool:
+        run((new, "modele"))
         found = list(pool.map(run, [(repo, part) for part in parts for repo in (old, new)]))
     bad, c = 0, found[2]
     for i, label in enumerate(("sztuczne sieci", "repozytorium", "wywołania w testach net",
-                               "uszkodzona budowa 1", "uszkodzona budowa 2")):
+                               "uszkodzona budowa 1", "uszkodzona budowa 2", "polecenia")):
         left, right = found[2 * i:2 * i + 2]
         different = [k for k in left.keys() | right.keys() if left.get(k) != right.get(k)]
         refused = sum(isinstance(v, str) and v.startswith(("ODMOWA", "WYJĄTEK")) for v in left.values())
         print(f"{label}: przypadki {len(left)}, w tym odmowy {refused}, różnice {len(different)}")
+        if label == "polecenia":
+            codes = Counter((key.split(" ", 1)[1].split(" --")[0].strip(), value[0]) for key, value in left.items()
+                            if isinstance(value, list))
+            print("  kody: " + ", ".join(f"{key} {code}: {number}" for (key, code), number in sorted(codes.items())))
         for key in sorted(different)[:20]:
             print(" ", key, "|", left.get(key), "|", right.get(key))
         refusal = [[isinstance(v, str) and v.startswith(("ODMOWA", "WYJĄTEK")) for v in (left.get(k), right.get(k))]
                    for k in different]
         print(f"  odrzucała tylko stara: {refusal.count([True, False])}, tylko nowa: {refusal.count([False, True])}")
-        bad += len(different)
+        expected = [k for k in different if "[wyjścia: " in k]
+        print(f"  w sieciach z liczbą wyjść inną niż jeden: {len(expected)}, w pozostałych: {len(different) - len(expected)}")
+        bad += len(different) - len(expected)
     built = [k for k, v in c.items() if k.startswith("pliki") and v]
     print(f"Programy net z repozytorium z porównanymi plikami wyniku: {len(built)}")
     return bool(bad)

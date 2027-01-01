@@ -90,7 +90,7 @@ def straight(net, choices):
             steps += [*branch[:-1], replace(branch[-1], output=step.output)]
         else:
             steps.append(step)
-    needed, kept = {net.output.name}, []
+    needed, kept = {p.name for p in net.outputs}, []
     for step in reversed(steps):
         if step.output in needed:
             kept.append(step)

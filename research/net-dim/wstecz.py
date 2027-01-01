@@ -73,7 +73,8 @@ def big(folder):
 def main():
     versions = [Path(p).resolve() for p in sys.argv[1:3]]
     paths = [p for p in sorted((versions[1] / "examples").rglob("*.aim"))
-             if "opset" in (text := p.read_text(encoding="utf-8-sig", errors="replace")) and "net " in text]
+             if "opset" in (text := p.read_text(encoding="utf-8-sig", errors="replace")) and "net " in text
+             and (versions[0] / p.relative_to(versions[1])).exists()]  # Nowsze przykłady nie mają z czym się porównać.
     with ThreadPoolExecutor(3) as pool:
         old, new = (list(pool.map(lambda p: example(repo, p), paths)) for repo in versions)
     different = [str(p) for p, a, b in zip(paths, old, new) if a != b]

@@ -113,8 +113,10 @@ def load_reference(path, limits=DEFAULT, prepare=inferred_shapes):
     del raw
     refuse_unknown(model.graph)
     model.DiscardUnknownFields()
-    if len(model.graph.input) != 1 or len(model.graph.output) != 1:
-        raise ValueError("net wymaga jednego wejścia i jednego wyjścia.")
+    if len(model.graph.input) != 1:
+        raise ValueError("net wymaga jednego wejścia" + (" i jednego wyjścia." if len(model.graph.output) == 1 else "."))
+    if not model.graph.output:
+        raise ValueError("net wymaga co najmniej jednego wyjścia, a ten model ONNX nie ma żadnego.")
     files = {}
     for tensor in model.graph.initializer:
         if tensor.data_location == onnx.TensorProto.EXTERNAL:
@@ -184,7 +186,7 @@ def _weight_usage(net, arrays):
     fragments = {g.name for g in net.graphs}
     passthrough = {"constant", "identity", "reshape", "flatten", "transpose",
                    "squeeze", "unsqueeze", "concat"}
-    native, delegated = {net.output.name}, set()
+    native, delegated = {p.name for p in net.outputs}, set()
     for step in reversed(net.steps):
         if step.op in fragments:
             delegated.update(step.args)
@@ -228,6 +230,19 @@ def _without_branches(net, *, hold=False):
     return replace(net, steps=tuple(steps))
 
 
+def port_names(graph):
+    """Nazwy wejścia i wszystkich wyjść w programie AIM, według nazw z ONNX.
+
+    Port zachowuje poprawną nazwę także wtedy, gdy tak samo nazywa się działanie lub sieć,
+    bo wywołanie poznajemy po nawiasie. Zamienniki i pozostałe wartości ustępują portom.
+    """
+    made = {node.output[0]: i for i, node in enumerate(graph.node, 1)}
+    wanted = [(graph.input[0].name, "x"), *((v.name, f"v{made[v.name]}" if v.name in made else "y")
+                                            for v in graph.output)]
+    used = {name for name, _ in wanted if is_identifier(name)}
+    return {name: name if name in used else _fresh(used, name, default) for name, default in wanted}
+
+
 def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAULT):
     """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk.
 
@@ -242,14 +257,9 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
             types.update((v.name, v) for branch in subgraphs(node) for v in (*branch.value_info, *branch.output))
     names, used, weights, arrays, blobs = {}, OPS.keys() | DTYPES.keys(), [], {}, {}
     net_name = _fresh(used, stem, "network")
-    source, result = g.input[0], g.output[0].name
-    # Port zachowuje poprawną nazwę także wtedy, gdy tak samo nazywa się działanie lub sieć,
-    # bo wywołanie poznajemy po nawiasie. Zamienniki i pozostałe wartości ustępują portom.
-    ports = {name for name in (source.name, result) if is_identifier(name)}
-    fallback = next((f"v{i}" for i, node in enumerate(g.node, 1) if node.output[0] == result), "y")
-    for name, default in ((source.name, "x"), (result, fallback)):
-        names[name] = name if name in ports else _fresh(ports, name, default)
-    used |= ports
+    source, results = g.input[0], {v.name for v in g.output}
+    names.update(port_names(g))
+    used |= set(names.values())
 
     def add_weight(tensor, key):
         value = helper.make_tensor_value_info(key, tensor.data_type, list(tensor.dims))
@@ -268,7 +278,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
     def translate_node(node, steps):
         i = next(counter)
         output = node.output[0]
-        if output != result:
+        if output not in results:
             names[output] = _fresh(used, output, f"v{i}")
         if any(not key for key in node.input):
             raise ValueError(f"Krok {i}: brak opcjonalnego argumentu wewnątrz listy.")
@@ -313,7 +323,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
                 for inner in branch.node:
                     translate_node(inner, body)
                 branches.append(tuple(body))
-            if node.output[0] != result:
+            if node.output[0] not in results:
                 names[node.output[0]] = _fresh(used, node.output[0], f"v{i + 1}")
             steps.append(If(names[node.output[0]], symbols[compared.op_type],
                             tuple(names[key] for key in compared.input), {}, *branches,
@@ -342,7 +352,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
     if size > limits.bytes:
         raise limits.weights_error("Za duży łączny rozmiar wag i fragmentów", size)
     net = Net(net_name, replace(port(source, limits), name=names[source.name]),
-              replace(port(g.output[0], limits), name=names[g.output[0].name]),
+              tuple(replace(port(v, limits), name=names[v.name]) for v in g.output),
               model.opset_import[0].version, model.ir_version, filename, checksum,
               tuple(weights), tuple(graphs), tuple(steps))
     ports = {name: replace(port(types[key], limits), name=name) for key, name in names.items()}
@@ -391,6 +401,7 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
             **usage,
             "discovery": discovery, "memory": memory,
             "weight_encoding": encoding,
-            "input": source.name, "output": g.output[0].name,
+            "input": source.name,
+            **({"output": g.output[0].name} if len(g.output) == 1 else {"outputs": [v.name for v in g.output]}),
             "names": names, "opset": net.opset, "ir_version": net.ir_version}
     return text, blobs, rebuilt, info

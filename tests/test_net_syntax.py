@@ -27,7 +27,7 @@ class NetSyntaxTests(unittest.TestCase):
     def test_graph_weights_and_types(self):
         x = Port("x", "f32", (1, 8))
         net = Net(
-            "ocen", x, Port("y", "f32", (1, 10)), 17, 8, "sieć v1.2.weights.safetensors", SHA,
+            "ocen", x, (Port("y", "f32", (1, 10)),), 17, 8, "sieć v1.2.weights.safetensors", SHA,
             (Port("w", "f32", (10, 5)), Port("b", "f32", (10,))),
             (Graph("cechy", (x,), Port("result", "f32", (1, 5)), "sieć v1.2.conv1.onnx", SHA),),
             (Step("a", "cechy", ("x",), {}),

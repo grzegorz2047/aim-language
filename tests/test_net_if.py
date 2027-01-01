@@ -752,7 +752,7 @@ class CompareTests(unittest.TestCase):
         copies = 4 * WEIGHTS["w"].nbytes
         for low, high, expected in ((20, 9, 20), (4, 9, 9), (4, 90, 16), (20, 90, 20), (0, 0, 1)):
             with patch.multiple(verify, MIN_BATCH=low * probe, MAX_BATCH=high * probe):
-                self.assertEqual(verify._batch_size(side, side, info, info, 16), expected)
+                self.assertEqual(verify._batch_size(side, side, info, [info], 16), expected)
         # Porcja może zająć tyle, ile zajęłyby wszystkie kopie naraz, ale nie więcej niż limit.
         with patch.multiple(verify, MIN_BATCH=0, MAX_BATCH=0, ARRAY=0):
             for factor, limit, expected in ((1, 1 << 30, 1), (100, 1 << 30, 100 * copies // (2 * 45 + 40)),
@@ -760,7 +760,7 @@ class CompareTests(unittest.TestCase):
                 large = verify._Conditional(build())
                 large.sizes = {**large.sizes, "w": factor * large.sizes["w"]}
                 with patch.object(verify, "MAX_BRANCH_WEIGHTS", limit):
-                    self.assertEqual(verify._batch_size(large, large, info, info, 16), max(
+                    self.assertEqual(verify._batch_size(large, large, info, [info], 16), max(
                         expected, sum(large.sizes.values()) // (2 * 45 + 40)))
 
     def test_cost_counts_every_own_sample_only_for_large_copies(self):
@@ -770,12 +770,12 @@ class CompareTests(unittest.TestCase):
         for weights, accepted in ((copies, True), (copies - 1, False)):
             with patch.multiple(verify, MIN_BATCH=1, MAX_BATCH=1, MAX_BRANCH_WORK=16 * once,
                                 MAX_BRANCH_WEIGHTS=weights):
-                self.assertEqual(verify._batch_size(side, side, info, info, 16), 1)
+                self.assertEqual(verify._batch_size(side, side, info, [info], 16), 1)
                 if accepted:
-                    self.assertEqual(verify._batch_size(side, side, info, info, 1000), 1)
+                    self.assertEqual(verify._batch_size(side, side, info, [info], 1000), 1)
                 else:
                     with self.assertRaisesRegex(ValueError, "liczbą prób"):
-                        verify._batch_size(side, side, info, info, 17)
+                        verify._batch_size(side, side, info, [info], 17)
 
     def test_cost_uses_the_size_in_memory_and_not_in_the_file(self):
         body = f"{HEAD}let i = i64(x) let y = if p > prog {{ let m = i * mask f32(m) }} else {{ x }} return y"
@@ -823,8 +823,8 @@ class CompareTests(unittest.TestCase):
         self.assertIsNone(failure)
         for state in states:
             self.assertEqual(set(state.values), {"x", "p", "s", "y__if", "y", "y__then", "m", "y__else"})
-            self.assertTrue(all(value.flags.owndata for value in (*state.values.values(), state.final)))
-        self.assertTrue(all(value.flags.owndata for value in verify._finals(model, probes)[0]))
+            self.assertTrue(all(value.flags.owndata for value in (*state.values.values(), *state.finals)))
+        self.assertTrue(all(value.flags.owndata for found in verify._finals(model, probes)[0] for value in found))
 
     def test_missing_branch_explains_samples_moved_by_optimization(self):
         proof = {"exact": True, "constant_reference": False, "first_mismatch": None, "cases": 2, "user_cases": 2,

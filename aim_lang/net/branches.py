@@ -38,6 +38,28 @@ def flat_nodes(graph):
                     yield (i, name, j), inner
 
 
+def dependent(graph, stop=()):
+    """Nazwy wyników, do których prowadzi droga od wejścia sieci. Działania z stop ją przerywają.
+
+    Wynik If zależy od warunku i od wyników obu gałęzi. Czytamy sam graf, bo próby nie mówią,
+    czy stały wynik naprawdę nie zależy od danych.
+    """
+    found = {v.name for v in graph.input}
+
+    def visit(nodes):
+        for node in nodes:
+            uses = set(node.input)
+            if node.op_type == "If":
+                for branch in subgraphs(node):
+                    visit(branch.node)
+                    uses.update(v.name for v in branch.output)
+            if node.op_type not in stop and not found.isdisjoint(uses):
+                found.update(node.output)
+
+    visit(graph.node)
+    return found
+
+
 def refuse_unknown(graph):
     """Zwykły odczyt po cichu usuwa pola spoza formatu ONNX. W gałęziach oznaczają odmowę."""
     def inside(message):
@@ -122,6 +144,11 @@ def _check_scopes(graph):
     visible = {v.name for v in graph.input} | {t.name for t in graph.initializer}
     names = set(visible)
     tests = {node.input[0] for node in graph.node if node.op_type == "If"}
+    # Jedyne wyjście odrzuci dalsza kontrola, bo If nie miałby wtedy wpływu na wynik.
+    for value in graph.output if len(graph.output) > 1 else ():
+        if value.name in tests:
+            raise ValueError(f"Wyjście {value.name!r} to wynik porównania, które jest warunkiem If. "
+                             "Taki wynik może służyć tylko temu If, więc nie może być też wyjściem sieci.")
     for _, node in flat_nodes(graph):
         if node.op_type != "If" and not tests.isdisjoint(node.input):
             raise ValueError("Wynik porównania w sieci z If może być tylko warunkiem tego If.")

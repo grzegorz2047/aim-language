@@ -54,7 +54,7 @@ class Function:
 class Net:
     name: str
     input: Port
-    output: Port
+    outputs: tuple[Port, ...]
     opset: int
     ir_version: int
     weights_file: str | None
@@ -68,6 +68,7 @@ class Net:
 
 MAX_VECTOR_F32 = 4096
 MAX_IMPORTS = 64
+MAX_OUTPUTS = 256
 MAX_DEPTH = 64  # Poziomy funkcji fn wywoływanych jedna w drugiej.
 _TYPES = {"f32", "f64", "f16", "i64", "i32", "i16", "i8", "u8", "u16", "u32", "u64", "bool"}
 _RESERVED = {"opset", "ir", "weights", "weight", "sha256", "graph", "from", "net", "let", "return"}
@@ -312,7 +313,7 @@ class _Parser:
         name, inputs, output_type = self.signature(used)
         # Wagi i wartości z net są dostępne tylko przez jawne parametry.
         self.no_if = "Warunek if działa na razie tylko w net, a nie w funkcji fn."
-        output, steps = self.body({p.name for p in inputs}, output_type, function=True)
+        (output,), steps = self.body({p.name for p in inputs}, (output_type,), function=True)
         self.no_if = None
         return Function(name, inputs, output, steps)
 
@@ -459,7 +460,52 @@ class _Parser:
         self.expect(")")
         return Step(output, first, tuple(args), attrs)
 
-    def body(self, values, output_type, *, function=False):
+    def output_types(self):
+        """Typ jedynego wyjścia albo typy co najmniej dwóch wyjść w nawiasach."""
+        pos = self.pos
+        if not self.accept("("):
+            return self.tensor_type(),
+        types = []
+        if self.token != ")":
+            types.append(self.tensor_type())
+            while self.accept(","):
+                if len(types) >= MAX_OUTPUTS:
+                    self.error(f"Sieć może mieć najwyżej {MAX_OUTPUTS} wyjść.")
+                types.append(self.tensor_type())
+        self.expect(")")
+        if len(types) < 2:
+            self.pos = pos
+            self.error(f"Jedno wyjście zapisz bez nawiasów: -> {_type(Port('', *types[0]))}." if types else
+                       "Sieć musi mieć co najmniej jedno wyjście, np. -> [f32; 1, 4].")
+        return tuple(types)
+
+    def returned(self, values, count):
+        """Nazwy po return: jedna bez nawiasów albo tyle w nawiasach, ile typów ma nagłówek."""
+        pos, names = self.pos, []
+        if not self.accept("("):
+            names.append(self.name(defined=values))
+        elif not self.accept(")"):
+            while True:
+                if len(names) >= MAX_OUTPUTS:
+                    self.error(f"Sieć może mieć najwyżej {MAX_OUTPUTS} wyjść.")
+                if self.token in names:
+                    self.error(f"Wynik {self.token!r} stoi w return dwa razy. Każde wyjście wymaga osobnego działania.")
+                names.append(self.name(defined=values))
+                if not self.accept(","):
+                    break
+            self.expect(")")
+            if len(names) == count == 1:
+                self.pos = pos
+                self.error(f"Jedno wyjście zapisz bez nawiasów: return {names[0]}.")
+        if len(names) != count:
+            self.pos = pos
+            self.error(f"Nagłówek net podaje typy {count} wyjść, a return ma nazw: {len(names)}. Zapisz w return "
+                       "po jednej nazwie na każdy typ, np. return (a, b)." if count > 1 else
+                       f"Nagłówek net podaje typ jednego wyjścia, a return ma nazw: {len(names)}. Zapisz typy "
+                       "wszystkich wyjść w nawiasach, np. -> ([f32; 1, 4], [f32; 1, 2]).")
+        return names
+
+    def body(self, values, types, *, function=False):
         self.expect("{")
         steps = []
         while self.accept("let"):
@@ -469,9 +515,9 @@ class _Parser:
         self.expect("return")
         if function and (not steps or self.token != steps[-1].output):
             self.error("Funkcja fn musi zwrócić wynik ostatniego let.")
-        output = Port(self.name(defined=values), *output_type)
+        names = [self.name(defined=values)] if function else self.returned(values, len(types))
         self.expect("}")
-        return output, tuple(steps)
+        return tuple(Port(name, *kind) for name, kind in zip(names, types, strict=True)), tuple(steps)
 
     def parse(self):
         if self.token == "fn":
@@ -506,11 +552,11 @@ class _Parser:
         data = self.port(values)
         self.expect(")")
         self.expect("->")
-        output, steps = self.body(values, self.tensor_type())
+        outputs, steps = self.body(values, self.output_types())
         if self.token:
             self.error("Nadmiarowy tekst po definicji net.")
         self.check_aliases()
-        net = Net(name, data, output, opset, ir, file, digest,
+        net = Net(name, data, outputs, opset, ir, file, digest,
                   tuple(weights), tuple(graphs), steps, tuple(functions), tuple(recipes))
         return self.inline_imports(net, callables | {name}) if self.aliases else net
 
@@ -615,14 +661,17 @@ def format_net(net: Net) -> str:
         lines += ["", f"graph {graph.name}({inputs}) -> {_type(graph.output)} "
                       f'from {json.dumps(graph.file, ensure_ascii=False)} sha256 "{graph.sha256}"']
 
-    def body(prefix, inputs, output, steps):
+    def listed(items):
+        return items[0] if len(items) == 1 else f"({', '.join(items)})"
+
+    def body(prefix, inputs, outputs, steps):
         params = ", ".join(_port(p) for p in inputs)
-        lines.extend(["", f"{prefix}({params}) -> {_type(output)} {{"])
+        lines.extend(["", f"{prefix}({params}) -> {listed([_type(p) for p in outputs])} {{"])
         for step in steps:
             lines.extend(_let(step))
-        lines.extend([f"    return {output.name}", "}"])
+        lines.extend([f"    return {listed([p.name for p in outputs])}", "}"])
 
     for fn in net.functions:
-        body(f"fn {fn.name}", fn.inputs, fn.output, fn.steps)
-    body(f"net {net.name}", (net.input,), net.output, net.steps)
+        body(f"fn {fn.name}", fn.inputs, (fn.output,), fn.steps)
+    body(f"net {net.name}", (net.input,), net.outputs, net.steps)
     return "\n".join(lines) + "\n"

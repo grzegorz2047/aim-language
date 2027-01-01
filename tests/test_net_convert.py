@@ -167,14 +167,14 @@ class NetConvertTests(unittest.TestCase):
                 self.read(source)
 
     def test_input_and_output_cannot_be_silently_discarded(self):
-        for field in ("input", "output"):
-            source = model([helper.make_node("Relu", ["x"], ["y"])])
-            extra = helper.make_tensor_value_info("extra", TensorProto.FLOAT, [2, 2])
-            getattr(source.graph, field).append(extra)
-            if field == "output":
-                source.graph.node.append(helper.make_node("Neg", ["x"], ["extra"]))
-            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "wejścia"):
-                self.read(source)
+        extra = helper.make_tensor_value_info("extra", TensorProto.FLOAT, [2, 2])
+        source = model([helper.make_node("Relu", ["x"], ["y"])])
+        source.graph.input.append(extra)
+        with self.assertRaisesRegex(ValueError, "wejścia"):
+            self.read(source)
+        source = model([helper.make_node("Relu", ["x"], ["y"]), helper.make_node("Neg", ["x"], ["extra"])])
+        source.graph.output.append(extra)
+        self.assertEqual([v.name for v in translate(self.read(source)[1], "n")[2].graph.output], ["y", "extra"])
 
     def test_shared_weight_across_fragment_boundary(self):
         shape = (1, 1, 2, 2)

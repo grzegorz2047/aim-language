@@ -13,7 +13,7 @@ import re
 import onnx
 from onnx import TensorProto as T, TypeProto, helper, numpy_helper
 
-from .branches import check_ifs, flat_nodes, has_if, match_ifs, subgraphs
+from .branches import check_ifs, dependent, flat_nodes, has_if, match_ifs, subgraphs
 from .build import (Port, _TYPES, _check_node, _check_shape, _check_tensor, _outline, check_frame, check_sizes,
                     dims_hint, inferred_shapes, open_dims, source_port, standard_domain)
 from .precompute import PRECOMPUTED, STARTS, Values, shape_of
@@ -303,8 +303,8 @@ def _uses(node):
 
 
 def _needed(graph, replaced=()):
-    """Nazwy, które wpływają na wyjście, gdy wartości z replaced są gotowymi stałymi."""
-    found = {graph.output[0].name}
+    """Nazwy, które wpływają na którekolwiek wyjście, gdy wartości z replaced są gotowymi stałymi."""
+    found = {v.name for v in graph.output}
     for node in reversed(graph.node):
         if node.output[0] in found and node.output[0] not in replaced:
             found.update(_uses(node))
@@ -320,12 +320,12 @@ def _translatable(node, limits):
 
 
 def _replaced(graph, walk, limits):
-    """Wyniki, które staną się stałymi. Idziemy od wyjścia, więc zostają tylko naprawdę potrzebne.
+    """Wyniki, które staną się stałymi. Idziemy od wyjść, więc zostają tylko naprawdę potrzebne.
 
     Liczby całkowite i logiczne zastępujemy zawsze. Ułamki tylko tam, gdzie stoi działanie spoza AIM,
     bo usunięcie pozostałych mogłoby zmienić optymalizację, a z nią ostatnie bity wyniku.
     """
-    found, replaced = {graph.output[0].name}, set()
+    found, replaced = {v.name for v in graph.output}, set()
     for node in reversed(graph.node):
         name = node.output[0]
         if name not in found:
@@ -339,7 +339,7 @@ def _replaced(graph, walk, limits):
 
 
 def _describe(graph, types):
-    """Uzupełnij opisy wyjścia, wyników pośrednich i gałęzi wymiarami ustalonymi z działań."""
+    """Uzupełnij opisy wyjść, wyników pośrednich i gałęzi wymiarami ustalonymi z działań."""
     own = {v.name for v in (*graph.input, *graph.initializer)}.union(*(node.output for node in graph.node))
     for value in (*graph.value_info, *graph.output):
         if value.name not in own:
@@ -353,6 +353,19 @@ def _describe(graph, types):
                         _settle(value, types[value.name])
 
 
+def _only_sizes(graph, replaced):
+    """Wyjścia zależne od wejścia wyłącznie przez jego rozmiar.
+
+    Kilka wyjść wymaga osądu z samego grafu. Ułamek liczony z rozmiaru albo działanie spoza listy nie trafia
+    do replaced, a w gotowym programie wyglądałby jak wyjście, które z wejściem nie ma nic wspólnego.
+    """
+    names = [v.name for v in graph.output]
+    if len(names) == 1:
+        return [name for name in names if name in replaced]
+    reached, data = dependent(graph), dependent(graph, STARTS)
+    return [name for name in names if name in reached and name not in data]
+
+
 def _prepare(source, limits):
     """Wersja do tłumaczenia i opis policzonych stałych."""
     _check_nodes(source, limits)
@@ -364,8 +377,12 @@ def _prepare(source, limits):
     walk = _Walk(source, limits)
     walk.run()
     replaced = _replaced(graph, walk, limits)
-    if graph.output[0].name in replaced:
-        raise ValueError(f"Wyjście {graph.output[0].name!r} zależy tylko od rozmiaru wejścia, a nie od danych.")
+    for name in _only_sizes(graph, replaced):
+        raise ValueError(f"Wyjście {name!r} zależy tylko od rozmiaru wejścia, a nie od danych.")
+    for value in graph.output:
+        if value.name in replaced:  # Możliwe tylko przy kilku wyjściach, np. Size na wadze.
+            raise ValueError(f"Wyjście {value.name!r} to stała liczona z rozmiaru wagi działaniem, którego nie ma w AIM. "
+                             "Program musiałby zwrócić samą wagę, a wyjście wymaga działania.")
     after = _needed(graph, replaced)
 
     result = onnx.ModelProto()
@@ -376,7 +393,8 @@ def _prepare(source, limits):
                             node=(node for node in graph.node if node.op_type != "Constant"))
     draft.initializer.extend(T(name=name) for name in walk.fixed)
     _describe(draft, walk.types)
-    result.graph.output[0].CopyFrom(draft.output[0])
+    for value, settled in zip(result.graph.output, draft.output, strict=True):
+        value.CopyFrom(settled)
     result.graph.value_info.extend(v for v in draft.value_info if v.name in after and v.name not in replaced)
     settled = {node.output[0]: node for node in draft.node if node.op_type == "If"}
     for node in graph.node:

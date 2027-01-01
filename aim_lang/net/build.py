@@ -15,7 +15,7 @@ from safetensors.numpy import load
 
 from .branches import check_ifs, flat_nodes, flatten, has_if, match_ifs, subgraphs, write_shapes
 from .limits import DEFAULT
-from .syntax import COMPARE, MAX_DEPTH, MAX_VECTOR_F32, If, Net, Port, Step, all_steps, check_order
+from .syntax import COMPARE, MAX_DEPTH, MAX_OUTPUTS, MAX_VECTOR_F32, If, Net, Port, Step, all_steps, check_order
 from .matrix import _chunks, restore_matrix
 from .wire import constant_size, copy_fields, has_unknown, model_size, tensor_size
 
@@ -199,7 +199,7 @@ def _check_inferred(graph, tensors, limits, selects):
     total = sum(math.prod(t.shape) for t in tensors.values())
     if total > 4 * limits.elements:
         raise limits.weights_error("Za duża suma rozmiarów tensorów w sieci AIM", total)
-    used = {graph.output[0].name}
+    used = {v.name for v in graph.output}
     for node in reversed(graph.node):
         if node.output[0] not in used:
             raise ValueError(f"Wynik działania {node.output[0]!r} nie wpływa na wyjście sieci.")
@@ -349,7 +349,8 @@ def _with_shapes(model, inferred):
     graph = model.graph
     for value, checked in zip(graph.input, inferred.graph.input):
         value.CopyFrom(checked)
-    graph.output[0].CopyFrom(inferred.graph.output[0])
+    for value, checked in zip(graph.output, inferred.graph.output, strict=True):
+        value.CopyFrom(checked)
     graph.ClearField("value_info")
     if has_if(graph):
         # Główny graf opisuje tylko swoje wyniki, a każda gałąź swoje.
@@ -381,8 +382,32 @@ def check_frame(model, limits):
             or model.training_info or graph.sparse_initializer):
         raise ValueError("Wymagany standardowy ONNX od opsetu 13 i IR 7, bez funkcji, "
                          "treningu i rzadkich wag.")
-    if not graph.input or len(graph.output) != 1:
+    _check_outputs(graph)
+
+
+def _check_outputs(graph):
+    """Każde wyjście musi być osobnym wynikiem działania. ONNX i ONNX Runtime pozwalają na więcej."""
+    if not graph.input:
         raise ValueError("Sieć AIM wymaga wejścia i jednego wyjścia.")
+    if not graph.output:
+        raise ValueError("Sieć AIM wymaga co najmniej jednego wyjścia.")
+    if len(graph.output) > MAX_OUTPUTS:
+        raise ValueError(f"Sieć AIM może mieć najwyżej {MAX_OUTPUTS} wyjść, a ta ma {len(graph.output)}.")
+    if len(graph.output) == 1:
+        return  # Wejście lub waga jako jedyne wyjście oznacza zbędne działania. Odmówi _check_inferred.
+    inputs, weights = {v.name for v in graph.input}, {t.name for t in graph.initializer}
+    made, seen = {name for node in graph.node for name in node.output}, set()
+    for value in graph.output:
+        name = value.name
+        if name in seen:
+            raise ValueError(f"Wyjście {name!r} podano dwa razy. Każde wyjście sieci AIM wymaga osobnego działania.")
+        if name in inputs or name in weights:
+            what = "wejście sieci" if name in inputs else "waga"
+            raise ValueError(f"Wyjście {name!r} to wprost {what}, a nie wynik działania. Sieć AIM zwraca tylko "
+                             "wyniki działań, np. identity.")
+        if name not in made:
+            raise ValueError(f"Wyjścia {name!r} nie tworzy żadne działanie sieci.")
+        seen.add(name)
 
 
 def _inferred(model, limits):
@@ -420,8 +445,9 @@ def _inferred(model, limits):
         # Nie ufamy deklaracjom kształtów pośrednich ani końcowego. Przykładowo
         # Reshape ze zmiennym rozmiarem mógłby inaczej udawać stałe wyjście.
         clean.graph.ClearField("value_info")
-        clean.graph.output[0].ClearField("type")
-        clean.graph.output[0].type.tensor_type.SetInParent()
+        for value in clean.graph.output:
+            value.ClearField("type")
+            value.type.tensor_type.SetInParent()
         inferred = onnx.shape_inference.infer_shapes(clean, check_type=True, strict_mode=True)
     except (onnx.checker.ValidationError, onnx.shape_inference.InferenceError,
             ValueError, RuntimeError) as err:
@@ -527,6 +553,8 @@ def _fragment(net, decl, blobs, limits):
     if (len(graph.node) != 1 or graph.node[0].op_type not in GRAPH_OPS or graph.initializer
             or len(graph.input) != len(decl.inputs)):
         raise ValueError(f"Fragment {decl.name!r} musi być jedną dozwoloną operacją bez wag.")
+    if len(graph.output) != 1:
+        raise ValueError("Sieć AIM wymaga wejścia i jednego wyjścia.")
     model = validate_model(model, limits)
     graph = model.graph
     node = graph.node[0]
@@ -695,7 +723,9 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
     calls = []
     steps = expand_functions(net, calls, limits)
     weights = _weights(net, blobs, limits, consume)
-    unused = weights.keys() - {name for step in all_steps(steps) for name in step.args}
+    # Waga podana w return dostanie odmowę w check_frame. Przy jednym wyjściu zostaje dawny komunikat.
+    returned = {p.name for p in net.outputs} if len(net.outputs) > 1 else set()
+    unused = weights.keys() - {name for step in all_steps(steps) for name in step.args} - returned
     if unused:
         raise ValueError(f"Nieużywana waga {min(unused)!r}.")
     graphs = {g.name: g for g in net.graphs}
@@ -774,11 +804,12 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
             add_if(step)
         else:
             add(step, nodes)
+    initializers |= returned
     # Waga w constant i w zwykłym działaniu trafia do grafu dwa razy.
     size = limits.bytes - remaining + sum(weights[n].nbytes for n in weights.keys() & initializers)
     if size > limits.bytes:
         raise limits.weights_error("Za duża sieć AIM", size)
-    graph = helper.make_graph(nodes, net.name, [_value(net.input)], [_value(net.output)],
+    graph = helper.make_graph(nodes, net.name, [_value(net.input)], [_value(p) for p in net.outputs],
                               [_header(name, a) for name, a in weights.items() if name in initializers])
     model = helper.make_model(graph, ir_version=net.ir_version, producer_name="AIM.net/23",
                               opset_imports=[helper.make_opsetid("", net.opset)])

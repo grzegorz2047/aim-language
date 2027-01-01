@@ -530,7 +530,8 @@ def main():
                            help="Domyślnie MODEL-net.aim obok oryginału")
     converter.add_argument("--strict", action="store_true", help="Wymagaj pełnego zapisu bez graph")
     converter.add_argument("--multi", action="store_true",
-                           help="Zapisz wielowejściowy graf net z kontrolą struktury bez inferencji")
+                           help="Zapisz graf net z wieloma wejściami i wyjściami z kontrolą struktury bez inferencji. "
+                                "Jedno wejście i kilka wyjść obsługuje też zwykłe convert")
     converter.add_argument("--lower-op", action="append", default=[], metavar="OPERATOR",
                            help="Eksperymentalnie rozwiń wybrany operator w --multi (można powtarzać)")
     converter.add_argument("--flat", action="store_true",
@@ -553,7 +554,7 @@ def main():
     verifier = commands.add_parser("verify", help="Porównaj wyniki programu w czterech wariantach")
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     verifier.add_argument("--against", type=Path, metavar="MODEL.onnx",
-                          help="Porównaj każdą warstwę net z oryginalnym grafem")
+                          help="Porównaj każdą warstwę i każde wyjście net z oryginalnym grafem")
     verifier.add_argument("--require-branches", action="store_true",
                           help="Zakończ kodem 2, gdy któraś gałąź if w net nie miała ani jednej próby")
     for action in (converter, verifier):
@@ -645,7 +646,8 @@ def main():
         command.add_argument("--json", action="store_true", help="Plan lub wynik każdego rekordu w JSON, z bajtami lub decyzją i statusem")
         inputs = command.add_mutually_exclusive_group()
         if command is runner:
-            inputs.add_argument("--tensor", metavar="JSON", help="Wejście sieci net jako JSON lub @plik.json")
+            inputs.add_argument("--tensor", metavar="JSON", help="Wejście sieci net jako JSON lub @plik.json. Przy kilku wyjściach "
+                                     "wynik to obiekt z ich nazwami")
             inputs.add_argument("--values", metavar="JSON", help="Pola rekordu jako JSON lub @plik.json")
             runner.add_argument("--units", type=Path, metavar="PLIK", help="Jednostki dla --values")
         inputs.add_argument("--jobs", nargs="*", type=int, help="Od 0 do 24 czasów w minutach")

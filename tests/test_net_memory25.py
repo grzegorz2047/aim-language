@@ -51,7 +51,7 @@ class NetMemoryTests(unittest.TestCase):
             }}
         """)
         ports = {name: Port(name, "f32", (4,)) for name in ("w", "x", "c", "a", "b", "z")}
-        ports["y"] = net.output
+        ports["y"] = net.outputs[0]
         report = memory_report(net, {"w": np.ones(4, np.float32)}, ports)
         self.assertEqual(report, {
             "kind": "static_tensor_bytes", "peak_step_scope": "expanded", "separate_outputs": True,
@@ -72,7 +72,7 @@ class NetMemoryTests(unittest.TestCase):
                 return y
             }}
         """)
-        ports = {"avg": Port("avg", "f32", (1, 262144)), "y": net.output}
+        ports = {"avg": Port("avg", "f32", (1, 262144)), "y": net.outputs[0]}
         report = memory_report(net, {"w": np.ones((50, 1), np.float32)}, ports)
         mib = 1024 ** 2
         self.assertEqual(report["peak_live_activation_bytes"], 51 * mib)
@@ -90,7 +90,7 @@ class NetMemoryTests(unittest.TestCase):
                 return y
             }}
         """)
-        report = memory_report(net, {"w": np.ones(3, np.float32)}, {"y": net.output})
+        report = memory_report(net, {"w": np.ones(3, np.float32)}, {"y": net.outputs[0]})
         self.assertEqual(report["peak_live_activation_bytes"], 16)
         self.assertEqual(report["peak_step"], 0)
         self.assertEqual(report["peak_with_input_bytes"], 28)
@@ -107,7 +107,7 @@ class NetMemoryTests(unittest.TestCase):
             }
         """)
         ports = {name: Port(name, "f64", (2,)) for name in ("first", "second")}
-        ports["chosen"] = net.output
+        ports["chosen"] = net.outputs[0]
         report = memory_report(net, {}, ports)
         self.assertEqual(report["activation_bytes"], 42)
         self.assertEqual(report["peak_live_activation_bytes"], 26)
@@ -125,7 +125,7 @@ class NetMemoryTests(unittest.TestCase):
                 return c
             }}
         """)
-        report = memory_report(net, {"w": np.array(0.5)}, {"c": net.output})
+        report = memory_report(net, {"w": np.array(0.5)}, {"c": net.outputs[0]})
         self.assertEqual(report["activation_bytes"], 1)
         self.assertEqual(report["peak_live_activation_bytes"], 1)
         self.assertEqual(report["peak_step"], 0)

@@ -30,7 +30,8 @@ def _candidates(net, ports):
     """
     steps = net.steps
     last = {arg: i for i, step in enumerate(steps) for arg in step.args}
-    last[net.output.name] = len(steps)
+    # Wyjście sieci musi zostać widoczne, więc nie może zniknąć w środku funkcji.
+    last.update((p.name, len(steps)) for p in net.outputs)
     fragments = {g.name for g in net.graphs}
     # Typ liczby i znak zera są istotne w atrybutach ONNX.
     attrs = [json.dumps(s.attrs, sort_keys=True, allow_nan=False) for s in steps]

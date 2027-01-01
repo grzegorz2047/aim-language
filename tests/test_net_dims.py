@@ -95,6 +95,14 @@ class Commands(unittest.TestCase):
             path.unlink()
         return self.cli("convert", self.model, "-o", self.program, *self.dims(**values), *args, code=code)
 
+    def prepared(self, model, **values):
+        """Wersja do tłumaczenia i program zbudowany z niej, bez zapisu na dysk."""
+        self.save(model)
+        _, sized, _ = load_reference(self.model, DEFAULT, lambda m, limits: resize(values, m, limits))
+        with cli.shapes_in(sized.model, sized.shapes) as shaped:
+            _, blobs, program, _ = cli.translate(shaped, "siec")
+        return sized, program
+
     def refused(self, model, *args, **values):
         """Odmowa z kodem 2, bez śladu z bibliotek i bez zapisanych plików."""
         message = self.convert(model, *args, code=2, **values)
@@ -326,14 +334,6 @@ class Differences(Commands):
         self.assertIsNone(report["original"]["layers"])
         self.assertEqual(report["original"]["first_mismatch"]["stage"], "final")
 
-    def prepared(self, model, **values):
-        """Wersja do tłumaczenia i program zbudowany z niej, bez zapisu na dysk."""
-        self.save(model)
-        _, sized, _ = load_reference(self.model, DEFAULT, lambda m, limits: resize(values, m, limits))
-        with cli.shapes_in(sized.model, sized.shapes) as shaped:
-            _, blobs, program, _ = cli.translate(shaped, "siec")
-        return sized, program
-
     def test_every_change_of_the_prepared_network_is_noticed(self):
         def weight(graph):
             graph.initializer[0].CopyFrom(numpy_helper.from_array(floats(4, 3, seed=9), "w"))
@@ -426,6 +426,18 @@ class Differences(Commands):
         self.assertEqual(sized.source.SerializeToString(deterministic=True), before)
         with sized.untouched() as model:
             self.assertEqual(model.graph.input[0].type.tensor_type.shape.dim[1].dim_param, "seq_len")
+
+    def test_difference_from_the_untouched_file_only(self):
+        """Program zgadza się z oryginałem z wymiarami, więc zdanie nie może twierdzić inaczej."""
+        real = origin._Tally.report
+
+        def report(tally):
+            found = real(tally)
+            return {**found, "exact": False, "first_mismatch": {"stage": "untouched"}} if tally.stage == "untouched" else found
+        with patch.object(origin._Tally, "report", report):
+            message = self.convert(sequence(), code=1, batch=2, seq_len=5)
+        self.assertIn("inne bity niż nietknięty plik", message)
+        self.assertNotIn("Program daje inne bity niż oryginał z wymiarami", message)
 
     def test_difference_only_after_optimization_is_an_error(self):
         real = cli.compare_origin
@@ -535,17 +547,67 @@ class Folding(Commands):
                         {"zero": np.int64(0), "axis": ints(0), "rest": ints(-1), "limit": np.float32(1), "half": np.float32(.5)})
         self.assertTrue(self.convert(model, "--json", N=3)["ok"])
 
+    def flattened(self, name, rest):
+        """Długość odczytana z wyniku if. ONNX Runtime zapisuje ją w oryginale jako 0, a program ma liczbę."""
+        return [node("Shape", [name], ["sh2"]), node("Gather", ["sh2", "first"], ["n2"]),
+                node("Concat", ["n2", rest], ["target2"], axis=0), node("Reshape", [name, "target2"], ["r2"]),
+                node("Neg", ["r2"], ["y"])]
+
+    def branched(self, kind, shape, target, before, inside, flat=1, **weights):
+        """Reshape z kształtem policzonym z długości, a potem if z tymi samymi działaniami w obu gałęziach."""
+        branches = [helper.make_graph([*inside(name), node(op, [name + "0", "c"], [name])], name, [], [info(name, kind, None)])
+                    for name, op in (("a", "Add"), ("b", "Mul"))]
+        one = numpy_helper.from_array(np.array(.7, helper.tensor_dtype_to_np_dtype(kind)))
+        return network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "first"], ["n"]),
+                        node("Concat", ["n", "rest"], ["target"], axis=0), node("Reshape", ["x", "target"], ["r"]),
+                        *before, node("ReduceSum", ["p"], ["s"], keepdims=0), node("Greater", ["s", "c"], ["test"]),
+                        node("If", ["test"], ["i"], then_branch=branches[0], else_branch=branches[1]),
+                        *self.flattened("i", "flat")],
+                       ["n", *shape], ["n", flat],
+                       {"first": ints(0), "rest": ints(*target), "flat": ints(flat), "c": numpy_helper.to_array(one),
+                        **weights}, kind=kind, result=kind)
+
+    def half(self):
+        return self.branched(T.FLOAT16, [], [1], [node("Identity", ["r"], ["p"])],
+                             lambda name: [node("Abs", ["p"], [name + "0"])])
+
     def test_constant_made_inside_a_branch(self):
         """ONNX Runtime zapisuje wagę utworzoną w gałęzi dwa razy i sam takiego pliku nie otwiera."""
-        branches = [helper.make_graph([node("Sqrt", ["f"], [name + "s"]), node(op, ["r", name + "s"], [name])], name, [],
-                                      [info(name, T.FLOAT, None)]) for name, op in (("a", "Div"), ("b", "Mul"))]
-        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Cast", ["n"], ["f"], to=T.FLOAT),
-                         node("Reshape", ["x", "target"], ["r"]), node("ReduceMax", ["x"], ["top"], keepdims=0),
-                         node("Greater", ["top", "limit"], ["test"]),
-                         node("If", ["test"], ["c"], then_branch=branches[0], else_branch=branches[1]),
-                         node("Mul", ["c", "half"], ["y"])], ["N", 2, 2], ["N", 4],
-                        {"zero": np.int64(0), "target": ints(-1, 4), "limit": np.float32(1), "half": np.float32(.5)})
-        self.assertTrue(self.convert(model, "--json", N=3)["ok"])
+        model = self.branched(T.FLOAT, [], [1], [node("Cast", ["n"], ["size"], to=T.FLOAT), node("Abs", ["r"], ["p"])],
+                              lambda name: [node("Sqrt", ["size"], [name + "s"]), node("Div", ["p", name + "s"], [name + "0"])])
+        self.assertTrue(self.convert(model, "--json", n=4)["ok"])
+
+    def test_same_name_inside_and_outside_a_branch(self):
+        """ONNX Runtime tak samo nazywa wynik w gałęzi i poza nią, a zapisanego pliku sam potem nie otwiera."""
+        pool = {"kernel_shape": [3, 3], "pads": [1] * 4}
+        image = self.branched(T.FLOAT, [64], [1, 8, 8], [node("Conv", ["r", "w0"], ["h"], pads=[1] * 4),
+                                                         node("MaxPool", ["h"], ["p"], **pool)],
+                              lambda name: [node("Conv", ["p", "w"], [name + "1"], pads=[1] * 4),
+                                            node("MaxPool", [name + "1"], [name + "0"], **pool)],
+                              flat=1024, w0=floats(16, 1, 3, 3), w=floats(16, 16, 3, 3))
+        for name, model in (("f16", self.half()), ("f32", image)):
+            with self.subTest(name):
+                self.assertTrue(self.convert(model, "--json", n=4)["ok"])
+
+    def test_failed_measurement_does_not_blame_the_original(self):
+        """Bez pomiaru wystarczają sieci zapisane tak samo. Inaczej odmowa mówi, co naprawdę zawiodło."""
+        def broken(*_):
+            raise ValueError("Nie można otworzyć /tmp/abc/wymiary.onnx")
+        other = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "first"], ["n"]),
+                         node("Concat", ["n", "rest"], ["target"], axis=0), node("Relu", ["x"], ["h"]),
+                         node("Reshape", ["h", "target"], ["r"]), node("Neg", ["r"], ["y"])], ["n", 4], ["n", 2, 2],
+                        {"first": ints(0), "rest": ints(-1, 2)})
+        sized, program = self.prepared(other, n=3)
+        changed = onnx.ModelProto.FromString(program.SerializeToString())
+        target = next(t for t in changed.graph.initializer if t.data_type == T.INT64)
+        target.CopyFrom(numpy_helper.from_array(ints(3, 2, 2), target.name))
+        origin.check_optimized(sized, changed)
+        with patch.object(origin._Optimized, "reshaped", broken):
+            origin.check_optimized(sized, program)
+            with self.assertRaises(ValueError) as caught:
+                origin.check_optimized(sized, changed)
+        self.assertIn("nie uruchamia kopii sieci", str(caught.exception))
+        self.assertNotIn("wymiary.onnx", str(caught.exception))
 
     def test_network_that_works_only_for_given_cases(self):
         """Samo --cases oznacza, że sieci nie wolno uruchamiać na próbach automatycznych."""
@@ -608,7 +670,8 @@ class Folding(Commands):
                          node("Gather", ["sh", "one"], ["t"]), node("Unsqueeze", ["n", "first"], ["n1"]),
                          node("Unsqueeze", ["t", "first"], ["t1"]),
                          node("Concat", ["n1", "t1", "two", "two"], ["target"], axis=0),
-                         node("Reshape", ["x", "target"], ["r"]), node("Relu", ["r"], ["y"])],
+                         node("Reshape", ["x", "target"], ["r"]), node("Relu", ["r"], ["r (wymiary)"]),  # Nazwy pomiaru.
+                         node("Tanh", ["r (wymiary)"], ["aim_0"]), node("Neg", ["aim_0"], ["y"])],
                         ["N", "T", 4], ["N", "T", 2, 2],
                         {"one": np.int64(1), "twenty": np.int64(20), "first": ints(0), "two": ints(2)})
         self.assertTrue(self.convert(model, "--json", N=3, T=5)["ok"])
@@ -630,7 +693,7 @@ class Folding(Commands):
         """Zmiana wagi, atrybutu, argumentu albo gałęzi daje inny skrót, a zmiana nazwy nie."""
         def form(model):
             x = np.ones([d.dim_value for d in model.graph.input[0].type.tensor_type.shape.dim], np.float32)
-            return origin._Optimized(model, "Próba", x).outputs
+            return origin._Optimized(model, "Próba", x).measured[0]
 
         def conv(weights, strides=(1, 1), pair=("x", "h")):
             return network([node("Conv", ["x", "w"], ["h"], strides=list(strides), kernel_shape=[1, 1], group=1),

@@ -7,6 +7,7 @@ Kontrola budowy celowo nie korzysta z niczego, co zapisano podczas przygotowania
 
 from contextlib import contextmanager
 from hashlib import sha256
+from itertools import count
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -153,6 +154,28 @@ def _tensor_digest(tensor, folder):
     return digest.hexdigest()
 
 
+def _rename_branches(graph, scope, names, inside=False):
+    """Nadaj wynikom i wagom w gałęziach if nowe nazwy z names, razem z ich użyciami.
+
+    ONNX Runtime bywa niekonsekwentny: tak samo nazywa wynik w gałęzi i poza nią, a wagę utworzoną w gałęzi zapisuje
+    dwa razy. Takiego pliku sam potem nie otwiera.
+    """
+    if inside:
+        for tensor in graph.initializer:  # Powtórzona waga dostaje dwie nazwy, a działania biorą drugą.
+            old, tensor.name = tensor.name, next(names)
+            scope[old] = tensor.name
+    for node in graph.node:
+        node.input[:] = [scope.get(name, name) for name in node.input]
+        for branch in subgraphs(node) if node.op_type == "If" else ():
+            _rename_branches(branch, dict(scope), names, inside=True)
+        if inside:
+            new = [name and next(names) for name in node.output]
+            scope.update(zip(node.output, new))
+            node.output[:] = new
+    for value in (*graph.output, *graph.value_info) if inside else ():
+        value.name = scope.get(value.name, value.name)
+
+
 class _Optimized:
     """Sieć, którą ONNX Runtime naprawdę uruchamia, zapisana jako skróty.
 
@@ -161,20 +184,32 @@ class _Optimized:
     """
 
     def __init__(self, model, what, x):
-        self.nodes = []  # Działania jako pary: nazwy wyników i skrót.
         # Po błędzie Windows może jeszcze trzymać plik otwarty. Ważniejszy jest wtedy powód odmowy.
         with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            self.folder = Path(folder)
+            self.folder, self.digests = Path(folder), {}
             path = self.folder / "siec.onnx"
             try:
                 make_session(model, save=path)  # Sesja znika od razu, więc pliki są już zamknięte.
-                saved = onnx.load(path, load_external_data=False)
-                self.shapes = self.reshaped(saved, x)
             except ValueError as exc:
                 raise ValueError(f"{what}: {exc}") from exc
+            saved = onnx.load(path, load_external_data=False)
             self.opsets = {item.domain or "ai.onnx": item.version for item in saved.opset_import}
-            self.outputs = self.visit(saved.graph, {value.name: f"wejście {i}"
-                                                    for i, value in enumerate(saved.graph.input)})
+            self.raw = self.form(saved.graph, {})  # Kształty w Reshape tak, jak je zapisano.
+            try:
+                self.measured = self.form(saved.graph, self.reshaped(saved, x))
+            except ValueError:
+                self.measured = None
+
+    def form(self, graph, shapes):
+        """Skróty wyjść oraz wszystkie działania jako pary: nazwy wyników i skrót."""
+        self.shapes, self.nodes = shapes, []
+        return self.visit(graph, {value.name: f"wejście {i}" for i, value in enumerate(graph.input)}), self.nodes
+
+    def tensor(self, tensor):
+        key = tensor.SerializeToString()  # Duża waga to tutaj tylko miejsce w osobnym pliku.
+        if key not in self.digests:
+            self.digests[key] = _tensor_digest(tensor, self.folder)
+        return self.digests[key]
 
     def reshaped(self, saved, x):
         """Prawdziwe wymiary po Reshape ze stałym kształtem.
@@ -183,29 +218,28 @@ class _Optimized:
         mógł policzyć go inaczej. Wymiary nie zależą od danych, więc wystarczy jedno wejście x.
         """
         fixed = {tensor.name for tensor in saved.graph.initializer}
-        names = [node.output[0] for node in saved.graph.node if node.op_type == "Reshape" and node.input[1] in fixed]
-        if not names:
+        reshaped = [node.output[0] for node in saved.graph.node if node.op_type == "Reshape" and node.input[1] in fixed]
+        if not reshaped:
             return {}
         measured = onnx.ModelProto.FromString(saved.SerializeToString())  # Duże wagi są w osobnym pliku.
-        for _, node in flat_nodes(measured.graph):  # Wagę utworzoną w gałęzi ONNX Runtime zapisuje dwa razy.
-            for branch in subgraphs(node) if node.op_type == "If" else ():
-                unique = {tensor.name: tensor for tensor in branch.initializer}
-                if len(unique) < len(branch.initializer):
-                    unique = [onnx.TensorProto.FromString(tensor.SerializeToString()) for tensor in unique.values()]
-                    del branch.initializer[:]
-                    branch.initializer.extend(unique)
-        outputs = [f"{name} (wymiary)" for name in names]  # Zajęta nazwa dałaby odmowę.
-        for name, output in zip(names, outputs):
+        graphs = [measured.graph, *(branch for _, node in flat_nodes(measured.graph) if node.op_type == "If"
+                                    for branch in subgraphs(node))]
+        taken = {name for graph in graphs for node in graph.node for name in (*node.input, *node.output)} | {
+            item.name for graph in graphs for item in (*graph.input, *graph.initializer)}
+        names = (name for i in count() if (name := f"aim_{i}") not in taken)
+        _rename_branches(measured.graph, {}, names)
+        outputs = [next(names) for _ in reshaped]
+        for name, output in zip(reshaped, outputs):
             measured.graph.node.append(onnx.helper.make_node("Shape", [name], [output]))
             measured.graph.output.append(onnx.ValueInfoProto(name=output))
         path = self.folder / "wymiary.onnx"
         onnx.save(measured, path)
         found = _run(make_session(path, optimize=False), outputs, {saved.graph.input[0].name: x}, 0)
-        return {name: shape.tolist() for name, shape in zip(names, found)}
+        return {name: shape.tolist() for name, shape in zip(reshaped, found)}
 
     def attributes(self, node, scope):
         found = {attr.name: self.visit(attr.g, scope, inside=True) if attr.type == attr.GRAPH else
-                 _tensor_digest(attr.t, self.folder) if attr.type == attr.TENSOR else
+                 self.tensor(attr.t) if attr.type == attr.TENSOR else
                  repr(onnx.helper.get_attribute_value(attr)) for attr in node.attribute}
         domain = node.domain or "ai.onnx"
         try:  # W gałęziach if ONNX Runtime raz dopisuje wartości domyślne, a raz nie.
@@ -218,7 +252,7 @@ class _Optimized:
         return sorted(found.items())
 
     def visit(self, graph, scope, inside=False):
-        scope = {**scope, **{t.name: _tensor_digest(t, self.folder) for t in graph.initializer}}
+        scope = {**scope, **{t.name: self.tensor(t) for t in graph.initializer}}
         for node in graph.node:
             attributes = self.attributes(node, scope)
             args = [scope[name] if name else "" for name in node.input]
@@ -240,20 +274,28 @@ def check_optimized(sized, candidate, cases=None, auto=True):
     _, x = next(_inputs(cases, auto, _layout(source.graph.input[0])))
     bound = _Optimized(source, "Oryginał z wpisanymi wymiarami", x)
     program = _Optimized(candidate, "Program AIM", x)
-    if bound.outputs == program.outputs:
+    left, right = bound.raw, program.raw
+    measured = bound.measured and program.measured
+    if left[0] != right[0] and measured:
+        left, right = bound.measured, program.measured
+    if left[0] == right[0]:
         return
     reason = ("Oryginał i program mogłyby więc dać inne bity, nawet gdy próby tego nie pokazują. "
               "AIM nie tworzy takiego programu.")
     made = {node.output[0]: node.op_type for _, node in flat_nodes(source.graph)}
-    known = {key for _, key in program.nodes}
+    known = {key for _, key in right[1]}
     # Nazwy działań bierzemy z oryginału. Przy f16 ONNX Runtime dopisuje wynikowi przedrostek.
-    names = [name for outputs, key in bound.nodes if key not in known for output in outputs
+    names = [name for outputs, key in left[1] if key not in known for output in outputs
              if (name := output.removeprefix("InsertedPrecisionFreeCast_")) in made]
     gone = _from_sizes(source.graph) - {node.output[0] for node in sized.model.graph.node}
-    left = next((name for name in names if name in gone), None)
-    if left is not None:
-        raise ValueError(f"ONNX Runtime nie zamienia na stałą działania {made[left]}, które daje {left!r}, choć zależy "
+    kept = next((name for name in names if name in gone), None)
+    if kept is not None:
+        raise ValueError(f"ONNX Runtime nie zamienia na stałą działania {made[kept]}, które daje {kept!r}, choć zależy "
                          f"ono tylko od rozmiaru wejścia. Dlatego inaczej optymalizuje oryginał niż program. {reason}")
+    if not measured:
+        raise ValueError("Nie udało się porównać oryginału i programu po optymalizacji, bo ONNX Runtime nie uruchamia "
+                         "kopii sieci, którą sam zapisał. Sam oryginał działa. AIM nie tworzy programu bez tego "
+                         "porównania.")
     first = names[0] if names else source.graph.output[0].name
     raise ValueError(f"ONNX Runtime inaczej optymalizuje oryginał niż program, choć bez optymalizacji oba liczą to samo. "
                      f"Pierwsza różnica dotyczy działania {made[first]}, które daje {first!r}. {reason}")

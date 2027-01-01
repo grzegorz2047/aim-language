@@ -279,9 +279,71 @@ def chain(rng):
                              ir_version=8), {"N": 3}, tuple(shape)
 
 
+def branchy(rng):
+    """Kształt liczony z długości, a potem if. Liczby f16 albo obraz ze splotami i poolingiem.
+
+    ONNX Runtime daje wtedy czasem tę samą nazwę wynikowi w gałęzi i poza nią.
+    """
+    b, half = Builder(rng, 1), rng.random() < .5
+    kind, dtype = (T.FLOAT16, np.float16) if half else (T.FLOAT, np.float32)
+    n, wide = rng.choice([1, 2, 4, 5]), rng.choice([8, 16])
+
+    def floats(*shape):
+        name = f"c{len(b.weights)}"  # Zawsze waga, bo AIM nie przyjmuje stałej zapisanej w gałęzi.
+        b.weights[name] = np.random.default_rng(rng.randrange(1 << 30)).normal(size=shape).astype(dtype)
+        return name
+
+    def grouped(*rest):
+        size = b.op("Gather", b.op("Shape", b.current), b.fixed(np.int64(0)))
+        b.current = b.op("Reshape", b.current, b.op("Concat", b.lifted(size), b.fixed(list(rest)), axis=0))
+
+    def conv(channels):
+        b.current = b.op("Conv", b.current, floats(wide, channels, 3, 3), pads=[1] * 4)
+        if rng.random() < .6:
+            b.current = b.op(rng.choice(["MaxPool", "AveragePool"]), b.current, kernel_shape=[3, 3], pads=[1] * 4)
+
+    def simple(depth):
+        for _ in range(depth):
+            how = rng.choice(["Add", "Mul", "Relu", "Abs", "Neg"])
+            b.current = b.op(how, b.current, *([floats()] if how in ("Add", "Mul") else []))
+
+    inner = rng.choice([[1], [1, 1]]) if half else [1, 8, 8]
+    grouped(*inner)
+    if half:
+        simple(rng.randint(0, 2))
+    else:
+        conv(1)
+    for _ in range(rng.randint(1, 2)):
+        test = b.op("Greater", b.op(rng.choice(["ReduceSum", "ReduceMax"]), b.current, keepdims=0), floats())
+        start, outside, branches = b.current, b.nodes, []
+        for name in ("then", "else"):
+            b.current, b.nodes = start, []
+            if not half and rng.random() < .8:
+                conv(wide)
+            simple(rng.randint(1, 2))
+            branches.append(helper.make_graph(b.nodes, name, [], [helper.make_tensor_value_info(b.current, kind, None)]))
+        b.nodes = outside
+        b.current = b.op("If", test, then_branch=branches[0], else_branch=branches[1])
+    last = inner if half else [wide, 8, 8]
+    if rng.random() < .5:
+        last = [int(np.prod(last))]
+        grouped(rng.choice([-1, *last]))
+    b.finish()
+    b.weights["x0"] = dtype(.5)
+    shape = (n,) if half else (n, 64)
+    graph = helper.make_graph(b.nodes, "losowa", [helper.make_tensor_value_info("x", kind, ["N", *shape[1:]])],
+                              [helper.make_tensor_value_info("y", kind, ["N", *last])],
+                              [numpy_helper.from_array(np.asarray(v), k) for k, v in b.weights.items()])
+    return helper.make_model(graph, opset_imports=[helper.make_opsetid("", rng.choice([14, 17, 18, 21]))],
+                             ir_version=8), {"N": n}, shape
+
+
 def network(rng):
-    if rng.random() < .4:
+    how = rng.random()
+    if how < .4:
         return chain(rng)
+    if how < .5:
+        return branchy(rng)
     width = rng.randint(1, 6)
     b = Builder(rng, width)
     b.plain()
@@ -311,6 +373,24 @@ def outputs(model, samples, optimize):
         options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
     session = ort.InferenceSession(model.SerializeToString(), options, providers=["CPUExecutionProvider"])
     return [(y.dtype.str, y.shape, y.tobytes()) for x in samples for y in session.run(None, {"x": x})]
+
+
+def element(value):
+    return helper.tensor_dtype_to_np_dtype(value.type.tensor_type.elem_type)
+
+
+def separate(branch, prefix):
+    """Odróżnij nazwy z gałęzi od nazw spoza niej. ONNX Runtime sam ich nie odróżnia, gdy zapisuje sieć."""
+    kept = list({tensor.name: tensor for tensor in branch.initializer}.values())
+    other = onnx.GraphProto(initializer=kept)
+    branch.ClearField("initializer")
+    branch.initializer.extend(other.initializer)
+    own = {t.name for t in branch.initializer} | {name for node in branch.node for name in node.output if name}
+    for item in (*branch.initializer, *branch.output, *branch.value_info):
+        item.name = prefix + item.name if item.name in own else item.name
+    for node in branch.node:
+        for names in (node.input, node.output):
+            names[:] = [prefix + name if name in own else name for name in names]
 
 
 def optimized_form(model):
@@ -355,8 +435,11 @@ def optimized_form(model):
     fixed = {t.name for t in graph.initializer}  # Kształt liczony w trakcie to zawsze różnica.
     names = [node.output[0] for node in graph.node if node.op_type == "Reshape" and node.input[1] in fixed]
     probed.graph.output.extend(onnx.ValueInfoProto(name=name) for name in names)
+    for number, node in enumerate(probed.graph.node):
+        for attr in node.attribute if node.op_type == "If" else ():
+            separate(attr.g, f"{number} {attr.name} ")
     shape = [d.dim_value for d in graph.input[0].type.tensor_type.shape.dim]
-    found = load(probed).run(names, {graph.input[0].name: np.ones(shape, np.float32)}) if names else ()
+    found = load(probed).run(names, {graph.input[0].name: np.ones(shape, element(graph.input[0]))}) if names else ()
     sizes = {name: value.shape for name, value in zip(names, found)}
     return visit(graph, {graph.input[0].name: "wejście"})
 
@@ -375,7 +458,7 @@ def spoil(rng, sized, program):
         i = rng.randrange(value.size)
         old = value.flat[i]
         value.flat[i] = ~old if value.dtype == bool else old + 1 if value.dtype.kind == "i" else np.nextafter(
-            old, np.float32(9))
+            old, old.dtype.type(9))
         raw = numpy_helper.to_array(tensor).tobytes()
         twins = [t for t in program.graph.initializer if numpy_helper.to_array(t).tobytes() == raw
                  and list(t.dims) == list(tensor.dims)]
@@ -410,11 +493,11 @@ def examine(seed):
         report = compare_origin(sized, program, None, True, True)
     except ValueError as exc:
         return "odmowa: " + re.sub("'[^']*'|[0-9]+", "…", str(exc))[:160], None, None
-    data = np.random.default_rng(seed)
-    samples = [data.normal(size=shape, scale=scale).astype(np.float32) for scale in (.01, 1, 1, 30, 1000)]
+    data, dtype = np.random.default_rng(seed), element(original.graph.input[0])
+    samples = [data.normal(size=shape, scale=scale).astype(dtype) for scale in (.01, 1, 1, 30, 1000)]
     for i in range(EXTRA):
         x = data.normal(size=shape) * 10.0 ** data.integers(-3, 4)
-        samples.append((np.round(x) if i % 4 == 0 else x).astype(np.float32))
+        samples.append((np.round(x) if i % 4 == 0 else x).astype(dtype))
     for dim, size in zip(original.graph.input[0].type.tensor_type.shape.dim, shape):
         dim.dim_value = size
     plain = outputs(original, samples[:5], False) == outputs(program, samples[:5], False)

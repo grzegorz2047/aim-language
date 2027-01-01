@@ -362,6 +362,9 @@ def _verify(args, limits):
     elif origin and origin["only_after_optimization"]:
         report["error"] = ("Program i oryginał z wymiarami z --dim dają te same bity bez optymalizacji ONNX Runtime, "
                            "ale różnią się po jej włączeniu, czyli w zwykłym użyciu. AIM nie przyjmuje takiej różnicy.")
+    elif origin and not origin["exact"] and origin["first_mismatch"]["stage"] == "untouched":
+        report["error"] = ("Program zgadza się z oryginałem z wymiarami z --dim, ale bez optymalizacji ONNX Runtime daje "
+                           "inne bity niż nietknięty plik.")
     elif origin and not origin["exact"]:
         report["error"] = "Program daje inne bity niż oryginał z wymiarami z --dim."
     elif unsettled:

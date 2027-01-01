@@ -663,22 +663,8 @@ def _multi(args, path=None, source=None):
 
 
 def _is_gguf_artifact(path: Path) -> bool:
-    if not path.is_file():
-        return False
-    ext = path.suffix.lower()
-    if ext == ".aim":
-        return 'domain "aim.gguf"' in read_limited(path)[:4096].decode("utf-8-sig", errors="replace")
-    if ext == ".onnx":
-        with path.open("rb") as f:
-            head = f.read(4096)
-            if b"aim.gguf" in head:
-                return True
-            size = os.fstat(f.fileno()).st_size
-            if size > 4096:
-                f.seek(max(0, size - 65536))
-                return b"aim.gguf" in f.read(65536)
-        return False
-    return False
+    from aim_lang.weights.gguf import is_gguf_program_file
+    return is_gguf_program_file(path)
 
 
 def _run_gguf(args):
@@ -734,7 +720,7 @@ def _run_gguf(args):
         raise ValueError('Podaj --tensor "[id, ...]" lub tekst wejściowy UTF-8 dla programu aim.gguf.')
     input_ids = encode_gguf_prompt(meta, prompt)
     _, gen_ids = run_gguf_forward(gguf_path, cfg, tensors, input_ids, max_new_tokens=16)
-    text_out = decode_gguf_tokens(meta, gen_ids)
+    text_out = decode_gguf_tokens(meta, gen_ids, eos_token_id=cfg["eos_token_id"])
     if args.json:
         print(
             _json(

@@ -198,6 +198,8 @@ python aim.py run qwen25.aim --tensor "[1, 2, 3]" --json
 python aim.py gguf run qwen25.aim --prompt "Cześć!" --max-tokens 16
 ```
 
+The `--tokens` and `--tensor` options accept exact token IDs, while `--prompt` applies the `qwen2` pre-tokenizer and BPE vocabulary stored in the GGUF header. The Python CPU executor streams and unpacks quantized matrices from disk at every step so it does not load the entire model as FP32 into RAM (for a 1.5B model this takes roughly 10–25 s per token and is intended for reference verification and short checks; use the in-memory WebAssembly SIMD128 kernel for interactive generation).
+
 ## Guides by release
 
 **AIM 18.0** · [Units and ranges](miary-18.md) · [Data in JSON](../schemat.md) · [Record tests](test-programu.md#records-with-field-names-in-a-test-file)

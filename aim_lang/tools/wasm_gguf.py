@@ -1417,9 +1417,20 @@ def _build_forward(
         fn.hdr_i32(hdr); fn.set(loc)
     fn.hdr_f32(HDR_EPS); fn.set(eps)
 
-    # Bounds check: pos < 0 || pos >= max_seq || token_id < 0 || token_id >= vocab -> return -2
+    # Bounds & SIMD alignment check:
+    # pos >=u max_seq || token_id >=u vocab || max_seq <= 0 || vocab <= 0
+    # || dim < 4 || (dim & 3) != 0 || inner < 4 || (inner & 3) != 0
+    # || head_dim < 4 || (head_dim & 3) != 0 -> return -2
     fn.get(pos); fn.hdr_i32(HDR_MAX_SEQ); fn.raw(0x4F)
     fn.get(token_id); fn.hdr_i32(HDR_VOCAB); fn.raw(0x4F, 0x72)
+    fn.hdr_i32(HDR_MAX_SEQ); fn.i32_const(1); fn.raw(0x48, 0x72)
+    fn.hdr_i32(HDR_VOCAB); fn.i32_const(1); fn.raw(0x48, 0x72)
+    fn.get(dim); fn.i32_const(4); fn.raw(0x48, 0x72)
+    fn.get(dim); fn.i32_const(3); fn.raw(0x71); fn.i32_const(0); fn.raw(0x47, 0x72)
+    fn.get(inner); fn.i32_const(4); fn.raw(0x48, 0x72)
+    fn.get(inner); fn.i32_const(3); fn.raw(0x71); fn.i32_const(0); fn.raw(0x47, 0x72)
+    fn.hdr_i32(HDR_HEAD_DIM); fn.i32_const(4); fn.raw(0x48, 0x72)
+    fn.hdr_i32(HDR_HEAD_DIM); fn.i32_const(3); fn.raw(0x71); fn.i32_const(0); fn.raw(0x47, 0x72)
     fn.raw(0x04, VOID); fn.i32_const(-2); fn.raw(0x0F, 0x0B)
 
     fn.hdr_i32(HDR_EMB_PTR)
@@ -1528,8 +1539,11 @@ def _build_forward_batch(
     fn.hdr_i32(HDR_MAX_BATCH); fn.set(max_batch)
     fn.hdr_i32(HDR_VOCAB); fn.set(vocab)
 
-    # Reject negative n_tok or start_pos outside 0..max_seq.
+    # Reject negative n_tok, HDR_MAX_BATCH <= 0, n_tok > max_batch, or start_pos > max_seq.
     fn.get(n_tok); fn.i32_const(0); fn.raw(0x48)
+    fn.get(max_batch); fn.i32_const(1); fn.raw(0x48, 0x72)
+    fn.get(n_tok); fn.get(max_batch); fn.raw(0x4B, 0x72)
+    fn.get(start_pos); fn.i32_const(0); fn.raw(0x48, 0x72)
     fn.get(start_pos); fn.get(max_seq); fn.raw(0x4B, 0x72)
     fn.raw(0x04, VOID); fn.i32_const(-2); fn.raw(0x0F, 0x0B)
 
@@ -1539,11 +1553,6 @@ def _build_forward_batch(
     fn.get(start_pos); fn.get(max_seq); fn.raw(0x4F)
     fn.get(n_tok); fn.get(max_seq); fn.get(start_pos); fn.raw(0x6B, 0x4B, 0x72)
     fn.raw(0x04, VOID); fn.i32_const(-2); fn.raw(0x0F, 0x0B)
-
-    # If HDR_MAX_BATCH > 0, enforce n_tok <= max_batch.
-    fn.get(max_batch); fn.i32_const(0); fn.raw(0x4A, 0x04, VOID)
-    fn.get(n_tok); fn.get(max_batch); fn.raw(0x4B, 0x04, VOID)
-    fn.i32_const(-2); fn.raw(0x0F, 0x0B, 0x0B)
 
     fn.get(n_tok); fn.i32_const(1); fn.raw(0x46, 0x04, VOID)
     fn.get(tok_p); fn.i32_load(0); fn.get(start_pos); fn.get(compute_logits); fn.call(fn_forward_single)
@@ -1564,6 +1573,16 @@ def _build_forward_batch(
         (HDR_HB2_BUF, hb2_buf),
     ):
         fn.hdr_i32(hdr); fn.set(loc)
+
+    # Enforce multiple-of-4 SIMD widths on batched path as well.
+    fn.get(vocab); fn.i32_const(1); fn.raw(0x48)
+    fn.get(dim); fn.i32_const(4); fn.raw(0x48, 0x72)
+    fn.get(dim); fn.i32_const(3); fn.raw(0x71); fn.i32_const(0); fn.raw(0x47, 0x72)
+    fn.get(inner); fn.i32_const(4); fn.raw(0x48, 0x72)
+    fn.get(inner); fn.i32_const(3); fn.raw(0x71); fn.i32_const(0); fn.raw(0x47, 0x72)
+    fn.hdr_i32(HDR_HEAD_DIM); fn.i32_const(4); fn.raw(0x48, 0x72)
+    fn.hdr_i32(HDR_HEAD_DIM); fn.i32_const(3); fn.raw(0x71); fn.i32_const(0); fn.raw(0x47, 0x72)
+    fn.raw(0x04, VOID); fn.i32_const(-2); fn.raw(0x0F, 0x0B)
     fn.hdr_f32(HDR_EPS); fn.set(eps)
     fn.get(dim); fn.i32_const(2); fn.raw(0x74); fn.set(dim_bytes)
     fn.get(kv_dim); fn.i32_const(2); fn.raw(0x74); fn.set(kv_bytes)

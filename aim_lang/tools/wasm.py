@@ -137,8 +137,12 @@ def compile_plan(plan, nets, *, ranker=None):
             weights[name].append((small, at, bias, w.shape))
 
     i, j, p, best, acc, wide = c.local(), c.local(), c.local(), c.local(), c.local(), c.local(F64)
-    t0, t1, t2, t3, t4 = c.local(), c.local(), c.local(), c.local(), c.local()
-    first_f, second_f = c.local(F64), c.local(F64)
+    t0 = t1 = t2 = t3 = t4 = None
+    if norm_addr is not None:
+        t0, t1, t2, t3, t4 = c.local(), c.local(), c.local(), c.local(), c.local()
+    first_f = second_f = None
+    if any(op == "margin" for op, *_ in plan.ops):
+        first_f, second_f = c.local(F64), c.local(F64)
     top_score = c.local(F32)
     where = [None] * len(plan.ops)      # wycinek: adres i długość, inaczej numer zmiennej
     logits_at = {}

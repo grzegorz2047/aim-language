@@ -108,7 +108,10 @@ def graph(folder, out):
         op("MatMul", y, W["g"], out=p + ".bramka"), op("Sigmoid", p + ".bramka", out=p + ".sig")
         op("Mul", p + ".bramka", p + ".sig", out=p + ".silu"), op("MatMul", y, W["u"], out=p + ".gora")
         op("Mul", p + ".silu", p + ".gora", out=p + ".gu"), op("MatMul", p + ".gu", W["dn"], out=p + ".mlp")
-        x = op("Add", x, p + ".mlp", out="wynik" if l == last else p + ".x2")
+        end = l == m.L - 1          # za ostatnią warstwą modelu działa jeszcze norma końcowa
+        x = op("Add", x, p + ".mlp", out="wynik" if l == last and not end else p + ".x2")
+        if end:
+            x = rms(x, weight("norma_g", m.norm), "wynik")
     blob.close()
     g = h.make_graph(nodes, "smol", [h.make_tensor_value_info("ids", T.INT64, ["b", "t"]),
                                      h.make_tensor_value_info("zapis", T.FLOAT, ["b", "t", d])],
@@ -201,7 +204,8 @@ def check(folder, wiki, d, out, which="koniec"):
                      "średnia zgodność uwagi z regułą": {p: sum(r["zgodność"][p] for r in y) / sum(r["miejsc"] for r in y) for p in y[0]["zgodność"]}}
     rep["bity"] = ok
     Path(out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", "utf8")
-    print(json.dumps(rep, ensure_ascii=False, indent=1))
+    print(json.dumps({k: {a: b for a, b in v.items() if a != "średnia zgodność uwagi z regułą"} if isinstance(v, dict) else v for k, v in rep.items()},
+                     ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

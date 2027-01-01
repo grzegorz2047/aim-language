@@ -1,0 +1,1379 @@
+{
+ "gosia": {
+  "bledne_slowa": 0.0134,
+  "zostaje": true,
+  "slowa_w_ramce_dobrze": 0.85,
+  "zostaje_w_A": true,
+  "zgodnosc": {
+   "default_equals_plain": 24,
+   "own_loop_equals_file": 24,
+   "sentences": 24
+  },
+  "zdania": [
+   {
+    "zdanie": "Dzisiaj od rana pada deszcz i wieje zimny wiatr.",
+    "tekst": "Dzisiaj od rana pada deszcz i wieje zimny wiatr.",
+    "bledy": 0,
+    "slow": 9
+   },
+   {
+    "zdanie": "Kupiłam w sklepie chleb, masło i świeże pomidory.",
+    "tekst": "Kupiłam w sklepie chleb masło i świeże pomidory.",
+    "bledy": 0,
+    "slow": 8
+   },
+   {
+    "zdanie": "Pociąg do Gdańska odjeżdża z drugiego peronu.",
+    "tekst": "Pociąg do Gdańska odjeżdża z drugiego peronu.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Moja siostra pracuje w szpitalu jako pielęgniarka.",
+    "tekst": "Moja siostra pracuje w szpitalu jako pielęgniarka.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Proszę zamknąć okno, bo robi się chłodno.",
+    "tekst": "Proszę zamknąć okno, bo robi się chłodno.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "W sobotę pojedziemy do babci na obiad.",
+    "tekst": "Sobotę pojedziemy do babci na obiad.",
+    "bledy": 1,
+    "slow": 7
+   },
+   {
+    "zdanie": "Ten film był długi i trochę nudny.",
+    "tekst": "Ten film był długi i trochę nudny.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Nauczycielka sprawdziła wszystkie zeszyty uczniów.",
+    "tekst": "Nauczycielka sprawdziła wszystkie zeszyty uczniów.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Na stole leży książka o historii Polski.",
+    "tekst": "Na stole leży książka o historii Polski.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Wieczorem lubię słuchać spokojnej muzyki.",
+    "tekst": "Wieczorem lubię słuchać spokojnej muzyki.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Dzieci bawią się na placu przed szkołą.",
+    "tekst": "Dzieci bawią się na placu przed szkołą.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Zadzwoń do mnie, kiedy wrócisz do domu.",
+    "tekst": "Zadzwoń do mnie, kiedy wrócisz do domu.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Lekarz powiedział, że trzeba więcej spacerować.",
+    "tekst": "Lekarz powiedział, że trzeba więcej spacerować.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Samolot wylądował z godzinnym opóźnieniem.",
+    "tekst": "Samolot wylądował z godzinnym opóźnieniem.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Nowy most połączył oba brzegi rzeki.",
+    "tekst": "Nowy most połączył oba brzegi rzeki.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "W ogrodzie zakwitły pierwsze wiosenne kwiaty.",
+    "tekst": "W ogrodze zakwitły pierwsze wiosenne kwiaty.",
+    "bledy": 1,
+    "slow": 6
+   },
+   {
+    "zdanie": "Sąsiad naprawił nam zepsuty rower.",
+    "tekst": "Sąsiad naprawił nam zepsuty rower.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Jutro zaczynamy remont kuchni i łazienki.",
+    "tekst": "Jutro zaczynamy remont kuchni i łazienki.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Młodzi muzycy zagrali piękny koncert.",
+    "tekst": "Młodzi muzycy zagrali piękny koncert.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Rząd przedstawił projekt nowej ustawy.",
+    "tekst": "Rząd przedstawił projekt nowej ustawy.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Nie pamiętam, gdzie położyłem okulary.",
+    "tekst": "Nie pamiętam, gdzie położyłem okulary.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "W górach spadło dużo śniegu.",
+    "tekst": "W górach spadło dużo śniegu.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Kelner przyniósł rachunek i dwie kawy.",
+    "tekst": "Kelner przyniósł rachunek i dwie kawy.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Ta droga prowadzi prosto do lasu.",
+    "tekst": "Ta droga prowadzi prosto do lasu.",
+    "bledy": 0,
+    "slow": 6
+   }
+  ],
+  "slowa": [
+   {
+    "slowo": "rata",
+    "tekst": "Teraz usłyszysz słowo, rata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wata",
+    "tekst": "Teraz usłyszysz słowo wata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "sala",
+    "tekst": "Teraz usłyszysz słowo sala i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "hala",
+    "tekst": "Teraz usłyszysz słowo hala i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "beczka",
+    "tekst": "Teraz usłyszysz słowo beczka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "teczka",
+    "tekst": "Teraz usłyszysz słowo, teczka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ręka",
+    "tekst": "Teraz usłyszysz słowo Lemka i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "męka",
+    "tekst": "Teraz usłyszysz słowo, męka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "żyto",
+    "tekst": "Teraz usłyszysz słowo, żyto, i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "myto",
+    "tekst": "Teraz usłyszysz słowo, meto i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "cena",
+    "tekst": "Teraz usłyszysz słowo, cena i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wena",
+    "tekst": "Teraz usłyszysz słowo Vena i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "palec",
+    "tekst": "Teraz usłyszysz słowo, palec i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "walec",
+    "tekst": "Teraz usłyszysz słowo, walec i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wanna",
+    "tekst": "Teraz usłyszysz słowo wanna i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "panna",
+    "tekst": "Teraz usłyszysz słowo panna i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "czapka",
+    "tekst": "Teraz usłyszysz słowo czapka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łapka",
+    "tekst": "Teraz usłyszysz słowo, łakka i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "godny",
+    "tekst": "Teraz usłyszysz słowo wodny i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "modny",
+    "tekst": "Teraz usłyszysz słowo modny i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "mama",
+    "tekst": "Teraz usłyszysz słowo mama i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "mapa",
+    "tekst": "Teraz usłyszysz słowo, mapa i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lada",
+    "tekst": "Teraz usłyszysz słowo lada i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lata",
+    "tekst": "Teraz usłyszysz słowo lata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kubek",
+    "tekst": "Teraz usłyszysz słowo kółek i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "kurek",
+    "tekst": "Teraz usłyszysz słowo kurek i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "oko",
+    "tekst": "Teraz usłyszysz słowo, oko i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "oto",
+    "tekst": "Teraz usłyszysz słowo, oto i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "powód",
+    "tekst": "Teraz usłyszysz słowo, powód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "pochód",
+    "tekst": "Teraz usłyszysz słowo, pochód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "bura",
+    "tekst": "Teraz usłyszysz słowo, bura i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "buda",
+    "tekst": "Teraz usłyszysz słowo buda i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łapa",
+    "tekst": "Teraz usłyszysz słowo, łapa i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łata",
+    "tekst": "Teraz usłyszysz słowo, łata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wiara",
+    "tekst": "Teraz usłyszysz słowo, wiara i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wiata",
+    "tekst": "Teraz usłyszysz słowo, wiata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "sito",
+    "tekst": "Teraz usłyszysz słowo sito i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "silo",
+    "tekst": "Teraz usłyszysz słowo silo i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "bal",
+    "tekst": "Teraz usłyszysz słowo bal i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ból",
+    "tekst": "Teraz usłyszysz słowo Wall i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "lep",
+    "tekst": "Teraz usłyszysz słowo lep i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lew",
+    "tekst": "Teraz usłyszysz słowo lew i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kraj",
+    "tekst": "Teraz usłyszysz słowo, kraj i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kras",
+    "tekst": "Teraz usłyszysz słowo, kras i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "stal",
+    "tekst": "Teraz usłyszysz słowo, stal i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "stan",
+    "tekst": "Teraz usłyszysz słowo, stan i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "klub",
+    "tekst": "Teraz usłyszysz słowo, klub i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "klucz",
+    "tekst": "Teraz usłyszysz słowo, klucz i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zapas",
+    "tekst": "Teraz usłyszysz słowo, zapas i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zapach",
+    "tekst": "Teraz usłyszysz słowo, zapach i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zawód",
+    "tekst": "Teraz usłyszysz słowo, zawód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zawór",
+    "tekst": "Teraz usłyszysz słowo, zabór i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "szkoła",
+    "tekst": "Teraz usłyszysz słowo, szkoła i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "szkoły",
+    "tekst": "Teraz usłyszysz słowo szkoły i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "cud",
+    "tekst": "Teraz usłyszysz słowo cud i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "cug",
+    "tekst": "Teraz usłyszysz słowo cuk i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "tran",
+    "tekst": "Teraz usłyszysz słowo tram i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "trap",
+    "tekst": "Teraz usłyszysz słowo, trap i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ster",
+    "tekst": "Teraz usłyszysz słowo ste i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "step",
+    "tekst": "Teraz usłyszysz słowo, step i to już wszystko.",
+    "dobrze": true
+   }
+  ]
+ },
+ "darkman": {
+  "bledne_slowa": 0.0268,
+  "zostaje": true,
+  "slowa_w_ramce_dobrze": 0.3333,
+  "zostaje_w_A": false,
+  "zgodnosc": {
+   "default_equals_plain": 24,
+   "own_loop_equals_file": 24,
+   "sentences": 24
+  },
+  "zdania": [
+   {
+    "zdanie": "Dzisiaj od rana pada deszcz i wieje zimny wiatr.",
+    "tekst": "Dzisiaj od rana pada deszcz i wie zimny wiatr.",
+    "bledy": 1,
+    "slow": 9
+   },
+   {
+    "zdanie": "Kupiłam w sklepie chleb, masło i świeże pomidory.",
+    "tekst": "Kupiłem w sklepie chleb, masło i świeże pomidory.",
+    "bledy": 1,
+    "slow": 8
+   },
+   {
+    "zdanie": "Pociąg do Gdańska odjeżdża z drugiego peronu.",
+    "tekst": "Pociąg do Gdańska odjeżdża z drugiego peronu.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Moja siostra pracuje w szpitalu jako pielęgniarka.",
+    "tekst": "Moja siostra pracuje w szpitalu jako pielęgniarka.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Proszę zamknąć okno, bo robi się chłodno.",
+    "tekst": "Proszę zamknąć okno, bo robi się chłodno.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "W sobotę pojedziemy do babci na obiad.",
+    "tekst": "W sobotę pojedziemy do babci na obiad.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Ten film był długi i trochę nudny.",
+    "tekst": "Ten film był długi i trochę nudny.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Nauczycielka sprawdziła wszystkie zeszyty uczniów.",
+    "tekst": "Nauczycielka sprawdziła wszystkie zeszyty uczniów.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Na stole leży książka o historii Polski.",
+    "tekst": "Na stole leży książka o historii Polski.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Wieczorem lubię słuchać spokojnej muzyki.",
+    "tekst": "Wieczorem lubię słuchać spokojnej muzyki.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Dzieci bawią się na placu przed szkołą.",
+    "tekst": "Dzieci bawią się na placu przed szkołą.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Zadzwoń do mnie, kiedy wrócisz do domu.",
+    "tekst": "Zadzwoń do mnie, kiedy wrócisz do domu.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Lekarz powiedział, że trzeba więcej spacerować.",
+    "tekst": "Lekarz powiedział, że trzeba więcej spacerować.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Samolot wylądował z godzinnym opóźnieniem.",
+    "tekst": "Samolot wylądował z godzinnym opóźnieniem.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Nowy most połączył oba brzegi rzeki.",
+    "tekst": "Nowy most połączył oba brzegi rzeki.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "W ogrodzie zakwitły pierwsze wiosenne kwiaty.",
+    "tekst": "W ogrodze zakwitły pierwsze wiosenne kwiaty.",
+    "bledy": 1,
+    "slow": 6
+   },
+   {
+    "zdanie": "Sąsiad naprawił nam zepsuty rower.",
+    "tekst": "Sąsiad naprawił nam zepsuty rower.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Jutro zaczynamy remont kuchni i łazienki.",
+    "tekst": "Jutro zaczynamy remont kuchni i łazienki.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Młodzi muzycy zagrali piękny koncert.",
+    "tekst": "Młodzi muzycy zagali piękny koncert.",
+    "bledy": 1,
+    "slow": 5
+   },
+   {
+    "zdanie": "Rząd przedstawił projekt nowej ustawy.",
+    "tekst": "Rząd przedstawił projekt nowej ustawy.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Nie pamiętam, gdzie położyłem okulary.",
+    "tekst": "Nie pamiętam, gdzie położyłem okulary.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "W górach spadło dużo śniegu.",
+    "tekst": "W górach spadło dużo śniegu.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Kelner przyniósł rachunek i dwie kawy.",
+    "tekst": "Kelner przyniósł rachunek i dwie kawy.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Ta droga prowadzi prosto do lasu.",
+    "tekst": "Ta droga prowadzi prosto do lasu.",
+    "bledy": 0,
+    "slow": 6
+   }
+  ],
+  "slowa": [
+   {
+    "slowo": "rata",
+    "tekst": "Teraz usłyszysz słowo rata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wata",
+    "tekst": "Teraz usłyszysz słowo wata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "sala",
+    "tekst": "Teraz usłyszysz słowo Zala i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "hala",
+    "tekst": "Teraz usłyszysz słowo. I to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "beczka",
+    "tekst": "Teraz usłyszysz słowo beczka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "teczka",
+    "tekst": "Teraz usłyszysz słowo teczka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ręka",
+    "tekst": "Teraz usłyszysz słowo pęta i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "męka",
+    "tekst": "Teraz usłyszysz słowo memba i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "żyto",
+    "tekst": "Teraz usłyszysz słowo, wieta i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "myto",
+    "tekst": "Teraz usłyszysz słowo meta i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "cena",
+    "tekst": "Teraz usłyszysz słowo cena i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wena",
+    "tekst": "Teraz usłyszysz słowo Vena i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "palec",
+    "tekst": "Teraz usłyszysz słowo palec i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "walec",
+    "tekst": "Teraz usłyszysz słowo. Walec i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wanna",
+    "tekst": "Teraz usłyszysz słowo za na i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "panna",
+    "tekst": "Teraz usłyszysz słowo Pana i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "czapka",
+    "tekst": "Teraz usłyszysz słowo czapka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łapka",
+    "tekst": "Teraz usłyszysz słowo łapka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "godny",
+    "tekst": "Teraz usłyszysz słowo i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "modny",
+    "tekst": "Teraz usłyszysz słowo modny i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "mama",
+    "tekst": "Teraz usłyszysz słowo Lama i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "mapa",
+    "tekst": "Teraz usłyszysz słowo Nawa i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "lada",
+    "tekst": "Teraz usłyszysz słowo. Gada i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "lata",
+    "tekst": "Teraz usłyszysz słowo. Lata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kubek",
+    "tekst": "Teraz usłyszysz słowo Kobe i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "kurek",
+    "tekst": "Teraz usłyszysz słowo porach i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "oko",
+    "tekst": "Teraz usłyszysz słowo bagę i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "oto",
+    "tekst": "Teraz usłyszysz słowo Pathe i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "powód",
+    "tekst": "Teraz usłyszysz słowo. Powód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "pochód",
+    "tekst": "Teraz usłyszysz słowo pogód i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "bura",
+    "tekst": "Teraz usłyszysz słowo góra i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "buda",
+    "tekst": "Teraz usłyszysz słowo, Duda, i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "łapa",
+    "tekst": "Teraz usłyszysz słowo baba i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "łata",
+    "tekst": "Teraz usłyszysz słowo lata i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "wiara",
+    "tekst": "Teraz usłyszysz słowo wiawa i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "wiata",
+    "tekst": "Teraz usłyszysz słowo wiata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "sito",
+    "tekst": "Teraz usłyszysz słowo wie, i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "silo",
+    "tekst": "Teraz usłyszysz słowo dziego i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "bal",
+    "tekst": "Teraz usłyszysz słowo i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "ból",
+    "tekst": "Teraz usłyszysz słowo i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "lep",
+    "tekst": "Teraz usłyszysz słowo i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "lew",
+    "tekst": "Teraz usłyszysz słowo lew i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kraj",
+    "tekst": "Teraz usłyszysz słowo. I to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "kras",
+    "tekst": "Teraz usłyszysz słowo gaz i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "stal",
+    "tekst": "Teraz usłyszysz słowo i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "stan",
+    "tekst": "Teraz usłyszysz słowo stan i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "klub",
+    "tekst": "Teraz usłyszysz słowo. I to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "klucz",
+    "tekst": "Teraz usłyszysz słowo plut i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "zapas",
+    "tekst": "Teraz usłyszysz słowo. Zapas i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zapach",
+    "tekst": "Teraz usłyszysz słowo, zawah i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "zawód",
+    "tekst": "Teraz usłyszysz słowo. Zawód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zawór",
+    "tekst": "Teraz usłyszysz słowo. Zawór. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "szkoła",
+    "tekst": "Teraz usłyszysz słowo. Świała i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "szkoły",
+    "tekst": "Teraz usłyszysz słowo, i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "cud",
+    "tekst": "Teraz usłyszysz słowo Zud, i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "cug",
+    "tekst": "Teraz usłyszysz słowo, Zuk, i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "tran",
+    "tekst": "Teraz usłyszysz słowo i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "trap",
+    "tekst": "Teraz usłyszysz słowo tap i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "ster",
+    "tekst": "Teraz usłyszysz słowo. Stef, i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "step",
+    "tekst": "Teraz usłyszysz słowo. Step, i to już wszystko.",
+    "dobrze": true
+   }
+  ]
+ },
+ "mc_speech": {
+  "bledne_slowa": 0.0067,
+  "zostaje": true,
+  "slowa_w_ramce_dobrze": 0.95,
+  "zostaje_w_A": true,
+  "zgodnosc": {
+   "default_equals_plain": 24,
+   "own_loop_equals_file": 24,
+   "sentences": 24
+  },
+  "zdania": [
+   {
+    "zdanie": "Dzisiaj od rana pada deszcz i wieje zimny wiatr.",
+    "tekst": "Dzisiaj od rana pada deszcz i wieje zimny wiatr.",
+    "bledy": 0,
+    "slow": 9
+   },
+   {
+    "zdanie": "Kupiłam w sklepie chleb, masło i świeże pomidory.",
+    "tekst": "Kupiłam w sklepie chleb, masło i świeże pomidory.",
+    "bledy": 0,
+    "slow": 8
+   },
+   {
+    "zdanie": "Pociąg do Gdańska odjeżdża z drugiego peronu.",
+    "tekst": "Pociąg do Gdańska odjeżdża z drugiego peronu.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Moja siostra pracuje w szpitalu jako pielęgniarka.",
+    "tekst": "Moja siostra pracuje w szpitalu jako pielęgniarka.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Proszę zamknąć okno, bo robi się chłodno.",
+    "tekst": "Proszę zamknąć okno, bo robi się chłodno.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "W sobotę pojedziemy do babci na obiad.",
+    "tekst": "W sobotę pojedziemy do babci na obiad.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Ten film był długi i trochę nudny.",
+    "tekst": "Ten film był długi i trochę nudny.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Nauczycielka sprawdziła wszystkie zeszyty uczniów.",
+    "tekst": "Nauczycielka sprawdziła wszystkie zeszyty uczniów.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Na stole leży książka o historii Polski.",
+    "tekst": "Na stole leży książka Historii Polski.",
+    "bledy": 1,
+    "slow": 7
+   },
+   {
+    "zdanie": "Wieczorem lubię słuchać spokojnej muzyki.",
+    "tekst": "Wieczorem lubię słuchać spokojnej muzyki.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Dzieci bawią się na placu przed szkołą.",
+    "tekst": "Dzieci bawią się na placu przed szkołą.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Zadzwoń do mnie, kiedy wrócisz do domu.",
+    "tekst": "Zadzwoń do mnie, kiedy wrócisz do domu.",
+    "bledy": 0,
+    "slow": 7
+   },
+   {
+    "zdanie": "Lekarz powiedział, że trzeba więcej spacerować.",
+    "tekst": "Lekarz powiedział, że trzeba więcej spacerować.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Samolot wylądował z godzinnym opóźnieniem.",
+    "tekst": "Samolot wylądował z godzinnym opóźnieniem.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Nowy most połączył oba brzegi rzeki.",
+    "tekst": "Nowy most połączył oba brzegi rzeki.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "W ogrodzie zakwitły pierwsze wiosenne kwiaty.",
+    "tekst": "W ogrodzie zakwitły pierwsze wiosenne kwiaty.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Sąsiad naprawił nam zepsuty rower.",
+    "tekst": "Sąsiad naprawił nam zepsuty rower.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Jutro zaczynamy remont kuchni i łazienki.",
+    "tekst": "Jutro zaczynamy remont kuchni i łazienki.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Młodzi muzycy zagrali piękny koncert.",
+    "tekst": "Młodzi muzycy zagrali piękny koncert.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Rząd przedstawił projekt nowej ustawy.",
+    "tekst": "Rząd przedstawił projekt nowej ustawy.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Nie pamiętam, gdzie położyłem okulary.",
+    "tekst": "Nie pamiętam, gdzie położyłem okulary.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "W górach spadło dużo śniegu.",
+    "tekst": "W górach spadło dużo śniegu.",
+    "bledy": 0,
+    "slow": 5
+   },
+   {
+    "zdanie": "Kelner przyniósł rachunek i dwie kawy.",
+    "tekst": "Kelner przyniósł rachunek i dwie kawy.",
+    "bledy": 0,
+    "slow": 6
+   },
+   {
+    "zdanie": "Ta droga prowadzi prosto do lasu.",
+    "tekst": "Ta droga prowadzi prosto do lasu.",
+    "bledy": 0,
+    "slow": 6
+   }
+  ],
+  "slowa": [
+   {
+    "slowo": "rata",
+    "tekst": "Teraz usłyszysz słowo rata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wata",
+    "tekst": "Teraz usłyszysz słowo wata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "sala",
+    "tekst": "Teraz usłyszysz słowo sala i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "hala",
+    "tekst": "Teraz usłyszysz słowo: hala i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "beczka",
+    "tekst": "Teraz usłyszysz słowo beczka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "teczka",
+    "tekst": "Teraz usłyszysz słowo, teczka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ręka",
+    "tekst": "Teraz usłyszysz słowo, ręka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "męka",
+    "tekst": "Teraz usłyszysz słowo, męka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "żyto",
+    "tekst": "Teraz usłyszysz słowo, żyto i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "myto",
+    "tekst": "Teraz usłyszysz słowo, my to i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "cena",
+    "tekst": "Teraz usłyszysz słowo, cena i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wena",
+    "tekst": "Teraz usłyszysz słowo Vena i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "palec",
+    "tekst": "Teraz usłyszysz słowo, palec, i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "walec",
+    "tekst": "Teraz usłyszysz słowo, walec i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wanna",
+    "tekst": "Teraz usłyszysz słowo wanna i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "panna",
+    "tekst": "Teraz usłyszysz słowo, panna, i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "czapka",
+    "tekst": "Teraz usłyszysz słowo, czapka. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łapka",
+    "tekst": "Teraz usłyszysz słowo, łapka i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "godny",
+    "tekst": "Teraz usłyszysz słowo godny i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "modny",
+    "tekst": "Teraz usłyszysz słowo, modny. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "mama",
+    "tekst": "Teraz usłyszysz słowo: mama, i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "mapa",
+    "tekst": "Teraz usłyszysz słowo, mapa i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lada",
+    "tekst": "Teraz usłyszysz słowo lada i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lata",
+    "tekst": "Teraz usłyszysz słowo lata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kubek",
+    "tekst": "Teraz usłyszysz słowo: Kubek i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kurek",
+    "tekst": "Teraz usłyszysz słowo, kurek. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "oko",
+    "tekst": "Teraz usłyszysz słowo, oko i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "oto",
+    "tekst": "Teraz usłyszysz słowo. Oto i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "powód",
+    "tekst": "Teraz usłyszysz słowo i powód i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "pochód",
+    "tekst": "Teraz usłyszysz słowo, pochód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "bura",
+    "tekst": "Teraz usłyszysz słowo bura i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "buda",
+    "tekst": "Teraz usłyszysz słowo buda i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łapa",
+    "tekst": "Teraz usłyszysz słowo, łapa i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "łata",
+    "tekst": "Teraz usłyszysz słowo, łata i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wiara",
+    "tekst": "Teraz usłyszysz słowo, wiara. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "wiata",
+    "tekst": "Teraz usłyszysz słowo, wiata. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "sito",
+    "tekst": "Teraz usłyszysz słowo sito, i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "silo",
+    "tekst": "Teraz usłyszysz słowo silo i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "bal",
+    "tekst": "Teraz usłyszysz słowo bal i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ból",
+    "tekst": "Teraz usłyszysz słowo, ból i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lep",
+    "tekst": "Teraz usłyszysz słowo: lep i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "lew",
+    "tekst": "Teraz usłyszysz słowo lew i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kraj",
+    "tekst": "Teraz usłyszysz słowo, kraj i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "kras",
+    "tekst": "Teraz usłyszysz słowo kras i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "stal",
+    "tekst": "Teraz usłyszysz słowo stal i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "stan",
+    "tekst": "Teraz usłyszysz słowo, stan i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "klub",
+    "tekst": "Teraz usłyszysz słowo, klub i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "klucz",
+    "tekst": "Teraz usłyszysz słowo, klucz i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zapas",
+    "tekst": "Teraz usłyszysz słowo, zapas i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zapach",
+    "tekst": "Teraz usłyszysz słowo. Zapach i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zawód",
+    "tekst": "Teraz usłyszysz słowo, zawód i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "zawór",
+    "tekst": "Teraz usłyszysz słowo, zawór i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "szkoła",
+    "tekst": "Teraz usłyszysz słowo, szkoła i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "szkoły",
+    "tekst": "Teraz usłyszysz słowo, szkoły. I to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "cud",
+    "tekst": "Teraz usłyszysz słowo, cud i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "cug",
+    "tekst": "Teraz usłyszysz słowo, cuk i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "tran",
+    "tekst": "Teraz usłyszysz słowon i to już wszystko.",
+    "dobrze": false
+   },
+   {
+    "slowo": "trap",
+    "tekst": "Teraz usłyszysz słowo, trap i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "ster",
+    "tekst": "Teraz usłyszysz słowo ster i to już wszystko.",
+    "dobrze": true
+   },
+   {
+    "slowo": "step",
+    "tekst": "Teraz usłyszysz słowo step i to już wszystko.",
+    "dobrze": true
+   }
+  ]
+ }
+}

@@ -27,6 +27,18 @@ def mistakes(a, b):
     return d[-1]
 
 
+def heard(text, word):
+    """Czy między słowami ramki stoi słowo brzmiące tak samo jak wypowiedziane."""
+    from mowa import phonemes
+    from slowa import RAMKA
+    got, left, right = norm(text), norm(RAMKA[0]), norm(RAMKA[1])
+    if got[:len(left)] != left or got[-len(right):] != right:
+        return False
+    sound = lambda t: [c for c in phonemes(t + ".") if c not in "ˈˌ"]
+    middle = got[len(left):-len(right)]
+    return bool(middle) and sound(" ".join(middle)) == sound(word)
+
+
 def voice_job(args):
     folder, name = args
     from model import Asr
@@ -51,9 +63,7 @@ def voice_job(args):
     for w in [w for g in work.values() for p in g for w in p.split("/")]:
         sentence = frame_sentence(voice, w)
         text = asr.text(asr.decode(asr.encode(sentence["audio"])[1])[0])
-        got = norm(text)[3:-5] if len(norm(text)) >= 9 else norm(text)
-        sound = lambda t: [c for c in phonemes(t + ".") if c not in "ˈˌ"]
-        words.append(dict(slowo=w, tekst=text, dobrze=sound(" ".join(got)) == sound(w)))
+        words.append(dict(slowo=w, tekst=text, dobrze=heard(text, w)))
     return name, rows, same, words
 
 

@@ -6,7 +6,7 @@ import numpy as np
 from slowa import RAMKA
 
 START = 2560 * 16                       # 2,56 s. Wielokrotność 160 ms, czyli najrzadszej ramki modelu
-PRZERWA_A, PRZERWA_B = 3840, 1600       # cisza wokół słowa: 240 ms w teście A, 100 ms w teście B
+PRZERWA = 3840                         # cisza wokół słowa: 240 ms
 OGON = 8000                             # cisza na końcu
 
 
@@ -39,4 +39,4 @@ def glue(voice, before, word, after, gap, start=START, length=None, end_before="
 
 
 def frame_sentence(voice, word, start=START):
-    return glue(voice, RAMKA[0], word, RAMKA[1], PRZERWA_A, start)
+    return glue(voice, RAMKA[0], word, RAMKA[1], PRZERWA, start)

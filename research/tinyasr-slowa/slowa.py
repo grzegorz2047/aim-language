@@ -30,15 +30,15 @@ ROBOCZYCH_BRZMIACYCH_TAK_SAMO = 8       # pozostałe 24 idą do zestawu końcowe
 TAK_SAMO = {
  "kot/kod": dict(przed=[["W nocy na dachu głośno miauczał", "Mysz w piwnicy złapał czarny"],
                         ["Żeby otworzyć drzwi, wpisz tajny", "Programista poprawił w komputerze błędny"]],
-                 wspolny="To jest", po=[["który miauczy i pije mleko", "który łapie myszy w piwnicy"],
+                 wspolny="Myślę, że to jest", po=[["który miauczy i pije mleko", "który łapie myszy w piwnicy"],
                                          ["do domofonu i alarmu", "programu, który napisał informatyk"]]),
  "lód/lut": dict(przed=[["Zimą na jeziorze był gruby", "Do zimnego napoju wrzuć"],
                         ["Elektronik stopił lutownicą cynowy", "Przewody na płytce łączy cynowy"]],
-                 wspolny="To jest", po=[["który topnieje w słońcu", "na zamarzniętym jeziorze"],
+                 wspolny="Myślę, że to jest", po=[["który topnieje w słońcu", "na zamarzniętym jeziorze"],
                                          ["cynowy z lutownicy", "który łączy przewody w układzie"]]),
  "Bóg/buk": dict(przed=[["Ksiądz mówił w kościele, że świat stworzył", "Wierni się modlą, bo wysłucha ich"],
                         ["W lesie obok sosny rośnie stary", "Leśnik ściął piłą wysoki"]],
-                 wspolny="Oto", po=[["do którego modlą się wierni w kościele", "który według Biblii stworzył świat"],
+                 wspolny="Myślę, że to jest", po=[["do którego modlą się wierni w kościele", "który według Biblii stworzył świat"],
                                      ["który rośnie w lesie obok dębu", "z grubym pniem i zielonymi liśćmi"]]),
  "morze/może": dict(przed=[["Statek wypłynął z portu na wzburzone", "Latem pojechaliśmy na plażę nad polskie"],
                            ["Nie wiem, czy ktoś przyjdzie, ale być", "Każdy pomaga tak, jak tylko"]],
@@ -46,115 +46,115 @@ TAK_SAMO = {
                                               ["przyjdę jutro po pracy", "kupimy nowy samochód"]]),
  "każe/karze": dict(przed=[["Pracownik robi to, co mu szef", "Dziecko nie sprząta, choć mama mu"],
                            ["Sąd złodziei i oszustów surowo", "Sędzia za kradzież więzieniem"]],
-                    wspolny="Ona", po=[["mu codziennie sprzątać pokój", "nam czekać na korytarzu"],
+                    wspolny="Moja sąsiadka", po=[["mu codziennie sprzątać pokój", "nam czekać na korytarzu"],
                                         ["przestępców więzieniem i grzywną", "surowo złodziei i oszustów"]]),
  "miedź/mieć": dict(przed=[["Czerwonawy metal na przewody to", "Na skupie złomu sprzedasz mosiądz i"],
                            ["Nie można wszystkiego naraz", "Każdy chciałby dużo pieniędzy"]],
-                    wspolny="Chcę", po=[["sprzedać na skupie złomu", "ze starych kabli i rur"],
+                    wspolny="Od dawna chcę", po=[["sprzedać na skupie złomu", "ze starych kabli i rur"],
                                          ["dużo czasu dla rodziny", "własny dom z ogrodem"]]),
  "chodź/choć": dict(przed=[["Wstań wreszcie z kanapy i", "Nie siedź sama w domu, tylko"],
                            ["Zjedz obiad, bardzo proszę,", "Pomóż mi dzisiaj sprzątać,"]], koniec="trochę",
-                    wspolny="No dobrze,", po=[["do mnie, pokażę ci ogród", "ze mną na spacer do lasu"],
+                    wspolny="Posłuchaj mnie, no dobrze,", po=[["do mnie, pokażę ci ogród", "ze mną na spacer do lasu"],
                                                ["wcale nie mam na to ochoty", "to będzie bardzo trudne"]]),
  "stuk/stóg": dict(przed=[["W silniku słychać metaliczny", "W nocy obudził nas głośny"],
                           ["Rolnik ułożył z siana wysoki", "Na łące po sianokosach stoi"]],
-                   wspolny="To był", po=[["do drzwi i ktoś wszedł", "młotka o metalową rurę"],
+                   wspolny="Myślę, że to był", po=[["do drzwi i ktoś wszedł", "młotka o metalową rurę"],
                                           ["siana na środku łąki", "słomy, który ułożył rolnik"]]),
  "rat/rad": dict(przed=[["Bank rozłożył kredyt na dwanaście", "Do spłaty pożyczki zostało jeszcze pięć"],
                         ["Babcia udzieliła wnukom kilku mądrych", "Psycholog dał rodzicom pięć dobrych"]],
-                 wspolny="Mam kilka", po=[["kredytu do spłacenia w banku", "pożyczki za nowe mieszkanie"],
+                 wspolny="Od dawna mam kilka", po=[["kredytu do spłacenia w banku", "pożyczki za nowe mieszkanie"],
                                            ["dla młodych rodziców", "jak zdać trudny egzamin"]]),
  "smok/smog": dict(przed=[["W jamie pod Wawelem mieszkał groźny", "Na rycerza ział ogniem zielony"],
                           ["Zimą nad miastem unosi się trujący", "Z dymu i spalin powstaje gęsty"]],
-                   wspolny="To jest", po=[["który zieje ogniem na rycerza", "z bajki, ma skrzydła i ogon"],
+                   wspolny="Myślę, że to jest", po=[["który zieje ogniem na rycerza", "z bajki, ma skrzydła i ogon"],
                                            ["z kominów i rur samochodów", "który truje powietrze w mieście"]]),
  "mak/mag": dict(przed=[["W zbożu kwitnie czerwony", "Do ciasta babcia zmieliła niebieski"],
                         ["Zaklęcie rzucił potężny", "W wieży z różdżką mieszka stary"]],
-                 wspolny="To jest", po=[["do ciasta i na bułki", "który kwitnie czerwono w zbożu"],
+                 wspolny="Myślę, że to jest", po=[["do ciasta i na bułki", "który kwitnie czerwono w zbożu"],
                                          ["który rzuca zaklęcia", "z różdżką i magiczną księgą"]]),
  "półki/pułki": dict(przed=[["Stolarz przybił do ściany dwie", "Książki ustawiono na drewniane"],
                             ["Generał wysłał na front wszystkie", "Do bitwy ruszyły dwa pancerne"]],
-                     wspolny="To są", po=[["na książki w salonie", "z drewna, które zrobił stolarz"],
+                     wspolny="Myślę, że to są", po=[["na książki w salonie", "z drewna, które zrobił stolarz"],
                                            ["wojska, które jadą na front", "piechoty pod dowództwem generała"]]),
  "żuć/rzuć": dict(przed=[["Mięso było twarde i trudno było je", "Na lekcji nie wolno gumy"],
                          ["Złap piłkę i szybko do mnie ją", "Zadbaj o zdrowie i palenie"]],
-                  wspolny="Teraz", po=[["gumę wolno tylko na przerwie", "twarde mięso trzeba bardzo powoli"],
+                  wspolny="Posłuchaj mnie, teraz", po=[["gumę wolno tylko na przerwie", "twarde mięso trzeba bardzo powoli"],
                                         ["mi szybko tę piłkę", "kostką i przesuń pionek"]]),
  "wiec/wiedz": dict(przed=[["Studenci zwołali na rynku wielki", "Przed wyborami partia zorganizowała"],
                            ["Zanim podejmiesz decyzję, jedno", "Jeśli kiedyś we mnie zwątpisz, to"]],
-                    wspolny="Ale", po=[["na rynku zgromadził tłumy", "odbył się mimo deszczu"],
+                    wspolny="Nie martw się, ale", po=[["na rynku zgromadził tłumy", "odbył się mimo deszczu"],
                                         ["że zawsze ci pomogę", "jak bardzo cię kochamy"]]),
  "ważyć/warzyć": dict(przed=[["Na wadze w sklepie trzeba owoce", "Przed wysłaniem na poczcie trzeba paczki"],
                              ["W browarze umieją dobre piwo", "Czarownica zaczęła w kotle eliksir"]],
-                      wspolny="Trzeba", po=[["paczki przed wysłaniem na poczcie", "jabłka na dobrej wadze"],
+                      wspolny="Moim zdaniem trzeba", po=[["paczki przed wysłaniem na poczcie", "jabłka na dobrej wadze"],
                                              ["piwo w dużym browarze", "zupę w kotle na ogniu"]]),
  "chart/hart": dict(przed=[["W wyścigu psów wygrał szybki", "Smukły pies do polowania to"],
                            ["Żołnierz w trudnych chwilach pokazał", "Sportowiec musi mieć wielki"]],
-                    wspolny="To jest", po=[["który goni zająca po polu", "najszybszy pies wyścigowy"],
+                    wspolny="Myślę, że to jest", po=[["który goni zająca po polu", "najszybszy pies wyścigowy"],
                                             ["ducha, który pomaga przetrwać", "ducha prawdziwego żołnierza"]]),
  "hełm/Chełm": dict(przed=[["Żołnierz założył na głowę stalowy", "Strażaka w pożarze chroni twardy"],
                            ["Pociąg z Lublina minął miasto", "Miasto na wschodzie Polski to"]],
-                    wspolny="To jest", po=[["strażaka, chroni głowę w pożarze", "żołnierza z czasów wojny"],
+                    wspolny="Myślę, że to jest", po=[["strażaka, chroni głowę w pożarze", "żołnierza z czasów wojny"],
                                             ["miasto na wschodzie Polski", "stacja na trasie z Lublina"]]),
  "wieść/wieźć": dict(przed=[["Posłaniec przyniósł królowi radosną", "W gazecie przeczytano smutną"],
                             ["Ciężarówka miała do sklepu meble", "Autobus ma dzieci do szkoły"]],
-                     wspolny="Mam", po=[["o wygranej w konkursie", "smutną dla całej rodziny"],
+                     wspolny="Dzisiaj rano mam", po=[["o wygranej w konkursie", "smutną dla całej rodziny"],
                                          ["dzieci autobusem do szkoły", "meble nową ciężarówką"]]),
  "łuk/ług": dict(przed=[["Strzelec naciągnął drewniany", "Do strzał i cięciwy potrzebny jest"],
                         ["Do produkcji mydła potrzebny jest żrący", "Chemik wlał do kadzi sodowy"]],
-                 wspolny="To jest", po=[["i strzały dla strzelca", "z mocno napiętą cięciwą"],
+                 wspolny="Myślę, że to jest", po=[["i strzały dla strzelca", "z mocno napiętą cięciwą"],
                                          ["sodowy do robienia mydła", "żrący, więc włóż rękawice"]]),
  "brud/bród": dict(przed=[["Pod paznokciami widać czarny", "Ściereczka usuwa z podłogi kurz i"],
                           ["Konie przeszły rzekę przez płytki", "Wędrowcy znaleźli w rzece płytki"]],
-                   wspolny="To jest", po=[["na podłodze, trzeba ją umyć", "pod paznokciami dziecka"],
+                   wspolny="Myślę, że to jest", po=[["na podłodze, trzeba ją umyć", "pod paznokciami dziecka"],
                                            ["w rzece, tędy przejdą konie", "przez który przejdziemy rzekę"]]),
  "masz/marz": dict(przed=[["Pokaż mi, co w ręce", "Powiedz mi, ile lat"],
                           ["Nie przejmuj się niczym i śmiało", "Zamknij oczy, odpoczywaj i"]],
-                   wspolny="Ty", po=[["dwa koty i psa", "dzisiaj wolne popołudnie"],
+                   wspolny="Moim zdaniem ty", po=[["dwa koty i psa", "dzisiaj wolne popołudnie"],
                                       ["o dalekich podróżach", "odważnie i nie trać nadziei"]]),
  "czad/czat": dict(przed=[["Z zatkanego komina ulatniał się trujący", "W łazience z piecyka zabił ich"],
                           ["W internecie znajomi otworzyli nowy", "Wiadomości do kolegów wysyłam przez"]],
-                   wspolny="To jest", po=[["z piecyka, otwórz okno", "trujący gaz z komina"],
+                   wspolny="Myślę, że to jest", po=[["z piecyka, otwórz okno", "trujący gaz z komina"],
                                            ["internetowy dla znajomych", "w komputerze, napisz wiadomość"]]),
  "snop/snob": dict(przed=[["Żniwiarz związał na polu żytni", "Z zebranego zboża powstał duży"],
                           ["Drogim zegarkiem przechwala się zarozumiały", "Zwykłymi ludźmi gardzi bogaty"]],
-                   wspolny="To jest", po=[["zboża związany na polu", "słomy zebranej po żniwach"],
+                   wspolny="Myślę, że to jest", po=[["zboża związany na polu", "słomy zebranej po żniwach"],
                                            ["który przechwala się pieniędzmi", "i gardzi zwykłymi ludźmi"]]),
  "sieć/siedź": dict(przed=[["Rybak zarzucił na ryby dużą", "Pająk utkał w kącie lepką"],
                            ["Nie wstawaj z krzesła, tylko spokojnie", "Poczekaj tu na mnie i cicho"]],
-                    wspolny="Teraz", po=[["rybaka jest pełna ryb", "pająka wisi w kącie"],
+                    wspolny="Posłuchaj mnie, teraz", po=[["rybaka jest pełna ryb", "pająka wisi w kącie"],
                                           ["cicho i słuchaj nauczyciela", "na krześle i czekaj"]]),
  "straż/strasz": dict(przed=[["Do pożaru szybko przyjechała", "Porządku w mieście pilnuje miejska"],
                              ["Dziecko się boi, więc go nie", "Nie krzycz tak głośno i nas nie"]],
-                      wspolny="Teraz", po=[["pożarna gasi ogień", "miejska pilnuje porządku"],
+                      wspolny="Posłuchaj mnie, teraz", po=[["pożarna gasi ogień", "miejska pilnuje porządku"],
                                             ["ptaki, żeby odleciały", "go duchem i ciemnością"]]),
  "marzę/mażę": dict(przed=[["O wakacjach nad ciepłym morzem od dawna", "O nowym rowerze całymi dniami"],
                            ["Białą kredą po tablicy", "Kolorowymi flamastrami po kartce"]],
-                    wspolny="Ja", po=[["o podróży dookoła świata", "żeby zostać lekarzem"],
+                    wspolny="Dzisiaj rano ja", po=[["o podróży dookoła świata", "żeby zostać lekarzem"],
                                        ["kredą po czarnej tablicy", "farbą po białej ścianie"]]),
  "wierzę/wieżę": dict(przed=[["W to, co mówisz, naprawdę", "W jego uczciwość bardzo mocno"],
                              ["Król zbudował przy zamku wysoką", "Dziecko ustawiło z klocków"]],
-                      wspolny="Dziś", po=[["że wszystko będzie dobrze", "w twoje szczere słowa"],
+                      wspolny="Mimo wszystko dziś", po=[["że wszystko będzie dobrze", "w twoje szczere słowa"],
                                            ["zamku odnowią malarze", "kościoła oglądali turyści"]]),
  "szef/szew": dict(przed=[["Podwyżkę przyznał pracownikom nowy", "W firmie wszystkimi rządzi surowy"],
                           ["Krawcowa zrobiła na spodniach równy", "Chirurg założył na ranę"]],
-                   wspolny="To jest", po=[["całej firmy, słuchaj go", "kuchni w drogiej restauracji"],
+                   wspolny="Myślę, że to jest", po=[["całej firmy, słuchaj go", "kuchni w drogiej restauracji"],
                                            ["na spodniach od krawcowej", "na ranie po operacji"]]),
  "blok/blog": dict(przed=[["Na osiedlu zbudowano wysoki", "Mieszkamy na czwartym piętrze, to nasz"],
                           ["W internecie o gotowaniu prowadzę", "O podróżach codziennie piszę swój"]],
-                   wspolny="To jest", po=[["mieszkalny na naszym osiedlu", "z windą i czterema piętrami"],
+                   wspolny="Myślę, że to jest", po=[["mieszkalny na naszym osiedlu", "z windą i czterema piętrami"],
                                            ["o gotowaniu w internecie", "podróżniczy, piszę go codziennie"]]),
  "wasz/waż": dict(przed=[["Ten samochód nie jest nasz, tylko", "Oddajcie klucze, bo ten dom nie jest"],
                          ["Zanim kupisz jabłka, zawsze je", "Mów ostrożnie i każde słowo"]],
-                  wspolny="Teraz", po=[["pociąg odjeżdża z peronu", "dom jest bardzo ładny"],
+                  wspolny="Posłuchaj mnie, teraz", po=[["pociąg odjeżdża z peronu", "dom jest bardzo ładny"],
                                         ["jabłka na dużej wadze", "ostrożnie każde słowo"]]),
  "nóż/nuż": dict(przed=[["Do krojenia chleba podaj ostry", "Kucharz naostrzył stalowy"],
                         ["Spróbuj jeszcze raz, a", "Kup los na loterii, a"]],
-                 wspolny="A", po=[["leży obok widelca", "kuchenny jest bardzo ostry"],
+                 wspolny="Posłuchaj mnie, a", po=[["leży obok widelca", "kuchenny jest bardzo ostry"],
                                    ["się uda wygrać", "przyjdzie do nas jutro"]]),
  "grad/grat": dict(przed=[["Podczas burzy z chmury spadł", "Plony na polu zniszczył lodowy"],
                           ["W garażu stoi stary zepsuty", "Ten samochód to zardzewiały"]],
-                   wspolny="To jest", po=[["z burzowej chmury", "lodowy, który zniszczył plony"],
+                   wspolny="Myślę, że to jest", po=[["z burzowej chmury", "lodowy, który zniszczył plony"],
                                            ["stary, wyrzuć go na złom", "a nie prawdziwy samochód"]]),
 }
 
@@ -185,6 +185,21 @@ Kelner przyniósł rachunek i dwie kawy.
 Ta droga prowadzi prosto do lasu.""".splitlines()
 
 
+def wyraznie_rozne(pairs, rng):
+    """Te same słowa połączone inaczej: tyle samo głosek i na każdym miejscu inna."""
+    from mowa import units
+    u = {w: units(w + ".") for p in pairs for w in p.split("/")}
+    result, free = [], [p.split("/")[1] for p in pairs]
+    for i in rng.permutation(len(pairs)):
+        a = pairs[i].split("/")[0]
+        fit = [b for b in free if len(u[a]) == len(u[b]) and all(x != y for x, y in zip(u[a], u[b]))]
+        if fit:
+            b = fit[rng.integers(len(fit))]
+            free.remove(b)
+            result.append(f"{a}/{b}")
+    return sorted(result)
+
+
 def podziel():
     from mowa import phonemes, units
     rng = np.random.default_rng(20261231)
@@ -210,10 +225,11 @@ def podziel():
     for v in result.values():
         flat = [w for g in v["podobne"].values() for p in g for w in p.split("/")]
         assert len(flat) == len(set(flat))
+        v["rozne"] = wyraznie_rozne([p for g in v["podobne"].values() for p in g], rng)
     return result
 
 
 if __name__ == "__main__":
     data = podziel()
     Path(__file__).with_name("slowa.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print({k: ({a: len(b) for a, b in v["podobne"].items()}, len(v["tak_samo"])) for k, v in data.items()})
+    print({k: ({a: len(b) for a, b in v["podobne"].items()}, len(v["rozne"]), len(v["tak_samo"])) for k, v in data.items()})

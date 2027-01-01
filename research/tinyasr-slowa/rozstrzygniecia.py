@@ -1,4 +1,5 @@
-"""Stosuje reguły z KRYTERIA.md do wyniki_a.json i wyniki_b.json. Zapisuje rozstrzygniecia.json i tabelę warstw w Markdown.
+"""Stosuje reguły z KRYTERIA.md do wyniki_a.json i wyniki_b.json. Zapisuje rozstrzygniecia.json
+i wypisuje tabelę warstw do README.md. Kolumny z po_fakcie.json powstały po poznaniu wyników.
 
 Użycie: python rozstrzygniecia.py
 """
@@ -48,14 +49,16 @@ def main():
     (HERE / "rozstrzygniecia.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for k, v in out.items():
         print(k, "→", v)
-    p = lambda x: f"{100 * x[0]:.0f} ({100 * x[1]:.0f}–{100 * x[2]:.0f})"
+    after = json.loads((HERE / "po_fakcie.json").read_text(encoding="utf-8"))
+    p = lambda x: f"{100 * x[0]:.0f}"
     rows = []
     for i, n in enumerate(NAMES):
-        w = b["warstwy"]
-        rows.append([n, p(main_["słowo"]["podobne"]["trafność"][i]["wynik"]), p(main_["słowo"]["podobne"]["przewaga"][i]["wynik"]),
+        gain, far = main_["słowo"]["podobne"]["przewaga"][i]["wynik"], after["a"]["odleglosci"][i]
+        rows.append([n, p(main_["słowo"]["podobne"]["trafność"][i]["wynik"]), f"{p(gain)} ({100 * gain[1]:.0f}–{100 * gain[2]:.0f})",
                      p(a["serie"]["losowe wagi 1"]["słowo"]["podobne"]["przewaga"][i]["wynik"]),
+                     p(far["to samo słowo, dwa głosy"]), p(far["podobne słowa, ten sam głos"]),
                      p(main_["głos"]["różne"]["trafność"][i]["wynik"]), p(main_["słowo czy głos"]["podobne"]["trafność"][i]["wynik"]),
-                     f"{100 * w['po, okno +0 ms'][i]['zmiana_wobec_innego_slowa'][0]:.1f}", p(w["przed, okno +0 ms"][i]["znaczenie_trafnosc"]), p(w["po, okno +0 ms"][i]["znaczenie_trafnosc"])])
+                     *[f"{p(r['wlasne'])} / {p(r['obce'])}" for r in (after["b"]["przed"]["warstwy"][i], after["b"]["po"]["warstwy"][i])]])
     print("\n".join("| " + " | ".join(r) + " |" for r in rows))
 
 

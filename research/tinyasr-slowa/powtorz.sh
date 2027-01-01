@@ -13,5 +13,5 @@ for zestaw in robocze końcowe; do
   "$python" pomiar_b.py licz "$pobrane" "$robocze" "$zestaw"
   "$python" pomiar_b.py wynik "$pobrane" "$robocze" "$zestaw"
 done
-"$python" rozstrzygniecia.py
 "$python" po_fakcie.py "$pobrane" "$robocze"
+"$python" rozstrzygniecia.py

@@ -2,15 +2,18 @@
 
   python research/net-dim/losowe.py [LICZBA] [ZIARNO]
 
+Przyjęta sieć musi dać te same bity na 205 własnych wejściach i mieć tę samą postać po optymalizacji.
 Każdą przyjętą sieć potem psujemy: w samej wersji do tłumaczenia albo tak samo w niej i w programie.
 """
 
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 import random
 import re
 import sys
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -22,9 +25,11 @@ import onnxruntime as ort
 from aim_lang.net.build import shapes_in
 from aim_lang.net.convert import translate
 from aim_lang.net.limits import DEFAULT
-from aim_lang.net.origin import check_structure, compare_origin
+from aim_lang.net.origin import check_folding, check_structure, compare_origin
 from aim_lang.net.sizes import resize
 from aim_lang.net.verify import compare, structure
+
+EXTRA = 200  # Dodatkowe wejścia, których verify nie widzi.
 
 
 class Builder:
@@ -33,7 +38,7 @@ class Builder:
     def __init__(self, rng, width):
         self.rng, self.width, self.number = rng, width, 0
         self.nodes, self.weights, self.described = [], {}, []
-        self.current, self.sizes = "x", {}
+        self.current, self.sizes_allowed = "x", True
 
     def op(self, kind, *args, **attrs):
         self.number += 1
@@ -63,7 +68,7 @@ class Builder:
         how = self.rng.random()
         if how < .5:
             return self.op("Gather", shape, self.fixed(np.int64(axis)), axis=0)
-        if how < .8:
+        if how < .93 or not self.sizes_allowed:
             part = self.op("Slice", shape, self.fixed([axis]), self.fixed([axis + 1]))
             return self.op("Squeeze", part, self.fixed([0]))
         whole = self.op("Size", source)
@@ -142,6 +147,28 @@ class Builder:
                 last, T.FLOAT, self.rng.choice([None, ["N", "T", self.width]]))]))
         self.current = self.op("If", test, then_branch=branches[0], else_branch=branches[1])
 
+    def scaled_conv(self):
+        """Splot, za którym stoi liczba z rozmiaru. ONNX Runtime wlicza ją w wagi, jeśli uzna ją za stałą."""
+        channels = self.rng.randint(1, 5)
+        x = self.op("Transpose", self.current, perm=[0, 2, 1])
+        bias = [self.floats(channels)] if self.rng.random() < .5 else []
+        x = self.op("Conv", x, self.floats(channels, self.width, 1), *bias)
+        factor = self.op("Cast", self.size(self.rng.choice([0, 1])), to=T.FLOAT)
+        x = self.op(self.rng.choice(["Mul", "Add", "Div"]), x, factor)
+        if self.rng.random() < .3:
+            x = self.op("Mul", x, self.fixed(np.float32(self.rng.random() + .1)))
+        self.current, self.width = self.op("Transpose", x, perm=[0, 2, 1]), channels
+
+    def sign_of_zero(self):
+        """Dzielenie przez różnicę z zerem policzonym z rozmiaru, czuły na znak zera."""
+        axis = self.rng.choice([0, 1])
+        size = self.size(axis)
+        zero = self.op("Cast", self.op("Sub", size, self.size(axis)), to=T.FLOAT)
+        shifted = self.op("Add", self.current, self.fixed(np.float32(.3)))  # Bez 0/0 w próbach.
+        x = self.op(self.rng.choice(["Add", "Sub"]), self.op("Neg", shifted), zero)
+        one, low, high = (self.fixed(np.float32(v)) for v in (1, -10, 10))
+        self.current = self.op("Clip", self.op("Div", one, x), low, high)
+
     def plain(self):
         if self.rng.random() < .5:
             width = self.rng.randint(1, 6)
@@ -161,12 +188,66 @@ class Builder:
         self.nodes = [node for node in self.nodes if node.output[0] in used]
 
 
+def chain(rng):
+    """Łańcuch Conv, MatMul, Gemm i BatchNormalization przepleciony liczbami z rozmiaru i zwykłymi stałymi.
+
+    Właśnie takie sąsiedztwa ONNX Runtime łączy w jedno działanie, więc liczy się kolejność jego kroków.
+    """
+    b, conv, wide = Builder(rng, 1), rng.random() < .5, rng.randint(1, 3)
+    shape = [3, wide, 3, 3] if conv else [3, wide]
+    b.sizes_allowed = False
+    spread = [wide, 1, 1] if conv else [wide]
+
+    def scalar():
+        value = b.op("Cast", b.size(0), to=T.FLOAT)
+        how = rng.randrange(4)
+        if how < 2:
+            value = b.op("Sub" if how else "Div", value, b.fixed(np.float32(3)))  # Równo 0 albo 1.
+        elif how == 2:
+            value = b.op(rng.choice(["Sqrt", "Log", "Sin"]), value)
+        return b.op("Mul", value, b.floats(*spread)) if rng.random() < .4 else value
+
+    for _ in range(rng.randint(2, 7)):
+        how, x = rng.random(), b.current
+        if how < .3 and conv:
+            b.current = b.op("Conv", x, b.floats(wide, wide, 1, 1), *([b.floats(wide)] if rng.random() < .5 else []))
+        elif how < .3:
+            b.current = (b.op("MatMul", x, b.floats(wide, wide)) if rng.random() < .5 else
+                         b.op("Gemm", x, b.floats(wide, wide), b.floats(wide)))
+        elif how < .38 and conv:
+            ones = [b.fixed(np.random.default_rng(rng.randrange(1 << 30)).uniform(.1, 2, wide).astype(np.float32))
+                    for _ in range(4)]
+            b.current = b.op("BatchNormalization", x, *ones)
+        elif how < .48:
+            b.current = b.op(rng.choice(["Relu", "Identity", "Neg", "Abs", "Sigmoid", "Tanh"]), x)
+        else:
+            other = scalar() if rng.random() < .6 else b.floats(*rng.choice([[], [1], spread])) if rng.random() < .7 \
+                else b.fixed(np.float32(rng.choice([0, 1])))
+            kind = rng.choice(["Mul", "Add", "Sub", "Div", "Mul", "Add"])
+            args = [other, x] if kind in ("Mul", "Add") and rng.random() < .3 else [x, other]
+            b.current = b.op(kind, *args)
+    b.nodes.append(helper.make_node("Add", [b.current, "x"], ["y"]))
+    used = {name for node in b.nodes for name in node.input} | {"y"}
+    while any(node.output[0] not in used for node in b.nodes):
+        b.nodes = [node for node in b.nodes if node.output[0] in used]
+        used = {name for node in b.nodes for name in node.input} | {"y"}
+    graph = helper.make_graph(
+        b.nodes, "losowa", [helper.make_tensor_value_info("x", T.FLOAT, ["N", *shape[1:]])],
+        [helper.make_tensor_value_info("y", T.FLOAT, ["N", *shape[1:]])],
+        [numpy_helper.from_array(np.asarray(v), k) for k, v in b.weights.items() if k in used])
+    return helper.make_model(graph, opset_imports=[helper.make_opsetid("", rng.choice([13, 17, 21]))],
+                             ir_version=8), {"N": 3}, tuple(shape)
+
+
 def network(rng):
+    if rng.random() < .4:
+        return chain(rng)
     width = rng.randint(1, 6)
     b = Builder(rng, width)
     b.plain()
     for _ in range(rng.randint(1, 4)):
-        rng.choice([b.reshape, b.positions, b.scale, b.mask, b.last, b.spread, b.plain, b.choice])()
+        rng.choice([b.reshape, b.positions, b.scale, b.mask, b.last, b.spread, b.plain, b.choice, b.scaled_conv,
+                    b.sign_of_zero])()
     b.finish()
     names = rng.choice([("N", "T"), ("N", "N"), (None, "T"), ("batch size", "seq.len")])
     graph = helper.make_graph(
@@ -190,6 +271,52 @@ def outputs(model, samples, optimize):
         options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
     session = ort.InferenceSession(model.SerializeToString(), options, providers=["CPUExecutionProvider"])
     return [(y.dtype.str, y.shape, y.tobytes()) for x in samples for y in session.run(None, {"x": x})]
+
+
+def optimized_form(model):
+    """Skrót całej sieci po optymalizacji. Równe skróty to te same działania na tych samych liczbach."""
+    def digest(*parts):
+        return sha256(repr(parts).encode()).hexdigest()
+
+    def tensor(value):
+        return digest(value.data_type, tuple(value.dims), numpy_helper.to_array(value).tobytes())
+
+    def visit(graph, scope):
+        scope = {**scope, **{t.name: tensor(t) for t in graph.initializer}}
+        for node in graph.node:
+            attrs = {a.name: visit(a.g, scope) if a.type == a.GRAPH else tensor(a.t) if a.type == a.TENSOR
+                     else helper.get_attribute_value(a) for a in node.attribute}
+            if node.domain in ("", "ai.onnx"):  # ONNX Runtime czasem dopisuje wartości domyślne.
+                for name, attr in onnx.defs.get_schema(node.op_type, opset, "").attributes.items():
+                    if attr.default_value.type:
+                        attrs.setdefault(name, helper.get_attribute_value(attr.default_value))
+            args = [scope.get(name, "") for name in node.input]
+            if node.op_type == "Reshape":  # Ten sam wymiar bywa zapisany liczbą albo jako -1.
+                args[1] = sizes[node.output[0]]
+            key = digest(node.domain, node.op_type, sorted(attrs.items()), args)
+            scope.update({name: digest(key, i) for i, name in enumerate(node.output)})
+        return [scope[v.name] for v in graph.output]
+
+    def load(model, path=None):
+        options = ort.SessionOptions()
+        options.log_severity_level = 4
+        options.intra_op_num_threads = options.inter_op_num_threads = 1
+        if path:
+            options.optimized_model_filepath = str(path)
+        return ort.InferenceSession(model.SerializeToString(), options, providers=["CPUExecutionProvider"])
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "siec.onnx"
+        load(model, path)
+        result = onnx.load(path)
+    opset = next(v.version for v in result.opset_import if v.domain in ("", "ai.onnx"))
+    graph, probed = result.graph, onnx.ModelProto.FromString(result.SerializeToString())
+    names = [node.output[0] for node in graph.node if node.op_type == "Reshape"]
+    probed.graph.output.extend(onnx.ValueInfoProto(name=name) for name in names)
+    shape = [d.dim_value for d in graph.input[0].type.tensor_type.shape.dim]
+    found = load(probed).run(names, {graph.input[0].name: np.ones(shape, np.float32)}) if names else ()
+    sizes = {name: value.shape for name, value in zip(names, found)}
+    return visit(graph, {graph.input[0].name: "wejście"})
 
 
 def spoil(rng, sized, program):
@@ -243,24 +370,35 @@ def examine(seed):
         return "odmowa: " + re.sub("'[^']*'|[0-9]+", "…", str(exc))[:160], None, None
     data = np.random.default_rng(seed)
     samples = [data.normal(size=shape, scale=scale).astype(np.float32) for scale in (.01, 1, 1, 30, 1000)]
+    for i in range(EXTRA):
+        x = data.normal(size=shape) * 10.0 ** data.integers(-3, 4)
+        samples.append((np.round(x) if i % 4 == 0 else x).astype(np.float32))
     for dim, size in zip(original.graph.input[0].type.tensor_type.shape.dim, shape):
         dim.dim_value = size
-    fast, plain = (outputs(original, samples, on) == outputs(program, samples, on) for on in (True, False))
+    plain = outputs(original, samples[:5], False) == outputs(program, samples[:5], False)
     if not checked or not plain or not report["layers"]["exact"] or not report["untouched"]["plain"]["exact"]:
         return "BŁĄD: różnica bez optymalizacji", None, None
-    if not report["final"]["exact"]:
-        # ONNX Runtime nie zastępuje stałą Size ani dwóch porównań sprzed opsetu 16, bo nie zna ich kształtu.
+    fast = outputs(original, samples, True) == outputs(program, samples, True)
+    try:
+        check_folding(sized)
+    except ValueError:
+        # ONNX Runtime nie zna rozmiaru Size ani kształtu dwóch porównań sprzed opsetu 16.
         left = {"Size"} | ({"LessOrEqual", "GreaterOrEqual"} if original.opset_import[0].version < 16 else set())
         reason = "odmowa" if left & {node.op_type for node in original.graph.node} else "BŁĄD"
-        return f"{reason}: różnica tylko po optymalizacji, rozmiary w oryginale nie stały się stałymi", None, None
-    if not fast:
-        return "BŁĄD: verify mówi, że zgodne, a wyniki są inne", None, None
+        seen = ("te same bity" if fast else "INNE BITY") + ", próby " + (
+            "nic nie widzą" if report["final"]["exact"] else "widzą różnicę")
+        return f"{reason}: rozmiar nie staje się stałą w ONNX Runtime ({seen})", None, None
+    if not fast or not report["final"]["exact"]:
+        return "BŁĄD: przyjęta sieć daje inne bity", None, None
+    if optimized_form(original) != optimized_form(program):
+        return "BŁĄD: przyjęta sieć jest inaczej optymalizowana", None, None
     ready = {**sized.precomputed, "untouched": report["untouched"]["optimized"]}
     kind = spoil(rng, sized, program)
     if kind is None:
         return "zgodne", ready, None
     try:
         check_structure(sized, pairs)
+        check_folding(sized)
         noticed = not compare_origin(sized, program, None, True, True)["exact"]
     except (ValueError, KeyError):
         noticed = True

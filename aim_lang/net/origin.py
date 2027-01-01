@@ -6,6 +6,9 @@ Kontrola budowy celowo nie korzysta z niczego, co zapisano podczas przygotowania
 """
 
 from contextlib import contextmanager
+import math
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import onnx
@@ -130,6 +133,70 @@ def check_structure(sized, pairs):
             refuse(f"zniknęło coś, co było zbędne już w oryginale, {what}")
     return {"exact": True, "operations": len(a.node), "unchanged": len(kept), "precomputed": len(ready),
             "unneeded": len(a.node) - len(kept) - len(ready)}
+
+
+def _sizes_only(source, names):
+    """Wycinek oryginału, który daje wyniki names. Duże wagi, z których liczy się tylko rozmiar, to wejścia."""
+    graph = source.graph
+    values, measured = set(names), set()  # Potrzebna wartość albo sam rozmiar.
+    for node in reversed(graph.node):
+        if node.output[0] in values:
+            (measured if node.op_type in ("Shape", "Size") else values).update(_uses(node))
+        elif node.output[0] in measured:
+            measured.update(_uses(node))
+
+    def hollow(name, tensor):
+        # Mniejsze tablice bywają wymiarami lub osiami, więc zostają.
+        return name not in values and math.prod(tensor.dims) > 64
+
+    result = onnx.ModelProto(ir_version=source.ir_version, opset_import=source.opset_import)
+    result.graph.name = "rozmiary"
+    result.graph.input.extend(graph.input)
+
+    def enter(name, tensor):
+        result.graph.input.append(onnx.helper.make_tensor_value_info(name, tensor.data_type, tensor.dims))
+
+    for tensor in graph.initializer:
+        if tensor.name in values | measured:
+            if hollow(tensor.name, tensor):
+                enter(tensor.name, tensor)
+            else:
+                result.graph.initializer.append(tensor)
+    for node in graph.node:
+        name = node.output[0]
+        if name in values or name in measured:
+            if node.op_type == "Constant" and hollow(name, node.attribute[0].t):
+                enter(name, node.attribute[0].t)
+            else:
+                result.graph.node.append(node)
+    result.graph.output.extend(onnx.ValueInfoProto(name=name) for name in names)
+    return result
+
+
+def check_folding(sized):
+    """Odmów, gdy ONNX Runtime nie zamienia w oryginale na stałą tego, co program ma gotowe.
+
+    Oryginał i program byłyby wtedy po optymalizacji różnymi sieciami. Próby mogą tego nie pokazać,
+    dlatego pytamy samego ONNX Runtime, czy po optymalizacji wycinka zostało jakieś działanie.
+    """
+    source = sized.source
+    made = {node.output[0]: node.op_type for node in source.graph.node}
+    names = [tensor.name for tensor in sized.model.graph.initializer if tensor.name in made]
+    if not names:
+        return
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "rozmiary.onnx"
+        make_session(_sizes_only(source, names), save=path)
+        left = onnx.load(path).graph.node
+    if not left:
+        return
+    sizes = _from_sizes(source.graph)
+    # Nazwę działania bierzemy z oryginału, bo ONNX Runtime wstawia też własne, np. Cast przy f16.
+    first = next((name for node in left for name in node.output if name in sizes), names[0])
+    raise ValueError(
+        f"ONNX Runtime nie zamienia na stałą działania {made[first]}, które daje {first!r}, choć zależy "
+        "ono tylko od rozmiaru wejścia. Oryginał i program byłyby więc inaczej optymalizowane i mogłyby dać inne "
+        "ostatnie bity, nawet gdy próby tego nie pokazują. AIM nie tworzy takiego programu.")
 
 
 @contextmanager

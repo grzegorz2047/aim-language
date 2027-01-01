@@ -15,12 +15,12 @@ from safetensors.numpy import load, save
 
 from .branches import flat_nodes, has_if, subgraphs
 from .syntax import format_net, parse_net
-from .build import DTYPES, GRAPH_OPS, build_net, port, shapes_in
+from .build import DTYPES, GRAPH_OPS, OpenInput, build_net, port, shapes_in
 from .convert import LIMIT, digest, file_info, load_reference, read_limited, read_program, translate
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
-from .origin import check_structure, compare_origin
+from .origin import check_folding, check_structure, compare_origin
 from .sizes import parse_dims, resize
 from .verify import compare, make_session, structure
 from .wire import same_bytes
@@ -290,6 +290,7 @@ def _verify(args, limits):
         pairs = parse_dims(args.dim)
         _, sized, snapshot = load_reference(ref, limits, partial(resize, pairs))
         built = check_structure(sized, pairs)
+        check_folding(sized)
         original, shapes = sized.model, sized.shapes
     else:
         original, shapes, snapshot = load_reference(ref, limits)
@@ -318,7 +319,11 @@ def _verify(args, limits):
         files[dest] = text.encode("utf-8")
         manifest = {p.name: file_info(raw) for p, raw in files.items()}
     else:
-        model, manifest = _model(args.source, limits=limits)
+        try:
+            model, manifest = _model(args.source, limits=limits)
+        except OpenInput as exc:
+            raise ValueError(f"Program {args.source.name!r} musi mieć stałe wymiary wejścia. {exc.problem} "
+                             "Oryginał ze zmiennym wymiarem podaj w --against.") from None
         report = {"program": str(args.source)}
     report["files"] = manifest
     report["program_bytes"] = sum(item["bytes"] for item in manifest.values())

@@ -80,6 +80,14 @@ def port(value_info, limits=DEFAULT) -> Port:
     return Port(value_info.name, _TYPES[tensor.elem_type], shape)
 
 
+class OpenInput(ValueError):
+    """Wejście z wymiarem bez liczby. problem to sam opis, bez podpowiedzi o --dim."""
+
+    def __init__(self, problem, hint):
+        super().__init__(f"{problem} {hint}")
+        self.problem = problem
+
+
 def source_port(value_info, limits=DEFAULT) -> Port:
     """Jak port, ale dla wejścia sieci. Podpowiada, jak ustalić brakujące wymiary."""
     try:
@@ -87,7 +95,7 @@ def source_port(value_info, limits=DEFAULT) -> Port:
     except ValueError as exc:
         if value_info.type.tensor_type.elem_type not in _TYPES or not open_dims(value_info):
             raise
-        raise ValueError(f"{exc} {dims_hint(value_info)}") from None
+        raise OpenInput(str(exc), dims_hint(value_info)) from None
 
 
 def _check_tensor(tensor, limits):

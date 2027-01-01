@@ -29,13 +29,16 @@ MIN_BATCH, MAX_BATCH, ARRAY = 32 << 20, 256 << 20, 512
 SEED, GENERATED = 230, 16
 
 
-def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True) -> ort.InferenceSession:
+def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True, save=None) -> ort.InferenceSession:
+    """save to ścieżka, pod którą ONNX Runtime zapisze sieć po optymalizacji."""
     options = ort.SessionOptions()
     # Przechwycone błędy trafią do CLI. Natywny logger może wypisać surowe nazwy z pliku.
     options.log_severity_level = 4
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     options.graph_optimization_level = (ort.GraphOptimizationLevel.ORT_ENABLE_ALL if optimize
                                         else ort.GraphOptimizationLevel.ORT_DISABLE_ALL)
+    if save is not None:
+        options.optimized_model_filepath = str(save)
     try:
         data = model if isinstance(model, bytes) else model.SerializeToString()
         return ort.InferenceSession(data, options,

@@ -89,12 +89,14 @@ Takie modele często same liczą rozmiary, na przykład żeby przestawić tabel�
 
 - Liczby całkowite i logiczne zależne od rozmiaru AIM liczy zawsze. Ułamki tylko tam, gdzie stoi działanie, którego język nie ma, np. `Range` lub `Sin` w tabeli położeń. Pozostałe, np. pierwiastek z długości, widać nadal w programie.
 - Działań na samych wagach AIM nie upraszcza. Nie liczy też warunku `if` ani niczego wewnątrz jego gałęzi. `Shape` w gałęzi oznacza odmowę.
-- Gdy rozmiar zależy od danych, a nie od długości, np. po `NonZero`, AIM odmawia.
+- Gdy rozmiar zależy od danych, a nie od długości, np. po `NonZero`, AIM odmawia. Odmawia też, gdy po drodze stoi działanie, którego nie liczy z góry, np. `ReduceMax`, i podaje jego nazwę.
 - Limity `--max-weights` i `--max-steps` dotyczą oryginału razem z działaniami, które znikną, oraz gotowego programu.
 
 ### Co jest sprawdzane
 
 Najpierw AIM sprawdza budowę, bez patrzenia na liczby. Każde działanie oryginału musi zostać bez zmian, stać się stałą zależną tylko od rozmiaru albo nie wpływać już na wynik. Potem porównuje wyniki na tych samych próbach.
+
+Między tymi krokami AIM pyta sam ONNX Runtime, czy w oryginale z wpisaną długością zamieni na stałe wszystko, co program ma już policzone. Jeśli nie, `convert` i `verify` odmawiają z kodem 2 i podają nazwę działania. Oryginał i program byłyby wtedy inaczej optymalizowane, a ostatnie bity mogłyby się różnić także na danych, których nie ma w próbach. Dlatego taka odmowa nie zależy od wyników prób. Dotyczy to zawsze sieci, w których policzona stała zależy od `Size`, zwykle także `<=` i `>=` na rozmiarach w plikach sprzed opsetu 16 oraz tabel położeń `f16` z `Sin` lub `Cos`.
 
 | Porównanie z programem AIM | Czego wymaga AIM |
 |---|---|
@@ -107,7 +109,7 @@ Ostatni wiersz wynika z działania ONNX Runtime. Gdy nie zna długości, inaczej
 
 Wszystko liczone jest na jednym wątku. Oryginał uruchomiony na kilku wątkach może różnić się ostatnimi bitami, np. w `Log` i `Sin`.
 
-W `--json` wymiary są w polu `dimensions`, policzone stałe w `precomputed`, a porównanie z oryginałem w `original`. Różnica w jednym z trzech pierwszych wierszy tabeli daje kod 1 i `convert` niczego nie zapisuje. Dla liczb `f16` takie odmowy są częstsze, bo ONNX Runtime pomija część zaokrągleń, gdy działania stoją obok siebie. Jeśli różnica pojawia się dopiero po optymalizacji, komunikat mówi o tym wprost. Zdarza się to w sieciach, które czytają rozmiar przez `Size`, bo ONNX Runtime nie zamienia go na stałą i łączy działania inaczej niż w programie AIM.
+W `--json` wymiary są w polu `dimensions`, policzone stałe w `precomputed`, a porównanie z oryginałem w `original`. Różnica w jednym z trzech pierwszych wierszy tabeli daje kod 1 i `convert` niczego nie zapisuje. Jeśli pojawia się dopiero po optymalizacji, komunikat mówi o tym wprost.
 
 ## Warunek if
 

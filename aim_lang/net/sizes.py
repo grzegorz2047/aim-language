@@ -119,6 +119,7 @@ class _Walk:
         source = self.graph.input[0].type.tensor_type
         self.types, self.total = {}, 0
         self.fixed = {}  # Wagi i stałe zapisane w pliku.
+        self.made = {}   # Działania już obejrzane, według nazwy wyniku.
         self.values = Values(model, limits, self.types, self.fixed)
         # Warunku If nie liczymy nigdy, nawet jeśli zależy tylko od rozmiaru.
         self.tests = {node.input[0] for node in self.graph.node if node.op_type == "If"}
@@ -150,6 +151,7 @@ class _Walk:
 
     def visit(self, node, inside=False):
         name = node.output[0]
+        self.made[name] = node
         if node.op_type == "Constant":
             self.add_fixed(name, node.attribute[0].t)
             return
@@ -215,14 +217,33 @@ class _Walk:
         kind = found.get(node.output[0], TypeProto())
         if not kind.tensor_type.HasField("shape") or any(
                 dim.WhichOneof("value") != "dim_value" for dim in kind.tensor_type.shape.dim):
-            raise ValueError(f"Nie udało się ustalić wymiarów wyniku {node.output[0]!r} działania {node.op_type}. "
-                             "Zależą od danych albo od działań na stałych, a nie tylko od rozmiaru wejścia.")
+            obstacle = self.obstacle(node)
+            raise ValueError(f"Nie udało się ustalić wymiarów wyniku {node.output[0]!r} działania {node.op_type}. " + (
+                f"Zależą od wyniku {obstacle.output[0]!r} działania {obstacle.op_type}, "
+                "a tego działania AIM nie liczy z góry." if obstacle else
+                "Zależą od danych albo od działań na stałych, a nie tylko od rozmiaru wejścia."))
         shape = shape_of(kind)
         # Samo wnioskowanie ONNX nie porównuje liczby elementów przed zmianą kształtu i po niej.
         if any(d < 0 for d in shape) or (node.op_type == "Reshape"
                                         and math.prod(shape) != math.prod(shape_of(kinds[node.input[0]]))):
             raise self.misfit(node, data)
         return kind
+
+    def obstacle(self, node):
+        """Działanie spoza listy, które dostało same rozmiary i stałe, a od jego wyniku zależą wymiary."""
+        waiting = list(node.input if node.op_type in ("Range", "ConstantOfShape") else node.input[1:])
+        seen = set()
+        while waiting:
+            name = waiting.pop()
+            made = self.made.get(name)
+            if name in seen or made is None or self.values.known(name):
+                continue
+            seen.add(name)
+            if (made.op_type not in PRECOMPUTED and all(map(self.values.known, made.input))
+                    and not self.values.sized.isdisjoint(made.input)):
+                return made
+            waiting += made.input
+        return None
 
     def misfit(self, node, data):
         shown = ", ".join(f"{name!r} {_shown(self.types[name])}" + (
@@ -314,7 +335,8 @@ def _describe(graph, types):
         if node.op_type == "If":
             for branch in subgraphs(node):
                 for value in (*branch.value_info, *branch.output):
-                    _settle(value, types[value.name])
+                    if value.HasField("type"):  # ONNX pozwala pominąć typ wyniku gałęzi.
+                        _settle(value, types[value.name])
 
 
 def _prepare(source, limits):

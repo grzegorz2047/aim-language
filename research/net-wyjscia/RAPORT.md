@@ -118,6 +118,9 @@ Pierwszy błąd z listy wyżej jest też w `main` dla sieci z jednym wyjściem i
 jednym wyjściu nic nie miało się zmienić. Potrzebna kontrola już istnieje (`check_same_optimized`), trzeba ją tylko
 włączyć dla jednego wyjścia. Wymaga to decyzji właściciela.
 
+**Poprawione później.** Kontrola działa już także przy jednym wyjściu. Wyniki prób i koszt są w
+[raporcie o `if`](../net-warunek/RAPORT.md#ta-sama-optymalizacja-wzorca-i-programu).
+
 ## Czego nie sprawdzono
 
 - Trzech prawdziwych sieci z laboratorium.

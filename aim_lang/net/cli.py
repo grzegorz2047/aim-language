@@ -420,7 +420,7 @@ def _verify(args, limits):
             if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
                 check_optimized(sized, model, cases, auto)  # Próby niczego tu nie rozstrzygają.
             report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
-        elif several and has_if(original.graph) and proof["exact"] and graph_check["exact"]:
+        elif has_if(original.graph) and proof["exact"] and graph_check["exact"]:
             check_same_optimized(original, model, cases, auto)
     except ValueError as exc:
         if not swapped or len(model.graph.input) != 1:

@@ -185,6 +185,41 @@ Drugi i trzeci przegląd, po tej zmianie:
 5. Komunikat `--require-branches` nie wspominał o próbach, których wybór zmieniła optymalizacja.
 6. Odmowy dla zagnieżdżonego `If` i dla opcji użytej poza `net` podawały mylący powód.
 
+## Ta sama optymalizacja wzorca i programu
+
+Dodane później, na kodzie z kilkoma wyjściami (`7c73a21`). ONNX Runtime 1.32 dopisuje w gałęziach własne nazwy i nie
+sprawdza, czy są wolne. Sieć z `if` i jednym wyjściem mogła przez to przejść próby, a na innych danych dać inne bity.
+`convert` i `verify` porównują teraz obie sieci po optymalizacji także przy jednym wyjściu (`check_same_optimized`)
+i odmawiają z kodem 2.
+
+Losowe sieci, Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.32 (`losowe.py 1000 0` i `losowe.py 1000 1000`):
+
+| Sieci przepuszczone przez `convert` | Liczba | Przyjęte | Odmowa tej kontroli | Inna odmowa |
+|---|---:|---:|---:|---:|
+| Zwykłe nazwy i nazwy jak w PyTorch | 5004 | 4238 | 0 | 766 |
+| Nazwa zajęta przez ONNX Runtime | 2039 | 875 | 334 | 830 |
+
+- Żadna dobra sieć nie została odrzucona przez tę kontrolę. Inne odmowy to NaN, nieskończoność albo stały wynik.
+  Przy zajętej nazwie ONNX Runtime najczęściej sam zgłasza powtórzoną nazwę.
+- Każda przyjęta sieć dała te same bity na 240 wejściach, których `verify` nie widzi. Potem przyjął ją też `verify`.
+- Z 334 odrzuconych 194 dały na tych wejściach inne bity. Pozostałe mają ten sam układ, a po samej zmianie nazwy
+  przechodzą tę kontrolę. Część z nich mogłaby nigdy nie dać innego wyniku.
+
+Na ONNX 1.17 i ONNX Runtime 1.20 (Python 3.12) przeszły testy `if` i kilku wyjść oraz 150 losowych sieci.
+
+Całe polecenia, mediana z 8 uruchomień na przemian (`koszt.py`), w nawiasie najmniejsza i największa wartość:
+
+| Sieć | Polecenie | Czas dawniej | Czas teraz | Szczyt dawniej | Szczyt teraz |
+|---|---|---:|---:|---:|---:|
+| Mała, 1 `if` | `convert` | 0,29 s (0,28–0,29) | 0,29 s (0,29–0,46) | 121 MiB | 121 MiB |
+| | `verify` | 0,28 s (0,27–0,29) | 0,29 s (0,28–0,30) | 119 MiB | 119 MiB |
+| 200 małych `if` | `convert` | 1,43 s (1,40–1,55) | 1,61 s (1,51–1,86) | 158 MiB | 158 MiB |
+| | `verify` | 1,40 s (1,36–1,58) | 1,54 s (1,48–1,68) | 155 MiB | 155 MiB |
+| 3 `if`, wagi 48 MiB | `convert` | 4,54 s (4,38–5,52) | 4,93 s (4,69–5,59) | 449 MiB (433–465) | 461 MiB (449–489) |
+| | `verify` | 1,74 s (1,70–1,89) | 2,11 s (2,00–2,83) | 403 MiB (389–434) | 400 MiB (394–426) |
+
+Szczyt pamięci mieści się w rozrzucie pomiaru.
+
 ## Rozmiar
 
 W `aim_lang` i `aim.py` przybyło 1048 wierszy, ubyło 76. Z tego 208 to nowy plik `branches.py`,

@@ -44,6 +44,7 @@ CHANGES = [
     ("nazwa wyjścia przy różnicy liczb", V, " | _output(self.graph, i)\n", "\n"),
     ("wyjście, do którego dotarła zmiana działania", V, '    if first and different and "output" not in first:', "    if False:"),
     ("ta sama optymalizacja sieci z if", X, "            check_same_optimized(original, model, cases, auto)", "            pass"),
+    ("ta sama optymalizacja przy jednym wyjściu", X, '        elif has_if(original.graph) and proof["exact"]', '        elif several and has_if(original.graph) and proof["exact"]'),
     ("liczniki każdego wyjścia", V, "            if _record(self.stats[i], u, v, self.yinfos[i], index):", "            if _record(self.stats[i], u, v, self.yinfos[i], index) or i:"),
     ("pierwsza różnica, a nie ostatnia", V, "            if different is None:\n                different = _diff", "            if True:\n                different = _diff"),
     ("stały wynik osobno dla każdego", V, "            self.constant = [same and np.array_equal(first, u)\n", "            self.constant = [all(self.constant) and np.array_equal(first, u)\n"),

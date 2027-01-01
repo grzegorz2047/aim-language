@@ -534,6 +534,12 @@ class CompareTests(Commands):
         self.assertEqual(report["first_mismatch"]["output_name"], "b")
 
     def test_name_that_onnx_runtime_makes_up_in_a_branch(self):
+        self.taken_name(two=True)
+
+    def test_name_that_onnx_runtime_makes_up_in_a_branch_with_one_output(self):
+        self.taken_name(two=False)
+
+    def taken_name(self, two):
         """ONNX Runtime łączy MatMul i Add na f16 i dopisuje w gałęzi własną nazwę, nie patrząc, czy jest wolna.
 
         Różnica jest dopiero dla wejść powyżej 1000, więc 16 prób jej nie widzi.
@@ -552,7 +558,8 @@ class CompareTests(Commands):
                  node("Cast", ["half"], ["back"], to=F), node("Add", ["back", "over"], ["sum"]),
                  node("Reshape", ["sum", "flat"], [name]), node("ReduceMax", ["x"], ["top"], keepdims=0),
                  node("Greater", ["top", "zero"], ["test"]), node("If", ["test"], ["y"], then_branch=then, else_branch=other),
-                 node("Neg", ["x"], ["z"])], [2, 3, 4], {"y": [2, 3, 4], "z": [2, 3, 4]},
+                 *([node("Neg", ["x"], ["z"])] if two else [])],
+                [2, 3, 4], {"y": [2, 3, 4], **({"z": [2, 3, 4]} if two else {})},
                 {"w": half(4, 4), "b": half(4), "limit": np.float32(1000), "zero": np.float32(0), "flat": np.int64([6, 4]),
                  "full": np.int64([2, 3, 4])})
         self.convert(source("zwykla"))

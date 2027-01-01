@@ -31,8 +31,8 @@ dane.START = 0          # lfm_test ustawia go dla LFM3
 
 HERE = Path(__file__).resolve().parent
 COMMON, CHOICE = HERE / "wyniki/k2-pospolite.json", HERE / "wyniki/k2-wybor.json"
-SUMS = {"ciagi": "87ad8d6788df5c5068f92d29f649ea293a90187417707519e4f55fd3ee9933f9",
-        "tekst": "ef8192799fec08ac783873fe79cd4fb519581c96b83e564acf6fe48e3cdcb414"}
+SUMS = {"ciagi": "9f360f6eccc792dd24272aa38d9dec5cc884e0ece2fe3e5ebed8a0d98715de1e",
+        "tekst": "ac5e36b36daa77d59d1cb2ce600237cfdb0d68214818340311c038c70132fe6e"}
 MAIN, DRAWS, FIRST = 44, 20, 16
 START_POINTS, MATCH = 100, 10       # z Nanbeige, bez dopasowania. Ważne słowo: 1, czyli bez premii
 CONTROLS = ("bez", "zero", "bez premii", "miejsce wcześniej", "miejsce później", "cudzy wzór")

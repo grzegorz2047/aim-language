@@ -82,7 +82,7 @@ Things that are not supported include `score`, `raster`, `batch`, `pipeline`, re
 
 ## How the check of WebAssembly frames works
 
-- **During packing** AIM checks that the sums of products are exact for every order of addition. If this cannot be guaranteed, it refuses. Integer weights usually pass, trained fractional weights often do not.
+- **During packing** AIM checks that the sums of products are exact for every order of addition. If this cannot be guaranteed, it refuses. Integer weights and networks trained with `weights int8` pass this check, while raw fractional `f32` weights often do not. To read the top-two class gap inside a packed frame, use `margin(model(...))`.
 - **Every time it is opened**, the page checks the checksum of the whole module and compares 256 fixed trials and the examples you gave with the results of the packed model. If there is a difference, the program does not start. This check does not know whether the model matches the current version of the `.aim` file.
 - The number of **different results** in the summary tells you how much the trials show. When it is small, add `--examples`.
 

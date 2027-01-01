@@ -77,7 +77,8 @@ def tune(source, *, name, hidden, output_prefix=None):
     best_key = None
     for shape in shapes:
         trained = fit(data, shape, epochs=plan.epochs, learning_rate=plan.learning_rate,
-                      seed=plan.seed, validation=validation, classes=plan.classes)
+                      seed=plan.seed, validation=validation, classes=plan.classes,
+                      weights=plan.weights, text_ngrams=plan.text_ngrams)
         parameters = sum(w.size + b.size for w, b in trained.layers)
         candidate = {"shape": list(shape), "parameters": parameters,
                      "correct": trained.correct, "validation_correct": trained.validation_correct}

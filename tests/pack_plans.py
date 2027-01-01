@@ -37,8 +37,8 @@ def random_plan(rng, seen):
     sizes = {n: (v[0][0].shape[1], *(w.shape[0] for w, _ in v)) for n, v in nets.items()}
     plan = Plan(width, int(rng.integers(1, 12)), sizes, "f64" if rng.random() < .7 else "f32", version=2)
     plan.node("true"); plan.node("false")
-    ops = ["const", "field", "vector", "min", "max", "argmin", "argmax", "sum", "count", "count2", "masked_sum", "call", "calls", "callall",
-           "label", "abs", "abs-", "not", "select", "digit", "+", "-", "*", "/", "%", "==", "!=", ">", "<", ">=", "<=", "and", "or"]
+    ops = ["const", "field", "vector", "at", "ngrams", "overlap", "trim_prefix", "min", "max", "argmin", "argmax", "sum", "count", "count2", "masked_sum", "call", "calls", "callall",
+           "label", "margin", "abs", "abs-", "not", "select", "digit", "+", "-", "*", "/", "%", "==", "!=", ">", "<", ">=", "<=", "and", "or"]
     pick = lambda test: (lambda c: int(rng.choice(c)) if c else None)([i for i, t in enumerate(plan.types) if test(t)])
     number = lambda t: t.kind == "int"
     for _ in range(rng.integers(20, 90)):
@@ -47,6 +47,13 @@ def random_plan(rng, seen):
             if op == "const": plan.node(op, int(rng.choice([rng.integers(0, 256), rng.integers(-40, 40), rng.integers(-100000, 100000)])))
             elif op == "field": plan.node(op, int(rng.integers(width)))
             elif op == "vector": x, y = sorted(int(v) for v in rng.integers(0, width + 1, 2)); plan.node(op, x, y)
+            elif op == "at":
+                v = pick(lambda t: t.kind == "vector" and t.width > 0)
+                plan.node("at", v, int(rng.integers(0, plan.types[v].width)))
+            elif op == "ngrams":
+                plan.node("ngrams", pick(lambda t: t.kind == "vector"), int(rng.integers(8, 33)))
+            elif op in ("overlap", "trim_prefix"):
+                plan.node(op, pick(lambda t: t.kind == "vector"), pick(lambda t: t.kind == "vector"))
             elif op in ("min", "max", "argmin", "argmax", "sum", "count"):
                 if op in ("min", "max") and rng.random() < .3: plan.node(op)
                 else: plan.node(op, pick(lambda t: t.kind == "vector"))
@@ -57,9 +64,12 @@ def random_plan(rng, seen):
             elif op.startswith("call"):
                 m = str(rng.choice(list(sizes))); n = sizes[m][0]
                 if op == "calls": plan.node("call", m, *(pick(byte) for _ in range(n)))
-                elif op == "call": x = int(rng.integers(0, width - n + 1)); plan.node("call", m, plan.node("vector", x, x + n))
+                elif op == "call":
+                    v = pick(lambda t: t.kind == "vector" and t.width == n)
+                    if v is not None and rng.random() < .5: plan.node("call", m, v)
+                    else: x = int(rng.integers(0, width - n + 1)); plan.node("call", m, plan.node("vector", x, x + n))
                 else: plan.node("call", m)
-            elif op == "label": plan.node(op, pick(lambda t: t.kind == "logits"))
+            elif op in ("label", "margin"): plan.node(op, pick(lambda t: t.kind == "logits"))
             elif op == "abs-": plan.node("abs", pick(lambda t: number(t) and t.low < 0))
             elif op == "abs": plan.node(op, a)
             elif op == "not": plan.node(op, pick(lambda t: t == BOOL))

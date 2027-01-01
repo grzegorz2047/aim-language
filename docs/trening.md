@@ -77,6 +77,8 @@ Program zwraca `2`. Deklaracja `model` określa trzy cechy wejściowe, jedną wa
 | `learning_rate` | Wymagany współczynnik większy od 0 i nie większy od 1. Ułamki zapisuj z kropką. Zbyt duży krok może utrudnić naukę. |
 | `seed` | Opcjonalne ziarno losowania od 0 do 4 294 967 295. Wartość domyślna to 42. Stałe ziarno ułatwia powtórzenie eksperymentu. |
 | `validate` | Opcjonalna ścieżka do osobnego zbioru służącego do oceny wytrenowanej sieci. |
+| `weights` | Opcjonalny format wag: `f32` (domyślnie) albo `int8`. Wariant `int8` zapisuje wagi jako diadyczne wielokrotności `q · 2^e` (`-127…127`), co zachowuje skalę logitów i pozwala dokładnie spakować wielowarstwową ramkę do WebAssembly. |
+| `text_ngrams` | Opcjonalna liczba kubełków n-gramów UTF-8 od 8 do 256 (równa `input`). Pozwala trenować model bezpośrednio z dwukolumnowego pliku CSV (`text,label`) w tym samym układzie co `ngrams(wektor, K)`. |
 
 Model może mieć od 1 do 256 wejść i od 2 do 256 klas. Możesz dodać do siedmiu warstw `hidden` po 1–256 neuronów lub pominąć je wszystkie. Poniższy klasyfikator liniowy korzysta z domyślnego ziarna i pomija walidację.
 

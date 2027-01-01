@@ -82,7 +82,7 @@ Nieobsługiwane są między innymi `score`, `raster`, `batch`, `pipeline`, wznaw
 
 ## Jak działa kontrola ramek WebAssembly
 
-- **Podczas pakowania** AIM sprawdza, czy sumy iloczynów są dokładne przy każdej kolejności dodawania. Jeżeli nie da się tego zagwarantować, odmawia. Wagi całkowite zwykle przechodzą, wytrenowane wagi ułamkowe często nie.
+- **Podczas pakowania** AIM sprawdza, czy sumy iloczynów są dokładne przy każdej kolejności dodawania. Jeżeli nie da się tego zagwarantować, odmawia. Wagi całkowite i sieci uczone z `weights int8` przechodzą tę kontrolę, natomiast surowe wagi ułamkowe `f32` często nie. Do oceny przewagi najlepszej klasy w spakowanej ramce użyj `margin(model(...))`.
 - **Przy każdym otwarciu** strona sprawdza sumę całego modułu i porównuje 256 stałych prób oraz podane przykłady z wynikami spakowanego modelu. Przy różnicy program się nie uruchomi. Ta kontrola nie wie, czy model odpowiada bieżącej wersji pliku `.aim`.
 - Liczba **różnych wyników** w podsumowaniu mówi, jak wiele pokazują próby. Gdy jest mała, dodaj `--examples`.
 

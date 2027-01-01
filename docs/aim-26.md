@@ -48,6 +48,15 @@ W katalogu z kodem źródłowym działają też `python aim.py text` i `python a
 
 Kod źródłowy zawiera eksperymentalny tryb, który generuje tekst modelem SmolLM2-135M przez SYCL. Działa z jedną kartą i jedną wersją sterownika, a zbudować trzeba go samodzielnie. Nie należy do instalowanego AIM, które nadal korzysta z ONNX. [Wymagania i kolejne kroki](smol-sycl.md)
 
+## Wektory tekstu UTF-8 i `weights int8` w ramkach
+
+W programach `frame`, `record` i `decide` dostępne są nowe operacje na wektorach bajtów UTF-8 zgodne bitowo w NumPy, ONNX Runtime i WebAssembly:
+
+- `trim_prefix(a, b)` usuwa z początku wektora `a` najdłuższy spójny prefiks (co najmniej 4 bajty, na granicach słów) występujący w `b` i uzupełnia koniec zerami.
+- `overlap(a, b)` zwraca procent (`0…100`) czterobajtowych okien znormalizowanego tekstu `a` obecnych w `b`.
+- `ngrams(wektor, K)` zlicza zahaszowane 3-gramy i 4-gramy znakowe do `K` kubełków (`8…256`), a `wyliczony_wektor[i]` odczytuje pojedynczy bajt wyliczonego wektora.
+- `margin(model(...))` zwraca znormalizowaną przewagę dwóch najlepszych logitów (`0…100`), a `weights int8` oraz `text_ngrams K` w bloku `train` uczą klasyfikator gotowy do `aim pack` bez przesterowania `score`.
+
 ## Przed aktualizacją
 
 Zachowaj kopię swoich programów i modeli. Jeśli przechodzisz z 25.0 lub starszej wersji, sprawdź, [które pliki ONNX zbudować ponownie](aim-25.md#które-pliki-onnx-zbudować-ponownie).

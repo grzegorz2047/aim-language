@@ -46,10 +46,25 @@ class GridGraph(Graph):
             return self.const([[op == "true"]], np.bool_)
         if op == "field":
             return self.candidates if args[0] == self.last else self.cast(self.gather([args[0]]), T.INT32)
+        if op == "at":
+            picked = self.op("Gather", self.names[args[0]], self.const([args[1]]), axis=2)
+            return self.op("Squeeze", picked, self.const([2]))
         if op == "vector":
             x = self.op("Slice", "input", self.const([args[0]]), self.const([args[1]]), self.const([1]))
             return self.cast(self.op("Unsqueeze", x, self.const([1])), T.INT32)
-        x = [self.names[k] for k in (args[:1] if op == "digit" else args)]
+        if op == "ngrams":
+            v2 = self.cast(self.op("Squeeze", self.names[args[0]], self.const([1])), T.INT64)
+            res = self.ngrams_tensor(v2, self.plan.type(args[0]).width, args[1])
+            return self.cast(self.op("Unsqueeze", res, self.const([1])), T.INT32)
+        if op in ("overlap", "trim_prefix"):
+            a2 = self.cast(self.op("Squeeze", self.names[args[0]], self.const([1])), T.INT64)
+            b2 = self.cast(self.op("Squeeze", self.names[args[1]], self.const([1])), T.INT64)
+            wa, wb = self.plan.type(args[0]).width, self.plan.type(args[1]).width
+            if op == "overlap":
+                return self.cast(self.overlap_tensor(a2, wa, b2, wb), T.INT32)
+            res = self.trim_prefix_tensor(a2, wa, b2, wb)
+            return self.cast(self.op("Unsqueeze", res, self.const([1])), T.INT32)
+        x = [self.names[k] for k in (args[:1] if op in ("digit", "at", "ngrams") else args)]
         if op in REDUCTIONS:
             return self.reduction(op, x, self.plan.type(args[0]).width)
         if op == "select":

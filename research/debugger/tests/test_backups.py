@@ -8,13 +8,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hard_networks as hard
 from netdbg import backups, synthetic
-from netdbg.backups import Backups
-from netdbg.causes import Causes
+from netdbg.backups import Backups, _Look
+from netdbg.causes import Causes, repeated
 from netdbg.model import parse_piece, softmax
 from netdbg.runner import Runner
 
@@ -109,6 +112,32 @@ class SearchTest(unittest.TestCase):
             if not off:
                 self.assertTrue(np.array_equal(got[1], got[2]))
 
+    def test_steady_amounts_match_a_separate_calculation(self):
+        """Druga tablica: te same wzory, ale ze skalą wejścia z sieci bez zmian. Liczone słowo po słowie w FP64."""
+        m = hard.later("mlp", 1)[0]
+        row, b, c = hard.texts(1, 3)[0], Backups(Causes(m)), m.cfg
+        clean, i = b.b.clean([row]), len(row) - 1
+        word, off = int(Runner(m).run(row).logits[-1].argmax()), {parse_piece("L1.H1"): None, parse_piece("L1.H2"): None}
+        got = b.look(clean, (np.array([0]), np.array([i]), np.array([word])), off)
+        t, size = Runner(m).run(row, ["L1.H1=off", "L1.H2=off"]), lambda x: 1 / np.sqrt((x.astype(float) ** 2).mean(-1, keepdims=True) + c.eps)
+        last = clean.last[0, i].astype(float)
+        d = (m.emb[word] - m.emb.mean(0)) * m.norm / np.sqrt((last ** 2).mean() + c.eps)
+        for l in (2, 3):
+            L = m.layers[l]
+            x = t.resid[l].astype(float)
+            mid = x + np.concatenate(list(t.z[l]), -1) @ L.o.T
+            y = mid[i] * size(clean.mid[l][0])[i] * L.n2
+            gate = L.gate @ y
+            self.assertAlmostEqual(got[2][b.at[parse_piece(f"L{l}.MLP")], 0], float(d @ (L.down @ (gate / (1 + np.exp(-gate)) * (L.up @ y)))), places=3)
+            y = x * size(clean.resid[l][0]) * L.n1
+            for h in range(c.heads):
+                q, k, v = (y @ w[h * c.head:(h + 1) * c.head].T for w in (L.q, L.k, L.v))
+                angle = i * c.theta ** (-np.arange(c.head // 2) / (c.head // 2)), np.arange(len(row))[:, None] * c.theta ** (-np.arange(c.head // 2) / (c.head // 2))
+                turn = lambda v, a: v[..., :c.head // 2] * np.cos(a) - v[..., c.head // 2:] * np.sin(a), lambda v, a: v[..., c.head // 2:] * np.cos(a) + v[..., :c.head // 2] * np.sin(a)
+                qq, kk = np.concatenate([f(q[i], angle[0]) for f in turn], -1), np.concatenate([f(k, angle[1]) for f in turn], -1)
+                a = softmax((kk @ qq)[None] / np.sqrt(c.head))[0]
+                self.assertAlmostEqual(got[2][b.at[parse_piece(f"L{l}.H{h}")], 0], float(d @ L.o[:, h * c.head:(h + 1) * c.head] @ (a @ v)), places=3)
+
     def test_search_agrees_with_all_pairs(self):
         """Wszystkie pary głowic po kolei. Szukanie nie może pominąć żadnej, w której zapas pisze wprost do odpowiedzi."""
         for kind in ("para", "rownolegle", "brak"):
@@ -182,6 +211,200 @@ class SearchTest(unittest.TestCase):
                 b.run(**args)
 
 
+def hunt(m, count=16, seed=0, **options):
+    return Backups(Causes(m)).run(hard.texts(count, seed), **options)
+
+
+class HardTest(unittest.TestCase):
+    """Przypadki, na których pierwsza wersja się myliła."""
+
+    def test_amplified_later_parts_do_not_join(self):
+        for kind in ("mlp", "head"):
+            for count in (1, 3):
+                for strength in (0, 0.5, 1):
+                    m, truth = hard.later(kind, strength, count, 2)
+                    r = hunt(m, seed=2)
+                    self.assertEqual([tuple(s["pieces"]) for s in r["sets"] if s["kind"] == "czynny"], truth, (kind, count, strength))
+                    # Połowa zapasu i trzy bloki: brak jednej części z grupy kosztuje około 1, a bez reszty ponad 4. To prawdziwa grupa równoległa.
+                    self.assertEqual(len(r["sets"]) - len(truth), (kind, count, strength) == ("mlp", 3, 0.5))
+
+    def test_independent_heads_are_not_a_backup(self):
+        for args in ((4, 2, 12, 1), (4, 2, 30, 2.5), (4, 1, 6, 0.5), (2, 1, 6, 0.5), (2, 6, 6, 0.5)):
+            self.assertEqual(sure(hunt(hard.independent(*args))), [], args)
+        # Cztery mocne głowice: brak jednej prawie nic nie kosztuje, więc to naprawdę grupa równoległa, choć żadna nie wie o innych.
+        r = hunt(hard.independent(4, 4, 6, 0.5))
+        self.assertEqual([(len(s["pieces"]), s["kind"], s["status"]) for s in r["sets"]], [(4, "rownolegle", "potwierdzony")])
+        self.assertTrue(all(x["alone"] < 1 < 6 < x["need"] for x in r["sets"][0]["checked"]["members"]))
+        m, blocks = hard.two_blocks()
+        b = Backups(Causes(m))
+        look = make(b, hard.texts(8, 0))
+        self.assertEqual(b._judge(look, tuple(map(parse_piece, blocks)))["kind"], "rownolegle")
+
+    def test_passenger_does_not_hide_the_pair(self):
+        for seed in range(4):
+            m, truth = hard.passenger(1, seed)
+            self.assertEqual(sure(hunt(m, seed=seed)), truth, seed)
+
+    def test_sequences_and_chat_without_a_backup(self):
+        for seed in range(3):
+            for kind in ("hamulec", "brak"):
+                m = synthetic.spare(kind, seed)[0]
+                self.assertEqual(sure(Backups(Causes(m)).run(repeated(m, 8, 16).tolist(), kind="ciagi")), [], (kind, seed))
+            m, truth = synthetic.spare("lancuch", seed)
+            r = Backups(Causes(m)).run(repeated(m, 16, 16).tolist(), kind="ciagi")
+            self.assertEqual((sure(r), r["sets"][0]["kind"]), (truth, "rownolegle"))   # Na ciągach wszystkie trzy piszą zawsze.
+
+    def test_copies_stay_in_one_half(self):
+        rows = hard.texts(8, 0)
+        m = hard.later("head", 1)[0]
+        r = Backups(Causes(m)).run([x for row in rows for x in (row, row)])
+        self.assertFalse({n // 2 for n in r["found_on"]} & {n // 2 for n in r["checked_on"]})
+        self.assertIn("Powtórzone teksty: 8", " ".join(r["notes"]))
+        r = Backups(Causes(m)).run([rows[0]] * 10)
+        self.assertEqual((r["checked_on"], [s["status"] for s in r["sets"]]), ([], ["bez sprawdzenia"]))
+
+    def test_left_out_quiet_parts_are_named(self):
+        with mock.patch.object(backups, "QUIET", 1):
+            r = search("rownolegle", 1)[3]
+        self.assertIn("Pominięte części: ", " ".join(r["notes"]))
+        r = search("lancuch", 1, starts=("L0.H1",))[3]
+        self.assertTrue(all("L0.H1" in s["pieces"] for s in r["sets"]))
+        self.assertEqual(search("rownolegle", 1, starts=("L0.H1",))[3]["sets"], [])
+
+    def test_amplified_part_does_not_take_over(self):
+        r = hunt(hard.later("mlp", 0)[0])
+        self.assertIsNone(next(p for p in r["parts"] if p["piece"].startswith("L1.H") and p["share"] > 2)["takes_over"])
+
+
+P, Q = parse_piece("L1.H2"), parse_piece("L2.H3")
+
+
+def make(b, rows, kind="zdania", measure="odpowiedz"):
+    return _Look(b, rows, kind, measure, "zero", -1, None, int(kind == "ciagi"), lambda: False, lambda *a: None)
+
+
+class Given:
+    """Straty podane z ręki zamiast sieci."""
+    proof, rows = False, [0] * 4
+
+    def __init__(self, b, lost, same):
+        self.b, self.values, self.same = b, lost, same
+
+    def add(self, *args):
+        pass
+
+    def lost(self, s):
+        return np.asarray(self.values[self.b._key(s)], float)
+
+    def ahead(self, s):
+        return float(self.lost(s).mean())
+    nats = ahead
+
+
+class RuleTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.b = Backups(Causes(synthetic.spare("para")[0]))
+
+    def judge(self, p, q, both, without=(4, 4)):
+        def row(x, y):
+            v = np.zeros(len(self.b.pieces))
+            v[self.b.at[P]], v[self.b.at[Q]] = x, y
+            return v
+        full = lambda v: [v] * 4 if np.isscalar(v) else v
+        return self.b._judge(Given(self.b, {(): full(0), (P,): full(p), (Q,): full(q), (P, Q): full(both)}, {(): row(4, 4), (Q,): row(without[0], 0), (P,): row(0, without[1])}), (P, Q))
+
+    def test_good(self):
+        active = dict(without=(4, 7))
+        for args, options, good in (((0, 0, 1), {}, True), ((1, 1, 2), {}, False), ((0, 0, 0.15), {}, False), ((0, 0, 0.3), {}, True), ((-2, 0.1, 0.1), {}, False),
+                                    ((3, 3, 10), {}, False), ((3, 3, 10), active, True), ((4, 4, 10), active, False), ((-9, 0, 10), active, False),
+                                    ((0.1, 0.1, 0.38), active, False), ((-0.05, 0, 0.18), active, False)):
+            self.assertEqual(self.judge(*args, **options)["good"], good, (args, options))
+
+    def test_sure_and_kind(self):
+        for values, want in (([4, -2, 4, -2], False), ([0, 2, 0, 2], False), ([0.2, 1.8, 0.2, 1.8], True)):
+            self.assertEqual(self.judge(0, 0, values)["sure"], want, values)
+        self.assertEqual(self.judge(0, 0, [0.1, 1, 1, 0])["members"][0]["texts"], 2)
+        for without, kind in (((4, 5), "rownolegle"), ((4, 7), "czynny"), ((7, 4), "czynny")):
+            self.assertEqual(self.judge(0, 0, 1, without)["kind"], kind)
+
+    def keep(self, good, sure, kinds=("czynny", "czynny"), proof=2):
+        out = {"sets": []}
+        answers = {1: dict(good=True, sure=True, kind=kinds[0]), 2: dict(good=good, sure=sure, kind=kinds[1])}
+        with mock.patch.object(self.b, "_reduce", lambda look, s: s), \
+                mock.patch.object(self.b, "_judge", lambda look, s: {**answers[look], "members": [{"extra": 1}] * len(s)}):
+            self.b._keep(1, proof, (P, Q), set(), out)
+        return out["sets"][0]["status"], out["sets"][0]["kind"]
+
+    def test_statuses(self):
+        self.assertEqual(self.keep(True, True), ("potwierdzony", "czynny"))
+        self.assertEqual(self.keep(True, False)[0], "niepotwierdzony")
+        self.assertEqual(self.keep(False, True)[0], "niepotwierdzony")
+        self.assertEqual(self.keep(True, True, ("czynny", "rownolegle")), ("potwierdzony", "niepewny"))
+        self.assertEqual(self.keep(True, True, proof=None), ("bez sprawdzenia", "czynny"))
+
+    def test_weakest_part_goes_first(self):
+        R, asked, out = parse_piece("L3.H0"), [], {"sets": []}
+
+        def judge(look, s):
+            asked.append(s)
+            return {"good": len(s) == 2, "sure": True, "kind": "czynny", "members": [{"extra": {P: 3, Q: 1, R: 2}[p]} for p in s]}
+        with mock.patch.object(self.b, "_reduce", lambda look, s: s), mock.patch.object(self.b, "_judge", judge):
+            self.b._keep(1, None, (P, Q, R), set(), out)
+        self.assertEqual((asked, out["sets"][0]["pieces"]), ([(P, Q, R), (P, R)], ["L1.H2", "L3.H0"]))
+
+    def test_pieces_of_a_confirmed_set_are_dropped(self):
+        def one(names, status, extra=1):
+            return {"pieces": names, "status": status, "kind": "czynny", "found": {"extra": extra}}
+        out = {"sets": [one(["a", "b"], "potwierdzony"), one(["a", "b", "c"], "potwierdzony"), one(["d", "e", "f"], "niepotwierdzony"), one(["d", "e"], "potwierdzony", 9),
+                        one(["g", "h"], "niepotwierdzony")]}
+        self.b._tidy(out)
+        self.assertEqual([x["pieces"] for x in out["sets"]], [["d", "e"], ["a", "b", "c"], ["g", "h"]])
+
+    def test_steps(self):
+        b, truth, rows, _ = search("para", 1)
+        pair, look = tuple(map(parse_piece, truth[0])), make(b, rows)
+        self.assertEqual(b._reduce(look, (*pair, parse_piece("L3.H3"))), pair)
+        self.assertEqual(b._grow(look, pair[0]), pair)
+        with mock.patch.object(backups, "BIG", -np.inf):
+            self.assertEqual(len(b._grow(look, pair[0])), backups.MAX_SET)
+        with mock.patch.object(backups, "STARTS", 0):
+            r = search("rownolegle", 1)
+            self.assertEqual(sure(r[3]), r[1])
+
+    def test_single_parts_and_options(self):
+        b, truth, rows, full = search("para", 1)
+        runner = Runner(b.m)
+        for options, pos, target in ((dict(), -1, None), (dict(pos=-2, target=7), -2, 7), (dict(measure="nastepne"), None, None)):
+            r = b.run(rows[:3], **options)
+            for name in (truth[0][0], "L0.H1"):
+                nats, margin = [], []
+                for x in rows[:3]:
+                    c, o = runner.run(x).logits, runner.run(x, [name + "=off"]).logits
+                    places = [(i, x[i + 1]) for i in range(len(x) - 1)] if pos is None else [(pos, int(c[pos].argmax()) if target is None else target)]
+                    both = np.array([(ahead(c[i], w), ahead(o[i], w)) for i, w in places])
+                    margin.append((both[:, 0] - both[:, 1]).mean())
+                    nats.append((np.logaddexp(0, -both[:, 1]) - np.logaddexp(0, -both[:, 0])).mean())
+                part = next(p for p in r["parts"] if p["piece"] == name)
+                self.assertAlmostEqual(part["effect"], float(np.mean(nats)), places=3)
+                self.assertAlmostEqual(part["ahead"], float(np.mean(margin)), places=3)
+        self.assertEqual(next(p for p in full["parts"] if p["piece"] == truth[0][0])["takes_over"], truth[0][1])
+
+    def test_switched_off_blocks(self):
+        m = synthetic.planted()
+        b, x, runner = Backups(Causes(m)), m.encode(synthetic.SENTENCE), Runner(m)
+        clean, i, word = b.b.clean([x]), len(x) - 1, int(runner.run(x).logits[-1].argmax())
+        at = np.array([0]), np.array([i]), np.array([word])
+        base = b.look(clean, at, {})
+        last = clean.last[0, i].astype(float)
+        d = (m.emb[word] - m.emb.mean(0)) * m.norm / np.sqrt((last * last).mean() + m.cfg.eps)
+        for l in range(m.cfg.layers):
+            p = parse_piece(f"L{l}.MLP")
+            self.assertAlmostEqual(b.look(clean, at, {p: None})[0][0], ahead(runner.run(x, [f"{p}=off"]).logits[-1], word), places=3)
+            self.assertAlmostEqual(b.look(clean, at, {p: clean.mlp[l][0]})[0][0], base[0][0], places=3)
+            self.assertAlmostEqual(base[1][b.at[p], 0], float(d @ clean.mlp[l][0, i]), places=3)
+
+
 class CommandTest(unittest.TestCase):
     def call(self, *args):
         r = subprocess.run([sys.executable, str(MAIN), *args], capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "cp1250"})
@@ -194,13 +417,18 @@ class CommandTest(unittest.TestCase):
             code, out, _ = self.call("--siec", "zapasowa", "zapas", "--przyklady", "16", "--zapisz", str(path))
             self.assertEqual(code, 0)
             truth = synthetic.spare("lancuch")[1][0]
-            for text in (" + ".join(truth) + ": zapas czynny, potwierdzony", "zapas pokrywa", "nie pisze wprost do odpowiedzi", "Zapisano zapas.json"):
+            for text in (" + ".join(truth) + ": zapas czynny, potwierdzony", "reszta pokrywa", "nie pisze wprost do odpowiedzi", "Zapisano zapas.json"):
                 self.assertIn(text, out)
             self.assertEqual(json.loads(path.read_text("utf-8"))["format"], "zapas 1")
         code, _, err = self.call("--siec", "mala", "zapas", "--przyklady", "3")
         self.assertNotEqual(code, 0)
         self.assertIn("tylko z --siec zapasowa", err)
         self.assertIn("--przyklady", self.call("zapas", "--help")[1])
+        for args, text in ((("--przyklady", "-5"), "--przyklady musi"), (("--przyklady", "8", "--ziarno", "3"), "--ziarno działa tylko"), (("--ciagi", "8", "--ziarno", "-7"), "ujemne"),
+                           (("--ciagi", "8", "--slowo", "3"), "tylko przy pomiarze odpowiedz"), (("--przyklady", "8", "--mierz", "nastepne", "--odpowiedz", "kot"), "tylko przy pomiarze")):
+            code, _, err = self.call("--siec", "zapasowa", "zapas", *args)
+            self.assertNotEqual(code, 0)
+            self.assertIn(text, err)
 
 
 if __name__ == "__main__":

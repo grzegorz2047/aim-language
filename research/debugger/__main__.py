@@ -244,6 +244,12 @@ def mapa(s, a):
 def zapas(s, a):
     if a.ile < 1:
         raise ValueError("--ile musi wynosić co najmniej 1.")
+    if a.przyklady < 0:
+        raise ValueError("--przyklady musi wynosić co najmniej 1.")
+    if a.ziarno is not None and (not a.ciagi or a.ziarno < 0):
+        raise ValueError("--ziarno działa tylko z --ciagi i nie może być ujemne.")
+    if (a.slowo != -1 or a.odpowiedz) and (a.ciagi and a.mierz is None or a.mierz not in (None, "odpowiedz")):
+        raise ValueError("--slowo i --odpowiedz działają tylko przy pomiarze odpowiedz.")
     target = save_place(a.zapisz)
     texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
     if a.przyklady:
@@ -258,16 +264,18 @@ def zapas(s, a):
     if r["checked_on"]:
         lines.append(f"Szukanie na {len(r['found_on'])} tekstach, sprawdzenie na {len(r['checked_on'])} innych.")
     for x in r["sets"][:a.ile]:
-        shown, unit = x["checked"] or x["found"], "przewaga" if x["measure"] == "przewaga" else "naty"
-        lines += [f"{' + '.join(x['pieces'])}: {backups.KINDS[x['kind']]}, {x['status']}. Bez całego zestawu strata {shown['together']:.2f} ({unit}).",
-                  f"  {'część':10}{'sama':>8}{'bez reszty':>12}{'zapas pokrywa':>15}"]
+        shown = x["checked"] or x["found"]
+        lines += [f"{' + '.join(x['pieces'])}: {backups.KINDS[x['kind']]}, {x['status']}. Bez całego zestawu strata {shown['together']:.2f} (przewaga).",
+                  f"  {'część':10}{'sama':>8}{'bez reszty':>12}{'reszta pokrywa':>16}{'pisze zwykle':>14}{'pisze bez reszty':>18}"]
         for m in shown["members"]:
             covered = "" if m["covered"] is None else f"{100 * m['covered']:.0f}%"
-            lines.append(f"  {m['piece']:10}{m['alone']:>8.2f}{m['need']:>12.2f}{covered:>15}")
+            lines.append(f"  {m['piece']:10}{m['alone']:>8.2f}{m['need']:>12.2f}{covered:>16}{m['usual']:>14.2f}{m['without']:>18.2f}")
+        if x["status"] == "niepotwierdzony":
+            lines.append(f"  Zapas widać w {min(m['texts'] for m in shown['members'])} z {shown['n']} tekstów sprawdzających. Więcej tekstów może to rozstrzygnąć.")
     if len(r["sets"]) > a.ile:
         lines.append(f"Oraz inne zestawy: {len(r['sets']) - a.ile}.")
     if not r["sets"]:
-        lines.append("Nie znaleziono zapasu.")
+        lines.append("Do chwili przerwania nie oceniono do końca żadnego zestawu." if r["stopped"] else "Nie znaleziono zapasu.")
     lines.append("„Sama”: strata po wyłączeniu tylko tej części. „Bez reszty”: strata po jej wyłączeniu, gdy pozostałe z zestawu już nie działają.")
     lines.append("Nie widać zapasu, który nie pisze wprost do odpowiedzi. Dotyczy tylko tych tekstów i tego sposobu wyłączania.")
     return r, "\n".join([*lines, *([end] if end else [])])
@@ -573,7 +581,7 @@ def main():
     x.add_argument("--ziarno", type=int, help=f"ziarno losowania ciągów, domyślnie {causes.SEED}")
     x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
     x.add_argument("--przyklady", type=int, default=0, metavar="N", help="N gotowych zdań dla --siec zapasowa")
-    x.add_argument("--od", action="append", default=[], metavar="CZĘŚĆ", help=f"zacznij od tych części, kilka po przecinku; domyślnie {backups.STARTS} o największym przejęciu")
+    x.add_argument("--od", action="append", default=[], metavar="CZĘŚĆ", help=f"zacznij od tych części, kilka po przecinku; domyślnie {backups.STARTS} o największym przejęciu. Pary sprawdzamy wtedy tylko z ich udziałem")
     x.add_argument("--wylaczanie", choices=list(causes.METHODS), help="domyślnie zero; średnia może nie obudzić zapasu")
     x.add_argument("--mierz", choices=list(causes.MEASURES), help="domyślnie odpowiedz dla zdań i powtorka dla ciągów")
     x.add_argument("--slowo", type=int, default=-1, help="po którym słowie mierzyć odpowiedź")

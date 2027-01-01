@@ -137,24 +137,32 @@ python research/debugger --siec zapasowa zapas --przyklady 16
 ```
 
 1. Wyłącza osobno każdą część i patrzy, które inne zaczęły wtedy dopisywać do odpowiedzi więcej.
-2. Dokłada tę, która wzrosła najbardziej, i patrzy znowu. Tak znajduje też zapas zapasu.
-3. Wyrzuca części zbędne. W zestawie zostają tylko te, bez których strata byłaby mniejsza.
-4. Mierzy zestaw na innych tekstach niż te, na których go znalazło. Do tego potrzeba co najmniej 8 tekstów.
+2. Dokłada tę, która wzrosła najbardziej, i patrzy znowu. Tak znajduje też zapas zapasu. Osobno sprawdza, razem i w parach, części, które dużo piszą, a których brak mało szkodzi.
+3. Wyrzuca z zestawu części, których wyłączenie nie powiększa straty.
+4. Mierzy zestaw na innych tekstach niż te, na których go znalazło. Podział jest losowy i zawsze taki sam, a kopie tekstu trafiają do jednej połowy. Potrzeba co najmniej 8 różnych tekstów, a lepiej 32 albo więcej.
 
 | Napis | Co znaczy |
 |---|---|
-| **zapas czynny** | druga część bierze się do pracy dopiero wtedy, gdy pierwszej brakuje |
-| **równoległe** | obie pracują zawsze, a sieci wystarcza jedna |
-| **sama** | strata po wyłączeniu tylko tej części |
+| **zapas czynny** | gdy reszty zestawu brakuje, któraś część dopisuje co najmniej o połowę więcej niż zwykle |
+| **równoległe** | każda robi zawsze swoje, a reszta pokrywa co najmniej 75% straty |
+| **rodzaj niepewny** | na jednej połowie tekstów wyszło jedno, a na drugiej drugie |
+| **niepotwierdzony** | na drugiej połowie tekstów zapas był za słaby albo zbyt różny. Tak wygląda też zapas, który działa tylko w niektórych tekstach |
+| **sama** | strata po wyłączeniu tylko tej części. Minus znaczy, że odpowiedź się poprawiła |
 | **bez reszty** | strata po jej wyłączeniu, gdy pozostałe z zestawu już nie działają |
-| **zapas pokrywa** | jaką część straty usuwają pozostałe |
+| **reszta pokrywa** | jaką część straty usuwają pozostałe. Ponad 100% znaczy to samo co minus przy „sama” |
 
-Stratę mierzymy w przewadze właściwego słowa nad pozostałymi, a nie w natach. W natach dwie niezależne części też wyglądają jak zapas, gdy sieć jest bardzo pewna.
+Stratę mierzymy w przewadze właściwego słowa nad pozostałymi, a nie w natach. W natach dwie niezależne części też wyglądają jak zapas, gdy sieć jest bardzo pewna. Progi 50% (zapas czynny) i 75% (równoległe) to umowa.
+
+Po wyłączeniu części dalsze części dostają wzmocnione wejście, bo normalizacja wyrównuje wielkość stanu. To nie jest zapas, więc wzrost liczymy ze skalą wejścia z sieci bez zmian.
+
+Kilka mocnych części, które nic o sobie nie wiedzą, też może wyjść jako równoległe. Jest tak, gdy brak jednej z nich naprawdę prawie nic nie kosztuje.
 
 **Czego nie zobaczy:**
 
 - Zapasu, który nie pisze wprost do odpowiedzi, tylko podaje coś dalszym częściom.
+- Zapasu, który pokrywa mniej niż połowę straty.
 - Zapasu czynnego przy `--wylaczanie srednia`, jeśli budzi go brak jakiegoś znaku. Średnia nadal ten znak zawiera. W sieciach próbnych średnia nie znalazła żadnego takiego zapasu, a zero znalazło wszystkie.
+- Zapasu równoległego spoza 8 części o największym wkładzie. Polecenie pisze wtedy, ile części pominęło.
 
 Sprawdzone tylko na małych sieciach z ukrytym zapasem. Wyniku na SmolLM2 jeszcze nie ma.
 

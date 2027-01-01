@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import replace
 from hashlib import sha256
+from itertools import count
 import json
 from pathlib import PureWindowsPath
 import re
@@ -12,7 +13,8 @@ import onnx
 from onnx import helper, numpy_helper
 from safetensors.numpy import save
 
-from .syntax import Graph, Net, Step, format_net, is_identifier, parse_net
+from .branches import flat_nodes, has_if, refuse_unknown, subgraphs
+from .syntax import COMPARE, Graph, If, Net, Step, all_steps, format_net, is_identifier, parse_net
 from .build import DTYPES, GRAPH_OPS, MAX_BYTES, OPS, build_net, inferred_shapes, port, shaped_copy
 from .limits import DEFAULT
 from .discover import discover_functions
@@ -106,6 +108,7 @@ def load_reference(path, limits=DEFAULT):
         raise ValueError("Nie można odczytać modelu ONNX.") from exc
     manifest, used = {name: file_info(raw)}, len(raw)
     del raw
+    refuse_unknown(model.graph)
     model.DiscardUnknownFields()
     if len(model.graph.input) != 1 or len(model.graph.output) != 1:
         raise ValueError("net wymaga jednego wejścia i jednego wyjścia.")
@@ -182,6 +185,11 @@ def _weight_usage(net, arrays):
     for step in reversed(net.steps):
         if step.op in fragments:
             delegated.update(step.args)
+        elif step.op == SELECT:
+            for consumers in (native, delegated):
+                if step.output in consumers:
+                    consumers.update(step.args[1:])
+            native.add(step.args[0])
         elif step.op in passthrough:
             data = step.args if step.op == "concat" else step.args[:1]
             native.update(step.args[len(data):])
@@ -197,6 +205,26 @@ def _weight_usage(net, arrays):
     }
 
 
+SELECT = "if"  # Umowne działanie na liście bez gałęzi: warunek, wynik then, wynik else.
+
+
+def _without_branches(net, *, hold=False):
+    """Ta sama sieć z obiema gałęziami na jednej liście. Służy tylko do bilansu, nie do obliczeń.
+
+    hold dopisuje do wyboru wszystkie argumenty gałęzi. ONNX Runtime trzyma je do końca If.
+    """
+    steps = []
+    for step in net.steps:
+        if not isinstance(step, If):
+            steps.append(step)
+            continue
+        held = dict.fromkeys(a for s in (*step.then, *step.other) for a in s.args) if hold else ()
+        steps += [Step(step.condition, COMPARE[step.op].lower(), step.args, {}), *step.then, *step.other,
+                  Step(step.output, SELECT,
+                       (step.condition, step.then[-1].output, step.other[-1].output, *held), {})]
+    return replace(net, steps=tuple(steps))
+
+
 def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAULT):
     """Przetłumacz zweryfikowany graf z wywnioskowanymi kształtami. Bez zapisu na dysk.
 
@@ -204,7 +232,11 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
     """
     entries = names
     g = model.graph
+    conditional = has_if(g)
     types = {v.name: v for v in (*g.input, *g.value_info, *g.output)}
+    for node in g.node if conditional else ():
+        if node.op_type == "If":
+            types.update((v.name, v) for branch in subgraphs(node) for v in (*branch.value_info, *branch.output))
     names, used, weights, arrays, blobs = {}, OPS.keys() | DTYPES.keys(), [], {}, {}
     net_name = _fresh(used, stem, "network")
     source, result = g.input[0], g.output[0].name
@@ -228,7 +260,10 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
         names[t.name] = add_weight(t, t.name)
 
     steps, graphs, fragments, kinds = [], [], [], Counter()
-    for i, node in enumerate(g.node, 1):
+    counter = count(1)
+
+    def translate_node(node, steps):
+        i = next(counter)
         output = node.output[0]
         if output != result:
             names[output] = _fresh(used, output, f"v{i}")
@@ -264,10 +299,33 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
             raise ValueError(f"Krok {i}: nieobsługiwana operacja {kind}.")
         steps.append(Step(names[output], op, args, attrs))
 
+    symbols = {op: symbol for symbol, op in COMPARE.items()}
+    for i, node in enumerate(g.node):
+        if node.op_type == "If":
+            compared = g.node[i - 1]
+            next(counter)
+            branches = []
+            for branch in subgraphs(node):
+                body = []
+                for inner in branch.node:
+                    translate_node(inner, body)
+                branches.append(tuple(body))
+            if node.output[0] != result:
+                names[node.output[0]] = _fresh(used, node.output[0], f"v{i + 1}")
+            steps.append(If(names[node.output[0]], symbols[compared.op_type],
+                            tuple(names[key] for key in compared.input), {}, *branches,
+                            condition=names[compared.output[0]]))
+        elif i + 1 < len(g.node) and g.node[i + 1].op_type == "If":
+            next(counter)
+            names[node.output[0]] = _fresh(used, node.output[0], f"v{i + 1}")
+        else:
+            translate_node(node, steps)
+
     # Constant i Identity zachowują własne numery kroków i podlegają kontroli,
     # lecz nie zwiększają ani licznika, ani mianownika udziału operacji w net.
-    auxiliary = sum(s.op in {"identity", "constant"} for s in steps)
-    total = len(steps) - auxiliary
+    # Warunek if to dwa działania ONNX, porównanie i If.
+    auxiliary = sum(s.op in {"identity", "constant"} for s in all_steps(steps))
+    total = sum(2 if isinstance(s, If) else 1 for s in all_steps(steps)) - auxiliary
     native = total - len(graphs)
     if not steps or (graphs and not native):
         raise ValueError("Brak operacji do zapisania w kodzie net.")
@@ -286,7 +344,8 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
               tuple(weights), tuple(graphs), tuple(steps))
     ports = {name: replace(port(types[key], limits), name=name) for key, name in names.items()}
     ports.update((weight.name, weight) for weight in net.weights)
-    program, functions = (net, []) if flat else discover_functions(net, ports)
+    # W programie z if nie szukamy powtórzeń, bo fragment mógłby przeciąć granicę gałęzi.
+    program, functions = (net, []) if flat or conditional else discover_functions(net, ports)
     program, packed, encoding = encode_matrices(program, arrays, blobs.get(filename, b""),
                                                enabled=not flat)
     if entries is not None:
@@ -296,15 +355,25 @@ def translate(model, stem, *, strict=False, flat=False, names=None, limits=DEFAU
         program, functions, unused = rename_functions(program, functions, entries, taken)
     if filename:
         blobs[filename] = packed
+    if conditional:
+        # Ostatnie działanie gałęzi zapisujemy bez nazwy, jako jej wynik.
+        program = replace(program, steps=tuple(replace(
+            s, then=(*s.then[:-1], replace(s.then[-1], output="")),
+            other=(*s.other[:-1], replace(s.other[-1], output=""))) if isinstance(s, If) else s
+            for s in program.steps))
     text = add_descriptions(format_net(program), functions)
-    usage, memory = _weight_usage(net, arrays), memory_report(net, arrays, ports)
+    usage = _weight_usage(_without_branches(net) if conditional else net, arrays)
+    memory = memory_report(_without_branches(net, hold=True) if conditional else net, arrays, ports)
+    if conditional:
+        # Naraz działa tylko jedna gałąź, więc prawdziwy szczyt jest najwyżej taki.
+        memory["both_branches_counted"] = True
     del arrays, packed
     # Budujemy dokładnie z tego, co trafi do pliku, łącznie z zapisem liczb.
     rebuilt = build_net(parse_net(text), blobs, limits)
     # Po rozwinięciu fn lokalne nazwy pośrednie zależą od miejsca wywołania.
-    for before, after in zip(g.node, rebuilt.graph.node, strict=True):
+    for (_, before), (_, after) in zip(flat_nodes(g), flat_nodes(rebuilt.graph), strict=True):
         names[before.output[0]] = after.output[0]
-    discovery = {"enabled": not flat, "functions": functions,
+    discovery = {"enabled": not (flat or conditional), "functions": functions,
                  "flat_bytes": len(format_net(net).encode()), "source_bytes": len(text.encode()),
                  "expanded_steps": len(net.steps), "net_steps": len(program.steps),
                  "body_steps": sum(len(f.steps) for f in program.functions)}

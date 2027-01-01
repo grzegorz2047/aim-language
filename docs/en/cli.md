@@ -139,6 +139,8 @@ In the table below, `aim` means the installed command or a call through `python 
 | `aim verify demos/tekst17/filtr.aim "A 1 2"` | Runs the program on the given input in both formats, with and without optimisation. Returns one common result. |
 | `aim build program.aim` | Saves `program.onnx` and `program.safetensors` next to the source. For `train` blocks in a sequential program, it also saves the classifiers. In a frame program, save them with the `train` command. In both cases it prints the training and validation accuracy. |
 | `aim build siec.aim --max-weights 512MiB --max-steps 8192` | Builds [a larger `net` program](../onnx-net-23.md#większe-sieci) (guide in Polish). The default limits are 64 MiB of weights with the graph and 2048 operations. |
+| `aim verify siec.aim --against wzorzec.onnx --cases dane.npy` | [Compares a `net` program with a model](../onnx-net-23.md#jak-ocenić-wynik) on your data, layer by layer (guide in Polish). Exit code 1 means a difference and 2 a refusal or an inconclusive result. |
+| `aim verify siec.aim --against wzorzec.onnx --require-branches` | Also exits with code 2 when a network has an [`if` condition](../onnx-net-23.md#warunek-if) and no sample took one of its branches (guide in Polish). |
 | `aim build -O program.aim` | Saves [smaller program files](../optymalizacja.md) ending in `.opt.onnx` and `.opt.safetensors`. |
 | `aim train program.aim` | [Trains](trening.md) the classifiers and saves two files for each, for example `program.rgb.onnx` and `program.rgb.safetensors`. |
 | `aim profile program.aim --json` | [Measures time, size and process memory](../profilowanie.md). |

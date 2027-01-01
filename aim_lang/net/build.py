@@ -3,6 +3,7 @@
 import hashlib
 import math
 from collections import Counter
+from dataclasses import replace
 from contextlib import contextmanager
 from itertools import count
 
@@ -11,8 +12,9 @@ import onnx
 from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
 from safetensors.numpy import load
 
+from .branches import check_ifs, flat_nodes, flatten, has_if, match_ifs, subgraphs, write_shapes
 from .limits import DEFAULT
-from .syntax import MAX_DEPTH, MAX_VECTOR_F32, Net, Port, Step, check_order
+from .syntax import COMPARE, MAX_DEPTH, MAX_VECTOR_F32, If, Net, Port, Step, all_steps, check_order
 from .matrix import _chunks, restore_matrix
 from .wire import constant_size, copy_fields, has_unknown, model_size, tensor_size
 
@@ -126,7 +128,7 @@ def _check_conv(node, tensors):
         raise ValueError("Niezgodne wymiary wejścia, filtra lub przesunięcia Conv.")
 
 
-def _check_inferred(graph, tensors, limits):
+def _check_inferred(graph, tensors, limits, selects):
     total = sum(math.prod(t.shape) for t in tensors.values())
     if total > 4 * limits.elements:
         raise limits.weights_error("Za duża suma rozmiarów tensorów w sieci AIM", total)
@@ -134,7 +136,8 @@ def _check_inferred(graph, tensors, limits):
     for node in reversed(graph.node):
         if node.output[0] not in used:
             raise ValueError(f"Wynik działania {node.output[0]!r} nie wpływa na wyjście sieci.")
-        used.update(node.input)
+        # Na wynik if wpływają warunek i obie gałęzie.
+        used.update(selects.get(node.output[0], node.input))
         if node.output[0] not in tensors:
             raise ValueError(f"Nie udało się ustalić typu wyjścia {node.output[0]!r}.")
         if node.op_type == "Div" and not tensors[node.input[0]].dtype.startswith("f"):
@@ -159,11 +162,16 @@ def _check_inferred(graph, tensors, limits):
 
 def standard_domain(model):
     """Checker i wnioskowanie kształtów wymagają pustej nazwy domeny ONNX."""
-    if not any(item.domain == "ai.onnx" for item in (*model.opset_import, *model.graph.node)):
+    def items(model):
+        inner = (n for node in model.graph.node if node.op_type == "If"
+                 for attr in node.attribute for n in attr.g.node)
+        return *model.opset_import, *model.graph.node, *inner
+
+    if not any(item.domain == "ai.onnx" for item in items(model)):
         return model
     result = onnx.ModelProto()
     result.CopyFrom(model)
-    for item in (*result.opset_import, *result.graph.node):
+    for item in items(result):
         if item.domain == "ai.onnx":
             item.domain = ""
     return result
@@ -227,7 +235,7 @@ def _outline(model):
             graph.initializer.append(tensor)
     # Także wejścia, których nic nie tworzy. Pomocnicza waga nie może ich zastąpić.
     names = {v.name for v in (*source.input, *source.output, *source.value_info, *source.initializer)}
-    names.update(name for n in source.node for name in (*n.input, *n.output))
+    names.update(name for _, n in flat_nodes(source) for name in (*n.input, *n.output))
     fresh = (name for name in (f"__shape{i}" for i in count(1)) if name not in names)
     added = []
     for node in source.node:
@@ -272,9 +280,13 @@ def shapes_in(model, shapes):
     graph, saved = model.graph, onnx.GraphProto()
     for name in fields:
         getattr(saved, name).extend(getattr(graph, name))
+    ifs = [(node, onnx.NodeProto.FromString(node.SerializeToString()))
+           for node in graph.node if node.op_type == "If"]
     try:
         yield _with_shapes(model, shapes)
     finally:
+        for node, before in ifs:
+            node.CopyFrom(before)
         for name in fields:
             graph.ClearField(name)
             getattr(graph, name).extend(getattr(saved, name))
@@ -287,12 +299,22 @@ def _with_shapes(model, inferred):
         value.CopyFrom(checked)
     graph.output[0].CopyFrom(inferred.graph.output[0])
     graph.ClearField("value_info")
-    graph.value_info.extend(inferred.graph.value_info)
+    if has_if(graph):
+        # Główny graf opisuje tylko swoje wyniki, a każda gałąź swoje.
+        infos = {v.name: v for v in inferred.graph.value_info}
+        own = {node.output[0] for node in graph.node}
+        graph.value_info.extend(v for v in inferred.graph.value_info if v.name in own)
+        write_shapes(graph, infos)
+    else:
+        graph.value_info.extend(inferred.graph.value_info)
     return model
 
 
 def _inferred(model, limits):
-    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami."""
+    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami.
+
+    Zarys sieci z If jest spłaszczony. Opisy typów w value_info obejmują też obie gałęzie.
+    """
     graph = model.graph
     if not graph.node:
         raise ValueError("Pusta sieć AIM.")
@@ -313,16 +335,29 @@ def _inferred(model, limits):
     if not graph.input or len(graph.output) != 1:
         raise ValueError("Sieć AIM wymaga wejścia i jednego wyjścia.")
     declared = [port(v, limits) for v in (*graph.input, *graph.value_info, *graph.output)]
+    conditional = has_if(graph)
     inputs = {v.name for v in graph.input}
     for tensor in graph.initializer:
         if tensor.name in inputs:
             raise ValueError("Waga sieci nie może być równocześnie wejściem ONNX.")
         _check_tensor(tensor, limits)
-    for node in graph.node:
-        _check_node(node, limits)
+    if conditional:
+        check_ifs(graph, limits, _check_node)
+        # ONNX pozwala pominąć typ wyniku gałęzi. Podany musi się zgadzać z ustalonym.
+        inner = [v for node in graph.node if node.op_type == "If" for branch in subgraphs(node)
+                 for v in (*branch.value_info, *branch.output) if v.HasField("type")]
+        own = {v.name for v in (*graph.input, *graph.initializer)}.union(*(n.output for n in graph.node))
+        for v in declared:
+            if v.name not in own:
+                raise ValueError(f"Nieznany tensor ONNX {v.name!r}.")
+        declared += [port(v, limits) for v in inner]
+    else:
+        for node in graph.node:
+            _check_node(node, limits)
     try:
         clean, added = _outline(model)
         onnx.checker.check_model(clean)
+        clean, selects = flatten(clean) if conditional else (clean, {})
         # Nie ufamy deklaracjom kształtów pośrednich ani końcowego. Przykładowo
         # Reshape ze zmiennym rozmiarem mógłby inaczej udawać stałe wyjście.
         clean.graph.ClearField("value_info")
@@ -335,7 +370,8 @@ def _inferred(model, limits):
     tensors = _ports(inferred.graph, limits)
     for name in added:
         del tensors[name]
-    _check_inferred(inferred.graph, tensors, limits)
+    _check_inferred(inferred.graph, tensors, limits, selects)
+    match_ifs(selects, tensors)
     for expected in declared:
         if expected.name not in tensors:
             raise ValueError(f"Nieznany tensor ONNX {expected.name!r}.")
@@ -468,16 +504,49 @@ def _constant(step, weights):
     return numpy_helper.from_array(array)
 
 
+def _named(net):
+    """Nadaj nazwy warunkom i wynikom gałęzi, które ich nie mają. Nie wolno trafić na inną nazwę."""
+    if not any(isinstance(s, If) for s in net.steps):
+        return net.steps
+    occupied = {net.input.name, *(w.name for w in net.weights), *(s.output for s in all_steps(net.steps))}
+
+    def fresh(name):
+        while name in occupied:
+            name += "_"
+        occupied.add(name)
+        return name
+
+    def branch(steps, name):
+        if not steps or any(isinstance(s, If) or not s.output for s in steps[:-1]) or isinstance(steps[-1], If):
+            raise ValueError("Gałąź if musi zawierać działania z nazwami i nie może zawierać kolejnego if.")
+        return steps if steps[-1].output else (*steps[:-1], replace(steps[-1], output=fresh(name)))
+
+    return tuple(replace(s, condition=fresh(f"{s.output}__if"), then=branch(s.then, f"{s.output}__then"),
+                         other=branch(s.other, f"{s.output}__else")) if isinstance(s, If) else s
+                 for s in net.steps)
+
+
+def _size(step, sizes):
+    """Liczba działań po rozwinięciu fn. Warunek liczy porównanie, If i obie gałęzie."""
+    if isinstance(step, If):
+        return 2 + sum(_size(s, sizes) for s in (*step.then, *step.other))
+    return sizes.get(step.op, 1)
+
+
 def expand_functions(net: Net, calls: list | None = None, limits=DEFAULT) -> tuple[Step, ...]:
     """Rozwiń wywołania fn w miejscu użycia, bez zmiany kolejności działań.
 
     Do calls trafiają pary (funkcja, wywołanie) z nazwami z rozwiniętego programu.
     """
-    written = max(len(net.steps), len(net.graphs), sum(len(fn.steps) for fn in net.functions))
+    written = max(sum(1 for _ in all_steps(net.steps)), len(net.graphs),
+                  sum(len(fn.steps) for fn in net.functions))
     if written > limits.steps:
         raise limits.steps_error("Za dużo działań w sieci AIM", written)
+    if any(isinstance(s, If) for fn in net.functions for s in fn.steps):
+        raise ValueError("Warunek if działa na razie tylko w net, a nie w funkcji fn.")
+    named = _named(net)
     if not net.functions:
-        return net.steps
+        return named
     functions = {fn.name: fn for fn in net.functions}
     graphs = {g.name for g in net.graphs}
     reserved = OPS.keys() | DTYPES.keys() | graphs | {"vector_f32", net.name}
@@ -491,7 +560,7 @@ def expand_functions(net: Net, calls: list | None = None, limits=DEFAULT) -> tup
         unknown = [s.op for s in fn.steps if s.op not in known]
         if unknown:
             raise ValueError(f"Nieznane działanie sieci {unknown[0]!r} w funkcji {fn.name!r}.")
-    used = {step.op for step in net.steps}
+    used = {step.op for step in all_steps(net.steps)}
     for fn in reversed(net.functions):
         if fn.name not in used:
             raise ValueError(f"Nieużywana funkcja fn {fn.name!r}.")
@@ -513,17 +582,20 @@ def expand_functions(net: Net, calls: list | None = None, limits=DEFAULT) -> tup
         if depths[fn.name] > MAX_DEPTH:
             raise ValueError(f"Funkcja {fn.name!r} przekracza limit {MAX_DEPTH} poziomów wywołań fn.")
 
-    expanded = sum(sizes.get(s.op, 1) for s in net.steps)
+    expanded = sum(_size(s, sizes) for s in net.steps)
     if expanded > limits.steps:
         raise limits.steps_error("Za dużo działań w sieci AIM po rozwinięciu fn", expanded)
-    occupied = {net.input.name, *(w.name for w in net.weights), *(s.output for s in net.steps)}
+    occupied = {net.input.name, *(w.name for w in net.weights), *(s.output for s in all_steps(named)),
+                *(s.condition for s in named if isinstance(s, If))}
     candidates = (f"__fn{i}" for i in count(1))
     fresh = (name for name in candidates if name not in occupied)
-    steps = []
     remaining = limits.bytes
 
-    def expand(call):
+    def expand(call, steps):
         nonlocal remaining
+        if isinstance(call, If):
+            steps.append(replace(call, then=body(call.then), other=body(call.other)))
+            return
         fn = functions.get(call.op)
         if fn is None:
             steps.append(call)
@@ -542,12 +614,16 @@ def expand_functions(net: Net, calls: list | None = None, limits=DEFAULT) -> tup
             if remaining < 0:
                 raise limits.weights_error("Za duży rozmiar argumentów po rozwinięciu fn")
             out = call.output if s.output == fn.output.name else next(fresh)
-            expand(Step(out, s.op, args, s.attrs))
+            expand(Step(out, s.op, args, s.attrs), steps)
             scope[s.output] = out
 
-    for step in net.steps:
-        expand(step)
-    return tuple(steps)
+    def body(calls):
+        steps = []
+        for step in calls:
+            expand(step, steps)
+        return tuple(steps)
+
+    return body(named)
 
 
 def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=False) -> onnx.ModelProto:
@@ -560,11 +636,11 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
     calls = []
     steps = expand_functions(net, calls, limits)
     weights = _weights(net, blobs, limits, consume)
-    unused = weights.keys() - {name for step in steps for name in step.args}
+    unused = weights.keys() - {name for step in all_steps(steps) for name in step.args}
     if unused:
         raise ValueError(f"Nieużywana waga {min(unused)!r}.")
     graphs = {g.name: g for g in net.graphs}
-    unused_graphs = graphs.keys() - {step.op for step in steps}
+    unused_graphs = graphs.keys() - {step.op for step in all_steps(steps)}
     if unused_graphs:
         raise ValueError(f"Nieużywany fragment graph {min(unused_graphs)!r}.")
     if (OPS.keys() | DTYPES.keys()) & graphs.keys():
@@ -574,8 +650,12 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
     initializers = set()
     constants = []
     remaining = limits.bytes
-    for step in steps:
+
+    def add(step, nodes, inside=False):
+        nonlocal remaining
         size = 0
+        if inside and step.op in ("constant", "vector_f32") and step.op not in fragments:
+            raise ValueError(f"Stała {step.op} w gałęzi if. Zapisz ją przed if.")
         # W programach 23.0 vector_f32 mogło nazywać jawnie zadeklarowany graph.
         if step.op in ("constant", "vector_f32") and step.op not in fragments:
             value = _constant(step, weights)
@@ -611,6 +691,30 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
             raise limits.weights_error("Za duży łączny rozmiar działań ONNX")
         nodes.append(node)
         initializers.update(node.input)
+
+    def add_if(step):
+        """Porównanie i zaraz za nim If. Gałęzie sięgają po wagi i wcześniejsze wyniki po nazwie."""
+        nonlocal remaining
+        if step.op not in COMPARE or len(step.args) != 2 or step.attrs:
+            raise ValueError("Warunek if wymaga jednego porównania dwóch wartości.")
+        node = helper.make_node(COMPARE[step.op], step.args, [step.condition])
+        remaining -= node.ByteSize()
+        nodes.append(node)
+        initializers.update(node.input)
+        branches = {}
+        for name, body in (("then", step.then), ("else", step.other)):
+            inner = []
+            for s in body:
+                add(s, inner, inside=True)
+            result = onnx.ValueInfoProto(name=inner[-1].output[0])
+            branches[f"{name}_branch"] = helper.make_graph(inner, name, [], [result])
+        nodes.append(helper.make_node("If", [step.condition], [step.output], **branches))
+
+    for step in steps:
+        if isinstance(step, If):
+            add_if(step)
+        else:
+            add(step, nodes)
     # Waga w constant i w zwykłym działaniu trafia do grafu dwa razy.
     size = limits.bytes - remaining + sum(weights[n].nbytes for n in weights.keys() & initializers)
     if size > limits.bytes:
@@ -620,11 +724,13 @@ def build_net(net: Net, blobs: dict[str, bytes], limits=DEFAULT, *, consume=Fals
     model = helper.make_model(graph, ir_version=net.ir_version, producer_name="AIM.net/23",
                               opset_imports=[helper.make_opsetid("", net.opset)])
     _fill(model, weights, constants)
-    result = _with_shapes(model, _inferred(model, limits))
-    tensors = _ports(result.graph, limits)
+    shapes = _inferred(model, limits)
+    # Opisy spłaszczonego zarysu obejmują też wyniki w gałęziach if.
+    tensors = _ports(shapes.graph, limits)
+    result = _with_shapes(model, shapes)
     # Waga użyta wyłącznie w constant trafia do atrybutu, poza inicjalizatorami.
     tensors.update((w.name, w) for w in net.weights)
-    calls += [(graphs[step.op], step) for step in net.steps if step.op in graphs]
+    calls += [(graphs[step.op], step) for step in all_steps(steps) if step.op in graphs]
     for decl, step in calls:
         for name, expected in zip((*step.args, step.output), (*decl.inputs, decl.output), strict=True):
             try:

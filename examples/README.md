@@ -65,6 +65,7 @@ Each folder in the tables has a link to its guide. Most guides are in Polish. Fo
 | Example | What it does | Guide |
 |---|---|---|
 | [net/energia.aim](net/energia.aim) | The smallest `net` program. The sum of the squares of three numbers. | [Read (Polish)](../docs/onnx-net-23.md) |
+| [net/glosnosc.aim](net/glosnosc.aim) | A network with an `if` condition. Turns down a signal that is too loud and leaves a quiet one unchanged. | [Read (Polish)](../docs/onnx-net-23.md#warunek-if) |
 | [net/uwaga](net/uwaga) | Two attention heads, the parts of a language model that pick the important words. One has random weights, the other finds the last repetition of a word. The code is in three files, and functions call other functions. | [Read](../docs/en/funkcje-net-25.md) |
 
 ## Small apps

@@ -409,7 +409,8 @@ def buffer_output():
 def is_net_program(args):
     if args.command == "convert" or getattr(args, "tensor", None) is not None:
         return True
-    if args.command == "verify" and (args.against or args.cases or args.with_probes):
+    if args.command == "verify" and (args.against or args.cases or args.with_probes
+                                       or args.require_branches):
         return True
     if args.command not in ("check", "build", "verify", "inspect"):
         return False
@@ -553,6 +554,8 @@ def main():
     verifier.add_argument("source", type=Path, metavar="PROGRAM.aim")
     verifier.add_argument("--against", type=Path, metavar="MODEL.onnx",
                           help="Porównaj każdą warstwę net z oryginalnym grafem")
+    verifier.add_argument("--require-branches", action="store_true",
+                          help="Zakończ kodem 2, gdy któraś gałąź if w net nie miała ani jednej próby")
     for action in (converter, verifier):
         action.add_argument("--cases", type=Path, metavar="PRÓBY.npy",
                             help="Własne wejścia net o kształcie (N, *kształt_wejścia)")

@@ -1,20 +1,32 @@
 """Porównanie kolejnych działań net z oryginalnym grafem ONNX na CPU."""
 from __future__ import annotations
 
+from collections import ChainMap
 from hashlib import sha256
-from itertools import chain
+from itertools import chain, islice
+from math import prod
 from struct import pack
+from types import SimpleNamespace
 
 import numpy as np
 import onnx
 import onnxruntime as ort
 
+from .branches import flat_nodes, flatten, has_if, subgraphs
 from .build import _outline, standard_domain
 from .memory import _raw
 
 
 ATOL, RTOL = 1e-6, 1e-5
-SEED = 230
+# Gałąź liczy osobna sesja z własną kopią wag. Naraz istnieje jedna, więc o pamięci decyduje
+# największa gałąź, a o czasie suma po wszystkich. Bez drugiego limitu mały plik z wagą wspólną
+# dla setek warunków liczyłby się godzinami. Utworzenie najmniejszej sesji liczymy jak 1 MiB.
+MAX_BRANCH_WEIGHTS, MAX_BRANCH_WORK, SESSION_WORK = 1 << 30, 64 << 30, 1 << 20
+# Wyniki prób czekają na porównanie w pamięci. Każda porcja prób tworzy wszystkie sesje od nowa,
+# a to potrafi trwać dłużej niż same próby. Dlatego porcja ma co najmniej 16 prób, o ile mieszczą
+# się w MAX_BATCH. ARRAY to narzut Pythona na jedną tablicę.
+MIN_BATCH, MAX_BATCH, ARRAY = 32 << 20, 256 << 20, 512
+SEED, GENERATED = 230, 16
 
 
 def make_session(model: onnx.ModelProto | bytes, *, optimize: bool = True) -> ort.InferenceSession:
@@ -80,7 +92,9 @@ def _attributes(node):
     attrs = {}
     for attr in node.attribute:
         value = onnx.helper.get_attribute_value(attr)
-        if attr.type == onnx.AttributeProto.TENSOR:
+        if attr.type == onnx.AttributeProto.GRAPH:
+            value = None  # Działania w gałęziach mają własne pozycje i są porównywane osobno.
+        elif attr.type == onnx.AttributeProto.TENSOR:
             value = _tensor_key(value)
         elif attr.type == onnx.AttributeProto.FLOAT:
             value = pack("<f", value)  # Również +0.0 i -0.0 mają różne znaczniki.
@@ -89,23 +103,37 @@ def _attributes(node):
 
 
 def _connections(graph):
-    """Numeruj wagi przy pierwszym użyciu, a wyniki według pozycji w grafie."""
+    """Numeruj wagi przy pierwszym użyciu, a wyniki według pozycji w grafie.
+
+    Gałęzie If sięgają po nazwy z zewnątrz, choć nie ma ich w node.input. Przechodzimy więc w głąb,
+    w kolejności flat_nodes. Źródłami wyniku If są warunek i wyniki obu gałęzi.
+    """
     origins = {v.name: ("input", i) for i, v in enumerate(graph.input)}
     by_name = {v.name: v for v in graph.initializer}
     weights = []
 
-    def origin(name):
-        if name not in origins:
+    def origin(name, scope):
+        if name not in scope:
             origins[name] = ("weight", len(weights))
             weights.append(by_name[name])
-        return origins[name]
+        return scope[name]
 
     args = []
-    for i, node in enumerate(graph.node):
-        args.append(tuple(map(origin, node.input)))
-        for j, name in enumerate(node.output):
-            origins[name] = ("layer", i, j)
-    return args, tuple(origin(v.name) for v in graph.output), weights
+
+    def visit(nodes, scope):
+        for node in nodes:
+            i = len(args)
+            args.append(tuple(origin(name, scope) for name in node.input))
+            if node.op_type == "If":
+                for branch in subgraphs(node):
+                    inner = ChainMap({}, scope)
+                    visit(branch.node, inner)
+                    args[i] += origin(branch.output[0].name, inner),
+            for j, name in enumerate(node.output):
+                scope[name] = ("layer", i, j)
+
+    visit(graph.node, origins)
+    return args, tuple(origin(v.name, origins) for v in graph.output), weights
 
 
 def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
@@ -131,13 +159,16 @@ def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
     changed = {("weight", i) for i, (x, y) in enumerate(zip(weights_a, weights_b))
                if _tensor_key(x) != _tensor_key(y)}
     layers = []
-    for i in range(max(len(a.node), len(b.node))):
+    nodes_a, nodes_b = list(flat_nodes(a)), list(flat_nodes(b))
+    for i in range(max(len(nodes_a), len(nodes_b))):
         reason = None
-        if i >= len(a.node) or i >= len(b.node):
+        if i >= len(nodes_a) or i >= len(nodes_b):
             reason = "layer_count"
         else:
-            x, y = a.node[i], b.node[i]
-            if (x.domain, x.op_type, x.overload) != (y.domain, y.op_type, y.overload):
+            (place_a, x), (place_b, y) = nodes_a[i], nodes_b[i]
+            if place_a != place_b:
+                reason = "branch"
+            elif (x.domain, x.op_type, x.overload) != (y.domain, y.op_type, y.overload):
                 reason = "operator"
             elif _attributes(x) != _attributes(y):
                 reason = "attributes"
@@ -147,7 +178,9 @@ def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
                 reason = "weights"
         layers.append(reason is None)
         if reason and first is None:
-            first = dict(stage="layer", layer=i, reason=reason)
+            place = (nodes_a if i < len(nodes_a) else nodes_b)[i][0]
+            first = dict(stage="layer", layer=i, reason=reason,
+                         **({"branch": place[1]} if len(place) == 3 else {}))
     if first is None and (out_a != out_b or not changed.isdisjoint(out_a)
                           or list(map(_layout, a.output)) != list(map(_layout, b.output))):
         first = dict(stage="final", layer=None, reason="output")
@@ -193,10 +226,259 @@ def _run(session, names, feed, index):
         raise ValueError(f"Błąd ONNX Runtime dla próby {index}: {exc}") from exc
 
 
+def _owned(*args):
+    """Jak _run, ale wyniki przeżyją sesję bez jej pamięci.
+
+    ORT zwraca okno na swój bufor. Trzymałoby ono cały obszar pamięci sesji, także z kopią wag.
+    """
+    return [value.copy() for value in _run(*args)]
+
+
 def _stats(name, candidate, layout):
     shape, dtype = layout
     return dict(reference=name, candidate=candidate, shape=list(shape), dtype=dtype.name,
                 exact=True, within_tolerance=True, mismatches=0, outside_tolerance=0)
+
+
+def _fixed(graph):
+    """Wagi i stałe głównego grafu. ORT traktuje je tak samo, więc graf pomocniczy też musi."""
+    constants = {n.output[0]: n.attribute[0].t for n in graph.node if n.op_type == "Constant"}
+    return {**{t.name: t for t in graph.initializer}, **constants}
+
+
+def _captured(branch):
+    """Nazwy spoza gałęzi w kolejności użycia."""
+    made = {node.output[0] for node in branch.node}
+    return dict.fromkeys(name for node in branch.node for name in node.input if name not in made)
+
+
+class _Conditional:
+    """Wyniki wszystkich działań sieci z If, także z gałęzi, której sieć nie wybrała.
+
+    Główne działania liczy kopia diagnostyczna z If. Każdą gałąź liczy osobny graf bez If, który
+    dostaje wartości z tej kopii. If ma w kopii drugi wynik, znacznik wybranej gałęzi, bo obie
+    gałęzie mogą dać te same liczby.
+    """
+    def __init__(self, model):
+        self.model = model = standard_domain(model)
+        try:
+            flat = onnx.shape_inference.infer_shapes(flatten(_outline(model)[0])[0], strict_mode=True).graph
+        except Exception as exc:
+            raise ValueError(f"Nie można ustalić kształtów warstw ONNX: {exc}") from exc
+        self.infos = {v.name: v for v in (*flat.input, *flat.value_info, *flat.output)}
+        graph = model.graph
+        self.input, self.output = graph.input[0].name, graph.output[0].name
+        nodes = list(flat_nodes(graph))
+        self.nodes = [(place, node.op_type) for place, node in nodes]
+        self.names = [node.output[0] for _, node in nodes]
+        self.layouts = [_layout(self.infos[name]) for name in self.names]
+        self.top = [node.output[0] for node in graph.node]
+        self.weights = _fixed(graph)
+        # Małe liczby całkowite zajmują w pliku nawet 8 razy mniej niż w sesji.
+        self.sizes = {name: prod(t.dims) * np.dtype(onnx.helper.tensor_dtype_to_np_dtype(t.data_type)).itemsize
+                      for name, t in self.weights.items()}
+        taken = {*self.infos, *self.weights, *self.names}
+        self.ifs, self.markers = [], []
+        for i, node in enumerate(graph.node):
+            if node.op_type != "If":
+                continue
+            marker = f"{node.output[0]}__marker"
+            while not taken.isdisjoint({marker, f"{marker}_then", f"{marker}_else"}):
+                marker += "_"
+            self.markers.append(marker)
+            branches = []
+            for branch in subgraphs(node):
+                branches.append(onnx.GraphProto())
+                branches[-1].CopyFrom(branch)  # _marked na chwilę zmienia oryginał.
+            test = graph.node[i - 1]
+            self.ifs.append((i, node.output[0], test.output[0], list(test.input), branches))
+
+    def _marked(self, every):
+        """Bajty sieci ze znacznikami i zwykłym wynikiem albo, dla every, z wynikami głównych działań.
+
+        Zmieniamy sieć tylko na czas zapisu. Jej kopia zajęłaby drugie tyle co wagi.
+        """
+        graph, saved = self.model.graph, onnx.GraphProto()
+        saved.output.extend(graph.output)
+        saved.node.extend(graph.node[i] for i, *_ in self.ifs)
+        try:
+            if every:
+                graph.ClearField("output")
+                graph.output.extend(self.infos[name] for name in self.top)
+            for (i, *_), marker in zip(self.ifs, self.markers):
+                node = graph.node[i]
+                for side, chosen, branch in zip(("then", "else"), (True, False), subgraphs(node)):
+                    name, value = f"{marker}_{side}", onnx.numpy_helper.from_array(np.array(chosen))
+                    branch.node.append(onnx.helper.make_node("Constant", [], [name], value=value))
+                    branch.output.append(onnx.helper.make_tensor_value_info(name, onnx.TensorProto.BOOL, []))
+                node.output.append(marker)
+                graph.output.append(onnx.helper.make_tensor_value_info(marker, onnx.TensorProto.BOOL, []))
+            return self.model.SerializeToString()
+        finally:
+            graph.ClearField("output")
+            graph.output.extend(saved.output)
+            for (i, *_), node in zip(self.ifs, saved.node):
+                graph.node[i].CopyFrom(node)
+
+    def _branch(self, branch, outputs):
+        """Bajty grafu z działaniami jednej gałęzi. Przechwycone wyniki stają się wejściami."""
+        model = self.model
+        result = onnx.ModelProto(ir_version=model.ir_version, opset_import=model.opset_import)
+        result.graph.name = "branch"
+        result.graph.node.extend(branch.node)
+        for name in _captured(branch):
+            if name in self.weights:
+                result.graph.initializer.add().CopyFrom(self.weights[name])
+                result.graph.initializer[-1].name = name  # Constant ma nazwę wyniku, a nie tensora.
+            else:
+                result.graph.input.append(self.infos[name])
+        result.graph.output.extend(self.infos[name] for name in outputs)
+        return result.SerializeToString()
+
+    def costs(self):
+        """Bajty wag kopiowanych przez kolejne sesje gałęzi."""
+        for *_, branches in self.ifs:
+            for branch in branches:
+                yield from [sum(self.sizes.get(name, 0) for name in _captured(branch))] * min(2, len(branch.node))
+
+    def run(self, probes, check):
+        """Policz po kolei każdy graf dla wszystkich prób (numer, wejście).
+
+        Zwraca wyniki prób sprzed pierwszego błędu i treść tego błędu albo None. Każda próba ma
+        wartości wszystkich działań, wybrane gałęzie i te same wybory po optymalizacji. Wartość None
+        oznacza, że działania gałęzi spoza ścieżki nie dało się policzyć. check kończy pracę,
+        gdy warunek porównuje NaN. Zwykłe wykonanie wybrałoby wtedy else.
+        """
+        states = [SimpleNamespace(index=index, values={self.input: x}) for index, x in probes]
+        failure = None
+
+        def each(step):
+            nonlocal failure
+            for j, state in enumerate(states):
+                try:
+                    step(state)
+                except ValueError as exc:
+                    # Sam tekst. Wyjątek trzymałby przy życiu sesję razem z kopią wag.
+                    failure = str(exc)
+                    del states[j:]
+                    return
+
+        def main(state):
+            found = _owned(session, [*self.top, *self.markers], {self.input: state.values[self.input]}, state.index)
+            state.values.update(zip(self.top, found))
+            state.markers = [bool(m) for m in found[len(self.top):]]
+
+        def condition(state):
+            for operand in operands if check else ():
+                value = state.values.get(operand)  # Wagi są już sprawdzone i skończone.
+                if value is not None and value.dtype.kind == "f" and np.isnan(value).any():
+                    raise ValueError(f"NaN w operandzie {operand!r} warunku if w próbie {state.index}. "
+                                     "Zwykłe wykonanie wybrałoby else.")
+            if state.values[test].size != 1 or bool(state.values[test].item()) != state.markers[k]:
+                raise ValueError(f"Wybrana gałąź {name!r} nie zgadza się z warunkiem w próbie {state.index}.")
+
+        def feed(state):
+            return {key: state.values[key] for key in feeds}
+
+        def every(state):
+            try:
+                found = _owned(session, names, feed(state), state.index)
+            except ValueError:
+                if state.markers[k] == chosen:
+                    raise
+                found = [None] * len(names)
+            state.values.update(zip(names, found))
+
+        def alone(state):
+            # Dodatkowe wyjścia potrafią zmienić zaokrąglenia, bo ORT liczy f16 przez f32 i usuwa
+            # zbędne rzutowania. Dlatego sam wynik gałęzi liczy sesja bez nich, tak jak w sieci.
+            if state.markers[k] == chosen and _raw(_run(session, [result], feed(state), state.index)[0]) != _raw(
+                    state.values[name]):
+                raise ValueError(f"Osobno policzona gałąź {side} nie odtwarza wyniku {name!r} "
+                                 f"w próbie {state.index}.")
+
+        def optimized(state):
+            state.final, *after = _owned(session, [self.output, *self.markers],
+                                         {self.input: state.values[self.input]}, state.index)
+            state.optimized = [bool(m) for m in after]
+
+        # Wszystkie sesje powstają nawet bez prób. Błąd budowy ma pierwszeństwo przed błędem próby.
+        broken = session = None
+        try:
+            session = make_session(self._marked(True), optimize=False)
+        except ValueError as exc:
+            broken, states = str(exc), []
+        each(main)
+        for k, (_, name, test, operands, branches) in enumerate(self.ifs):
+            each(condition)
+            for side, chosen, branch in zip(("then", "else"), (True, False), branches):
+                feeds = [key for key in _captured(branch) if key not in self.weights]
+                names, result = [node.output[0] for node in branch.node], branch.output[0].name
+                session = None  # Najpierw zwolnij poprzednią kopię wag.
+                session = make_session(self._branch(branch, names), optimize=False)
+                each(every)
+                if len(names) > 1:
+                    session = None
+                    session = make_session(self._branch(branch, [result]), optimize=False)
+                each(alone)
+        session = None
+        session = make_session(self._marked(False))
+        each(optimized)
+        if broken:
+            raise ValueError(broken)
+        return states, failure
+
+
+def _finals(model, probes):
+    """Zwykłe wyniki sieci dla prób sprzed pierwszego błędu i treść tego błędu albo None."""
+    session, found = make_session(model), []
+    for index, x in probes:
+        try:
+            found += _owned(session, None, {model.graph.input[0].name: x}, index)
+        except ValueError as exc:
+            return found, str(exc)
+    return found, None
+
+
+def _batches(inputs, size):
+    """Porcje prób. Błąd wejścia wraca z próbami sprzed niego, bo one też mogą skończyć się błędem."""
+    while True:
+        batch, broken = [], None
+        try:
+            for item in islice(inputs, size):
+                batch.append(item)
+        except ValueError as exc:
+            broken = str(exc)
+        if batch or broken:
+            yield batch, broken
+        if broken or len(batch) < size:
+            return
+
+
+def _batch_size(left, right, xinfo, yinfo, total):
+    """Ile prób policzyć na raz. Odmów przed utworzeniem sesji, gdy gałęzie wymagają zbyt wiele."""
+    costs = [*left.costs(), *right.costs()]
+    largest = max(costs)
+    if largest > MAX_BRANCH_WEIGHTS:
+        raise ValueError(f"Porównanie sieci z if wymaga osobnej kopii wag dla gałęzi, największa ma "
+                         f"{-(-largest >> 20)} MiB. Limit to {MAX_BRANCH_WEIGHTS >> 20} MiB.")
+    weights = max(sum(side.sizes.values()) for side in (left, right))
+    probe = sum(ARRAY + prod(shape) * dtype.itemsize
+                for shape, dtype in (xinfo, *left.layouts, *right.layouts, *[yinfo] * 4))
+    copies = sum(costs)
+    work = copies + len(costs) * SESSION_WORK
+    # Dla 1 GiB kopii opłaca się porcja 1 GiB. Trzymane naraz zajęłyby tyle samo.
+    size = max(1, max(MIN_BATCH, weights, min(MAX_BRANCH_WEIGHTS, copies)) // probe,
+               min(GENERATED, MAX_BATCH // probe))
+    # Przy umiarkowanych kopiach liczba własnych prób to wybór użytkownika. Przy większych
+    # o czasie decyduje plik, więc liczy się każda próba.
+    counted = total if copies > MAX_BRANCH_WEIGHTS else min(GENERATED, total)
+    work *= -(-counted // size)
+    if work > MAX_BRANCH_WORK:
+        raise ValueError("Porównanie sieci z if tworzy zbyt wiele sesji i kopii wag dla gałęzi. Łączny koszt to "
+                         f"{-(-work >> 30)} GiB, a limit {MAX_BRANCH_WORK >> 30} GiB. "
+                         "Koszt rośnie z liczbą warunków, rozmiarem wag i liczbą prób.")
+    return size
 
 
 def _check_reference(value, name, index):
@@ -204,10 +486,11 @@ def _check_reference(value, name, index):
         raise ValueError(f"NaN lub nieskończoność we wzorcu {name!r} w próbie {index}.")
 
 
-def _record(stats, expected, actual, layout, index):
+def _record(stats, expected, actual, layout, index, forced=False):
     if (expected.shape, expected.dtype) != layout or (actual.shape, actual.dtype) != layout:
         raise ValueError(f"Niezgodny kształt lub typ {stats['reference']!r} w próbie {index}.")
-    _check_reference(expected, stats["reference"], index)
+    if not forced:
+        _check_reference(expected, stats["reference"], index)
     if expected.tobytes() == actual.tobytes():
         return True
     stats["exact"] = False
@@ -229,15 +512,19 @@ def _difference(expected, actual, x, index, user_count, layer):
     offset = int(different.argmax())
     position = [int(i) for i in np.unravel_index(offset, expected.shape)]
     user = index < user_count
-    value = actual.flat[offset].item()
-    if actual.dtype.kind == "f" and not np.isfinite(value):
-        value = "NaN" if np.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
+
+    def plain(array):
+        value = array.flat[offset].item()
+        if array.dtype.kind == "f" and not np.isfinite(value):
+            value = "NaN" if np.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
+        return value
+
     return dict(index=index, source="user" if user else "generated",
                 source_index=index if user else index - user_count,
                 input_sha256=sha256(x.tobytes()).hexdigest(),
                 stage="layer" if layer is not None else "final", layer=layer,
-                position=position, reference=expected.flat[offset].item(),
-                candidate=value)
+                position=position, reference=plain(expected),
+                candidate=plain(actual))
 
 
 def _inputs(cases, auto, info):
@@ -342,6 +629,106 @@ def _paired(original, candidate, cases, auto, xinfo, yinfo):
     return layers, final, first, constant, class_mismatches, total
 
 
+def _undefined(value):
+    return value is None or value.dtype.kind == "f" and not np.isfinite(value).all()
+
+
+def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
+    """Jak _paired, ale z warunkiem, obiema gałęziami i licznikiem prób w każdej z nich.
+
+    Gałąź spoza ścieżki liczymy na siłę. Może wtedy dzielić przez zero lub wyjść poza zakres.
+    To nie jest błąd sieci, więc taki przypadek ma osobny licznik, a wyniki obu modeli i tak
+    muszą być takie same.
+
+    Kolejne sesje działają jedna po drugiej, każda dla całej porcji prób. Dopiero potem próby są
+    porównywane po kolei, więc wynik i pierwszy błąd nie zależą od wielkości porcji.
+    """
+    a, b = original.graph, candidate.graph
+    user_count = 0 if cases is None else len(cases)
+    left, right = _Conditional(original), _Conditional(candidate)
+    size = _batch_size(left, right, xinfo, yinfo, user_count + GENERATED * auto)
+    comparable = ([place for place, _ in left.nodes] == [place for place, _ in right.nodes]
+                  and left.layouts == right.layouts)
+    layers = []
+    for i, ((place, op), ln, layout) in enumerate(zip(left.nodes, left.names, left.layouts)):
+        extra = {"branch": place[1], "forced_undefined": 0} if len(place) == 3 else {}
+        layers.append(dict(_stats(ln, right.names[i] if comparable else None, layout), layer=i,
+                           op=op, **extra))
+    position = {place: i for i, (place, _) in enumerate(left.nodes)}
+    order = [i for i, *_ in left.ifs]
+    conditions = [{"layer": position[i,], "output": name, "then": 0, "else": 0, "choice_differs": 0,
+                   "forced_undefined": 0} for i, name, *_ in left.ifs]
+    final = _stats(a.output[0].name, b.output[0].name, yinfo)
+    classes = _is_classifier(yinfo)
+    class_mismatches = total = 0
+    first = initial = None
+    constant = True
+    for batch, broken in _batches(_inputs(cases, auto, xinfo), size):
+        before, failure = left.run(batch, True)
+        after, other_failure = right.run(batch[:len(before)], False)
+        references, reference_failure = _finals(original, batch[:len(after)])
+        programs, program_failure = _finals(candidate, batch[:len(references)])
+        for j, ((index, x), p, q) in enumerate(zip(batch, before, after)):
+            chosen = dict(zip(order, p.markers))
+            skipped = set()
+            expected = [p.values[name] for name in left.names]
+            actual = [q.values[name] for name in right.names] if comparable else expected
+            for i, ((place, _), u, v) in enumerate(zip(left.nodes, expected, actual)):
+                forced = len(place) == 3 and chosen[place[0]] != (place[1] == "then")
+                if forced and _undefined(u):
+                    layers[i]["forced_undefined"] += 1
+                    skipped.add(place[0])
+                if u is None or v is None:
+                    if (u is None) != (v is None):
+                        layers[i].update(exact=False, within_tolerance=False)
+                        layers[i]["mismatches"] += 1
+                        layers[i]["outside_tolerance"] += 1
+                        first = first or dict(
+                            index=index, source="user" if index < user_count else "generated",
+                            source_index=index if index < user_count else index - user_count,
+                            input_sha256=sha256(x.tobytes()).hexdigest(), stage="layer", layer=i, branch=place[1],
+                            position=None, reference="error" if u is None else "value",
+                            candidate="error" if v is None else "value")
+                elif not _record(layers[i], u, v, left.layouts[i], index, forced) and first is None:
+                    first = _difference(u, v, x, index, user_count, i)
+                    if len(place) == 3:
+                        first["branch"] = place[1]
+            for entry, i, plain, quick in zip(conditions, order, p.markers, p.optimized):
+                entry["forced_undefined"] += i in skipped
+                if plain == quick:
+                    entry["then" if plain else "else"] += 1
+                else:
+                    entry["choice_differs"] += 1
+            if j == len(programs):
+                # Program liczył tylko próby sprzed błędu wzorca, więc jego błąd jest wcześniejszy.
+                raise ValueError(program_failure or reference_failure)
+            u, v = references[j], programs[j]
+            # Znacznik nie może zmienić obliczeń, inaczej mówiłby o innym grafie niż badany.
+            if _raw(u) != _raw(p.final) or _raw(v) != _raw(q.final):
+                raise ValueError(f"Kopia ze znacznikiem gałęzi daje inny wynik niż sieć w próbie {index}.")
+            same = _record(final, u, v, yinfo, index)
+            if same and comparable and p.optimized != q.optimized:
+                # Liczby są te same, ale z innej gałęzi.
+                first = first or dict(index=index, stage="choice", layer=None, position=None,
+                                      reference=p.optimized, candidate=q.optimized)
+            elif not same:
+                first = first or _difference(u, v, x, index, user_count, None)
+                if classes and (not np.isfinite(v).all() or u.argmax() != v.argmax()):
+                    class_mismatches += 1
+            if initial is None:
+                initial = u.copy()
+            elif constant and not np.array_equal(initial, u):
+                constant = False
+            total += 1
+        # Po ostatniej porównanej próbie był błąd działań, a jeśli nie, to błąd samego wejścia.
+        if other_failure or failure or broken:
+            raise ValueError(other_failure or failure or broken)
+        batch = before = after = p = q = expected = actual = None  # Zwolnij wyniki przed następną porcją.
+    for entry in conditions:
+        entry["complete"] = entry["then"] > 0 and entry["else"] > 0
+    return (layers if comparable else [], final, first, constant, class_mismatches, total), conditions
+
+
 def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
             cases: np.ndarray | None = None, *, auto: bool = True) -> dict:
     """Porównaj zwalidowane grafy. Indeksy od zera, najpierw dane użytkownika.
@@ -366,7 +753,14 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
         raise ValueError(f"Podaj niepustą tablicę typu {dtype} o kształcie (N, *{shape}).")
     user_count = 0 if cases is None else len(cases)
     args = original, candidate, cases, auto, xinfo, yinfo
-    layers, final, first, constant, class_mismatches, total = _identical(*args) or _paired(*args)
+    extra = {}
+    if has_if(a) or has_if(b):
+        result, conditions = _paired_if(*args)
+        # Zero prób w gałęzi oznacza, że jej zwykłego wykonania nikt nie zobaczył.
+        extra = dict(conditions=conditions, branches_complete=all(c["complete"] for c in conditions))
+    else:
+        result = _identical(*args) or _paired(*args)
+    layers, final, first, constant, class_mismatches, total = result
     classes = _is_classifier(yinfo)
     return dict(exact=first is None, within_tolerance=all(
                     s["within_tolerance"] for s in [*layers, final]),
@@ -375,4 +769,4 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
                 user_cases=user_count, generated_cases=total - user_count, seed=SEED if auto else None,
                 classes_checked=classes, class_mismatches=class_mismatches if classes else None,
                 runtime=dict(ort=ort.__version__, provider="CPUExecutionProvider", threads=1,
-                             layers="disabled", final="all"))
+                             layers="disabled", final="all"), **extra)

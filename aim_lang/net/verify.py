@@ -143,6 +143,11 @@ def _connections(graph):
     return args, tuple(origin(v.name, origins) for v in graph.output), weights
 
 
+def _output(graph, i):
+    """Wskazanie wyjścia w opisie różnicy. Przy jednym wyjściu niczego nie dodaje."""
+    return dict(output=i, output_name=graph.output[i].name) if len(graph.output) > 1 else {}
+
+
 def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
     """Sprawdź strukturę dwóch zwalidowanych grafów niezależnie od próbek.
 
@@ -191,6 +196,9 @@ def structure(original: onnx.ModelProto, candidate: onnx.ModelProto) -> dict:
     if first is None and (out_a != out_b or not changed.isdisjoint(out_a)
                           or list(map(_layout, a.output)) != list(map(_layout, b.output))):
         first = dict(stage="final", layer=None, reason="output")
+        if len(out_a) == len(out_b) > 1:
+            first |= _output(a, next(i for i, (x, y) in enumerate(zip(out_a, out_b)) if x != y or x in changed
+                                     or _layout(a.output[i]) != _layout(b.output[i])))
     return dict(exact=first is None, first_mismatch=first, layers=layers)
 
 
@@ -274,7 +282,7 @@ class _Conditional:
             raise ValueError(f"Nie można ustalić kształtów warstw ONNX: {exc}") from exc
         self.infos = {v.name: v for v in (*flat.input, *flat.value_info, *flat.output)}
         graph = model.graph
-        self.input, self.output = graph.input[0].name, graph.output[0].name
+        self.input, self.outputs = graph.input[0].name, [v.name for v in graph.output]
         nodes = list(flat_nodes(graph))
         self.nodes = [(place, node.op_type) for place, node in nodes]
         self.names = [node.output[0] for _, node in nodes]
@@ -301,7 +309,7 @@ class _Conditional:
             self.ifs.append((i, node.output[0], test.output[0], list(test.input), branches))
 
     def _marked(self, every):
-        """Bajty sieci ze znacznikami i zwykłym wynikiem albo, dla every, z wynikami głównych działań.
+        """Bajty sieci ze znacznikami i zwykłymi wynikami albo, dla every, z wynikami głównych działań.
 
         Zmieniamy sieć tylko na czas zapisu. Jej kopia zajęłaby drugie tyle co wagi.
         """
@@ -405,9 +413,9 @@ class _Conditional:
                                  f"w próbie {state.index}.")
 
         def optimized(state):
-            state.final, *after = _owned(session, [self.output, *self.markers],
-                                         {self.input: state.values[self.input]}, state.index)
-            state.optimized = [bool(m) for m in after]
+            found = _owned(session, [*self.outputs, *self.markers], {self.input: state.values[self.input]}, state.index)
+            state.finals = found[:len(self.outputs)]
+            state.optimized = [bool(m) for m in found[len(self.outputs):]]
 
         # Wszystkie sesje powstają nawet bez prób. Błąd budowy ma pierwszeństwo przed błędem próby.
         broken = session = None
@@ -437,11 +445,11 @@ class _Conditional:
 
 
 def _finals(model, probes):
-    """Zwykłe wyniki sieci dla prób sprzed pierwszego błędu i treść tego błędu albo None."""
+    """Zwykłe wyniki sieci, jedna lista wszystkich wyjść na próbę, i treść pierwszego błędu albo None."""
     session, found = make_session(model), []
     for index, x in probes:
         try:
-            found += _owned(session, None, {model.graph.input[0].name: x}, index)
+            found.append(_owned(session, None, {model.graph.input[0].name: x}, index))
         except ValueError as exc:
             return found, str(exc)
     return found, None
@@ -462,7 +470,7 @@ def _batches(inputs, size):
             return
 
 
-def _batch_size(left, right, xinfo, yinfo, total):
+def _batch_size(left, right, xinfo, yinfos, total):
     """Ile prób policzyć na raz. Odmów przed utworzeniem sesji, gdy gałęzie wymagają zbyt wiele."""
     costs = [*left.costs(), *right.costs()]
     largest = max(costs)
@@ -471,7 +479,7 @@ def _batch_size(left, right, xinfo, yinfo, total):
                          f"{-(-largest >> 20)} MiB. Limit to {MAX_BRANCH_WEIGHTS >> 20} MiB.")
     weights = max(sum(side.sizes.values()) for side in (left, right))
     probe = sum(ARRAY + prod(shape) * dtype.itemsize
-                for shape, dtype in (xinfo, *left.layouts, *right.layouts, *[yinfo] * 4))
+                for shape, dtype in (xinfo, *left.layouts, *right.layouts, *[*yinfos] * 4))
     copies = sum(costs)
     work = copies + len(costs) * SESSION_WORK
     # Dla 1 GiB kopii opłaca się porcja 1 GiB. Trzymane naraz zajęłyby tyle samo.
@@ -548,15 +556,53 @@ def _is_classifier(info):
     return sum(d > 1 for d in info[0]) == 1
 
 
-def _identical(original, candidate, cases, auto, xinfo, yinfo):
-    """Potwierdź zgodność co do bitu wszystkich warstw i wyniku albo zwróć None.
+class _Finals:
+    """Porównanie zwykłych wyników. Każde wyjście ma własne liczniki i własną kontrolę stałego wzorca."""
+
+    def __init__(self, a, b, yinfos):
+        self.graph, self.yinfos = a, yinfos
+        self.stats = [_stats(u.name, v.name, info) for u, v, info in zip(a.output, b.output, yinfos, strict=True)]
+        self.classes = [0 if _is_classifier(info) else None for info in yinfos]
+        self.constant, self.initial = [True] * len(yinfos), None
+
+    def watch(self, references):
+        """Zapamiętaj pierwszy wynik wzorca i zauważ każde wyjście, które się od niego różni."""
+        if self.initial is None:
+            self.initial = [u.copy() for u in references]
+        else:
+            self.constant = [same and np.array_equal(first, u)
+                             for same, first, u in zip(self.constant, self.initial, references)]
+
+    def record(self, references, programs, x, index, user_count):
+        """Porównaj jedną próbę. Zwraca opis pierwszej różnicy albo None."""
+        different = None
+        for i, (u, v) in enumerate(zip(references, programs, strict=True)):
+            if _record(self.stats[i], u, v, self.yinfos[i], index):
+                continue
+            if different is None:
+                different = _difference(u, v, x, index, user_count, None) | _output(self.graph, i)
+            if self.classes[i] is not None and (not np.isfinite(v).all() or u.argmax() != v.argmax()):
+                self.classes[i] += 1
+        self.watch(references)
+        return different
+
+
+def _earliest(first, different):
+    """Pierwsza różnica. Gdy w tej samej próbie zmiana działania dotarła do wyjścia, wskazujemy też to wyjście."""
+    if first and different and first["index"] == different["index"]:
+        first.update({key: different[key] for key in ("output", "output_name") if key in different})
+    return first or different
+
+
+def _identical(original, candidate, cases, auto, xinfo, yinfos):
+    """Potwierdź zgodność co do bitu wszystkich warstw i wyników albo zwróć None.
 
     Naraz działa jedna sesja, więc w pamięci nie ma czterech kopii wag. Wyniki obu modeli
     porównujemy przez typ, wymiary i SHA-256. None nie rozstrzyga niczego. Różnicę lub błąd
     opisuje wtedy _paired.
     """
-    def digest(model, session, names, layouts):
-        checksum, first, constant, total = sha256(), None, True, 0
+    def digest(model, session, names, layouts, watch=None):
+        checksum, total = sha256(), 0
         for index, x in _inputs(cases, auto, xinfo):
             values = _run(session, names, {model.graph.input[0].name: x}, index)
             for value, layout in zip(values, layouts, strict=True):
@@ -564,11 +610,10 @@ def _identical(original, candidate, cases, auto, xinfo, yinfo):
                     raise ValueError("Niezgodny kształt lub typ wyniku.")
                 _check_reference(value, "", index)
                 checksum.update(_raw(value))
-            if first is None:
-                first = values[-1].copy()
-            constant = constant and np.array_equal(first, values[-1])
+            if watch:
+                watch(values)
             total += 1
-        return checksum.digest(), constant, total
+        return checksum.digest(), total
 
     if len(original.graph.node) != len(candidate.graph.node):
         return None
@@ -581,18 +626,18 @@ def _identical(original, candidate, cases, auto, xinfo, yinfo):
         (left, layouts, a), (right, other, b) = found
         if layouts != other or a != b:
             return None
-        result = digest(original, make_session(original), None, [yinfo])
-        if digest(candidate, make_session(candidate), None, [yinfo])[0] != result[0]:
+        finals = _Finals(original.graph, candidate.graph, yinfos)
+        expected, total = digest(original, make_session(original), None, yinfos, finals.watch)
+        if digest(candidate, make_session(candidate), None, yinfos)[0] != expected:
             return None
     except ValueError:
         return None
     layers = [dict(_stats(*names, layout), layer=i, op=original.graph.node[i].op_type)
               for i, (*names, layout) in enumerate(zip(left, right, layouts))]
-    final = _stats(original.graph.output[0].name, candidate.graph.output[0].name, yinfo)
-    return layers, final, None, result[1], 0, result[2]
+    return layers, finals, None, total
 
 
-def _paired(original, candidate, cases, auto, xinfo, yinfo):
+def _paired(original, candidate, cases, auto, xinfo, yinfos):
     """Porównaj wyniki parami, żeby wskazać pierwszą różnicę. Wszystkie sesje działają naraz."""
     a, b = original.graph, candidate.graph
     user_count = 0 if cases is None else len(cases)
@@ -604,11 +649,7 @@ def _paired(original, candidate, cases, auto, xinfo, yinfo):
             layers = [dict(_stats(ln, rn, data), layer=i, op=a.node[i].op_type)
                       for i, (ln, rn, data) in enumerate(zip(left_names, right_names, layouts))]
     reference, program = make_session(original), make_session(candidate)
-    final = _stats(a.output[0].name, b.output[0].name, yinfo)
-    classes = _is_classifier(yinfo)
-    class_mismatches = total = 0
-    first = initial = None
-    constant = True
+    finals, first, total = _Finals(a, b, yinfos), None, 0
     for index, x in _inputs(cases, auto, xinfo):
         f1, f2 = {a.input[0].name: x}, {b.input[0].name: x}
         before = _run(left, left_names, f1, index)
@@ -620,27 +661,18 @@ def _paired(original, candidate, cases, auto, xinfo, yinfo):
         else:
             for name, value in zip(left_names, before, strict=True):
                 _check_reference(value, name, index)
-        u, = _run(reference, None, f1, index)
-        v, = _run(program, None, f2, index)
-        same = _record(final, u, v, yinfo, index)
-        if not same:
-            if first is None:
-                first = _difference(u, v, x, index, user_count, None)
-            if classes and (not np.isfinite(v).all() or u.argmax() != v.argmax()):
-                class_mismatches += 1
-        if initial is None:
-            initial = u.copy()
-        elif constant and not np.array_equal(initial, u):
-            constant = False
+        references = _run(reference, None, f1, index)
+        different = finals.record(references, _run(program, None, f2, index), x, index, user_count)
+        first = _earliest(first, different)
         total += 1
-    return layers, final, first, constant, class_mismatches, total
+    return layers, finals, first, total
 
 
 def _undefined(value):
     return value is None or value.dtype.kind == "f" and not np.isfinite(value).all()
 
 
-def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
+def _paired_if(original, candidate, cases, auto, xinfo, yinfos):
     """Jak _paired, ale z warunkiem, obiema gałęziami i licznikiem prób w każdej z nich.
 
     Gałąź spoza ścieżki liczymy na siłę. Może wtedy dzielić przez zero lub wyjść poza zakres.
@@ -653,7 +685,7 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
     a, b = original.graph, candidate.graph
     user_count = 0 if cases is None else len(cases)
     left, right = _Conditional(original), _Conditional(candidate)
-    size = _batch_size(left, right, xinfo, yinfo, user_count + GENERATED * auto)
+    size = _batch_size(left, right, xinfo, yinfos, user_count + GENERATED * auto)
     comparable = ([place for place, _ in left.nodes] == [place for place, _ in right.nodes]
                   and left.layouts == right.layouts)
     layers = []
@@ -665,11 +697,7 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
     order = [i for i, *_ in left.ifs]
     conditions = [{"layer": position[i,], "output": name, "then": 0, "else": 0, "choice_differs": 0,
                    "forced_undefined": 0} for i, name, *_ in left.ifs]
-    final = _stats(a.output[0].name, b.output[0].name, yinfo)
-    classes = _is_classifier(yinfo)
-    class_mismatches = total = 0
-    first = initial = None
-    constant = True
+    finals, first, total = _Finals(a, b, yinfos), None, 0
     for batch, broken in _batches(_inputs(cases, auto, xinfo), size):
         before, failure = left.run(batch, True)
         after, other_failure = right.run(batch[:len(before)], False)
@@ -709,23 +737,15 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
             if j == len(programs):
                 # Program liczył tylko próby sprzed błędu wzorca, więc jego błąd jest wcześniejszy.
                 raise ValueError(program_failure or reference_failure)
-            u, v = references[j], programs[j]
             # Znacznik nie może zmienić obliczeń, inaczej mówiłby o innym grafie niż badany.
-            if _raw(u) != _raw(p.final) or _raw(v) != _raw(q.final):
+            if any(_raw(u) != _raw(v) for u, v in zip((*references[j], *programs[j]), (*p.finals, *q.finals), strict=True)):
                 raise ValueError(f"Kopia ze znacznikiem gałęzi daje inny wynik niż sieć w próbie {index}.")
-            same = _record(final, u, v, yinfo, index)
-            if same and comparable and p.optimized != q.optimized:
+            different = finals.record(references[j], programs[j], x, index, user_count)
+            if different is None and comparable and p.optimized != q.optimized:
                 # Liczby są te same, ale z innej gałęzi.
-                first = first or dict(index=index, stage="choice", layer=None, position=None,
-                                      reference=p.optimized, candidate=q.optimized)
-            elif not same:
-                first = first or _difference(u, v, x, index, user_count, None)
-                if classes and (not np.isfinite(v).all() or u.argmax() != v.argmax()):
-                    class_mismatches += 1
-            if initial is None:
-                initial = u.copy()
-            elif constant and not np.array_equal(initial, u):
-                constant = False
+                different = dict(index=index, stage="choice", layer=None, position=None,
+                                 reference=p.optimized, candidate=q.optimized)
+            first = _earliest(first, different)
             total += 1
         # Po ostatniej porównanej próbie był błąd działań, a jeśli nie, to błąd samego wejścia.
         if other_failure or failure or broken:
@@ -733,7 +753,7 @@ def _paired_if(original, candidate, cases, auto, xinfo, yinfo):
         batch = before = after = p = q = expected = actual = None  # Zwolnij wyniki przed następną porcją.
     for entry in conditions:
         entry["complete"] = entry["then"] > 0 and entry["else"] > 0
-    return (layers if comparable else [], final, first, constant, class_mismatches, total), conditions
+    return (layers if comparable else [], finals, first, total), conditions
 
 
 def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
@@ -744,14 +764,22 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
     Gdy nie da się zestawić warstw parami, porównujemy wyłącznie wyniki końcowe.
     Opcja auto=False ogranicza sprawdzenie do dostarczonych danych.
     Zgodność dotyczy tylko zbadanych przypadków. Stały wzorzec nie rozstrzyga próby.
+    Zgodność wymaga wszystkich wyjść. Przy kilku wyjściach wynik ma listę finals zamiast pola final.
     """
     a, b = original.graph, candidate.graph
-    if any(len(g.input) != 1 or len(g.output) != 1 for g in (a, b)):
-        raise ValueError("Porównanie wymaga jednego wejścia i jednego wyjścia.")
+    if any(len(g.input) != 1 or not g.output for g in (a, b)):
+        raise ValueError("Porównanie wymaga jednego wejścia i co najmniej jednego wyjścia.")
+    if len(a.output) != len(b.output):
+        raise ValueError(f"Niezgodna liczba wyjść: wzorzec ma {len(a.output)}, a program {len(b.output)}.")
     if cases is None and not auto:
         raise ValueError("Bez prób automatycznych trzeba podać dane do porównania.")
-    xinfo, yinfo = _layout(a.input[0]), _layout(a.output[0])
-    if xinfo != _layout(b.input[0]) or yinfo != _layout(b.output[0]):
+    xinfo, yinfos = _layout(a.input[0]), list(map(_layout, a.output))
+    others = list(map(_layout, b.output))
+    if len(yinfos) > 1 and xinfo == _layout(b.input[0]) and yinfos != others:
+        i = next(i for i, (u, v) in enumerate(zip(yinfos, others)) if u != v)
+        raise ValueError(f"Niezgodny kształt lub typ wyjścia {i}: wzorzec ma {a.output[i].name!r} {yinfos[i][1]} "
+                         f"{list(yinfos[i][0])}, a program {b.output[i].name!r} {others[i][1]} {list(others[i][0])}.")
+    if xinfo != _layout(b.input[0]) or yinfos != others:
         raise ValueError("Niezgodny kształt lub typ wejścia albo wyjścia.")
     shape, dtype = xinfo
     if cases is not None and (not isinstance(cases, np.ndarray) or cases.dtype != dtype
@@ -759,7 +787,7 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
                               or not len(cases)):
         raise ValueError(f"Podaj niepustą tablicę typu {dtype} o kształcie (N, *{shape}).")
     user_count = 0 if cases is None else len(cases)
-    args = original, candidate, cases, auto, xinfo, yinfo
+    args = original, candidate, cases, auto, xinfo, yinfos
     extra = {}
     if has_if(a) or has_if(b):
         result, conditions = _paired_if(*args)
@@ -767,13 +795,20 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
         extra = dict(conditions=conditions, branches_complete=all(c["complete"] for c in conditions))
     else:
         result = _identical(*args) or _paired(*args)
-    layers, final, first, constant, class_mismatches, total = result
-    classes = _is_classifier(yinfo)
+    layers, finals, first, total = result
+    each = [dict(constant_reference=constant, classes_checked=classes is not None, class_mismatches=classes)
+            for constant, classes in zip(finals.constant, finals.classes)]
+    single = len(each) == 1
+    # Przy kilku wyjściach pola z each są we wpisach. Ich brak ma zatrzymać program, który czyta tylko jedno.
+    constant = {"constant_reference": each[0].pop("constant_reference")} if single else {}
     return dict(exact=first is None, within_tolerance=all(
-                    s["within_tolerance"] for s in [*layers, final]),
-                atol=ATOL, rtol=RTOL, constant_reference=constant, first_mismatch=first,
-                layers=layers, layers_compared=bool(layers), final=final, cases=total,
+                    s["within_tolerance"] for s in [*layers, *finals.stats]),
+                atol=ATOL, rtol=RTOL, **constant, first_mismatch=first,
+                layers=layers, layers_compared=bool(layers),
+                **({"final": finals.stats[0]} if single else {"finals": [
+                    dict(position=i, **stats, **extra) for i, (stats, extra) in enumerate(zip(finals.stats, each))]}),
+                cases=total,
                 user_cases=user_count, generated_cases=total - user_count, seed=SEED if auto else None,
-                classes_checked=classes, class_mismatches=class_mismatches if classes else None,
+                **(each[0] if single else {}),
                 runtime=dict(ort=ort.__version__, provider="CPUExecutionProvider", threads=1,
                              layers="disabled", final="all"), **extra)

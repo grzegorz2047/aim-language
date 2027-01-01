@@ -51,7 +51,7 @@ def memory_report(net: Net, arrays: dict[str, np.ndarray], ports: dict[str, Port
     Drugi szczyt zakłada, że wywołujący zachowuje wejście do końca obliczeń.
     """
     last = {arg: i for i, step in enumerate(net.steps, 1) for arg in step.args}
-    last[net.output.name] = len(net.steps)
+    last.update((p.name, len(net.steps)) for p in net.outputs)
     release = [0] * (len(net.steps) + 1)
     input_bytes = _size(net.input)
     input_last = last.get(net.input.name, 0)

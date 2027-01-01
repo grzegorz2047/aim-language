@@ -67,7 +67,7 @@ class NetBuildTests(unittest.TestCase):
         self.assertEqual([n.op_type for n in result.graph.node], ["Constant", "Mul", "Add"])
         self.assertEqual([t.name for t in result.graph.initializer], ["w"])
         np.testing.assert_array_equal(run(result, [2, 1]), [9, -2])
-        only_c = replace(net, steps=net.steps[:2], output=Port("a", "f32", (2,)))
+        only_c = replace(net, steps=net.steps[:2], outputs=(Port("a", "f32", (2,)),))
         self.assertFalse(build_net(only_c, {"w.safetensors": blob}).graph.initializer)
 
     def test_digest_and_weight_contract(self):
@@ -92,7 +92,7 @@ class NetBuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_net(replace(net, input=Port("x", "f32", (1, 5))), data)
         with self.assertRaises(ValueError):
-            build_net(replace(net, output=Port("y", "f32", (1, 2))), data)
+            build_net(replace(net, outputs=(Port("y", "f32", (1, 2)),)), data)
 
     def test_graph_boundary_and_inlining(self):
         shape = (1, 1, 2, 2)
@@ -105,7 +105,7 @@ class NetBuildTests(unittest.TestCase):
         arg = Port("x", "f32", shape)
         result = Port("y", "f32", (1, 1, 1, 1))
         graph = Graph("pool", (arg,), result, "part.onnx", digest(blob))
-        net = Net("demo", arg, result, 17, 8, None, None, (), (graph,), (
+        net = Net("demo", arg, (result,), 17, 8, None, None, (), (graph,), (
             Step("h", "pool", ("x",), {}), Step("y", "relu", ("h",), {}),
         ))
         compiled = build_net(net, data)

@@ -42,8 +42,8 @@ def _uses(node):
 
 
 def _influence(graph, ready=()):
-    """Nazwy, od których zależy wyjście. Dalej niż do gotowych stałych nie sięgamy."""
-    found, waiting = set(), [graph.output[0].name]
+    """Nazwy, od których zależy którekolwiek wyjście. Dalej niż do gotowych stałych nie sięgamy."""
+    found, waiting = set(), [v.name for v in graph.output]
     made = {node.output[0]: node for node in graph.node}
     while waiting:
         name = waiting.pop()
@@ -296,7 +296,8 @@ def check_optimized(sized, candidate, cases=None, auto=True):
         raise ValueError("Nie udało się porównać oryginału i programu po optymalizacji, bo ONNX Runtime nie uruchamia "
                          "kopii sieci, którą sam zapisał. Sam oryginał działa. AIM nie tworzy programu bez tego "
                          "porównania.")
-    first = names[0] if names else source.graph.output[0].name
+    first = names[0] if names else next(
+        value.name for value, a, b in zip(source.graph.output, left[0], right[0]) if a != b)
     raise ValueError(f"ONNX Runtime inaczej optymalizuje oryginał niż program, choć bez optymalizacji oba liczą to samo. "
                      f"Pierwsza różnica dotyczy działania {made[first]}, które daje {first!r}. {reason}")
 
@@ -369,21 +370,24 @@ def compare_origin(sized, candidate, cases, auto, matched):
     """Porównaj program z oryginałem na tych samych próbach co compare.
 
     matched mówi, że działania programu odpowiadają kolejno działaniom sized.model. Bez tego
-    zestawiamy tylko wynik końcowy.
+    zestawiamy tylko wyniki końcowe. Przy kilku wyjściach każde ma własny wpis.
     """
     info = _layout(sized.source.graph.input[0])
     user_count = 0 if cases is None else len(cases)
-    entry, output = sized.source.graph.input[0].name, sized.source.graph.output[0].name
+    entry = sized.source.graph.input[0].name
 
-    def compare(stage, optimize, pairs, what, constants=()):
-        """pairs to nazwy w oryginale i w programie, a constants to nazwy i gotowe wartości."""
+    def compare(stage, optimize, pairs, what, constants=(), separate=False):
+        """pairs to nazwy w oryginale i w programie, a constants to nazwy i gotowe wartości.
+
+        Wszystko liczy jedna sesja na model. separate daje osobny raport dla każdej pary.
+        """
         names = [*(name for name, _ in pairs), *(name for name, _ in constants)]
         others = list(dict.fromkeys(other for _, other in pairs))
         with _showing(sized.source, names) as model:
             left = _session(model, optimize, what)
         with _showing(candidate, others) as model:
             right = _session(model, optimize, "Program AIM")
-        tally = _Tally(stage)
+        tallies = [_Tally(stage) for _ in pairs] if separate else [_Tally(stage)]
         for index, x in _inputs(cases, auto, info):
             try:
                 expected = _run(left, names, {entry: x}, index)
@@ -391,26 +395,42 @@ def compare_origin(sized, candidate, cases, auto, matched):
                 raise ValueError(f"{what}: {exc}") from exc
             actual = dict(zip(others, _run(right, others, {candidate.graph.input[0].name: x}, index)))
             found = [*(actual[other] for _, other in pairs), *(value for _, value in constants)]
-            tally.case(zip(names, expected, found, strict=True), x, index, user_count)
-            del expected, actual, found  # Bez tego w następnej próbie byłyby w pamięci cztery komplety wyników.
-        return tally.report()
+            triples = list(zip(names, expected, found, strict=True))
+            for tally, part in zip(tallies, [[item] for item in triples] if separate else [triples], strict=True):
+                tally.case(part, x, index, user_count)
+            del expected, actual, found, triples, part  # Inaczej w następnej próbie byłyby w pamięci cztery komplety.
+        return [tally.report() for tally in tallies]
 
-    final = [(output, candidate.graph.output[0].name)]
+    finals = [(x.name, y.name) for x, y in zip(sized.source.graph.output, candidate.graph.output, strict=True)]
+    several = len(finals) > 1
     bound, opened = "Oryginał z wpisanymi wymiarami", "Nietknięty oryginał"
-    report = {"final": compare("final", True, final, bound), "layers": None}
+
+    def outputs(stage, optimize, what):
+        found = compare(stage, optimize, finals, what, separate=True)
+        for i, part in enumerate(found if several else ()):
+            if part["first_mismatch"]:
+                part["first_mismatch"].update(output=i, output_name=finals[i][0])
+        return found
+
+    def shown(parts):
+        return [{"position": i, "reference": name, "candidate": other, **part}
+                for i, ((name, other), part) in enumerate(zip(finals, parts))] if several else parts[0]
+
+    final = outputs("final", True, bound)
+    report = {"finals" if several else "final": shown(final), "layers": None}
     if matched:
         pairs = [(x.output[0], y.output[0]) for x, y in zip(sized.model.graph.node, candidate.graph.node)]
         made = {node.output[0] for node in sized.source.graph.node}
         constants = [(t.name, onnx.numpy_helper.to_array(t)) for t in sized.model.graph.initializer if t.name in made]
         report["layers"] = {"tensors": len(pairs), "precomputed": len(constants),
-                            **compare("layer", False, pairs, bound, constants)}
+                            **compare("layer", False, pairs, bound, constants)[0]}
     with sized.untouched():
-        report["untouched"] = {"plain": compare("untouched", False, final, opened),
-                               "optimized": compare("untouched_optimized", True, final, opened)}
-    plain = report["untouched"]["plain"]
-    parts = [part for part in (report["layers"], report["final"], plain) if part]
+        plain = outputs("untouched", False, opened)
+        report["untouched"] = {"plain": shown(plain),
+                               "optimized": shown(outputs("untouched_optimized", True, opened))}
+    parts = [part for part in (report["layers"], *final, *plain) if part]
     report.update(exact=all(part["exact"] for part in parts),
-                  only_after_optimization=plain["exact"] and not report["final"]["exact"]
+                  only_after_optimization=all(part["exact"] for part in plain) and not all(part["exact"] for part in final)
                   and (report["layers"] is None or report["layers"]["exact"]),
                   first_mismatch=next((part["first_mismatch"] for part in parts if not part["exact"]), None),
                   notes=NOTES)

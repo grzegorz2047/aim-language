@@ -5,7 +5,14 @@ Obliczenie zależne od jednej osi wykonujemy raz dla tej osi, a nie dla każdej 
 """
 import numpy as np
 
-from aim_lang.frames.ir import BINARY, REDUCTIONS, require
+from aim_lang.frames.ir import (
+    BINARY,
+    REDUCTIONS,
+    ngrams_batch,
+    overlap_batch,
+    require,
+    trim_prefix_batch,
+)
 
 
 ROW, CANDIDATE = 1, 2
@@ -29,7 +36,7 @@ def inputs(step):
     op, *args = step
     if op in ("const", "true", "false", "field", "vector"):
         return []
-    return args[:1] if op == "digit" else args[1:] if op == "call" else args
+    return args[:1] if op in ("digit", "at", "ngrams") else args[1:] if op == "call" else args
 
 
 def dependencies(plan, column):
@@ -147,7 +154,7 @@ def check_grid(plan, last):
     """Operacje, które wolno liczyć na siatce. Kandydat jest osobną kolumną, nigdy częścią wycinka."""
     for step in plan.ops:
         op, *args = step
-        require(op not in ("call", "label", "score"), "Reguła decyzji nie może używać modelu.")
+        require(op not in ("call", "label", "score", "margin"), "Reguła decyzji nie może używać modelu.")
         require(op != "vector" or args[1] <= last, "Reguła nie może czytać propozycji.")
         require(op not in REDUCTIONS or args, "Reguła nie może czytać propozycji.")
 
@@ -189,10 +196,25 @@ def evaluate(plan, steps, values, rows, candidates, last):
             value = np.array([[op == "true"]])
         elif op == "field":
             value = candidates if args[0] == last else rows[:, args[0]:args[0]+1].astype(NUMBER)
+        elif op == "at":
+            value = values[args[0]][:, :, args[1]].astype(NUMBER, copy=False)
         elif op == "vector":
             # Pusty zakres nie czyta żadnej osi. Można go przygotować przed podaniem rekordów.
             value = (np.empty((1, 1, 0), NUMBER) if args[0] == args[1]
                      else rows[:, None, args[0]:args[1]].astype(NUMBER))
+        elif op == "ngrams":
+            value = ngrams_batch(values[args[0]][:, 0, :], args[1])[:, None, :].astype(NUMBER)
+        elif op in ("overlap", "trim_prefix"):
+            a2, b2 = values[args[0]][:, 0, :], values[args[1]][:, 0, :]
+            n = max(len(a2), len(b2))
+            if len(a2) != n:
+                a2 = np.broadcast_to(a2, (n, a2.shape[1]))
+            if len(b2) != n:
+                b2 = np.broadcast_to(b2, (n, b2.shape[1]))
+            if op == "overlap":
+                value = overlap_batch(a2, b2).astype(NUMBER)
+            else:
+                value = trim_prefix_batch(a2, b2)[:, None, :].astype(NUMBER)
         elif op in REDUCTIONS:
             value = _reduce(op, values[args[0]], values[args[1]] if len(args) == 2 else None)
         elif op in BINARY:

@@ -53,7 +53,7 @@ def compile_pair(source, root=".", *, targets=()):
             return compile_resolve(source, root, targets=targets)
         from .source import compile_record, Record
         if targets:
-            deps = Record(source, root).dependencies
+            deps = Record(source, root, check_only=True).dependencies
         compiler = compile_record
     elif language == "recognize":
         from aim_lang.recognition.program import compile_recognition, recognition_dependencies

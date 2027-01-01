@@ -77,6 +77,8 @@ The program returns `2`. The `model` declaration sets three input features, one 
 | `learning_rate` | Required rate, greater than 0 and not greater than 1. Write fractions with a decimal point. Too large a step can make learning harder. |
 | `seed` | Optional random seed from 0 to 4,294,967,295. The default value is 42. A fixed seed makes it easier to repeat an experiment. |
 | `validate` | Optional path to a separate dataset used to evaluate the trained network. |
+| `weights` | Optional weight format: `f32` (default) or `int8`. The `int8` setting stores weights as dyadic multiples `q · 2^e` (`-127…127`), keeping the original logit scale while making multi-layer frames exact for WebAssembly packing. |
+| `text_ngrams` | Optional UTF-8 character n-gram bucket count from 8 to 256 (equal to `input`). Trains the classifier directly on a two-column CSV file (`text,label`) with the same hashing as `ngrams(vector, K)`. |
 
 A model can have from 1 to 256 inputs and from 2 to 256 classes. You can add up to seven `hidden` layers of 1 to 256 neurons, or leave them all out. The linear classifier below uses the default seed and skips validation.
 

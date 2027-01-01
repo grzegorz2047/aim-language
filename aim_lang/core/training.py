@@ -142,21 +142,116 @@ def _evaluate(layers, x, y):
     return correct, float(loss / len(y))
 
 
+def _read_text_csv(path, buckets, classes):
+    from aim_lang.frames.ir import ngrams_batch
+
+    texts, labels = [], []
+    header = None
+    first_line = None
+    with path.open("rb") as stream:
+        lines = (line.decode("utf-8-sig" if i == 0 else "utf-8")
+                 for i, line in enumerate(stream))
+        reader = csv.reader(lines, strict=True)
+        try:
+            for row in reader:
+                if not row:
+                    continue
+                where = f"{path}, wiersz {reader.line_num}"
+                if len(row) != 2:
+                    raise ValueError(f"{where}: dla text_ngrams oczekiwano 2 kolumn (tekst, label), podano {len(row)}.")
+                raw_text, raw_label = row[0].strip(), row[1].strip()
+                if first_line is None:
+                    first_line = reader.line_num
+                    if raw_label == "label":
+                        if not raw_text or raw_text == "label":
+                            raise ValueError(f"{where}: nazwy kolumn muszą być niepuste i unikalne.")
+                        header = tuple(f"g{i}" for i in range(buckets)) + ("label",)
+                        continue
+                if len(texts) >= MAX_ROWS:
+                    raise ValueError(f"{where}: plik CSV przekracza limit {MAX_ROWS} próbek.")
+                if not raw_text:
+                    raise ValueError(f"{where}: tekst próbki nie może być pusty.")
+                encoded = raw_text.encode("utf-8")
+                if len(encoded) > 512:
+                    raise ValueError(f"{where}: tekst próbki przekracza 512 bajtów UTF-8.")
+                digits = raw_label.lstrip("0") or "0"
+                if (not raw_label.isascii() or not raw_label.isdecimal() or len(digits) > 3
+                        or int(digits) > classes - 1):
+                    raise ValueError(f"{where}, kolumna label: wpisz liczbę całkowitą 0…{classes - 1}.")
+                texts.append(encoded)
+                labels.append(int(digits))
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"{path}, wiersz {reader.line_num + 1}: wymagany jest UTF-8.") from exc
+        except csv.Error as exc:
+            raise ValueError(f"{path}, wiersz {reader.line_num}: niepoprawna składnia CSV.") from exc
+    if not texts:
+        raise ValueError(f"{path}: plik CSV nie zawiera próbek.")
+    width = max(4, max(len(t) for t in texts))
+    buf = np.zeros((len(texts), width), dtype=np.uint8)
+    for i, t in enumerate(texts):
+        buf[i, :len(t)] = np.frombuffer(t, dtype=np.uint8)
+    x = ngrams_batch(buf, buckets).astype(np.uint8)
+    y = np.array(labels, dtype=np.uint8)
+    return x, y, header, first_line
+
+
+def quantize_int8(layers):
+    """Quantize layers to dyadic int8 multiples (q * 2**e, |q| <= 127) exact in WebAssembly f64."""
+    import math
+    from aim_lang.tools.wasm import exact
+
+    for max_bits in (7, 6, 5, 4, 3, 2, 1):
+        peak = (1 << max_bits) - 1
+        out = []
+        acc_exp = 0
+        ok = True
+        for w, b in layers:
+            w64, b64 = w.astype(np.float64), b.astype(np.float64)
+            top = float(np.abs(w64).max())
+            if top == 0.0:
+                exp_neg = 0
+                wq = np.zeros_like(w, dtype=np.float32)
+            else:
+                exp_neg = math.ceil(math.log2(top / peak))
+                if not (-126 <= exp_neg <= 126):
+                    ok = False
+                    break
+                step = 2.0 ** exp_neg
+                q = np.clip(np.rint(w64 / step), -127.0, 127.0)
+                wq = np.ascontiguousarray((q * step).astype(np.float32))
+            acc_exp += exp_neg
+            b_exp = max(-126, min(acc_exp, -4))
+            b_step = 2.0 ** b_exp
+            bq = np.ascontiguousarray((np.rint(b64 / b_step) * b_step).astype(np.float32))
+            if not (np.isfinite(wq).all() and np.isfinite(bq).all()):
+                ok = False
+                break
+            out.append((wq, bq))
+        if ok:
+            candidate = tuple(out)
+            if exact(candidate, "f64"):
+                return candidate
+    raise ValueError("Nie udało się skwantyzować wag modelu do dokładnego formatu int8.")
+
+
 def datasets(path, sizes, validation=None):
     """Wczytaj dwa zbiory w formie zwracanej przez AIM 1.0."""
     train, test, _ = load_datasets(path, sizes, validation)
     return train, test
 
 
-def load_datasets(path, sizes, validation=None, *, classes=None):
+def load_datasets(path, sizes, validation=None, *, classes=None, text_ngrams=None):
     """Sprawdź dane oraz ich zgodność z definicją modelu przed treningiem."""
     if (not 2 <= len(sizes) <= 9 or not all(1 <= n <= 256 for n in sizes)
             or sizes[-1] < 2):
         raise ValueError("Wymagane 1…8 warstw, rozmiary 1…256 i co najmniej dwie klasy.")
+    if text_ngrams is not None and text_ngrams != sizes[0]:
+        raise ValueError(f"text_ngrams ({text_ngrams}) musi zgadzać się z wejściem modelu ({sizes[0]}).")
     path = Path(path)
     if not path.is_file():
         raise ValueError(f"Nie znaleziono pliku treningowego CSV {path}.")
-    x, y, header, _ = _read_csv(path, sizes[0], sizes[-1])
+    reader = _read_text_csv if text_ngrams is not None else _read_csv
+    x, y, header, _ = reader(path, sizes[0], sizes[-1])
     contract = None
     if classes is not None:
         if header is None:
@@ -172,7 +267,7 @@ def load_datasets(path, sizes, validation=None, *, classes=None):
             raise ValueError(f"Nie znaleziono pliku walidacyjnego CSV {validation}.")
         if path.samefile(validation):
             raise ValueError("Trening i walidacja wymagają dwóch różnych plików CSV.")
-        vx, vy, other_header, line = _read_csv(validation, sizes[0], sizes[-1])
+        vx, vy, other_header, line = reader(validation, sizes[0], sizes[-1])
         if header != other_header:
             raise ValueError(f"{validation}, wiersz {line}: nagłówki i kolejność kolumn "
                              "w obu plikach muszą być identyczne.")
@@ -180,12 +275,17 @@ def load_datasets(path, sizes, validation=None, *, classes=None):
     return (x, y), None, contract
 
 
-def fit(path, sizes, *, epochs, learning_rate, seed, validation=None, classes=None) -> TrainingResult:
+def fit(path, sizes, *, epochs, learning_rate, seed, validation=None, classes=None,
+        weights="f32", text_ngrams=None) -> TrainingResult:
     """Wytrenuj sieć. Dane walidacyjne służą wyłącznie do końcowej oceny."""
-    (x, y), test, contract = load_datasets(path, sizes, validation, classes=classes)
+    if weights not in ("f32", "int8"):
+        raise ValueError("Parametr weights wymaga wartości f32 albo int8.")
+    (x, y), test, contract = load_datasets(path, sizes, validation, classes=classes, text_ngrams=text_ngrams)
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
             layers = _train(x, y, sizes, epochs, learning_rate, seed)
+            if weights == "int8":
+                layers = quantize_int8(layers)
             correct, loss = _evaluate(layers, x, y)
             if test is None:
                 return TrainingResult(layers, len(y), correct, loss, contract=contract)

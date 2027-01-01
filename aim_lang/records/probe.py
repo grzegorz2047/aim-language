@@ -41,7 +41,9 @@ def _vector(p, active):
     v = p.plan.type(ref)
     if v.kind != "vector" or not v.width:
         p.error("Podaj niepustą tablicę bajtów.")
-    return [p.node("field", i) for i in range(v.low, v.high)]
+    if p.plan.ops[ref][0] == "vector":
+        return [p.node("field", i) for i in range(v.low, v.high)]
+    return [p.node("at", ref, i) for i in range(v.width)]
 
 
 def probe(p, active):

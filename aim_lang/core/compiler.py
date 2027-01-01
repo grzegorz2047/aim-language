@@ -118,12 +118,14 @@ class Program:
                 validation = self.base / plan.validate if plan.validate else None
                 if check_only:
                     _, _, self.contracts[name] = load_datasets(
-                        data, self.sizes[name], validation, classes=plan.classes
+                        data, self.sizes[name], validation, classes=plan.classes,
+                        text_ngrams=plan.text_ngrams,
                     )
                     continue
                 result = fit(data, self.sizes[name], epochs=plan.epochs,
                              learning_rate=plan.learning_rate, seed=plan.seed,
-                             validation=validation, classes=plan.classes)
+                             validation=validation, classes=plan.classes,
+                             weights=plan.weights, text_ngrams=plan.text_ngrams)
             except (OSError, ValueError) as error:
                 raise source_error(self.source, plan.position, f"Trening {name!r}: {error}") from error
             self.trained[name] = result

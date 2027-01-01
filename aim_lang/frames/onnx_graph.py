@@ -7,7 +7,7 @@ from onnx.helper import make_graph, make_node, make_model, make_opsetid, make_te
 from onnx.numpy_helper import from_array
 
 from aim_lang.core.contracts import KEY, write_onnx_contract
-from .ir import BOOL, PLAN, REDUCTIONS
+from .ir import BOOL, NORM_LUT, PLAN, REDUCTIONS
 
 
 OP = {"+": "Add", "-": "Sub", "*": "Mul", ">": "Greater", "<": "Less",
@@ -45,6 +45,123 @@ class Graph:
 
     def concat(self, items):
         return items[0] if len(items) == 1 else self.op("Concat", *items, axis=1)
+
+    def norm_bytes(self, x):
+        return self.op("Gather", self.const(NORM_LUT), x, axis=0)
+
+    def ngrams_tensor(self, raw_x, w, buckets):
+        if w < 3:
+            size = self.op("Concat", self.shape, self.const([buckets]), axis=0)
+            return self.op("Expand", self.const(0), size)
+        nb = self.norm_bytes(raw_x)
+        b0 = self.op("Slice", nb, self.const([0]), self.const([w - 2]), self.const([1]))
+        b1 = self.op("Slice", nb, self.const([1]), self.const([w - 1]), self.const([1]))
+        b2 = self.op("Slice", nb, self.const([2]), self.const([w]), self.const([1]))
+        nz0 = self.op("Greater", b0, self.const(0))
+        nz1 = self.op("Greater", b1, self.const(0))
+        nz2 = self.op("Greater", b2, self.const(0))
+        dbl_sp = self.op("And", self.op("Equal", b0, self.const(32)), self.op("Equal", b1, self.const(32)))
+        valid3 = self.op("And", self.op("And", nz0, nz1), self.op("And", nz2, self.op("Not", dbl_sp)))
+        raw3 = self.op("Add", self.op("Mul", self.op("Add", self.op("Mul", b0, self.const(131)), b1), self.const(131)), b2)
+        h3 = self.op("Mod", raw3, self.const(buckets))
+        oh3 = self.op("OneHot", h3, self.const(buckets), self.const([0, 4]))
+        m3 = self.op("Unsqueeze", self.cast(valid3, T.INT64), self.const([2]))
+        total = self.op("ReduceSum", self.op("Mul", oh3, m3), self.const([1]), keepdims=0)
+        if w >= 4:
+            b3 = self.op("Slice", nb, self.const([3]), self.const([w]), self.const([1]))
+            v3_head = self.op("Slice", valid3, self.const([0]), self.const([w - 3]), self.const([1]))
+            valid4 = self.op("And", v3_head, self.op("Greater", b3, self.const(0)))
+            r3_head = self.op("Slice", raw3, self.const([0]), self.const([w - 3]), self.const([1]))
+            h4 = self.op("Mod", self.op("Add", self.op("Mul", r3_head, self.const(131)), b3), self.const(buckets))
+            oh4 = self.op("OneHot", h4, self.const(buckets), self.const([0, 8]))
+            m4 = self.op("Unsqueeze", self.cast(valid4, T.INT64), self.const([2]))
+            total = self.op("Add", total, self.op("ReduceSum", self.op("Mul", oh4, m4), self.const([1]), keepdims=0))
+        return self.op("Min", total, self.const(64))
+
+    def ngrams(self, ref, buckets):
+        return self.ngrams_tensor(self.names[ref], self.plan.type(ref).width, buckets)
+
+    def overlap_tensor(self, raw_a, wa, raw_b, wb):
+        if wa < 4 or wb < 4:
+            return self.op("Expand", self.const(0), self.column)
+        na, nb = self.norm_bytes(raw_a), self.norm_bytes(raw_b)
+        na0 = self.op("Slice", na, self.const([0]), self.const([wa - 3]), self.const([1]))
+        na1 = self.op("Slice", na, self.const([1]), self.const([wa - 2]), self.const([1]))
+        na2 = self.op("Slice", na, self.const([2]), self.const([wa - 1]), self.const([1]))
+        na3 = self.op("Slice", na, self.const([3]), self.const([wa]), self.const([1]))
+        valid = self.op("And",
+                        self.op("And", self.op("Greater", na0, self.const(0)), self.op("Greater", na1, self.const(0))),
+                        self.op("And", self.op("Greater", na2, self.const(0)), self.op("Greater", na3, self.const(0))))
+        eq = self.op("Equal", self.op("Unsqueeze", na, self.const([2])), self.op("Unsqueeze", nb, self.const([1])))
+        axes = self.const([1, 2])
+        e0 = self.op("Slice", eq, self.const([0, 0]), self.const([wa - 3, wb - 3]), axes)
+        e1 = self.op("Slice", eq, self.const([1, 1]), self.const([wa - 2, wb - 2]), axes)
+        e2 = self.op("Slice", eq, self.const([2, 2]), self.const([wa - 1, wb - 1]), axes)
+        e3 = self.op("Slice", eq, self.const([3, 3]), self.const([wa, wb]), axes)
+        win_eq = self.op("And", self.op("And", e0, e1), self.op("And", e2, e3))
+        any_b = self.op("Greater", self.op("ReduceMax", self.cast(win_eq, T.INT64), axes=[2], keepdims=0), self.const(0))
+        matched = self.op("And", any_b, valid)
+        num = self.op("Mul", self.op("ReduceSum", self.cast(matched, T.INT64), self.const([1]), keepdims=1), self.const(100))
+        den = self.op("Max", self.op("ReduceSum", self.cast(valid, T.INT64), self.const([1]), keepdims=1), self.const(1))
+        return self.op("Div", num, den)
+
+    def overlap(self, a_ref, b_ref):
+        return self.overlap_tensor(
+            self.names[a_ref], self.plan.type(a_ref).width,
+            self.names[b_ref], self.plan.type(b_ref).width,
+        )
+
+    def trim_prefix_tensor(self, raw_a, wa, raw_b, wb):
+        if wa < 4 or wb < 4:
+            return raw_a
+        na, nb = self.norm_bytes(raw_a), self.norm_bytes(raw_b)
+        steps = np.arange(1, wa + 1, dtype=np.int64)[None, :]
+        nz_cum = self.op("CumSum", self.cast(self.op("Greater", na, self.const(0)), T.INT64), self.const(1))
+        first_na = self.op("Slice", na, self.const([0]), self.const([1]), self.const([1]))
+        nz_all = self.op("And", self.op("Equal", nz_cum, self.const(steps)),
+                         self.op("Not", self.op("Equal", first_na, self.const(32))))
+        z1 = self.op("Expand", self.const(0), self.column)
+        na_tail = self.op("Concat", self.op("Slice", na, self.const([1]), self.const([wa]), self.const([1])), z1, axis=1)
+        a_right = self.op("Or", self.op("Equal", na_tail, self.const(0)), self.op("Equal", na_tail, self.const(32)))
+
+        neg_pad_size = self.op("Concat", self.shape, self.const([wa + 1]), axis=0)
+        nb_pad = self.op("Concat", nb, self.op("Expand", self.const(-1), neg_pad_size), axis=1)
+        i_idx = np.arange(wa, dtype=np.int64)[:, None]
+        j_idx = np.arange(wb, dtype=np.int64)[None, :]
+        nb_shifted = self.op("Gather", nb_pad, self.const(i_idx + j_idx), axis=1)
+        diag = self.cast(self.op("Equal", self.op("Unsqueeze", na, self.const([2])), nb_shifted), T.INT64)
+        contig = self.op("Equal", self.op("CumSum", diag, self.const(1)), self.const(steps[:, :, None]))
+
+        nb_prev = self.op("Concat", z1, self.op("Slice", nb, self.const([0]), self.const([wb - 1]), self.const([1])), axis=1)
+        b_left_2d = self.op("Or", self.op("Equal", nb_prev, self.const(0)), self.op("Equal", nb_prev, self.const(32)))
+        b_left = self.op("Unsqueeze", b_left_2d, self.const([1]))
+
+        neg_wa_size = self.op("Concat", self.shape, self.const([wa]), axis=0)
+        nb_end = self.op("Concat", nb, z1, self.op("Expand", self.const(-1), neg_wa_size), axis=1)
+        nb_after = self.op("Gather", nb_end, self.const((i_idx + 1) + j_idx), axis=1)
+        b_right = self.op("Or", self.op("Equal", nb_after, self.const(0)), self.op("Equal", nb_after, self.const(32)))
+
+        all_match = self.op("And", contig, self.op("And", b_left, b_right))
+        any_j = self.op("Greater", self.op("ReduceMax", self.cast(all_match, T.INT64), axes=[2], keepdims=0), self.const(0))
+        ge4 = self.const((steps >= 4), np.bool_)
+        valid_l = self.op("And", self.op("And", ge4, nz_all), self.op("And", a_right, any_j))
+        best_l = self.op("ReduceMax", self.op("Where", valid_l, self.const(steps), self.const(0)), axes=[1], keepdims=1)
+
+        na_ext = self.op("Concat", na, z1, axis=1)
+        at_best = self.op("GatherElements", na_ext, best_l, axis=1)
+        has_sp = self.op("And", self.op("Greater", best_l, self.const(0)), self.op("Equal", at_best, self.const(32)))
+        shift = self.op("Add", best_l, self.cast(has_sp, T.INT64))
+
+        z_tail = self.op("Expand", self.const(0), neg_pad_size)
+        raw_pad = self.op("Concat", raw_a, z_tail, axis=1)
+        gather_idx = self.op("Add", self.const(np.arange(wa, dtype=np.int64)[None, :]), shift)
+        return self.op("GatherElements", raw_pad, gather_idx, axis=1)
+
+    def trim_prefix(self, a_ref, b_ref):
+        return self.trim_prefix_tensor(
+            self.names[a_ref], self.plan.type(a_ref).width,
+            self.names[b_ref], self.plan.type(b_ref).width,
+        )
 
     def model(self, name, args):
         x = self.concat([self.names[k] for k in args]) if args else "input"
@@ -91,11 +208,19 @@ class Graph:
         if op == "field":
             x = self.op("Gather", "input", self.const([args[0]]), axis=1)
             return self.cast(x, T.INT64)
+        if op == "at":
+            return self.op("Gather", self.names[args[0]], self.const([args[1]]), axis=1)
         if op == "vector":
             x = "input"
             if args[0] != 0 or args[1] != self.plan.width:
                 x = self.op("Slice", x, self.const([args[0]]), self.const([args[1]]), self.const([1]))
             return self.cast(x, T.INT64)
+        if op == "ngrams":
+            return self.ngrams(args[0], args[1])
+        if op == "overlap":
+            return self.overlap(args[0], args[1])
+        if op == "trim_prefix":
+            return self.trim_prefix(args[0], args[1])
         if op in REDUCTIONS:
             return self.reduce(op, args)
         if op == "call":
@@ -119,6 +244,21 @@ class Graph:
         x = [self.names[k] for k in args]
         if op == "label":
             return self.op("ArgMax", x[0], axis=1, keepdims=1)
+        if op == "margin":
+            if self.plan.type(args[0]).high < 1:
+                return self.op("Expand", self.const(0), self.column)
+            logits = self.cast(x[0], T.DOUBLE)
+            vals = f"t{len(self.nodes)}_v"
+            idxs = f"t{len(self.nodes)}_i"
+            self.nodes.append(make_node("TopK", [logits, self.const([2])], [vals, idxs],
+                                        axis=1, largest=1, sorted=1))
+            top1 = self.op("Gather", vals, self.const([0]), axis=1)
+            top2 = self.op("Gather", vals, self.const([1]), axis=1)
+            diff = self.op("Sub", top1, top2)
+            denom = self.op("Max", self.op("Abs", top1), self.op("Abs", top2), self.const(1.0, np.float64))
+            pct = self.op("Min", self.const(100.0, np.float64),
+                          self.op("Floor", self.op("Div", self.op("Mul", diff, self.const(100.0, np.float64)), denom)))
+            return self.cast(pct, T.INT64)
         if op == "score":
             logits = self.cast(x[0], T.DOUBLE)
             peak = self.op("ReduceMax", logits, axes=[1], keepdims=1)

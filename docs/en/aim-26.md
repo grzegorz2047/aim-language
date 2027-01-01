@@ -48,6 +48,15 @@ In the folder with the source code, `python aim.py text` and `python aim.py cost
 
 The source code includes an experimental mode that generates text with SmolLM2-135M through SYCL. It works with one card and one driver version, and you have to build it yourself. It is not part of the installed AIM, which still uses ONNX. [Requirements and steps](smol-sycl.md)
 
+## UTF-8 byte vectors and `weights int8` in frames
+
+In `frame`, `record` and `decide` programs, new UTF-8 byte vector operations give identical results in NumPy, ONNX Runtime and WebAssembly:
+
+- `trim_prefix(a, b)` removes from the start of `a` the longest contiguous prefix (at least 4 bytes, on word boundaries) found in `b` and pads the tail with zeros.
+- `overlap(a, b)` returns the percentage (`0…100`) of normalized 4-byte windows of `a` that occur in `b`.
+- `ngrams(vector, K)` hashes character 3-grams and 4-grams into `K` buckets (`8…256`), and `computed_vector[i]` reads a single byte from a computed vector.
+- `margin(model(...))` returns the normalized gap between the top two logits (`0…100`), while `weights int8` and `text_ngrams K` in `train` produce a classifier ready for `aim pack` without distorting `score`.
+
 ## Before you update
 
 Keep a copy of your programs and models. If you are moving from 25.0 or older, check [which ONNX files to rebuild](aim-25.md#which-onnx-files-to-rebuild).

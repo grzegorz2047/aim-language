@@ -135,6 +135,8 @@ class Training:
     seed: int = 42
     validate: str | None = None
     classes: tuple[str, ...] | None = None
+    weights: str = "f32"
+    text_ngrams: int | None = None
 
 
 @dataclass(frozen=True)
@@ -366,8 +368,15 @@ class Tokens:
                     self.advance()
                 self.expect("]")
                 options[key] = tuple(names)
+            elif self.accept("weights"):
+                if self.token not in ("f32", "int8"):
+                    self.error("W weights podaj f32 albo int8.")
+                options[key] = self.token
+                self.advance()
+            elif self.accept("text_ngrams"):
+                options[key] = self.bounded_literal(key, 8, 256)
             else:
-                self.error("Oczekiwano epochs, learning_rate, seed, validate, classes lub końca train.")
+                self.error("Oczekiwano epochs, learning_rate, seed, validate, classes, weights, text_ngrams lub końca train.")
             self.accept(";")
         self.expect("}")
         self.accept(";")

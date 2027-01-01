@@ -11,6 +11,7 @@ import re
 import shlex
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import weakref
@@ -22,7 +23,7 @@ import onnxruntime as ort
 from safetensors.numpy import save
 
 import aim
-from aim_lang.net import verify
+from aim_lang.net import cli, verify
 from aim_lang.net.branches import flat_nodes, subgraphs
 from aim_lang.net.build import build_net, inferred_shapes, shapes_in, validate_model
 from aim_lang.net.convert import load_reference, translate
@@ -745,13 +746,12 @@ class CompareTests(unittest.TestCase):
             create.assert_not_called()
 
     def test_batches_grow_when_sessions_are_expensive(self):
-        """Mało warunków to małe porcje. Dużo sesji do odtworzenia to porcja większa, ale ograniczona."""
+        """Porcja ma co najmniej 16 prób, jeśli pozwala na to limit, i zawsze co najmniej jedną."""
         side, info = verify._Conditional(build()), ((1, 2), np.dtype(np.float32))
         probe = 2 * sum(verify.ARRAY + size for size in (4, 8, 1, 8, 8, 8, 8)) + 5 * (verify.ARRAY + 8)
         copies = 4 * WEIGHTS["w"].nbytes
-        for low, high, work, expected in ((4, 9, 0, 4), (4, 9, 7, 7), (4, 9, 20, 9), (0, 0, 0, 1)):
-            with patch.multiple(verify, MIN_BATCH=low * probe, MAX_BATCH=high * probe,
-                                SESSION_WORK=work * probe / 6):
+        for low, high, expected in ((20, 9, 20), (4, 9, 9), (4, 90, 16), (20, 90, 20), (0, 0, 1)):
+            with patch.multiple(verify, MIN_BATCH=low * probe, MAX_BATCH=high * probe):
                 self.assertEqual(verify._batch_size(side, side, info, info, 16), expected)
         # Porcja może zająć tyle, ile zajęłyby wszystkie kopie naraz, ale nie więcej niż limit.
         with patch.multiple(verify, MIN_BATCH=0, MAX_BATCH=0, ARRAY=0):
@@ -825,6 +825,20 @@ class CompareTests(unittest.TestCase):
             self.assertEqual(set(state.values), {"x", "p", "s", "y__if", "y", "y__then", "m", "y__else"})
             self.assertTrue(all(value.flags.owndata for value in (*state.values.values(), state.final)))
         self.assertTrue(all(value.flags.owndata for value in verify._finals(model, probes)[0]))
+
+    def test_missing_branch_explains_samples_moved_by_optimization(self):
+        proof = {"exact": True, "constant_reference": False, "first_mismatch": None, "cases": 2, "user_cases": 2,
+                 "conditions": [{"output": "y", "then": 1, "else": 0, "choice_differs": 1, "forced_undefined": 0}]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "m.onnx"
+            path.write_bytes(build().SerializeToString())
+            args = SimpleNamespace(command="verify", source=path, against=path, cases=None, with_probes=False,
+                                   require_branches=True, json=False)
+            err = io.StringIO()
+            with patch.object(cli, "compare", return_value=proof), contextlib.redirect_stderr(err):
+                self.assertEqual(cli.command(args), 2)
+        self.assertIn("nie wybrała gałęzi else", err.getvalue())
+        self.assertIn("Nie zaliczono 1 prób, w których optymalizacja", err.getvalue())
 
     def test_first_error_does_not_depend_on_the_order_of_sessions(self):
         """Etap liczy wszystkie próby naraz, a mimo to o wyniku decyduje najwcześniejsza próba."""
@@ -1100,6 +1114,21 @@ class CommandTests(unittest.TestCase):
                                     self.folder / "n.json")
             self.assertEqual(code, 2)
             self.assertIn("nie wydziela jeszcze funkcji fn", err)
+
+    def test_identity_after_a_local_let_survives_every_command(self):
+        """Dawniej zapis skracał identity(m) do m, więc działanie znikało, a build i convert odmawiały."""
+        for branch in ("{ let m = relu(s) identity(m) } else { s }", "{ s } else { let m = s @ w identity(m) }"):
+            source, files = program(f"{HEAD}let s = tanh(x) let y = if p > prog {branch} return y")
+            net = parse_net(source)
+            self.assertEqual(parse_net(format_net(net)), net)
+            self.assertIn("identity(m)", format_net(net))
+            model = build_net(net, files)
+            rebuilt = translate(model, "t")[2]
+            self.assertTrue(verify.structure(model, rebuilt)["exact"])
+        path = self.write(f"{HEAD}let s = tanh(x) let y = if p > prog {{ let m = relu(s) identity(m) }} else {{ s }} return y")
+        self.assertEqual(self.aim("build", path)[0], 0)
+        self.assertEqual(self.aim("convert", path.with_suffix(".onnx"), "-o", self.folder / "k.aim")[0], 0)
+        self.assertEqual(self.aim("verify", path.with_suffix(".safetensors"), "--against", path.with_suffix(".onnx"))[0], 0)
 
     def test_convert_takes_a_foreign_model_with_other_names_and_a_fragment(self):
         def value(name): return helper.make_tensor_value_info(name, T.FLOAT, [1, 1, 2])

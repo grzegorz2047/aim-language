@@ -281,8 +281,11 @@ def _verify(args, limits):
     unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
                  ] if proof["constant_reference"] else []
     if getattr(args, "require_branches", False):
+        changed = {item["output"]: item["choice_differs"] for item in proof.get("conditions", ())}
         unsettled += [f"Warunek if {name!r}: żadna próba nie wybrała gałęzi {' ani '.join(missing)}, "
-                      "a --require-branches tego wymaga." for name, missing in _missing_branches(proof)]
+                      "a --require-branches tego wymaga." + (
+                          f" Nie zaliczono {changed[name]} prób, w których optymalizacja ONNX Runtime zmieniła "
+                          "wybór gałęzi." if changed[name] else "") for name, missing in _missing_branches(proof)]
     report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
                   ok=proof["exact"] and graph_check["exact"] and not unsettled,
                   **_losses(original, model))

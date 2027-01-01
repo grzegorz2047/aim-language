@@ -580,20 +580,23 @@ def _let(step, indent="    "):
     if not isinstance(step, If):
         return [f"{indent}let {step.output} = {_expression(step)}"]
 
-    def result(s):
+    def result(branch):
+        *before, s = branch
         if s.output:
             return s.output
-        return s.args[0] if s.op == "identity" and len(s.args) == 1 and not s.attrs else _expression(s)
+        # Sama nazwa po własnych let gałęzi oznacza ostatni z nich, a nie osobne identity.
+        short = not before and s.op == "identity" and len(s.args) == 1 and not s.attrs
+        return s.args[0] if short else _expression(s)
 
     head = f"{indent}let {step.output} = if {step.args[0]} {step.op} {step.args[1]} {{"
     if all(len(branch) == 1 and not branch[0].output for branch in (step.then, step.other)):
-        return [f"{head} {result(step.then[0])} }} else {{ {result(step.other[0])} }}"]
+        return [f"{head} {result(step.then)} }} else {{ {result(step.other)} }}"]
     lines = [head]
     for branch, end in ((step.then, "} else {"), (step.other, "}")):
         for s in branch:
             if s.output:
                 lines += _let(s, indent + "    ")
-        lines += [f"{indent}    {result(branch[-1])}", indent + end]
+        lines += [f"{indent}    {result(branch)}", indent + end]
     return lines
 
 

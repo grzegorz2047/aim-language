@@ -113,11 +113,17 @@ jedna kopia wag gałęzi.
   więc ten sam co przy liczeniu próba po próbie.
 - **Zachowane wyniki to kopie.** Tablica z ONNX Runtime jest oknem na pamięć sesji i trzymałaby
   kopię wag także po usunięciu sesji.
-- **Wielkość porcji.** Wyniki prób mieszczą się w 32 MiB albo w rozmiarze wag. Gdy ponowne tworzenie
-  sesji jest drogie, porcja rośnie do 256 MiB. Zawsze mieści co najmniej jedną próbę.
+- **Wielkość porcji.** Wyniki prób mieszczą się w największej z trzech wartości: 32 MiB, rozmiar wag
+  sieci, suma kopii wag w gałęziach (licząc najwyżej 1 GiB). Dawniej te kopie i tak istniały naraz.
+  Porcja ma też co najmniej 16 prób, o ile zmieszczą się w 256 MiB, a zawsze co najmniej jedną.
 - **Limity.** Największa gałąź może użyć 1 GiB wag. Suma kopii we wszystkich porcjach to najwyżej
-  64 GiB, a najmniejsza sesja liczy się jak 1 MiB. Wszystko, co przyjmował dawny limit (1 GiB
-  łącznie i 256 warunków), nadal przechodzi.
+  64 GiB, a najmniejsza sesja liczy się jak 1 MiB. Gdy jedna porcja
+  kopiuje ponad 1 GiB, liczą się wszystkie próby, a w pozostałych przypadkach najwyżej 16. Wszystko,
+  co przyjmował dawny limit (1 GiB łącznie i 256 warunków), nadal przechodzi. Wyjątek to małe liczby
+  całkowite zapisane w pliku oszczędniej niż w pamięci, bo liczy się teraz ich prawdziwy rozmiar.
+- **Czego limit nie obejmuje.** Liczy kopie wag gałęzi, a nie czas tworzenia całej sieci. Plik z
+  tysiącami drobnych wag w gałęziach i ogromnymi wynikami pośrednimi może liczyć się wiele minut,
+  podobnie jak złośliwa sieć bez `if`.
 
 `verify --require-branches` kończy się kodem 2, gdy któraś gałąź nie miała żadnej próby. Różnica
 między sieciami ma pierwszeństwo i daje kod 1. Bez opcji brak pokrycia nie zmienia kodu.

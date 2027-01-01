@@ -155,7 +155,7 @@ Raport `--json` powstaje także przy kodzie 2. Aby uzupełnić pokrycie, dodaj w
 Dwa inne zdania przy liczniku to informacje, a nie błędy:
 
 - „Gałąź spoza ścieżki, policzona na siłę, dała błąd, NaN lub nieskończoność”. Przy samych zerach `probki / szczyt` to dzielenie zera przez zero. Zwykłe wykonanie nie liczy wtedy tej gałęzi.
-- „Optymalizacja ONNX Runtime zmieniła wybór gałęzi”. Wartość leży tuż przy progu i drobna różnica zaokrągleń przenosi ją na drugą stronę. Takiej próby nie zalicza się żadnej gałęzi.
+- „Optymalizacja ONNX Runtime zmieniła wybór gałęzi”. Wartość leży tuż przy progu i drobna różnica zaokrągleń przenosi ją na drugą stronę. Takiej próby nie zalicza się żadnej gałęzi, także przy `--require-branches`. Dodaj próbę dalej od progu.
 
 ### NaN w warunku
 

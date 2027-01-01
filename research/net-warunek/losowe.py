@@ -23,7 +23,7 @@ from aim_lang.net.convert import translate
 from aim_lang.net.syntax import COMPARE, If, Step, all_steps, format_net, parse_net
 from aim_lang.net.verify import compare, make_session, structure
 
-UNARY, BINARY = ("relu", "tanh", "sigmoid", "abs", "neg"), ("+", "-", "*")
+UNARY, BINARY = ("relu", "tanh", "sigmoid", "abs", "neg", "identity"), ("+", "-", "*")
 
 
 def network(rng, arrays):

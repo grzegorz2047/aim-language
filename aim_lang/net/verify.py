@@ -23,7 +23,8 @@ ATOL, RTOL = 1e-6, 1e-5
 # dla setek warunków liczyłby się godzinami. Utworzenie najmniejszej sesji liczymy jak 1 MiB.
 MAX_BRANCH_WEIGHTS, MAX_BRANCH_WORK, SESSION_WORK = 1 << 30, 64 << 30, 1 << 20
 # Wyniki prób czekają na porównanie w pamięci. Każda porcja prób tworzy wszystkie sesje od nowa,
-# więc im to droższe, tym porcja jest większa. ARRAY to narzut Pythona na jedną tablicę.
+# a to potrafi trwać dłużej niż same próby. Dlatego porcja ma co najmniej 16 prób, o ile mieszczą
+# się w MAX_BATCH. ARRAY to narzut Pythona na jedną tablicę.
 MIN_BATCH, MAX_BATCH, ARRAY = 32 << 20, 256 << 20, 512
 SEED, GENERATED = 230, 16
 
@@ -467,15 +468,16 @@ def _batch_size(left, right, xinfo, yinfo, total):
     copies = sum(costs)
     work = copies + len(costs) * SESSION_WORK
     # Dla 1 GiB kopii opłaca się porcja 1 GiB. Trzymane naraz zajęłyby tyle samo.
-    size = max(1, max(MIN_BATCH, weights, min(MAX_BATCH, work), min(MAX_BRANCH_WEIGHTS, copies)) // probe)
+    size = max(1, max(MIN_BATCH, weights, min(MAX_BRANCH_WEIGHTS, copies)) // probe,
+               min(GENERATED, MAX_BATCH // probe))
     # Przy umiarkowanych kopiach liczba własnych prób to wybór użytkownika. Przy większych
     # o czasie decyduje plik, więc liczy się każda próba.
     counted = total if copies > MAX_BRANCH_WEIGHTS else min(GENERATED, total)
     work *= -(-counted // size)
     if work > MAX_BRANCH_WORK:
         raise ValueError("Porównanie sieci z if tworzy zbyt wiele sesji i kopii wag dla gałęzi. Łączny koszt to "
-                         f"{-(-work >> 30)} GiB, a limit {MAX_BRANCH_WORK >> 30} GiB. Koszt rośnie z liczbą warunków, "
-                         "rozmiarem wag i liczbą prób.")
+                         f"{-(-work >> 30)} GiB, a limit {MAX_BRANCH_WORK >> 30} GiB. "
+                         "Koszt rośnie z liczbą warunków, rozmiarem wag i liczbą prób.")
     return size
 
 

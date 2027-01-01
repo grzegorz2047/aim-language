@@ -35,24 +35,24 @@ Dlatego `ok` nie zależy od tej różnicy, a raport zawsze ją podaje.
 
 ## Wyniki względem kryteriów
 
-Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, commit `f15fb48`, o ile nie zaznaczono inaczej.
+Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, commit `7130753`, o ile nie zaznaczono inaczej.
 
 | Kryterium | Wynik |
 |---|---|
 | Sztuczne sieci 1–9, po co najmniej 3 długości, w tym 1 | spełnione, `tests/test_net_dims.py` |
-| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 4174 przyjęte, 1826 odmów, 0 błędów. Opis niżej |
-| Losowe uszkodzenia B albo B i C | 3741, wszystkie wykryte |
+| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 4418 przyjętych, 1582 odmowy, 0 błędów. Opis niżej |
+| Losowe uszkodzenia B albo B i C | 3997, wszystkie wykryte |
 | Celowe błędy 1–6 | wszystkie wykryte, testy `Differences` i `DeliberateFaults` |
-| Wyłączanie kontroli po kolei | 128 zmian, wszystkie wykryte przez testy |
+| Wyłączanie kontroli po kolei | 134 zmiany, wszystkie wykryte przez testy |
 | Sześć pułapek jako testy | spełnione |
-| Zgodność wstecz | 40 624 przypadki, zero różnic poza dopisanym zdaniem o dynamicznym wejściu |
+| Zgodność wstecz | 40 624 przypadki, zero różnic poza dopisanym zdaniem o dynamicznym wejściu i nowym komunikatem, gdy zmienny wymiar ma program |
 | Przykłady `net` przez zwykłe polecenia | 24 polecenia, te same kody, raporty i pliki |
 | Pamięć i czas bez `--dim` | bez zmian, tabela niżej |
-| Cały zestaw testów AIM | 3167 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
-| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 407 testów `net` przechodzi, 2 pominięte. 2000 losowych sieci: 1426 przyjętych, 574 odmowy, 0 błędów |
-| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | 409 testów `net` przechodzi. 2000 losowych sieci: 1376 przyjętych, 624 odmowy, 0 błędów |
-| Windows, Python 3.14, ONNX Runtime 1.32 | tylko dla commita `f7757ef`, czyli przed poprawkami z drugiej rundy, opis niżej |
-| Niezależny przegląd | zero fałszywych „zgodne”, potwierdzone uwagi poprawione, opis niżej |
+| Cały zestaw testów AIM | 3170 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
+| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 410 testów `net` przechodzi, 2 pominięte. 2000 losowych sieci: 1507 przyjętych, 493 odmowy, 0 błędów |
+| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | 412 testów `net` przechodzi. 2000 losowych sieci: 1466 przyjętych, 534 odmowy, 0 błędów |
+| Windows, Python 3.14, ONNX Runtime 1.32 | tylko dla commitów `f7757ef` i `3cb89f4`, czyli przed poprawkami z trzeciej rundy, opis niżej |
+| Niezależny przegląd | w pierwszej rundzie zero fałszywych „zgodne”, w drugiej znalezione i poprawione, opis niżej. Poprawki z trzeciej rundy bez osobnego przeglądu |
 
 ### Gdy ONNX Runtime optymalizuje oryginał inaczej niż program
 
@@ -69,13 +69,13 @@ Teraz decydują same sieci, a nie próby. ONNX Runtime zapisuje A i C po optymal
 całości. Różnica to odmowa z kodem 2 i nazwą działania. Jeśli liczby różnią się już bez optymalizacji, zostaje
 kod 1 ze wskazaniem miejsca, jak dotąd.
 
-W 6000 losowych sieci było 1130 takich odmów. W 414 różnicę widziały też zwykłe próby. W 51 pokazały ją dopiero
-dodatkowe wejścia, więc commit `f7757ef` przyjąłby te sieci. W pozostałych 665 żadne wejście nie dało
+W 6000 losowych sieci było 940 takich odmów. W 353 różnicę widziały też zwykłe próby. W 46 pokazały ją dopiero
+dodatkowe wejścia, więc commit `f7757ef` przyjąłby te sieci. W pozostałych 541 żadne wejście nie dało
 innych bitów, ale sieci po optymalizacji naprawdę się różnią i nic nie dowodzi zgodności. Następne 372 odmowy to
-sieci, które liczą NaN lub nieskończoność w próbie, a 324 to sieci z kształtem niepasującym do długości. Udział odmów nie mówi nic o prawdziwych modelach, bo generator
+sieci, które liczą NaN lub nieskończoność w próbie, a 270 to sieci z kształtem niepasującym do długości. Udział odmów nie mówi nic o prawdziwych modelach, bo generator
 celowo często używa takich wzorców.
 
-Każdą z 4174 przyjętych sieci `losowe.py` uruchamia na 205 własnych wejściach w zwykłych sesjach. Porównuje też
+Każdą z 4418 przyjętych sieci `losowe.py` uruchamia na 205 własnych wejściach w zwykłych sesjach. Porównuje też
 postać po optymalizacji własnym kodem, niezależnym od `origin.py`. Bity i postać zawsze były te same. Sieci typu
 transformer z 4, 12 i 24 warstwami, maską i kształtami liczonymi z wejścia są przyjmowane.
 
@@ -91,7 +91,7 @@ dla dużego oraz 9 dla małego. Czas dużego modelu to mediana z 3 uruchomień n
 | duży `convert` | 557 MiB | 534 MiB | 6,28 s | 6,66 s |
 | duży `verify` | 474 MiB | 466 MiB | 2,00 s | 2,12 s |
 
-Tabela pochodzi z pierwszej rundy. Na `f15fb48` po 3 uruchomienia dały ten sam obraz: pamięć w granicach 30 MiB,
+Tabela pochodzi z pierwszej rundy. Na `7130753` po 3 uruchomienia dały ten sam obraz: pamięć w granicach 40 MiB,
 czas w granicach 0,5 s.
 
 Pojedyncze pomiary dużego modelu różnią się o 30–90 MiB i 0,1–1 s, więc różnice w tabeli to rozrzut.
@@ -141,7 +141,24 @@ Same poprawki sprawdziły jeszcze dwie osobne sesje, druga z nich dwa razy:
 | `91428a1` | żadnej przyjętej sieci z innymi bitami, ponad 6000 przyjętych sieci z kilku generatorów | |
 | `91428a1` | dwie niesłuszne odmowy: waga utworzona w gałęzi `if` oraz sieć działająca tylko dla danych z `--cases` | poprawione w `f15fb48` |
 
-Ostatnia poprawka ma testy, ale nie przeszła już osobnego przeglądu.
+### Trzecia runda
+
+Sprawdzenie commita `3cb89f4` na Windows (Python 3.14, ONNX 1.24, ONNX Runtime 1.32) przez tę samą osobną
+sesję: 3179 testów AIM i 32 testy dokumentacji przechodzą, 300 losowych sieci bez błędów, 1626 przyjętych sieci
+z osobnego generatora bez różnic bitów, każda na 240 wejściach. 978 zmienionych sieci z równym skrótem bez
+pomyłek. Nie zostają pliki tymczasowe. 1858 poleceń bez `--dim` bez różnic poza dopisaną podpowiedzią.
+Znalezione uwagi:
+
+| Uwaga | Stan |
+|---|---|
+| Niesłuszna odmowa przy `if` i `Reshape`, bo ONNX Runtime tak samo nazywa wynik w gałęzi i poza nią | poprawione, kopia do pomiaru ma w gałęziach własne nazwy |
+| Zajęta nazwa dodatkowego wyniku w kopii do pomiaru | poprawione |
+| Nieudany pomiar opisany jako błąd oryginału, ze ścieżką tymczasową | poprawione. Bez pomiaru wystarcza też równość sieci tak, jak są zapisane |
+| Nieprawdziwe zdanie, gdy inne bity daje tylko nietknięty plik | poprawione |
+
+`losowe.py` tworzy teraz także sieci z `if` i `Reshape`: `f16` oraz `f32` ze splotami. Na 250 takich sieciach
+commit `3cb89f4` niesłusznie odrzucał 130 z 131 sieci `f16` i 59 ze 119 sieci `f32`. Teraz przyjmuje wszystkie,
+bez różnic bitów. Poprawki z tej rundy mają testy, ale nie przeszły osobnego przeglądu.
 
 ## Decyzje
 
@@ -163,10 +180,16 @@ Ostatnia poprawka ma testy, ale nie przeszła już osobnego przeglądu.
 - ONNX Runtime 1.20 przerywa cały proces przy otwieraniu niektórych oryginałów z `(1/n)*t`. Dzieje się to także
   bez AIM.
 
+## Możliwe późniejsze ulepszenie
+
+Przed liczeniem skrótu można policzyć działania, które mają same stałe wejścia. Ubyłoby wtedy ostrożnych odmów,
+na przykład dla masek z `Where` w `f16` i z `<=` sprzed opsetu 16. Dziś ONNX Runtime zostawia takie działania
+w sieci, a AIM widzi w tym różnicę.
+
 ## Czego nie sprawdzono
 
 - Modeli z prawdziwych programów uczących. Nic nie było pobierane, wszystkie sieci są sztuczne.
-- Ostatnich poprawek na Windows. Wyniki stamtąd dotyczą `f7757ef`.
+- Ostatnich poprawek na Windows. Wyniki stamtąd dotyczą `f7757ef` i `3cb89f4`.
 - macOS i innych procesorów niż x86_64.
 - Wyników oryginału na kilku wątkach. Raport i dokumentacja mówią, że mogą się różnić.
 - Wag bliskich 2 GiB.

@@ -610,10 +610,13 @@ class Folding(Commands):
         self.assertNotIn("wymiary.onnx", str(caught.exception))
 
     def test_network_that_works_only_for_given_cases(self):
-        """Samo --cases oznacza, że sieci nie wolno uruchamiać na próbach automatycznych."""
-        model = network([node("Sub", ["x", "first"], ["i"]), node("Gather", ["w", "i"], ["e"]), node("Reshape", ["e", "target"], ["r"]),
+        """Samo --cases oznacza, że sieci nie wolno uruchamiać na próbach automatycznych, także do pomiaru kształtów."""
+        model = network([node("Sub", ["x", "first"], ["i"]), node("Gather", ["w", "i"], ["e"]),
+                         node("Size", ["e"], ["s"]), node("Div", ["s", "four"], ["n"]), node("Unsqueeze", ["n", "zero"], ["n1"]),
+                         node("Concat", ["n1", "two", "two"], ["target"], axis=0), node("Reshape", ["e", "target"], ["r"]),
                          node("Relu", ["r"], ["y"])], ["N"], ["N", 2, 2],
-                        {"first": np.int64(100), "w": floats(50, 4), "target": ints(-1, 2, 2)}, kind=T.INT64)
+                        {"first": np.int64(100), "w": floats(50, 4), "four": np.int64(4), "zero": ints(0), "two": ints(2)},
+                        kind=T.INT64)
         cases = self.root / "dane.npy"
         np.save(cases, np.array([[100, 120, 149], [101, 102, 103]]))
         self.assertTrue(self.convert(model, "--cases", cases, "--json", N=3)["ok"])

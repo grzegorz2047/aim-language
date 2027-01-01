@@ -256,6 +256,11 @@ def _origin_lines(report):
     """Co ustalono na podstawie --dim i jak program ma się do oryginału."""
     sizes = ", ".join(f"{d['name'] or '{input}:{axis}'.format(**d)} = {d['size']}" for d in report["dimensions"])
     yield f"Wymiary wejścia z --dim: {sizes}."
+    ready = report["precomputed"]
+    if ready["values"] or ready["floats"]:
+        yield (f"Stałe policzone z góry z rozmiarów: {len(ready['values']) + len(ready['floats'])}, "
+               f"w tym ułamkowe: {len(ready['floats'])}. Usunięte działania: {ready['removed_operations']}, "
+               f"wagi: {ready['removed_weights']}.")
     found = report["original"]
     yield _bits_line("Oryginał z tymi wymiarami", found["final"])
     yield _bits_line("Nietknięty oryginał bez optymalizacji ONNX Runtime", found["untouched"]["plain"])
@@ -329,7 +334,7 @@ def _verify(args, limits):
     origin = None
     if sized:
         origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
-        report.update(dimensions=sized.dimensions, original=origin)
+        report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
     # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
     unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
                  ] if proof["constant_reference"] else []

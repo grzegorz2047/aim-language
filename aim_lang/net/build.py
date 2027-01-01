@@ -102,21 +102,29 @@ def _check_tensor(tensor, limits):
         raise ValueError(f"Tensor {tensor.name!r} zawiera NaN lub nieskończoność.")
 
 
-def _check_node(node, limits):
+def _check_node(node, limits, extra=()):
+    """extra to działania spoza AIM, które sieć może mieć, bo zostaną policzone z góry."""
     op = node.op_type
-    if node.domain or node.overload or (op not in OPS.values() and op not in GRAPH_OPS):
+    if node.domain or node.overload or (op not in OPS.values() and op not in GRAPH_OPS and op not in extra):
         raise ValueError(f"Nieobsługiwany operator ONNX {op!r} w sieci AIM.")
     if len(node.output) != 1 or not node.output[0] or not all(node.input):
         raise ValueError(f"{op} wymaga jednego wyjścia i jawnych argumentów.")
     for attr in node.attribute:
         if (attr.HasField("g") or attr.graphs or attr.HasField("sparse_tensor")
-                or attr.sparse_tensors or attr.tensors or (attr.HasField("t") and op != "Constant")):
+                or attr.sparse_tensors or attr.tensors
+                or (attr.HasField("t") and op not in ("Constant", "ConstantOfShape"))):
             raise ValueError(f"Zagnieżdżone dane w atrybucie {op}.{attr.name}.")
     if op == "Constant":
         if (len(node.attribute) != 1 or node.attribute[0].name != "value"
                 or node.attribute[0].type != A.TENSOR):
             raise ValueError("Constant wymaga pojedynczego tensora value.")
         _check_tensor(node.attribute[0].t, limits)
+        return
+    if op == "ConstantOfShape":
+        for attr in node.attribute:
+            if attr.name != "value" or attr.type != A.TENSOR or math.prod(attr.t.dims) != 1:
+                raise ValueError("ConstantOfShape wymaga pojedynczej liczby value.")
+            _check_tensor(attr.t, limits)
         return
     for attr in node.attribute:
         if attr.type not in (A.INT, A.FLOAT, A.INTS, A.STRING) or attr.ref_attr_name:

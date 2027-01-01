@@ -1,7 +1,8 @@
 """Wymiary podane w --dim: wpisanie ich w wejście i ustalenie wszystkich pozostałych wymiarów sieci.
 
-Oryginał z wpisanymi wymiarami zostaje bez innych zmian. Obok powstaje jego kopia, w której
-nieustalone wymiary w opisach wyników zastępują liczby wyliczone z wejścia i kolejnych działań.
+Oryginał z wpisanymi wymiarami zostaje bez innych zmian. Obok powstaje wersja do tłumaczenia na AIM.
+Nieustalone wymiary w opisach wyników zastępują w niej liczby wyliczone z wejścia i kolejnych działań,
+a działania na samych rozmiarach zastępują gotowe stałe.
 """
 
 from contextlib import contextmanager
@@ -12,11 +13,14 @@ import re
 import onnx
 from onnx import TensorProto as T, TypeProto, helper, numpy_helper
 
-from .branches import check_ifs, has_if, subgraphs
+from .branches import check_ifs, flat_nodes, has_if, subgraphs
 from .build import (_TYPES, _check_node, _check_shape, _check_tensor, _outline, check_frame, dims_hint,
                     inferred_shapes, open_dims, source_port, standard_domain)
+from .precompute import PRECOMPUTED, STARTS, Values, shape_of
+from .wire import copy_fields
 
 
+_FLOATS = (T.FLOAT, T.FLOAT16, T.DOUBLE)
 _SMALL = 64  # Kształt ma najwyżej 16 liczb. Większych tablic nie przekazujemy do wnioskowania.
 
 
@@ -83,12 +87,8 @@ def bind(source, pairs, limits):
     return sorted(changes, key=lambda change: change["axis"])
 
 
-def _shape(kind):
-    return [dim.dim_value for dim in kind.tensor_type.shape.dim]
-
-
 def _shown(kind):
-    return f"{_TYPES.get(kind.tensor_type.elem_type, '?')} {_shape(kind)}"
+    return f"{_TYPES.get(kind.tensor_type.elem_type, '?')} {shape_of(kind)}"
 
 
 def _settle(value, found):
@@ -99,7 +99,7 @@ def _settle(value, found):
     if not tensor.HasField("shape"):
         tensor.shape.CopyFrom(known.shape)
     given = [dim.dim_value if dim.WhichOneof("value") == "dim_value" else None for dim in tensor.shape.dim]
-    shape = _shape(found)
+    shape = shape_of(found)
     if (tensor.elem_type != known.elem_type or len(given) != len(shape)
             or any(a is not None and a != b for a, b in zip(given, shape))):
         declared = ", ".join("?" if d is None else str(d) for d in given)
@@ -120,6 +120,9 @@ class _Walk:
         source = self.graph.input[0].type.tensor_type
         self.types, self.total = {}, 0
         self.fixed = {}  # Wagi i stałe zapisane w pliku.
+        self.values = Values(model, limits, self.types, self.fixed)
+        # Warunku If nie liczymy nigdy, nawet jeśli zależy tylko od rozmiaru.
+        self.tests = {node.input[0] for node in self.graph.node if node.op_type == "If"}
         self.add(self.graph.input[0].name, helper.make_tensor_type_proto(
             source.elem_type, [dim.dim_value for dim in source.shape.dim]))
         for tensor in self.graph.initializer:
@@ -130,7 +133,9 @@ class _Walk:
         self.add(name, helper.make_tensor_type_proto(tensor.data_type, tensor.dims))
 
     def add(self, name, kind):
-        shape = _shape(kind)
+        shape = shape_of(kind)
+        if self.values.known(name):
+            shape = [max(1, d) for d in shape]  # Pusta lista rozmiarów jest poprawna, dopóki nie trafi do programu.
         _check_shape(name, kind.tensor_type.elem_type, shape, self.limits)
         self.total += math.prod(shape)
         if self.total > 4 * self.limits.elements:
@@ -144,34 +149,55 @@ class _Walk:
             else:
                 self.visit(node)
 
-    def visit(self, node):
+    def visit(self, node, inside=False):
+        name = node.output[0]
         if node.op_type == "Constant":
-            self.add_fixed(node.output[0], node.attribute[0].t)
-        else:
-            self.add(node.output[0], self.infer(node))
+            self.add_fixed(name, node.attribute[0].t)
+            return
+        ready = (not inside and name not in self.tests and node.op_type in PRECOMPUTED
+                 and (node.op_type in STARTS or all(map(self.values.known, node.input))))
+        kind = self.infer(node, ready)
+        if ready:
+            self.values.add(node)
+        self.add(name, kind)
+        # Działanie, które potem znika, i tak policzy oryginał. Dlatego sprawdzamy każde.
+        if ready:
+            self.values.refuse_unsafe(node)
+        elif node.op_type in ("Div", "Mod") and kind.tensor_type.elem_type not in _FLOATS:
+            raise ValueError(f"{node.op_type} w sieci AIM wymaga liczb zmiennoprzecinkowych.")
 
     def choose(self, node):
         found = []
         for branch in subgraphs(node):
             for inner in branch.node:
-                self.visit(inner)
+                self.visit(inner, inside=True)
             found.append(self.types[branch.output[0].name])
         if _shown(found[0]) != _shown(found[1]):
             raise ValueError(f"Gałęzie if dla {node.output[0]!r} dają różne wyniki: {_shown(found[0])} "
                              f"i {_shown(found[1])}. Typ i wymiary muszą być takie same.")
         self.add(node.output[0], found[0])
 
-    def data(self, node, name):
+    def data(self, node, name, ready):
         """Wartość, od której może zależeć kształt: krótka lista liczb całkowitych, np. wymiary lub osie."""
-        tensor = self.fixed.get(name)
-        if (tensor is not None and tensor.data_type in (T.INT64, T.INT32)
-                and len(tensor.dims) < 2 and math.prod(tensor.dims) <= _SMALL):
-            return tensor
+        kind = self.types[name].tensor_type
+        if (len(kind.shape.dim) > 1 or math.prod(shape_of(self.types[name])) > _SMALL
+                or kind.elem_type not in (T.INT64, T.INT32) and node.op_type != "Range"):
+            return None
+        if name in self.fixed:
+            return self.fixed[name]
+        # Działań na samych stałych nie liczymy, chyba że są argumentem działania na rozmiarach.
+        if name in self.values.sized or ready and self.values.known(name):
+            return numpy_helper.from_array(self.values.get(name))
         return None
 
-    def infer(self, node):
+    def infer(self, node, ready):
         kinds = {name: self.types[name] for name in node.input}
-        data = {name: value for name in kinds if (value := self.data(node, name)) is not None}
+        data = {name: value for name in kinds if (value := self.data(node, name, ready)) is not None}
+        if node.op_type in ("Reshape", "Expand", "Tile", "ConstantOfShape"):
+            largest = max((int(abs(numpy_helper.to_array(data[name]).astype(object)).max(initial=0))
+                           for name in node.input[-1:] if name in data), default=0)
+            if largest > self.limits.elements:
+                raise self.limits.weights_error(f"Zbyt duży tensor {node.output[0]!r}", 4 * largest)
         try:
             found = onnx.shape_inference.infer_node_outputs(
                 onnx.defs.get_schema(node.op_type, self.opset, ""), node, kinds, data,
@@ -182,16 +208,16 @@ class _Walk:
         if not kind.tensor_type.HasField("shape") or any(
                 dim.WhichOneof("value") != "dim_value" for dim in kind.tensor_type.shape.dim):
             raise ValueError(f"Nie udało się ustalić wymiarów wyniku {node.output[0]!r} działania {node.op_type}. "
-                             "Zależą od danych, a nie tylko od rozmiaru wejścia.")
-        shape = _shape(kind)
+                             "Zależą od danych albo od działań na stałych, a nie tylko od rozmiaru wejścia.")
+        shape = shape_of(kind)
         # Samo wnioskowanie ONNX nie porównuje liczby elementów przed zmianą kształtu i po niej.
         if any(d < 0 for d in shape) or (node.op_type == "Reshape"
-                                        and math.prod(shape) != math.prod(_shape(kinds[node.input[0]]))):
+                                        and math.prod(shape) != math.prod(shape_of(kinds[node.input[0]]))):
             raise self.misfit(node, data)
         return kind
 
     def misfit(self, node, data):
-        shown = ", ".join(f"{name!r} {_shape(self.types[name])}" + (
+        shown = ", ".join(f"{name!r} {shape_of(self.types[name])}" + (
             f" o wartości {numpy_helper.to_array(data[name]).tolist()}" if name in data else "")
             for name in dict.fromkeys(node.input))
         return ValueError(f"Działanie {node.op_type}, które daje {node.output[0]!r}, nie przyjmuje wymiarów "
@@ -201,6 +227,9 @@ class _Walk:
 
 def _check_nodes(model, limits):
     """Każde działanie oryginału musi być znane, zanim cokolwiek policzymy lub pominiemy."""
+    def check(node, limits):
+        _check_node(node, limits, PRECOMPUTED)
+
     graph = model.graph
     inputs = {v.name for v in graph.input}
     for tensor in graph.initializer:
@@ -208,14 +237,62 @@ def _check_nodes(model, limits):
             raise ValueError("Waga sieci nie może być równocześnie wejściem ONNX.")
         _check_tensor(tensor, limits)
     if has_if(graph):
-        check_ifs(graph, limits, _check_node)
+        check_ifs(graph, limits, check)
+        for place, node in flat_nodes(graph):
+            if len(place) == 3:  # W gałęzi niczego nie liczymy z góry.
+                _check_node(node, limits)
     else:
         for node in graph.node:
-            _check_node(node, limits)
+            check(node, limits)
     try:
         onnx.checker.check_model(_outline(model)[0])
     except (onnx.checker.ValidationError, ValueError, RuntimeError) as exc:
         raise ValueError(f"Niepoprawna sieć ONNX. {exc}") from exc
+
+
+def _uses(node):
+    """Nazwy potrzebne działaniu, także te, po które sięgają gałęzie If."""
+    yield from node.input
+    if node.op_type == "If":
+        for branch in subgraphs(node):
+            for inner in branch.node:
+                yield from inner.input
+
+
+def _needed(graph, replaced=()):
+    """Nazwy, które wpływają na wyjście, gdy wartości z replaced są gotowymi stałymi."""
+    found = {graph.output[0].name}
+    for node in reversed(graph.node):
+        if node.output[0] in found and node.output[0] not in replaced:
+            found.update(_uses(node))
+    return found
+
+
+def _translatable(node, limits):
+    try:
+        _check_node(node, limits)
+    except ValueError:
+        return False
+    return True
+
+
+def _replaced(graph, walk, limits):
+    """Wyniki, które staną się stałymi. Idziemy od wyjścia, więc zostają tylko naprawdę potrzebne.
+
+    Liczby całkowite i logiczne zastępujemy zawsze. Ułamki tylko tam, gdzie stoi działanie spoza AIM,
+    bo usunięcie pozostałych mogłoby zmienić optymalizację, a z nią ostatnie bity wyniku.
+    """
+    found, replaced = {graph.output[0].name}, set()
+    for node in reversed(graph.node):
+        name = node.output[0]
+        if name not in found:
+            continue
+        if name in walk.values.sized and (walk.types[name].tensor_type.elem_type not in _FLOATS
+                                          or not _translatable(node, limits)):
+            replaced.add(name)
+        else:
+            found.update(_uses(node))
+    return replaced
 
 
 def _describe(graph, types):
@@ -232,14 +309,59 @@ def _describe(graph, types):
                     _settle(value, types[value.name])
 
 
+def _prepare(source, limits):
+    """Wersja do tłumaczenia i opis policzonych stałych."""
+    _check_nodes(source, limits)
+    graph = source.graph
+    before = _needed(graph)
+    for node in reversed(graph.node):
+        if node.output[0] not in before:
+            raise ValueError(f"Wynik działania {node.output[0]!r} nie wpływa na wyjście sieci.")
+    walk = _Walk(source, limits)
+    walk.run()
+    replaced = _replaced(graph, walk, limits)
+    if graph.output[0].name in replaced:
+        raise ValueError(f"Wyjście {graph.output[0].name!r} zależy tylko od rozmiaru wejścia, a nie od danych.")
+    after = _needed(graph, replaced)
+
+    result = onnx.ModelProto()
+    copy_fields(result, source, {"graph"})
+    copy_fields(result.graph, graph, {"node", "initializer", "value_info"})
+    # Opisy porównujemy wszystkie, także tych wyników, które zaraz znikną.
+    draft = onnx.GraphProto(input=graph.input, output=result.graph.output, value_info=graph.value_info,
+                            node=(node for node in graph.node if node.op_type != "Constant"))
+    draft.initializer.extend(T(name=name) for name in walk.fixed)
+    _describe(draft, walk.types)
+    result.graph.output[0].CopyFrom(draft.output[0])
+    result.graph.value_info.extend(v for v in draft.value_info if v.name in after and v.name not in replaced)
+    settled = {node.output[0]: node for node in draft.node if node.op_type == "If"}
+    for node in graph.node:
+        name = node.output[0]
+        if name in after and name not in replaced:
+            result.graph.node.append(settled.get(name, node))
+    # Waga zbędna już w oryginale zostaje i dostanie taką samą odmowę jak bez --dim.
+    result.graph.initializer.extend(t for t in graph.initializer if t.name in after or t.name not in before)
+    found = {"values": [], "floats": [], "removed_operations": len(graph.node) - len(result.graph.node),
+             "removed_weights": len(graph.initializer) - len(result.graph.initializer)}
+    for node in graph.node:
+        if node.output[0] in replaced:
+            name, kind = node.output[0], walk.types[node.output[0]]
+            result.graph.initializer.append(numpy_helper.from_array(walk.values.get(name), name))
+            found["floats" if kind.tensor_type.elem_type in _FLOATS else "values"].append(
+                {"name": name, "operator": node.op_type, "dtype": _TYPES[kind.tensor_type.elem_type],
+                 "shape": shape_of(kind)})
+    return result, found
+
+
 @dataclass
 class Sized:
     """Oryginał z wpisanymi wymiarami wejścia i jego wersja do tłumaczenia na AIM."""
     source: onnx.ModelProto      # Tylko wejście ma wpisane wymiary.
     opened: onnx.ValueInfoProto  # Opis wejścia z nietkniętego pliku.
-    model: onnx.ModelProto       # Ustalone wszystkie wymiary.
+    model: onnx.ModelProto       # Ustalone wszystkie wymiary i policzone wartości zależne od rozmiaru.
     shapes: onnx.ModelProto      # Zarys model z inferred_shapes.
     dimensions: list
+    precomputed: dict
 
     @contextmanager
     def untouched(self):
@@ -261,10 +383,5 @@ def resize(pairs, model, limits):
     opened = onnx.ValueInfoProto()
     opened.CopyFrom(source.graph.input[0])
     dimensions = bind(source.graph.input[0], pairs, limits)
-    _check_nodes(source, limits)
-    walk = _Walk(source, limits)
-    walk.run()
-    result = onnx.ModelProto()
-    result.CopyFrom(source)
-    _describe(result.graph, walk.types)
-    return Sized(source, opened, result, inferred_shapes(result, limits), dimensions)
+    result, precomputed = _prepare(source, limits)
+    return Sized(source, opened, result, inferred_shapes(result, limits), dimensions, precomputed)

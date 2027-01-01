@@ -14,7 +14,7 @@ import onnx
 from onnx import TensorProto as T, helper, numpy_helper
 
 import aim
-from aim_lang.net import cli, sizes
+from aim_lang.net import cli, precompute, sizes
 from aim_lang.net.convert import load_reference
 from aim_lang.net.limits import DEFAULT, Limits
 from aim_lang.net.origin import check_structure, compare_origin
@@ -376,22 +376,473 @@ class Differences(Commands):
 
 class Untouched(Commands):
     def test_optimizer_difference_is_reported_but_allowed(self):
-        """Przy nieustalonym wymiarze ONNX Runtime nie łączy tych samych działań co przy stałym."""
-        real = cli.compare_origin
-
-        def differing(*args):
-            report = real(*args)
-            report["untouched"]["optimized"].update(exact=False, mismatches=16, max_absolute=1e-6, max_relative=1.2e-7)
-            return report
-        with patch.object(cli, "compare_origin", differing):
-            message = self.convert(sequence(), batch=2, seq_len=5)
-        self.assertIn("inne bity w 16 z 16 prób, największa różnica 1e-06, względnie 1.2e-07", message)
+        """Gdy długość jest nieznana, ONNX Runtime nie łączy MatMul z dzieleniem przez jej pierwiastek."""
+        report = self.convert(attention(), "--json", N=1, T=7)
+        found = report["original"]["untouched"]
+        self.assertTrue(found["plain"]["exact"])
+        self.assertTrue(report["ok"] and report["original"]["exact"])
+        if found["optimized"]["exact"]:
+            self.skipTest("Ta wersja ONNX Runtime daje te same bity.")
+        self.assertLess(found["optimized"]["max_relative"], 1e-6)
+        message = self.convert(attention(), N=1, T=7)
+        self.assertRegex(message, r"z optymalizacją: inne bity w \d+ z 16 prób, największa różnica [\d.e-]+, względnie")
         self.assertIn("inaczej optymalizuje plik z nieustalonym wymiarem", message)
+
+    def test_half_precision_is_refused_when_rounding_differs(self):
+        """ONNX Runtime pomija część zaokrągleń f16 między działaniami, więc gotowa tabela bywa inna."""
+        sized, program = Differences.prepared(self, positions(T.FLOAT16), N=1, T=7)
+        if compare_origin(sized, program, None, True, True)["exact"]:
+            self.skipTest("Ta wersja ONNX Runtime daje te same bity.")
+        self.assertIn("inne bity", self.convert(positions(T.FLOAT16), code=1, N=1, T=7))
+        self.assertEqual(list(self.root.glob("siec*")), [])
 
     def test_report_without_the_option_has_no_new_fields(self):
         self.save(network([node("Tanh", ["x"], ["y"])], [2, 3], [2, 3]))
         report = self.cli("convert", self.model, "-o", self.program, "--json")
         self.assertFalse({"dimensions", "original", "precomputed"} & report.keys())
+
+
+def const(name, value):
+    return node("Constant", [], [name], value=numpy_helper.from_array(np.asarray(value)))
+
+
+def ints(*values):
+    return np.array(values, np.int64)
+
+
+def heads():
+    """Reshape z kształtem policzonym z wejścia. Indeksy Gather stoją w osobnych Constant."""
+    return network([
+        node("MatMul", ["x", "w"], ["h"]), node("Shape", ["h"], ["sh"]),
+        const("i0", np.int64(0)), const("i1", np.int64(1)),
+        node("Gather", ["sh", "i0"], ["b"]), node("Gather", ["sh", "i1"], ["t"]),
+        node("Unsqueeze", ["b", "ax"], ["b1"]), node("Unsqueeze", ["t", "ax"], ["t1"]),
+        node("Concat", ["b1", "t1", "two", "three"], ["target"], axis=0),
+        node("Reshape", ["h", "target"], ["r"]), node("Transpose", ["r"], ["tr"], perm=[0, 2, 1, 3]),
+        node("Softmax", ["tr"], ["s"]), node("ReduceSum", ["s", "ax1"], ["y"], keepdims=0)],
+        ["batch", "seq", 4], ["batch", None, None],
+        {"w": floats(4, 6), "ax": ints(0), "two": ints(2), "three": ints(3), "ax1": ints(1)})
+
+
+def positions(kind=T.FLOAT):
+    """Tabela położeń z długości i dzielenie przez pierwiastek z długości."""
+    dtype = helper.tensor_dtype_to_np_dtype(kind)
+    return network([
+        node("Shape", ["x"], ["sh"]), const("i1", np.int64(1)), node("Gather", ["sh", "i1"], ["t"]),
+        node("Range", ["zero", "t", "one"], ["p"]), node("Cast", ["p"], ["pf"], to=kind),
+        node("Unsqueeze", ["pf", "ax"], ["pu"]), node("Mul", ["pu", "freq"], ["angle"]),
+        node("Sin", ["angle"], ["sin"]), node("Cos", ["angle"], ["cos"]),
+        node("Concat", ["sin", "cos"], ["table"], axis=1), node("Add", ["x", "table"], ["a"]),
+        node("Cast", ["t"], ["tf"], to=kind), node("Sqrt", ["tf"], ["root"]), node("Div", ["a", "root"], ["y"])],
+        ["N", "T", 4], ["N", "T", 4],
+        {"zero": np.int64(0), "one": np.int64(1), "ax": ints(1), "freq": floats(1, 2).astype(dtype)},
+        kind=kind, result=kind)
+
+
+def attention(kind=T.FLOAT):
+    """Iloczyn podzielony przez pierwiastek z długości, jak w warstwie uwagi."""
+    dtype = helper.tensor_dtype_to_np_dtype(kind)
+    return network([
+        node("MatMul", ["x", "w"], ["q"]), node("Transpose", ["x"], ["k"], perm=[0, 2, 1]),
+        node("MatMul", ["q", "k"], ["s"]), node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "i"], ["n"]),
+        node("Cast", ["n"], ["f"], to=kind), node("Sqrt", ["f"], ["r"]), node("Div", ["s", "r"], ["y"])],
+        ["N", "T", 4], ["N", "T", "T"], {"w": floats(4, 4).astype(dtype), "i": np.int64(1)}, kind=kind, result=kind)
+
+
+def only_size():
+    """Relu służy wyłącznie do odczytania rozmiaru."""
+    return network([node("Relu", ["x"], ["r"]), node("Shape", ["r"], ["sh"]),
+                    node("ReduceProd", ["sh"], ["p"], keepdims=1), node("Reshape", ["x", "p"], ["flat"]),
+                    node("Tanh", ["flat"], ["y"])], ["N", 3], [None], described=[info("r", T.FLOAT, ["N", 3])])
+
+
+def sized_choice():
+    """Warunek if, którego gałęzie i próg korzystają z wartości policzonych z rozmiaru."""
+    then = helper.make_graph([node("Reshape", ["h", "all"], ["a"])], "then", [], [info("a", T.FLOAT, ["k"])])
+    other = helper.make_graph([node("Neg", ["h"], ["m"]), node("Reshape", ["m", "all"], ["b"])], "else", [],
+                              [info("b", T.FLOAT, None)])
+    return network([node("MatMul", ["x", "w"], ["h"]), node("Shape", ["h"], ["sh"]),
+                    node("ReduceProd", ["sh"], ["all"], keepdims=1), node("Gather", ["sh", "zero"], ["n"]),
+                    node("Cast", ["n"], ["limit"], to=T.FLOAT), node("ReduceMax", ["x"], ["top"], keepdims=0),
+                    node("Greater", ["top", "limit"], ["test"]),
+                    node("If", ["test"], ["c"], then_branch=then, else_branch=other), node("Tanh", ["c"], ["y"])],
+                   ["N", 4], [None], {"w": floats(4, 3), "zero": np.int64(0)})
+
+
+def from_size(nodes, weights=None, last="v", output=(None,)):
+    """Sieć y = x + v, gdzie v powstaje z n, czyli z wymiaru N."""
+    nodes = [*nodes, node("Add", ["x", last], ["y"])]
+    weights = {"first": ints(0), **(weights or {})}
+    for start in (node("Gather", ["sh", "first"], ["n"]), node("Shape", ["x"], ["sh"])):
+        if any(start.output[0] in n.input for n in nodes):
+            nodes.insert(0, start)
+    used = {name for n in nodes for name in n.input}
+    return network(nodes, ["N"], output, {name: value for name, value in weights.items() if name in used})
+
+
+class FromSizes(Commands):
+    accepted = Lengths.check
+
+    def operators(self):
+        text = self.program.read_text(encoding="utf-8")
+        return [line.split("= ")[1].split("(")[0] for line in text.splitlines() if line.startswith("    let")]
+
+    def test_shape_computed_from_the_input(self):
+        for size, report in self.accepted(heads(), (1, 2, 9), batch=2, seq=None):
+            self.assertEqual(report["precomputed"], {"floats": [], "removed_operations": 8, "removed_weights": 3,
+                "values": [{"name": "target", "operator": "Concat", "dtype": "i64", "shape": [4]}]})
+            self.assertEqual(report["original"]["structure"], {
+                "exact": True, "operations": 13, "unchanged": 5, "precomputed": 1, "unneeded": 7})
+            self.assertEqual(report["original"]["layers"]["precomputed"], 1)
+            self.assertNotIn("constant(", self.program.read_text(encoding="utf-8"))
+
+    def test_table_of_positions(self):
+        for size, report in self.accepted(positions(), (1, 3, 40), N=2, T=None):
+            found = report["precomputed"]
+            self.assertEqual([v["name"] for v in found["values"]], ["t"])
+            self.assertEqual([(v["operator"], v["shape"]) for v in found["floats"]],
+                             [("Sin", [size, 2]), ("Cos", [size, 2])])
+            # Działania, które AIM zna, zostają. Ich usunięcie mogłoby zmienić optymalizację.
+            self.assertEqual(self.operators()[2:4], ["f32", "sqrt"])
+
+    def test_value_used_only_for_its_size(self):
+        for size, report in self.accepted(only_size(), (1, 2, 6), N=None):
+            self.assertEqual(self.operators(), ["reshape", "tanh"])
+            self.assertEqual(report["original"]["structure"]["unneeded"], 2)
+
+    def test_condition_with_values_from_sizes(self):
+        for size, report in self.accepted(sized_choice(), (1, 2, 5), N=None):
+            self.assertTrue(report["verification"]["branches_complete"])
+            self.assertEqual([v["name"] for v in report["precomputed"]["values"]], ["all", "n"])
+            self.assertIn("if top > limit", self.program.read_text(encoding="utf-8"))
+
+    def test_condition_on_sizes_alone_is_never_computed(self):
+        then = helper.make_graph([node("Relu", ["x"], ["a"])], "then", [], [info("a", T.FLOAT, None)])
+        other = helper.make_graph([node("Neg", ["x"], ["b"])], "else", [], [info("b", T.FLOAT, None)])
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]),
+                         node("Greater", ["n", "three"], ["test"]),
+                         node("If", ["test"], ["y"], then_branch=then, else_branch=other)],
+                        ["N", 2], ["N", 2], {"zero": np.int64(0), "three": np.int64(3)})
+        for size, side in ((2, "else"), (5, "then")):
+            report = self.convert(model, "--json", N=size)
+            self.assertEqual([v["name"] for v in report["precomputed"]["values"]], ["n"])
+            self.assertEqual(report["verification"]["conditions"][0][side], 16)
+
+    def test_shape_inside_a_branch_is_refused(self):
+        then = helper.make_graph([node("Shape", ["x"], ["s"]), node("Reshape", ["x", "s"], ["a"])], "then", [],
+                                 [info("a", T.FLOAT, None)])
+        other = helper.make_graph([node("Neg", ["x"], ["b"])], "else", [], [info("b", T.FLOAT, None)])
+        model = network([node("ReduceMax", ["x"], ["top"], keepdims=0), node("Greater", ["top", "limit"], ["test"]),
+                         node("If", ["test"], ["y"], then_branch=then, else_branch=other)], ["N", 2], ["N", 2],
+                        {"limit": np.float32(1)})
+        self.assertIn("'Shape'", self.refused(model, N=3))
+
+    def test_every_listed_operator_gives_the_value_from_the_original(self):
+        f, i = np.float32, np.int64
+        to_float, cast = [node("Cast", ["v"], ["z"], to=T.FLOAT)], node("Cast", ["n"], ["f"], to=T.FLOAT)
+        weights = {"zero": i(0), "one": i(1), "two": ints(2), "three": ints(3), "axis": ints(0), "half": f([.5])}
+        cases = {
+            "Size": [node("Size", ["x"], ["v"])], "Slice": [node("Slice", ["sh", "axis", "two"], ["v"])],
+            "Squeeze": [node("Squeeze", ["n", "axis"], ["v"])], "Identity": [node("Identity", ["n"], ["v"])],
+            "Transpose": [node("Transpose", ["n"], ["v"])], "Gather": [node("Gather", ["sh", "zero"], ["v"])],
+            **{op: [node(op, ["n", "three"], ["v"])] for op in ("Add", "Sub", "Mul", "Div", "Mod", "Min", "Max", "Pow")},
+            **{op: [node("Sub", ["n", "three"], ["d"]), node(op, ["d"], ["v"])] for op in ("Neg", "Abs", "Sign")},
+            **{op: [node(op, ["n", "three"], ["c"]), node("Where", ["c", "n", "two"], ["v"])]
+               for op in ("Equal", "Less", "LessOrEqual", "Greater", "GreaterOrEqual")},
+            **{op: [node("Less", ["n", "three"], ["c"]), node("Equal", ["n", "two"], ["e"]),
+                    node(op, ["c", "e"], ["v"])] for op in ("And", "Or")},
+            "Not": [node("Less", ["n", "three"], ["c"]), node("Not", ["c"], ["v"])],
+            "ReduceSum": [node("Concat", ["n", "two"], ["c"], axis=0), node("ReduceSum", ["c"], ["v"])],
+            "ReduceProd": [node("Concat", ["n", "two"], ["c"], axis=0), node("ReduceProd", ["c"], ["v"])],
+            "Expand": [cast, node("Expand", ["f", "n"], ["z"])], "Tile": [cast, node("Tile", ["f", "n"], ["z"])],
+            "ConstantOfShape": [node("ConstantOfShape", ["n"], ["z"], value=numpy_helper.from_array(f([.3])))],
+            **{op: [cast, node("Mul", ["f", "half"], ["h"]), node(op, ["h"], ["u"]), node("Sign", ["u"], ["g"]),
+                    node("Mul", ["u", "g"], ["z"])] for op in ("Exp", "Log", "Sqrt", "Sin", "Cos", "Atan")},
+        }
+        used = {"Shape", "Cast", "Concat", "Where", "Unsqueeze", "Reshape", "Range"}  # W pozostałych testach.
+        self.assertEqual(cases.keys() | used, sizes.PRECOMPUTED)
+        for op, nodes in cases.items():
+            tail = [] if nodes[-1].output[0] == "z" else to_float
+            model = from_size([*nodes, *tail], weights, last="z")
+            for size in (1, 2, 5):
+                with self.subTest(op, size=size):
+                    report = self.convert(model, "--json", N=size)
+                    self.assertTrue(report["original"]["exact"])
+                    left = {n.op_type for n in load_program(self, self.program).graph.node}
+                    self.assertFalse(left & {"Shape", "Size", "Sin", "Cos", "Atan", "Sign", "Where", "Range", "Expand"})
+
+    def test_operations_on_constants_alone_stay_or_are_refused(self):
+        """AIM nie wylicza za autora sieci tego, co nie zależy od rozmiaru."""
+        model = network([node("Exp", ["w"], ["e"]), node("Mul", ["x", "e"], ["y"])], ["N", 3], ["N", 3],
+                        {"w": floats(3)})
+        report = self.convert(model, "--json", N=2)
+        self.assertEqual(report["precomputed"]["removed_operations"], 0)
+        self.assertEqual(self.operators()[0], "exp")
+        model.graph.node[0].op_type = "Sin"
+        self.assertIn("'Sin'", self.refused(model, N=2))
+        # Stała jest jednak dozwolonym argumentem działania na rozmiarach.
+        model = from_size([node("Neg", ["minus"], ["p"]), node("Mul", ["n", "p"], ["m"]),
+                           node("Cast", ["m"], ["v"], to=T.FLOAT)], {"minus": ints(-3)})
+        self.assertEqual(self.convert(model, "--json", N=4)["precomputed"]["values"][0]["name"], "m")
+
+    def test_waste_already_in_the_original_is_refused(self):
+        model = only_size()
+        model.graph.node.insert(1, node("Neg", ["x"], ["unused"]))
+        self.assertIn("'unused' nie wpływa na wyjście", self.refused(model, N=2))
+        model = only_size()
+        model.graph.node.insert(2, node("Size", ["r"], ["unused"]))
+        self.assertIn("'unused' nie wpływa na wyjście", self.refused(model, N=2))
+        model = only_size()
+        model.graph.initializer.append(numpy_helper.from_array(floats(2), "zapas"))
+        self.assertIn("Nieużywana waga", self.refused(model, N=2))
+
+    def test_output_that_depends_only_on_size_is_refused(self):
+        model = network([node("Shape", ["x"], ["s"]), node("Cast", ["s"], ["f"], to=T.FLOAT),
+                         node("Sin", ["f"], ["y"])], ["N", 3], [2])
+        self.assertIn("zależy tylko od rozmiaru", self.refused(model, N=2))
+
+
+def load_program(test, path):
+    test.cli("build", path)
+    model = onnx.load(path.with_suffix(".onnx"))
+    for suffix in (".onnx", ".safetensors"):
+        path.with_suffix(suffix).unlink()
+    return model
+
+
+class Traps(Commands):
+    def test_data_dependent_size_is_refused(self):
+        """Próby nie przekraczają 255, więc uruchomienie modelu pokazałoby mylący rozmiar 0."""
+        nodes = [node("Greater", ["x", "limit"], ["g"]), node("NonZero", ["g"], ["z"])]
+        for tail in ([node("Shape", ["z"], ["s"]), node("Cast", ["s"], ["f"], to=T.FLOAT),
+                      node("ReduceSum", ["f"], ["v"], keepdims=0)],
+                     [node("Cast", ["z"], ["f"], to=T.FLOAT), node("ReduceSum", ["f"], ["v"], keepdims=0)]):
+            model = network([*nodes, *tail, node("Add", ["x", "v"], ["y"])], ["N"], ["N"], {"limit": np.float32(300)})
+            self.assertIn("'NonZero'", self.refused(model, N=3))
+        # Zakres z danych ma dozwolone działania, ale nieznany rozmiar.
+        model = network([node("ReduceMax", ["x"], ["m"], keepdims=0), node("Cast", ["m"], ["k"], to=T.INT64),
+                         node("Range", ["zero", "k", "one"], ["r"]), node("Size", ["r"], ["s"]),
+                         node("Cast", ["s"], ["v"], to=T.FLOAT), node("Add", ["x", "v"], ["y"])], ["N"], ["N"],
+                        {"zero": np.int64(0), "one": np.int64(1)})
+        self.assertIn("wyniku 'r' działania Range", self.refused(model, N=3))
+
+    def test_sizes_come_from_operations_and_not_from_descriptions(self):
+        model = only_size()
+        model.graph.value_info[0].CopyFrom(info("r", T.FLOAT, [1, 3]))
+        self.assertIn("'r' ma typ f32 [5, 3], a plik ONNX podaje f32 [1, 3]", self.refused(model, N=5))
+
+    def test_values_are_computed_on_one_thread(self):
+        seen = []
+        real = precompute.make_session
+
+        def counted(model, **options):
+            session = real(model, **options)
+            seen.append(session.get_session_options().intra_op_num_threads)
+            return session
+        with patch.object(precompute, "make_session", counted):
+            message = self.convert(positions(), N=1, T=7)
+        self.assertEqual(set(seen), {1})
+        self.assertIn("Na kilku wątkach", message)
+
+    def test_huge_values_are_refused_before_any_computation(self):
+        big = np.int64(10**6)
+        cases = {
+            "Range": [node("Squeeze", ["n"], ["s"]), node("Mul", ["s", "big"], ["e"]),
+                      node("Range", ["zero", "e", "one"], ["r"]), node("ReduceSum", ["r"], ["q"])],
+            "Expand": [node("Mul", ["n", "big"], ["e"]), node("Expand", ["n", "e"], ["r"]), node("ReduceSum", ["r"], ["q"])],
+            "Tile": [node("Mul", ["n", "big"], ["e"]), node("Tile", ["n", "e"], ["r"]), node("ReduceSum", ["r"], ["q"])],
+            "ConstantOfShape": [node("Mul", ["n", "big"], ["e"]), node("ConstantOfShape", ["e"], ["r"]),
+                                node("Size", ["r"], ["q"])],
+        }
+        weights = {"zero": np.int64(0), "one": np.int64(1), "big": big}
+        for name, nodes in cases.items():
+            model = from_size([*nodes, node("Cast", ["q"], ["v"], to=T.FLOAT)], weights)
+            with self.subTest(name), patch.object(cli, "compare", side_effect=AssertionError):
+                self.assertRegex(self.refused(model, N=50), "Zbyt duży tensor")
+        # Rozgłaszanie: z [1, N] i [N, 1] powstaje N razy N.
+        model = from_size([node("Squeeze", ["n"], ["s"]), node("Range", ["zero", "s", "one"], ["p"]),
+                           node("Unsqueeze", ["p", "first"], ["a"]), node("Unsqueeze", ["p", "second"], ["b"]),
+                           node("Sub", ["a", "b"], ["d"]), node("ReduceSum", ["d"], ["q"]),
+                           node("Cast", ["q"], ["v"], to=T.FLOAT)],
+                          {"zero": np.int64(0), "one": np.int64(1), "second": ints(1)}, output=[1, "N"])
+        self.assertIn("'d'", self.refused(model, N=30000))
+        self.convert(model, N=3)
+
+    def test_sum_of_computed_values_has_a_limit(self):
+        """Każda tablica mieści się w limicie, a wszystkie razem nie."""
+        nodes = [node("Squeeze", ["n"], ["s"]), node("Range", ["zero", "s", "one"], ["p0"])]
+        nodes += [node("Add", [f"p{i}", "one"], [f"p{i + 1}"]) for i in range(9)]
+        nodes += [node("Cast", ["p9"], ["v"], to=T.FLOAT)]
+        weights = {"zero": np.int64(0), "one": np.int64(1)}
+        resize({"N": 100}, from_size(nodes, weights), Limits(bytes=1 << 20))
+        with self.assertRaisesRegex(ValueError, "Za dużo wartości liczonych z góry"):
+            resize({"N": 14000}, from_size(nodes, weights), Limits(bytes=1 << 20))
+
+    def test_limits_are_checked_on_the_original_and_on_the_prepared_network(self):
+        resize({"batch": 1, "seq": 2}, heads(), Limits(steps=13))
+        with self.assertRaisesRegex(ValueError, "Za dużo działań"):
+            resize({"batch": 1, "seq": 2}, heads(), Limits(steps=12))
+        # Duży wynik, który potem znika, też musi się zmieścić, bo oryginał i tak go policzy.
+        model = network([node("MatMul", ["x", "w"], ["h"]), node("Size", ["h"], ["s"]),
+                         node("Cast", ["s"], ["f"], to=T.FLOAT), node("Add", ["x", "f"], ["y"])],
+                        ["N", 1], ["N", 1], {"w": floats(1, 200)})
+        with self.assertRaisesRegex(ValueError, "'h'"):
+            resize({"N": 200}, model, Limits(bytes=1 << 16))
+
+    def test_nothing_runs_before_the_prepared_network_is_checked(self):
+        """Oryginał i program uruchamiamy dopiero po kontroli budowy wersji do tłumaczenia."""
+        self.save(heads())
+        with patch.object(cli, "check_structure", side_effect=ValueError("stop")), \
+                patch("aim_lang.net.verify.make_session", side_effect=AssertionError), \
+                patch("aim_lang.net.origin.make_session", side_effect=AssertionError):
+            self.assertIn("stop", self.refused(heads(), batch=1, seq=2))
+
+    def test_integer_division_that_would_stop_the_process_is_refused(self):
+        least = np.array([np.iinfo(np.int64).min])
+        for op in ("Div", "Mod"):
+            model = from_size([node("Sub", ["n", "two"], ["d"]), node(op, ["six", "d"], ["q"]),
+                               node("Cast", ["q"], ["v"], to=T.FLOAT)], {"two": ints(2), "six": ints(6)})
+            self.assertIn("dzieli przez zero", self.refused(model, N=2))
+            self.convert(model, N=5)
+            # Wynik znika, bo potrzebny jest tylko jego rozmiar, ale oryginał i tak by go policzył.
+            model = from_size([node("Sub", ["n", "two"], ["d"]), node(op, ["least", "d"], ["q"]),
+                               node("Size", ["q"], ["s"]), node("Cast", ["s"], ["v"], to=T.FLOAT)],
+                              {"two": ints(2), "least": least})
+            self.assertIn("przekracza zakres", self.refused(model, N=1))
+            # Dzielnik z danych poznalibyśmy dopiero w trakcie obliczeń.
+            model = network([node(op, ["x", "x"], ["q"]), node("Size", ["q"], ["s"]), node("Mul", ["x", "s"], ["y"])],
+                            ["N"], ["N"], kind=T.INT64, result=T.INT64)
+            self.assertIn("wymaga liczb zmiennoprzecinkowych", self.refused(model, N=2))
+
+    def test_long_chain_of_sizes(self):
+        nodes = [node("Identity", ["n"], ["p0"]), *(node("Neg", [f"p{i}"], [f"p{i + 1}"]) for i in range(1500)),
+                 node("Cast", ["p1500"], ["v"], to=T.FLOAT)]
+        sized = resize({"N": 3}, from_size(nodes), DEFAULT)
+        self.assertEqual(len(sized.model.graph.node), 2)
+
+    def test_model_for_one_length_names_the_computation(self):
+        model = from_size([node("Gather", ["table", "n"], ["v"])], {"table": floats(8)})
+        self.convert(model, N=7)
+        # Indeks zależy od rozmiaru, a odczyt z tabeli zostaje w programie.
+        self.assertIn("tylko dla długości", self.refused(model, N=9))
+        model = from_size([node("Gather", ["table", "n"], ["k"]), node("Cast", ["k"], ["v"], to=T.FLOAT)],
+                          {"table": ints(5, 6, 7)})
+        self.assertIn("z góry działania Gather, które daje 'k'", self.refused(model, N=9))
+
+
+class DeliberateFaults(Commands):
+    prepared = Differences.prepared
+
+    def check(self, model, **values):
+        sized, program = self.prepared(model, **values)
+        check_structure(sized, values)
+        return sized, program
+
+    def test_changed_constant_in_a_finished_program(self):
+        from safetensors.numpy import load_file, save
+        self.convert(positions(), N=1, T=5)
+        weights = self.root / "siec.weights.safetensors"
+        arrays = load_file(weights)
+        arrays["sin"][3, 1] = np.nextafter(arrays["sin"][3, 1], np.float32(2))
+        raw, old = save(arrays), cli.digest(weights.read_bytes())
+        weights.write_bytes(raw)
+        self.program.write_text(self.program.read_text(encoding="utf-8").replace(old, cli.digest(raw)), encoding="utf-8")
+        report = self.cli("verify", self.program, "--against", self.model, "--json", *self.dims(N=1, T=5), code=1)
+        self.assertEqual(report["structure"]["first_mismatch"]["reason"], "weights")
+        self.assertFalse(report["original"]["exact"])
+
+    def test_the_same_wrong_constant_in_both_versions(self):
+        """Porównanie programu z wersją do tłumaczenia tego nie widzi. Musi zauważyć oryginał."""
+        real = precompute.Values._compute
+        for broken_op, wrong in (("Sin", lambda v: np.nextafter(v, np.float32(2))), ("Range", lambda v: v + 1),
+                                 ("Gather", lambda v: v)):
+            def compute(values, node_):
+                value = real(values, node_)
+                return wrong(value) if node_.op_type == broken_op else value
+            with self.subTest(broken_op), patch.object(precompute.Values, "_compute", compute):
+                if broken_op == "Gather":
+                    self.convert(positions(), N=1, T=6)
+                    continue
+                message = self.convert(positions(), code=1, N=1, T=6)
+                self.assertIn("inne bity niż oryginał", message)
+                self.assertIn('"tensor"', message)
+                self.assertEqual(list(self.root.glob("siec*")), [])
+
+    def test_lost_operation_that_no_sample_reveals(self):
+        """Próby nie przekraczają 255, więc brak Min z granicą 1000 widać wyłącznie w budowie."""
+        model = network([node("Min", ["x", "limit"], ["m"]), node("Tanh", ["m"], ["y"])], ["N", 3], ["N", 3],
+                        {"limit": np.float32(1000)})
+        real = sizes._prepare
+
+        def losing(source, limits):
+            result, found = real(source, limits)
+            del result.graph.node[0]
+            del result.graph.initializer[:]
+            result.graph.node[0].input[0] = "x"
+            del result.graph.value_info[:]
+            return result, found
+        with patch.object(sizes, "_prepare", losing):
+            self.assertIn("nie odpowiada oryginałowi", self.refused(model, N=2))
+            with patch.object(cli, "check_structure", lambda *args: {}):
+                self.convert(model, N=2)  # Same wyniki prób niczego by nie pokazały.
+
+    def test_changed_sets_of_operations_are_refused(self):
+        def constant(name, value):
+            return lambda graph: graph.initializer.append(numpy_helper.from_array(value, name))
+
+        def drop(name):
+            def change(graph):
+                for items in (graph.node, graph.initializer):
+                    for i, item in enumerate(items):
+                        if (item.output[0] if hasattr(item, "output") else item.name) == name:
+                            del items[i]
+            return change
+
+        def replace(name, value):
+            return lambda graph: (drop(name)(graph), constant(name, value)(graph))
+
+        def swap(graph):
+            first = onnx.NodeProto.FromString(graph.node[1].SerializeToString())
+            graph.node[1].CopyFrom(graph.node[2])
+            graph.node[2].CopyFrom(first)
+
+        def restore(graph):
+            graph.node.insert(0, node("Shape", ["x"], ["sh"]))
+
+        for reason, change in (
+                ("nie zależy tylko od rozmiaru", replace("a", np.ones((1, 5, 4), np.float32))),
+                ("nie zależy tylko od rozmiaru", constant("freq2", np.ones(1, np.float32))),
+                ("nie zależy tylko od rozmiaru", constant("x", np.ones((1, 5, 4), np.float32))),
+                ("została zbędna waga 'freq'", constant("freq", numpy_helper.to_array(positions().graph.initializer[3]))),
+                ("inna waga 'freq'", constant("freq", np.ones((1, 2), np.float32))),
+                ("brakuje rzeczy potrzebnej", drop("sin")), ("brakuje rzeczy potrzebnej", drop("root")),
+                ("została zbędna wynik 'p'", constant("p", np.arange(5))),
+                ("powtórzona waga 't'", constant("t", np.int64(5))),
+                ("inna kolejność", swap), ("została zbędna wynik 'sh'", restore)):
+            with self.subTest(reason):
+                sized, _ = self.check(positions(), N=1, T=5)
+                change(sized.model.graph)
+                with self.assertRaisesRegex(ValueError, reason):
+                    check_structure(sized, {"N": 1, "T": 5})
+
+    def test_constant_that_hides_dependence_on_data(self):
+        """Wartość zależna od danych nie może udawać rozmiaru, nawet gdy po drodze jest Shape."""
+        model = network([node("Shape", ["x"], ["sh"]), node("Cast", ["sh"], ["s"], to=T.FLOAT),
+                         node("ReduceSum", ["x"], ["d"]), node("Mul", ["d", "s"], ["m"]), node("Add", ["x", "m"], ["y"])],
+                        ["N"], ["N"])
+        sized, _ = self.check(model, N=3)
+        graph = sized.model.graph
+        del graph.node[:3]
+        del graph.initializer[:]
+        graph.initializer.append(numpy_helper.from_array(np.ones(1, np.float32), "m"))
+        with self.assertRaisesRegex(ValueError, "stała 'm' nie zależy tylko od rozmiaru"):
+            check_structure(sized, {"N": 3})
+
+    def test_removed_waste_of_the_original_is_refused(self):
+        sized, _ = self.check(sequence(), batch=1, seq_len=2)
+        sized.source.graph.initializer.append(numpy_helper.from_array(floats(1), "zapas"))
+        with self.assertRaisesRegex(ValueError, "zbędne już w oryginale, waga 'zapas'"):
+            check_structure(sized, {"batch": 1, "seq_len": 2})
 
 
 if __name__ == "__main__":

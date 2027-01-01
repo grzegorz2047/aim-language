@@ -6,13 +6,13 @@ Kontrola budowy celowo nie korzysta z niczego, co zapisano podczas przygotowania
 """
 
 from contextlib import contextmanager
-from itertools import zip_longest
 
 import numpy as np
 import onnx
 
 from .branches import subgraphs
 from .build import standard_domain
+from .precompute import PRECOMPUTED
 from .verify import _attributes, _difference, _inputs, _layout, _run, _tensor_key, make_session
 
 
@@ -32,8 +32,44 @@ def _node(node):
                    len(branch.initializer)) for branch in subgraphs(node)]
 
 
+def _uses(node):
+    return {*node.input, *(name for branch in (subgraphs(node) if node.op_type == "If" else ())
+                           for inner in branch.node for name in inner.input)}
+
+
+def _influence(graph, ready=()):
+    """Nazwy, od których zależy wyjście. Dalej niż do gotowych stałych nie sięgamy."""
+    found, waiting = set(), [graph.output[0].name]
+    made = {node.output[0]: node for node in graph.node}
+    while waiting:
+        name = waiting.pop()
+        if name not in found:
+            found.add(name)
+            if name in made and name not in ready:
+                waiting += _uses(made[name])
+    return found
+
+
+def _from_sizes(graph):
+    """Wyniki, które zależą od wejścia wyłącznie przez rozmiar jakiegoś tensora."""
+    data, sized = {graph.input[0].name}, set()
+    for node in graph.node:
+        name = node.output[0]
+        if node.op_type in ("Shape", "Size"):
+            sized.add(name)
+        elif node.op_type != "Constant" and (node.op_type not in PRECOMPUTED or not data.isdisjoint(node.input)):
+            data.add(name)
+        elif not sized.isdisjoint(node.input):
+            sized.add(name)
+    return sized - data
+
+
 def check_structure(sized, pairs):
-    """Potwierdź, że wersja do tłumaczenia to oryginał z wymiarami z --dim. Każda inna zmiana to odmowa."""
+    """Potwierdź, że wersja do tłumaczenia pochodzi z oryginału z wymiarami z --dim.
+
+    Każde działanie oryginału jest w niej bez zmian, stało się stałą zależną tylko od rozmiaru albo
+    przestało wpływać na wyjście. Każda inna różnica to odmowa.
+    """
     def refuse(what):
         raise ValueError(f"Wersja sieci przygotowana z --dim nie odpowiada oryginałowi: {what}.")
 
@@ -53,13 +89,47 @@ def check_structure(sized, pairs):
             or [(v.name, _layout(v)) for v in a.input] != [(v.name, _layout(v)) for v in b.input]
             or [v.name for v in a.output] != [v.name for v in b.output]):
         refuse("inna wersja, wejście lub wyjście")
-    for x, y in zip_longest(a.initializer, b.initializer):
-        if x is None or y is None or x.name != y.name or _tensor_key(x) != _tensor_key(y):
-            refuse(f"inna waga {(x or y).name!r}")
-    for x, y in zip_longest(a.node, b.node):
-        if x is None or y is None or _node(x) != _node(y):
-            refuse(f"inne działanie {(x or y).op_type}, które daje {(x or y).output[0]!r}")
-    return {"exact": True, "operations": len(a.node)}
+
+    made = {node.output[0]: (i, node) for i, node in enumerate(a.node)}
+    weights = {t.name: t for t in a.initializer}
+    names = [a.input[0].name, *weights, *made]
+    if len(set(names)) != len(a.node) + len(a.initializer) + 1:
+        refuse("powtórzone nazwy w oryginale")
+    kept, last = set(), -1
+    for node in b.node:
+        place, original = made.get(node.output[0], (-1, None))
+        if original is None or _node(original) != _node(node):
+            refuse(f"inne działanie {node.op_type}, które daje {node.output[0]!r}")
+        if place <= last:
+            refuse(f"inna kolejność działania, które daje {node.output[0]!r}")
+        last = place
+        kept.add(node.output[0])
+    sizes, ready, stored = _from_sizes(a), set(), set()
+    tests = {node.input[0] for node in a.node if node.op_type == "If"}
+    for tensor in b.initializer:
+        name = tensor.name
+        if name in stored:
+            refuse(f"powtórzona waga {name!r}")
+        stored.add(name)
+        if name in weights:
+            if _tensor_key(weights[name]) != _tensor_key(tensor):
+                refuse(f"inna waga {name!r}")
+        elif name not in made or name in kept or name not in sizes or name in tests:
+            refuse(f"stała {name!r} nie zależy tylko od rozmiaru wejścia")
+        else:
+            ready.add(name)
+    before, after = _influence(a), _influence(a, ready)
+    for name in names[1:]:
+        what = f"wynik {name!r}" if name in made else f"waga {name!r}"
+        present = name in kept or name in ready or name in weights and name in stored
+        if name in after and not present:
+            refuse(f"brakuje rzeczy potrzebnej na wyjściu, {what}")
+        if name not in after and name in before and present:
+            refuse(f"została zbędna {what}")
+        if name not in before and not present:
+            refuse(f"zniknęło coś, co było zbędne już w oryginale, {what}")
+    return {"exact": True, "operations": len(a.node), "unchanged": len(kept), "precomputed": len(ready),
+            "unneeded": len(a.node) - len(kept) - len(ready)}
 
 
 @contextmanager
@@ -136,8 +206,9 @@ def compare_origin(sized, candidate, cases, auto, matched):
     user_count = 0 if cases is None else len(cases)
     entry, output = sized.source.graph.input[0].name, sized.source.graph.output[0].name
 
-    def compare(stage, optimize, pairs, what):
-        names = [name for name, _ in pairs]
+    def compare(stage, optimize, pairs, what, constants=()):
+        """pairs to nazwy w oryginale i w programie, a constants to nazwy i gotowe wartości."""
+        names = [*(name for name, _ in pairs), *(name for name, _ in constants)]
         others = list(dict.fromkeys(other for _, other in pairs))
         with _showing(sized.source, names) as model:
             left = _session(model, optimize, what)
@@ -150,8 +221,8 @@ def compare_origin(sized, candidate, cases, auto, matched):
             except ValueError as exc:
                 raise ValueError(f"{what}: {exc}") from exc
             actual = dict(zip(others, _run(right, others, {candidate.graph.input[0].name: x}, index)))
-            tally.case([(name, value, actual[other]) for value, (name, other) in zip(expected, pairs)],
-                       x, index, user_count)
+            found = [*(actual[other] for _, other in pairs), *(value for _, value in constants)]
+            tally.case(zip(names, expected, found, strict=True), x, index, user_count)
         return tally.report()
 
     final = [(output, candidate.graph.output[0].name)]
@@ -159,7 +230,10 @@ def compare_origin(sized, candidate, cases, auto, matched):
     report = {"final": compare("final", True, final, bound), "layers": None}
     if matched:
         pairs = [(x.output[0], y.output[0]) for x, y in zip(sized.model.graph.node, candidate.graph.node)]
-        report["layers"] = {"tensors": len(pairs), **compare("layer", False, pairs, bound)}
+        made = {node.output[0] for node in sized.source.graph.node}
+        constants = [(t.name, onnx.numpy_helper.to_array(t)) for t in sized.model.graph.initializer if t.name in made]
+        report["layers"] = {"tensors": len(pairs), "precomputed": len(constants),
+                            **compare("layer", False, pairs, bound, constants)}
     with sized.untouched():
         report["untouched"] = {"plain": compare("untouched", False, final, opened),
                                "optimized": compare("untouched_optimized", True, final, opened)}

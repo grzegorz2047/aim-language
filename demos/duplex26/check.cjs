@@ -312,6 +312,12 @@ async function check(browser, baseUrl, fixtures) {
           this.results[index] = Object.assign([{transcript}], {isFinal: true});
           this.sr.onresult({resultIndex: index, results: this.results});
         },
+        emitFinalShrink(index, transcript) {
+          if (!this.sr || !this.sr.onresult) return;
+          this.results.length = index + 1;
+          this.results[index] = Object.assign([{transcript}], {isFinal: true});
+          this.sr.onresult({resultIndex: index, results: this.results});
+        },
         emitMulti(resultIndex, entries) {
           if (!this.sr || !this.sr.onresult) return;
           for (const e of entries) {
@@ -435,6 +441,13 @@ async function check(browser, baseUrl, fixtures) {
 
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
+    async function waitForActiveGenDone() {
+      await page.waitForFunction(() => {
+        const id = String(window.aimDuplex.getActiveGenId());
+        const bubble = document.querySelector(`.msg.ai[data-gen-id="${id}"]`);
+        return Boolean(bubble && bubble.dataset.genState === "done");
+      });
+    }
     await context.setOffline(true);
 
     const problems = [];
@@ -1011,10 +1024,7 @@ async function check(browser, baseUrl, fixtures) {
     await page.evaluate(() => {
       window.__micTestRig.emitFinal(7, "Ile kosztuje bilet do Gdyni jutro rano?");
     });
-    await page.waitForFunction(() => {
-      const list = document.querySelectorAll(".msg.ai");
-      return list.length > 0 && list[list.length - 1].dataset.genState === "done";
-    });
+    await waitForActiveGenDone();
     assert.equal(await page.locator(".msg.user").count(), usersBeforePauseCont + 2);
     await page.evaluate(() => window.__micTestRig.finishTts());
 
@@ -1077,12 +1087,178 @@ async function check(browser, baseUrl, fixtures) {
         replyText,
         `Post-TTS user reply '${replyText}' must not be trimmed or rejected`
       );
-      await page.waitForFunction(expected => {
-        const list = document.querySelectorAll(".msg.ai");
-        return list.length === expected && list[list.length - 1].dataset.genState === "done";
-      }, aBefore + 1);
+      await page.waitForFunction(expected => document.querySelectorAll(".msg.ai").length === expected, aBefore + 1);
+      await waitForActiveGenDone();
       await page.evaluate(() => window.__micTestRig.finishTts());
     }
+
+    //    7h_cough) A 200 ms cough/noise (level ~70 -> rms 0.167) 300 ms after AI finishes must NOT let
+    //              the AI's own delayed final sentence through as user text (including multi-sentence
+    //              lastSpokenTts history and tainted-interim cases).
+    await page.evaluate(tts => {
+      window.__micTestRig.rms = 0.005;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Dzień dobry! Witam na dworcu.");
+      window.__micTestRig.finishTts();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.finishTts();
+    }, trainPromptTts);
+    const usersBeforeCoughEcho = await page.locator(".msg.user").count();
+    const notesBeforeCoughEcho1 = await page.locator(".msg.note").count();
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForTimeout(400);
+    await page.evaluate(tts => {
+      window.__micTestRig.emitFinal(13, tts);
+    }, trainPromptTts);
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeCoughEcho1);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeCoughEcho, "Delayed AI sentence after post-TTS cough must be rejected");
+    assert.match(await page.locator(".msg.note").last().textContent(), /odrzucił pogłos głośnika/);
+
+    // Also verify a result tainted while aiSpeaking was true stays rejected after AI ends + cough.
+    const notesBeforeCoughEcho2 = await page.locator(".msg.note").count();
+    await page.evaluate(tts => {
+      window.__micTestRig.rms = 0.005;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.emitInterim(14, "Mogę podać godziny");
+      window.__micTestRig.finishTts();
+    }, trainPromptTts);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForTimeout(400);
+    await page.evaluate(tts => {
+      window.__micTestRig.emitFinal(14, tts);
+    }, trainPromptTts);
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeCoughEcho2);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeCoughEcho, "During-TTS tainted result after cough must be rejected");
+
+    //    7h_split) Phrase split across two interim indices, committed by VAD, then merged into one final
+    //              on the first index must send ONLY one user turn, not abort its own answer, and free
+    //              the second index for a subsequent turn.
+    const usersBeforeSplitShrink = await page.locator(".msg.user").count();
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.167;
+      window.aimDuplex.resetVadTurnState();
+      window.__micTestRig.emitMulti(15, [
+        {index: 15, transcript: "ile kosztuje", isFinal: false},
+        {index: 16, transcript: "bilet", isFinal: false}
+      ]);
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 150);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBeforeSplitShrink + 1);
+    assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), "ile kosztuje bilet");
+    const splitShrinkGenId = await page.evaluate(() => String(window.aimDuplex.getActiveGenId()));
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinalShrink(15, "ile kosztuje bilet");
+    });
+    await waitForActiveGenDone();
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeSplitShrink + 1, "Merged shrunk final must not duplicate or re-send 'bilet'");
+    assert.equal(await page.evaluate(() => String(window.aimDuplex.getActiveGenId())), splitShrinkGenId, "Merged shrunk final must not abort active generation");
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    // Index 16 was freed once index 15 covered it, so a brand-new utterance on index 16 must be accepted.
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinalShrink(16, "poproszę ulgowy");
+    });
+    await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBeforeSplitShrink + 2);
+    assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), "poproszę ulgowy");
+    await waitForActiveGenDone();
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    // Non-shrinking mock harness variant (stale non-final index 18 left behind after index 17 finalizes merged text).
+    const usersBeforeSplitNoShrink = await page.locator(".msg.user").count();
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.167;
+      window.aimDuplex.resetVadTurnState();
+      window.__micTestRig.emitMulti(17, [
+        {index: 17, transcript: "ile kosztuje", isFinal: false},
+        {index: 18, transcript: "bilet", isFinal: false}
+      ]);
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 150);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBeforeSplitNoShrink + 1);
+    assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), "ile kosztuje bilet");
+    const splitNoShrinkGenId = await page.evaluate(() => String(window.aimDuplex.getActiveGenId()));
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(17, "ile kosztuje bilet");
+    });
+    await waitForActiveGenDone();
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeSplitNoShrink + 1, "Non-shrunk merged final must not re-send stale interim 'bilet'");
+    assert.equal(await page.evaluate(() => String(window.aimDuplex.getActiveGenId())), splitNoShrinkGenId);
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7h_overlap) User answer ("herbatę") started 150 ms before AI ends and continuing 450 ms after
+    //                must pass complete; an earlier slot tainted BEFORE overlap voice began must stay
+    //                rejected; negative control (150 ms during TTS + 75 ms tail) must be rejected.
+    const drinkPromptTts = "Wolisz kawę czy herbatę?";
+    const usersBeforeOverlap = await page.locator(".msg.user").count();
+    const notesBeforeEarlyTaint = await page.locator(".msg.note").count();
+    await page.evaluate(tts => {
+      window.__micTestRig.rms = 0.005;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.emitInterim(19, "Wolisz kawę czy");
+    }, drinkPromptTts);
+    await page.waitForTimeout(60);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.167;
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.duringTtsVoiceMs >= 100);
+    assert.equal(await page.evaluate(() => window.speechSynthesis.speaking), true, "User started before AI ended (not barge-in yet)");
+    await page.evaluate(() => {
+      window.__micTestRig.emitInterim(20, "herb");
+      window.__micTestRig.finishTts();
+    });
+    await page.waitForFunction(() =>
+      window.aimDuplex.audioState.promotedOverlapTurn === true &&
+      window.aimDuplex.audioState.postTtsVoiceMs >= 225
+    );
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForTimeout(200);
+    // Slot 19 opened 60 ms BEFORE overlap voice began, so it must stay tainted and rejected even now.
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(19, "herbatę");
+    });
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeEarlyTaint);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeOverlap, "Result slot opened before overlap voice must stay tainted and rejected");
+    assert.match(await page.locator(".msg.note").last().textContent(), /odrzucił pogłos głośnika/);
+
+    // Slot 20 opened DURING the user's promoted overlap voice, so its final "herbatę" must pass.
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(20, "herbatę");
+    });
+    await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBeforeOverlap + 1);
+    assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), "herbatę");
+    await waitForActiveGenDone();
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    // Negative control: 150 ms during TTS + brief 75 ms loudspeaker tail after TTS ends must NOT promote or pass.
+    const notesBeforeTailReject = await page.locator(".msg.note").count();
+    await page.evaluate(tts => {
+      window.__micTestRig.rms = 0.005;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.rms = 0.167;
+    }, drinkPromptTts);
+    await page.waitForFunction(() => window.aimDuplex.audioState.duringTtsVoiceMs >= 100);
+    await page.evaluate(() => { window.__micTestRig.finishTts(); });
+    await page.waitForTimeout(60);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    assert.equal(await page.evaluate(() => window.aimDuplex.audioState.promotedOverlapTurn), false, "Short speaker tail must not promote overlap turn");
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(21, "herbatę");
+    });
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeTailReject);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeOverlap + 1, "Short speaker tail must still be rejected as echo");
+    assert.match(await page.locator(".msg.note").last().textContent(), /odrzucił pogłos głośnika/);
 
     //    7i) recognition.onerror("not-allowed") immediate shutdown, repeated "network" error growing backoff
     //        with a single chat note and clean stop after 4 failures, and AudioContext failure stream cleanup.

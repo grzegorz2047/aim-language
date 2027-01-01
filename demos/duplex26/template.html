@@ -264,7 +264,11 @@ const audioState = {
   silenceMs: 0,
   interrupted: 0,
   turnHadBargeIn: 0,
+  duringTtsVoiceMs: 0,
   postTtsVoiceMs: 0,
+  maxPostTtsVoiceMs: 0,
+  promotedOverlapTurn: false,
+  overlapVoiceStartAt: -1e9,
   voiceOrigin: "none",
   activeThreshold: 22,
   lastAction: 0,
@@ -289,11 +293,108 @@ let aiSpeaking = false;
 let modelGenerating = false;
 let modelReady = false;
 let lastSpokenTts = "";
+let lastSpokenSentence = "";
 let lastTtsEndTime = -1e9;
 let latchedBargeInUntil = -1e9;
 let latchedPostTtsCleanUntil = -1e9;
 let activeGenId = 0;
 let genShared = typeof SharedArrayBuffer === "function" ? new Int32Array(new SharedArrayBuffer(4)) : null;
+
+const POLISH_FOLD_MAP = {
+  "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ó": "o", "ś": "s", "ź": "z", "ż": "z"
+};
+
+function foldPolishWord(raw) {
+  const clean = String(raw || "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  return clean.replace(/[ąćęłńóśźż]/g, ch => POLISH_FOLD_MAP[ch] || ch);
+}
+
+function tokenizeWords(text) {
+  const parts = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const raw of parts) {
+    const norm = foldPolishWord(raw);
+    if (norm) out.push({raw, norm});
+  }
+  return out;
+}
+
+function wordsRoughlyMatch(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const minLen = Math.min(a.length, b.length);
+  return minLen >= 4 && a.slice(0, 4) === b.slice(0, 4);
+}
+
+function looksLikeDelayedAiSentenceEcho(text, ttsReference, lastSentence, postTtsBurstMs) {
+  if (!ttsReference && !lastSentence) return false;
+  const tWords = tokenizeWords(text);
+  const ttsWords = tokenizeWords(ttsReference || lastSentence);
+  const sentWords = tokenizeWords(lastSentence || ttsReference);
+  if (tWords.length === 0 || (ttsWords.length === 0 && sentWords.length === 0)) return false;
+
+  if (
+    tWords.length >= 2 &&
+    tWords.length === sentWords.length &&
+    tWords.every((tw, idx) => wordsRoughlyMatch(tw.norm, sentWords[idx].norm))
+  ) {
+    return true;
+  }
+
+  let matchedCount = 0;
+  for (const tw of tWords) {
+    if (ttsWords.some(rw => wordsRoughlyMatch(tw.norm, rw.norm))) {
+      matchedCount++;
+    }
+  }
+  const nonTtsWords = tWords.length - matchedCount;
+  const startsLikeSentence =
+    tWords.length >= 3 &&
+    sentWords.length >= 3 &&
+    wordsRoughlyMatch(tWords[0].norm, sentWords[0].norm) &&
+    wordsRoughlyMatch(tWords[1].norm, sentWords[1].norm);
+  const startsLikeTts =
+    startsLikeSentence ||
+    (tWords.length >= 3 &&
+      ttsWords.length >= 3 &&
+      wordsRoughlyMatch(tWords[0].norm, ttsWords[0].norm) &&
+      wordsRoughlyMatch(tWords[1].norm, ttsWords[1].norm));
+
+  if (nonTtsWords > 0 && !(startsLikeTts && tWords.length >= 5 && matchedCount >= tWords.length - 1)) {
+    return false;
+  }
+  if (startsLikeTts && (tWords.length >= 4 || postTtsBurstMs < tWords.length * 130)) {
+    return true;
+  }
+  if (tWords.length >= 3 && nonTtsWords === 0 && postTtsBurstMs < tWords.length * 95) {
+    return true;
+  }
+  return false;
+}
+
+const echoTaintedResultMap = new Map();
+
+function isResultTaintedByDuringTts(resultKeys) {
+  if (!Array.isArray(resultKeys) || resultKeys.length === 0) return false;
+  for (const k of resultKeys) {
+    const seenAt = echoTaintedResultMap.get(k);
+    if (seenAt === undefined) continue;
+    if (
+      audioState.promotedOverlapTurn &&
+      !aiSpeaking &&
+      audioState.overlapVoiceStartAt > 0 &&
+      seenAt >= audioState.overlapVoiceStartAt - 25 &&
+      lastTtsEndTime >= seenAt
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
 
 function isUserPostTtsSpeech() {
   if (aiSpeaking) return false;
@@ -302,11 +403,16 @@ function isUserPostTtsSpeech() {
   return (audioState.voiceOrigin === "after_tts" && audioState.postTtsVoiceMs >= 125) || (now < latchedPostTtsCleanUntil);
 }
 
+function isRawEchoWindow() {
+  if (!lastSpokenTts) return false;
+  const now = performance.now();
+  return aiSpeaking || (now - lastTtsEndTime < ECHO_TAIL_MS) || (now < latchedBargeInUntil);
+}
+
 function isEchoWindowActive() {
   if (!lastSpokenTts) return false;
   if (isUserPostTtsSpeech()) return false;
-  const now = performance.now();
-  return aiSpeaking || (now - lastTtsEndTime < ECHO_TAIL_MS) || (now < latchedBargeInUntil);
+  return isRawEchoWindow();
 }
 
 function hasConfirmedMicVoice() {
@@ -316,13 +422,29 @@ function hasConfirmedMicVoice() {
   return false;
 }
 
+function clearPostTtsCleanState() {
+  latchedPostTtsCleanUntil = -1e9;
+  audioState.postTtsVoiceMs = 0;
+  audioState.maxPostTtsVoiceMs = 0;
+  audioState.promotedOverlapTurn = false;
+  if (audioState.phase === 0) {
+    audioState.voiceOrigin = "none";
+    audioState.duringTtsVoiceMs = 0;
+    audioState.overlapVoiceStartAt = -1e9;
+  }
+}
+
 function resetVadTurnState() {
   audioState.phase = 0;
   audioState.speechMs = 0;
   audioState.silenceMs = 0;
   audioState.interrupted = 0;
   audioState.turnHadBargeIn = 0;
+  audioState.duringTtsVoiceMs = 0;
   audioState.postTtsVoiceMs = 0;
+  audioState.maxPostTtsVoiceMs = 0;
+  audioState.promotedOverlapTurn = false;
+  audioState.overlapVoiceStartAt = -1e9;
   audioState.voiceOrigin = "none";
   latchedBargeInUntil = -1e9;
   latchedPostTtsCleanUntil = -1e9;
@@ -368,6 +490,8 @@ function runAudioFrame(energy, isAiActive) {
   if (out[8] === 1) {
     audioState.turnHadBargeIn = 1;
     audioState.voiceOrigin = "during_tts";
+    audioState.promotedOverlapTurn = false;
+    audioState.overlapVoiceStartAt = -1e9;
     latchedBargeInUntil = now + BARGE_LATCH_MS;
     latchedPostTtsCleanUntil = -1e9;
   }
@@ -375,32 +499,62 @@ function runAudioFrame(energy, isAiActive) {
     if (prevPhase === 0) {
       if (aiSpeaking || now < latchedBargeInUntil) {
         audioState.voiceOrigin = "during_tts";
+        audioState.duringTtsVoiceMs = 25;
         audioState.postTtsVoiceMs = 0;
+        audioState.promotedOverlapTurn = false;
+        audioState.overlapVoiceStartAt = now;
       } else {
         audioState.voiceOrigin = "after_tts";
+        audioState.duringTtsVoiceMs = 0;
         audioState.postTtsVoiceMs = 25;
+        audioState.overlapVoiceStartAt = -1e9;
+        audioState.maxPostTtsVoiceMs = Math.max(audioState.maxPostTtsVoiceMs, 25);
       }
     } else if (aiSpeaking) {
       audioState.voiceOrigin = "during_tts";
+      audioState.duringTtsVoiceMs = Math.min(30000, audioState.duringTtsVoiceMs + 25);
       audioState.postTtsVoiceMs = 0;
-    } else if (audioState.voiceOrigin === "after_tts") {
+      audioState.promotedOverlapTurn = false;
+    } else {
       audioState.postTtsVoiceMs = Math.min(30000, audioState.postTtsVoiceMs + 25);
-      if (audioState.postTtsVoiceMs >= 125) {
+      if (audioState.voiceOrigin === "after_tts") {
+        audioState.maxPostTtsVoiceMs = Math.max(audioState.maxPostTtsVoiceMs, audioState.duringTtsVoiceMs + audioState.postTtsVoiceMs);
+        if (audioState.postTtsVoiceMs >= 125) {
+          latchedPostTtsCleanUntil = now + BARGE_LATCH_MS;
+        }
+      } else if (
+        audioState.voiceOrigin === "during_tts" &&
+        audioState.turnHadBargeIn === 0 &&
+        now >= latchedBargeInUntil &&
+        audioState.postTtsVoiceMs >= 175 &&
+        audioState.postTtsVoiceMs >= audioState.duringTtsVoiceMs
+      ) {
+        // User started just before TTS finished and continued after TTS ended
+        // (majority and >= 175 ms post-TTS, unlike a short loudspeaker tail).
+        audioState.voiceOrigin = "after_tts";
+        audioState.promotedOverlapTurn = true;
+        audioState.maxPostTtsVoiceMs = Math.max(audioState.maxPostTtsVoiceMs, audioState.duringTtsVoiceMs + audioState.postTtsVoiceMs);
         latchedPostTtsCleanUntil = now + BARGE_LATCH_MS;
       }
     }
   } else if (action === 4) {
+    audioState.duringTtsVoiceMs = 0;
     audioState.postTtsVoiceMs = 0;
     if (now >= latchedPostTtsCleanUntil && now >= latchedBargeInUntil) {
       audioState.voiceOrigin = "none";
+      audioState.promotedOverlapTurn = false;
+      audioState.overlapVoiceStartAt = -1e9;
     }
   } else if (action === 0) {
+    audioState.duringTtsVoiceMs = 0;
     audioState.postTtsVoiceMs = 0;
     if (now >= latchedBargeInUntil) {
       audioState.turnHadBargeIn = 0;
     }
     if (now >= latchedPostTtsCleanUntil && now >= latchedBargeInUntil) {
       audioState.voiceOrigin = "none";
+      audioState.promotedOverlapTurn = false;
+      audioState.overlapVoiceStartAt = -1e9;
     }
   }
   audioState.activeThreshold = out[9];
@@ -416,6 +570,8 @@ function runAudioFrame(energy, isAiActive) {
 
   if (action === 7) {
     audioState.voiceOrigin = "during_tts";
+    audioState.promotedOverlapTurn = false;
+    audioState.overlapVoiceStartAt = -1e9;
     latchedBargeInUntil = now + BARGE_LATCH_MS;
     latchedPostTtsCleanUntil = -1e9;
     interruptAiNow("Wykryto barge-in użytkownika (" + audioState.speechMs + " ms)");
@@ -519,6 +675,7 @@ function appendMessage(role, text, metaText) {
 function speakSentenceChunk(chunk) {
   const clean = chunk.replace(/\s+/g, " ").trim();
   if (!clean || typeof speechSynthesis === "undefined") return;
+  lastSpokenSentence = clean;
   const combined = lastSpokenTts ? lastSpokenTts + " " + clean : clean;
   const combinedBytes = utf8Enc.encode(combined);
   if (combinedBytes.length <= 252) {
@@ -529,12 +686,14 @@ function speakSentenceChunk(chunk) {
     lastSpokenTts = utf8Dec.decode(combinedBytes.subarray(start)).trim();
   }
   lastTtsEndTime = performance.now();
+  clearPostTtsCleanState();
   const utt = new SpeechSynthesisUtterance(clean);
   utt.lang = "pl-PL";
   utt.rate = 1.03;
   utt.onstart = () => {
     aiSpeaking = true;
     lastTtsEndTime = performance.now();
+    clearPostTtsCleanState();
   };
   utt.onend = () => {
     lastTtsEndTime = performance.now();
@@ -1770,8 +1929,28 @@ function submitUserUtterance(rawTranscript, sourceLabel, opts = {}) {
   const text = (rawTranscript || "").trim();
   if (!text) return {accepted: false, cleaned: ""};
   const fromMic = Boolean(opts.fromMic);
-  const echoActive = opts.aiSpeaking !== undefined ? Boolean(opts.aiSpeaking) : isEchoWindowActive();
-  const confirmedMic = opts.hadBargeIn !== undefined ? Boolean(opts.hadBargeIn) : hasConfirmedMicVoice();
+  const now = performance.now();
+  const hasBargeIn = audioState.turnHadBargeIn === 1 || now < latchedBargeInUntil;
+  const taintedByTts = fromMic && isResultTaintedByDuringTts(opts.resultKeys);
+  const delayedSentenceEcho =
+    fromMic &&
+    !aiSpeaking &&
+    (now - lastTtsEndTime < ECHO_TAIL_MS) &&
+    looksLikeDelayedAiSentenceEcho(text, lastSpokenTts, lastSpokenSentence, audioState.maxPostTtsVoiceMs);
+  const postTtsCleanUser =
+    fromMic &&
+    !hasBargeIn &&
+    !taintedByTts &&
+    !delayedSentenceEcho &&
+    isUserPostTtsSpeech();
+  const echoActive =
+    opts.aiSpeaking !== undefined
+      ? Boolean(opts.aiSpeaking)
+      : (postTtsCleanUser ? false : isRawEchoWindow());
+  const confirmedMic =
+    opts.hadBargeIn !== undefined
+      ? Boolean(opts.hadBargeIn)
+      : (hasBargeIn || postTtsCleanUser);
   const ttsRef = opts.ttsReference !== undefined ? opts.ttsReference : (echoActive ? lastSpokenTts : "");
 
   const gate = runTurnGate(text, ttsRef, {
@@ -1873,34 +2052,6 @@ document.querySelectorAll("[data-probe]").forEach(btn => {
 
 // Full-Duplex Microphone (WebAudio 25 ms VAD + continuous pl-PL SpeechRecognition)
 const SR_RETRY_DELAYS_MS = [250, 600, 1400];
-const POLISH_FOLD_MAP = {
-  "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ó": "o", "ś": "s", "ź": "z", "ż": "z"
-};
-
-function foldPolishWord(raw) {
-  const clean = String(raw || "")
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-  return clean.replace(/[ąćęłńóśźż]/g, ch => POLISH_FOLD_MAP[ch] || ch);
-}
-
-function tokenizeWords(text) {
-  const parts = String(text || "").trim().split(/\s+/).filter(Boolean);
-  const out = [];
-  for (const raw of parts) {
-    const norm = foldPolishWord(raw);
-    if (norm) out.push({raw, norm});
-  }
-  return out;
-}
-
-function wordsRoughlyMatch(a, b) {
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const minLen = Math.min(a.length, b.length);
-  return minLen >= 4 && a.slice(0, 4) === b.slice(0, 4);
-}
 
 function extractUncommittedRemainder(fullPiece, prevSubmitted) {
   const cur = tokenizeWords(fullPiece);
@@ -1938,6 +2089,8 @@ let interimTranscript = "";
 let activeInterimEntries = [];
 const committedResultMap = new Map();
 const rejectedResultMap = new Map();
+const coalescedChildrenMap = new Map();
+const staleAbsorbedInterimMap = new Map();
 
 async function closeMicrophoneResources() {
   micActive = false;
@@ -1961,6 +2114,9 @@ async function closeMicrophoneResources() {
   activeInterimEntries = [];
   committedResultMap.clear();
   rejectedResultMap.clear();
+  echoTaintedResultMap.clear();
+  coalescedChildrenMap.clear();
+  staleAbsorbedInterimMap.clear();
   el("micBtn").textContent = "Włącz mikrofon Full-Duplex";
   el("micBtn").classList.remove("danger");
   el("micBtn").classList.add("primary");
@@ -1997,6 +2153,9 @@ async function toggleMicrophone() {
       audioCtx = localCtx;
       committedResultMap.clear();
       rejectedResultMap.clear();
+      echoTaintedResultMap.clear();
+      coalescedChildrenMap.clear();
+      staleAbsorbedInterimMap.clear();
       activeInterimEntries = [];
       interimTranscript = "";
       recognitionBlocked = false;
@@ -2014,11 +2173,34 @@ async function toggleMicrophone() {
           const pendingEntries = activeInterimEntries;
           interimTranscript = "";
           activeInterimEntries = [];
-          const res = submitUserUtterance(committed, "Mikrofon (VAD AIM)", {fromMic: true});
+          const res = submitUserUtterance(committed, "Mikrofon (VAD AIM)", {
+            fromMic: true,
+            resultKeys: pendingEntries.map(e => e.key)
+          });
           if (res && res.accepted) {
-            for (const entry of pendingEntries) {
+            if (pendingEntries.length === 1) {
+              const entry = pendingEntries[0];
               committedResultMap.set(entry.key, entry.fullPiece);
               rejectedResultMap.delete(entry.key);
+            } else if (pendingEntries.length > 1) {
+              const first = pendingEntries[0];
+              const mergedText = [first.fullPiece, ...pendingEntries.slice(1).map(e => e.delta)].join(" ").trim();
+              committedResultMap.set(first.key, mergedText);
+              rejectedResultMap.delete(first.key);
+              const children = [];
+              let cumulative = first.fullPiece;
+              for (const child of pendingEntries.slice(1)) {
+                cumulative = (cumulative + " " + child.delta).trim();
+                committedResultMap.set(child.key, child.fullPiece);
+                rejectedResultMap.delete(child.key);
+                children.push({
+                  key: child.key,
+                  index: child.index,
+                  fullPiece: child.fullPiece,
+                  neededWords: tokenizeWords(cumulative).length
+                });
+              }
+              coalescedChildrenMap.set(first.key, children);
             }
           } else {
             for (const entry of pendingEntries) {
@@ -2036,18 +2218,56 @@ async function toggleMicrophone() {
         localRec.continuous = true;
         localRec.interimResults = true;
         let curSession = ++recognitionSessionId;
+        let lastResultsLen = 0;
         let recognitionFailures = 0;
         let recognitionErrorNote = null;
 
         localRec.onresult = ev => {
           recognitionFailures = 0;
           recognitionErrorNote = null;
+          if (ev.results.length < lastResultsLen) {
+            for (let k = ev.results.length; k < lastResultsLen; k++) {
+              const staleKey = curSession + ":" + k;
+              committedResultMap.delete(staleKey);
+              rejectedResultMap.delete(staleKey);
+              echoTaintedResultMap.delete(staleKey);
+              coalescedChildrenMap.delete(staleKey);
+              staleAbsorbedInterimMap.delete(staleKey);
+            }
+          }
+          lastResultsLen = ev.results.length;
           const finalEntries = [];
           const interimEntries = [];
           for (let i = 0; i < ev.results.length; i++) {
             const key = curSession + ":" + i;
             const piece = (ev.results[i][0].transcript || "").trim();
             if (!piece) continue;
+            if (staleAbsorbedInterimMap.has(key)) {
+              if (!ev.results[i].isFinal && staleAbsorbedInterimMap.get(key) === piece) continue;
+              staleAbsorbedInterimMap.delete(key);
+            }
+            if (aiSpeaking && !echoTaintedResultMap.has(key)) {
+              echoTaintedResultMap.set(key, performance.now());
+            }
+            if (coalescedChildrenMap.has(key)) {
+              const curWordsLen = tokenizeWords(piece).length;
+              const remaining = [];
+              for (const child of coalescedChildrenMap.get(key)) {
+                if (curWordsLen >= child.neededWords) {
+                  committedResultMap.delete(child.key);
+                  rejectedResultMap.delete(child.key);
+                  echoTaintedResultMap.delete(child.key);
+                  const childRes = ev.results[child.index];
+                  if (childRes && !childRes.isFinal && (childRes[0].transcript || "").trim() === child.fullPiece) {
+                    staleAbsorbedInterimMap.set(child.key, child.fullPiece);
+                  }
+                } else {
+                  remaining.push(child);
+                }
+              }
+              if (remaining.length > 0 && !ev.results[i].isFinal) coalescedChildrenMap.set(key, remaining);
+              else coalescedChildrenMap.delete(key);
+            }
             if (rejectedResultMap.get(key) === piece) continue;
             const prevSubmitted = committedResultMap.get(key);
             const delta = prevSubmitted !== undefined ? extractUncommittedRemainder(piece, prevSubmitted) : piece;
@@ -2058,9 +2278,9 @@ async function toggleMicrophone() {
               continue;
             }
             if (ev.results[i].isFinal) {
-              finalEntries.push({key, fullPiece: piece, delta});
+              finalEntries.push({key, index: i, fullPiece: piece, delta});
             } else {
-              interimEntries.push({key, fullPiece: piece, delta});
+              interimEntries.push({key, index: i, fullPiece: piece, delta});
             }
           }
           activeInterimEntries = interimEntries;
@@ -2070,7 +2290,10 @@ async function toggleMicrophone() {
             if (finalChunk) {
               interimTranscript = "";
               activeInterimEntries = [];
-              const res = submitUserUtterance(finalChunk, "Mikrofon (pl-PL)", {fromMic: true});
+              const res = submitUserUtterance(finalChunk, "Mikrofon (pl-PL)", {
+                fromMic: true,
+                resultKeys: finalEntries.map(e => e.key)
+              });
               if (res && res.accepted) {
                 for (const entry of finalEntries) {
                   committedResultMap.set(entry.key, entry.fullPiece);
@@ -2118,6 +2341,7 @@ async function toggleMicrophone() {
             recognitionRestartTimer = null;
             if (!micActive || recognition !== localRec || recognitionBlocked) return;
             curSession = ++recognitionSessionId;
+            lastResultsLen = 0;
             activeInterimEntries = [];
             interimTranscript = "";
             try {

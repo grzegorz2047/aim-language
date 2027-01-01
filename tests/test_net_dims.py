@@ -19,7 +19,7 @@ import aim
 from aim_lang.net import cli, origin, precompute, sizes
 from aim_lang.net.convert import load_reference
 from aim_lang.net.limits import DEFAULT, Limits
-from aim_lang.net.origin import check_folding, check_structure, compare_origin
+from aim_lang.net.origin import check_optimized, check_structure, compare_origin
 from aim_lang.net.sizes import resize
 from aim_lang.net.verify import make_session
 
@@ -481,9 +481,9 @@ class Folding(Commands):
         self.assertIn("działania Size, które daje 's'", self.refused(model, n=4))
 
     def test_refusal_does_not_need_any_probe(self):
-        with patch.object(cli, "compare", side_effect=AssertionError), \
-                patch.object(cli, "compare_origin", side_effect=AssertionError):
-            self.assertIn("działania Size", self.refused(self.scaled(floats(2, 1, 1)), n=3))
+        for exact in (True, False):
+            with patch.object(cli, "compare_origin", return_value={"exact": exact, "only_after_optimization": not exact}):
+                self.assertIn("działania Size", self.refused(self.scaled(floats(2, 1, 1)), n=3))
 
     def test_verify_refuses_a_program_made_by_hand(self):
         self.save(self.scaled(floats(2, 1, 1)))
@@ -492,31 +492,119 @@ class Folding(Commands):
         onnx.save(program, ready)
         self.assertIn("działania Size", self.cli("verify", ready, "--against", self.model, "--dim", "n=3", code=2))
 
-    def test_large_weights_are_not_copied_but_shapes_and_values_stay(self):
-        model = network([node("MatMul", ["x", "w"], ["h"]), const("big", floats(300, 4)), node("MatMul", ["h", "big"], ["g"]),
-                         node("Shape", ["g"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]),
-                         node("Mul", ["n", "table"], ["t"]), node("Cast", ["t"], ["f"], to=T.FLOAT),
-                         node("Add", ["x", "f"], ["y"])], ["N", 100], ["N", 100],
-                        {"w": floats(100, 300), "zero": np.int64(0), "table": np.arange(100)})
-        sized, _ = Differences.prepared(self, model, N=3)
-        part = origin._sizes_only(sized.source, ["t"]).graph
-        self.assertEqual({v.name for v in part.input}, {"x", "w", "big"})
-        self.assertEqual({t.name for t in part.initializer}, {"zero", "table"})
-        self.assertEqual([v.name for v in part.output], ["t"])
-        check_folding(sized)
+    def test_size_folded_to_another_number(self):
+        """ONNX Runtime zamienia (1/n)*6 na 6/n, czyli 2, a bez optymalizacji jest to 0."""
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Div", ["one", "n"], ["q"]),
+                         node("Mul", ["q", "six"], ["r"]), node("Add", ["r", "base"], ["b"]),
+                         node("Cast", ["b"], ["top"], to=T.FLOAT), node("Clip", ["x", "low", "top"], ["y"])],
+                        ["n"], ["n"], {"zero": np.int64(0), "one": np.int64(1), "six": np.int64(6),
+                                       "base": np.int64(30000), "low": np.float32(-30000)})
+        sized, program = Differences.prepared(self, model, n=3)
+        self.assertTrue(compare_origin(sized, program, None, True, True)["exact"])
+        left, right = self.ordinary(sized, program, [np.float32([0, 1, 40000])])
+        self.assertNotEqual(left, right)
+        message = self.refused(model, n=3)
+        self.assertIn("inaczej optymalizuje oryginał niż program, choć bez optymalizacji oba liczą to samo", message)
+        self.assertIn("Pierwsza różnica dotyczy działania Clip, które daje 'y'", message)
+
+    def chosen(self, *nodes, shape, **weights):
+        """Ułamek 1 wybrany przez Where. Zostaje wagą programu, a w oryginale powstaje po pierwszym kroku."""
+        weights = {"zero": np.int64(0), "four": np.int64(4), "one": np.float32(1), "other": np.float32(2), **weights}
+        return network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Less", ["n", "four"], ["t"]),
+                        node("Where", ["t", "one", "other"], ["u"]), *nodes], ["n", *shape], ["n", *shape], weights)
+
+    def test_operations_joined_in_another_order(self):
+        model = self.chosen(node("Mul", ["x", "x"], ["q"]), node("Add", ["q", "a"], ["z1"]), node("Div", ["one", "z1"], ["q1"]),
+                            node("Add", ["q", "b"], ["z2"]), node("Div", ["u", "z2"], ["q2"]),
+                            node("Mul", ["q1", "q2"], ["y"]), shape=[4], a=np.float32(.83), b=np.float32(.905))
+        sized, program = Differences.prepared(self, model, n=3)
+        left, right = self.ordinary(sized, program, np.random.default_rng(0).normal(size=(50, 3, 4)).astype(np.float32))
+        self.assertNotEqual(left, right)
+        with self.assertRaisesRegex(ValueError, "inaczej optymalizuje .* Pierwsza różnica dotyczy działania Div"):
+            check_optimized(sized, program)
+
+    def test_long_chain_that_runs_out_of_optimizer_steps(self):
+        steps, weights, last = [], {}, "h"
+        for i in range(20):
+            weights[f"c{i}"] = np.float32([[1 + i / 7], [1 + i / 9]])
+            steps.append(node("Add" if i % 2 else "Mul", [last, "u" if not i else f"c{i}"], [f"k{i}"]))
+            last = f"k{i}"
+        del weights["c0"]
+        model = self.chosen(node("Conv", ["x", "w"], ["h"]), *steps, node("Identity", [last], ["y"]), shape=[2, 4],
+                            w=floats(2, 2, 1), **weights)
+        sized, program = Differences.prepared(self, model, n=3)
+        with self.assertRaisesRegex(ValueError, "inaczej optymalizuje oryginał niż program"):
+            check_optimized(sized, program)
+
+    def test_size_read_after_a_condition(self):
+        """ONNX Runtime usuwa stąd wszystkie rozmiary, więc odmowa byłaby niesłuszna."""
+        model = choice()
+        model.graph.node[-1].output[0] = "sum"
+        model.graph.node.extend([node("Shape", ["c"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]),
+                                 node("Cast", ["n"], ["f"], to=T.FLOAT), node("Mul", ["sum", "f"], ["y"])])
+        model.graph.initializer.append(numpy_helper.from_array(np.int64(0), "zero"))
         self.assertTrue(self.convert(model, "--json", N=3)["ok"])
 
-    def test_small_constants_that_set_a_shape_stay(self):
-        """Bez celu Reshape ONNX Runtime nie znałby rozmiaru i odmowa byłaby niesłuszna."""
-        model = network([node("Reshape", ["x", "target"], ["r"]), node("Shape", ["r"], ["sh"]),
-                         node("Gather", ["sh", "zero"], ["n"]), node("Cast", ["n"], ["f"], to=T.FLOAT),
-                         node("Mul", ["x", "f"], ["y"])], ["N", 4], ["N", 4], {"target": ints(-1, 2), "zero": np.int64(0)})
+    def test_shape_taken_from_a_long_constant(self):
+        model = network([node("Shape", ["x"], ["sh"]), node("Concat", ["big", "sh"], ["all"], axis=0),
+                         node("Gather", ["all", "last"], ["target"]), node("Reshape", ["x", "target"], ["r"]),
+                         node("Shape", ["r"], ["s2"]), node("Gather", ["s2", "zero"], ["n"]),
+                         node("Cast", ["n"], ["f"], to=T.FLOAT), node("Mul", ["x", "f"], ["y"])], ["N", 4], ["N", 4],
+                        {"big": np.arange(100), "last": ints(101, 100), "zero": np.int64(0)})
         self.assertTrue(self.convert(model, "--json", N=3)["ok"])
 
-    def test_nothing_precomputed_needs_no_session(self):
-        sized, _ = Differences.prepared(self, sequence(), batch=2, seq_len=5)
-        with patch.object(origin, "make_session", side_effect=AssertionError):
-            check_folding(sized)
+    def test_same_shape_written_differently_is_accepted(self):
+        """ONNX Runtime wpisuje w kształt -1 i usuwa Size, a w programie stoi tam liczba."""
+        model = network([node("Size", ["x"], ["s"]), node("Div", ["s", "twenty"], ["n"]), node("Shape", ["x"], ["sh"]),
+                         node("Gather", ["sh", "one"], ["t"]), node("Unsqueeze", ["n", "first"], ["n1"]),
+                         node("Unsqueeze", ["t", "first"], ["t1"]),
+                         node("Concat", ["n1", "t1", "two", "two"], ["target"], axis=0),
+                         node("Reshape", ["x", "target"], ["r"]), node("Relu", ["r"], ["y"])],
+                        ["N", "T", 4], ["N", "T", 2, 2],
+                        {"one": np.int64(1), "twenty": np.int64(20), "first": ints(0), "two": ints(2)})
+        self.assertTrue(self.convert(model, "--json", N=3, T=5)["ok"])
+
+    def test_half_precision_names_the_operation(self):
+        """Przy f16 ONNX Runtime zostawia w oryginale działania, których wynik program ma gotowy."""
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Less", ["n", "four"], ["t"]),
+                         node("Where", ["t", "low", "high"], ["u"]), node("Mul", ["x", "u"], ["y"])], ["N"], ["N"],
+                        {"zero": np.int64(0), "four": np.int64(4), "low": np.float16(.5), "high": np.float16(2)}, kind=T.FLOAT16, result=T.FLOAT16)
+        self.assertIn("nie zamienia na stałą działania Where, które daje 'u'", self.refused(model, N=3))
+
+    def test_every_part_of_the_optimized_network_counts(self):
+        """Zmiana wagi, atrybutu, argumentu albo gałęzi daje inny skrót, a zmiana nazwy nie."""
+        def form(model):
+            return origin._Optimized(model, {}, "Próba").outputs
+
+        def conv(weights, strides=(1, 1), pair=("x", "h")):
+            return network([node("Conv", ["x", "w"], ["h"], strides=list(strides), kernel_shape=[1, 1], group=1),
+                            node("Sub", list(pair), ["y"])], [1, 3, 2, 2], [1, 3, 2, 2], {"w": weights})
+
+        weights = floats(3, 3, 1, 1)
+        base = form(conv(weights))
+        other = weights.copy()
+        other.flat[-1] = np.nextafter(other.flat[-1], np.float32(9))
+        renamed = onnx.ModelProto.FromString(conv(weights).SerializeToString().replace(b"\x01w", b"\x01v"))
+        self.assertEqual(form(renamed), base)
+        self.assertNotEqual(form(conv(other)), base)
+        self.assertNotEqual(form(conv(weights, pair=("h", "x"))), base)
+        big = floats(600, 2)  # Waga zapisana w osobnym pliku.
+        changed = big.copy()
+        changed[-1, -1] += 1
+        wide = [network([node("MatMul", ["x", "w"], ["y"])], [1, 600], [1, 2], {"w": w}) for w in (big, big, changed)]
+        first, second, third = map(form, wide)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, third)
+        pair = [network([node("MatMul", ["x", "w"], ["h"]), node("MatMul", ["h", "v"], ["y"])], [1, 600], [1, 600],
+                        {"w": big, "v": v}) for v in (big.T, changed.T)]
+        self.assertNotEqual(*map(form, pair))
+        branches = []
+        for kind in ("Abs", "Neg"):
+            model = choice()
+            model.graph.node[3].attribute[0].g.node[0].op_type = kind
+            model.graph.input[0].type.tensor_type.shape.dim[0].dim_value = 2
+            branches.append(form(model))
+        self.assertNotEqual(*branches)
 
 
 class Untouched(Commands):
@@ -534,11 +622,12 @@ class Untouched(Commands):
         self.assertIn("inaczej optymalizuje plik z nieustalonym wymiarem", message)
 
     def test_half_precision_is_refused_when_rounding_differs(self):
-        """ONNX Runtime liczy f16 przez f32 i pomija część zaokrągleń, więc gotowa tabela bywa inna."""
+        """ONNX Runtime pomija część zaokrągleń f16 między działaniami, więc gotowa tabela bywa inna."""
         sized, program = Differences.prepared(self, positions(T.FLOAT16), N=1, T=7)
         if compare_origin(sized, program, None, True, True)["exact"]:
             self.skipTest("Ta wersja ONNX Runtime daje te same bity.")
-        self.assertRegex(self.refused(positions(T.FLOAT16), N=1, T=7), "działania (Sin|Cos|Range|Cast), które daje")
+        self.assertIn("inne bity", self.convert(positions(T.FLOAT16), code=1, N=1, T=7))
+        self.assertEqual(list(self.root.glob("siec*")), [])
 
     def test_report_without_the_option_has_no_new_fields(self):
         self.save(network([node("Tanh", ["x"], ["y"])], [2, 3], [2, 3]))
@@ -670,11 +759,11 @@ class FromSizes(Commands):
                                 ["N", "T"], ["N", "T"], {"zero": np.int64(0), "one": np.int64(1),
                                                          "a": np.float32(2), "b": np.float32(3)}, opset=opset)
                 with self.subTest(kind, opset=opset):
-                    sized = resize({"N": 2, "T": 4}, model, DEFAULT)
+                    sized, program = Differences.prepared(self, model, N=2, T=4)
                     mask = {t.name: numpy_helper.to_array(t).tolist() for t in sized.model.graph.initializer}["mask"]
                     self.assertEqual(mask, [2, 2, 3, 3] if kind == "LessOrEqual" else [3, 2, 2, 2])
                     try:
-                        check_folding(sized)
+                        check_optimized(sized, program)
                     except ValueError as exc:  # Nowsze wersje ONNX Runtime nie zamieniają takiego porównania na stałą.
                         self.assertIn(f"działania {kind}, które daje 'early'", str(exc))
 
@@ -724,6 +813,9 @@ class FromSizes(Commands):
                         node("Gather", ["sh", "zero"], ["len"]), node("Clip", ["len", "di"], ["m"]),
                         node("Range", ["zero", "m", "one"], ["r"]), **weights)
         self.assertIn("Zależą od danych", mixed)
+        both = message(longest, node("ReduceMax", ["x"], ["d"], keepdims=0), node("Cast", ["d"], ["di"], to=T.INT64),
+                       node("Range", ["di", "m", "one"], ["r"]), one=np.int64(1))
+        self.assertIn("Zależą od danych", both)
         fixed = message(node("ReduceMax", ["three"], ["m"], keepdims=0), node("Range", ["zero", "m", "one"], ["r"]),
                         three=ints(3), **weights)
         self.assertIn("Zależą od danych albo od działań na stałych", fixed)
@@ -1104,7 +1196,9 @@ class DeliberateFaults(Commands):
         with patch.object(sizes, "_prepare", losing):
             self.assertIn("nie odpowiada oryginałowi", self.refused(model, N=2))
             with patch.object(cli, "check_structure", lambda *args: {}):
-                self.convert(model, N=2)  # Same wyniki prób niczego by nie pokazały.
+                with patch.object(cli, "check_optimized"):
+                    self.convert(model, N=2)  # Same wyniki prób niczego by nie pokazały.
+                self.assertIn("działania Min, które daje 'm'", self.refused(model, N=2))
 
     def test_changed_sets_of_operations_are_refused(self):
         def constant(name, value):

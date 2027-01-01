@@ -59,3 +59,12 @@ Pamięć i czas `convert` i `verify` bez `--dim` w granicach rozrzutu pomiaru.
 
 - Cały zestaw testów AIM i testy dokumentacji. Nie przechodzą najwyżej te same testy co na `main`.
 - Niezależny przegląd kodu. Każde potwierdzone fałszywe „zgodne” blokuje koniec pracy.
+
+## Uzupełnienie po sprawdzeniu commita `f7757ef`
+
+Dopisane w drugiej rundzie. Wcześniejsze punkty pozostają bez zmian.
+
+- AIM odmawia z kodem 2, niezależnie od prób i z nazwą działania, gdy ONNX Runtime optymalizuje A inaczej niż
+  program, na przykład nie zamienia na stałą czegoś, co program ma już policzone.
+- Żadna przyjęta losowa sieć nie może dać innych bitów niż A w zwykłej sesji na co najmniej 200 dodatkowych
+  losowych wejściach.

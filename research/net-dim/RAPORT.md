@@ -23,14 +23,15 @@ zależy tylko od rozmiarów, **C** to program AIM.
 |---|---|---|
 | C i B | dotychczasowe `structure` i `compare`, bez zmian | kod 1 |
 | B i A | budowa, osobny kod w `origin.py`, bez danych z przygotowania | kod 2 |
-| C i A | wynik z optymalizacją, a bez niej także wyniki pośrednie i policzone stałe | kod 1 |
+| C i A po optymalizacji | cała sieć zapisana przez ONNX Runtime: działania, atrybuty, połączenia, bajty wag | kod 2 |
+| C i A | wynik z optymalizacją, a bez niej także wyniki pośrednie i policzone stałe | kod 1, a tylko po optymalizacji kod 2 |
 | C i O bez optymalizacji | wynik | kod 1 |
 | C i O z optymalizacją | wynik | nic, raport podaje różnicę |
 
 **Nietknięty plik w zwykłym użyciu może dać inne ostatnie bity niż program.** ONNX Runtime nie zna
 wtedy długości i inaczej łączy działania. Typowa różnica to 1,2e-7 względnie. W losowych sieciach
-mediana wynosi około 2e-7, ale dla wyników bliskich zera zdarzyło się względnie 0,6 przy
-różnicy bezwzględnej 6e-8. Dlatego `ok` nie zależy od tej różnicy, a raport zawsze ją podaje.
+mediana wynosi około 1e-6, ale dla wyników bliskich zera zdarzyło się względnie 0,67.
+Dlatego `ok` nie zależy od tej różnicy, a raport zawsze ją podaje.
 
 ## Wyniki względem kryteriów
 
@@ -39,22 +40,36 @@ Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, o ile nie zaznaczono inaczej.
 | Kryterium | Wynik |
 |---|---|
 | Sztuczne sieci 1–9, po co najmniej 3 długości, w tym 1 | spełnione, `tests/test_net_dims.py` |
-| Losowe sieci, co najmniej 1000 | 3000 sieci z ziaren 0–2999, także z `if`: 2969 zgodnych co do bitu, 31 odmów, 0 błędów |
-| Losowe uszkodzenia B albo B i C | 2802, wszystkie wykryte |
+| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 5063 przyjęte, 937 odmów, 0 błędów. Opis niżej |
+| Losowe uszkodzenia B albo B i C | 4537, wszystkie wykryte |
 | Celowe błędy 1–6 | wszystkie wykryte, testy `Differences` i `DeliberateFaults` |
-| Wyłączanie kontroli po kolei | 99 zmian, wszystkie wykryte przez testy |
+| Wyłączanie kontroli po kolei | 114 zmian, wszystkie wykryte przez testy |
 | Sześć pułapek jako testy | spełnione |
 | Zgodność wstecz | 40 624 przypadki, zero różnic poza dopisanym zdaniem o dynamicznym wejściu |
 | Przykłady `net` przez zwykłe polecenia | 24 polecenia, te same kody, raporty i pliki |
 | Pamięć i czas bez `--dim` | bez zmian, tabela niżej |
-| Cały zestaw testów AIM | 3147 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
-| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 389 testów `net` przechodzi, 2 pominięte. 800 losowych sieci: 790 zgodnych, 10 odmów z tego samego powodu |
+| Cały zestaw testów AIM | 3157 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
+| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 399 testów `net` przechodzi, 2 pominięte. 1500 losowych sieci: 1271 przyjętych, 229 odmów, 0 błędów |
+| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | 399 testów `net` przechodzi. 1500 losowych sieci: 1228 przyjętych, 272 odmowy, 0 błędów |
+| Windows, Python 3.14, ONNX Runtime 1.32 | tylko dla commita `f7757ef`, czyli przed poprawkami z drugiej rundy, opis niżej |
 | Niezależny przegląd | zero fałszywych „zgodne”, potwierdzone uwagi poprawione, opis niżej |
 
-Każda odmowa w losowych sieciach ma ten sam powód: różnica tylko po optymalizacji. ONNX Runtime nie
-zamienia na stałą działania `Size` ani porównań `<=` i `>=` sprzed opsetu 16. Oryginał z wpisaną
-długością zostaje wtedy z dodatkowymi działaniami i jest łączony inaczej niż program. Bez optymalizacji
-bity są te same. AIM takiej różnicy nie przyjmuje i mówi o tym wprost.
+### Gdy ONNX Runtime optymalizuje oryginał inaczej niż program
+
+Do commita `f7757ef` AIM odmawiał tylko wtedy, gdy różnicę po optymalizacji pokazała któraś z 16 prób. To był
+błąd: część sieci przechodziła z opisem „te same bity”, a na innych danych dawała inne. Znamy trzy przyczyny:
+
+1. ONNX Runtime nie zamienia działania na stałą, na przykład `Size` albo `<=` i `>=` sprzed opsetu 16.
+2. Zamienia wszystko, ale na inne liczby. `(1/n)*t` przekształca najpierw w `t/n`. W tabeli położeń zmienia to
+   ostatni bit, a przy liczbach całkowitych nawet całą wartość, na przykład 2 zamiast 0.
+3. Zamienia wszystko na te same liczby, ale o krok później niż w programie. Dalsze działania łączą się wtedy w
+   innej kolejności albo ONNX Runtime kończy optymalizację wcześniej.
+
+Teraz decydują same sieci, a nie próby. ONNX Runtime zapisuje A i C po optymalizacji, a AIM porównuje je w
+całości. Różnica to odmowa z kodem 2 i nazwą działania. Jeśli liczby różnią się już bez optymalizacji, zostaje
+kod 1 ze wskazaniem miejsca, jak dotąd.
+
+LICZBY
 
 ### Pamięć i czas bez `--dim`
 
@@ -88,7 +103,23 @@ Przegląd robiła osobna sesja, która dostała kod bez wniosków autora. Uwagi 
 | Opis znikającego wyniku inny niż tensor dawał niejasny komunikat | poprawione |
 
 Po poprawkach generator uszkodzonych sieci z przeglądu dał 1101 sieci bez awarii i bez fałszywego
-„zgodne”. Same poprawki nie przeszły drugiego niezależnego przeglądu.
+„zgodne”.
+
+### Druga runda
+
+Sprawdzenie commita `f7757ef` na Windows (Python 3.14, ONNX 1.24, ONNX Runtime 1.32), także przez osobną sesję:
+3159 testów AIM i 32 testy dokumentacji przechodzą, 300 losowych sieci bez błędów, około 12 500 uruchomień z
+uszkodzonymi działaniami bez śladów Pythona, 4191 poleceń bez `--dim` bez różnic poza dopisanym zdaniem,
+29 ręcznych podmian B i C odrzuconych. Znalezione uwagi:
+
+| Uwaga | Stan |
+|---|---|
+| Fałszywe „te same bity”, gdy ONNX Runtime nie zamienia rozmiaru na stałą, a próby tego nie widzą | poprawione, opis wyżej |
+| Gałąź `if` z wynikiem bez opisu typu odrzucana tylko z `--dim` | poprawione |
+| Komunikat o danych, gdy rozmiar przechodzi przez działanie spoza listy, np. `ReduceMax` | poprawione, podaje nazwę działania |
+| Podpowiedź o `--dim`, gdy zmienny wymiar ma program, a nie oryginał | poprawione |
+
+PRZEGLAD
 
 ## Decyzje
 
@@ -102,14 +133,16 @@ Po poprawkach generator uszkodzonych sieci z przeglądu dał 1101 sieci bez awar
 
 - Jeden program to jedna długość. Kilka wejść lub wyjść, `Slice`, `Split` i `Pad` na danych, pętle i
   `Shape` w gałęzi `if` nadal dają odmowę.
-- `f16`: sieci z tabelą położeń z `Sin` lub `Cos` są zwykle odrzucane. ONNX Runtime pomija część
-  zaokrągleń między działaniami i gotowa tabela ma inne bity.
-- Sieć z `Size` bywa odrzucana z powodu optymalizacji, jak wyżej.
+- `f16`: sieci z tabelą położeń z `Sin` lub `Cos` są zwykle odrzucane. ONNX Runtime liczy ją w `f32` i
+  pomija część zaokrągleń, a wyniku nie zamienia na stałą.
+- Sieć, w której policzona stała zależy od `Size`, jest zawsze odrzucana. Tak samo zwykle `<=` i `>=` na
+  rozmiarach sprzed opsetu 16. Wiele z tych sieci dałoby te same bity, ale próby tego nie dowodzą.
 
 ## Czego nie sprawdzono
 
 - Modeli z prawdziwych programów uczących. Nic nie było pobierane, wszystkie sieci są sztuczne.
-- Windows i macOS oraz innych procesorów niż x86_64.
+- Ostatnich poprawek na Windows. Wyniki stamtąd dotyczą `f7757ef`.
+- macOS i innych procesorów niż x86_64.
 - Wyników oryginału na kilku wątkach. Raport i dokumentacja mówią, że mogą się różnić.
 - Wag bliskich 2 GiB.
 
@@ -117,7 +150,7 @@ Po poprawkach generator uszkodzonych sieci z przeglądu dał 1101 sieci bez awar
 
 ```sh
 git worktree add --detach ../aim-przed 66490044
-python research/net-dim/losowe.py 3000
+python research/net-dim/losowe.py 6000
 python research/net-dim/mutacje.py
 python research/net-dim/wstecz.py ../aim-przed .
 python research/ram-kompilacja/zgodnosc.py ../aim-przed .

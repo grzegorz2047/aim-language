@@ -230,20 +230,24 @@ class _Walk:
         return kind
 
     def obstacle(self, node):
-        """Działanie spoza listy, które dostało same rozmiary i stałe, a od jego wyniku zależą wymiary."""
+        """Działanie spoza listy, które dostało rozmiar, a od jego wyniku zależą wymiary.
+
+        Gdy wymiary zależą też od danych, samo to działanie niczego nie tłumaczy.
+        """
         waiting = list(node.input if node.op_type in ("Range", "ConstantOfShape") else node.input[1:])
-        seen = set()
+        seen, found = set(), None
         while waiting:
             name = waiting.pop()
-            made = self.made.get(name)
-            if name in seen or made is None or self.values.known(name):
+            if not name or name in seen or self.values.known(name):
                 continue
+            if name not in self.made:
+                return None  # Wejście sieci, czyli dane.
             seen.add(name)
-            if (made.op_type not in PRECOMPUTED and all(map(self.values.known, made.input))
-                    and not self.values.sized.isdisjoint(made.input)):
-                return made
+            made = self.made[name]
+            if made.op_type not in PRECOMPUTED and not self.values.sized.isdisjoint(made.input):
+                found = made
             waiting += made.input
-        return None
+        return found
 
     def misfit(self, node, data):
         shown = ", ".join(f"{name!r} {_shown(self.types[name])}" + (

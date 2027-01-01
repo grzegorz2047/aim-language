@@ -96,7 +96,11 @@ Takie modele często same liczą rozmiary, na przykład żeby przestawić tabel�
 
 Najpierw AIM sprawdza budowę, bez patrzenia na liczby. Każde działanie oryginału musi zostać bez zmian, stać się stałą zależną tylko od rozmiaru albo nie wpływać już na wynik. Potem porównuje wyniki na tych samych próbach.
 
-Między tymi krokami AIM pyta sam ONNX Runtime, czy w oryginale z wpisaną długością zamieni na stałe wszystko, co program ma już policzone. Jeśli nie, `convert` i `verify` odmawiają z kodem 2 i podają nazwę działania. Oryginał i program byłyby wtedy inaczej optymalizowane, a ostatnie bity mogłyby się różnić także na danych, których nie ma w próbach. Dlatego taka odmowa nie zależy od wyników prób. Dotyczy to zawsze sieci, w których policzona stała zależy od `Size`, zwykle także `<=` i `>=` na rozmiarach w plikach sprzed opsetu 16 oraz tabel położeń `f16` z `Sin` lub `Cos`.
+Na końcu AIM prosi ONNX Runtime o zapisanie obu sieci po optymalizacji i sprawdza, czy to te same działania na tych samych liczbach. Jeśli nie, `convert` i `verify` odmawiają z kodem 2 i podają pierwszą różnicę. Wyniki mogłyby się wtedy różnić na danych, których nie ma w próbach, dlatego taka odmowa nie zależy od wyników prób. Najczęstsze powody:
+
+- ONNX Runtime nie zamienia na stałą działania, które program ma już policzone. Tak jest zwykle z `Size`, z `<=` i `>=` na rozmiarach w plikach sprzed opsetu 16 i z wieloma działaniami na `f16`, np. `Sin` lub `Where`.
+- ONNX Runtime przekształca wzór przed policzeniem. Na przykład `(1 / n) * t` zamienia na `t / n`, a to daje inne zaokrąglenie, a przy liczbach całkowitych inną wartość.
+- Rozmiar staje się stałą dopiero po pierwszym kroku optymalizacji i dalsze działania łączą się w innej kolejności.
 
 | Porównanie z programem AIM | Czego wymaga AIM |
 |---|---|
@@ -109,7 +113,7 @@ Ostatni wiersz wynika z działania ONNX Runtime. Gdy nie zna długości, inaczej
 
 Wszystko liczone jest na jednym wątku. Oryginał uruchomiony na kilku wątkach może różnić się ostatnimi bitami, np. w `Log` i `Sin`.
 
-W `--json` wymiary są w polu `dimensions`, policzone stałe w `precomputed`, a porównanie z oryginałem w `original`. Różnica w jednym z trzech pierwszych wierszy tabeli daje kod 1 i `convert` niczego nie zapisuje. Jeśli pojawia się dopiero po optymalizacji, komunikat mówi o tym wprost.
+W `--json` wymiary są w polu `dimensions`, policzone stałe w `precomputed`, a porównanie z oryginałem w `original`. Różnica bez optymalizacji daje kod 1, a tylko po optymalizacji kod 2. W obu przypadkach `convert` niczego nie zapisuje.
 
 ## Warunek if
 

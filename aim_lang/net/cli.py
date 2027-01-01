@@ -20,7 +20,7 @@ from .convert import LIMIT, digest, file_info, load_reference, read_limited, rea
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
-from .origin import check_folding, check_structure, compare_origin
+from .origin import check_optimized, check_structure, compare_origin
 from .sizes import parse_dims, resize
 from .verify import compare, make_session, structure
 from .wire import same_bytes
@@ -290,7 +290,6 @@ def _verify(args, limits):
         pairs = parse_dims(args.dim)
         _, sized, snapshot = load_reference(ref, limits, partial(resize, pairs))
         built = check_structure(sized, pairs)
-        check_folding(sized)
         original, shapes = sized.model, sized.shapes
     else:
         original, shapes, snapshot = load_reference(ref, limits)
@@ -339,6 +338,8 @@ def _verify(args, limits):
     origin = None
     if sized:
         origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
+        if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
+            check_optimized(sized, model)  # Próby niczego tu nie rozstrzygają.
         report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
     # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
     unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."

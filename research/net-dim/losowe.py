@@ -25,7 +25,7 @@ import onnxruntime as ort
 from aim_lang.net.build import shapes_in
 from aim_lang.net.convert import translate
 from aim_lang.net.limits import DEFAULT
-from aim_lang.net.origin import check_folding, check_structure, compare_origin
+from aim_lang.net.origin import check_optimized, check_structure, compare_origin
 from aim_lang.net.sizes import resize
 from aim_lang.net.verify import compare, structure
 
@@ -96,12 +96,30 @@ class Builder:
             steps = self.op(rng.choice(["Sub", "Min", "Max"]), last, steps)
         if rng.random() < .3:
             steps = self.op("Mod", steps, self.fixed(np.int64(rng.randint(2, 5))))
-        angle = self.op("Mul", self.op("Unsqueeze", self.op("Cast", steps, to=T.FLOAT), self.fixed([1])),
-                        self.floats(1, self.width))
+        steps = self.op("Cast", steps, to=T.FLOAT)
+        # Pozycja jako ułamek długości. ONNX Runtime zamienia (1/n)*t na t/n, a wersja 1.20 przerywa na tym
+        # cały proces już przy otwieraniu samego oryginału.
+        if rng.random() < .2 and not ort.__version__.startswith("1.20."):
+            part = self.op("Div", self.fixed(np.float32(1)), self.op("Cast", self.size(1), to=T.FLOAT))
+            steps = self.op("Mul", *rng.sample([part, steps], 2))
+        angle = self.op("Mul", self.op("Unsqueeze", steps, self.fixed([1])), self.floats(1, self.width))
         table = self.op(rng.choice(["Sin", "Cos", "Atan", "Exp", "Abs", "Sign"]), angle)
         if rng.random() < .4:
             table = self.op(rng.choice(["Add", "Mul"]), table, self.op(rng.choice(["Cos", "Sin"]), angle))
         self.current = self.op("Add", self.current, table)
+
+    def chosen(self, yes, no):
+        """Ułamek wybrany przez rozmiar. Where nie jest działaniem AIM, więc wynik trafia do wag."""
+        return self.op("Where", self.op("Less", self.size(0), self.fixed(np.int64(4))), self.fixed(np.float32(yes)),
+                       self.fixed(np.float32(no)))
+
+    def reciprocals(self):
+        """Dwa dzielenia, z których ONNX Runtime może połączyć z mnożeniem tylko jedno."""
+        square = self.op("Mul", self.current, self.current)
+        one = self.chosen(1, 1.37) if self.rng.random() < .7 else self.fixed(np.float32(1))
+        parts = [self.op("Div", top, self.op("Add", square, self.fixed(np.float32(self.rng.random() + .5))))
+                 for top in (self.fixed(np.float32(1)), one)]
+        self.current = self.op("Mul", *self.rng.sample(parts, 2))
 
     def scale(self):
         value = self.op("Cast", self.size(self.rng.choice([0, 1])), to=T.FLOAT)
@@ -146,6 +164,8 @@ class Builder:
             branches.append(helper.make_graph(steps, name, [], [helper.make_tensor_value_info(
                 last, T.FLOAT, self.rng.choice([None, ["N", "T", self.width]]))]))
         self.current = self.op("If", test, then_branch=branches[0], else_branch=branches[1])
+        if self.rng.random() < .5:  # Rozmiar odczytany z wyniku warunku.
+            self.scale()
 
     def scaled_conv(self):
         """Splot, za którym stoi liczba z rozmiaru. ONNX Runtime wlicza ją w wagi, jeśli uzna ją za stałą."""
@@ -200,14 +220,17 @@ def chain(rng):
 
     def scalar():
         value = b.op("Cast", b.size(0), to=T.FLOAT)
-        how = rng.randrange(4)
-        if how < 2:
+        how = rng.randrange(5)
+        if how == 4:
+            value = b.chosen(rng.choice([0, 1, rng.random() + .1]), 2)
+        elif how < 2:
             value = b.op("Sub" if how else "Div", value, b.fixed(np.float32(3)))  # Równo 0 albo 1.
         elif how == 2:
             value = b.op(rng.choice(["Sqrt", "Log", "Sin"]), value)
         return b.op("Mul", value, b.floats(*spread)) if rng.random() < .4 else value
 
-    for _ in range(rng.randint(2, 7)):
+    # ONNX Runtime powtarza łączenie ograniczoną liczbę razy, dlatego część łańcuchów jest dłuższa.
+    for _ in range(rng.randint(2, 7) if rng.random() < .7 else rng.randint(12, 24)):
         how, x = rng.random(), b.current
         if how < .3 and conv:
             b.current = b.op("Conv", x, b.floats(wide, wide, 1, 1), *([b.floats(wide)] if rng.random() < .5 else []))
@@ -247,7 +270,7 @@ def network(rng):
     b.plain()
     for _ in range(rng.randint(1, 4)):
         rng.choice([b.reshape, b.positions, b.scale, b.mask, b.last, b.spread, b.plain, b.choice, b.scaled_conv,
-                    b.sign_of_zero])()
+                    b.sign_of_zero, b.reciprocals])()
     b.finish()
     names = rng.choice([("N", "T"), ("N", "N"), (None, "T"), ("batch size", "seq.len")])
     graph = helper.make_graph(
@@ -287,7 +310,8 @@ def optimized_form(model):
             attrs = {a.name: visit(a.g, scope) if a.type == a.GRAPH else tensor(a.t) if a.type == a.TENSOR
                      else helper.get_attribute_value(a) for a in node.attribute}
             if node.domain in ("", "ai.onnx"):  # ONNX Runtime czasem dopisuje wartości domyślne.
-                for name, attr in onnx.defs.get_schema(node.op_type, opset, "").attributes.items():
+                known = onnx.defs.has(node.op_type, opset)
+                for name, attr in onnx.defs.get_schema(node.op_type, opset).attributes.items() if known else ():
                     if attr.default_value.type:
                         attrs.setdefault(name, helper.get_attribute_value(attr.default_value))
             args = [scope.get(name, "") for name in node.input]
@@ -379,18 +403,19 @@ def examine(seed):
     if not checked or not plain or not report["layers"]["exact"] or not report["untouched"]["plain"]["exact"]:
         return "BŁĄD: różnica bez optymalizacji", None, None
     fast = outputs(original, samples, True) == outputs(program, samples, True)
+    alike = optimized_form(original) == optimized_form(program)
     try:
-        check_folding(sized)
-    except ValueError:
-        # ONNX Runtime nie zna rozmiaru Size ani kształtu dwóch porównań sprzed opsetu 16.
-        left = {"Size"} | ({"LessOrEqual", "GreaterOrEqual"} if original.opset_import[0].version < 16 else set())
-        reason = "odmowa" if left & {node.op_type for node in original.graph.node} else "BŁĄD"
+        check_optimized(sized, program)
+    except ValueError as exc:
+        if alike:
+            return "BŁĄD: odmowa mimo tej samej sieci po optymalizacji", None, None
+        why = "nie zamienia rozmiaru na stałą" if "nie zamienia na stałą" in str(exc) else "inaczej łączy działania"
         seen = ("te same bity" if fast else "INNE BITY") + ", próby " + (
             "nic nie widzą" if report["final"]["exact"] else "widzą różnicę")
-        return f"{reason}: rozmiar nie staje się stałą w ONNX Runtime ({seen})", None, None
+        return f"odmowa: ONNX Runtime {why} ({seen})", None, None
     if not fast or not report["final"]["exact"]:
         return "BŁĄD: przyjęta sieć daje inne bity", None, None
-    if optimized_form(original) != optimized_form(program):
+    if not alike:
         return "BŁĄD: przyjęta sieć jest inaczej optymalizowana", None, None
     ready = {**sized.precomputed, "untouched": report["untouched"]["optimized"]}
     kind = spoil(rng, sized, program)
@@ -398,7 +423,6 @@ def examine(seed):
         return "zgodne", ready, None
     try:
         check_structure(sized, pairs)
-        check_folding(sized)
         noticed = not compare_origin(sized, program, None, True, True)["exact"]
     except (ValueError, KeyError):
         noticed = True

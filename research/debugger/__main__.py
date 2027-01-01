@@ -6,11 +6,13 @@
   python research/debugger porownaj "…" --zmiana L23.H4=off        przed zmianą i po niej
   python research/debugger slad "…" --droga L23.H4:4 L0.MLP:3      skąd wzięła się odpowiedź
   python research/debugger mapa "The capital of France is"         wyłącz osobno każdą głowicę i MLP, potem pary
+  python research/debugger zapas --plik zdania.txt                 które części przejmują pracę wyłączonych
   python research/debugger ab "…" --b-zmiana L16.H0=off            gdzie dwa przebiegi się rozchodzą i przez którą część
   python research/debugger drogi "…" --zrodla L1.H0 --czytajaca L3.H0   którędy zmiana głowic dociera do innej głowicy
   python research/debugger wagi L23.H4                             same wagi, bez tekstu
   python research/debugger kod L23.H4 "…" --zapisz wynik           część jako program AIM
   python research/debugger --siec mala …                           mała sieć ze znaną odpowiedzią
+  python research/debugger --siec zapasowa zapas --przyklady 16    mała sieć z ukrytym zapasem
 """
 
 import argparse
@@ -25,7 +27,7 @@ import webbrowser
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from netdbg import ab as compare
-from netdbg import causes, paths, runner, synthetic
+from netdbg import backups, causes, paths, runner, synthetic
 from netdbg.findings import Findings
 from netdbg.model import Model, fetch, parse_piece
 from netdbg.server import PORT, make_server
@@ -37,6 +39,8 @@ def open_session(args):
     if args.siec == "smol":
         folder = fetch(args.model)
         model, examples = causes.identify(Model.load(folder), folder), None
+    elif args.siec == "zapasowa":
+        model, examples = synthetic.spare("lancuch")[0], synthetic.copying(5)
     else:
         model = synthetic.planted() if args.siec == "mala" else synthetic.control()
         examples = [synthetic.SENTENCE, "ryba kot", "droga okno lampa ser okno"]
@@ -235,6 +239,38 @@ def mapa(s, a):
     if end:
         lines.append(end)
     return r, "\n".join(lines)
+
+
+def zapas(s, a):
+    if a.ile < 1:
+        raise ValueError("--ile musi wynosić co najmniej 1.")
+    target = save_place(a.zapisz)
+    texts = [*a.zdania, *(read(a.plik).splitlines() if a.plik else [])]
+    if a.przyklady:
+        if a.siec != "zapasowa" or texts or a.ciagi:
+            raise ValueError("--przyklady działa tylko z --siec zapasowa i bez własnych zdań.")
+        texts = synthetic.copying(a.przyklady)
+    args = s.map_input(texts, a.ciagi, causes.SEED if a.ziarno is None else a.ziarno, a.rozmowa, a.odpowiedz)
+    starts = [p for x in a.od for p in x.replace(",", " ").split()]
+    r = count(lambda **o: backups.Backups(s.causes).run(**args, measure=a.mierz, method=a.wylaczanie or "zero", pos=a.slowo, starts=starts, **o))
+    end = save(target, r) if target else None
+    lines = [f"Zapas. Teksty: {len(r['texts'])}. Pomiar: {r['measure_text']}. Wyłączanie: {r['method_text']}. Przebiegi: {r['runs']}.", *r["notes"]]
+    if r["checked_on"]:
+        lines.append(f"Szukanie na {len(r['found_on'])} tekstach, sprawdzenie na {len(r['checked_on'])} innych.")
+    for x in r["sets"][:a.ile]:
+        shown, unit = x["checked"] or x["found"], "przewaga" if x["measure"] == "przewaga" else "naty"
+        lines += [f"{' + '.join(x['pieces'])}: {backups.KINDS[x['kind']]}, {x['status']}. Bez całego zestawu strata {shown['together']:.2f} ({unit}).",
+                  f"  {'część':10}{'sama':>8}{'bez reszty':>12}{'zapas pokrywa':>15}"]
+        for m in shown["members"]:
+            covered = "" if m["covered"] is None else f"{100 * m['covered']:.0f}%"
+            lines.append(f"  {m['piece']:10}{m['alone']:>8.2f}{m['need']:>12.2f}{covered:>15}")
+    if len(r["sets"]) > a.ile:
+        lines.append(f"Oraz inne zestawy: {len(r['sets']) - a.ile}.")
+    if not r["sets"]:
+        lines.append("Nie znaleziono zapasu.")
+    lines.append("„Sama”: strata po wyłączeniu tylko tej części. „Bez reszty”: strata po jej wyłączeniu, gdy pozostałe z zestawu już nie działają.")
+    lines.append("Nie widać zapasu, który nie pisze wprost do odpowiedzi. Dotyczy tylko tych tekstów i tego sposobu wyłączania.")
+    return r, "\n".join([*lines, *([end] if end else [])])
 
 
 def ab(s, a):
@@ -487,7 +523,7 @@ def main():
         if hasattr(out, "reconfigure"):
             out.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="debugger", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--siec", choices=("smol", "mala", "losowa"), default="smol", help="który model wczytać")
+    p.add_argument("--siec", choices=("smol", "mala", "zapasowa", "losowa"), default="smol", help="który model wczytać")
     p.add_argument("--model", help="katalog z plikami modelu (domyślnie pobiera je raz do pamięci podręcznej)")
     p.add_argument("--model-b", metavar="KATALOG", help="drugi model o tych samych kształtach, do porównania A/B")
     p.add_argument("--znaleziska", help="plik findings.json do pokazania w widoku wag")
@@ -530,6 +566,20 @@ def main():
     x.add_argument("--ile", type=int, default=15, help="ile wierszy wypisać")
     x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
     x.add_argument("--powtorz", metavar="PLIK", help="powtórz zapisaną mapę i porównaj")
+    x = sub.add_parser("zapas", help="znajdź części, które przejmują pracę wyłączonych")
+    x.add_argument("zdania", nargs="*", metavar="zdanie")
+    x.add_argument("--plik", help="plik tekstowy, jedno zdanie w wierszu")
+    x.add_argument("--ciagi", type=int, default=0, metavar="N", help="zamiast zdań: N losowych ciągów z powtórką")
+    x.add_argument("--ziarno", type=int, help=f"ziarno losowania ciągów, domyślnie {causes.SEED}")
+    x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
+    x.add_argument("--przyklady", type=int, default=0, metavar="N", help="N gotowych zdań dla --siec zapasowa")
+    x.add_argument("--od", action="append", default=[], metavar="CZĘŚĆ", help=f"zacznij od tych części, kilka po przecinku; domyślnie {backups.STARTS} o największym przejęciu")
+    x.add_argument("--wylaczanie", choices=list(causes.METHODS), help="domyślnie zero; średnia może nie obudzić zapasu")
+    x.add_argument("--mierz", choices=list(causes.MEASURES), help="domyślnie odpowiedz dla zdań i powtorka dla ciągów")
+    x.add_argument("--slowo", type=int, default=-1, help="po którym słowie mierzyć odpowiedź")
+    x.add_argument("--odpowiedz", help="które słowo śledzić (domyślnie najlepsze w sieci bez zmian)")
+    x.add_argument("--ile", type=int, default=10, help="ile zestawów wypisać")
+    x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
     x = sub.add_parser("ab", help="porównaj dwa przebiegi i znajdź część odpowiedzialną za różnicę", epilog=weights.__doc__,
                        formatter_class=argparse.RawDescriptionHelpFormatter)
     x.add_argument("zdania", nargs="*", metavar="zdanie", help="zdanie strony A, a bez --b-zdanie także B")

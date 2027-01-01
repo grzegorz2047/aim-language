@@ -105,7 +105,7 @@ Przycisk „Przerwij” albo Ctrl+C kończy liczenie i pokazuje to, co już zmie
 - Mapa dotyczy tylko podanych tekstów i wybranego sposobu wyłączania. Zero i średnia dają inne kolejności.
 - Dodatni dodatek nie dowodzi zapasu. Błąd w natach rośnie szybciej, gdy sieć już się myli, więc dodatek wychodzi też u części, które na siebie nie reagują.
 - Ujemny dodatek wychodzi również wtedy, gdy jedna część psuje już prawie wszystko.
-- Mapa par obejmuje tylko 12 najsilniejszych części. Zapas, którego brak sam nie szkodzi, do nich nie trafi. Do tego służą `--stale` i `--zestaw`.
+- Mapa par obejmuje tylko 12 najsilniejszych części. Zapas, którego brak sam nie szkodzi, do nich nie trafi. Do tego służą polecenie `zapas` oraz `--stale` i `--zestaw`.
 
 ### Co pokazała na znanym mechanizmie
 
@@ -121,6 +121,42 @@ Na 32 ciągach losowych słów z powtórką porównaliśmy mapę z czterema gło
 - **Trzy z czterech głowic są na czele mapy liczonej średnią.** 17/3 mapa przeoczyła: wyłączona sama prawie nie szkodzi.
 - **Zero i średnia dają różne mapy.** Zero może wypychać sieć w stan, którego zwykle nie widzi. W sieciach losowych, w których nic nie ma, na 32 ciągach typowy skutek przy zerze to aż 0,74 nata, a przy średniej 0,24. Na wielu ciągach lepiej więc wybrać średnią.
 - **Mapa wskazuje, co sprawdzić, a niczego nie rozstrzyga.** Pomysły o głowicach zapasowych i równoległych sprawdzamy osobno, na nowych ciągach i według zasad zapisanych przed pomiarem: [18/8 i 17/8, wynik](checks/WYNIK-18-8.md) oraz [17/4 i 17/5, wynik](checks/WYNIK-17.md).
+
+## Głowice zapasowe
+
+Gdy dwie części się zastępują, wyłączenie jednej prawie nic nie zmienia, więc zwykła mapa ją pomija. To polecenie szuka takich części celowo:
+
+```bash
+python research/debugger zapas --plik zdania.txt --zapisz zapas.json
+```
+
+Na małej sieci z ukrytym zapasem można to zobaczyć od razu, bez pobierania modelu:
+
+```bash
+python research/debugger --siec zapasowa zapas --przyklady 16
+```
+
+1. Wyłącza osobno każdą część i patrzy, które inne zaczęły wtedy dopisywać do odpowiedzi więcej.
+2. Dokłada tę, która wzrosła najbardziej, i patrzy znowu. Tak znajduje też zapas zapasu.
+3. Wyrzuca części zbędne. W zestawie zostają tylko te, bez których strata byłaby mniejsza.
+4. Mierzy zestaw na innych tekstach niż te, na których go znalazło. Do tego potrzeba co najmniej 8 tekstów.
+
+| Napis | Co znaczy |
+|---|---|
+| **zapas czynny** | druga część bierze się do pracy dopiero wtedy, gdy pierwszej brakuje |
+| **równoległe** | obie pracują zawsze, a sieci wystarcza jedna |
+| **sama** | strata po wyłączeniu tylko tej części |
+| **bez reszty** | strata po jej wyłączeniu, gdy pozostałe z zestawu już nie działają |
+| **zapas pokrywa** | jaką część straty usuwają pozostałe |
+
+Stratę mierzymy w przewadze właściwego słowa nad pozostałymi, a nie w natach. W natach dwie niezależne części też wyglądają jak zapas, gdy sieć jest bardzo pewna.
+
+**Czego nie zobaczy:**
+
+- Zapasu, który nie pisze wprost do odpowiedzi, tylko podaje coś dalszym częściom.
+- Zapasu czynnego przy `--wylaczanie srednia`, jeśli budzi go brak jakiegoś znaku. Średnia nadal ten znak zawiera. W sieciach próbnych średnia nie znalazła żadnego takiego zapasu, a zero znalazło wszystkie.
+
+Sprawdzone tylko na małych sieciach z ukrytym zapasem. Wyniku na SmolLM2 jeszcze nie ma.
 
 ## Porównanie A/B
 

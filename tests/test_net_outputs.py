@@ -225,6 +225,7 @@ class SyntaxTests(unittest.TestCase):
         self.assertEqual(len(model.graph.output), 256)
         self.refused(source(257), "najwyżej 256")
         self.refused(START + "([f32; 1, 4], [f32; 1, 4]) { let a = relu(x) return (" + ", ".join(["a"] * 2) + ") }", "dwa razy")
+        self.refused(START + "(" + ", ".join(["[f32; 1, 4]"] * 257) + ") { let a = relu(x) return (a) }", "najwyżej 256")
         lets = " ".join(f"let a{i} = relu(x)" for i in range(257))
         self.refused(START + f"([f32; 1, 4], [f32; 1, 4]) {{ {lets} return ({', '.join(f'a{i}' for i in range(257))}) }}",
                      "najwyżej 256")

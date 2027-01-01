@@ -410,7 +410,7 @@ def is_net_program(args):
     if args.command == "convert" or getattr(args, "tensor", None) is not None:
         return True
     if args.command == "verify" and (args.against or args.cases or args.with_probes
-                                       or args.require_branches):
+                                       or args.require_branches or args.dim):
         return True
     if args.command not in ("check", "build", "verify", "inspect"):
         return False
@@ -561,6 +561,9 @@ def main():
                             help="Własne wejścia net o kształcie (N, *kształt_wejścia)")
         action.add_argument("--with-probes", action="store_true",
                             help="Dodaj automatyczne próby również przy podaniu --cases")
+        action.add_argument("--dim", action="append", metavar="NAZWA=LICZBA",
+                            help="Ustal zmienny wymiar wejścia modelu ONNX, np. seq_len=32 albo x:1=32 "
+                                 "dla wymiaru bez nazwy (można powtarzać)")
     compiler = commands.add_parser("build", help="Utwórz .safetensors i .onnx obok źródła")
     compiler.add_argument("source", type=Path, metavar="PROGRAM.aim")
     compiler.add_argument("-O", "--optimize", action="store_true",

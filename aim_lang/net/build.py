@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+import re
 from collections import Counter
 from dataclasses import replace
 from contextlib import contextmanager
@@ -51,6 +52,25 @@ def _check_shape(name, dtype, shape, limits):
         raise limits.weights_error(f"Zbyt duży tensor {name!r}", 4 * math.prod(shape))
 
 
+def open_dims(value_info):
+    """Pary (numer, nazwa) wymiarów bez liczby. Zapisane zero to liczba, a nie brak wymiaru."""
+    return [(i, dim.dim_param) for i, dim in enumerate(value_info.type.tensor_type.shape.dim)
+            if dim.WhichOneof("value") != "dim_value"]
+
+
+def dims_hint(source):
+    """Nazwy brakujących wymiarów wejścia i gotowa opcja. Wymiar bez nazwy wskazuje numer od zera."""
+    missing = open_dims(source)
+    shown = ", ".join(dict.fromkeys(repr(name) if name else f"numer {i} bez nazwy" for i, name in missing))
+    keys = list(dict.fromkeys(name or f"{source.name}:{i}" for i, name in missing))
+    example = "opcją --dim NAZWA=LICZBA"
+    # Przykład trafi do powłoki, więc nazwa z cudzego pliku nie może zawierać jej znaków specjalnych.
+    if all(isinstance(key, str) and re.fullmatch(r"[\w.:+][\w.:+*/, ()-]*", key) for key in keys):
+        example = "np. " + " ".join(f"--dim {key}=32" if re.fullmatch(r"[\w.:+-]+", key)
+                                    else f'--dim "{key}=32"' for key in keys)
+    return f"Nieustalone wymiary wejścia: {shown}. Podaj je w aim convert lub aim verify, {example}."
+
+
 def port(value_info, limits=DEFAULT) -> Port:
     tensor = value_info.type.tensor_type
     if not tensor.HasField("shape"):
@@ -58,6 +78,24 @@ def port(value_info, limits=DEFAULT) -> Port:
     shape = tuple(dim.dim_value for dim in tensor.shape.dim)
     _check_shape(value_info.name, tensor.elem_type, shape, limits)
     return Port(value_info.name, _TYPES[tensor.elem_type], shape)
+
+
+class OpenInput(ValueError):
+    """Wejście z wymiarem bez liczby. problem to sam opis, bez podpowiedzi o --dim."""
+
+    def __init__(self, problem, hint):
+        super().__init__(f"{problem} {hint}")
+        self.problem = problem
+
+
+def source_port(value_info, limits=DEFAULT) -> Port:
+    """Jak port, ale dla wejścia sieci. Podpowiada, jak ustalić brakujące wymiary."""
+    try:
+        return port(value_info, limits)
+    except ValueError as exc:
+        if value_info.type.tensor_type.elem_type not in _TYPES or not open_dims(value_info):
+            raise
+        raise OpenInput(str(exc), dims_hint(value_info)) from None
 
 
 def _check_tensor(tensor, limits):
@@ -72,15 +110,17 @@ def _check_tensor(tensor, limits):
         raise ValueError(f"Tensor {tensor.name!r} zawiera NaN lub nieskończoność.")
 
 
-def _check_node(node, limits):
+def _check_node(node, limits, extra=()):
+    """extra to działania spoza AIM, które sieć może mieć, bo zostaną policzone z góry."""
     op = node.op_type
-    if node.domain or node.overload or (op not in OPS.values() and op not in GRAPH_OPS):
+    if node.domain or node.overload or (op not in OPS.values() and op not in GRAPH_OPS and op not in extra):
         raise ValueError(f"Nieobsługiwany operator ONNX {op!r} w sieci AIM.")
     if len(node.output) != 1 or not node.output[0] or not all(node.input):
         raise ValueError(f"{op} wymaga jednego wyjścia i jawnych argumentów.")
     for attr in node.attribute:
         if (attr.HasField("g") or attr.graphs or attr.HasField("sparse_tensor")
-                or attr.sparse_tensors or attr.tensors or (attr.HasField("t") and op != "Constant")):
+                or attr.sparse_tensors or attr.tensors
+                or (attr.HasField("t") and op not in ("Constant", "ConstantOfShape"))):
             raise ValueError(f"Zagnieżdżone dane w atrybucie {op}.{attr.name}.")
     if op == "Constant":
         if (len(node.attribute) != 1 or node.attribute[0].name != "value"
@@ -88,12 +128,19 @@ def _check_node(node, limits):
             raise ValueError("Constant wymaga pojedynczego tensora value.")
         _check_tensor(node.attribute[0].t, limits)
         return
+    if op == "ConstantOfShape":
+        for attr in node.attribute:
+            if attr.name != "value" or attr.type != A.TENSOR or math.prod(attr.t.dims) != 1:
+                raise ValueError("ConstantOfShape wymaga pojedynczej liczby value.")
+            _check_tensor(attr.t, limits)
+        return
     for attr in node.attribute:
         if attr.type not in (A.INT, A.FLOAT, A.INTS, A.STRING) or attr.ref_attr_name:
             raise ValueError(f"Nieobsługiwany atrybut {op}.{attr.name}.")
         if attr.name == "training_mode" and attr.i:
             raise ValueError("BatchNormalization nie obsługuje trybu treningu.")
-        if (not math.isfinite(attr.f) or len(attr.ints) > 32 or abs(attr.i) > limits.elements
+        # Koniec zakresu w Shape bywa największą liczbą i64, co znaczy „do końca”.
+        if (not math.isfinite(attr.f) or len(attr.ints) > 32 or abs(attr.i) > limits.elements and op != "Shape"
                 or any(abs(d) > limits.elements for d in attr.ints)):
             raise ValueError(f"Nieprawidłowa wartość {op}.{attr.name}.")
         if attr.name in ("kernel_shape", "strides", "dilations") and any(d < 1 for d in attr.ints):
@@ -128,6 +175,26 @@ def _check_conv(node, tensors):
         raise ValueError("Niezgodne wymiary wejścia, filtra lub przesunięcia Conv.")
 
 
+def check_sizes(node, tensors):
+    """Wymiary, których nie sprawdza ONNX. Zły Conv potrafi zakończyć cały proces ONNX Runtime."""
+    if node.op_type == "Clip" and any(math.prod(tensors[n].shape) != 1 for n in node.input[1:]):
+        raise ValueError("Granice Clip muszą być pojedynczymi liczbami.")
+    if node.op_type == "Conv":
+        _check_conv(node, tensors)
+    if node.op_type == "Gemm":
+        # ONNX wnioskuje M i N, ale może nie sprawdzić wspólnego wymiaru K.
+        a, b = (tensors[name].shape for name in node.input[:2])
+        attrs = {attr.name: attr.i for attr in node.attribute}
+        if (len(a) != 2 or len(b) != 2
+                or a[0 if attrs.get("transA") else 1] != b[1 if attrs.get("transB") else 0]):
+            raise ValueError("Niezgodne wymiary macierzy Gemm.")
+        if len(node.input) == 3:
+            bias = tensors[node.input[2]].shape
+            shape = tensors[node.output[0]].shape
+            if len(bias) > 2 or any(b not in (1, d) for b, d in zip(bias[::-1], shape[::-1])):
+                raise ValueError("Niezgodny wymiar przesunięcia Gemm.")
+
+
 def _check_inferred(graph, tensors, limits, selects):
     total = sum(math.prod(t.shape) for t in tensors.values())
     if total > 4 * limits.elements:
@@ -142,22 +209,7 @@ def _check_inferred(graph, tensors, limits, selects):
             raise ValueError(f"Nie udało się ustalić typu wyjścia {node.output[0]!r}.")
         if node.op_type == "Div" and not tensors[node.input[0]].dtype.startswith("f"):
             raise ValueError("Div w sieci AIM wymaga liczb zmiennoprzecinkowych.")
-        if node.op_type == "Clip" and any(math.prod(tensors[n].shape) != 1 for n in node.input[1:]):
-            raise ValueError("Granice Clip muszą być pojedynczymi liczbami.")
-        if node.op_type == "Conv":
-            _check_conv(node, tensors)
-        if node.op_type == "Gemm":
-            # ONNX wnioskuje M i N, ale może nie sprawdzić wspólnego wymiaru K.
-            a, b = (tensors[name].shape for name in node.input[:2])
-            attrs = {attr.name: attr.i for attr in node.attribute}
-            if (len(a) != 2 or len(b) != 2
-                    or a[0 if attrs.get("transA") else 1] != b[1 if attrs.get("transB") else 0]):
-                raise ValueError("Niezgodne wymiary macierzy Gemm.")
-            if len(node.input) == 3:
-                bias = tensors[node.input[2]].shape
-                shape = tensors[node.output[0]].shape
-                if len(bias) > 2 or any(b not in (1, d) for b, d in zip(bias[::-1], shape[::-1])):
-                    raise ValueError("Niezgodny wymiar przesunięcia Gemm.")
+        check_sizes(node, tensors)
 
 
 def standard_domain(model):
@@ -310,11 +362,8 @@ def _with_shapes(model, inferred):
     return model
 
 
-def _inferred(model, limits):
-    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami.
-
-    Zarys sieci z If jest spłaszczony. Opisy typów w value_info obejmują też obie gałęzie.
-    """
+def check_frame(model, limits):
+    """Rozmiar, wersje i budowa modelu, zanim zajrzymy do pojedynczych działań."""
     graph = model.graph
     if not graph.node:
         raise ValueError("Pusta sieć AIM.")
@@ -334,7 +383,17 @@ def _inferred(model, limits):
                          "treningu i rzadkich wag.")
     if not graph.input or len(graph.output) != 1:
         raise ValueError("Sieć AIM wymaga wejścia i jednego wyjścia.")
-    declared = [port(v, limits) for v in (*graph.input, *graph.value_info, *graph.output)]
+
+
+def _inferred(model, limits):
+    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami.
+
+    Zarys sieci z If jest spłaszczony. Opisy typów w value_info obejmują też obie gałęzie.
+    """
+    graph = model.graph
+    check_frame(model, limits)
+    declared = [*(source_port(v, limits) for v in graph.input),
+                *(port(v, limits) for v in (*graph.value_info, *graph.output))]
     conditional = has_if(graph)
     inputs = {v.name for v in graph.input}
     for tensor in graph.initializer:

@@ -186,6 +186,20 @@ Podawaj pełne nazwy opcji. Skróty, np. `--rows-j`, kończą się błędem i ko
 
 Ostatnie polecenie zwróci `2`. Aby przenieść narzędzie, skopiuj plik `.pyz` i `requirements.txt`. Na drugiej maszynie zainstaluj zależności w środowisku Pythona. Do kompilacji własnego programu dołącz jego źródło, importowane modele i ewentualne pliki CSV. Do uruchomienia gotowego programu wybierz tylko jeden [plik wynikowy](format.md).
 
+## Pobieranie, wiązanie i uruchamianie GGUF (`qwen2`)
+
+Polecenia `aim gguf fetch`, `aim gguf bind` oraz `aim gguf run` (a także `aim run`) pozwalają pobrać model GGUF v3 o architekturze `qwen2`, powiązać go bez kopiowania wag z grafem `domain "aim.gguf" 1` (typy `F32`, `F16`, `Q4_0`, `Q8_0`, `Q4_K`, `Q5_K`, `Q6_K`) i uruchomić ze sprawdzeniem skrótów SHA-256:
+
+```sh
+python aim.py gguf fetch Qwen/Qwen2.5-1.5B-Instruct-GGUF/qwen2.5-1.5b-instruct-q4_k_m.gguf -o qwen25.gguf
+python aim.py gguf bind qwen25.gguf -o qwen25.aim
+python aim.py check qwen25.aim
+python aim.py run qwen25.aim --tensor "[1, 2, 3]" --json
+python aim.py gguf run qwen25.aim --prompt "Cześć!" --max-tokens 16
+```
+
+Opcje `--tokens` oraz `--tensor` przyjmują dokładne identyfikatory tokenów, natomiast `--prompt` stosuje pre-tokenizację i słownik BPE `qwen2` z nagłówka pliku GGUF. Wykonawca CPU w Pythonie rozpakowuje skwantyzowane macierze strumieniowo z dysku przy każdym kroku, aby nie ładować całego modelu jako FP32 do pamięci RAM (dla modelu 1,5B zajmuje to około 10–25 s na token i służy do weryfikacji referencyjnej oraz krótkich prób; do interaktywnego generowania służy jądro WebAssembly SIMD128 utrzymujące wagi w pamięci).
+
 ## Przewodniki według wydania
 
 **AIM 18.0** · [Miary i zakresy](miary-18.md) · [Dane w JSON](schemat.md) · [Testy rekordów](test-programu.md#rekordy-z-nazwami-pól-w-pliku-testowym)

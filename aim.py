@@ -412,6 +412,9 @@ def is_net_program(args):
     if args.command == "verify" and (args.against or args.cases or args.with_probes
                                        or args.require_branches or args.dim):
         return True
+    if args.command == "run":
+        from aim_lang.weights.gguf import is_gguf_program_file
+        return is_gguf_program_file(args.model)
     if args.command not in ("check", "build", "verify", "inspect"):
         return False
     path = args.model if args.command == "inspect" else args.source

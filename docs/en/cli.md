@@ -186,6 +186,20 @@ Give full option names. Abbreviations, for example `--rows-j`, end with an error
 
 The last command returns `2`. To move the tool, copy the `.pyz` file and `requirements.txt`. On the other machine, install the dependencies in a Python environment. To compile your own program, include its source, the imported models and any CSV files. To run a finished program, choose just one [output file](format.md).
 
+## Downloading, binding and running GGUF (`qwen2`)
+
+The `aim gguf fetch`, `aim gguf bind` and `aim gguf run` commands (as well as `aim run`) download a `qwen2` GGUF v3 model, bind it without copying weights into a `domain "aim.gguf" 1` graph (types `F32`, `F16`, `Q4_0`, `Q8_0`, `Q4_K`, `Q5_K`, `Q6_K`), and execute it after checking SHA-256 digests:
+
+```sh
+python aim.py gguf fetch Qwen/Qwen2.5-1.5B-Instruct-GGUF/qwen2.5-1.5b-instruct-q4_k_m.gguf -o qwen25.gguf
+python aim.py gguf bind qwen25.gguf -o qwen25.aim
+python aim.py check qwen25.aim
+python aim.py run qwen25.aim --tensor "[1, 2, 3]" --json
+python aim.py gguf run qwen25.aim --prompt "Cześć!" --max-tokens 16
+```
+
+The `--tokens` and `--tensor` options accept exact token IDs, while `--prompt` applies the `qwen2` pre-tokenizer and BPE vocabulary stored in the GGUF header. The Python CPU executor streams and unpacks quantized matrices from disk at every step so it does not load the entire model as FP32 into RAM (for a 1.5B model this takes roughly 10–25 s per token and is intended for reference verification and short checks; use the in-memory WebAssembly SIMD128 kernel for interactive generation).
+
 ## Guides by release
 
 **AIM 18.0** · [Units and ranges](miary-18.md) · [Data in JSON](../schemat.md) · [Record tests](test-programu.md#records-with-field-names-in-a-test-file)

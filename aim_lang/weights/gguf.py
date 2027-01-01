@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 from math import prod
+import os
+from pathlib import Path
+import re
 import struct
 from typing import BinaryIO
 
@@ -165,3 +168,131 @@ def read_index(f: BinaryIO, *, file_size=None) -> list[Tensor]:
     if reader.seekable:
         f.seek(0)
     return tensors
+
+
+def _onnx_imports_domain(path: Path, target_domain: bytes = b"aim.gguf") -> bool:
+    """Check ModelProto.opset_import (protobuf field 8) without scanning doc_string or loading graph tensors."""
+    try:
+        with path.open("rb") as f:
+            size = os.fstat(f.fileno()).st_size
+            if size < 8:
+                return False
+
+            def read_varint() -> int | None:
+                val = 0
+                shift = 0
+                while shift < 64:
+                    b = f.read(1)
+                    if not b:
+                        return None
+                    byte = b[0]
+                    val |= (byte & 0x7F) << shift
+                    if not (byte & 0x80):
+                        return val
+                    shift += 7
+                return None
+
+            while f.tell() < size:
+                tag = read_varint()
+                if tag is None or tag == 0:
+                    return False
+                field_num = tag >> 3
+                wire_type = tag & 7
+                if wire_type == 0:
+                    if read_varint() is None:
+                        return False
+                elif wire_type == 1:
+                    if f.tell() + 8 > size:
+                        return False
+                    f.seek(8, os.SEEK_CUR)
+                elif wire_type == 5:
+                    if f.tell() + 4 > size:
+                        return False
+                    f.seek(4, os.SEEK_CUR)
+                elif wire_type == 2:
+                    length = read_varint()
+                    if length is None or length < 0 or f.tell() + length > size:
+                        return False
+                    if field_num == 8:
+                        sub = f.read(length)
+                        i = 0
+                        n = len(sub)
+                        while i < n:
+                            stag = 0
+                            sshift = 0
+                            while i < n and sshift < 64:
+                                sb = sub[i]
+                                i += 1
+                                stag |= (sb & 0x7F) << sshift
+                                if not (sb & 0x80):
+                                    break
+                                sshift += 7
+                            sfield = stag >> 3
+                            swire = stag & 7
+                            if swire == 2:
+                                slen = 0
+                                sshift = 0
+                                while i < n and sshift < 64:
+                                    sb = sub[i]
+                                    i += 1
+                                    slen |= (sb & 0x7F) << sshift
+                                    if not (sb & 0x80):
+                                        break
+                                    sshift += 7
+                                if i + slen > n:
+                                    break
+                                if sfield == 1 and sub[i : i + slen] == target_domain:
+                                    return True
+                                i += slen
+                            elif swire == 0:
+                                while i < n and (sub[i] & 0x80):
+                                    i += 1
+                                i += 1
+                            elif swire == 1:
+                                i += 8
+                            elif swire == 5:
+                                i += 4
+                            else:
+                                break
+                    else:
+                        f.seek(length, os.SEEK_CUR)
+                else:
+                    return False
+    except OSError:
+        return False
+    return False
+
+
+def is_gguf_program_file(path: Path) -> bool:
+    """Return True iff path is an AIM multi source or ONNX model importing domain 'aim.gguf'."""
+    if not path.is_file():
+        return False
+    ext = path.suffix.lower()
+    if ext == ".aim":
+        try:
+            with path.open(encoding="utf-8-sig") as src:
+                seen_opset = False
+                for _ in range(64):
+                    line = src.readline()
+                    if not line:
+                        break
+                    clean = re.sub(r"(?:#|//).*", "", line).strip()
+                    if not clean:
+                        continue
+                    if not seen_opset:
+                        parts = clean.split()
+                        if len(parts) < 2 or parts[0] != "opset" or not parts[1].isdigit():
+                            return False
+                        seen_opset = True
+                        continue
+                    if re.fullmatch(r'domain\s+"aim\.gguf"(?:\s+\d+)?', clean):
+                        return True
+                    if clean.startswith(("net ", "fn ", "record ", "frame ")):
+                        return False
+        except (OSError, UnicodeDecodeError):
+            return False
+        return False
+    if ext == ".onnx":
+        return _onnx_imports_domain(path, b"aim.gguf")
+    return False
+

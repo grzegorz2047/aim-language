@@ -662,6 +662,81 @@ def _multi(args, path=None, source=None):
     return 0
 
 
+def _is_gguf_artifact(path: Path) -> bool:
+    from aim_lang.weights.gguf import is_gguf_program_file
+    return is_gguf_program_file(path)
+
+
+def _run_gguf(args):
+    from aim_lang.weights.bind import (
+        decode_gguf_tokens,
+        encode_gguf_prompt,
+        load_bound_gguf,
+        run_gguf_forward,
+    )
+
+    if given(args):
+        raise ValueError("--max-weights i --max-steps nie dotyczą programów aim.gguf.")
+    include_tok = args.tensor is None
+    gguf_path, cfg, tensors, meta = load_bound_gguf(args.model, include_tokenizer=include_tok)
+    if args.tensor is not None:
+        data = args.tensor
+        if data.startswith("@"):
+            data = read_limited(Path(data[1:])).decode("utf-8-sig")
+        value = json.loads(data)
+        if not isinstance(value, list) or not value:
+            raise ValueError("Oczekiwano jednowymiarowego tensora i32 [tokens] z identyfikatorami tokenów.")
+        if isinstance(value[0], list):
+            if len(value) != 1 or not value[0] or any(isinstance(x, list) for x in value[0]):
+                raise ValueError("Oczekiwano tensora i32 o kształcie (tokens,) lub (1, tokens).")
+            token_ids = value[0]
+        else:
+            token_ids = value
+        if not all(type(x) is int for x in token_ids):
+            raise ValueError("Identyfikatory tokenów w --tensor muszą być liczbami całkowitymi.")
+        logits, _ = run_gguf_forward(gguf_path, cfg, tensors, token_ids, max_new_tokens=0)
+        out_list = logits.tolist()
+        if args.json:
+            print(
+                _json(
+                    {
+                        "ok": True,
+                        "name": "logits",
+                        "dtype": "f32",
+                        "shape": [cfg["vocab"]],
+                        "output": out_list,
+                    }
+                ),
+                end="",
+            )
+        else:
+            print(json.dumps(out_list, allow_nan=False))
+        return
+
+    prompt = sys.stdin.buffer.read().decode("utf-8") if getattr(args, "stdin", False) else getattr(args, "text", "")
+    if getattr(args, "bytes", None) is not None:
+        prompt = bytes(args.bytes).decode("utf-8")
+    if not prompt:
+        raise ValueError('Podaj --tensor "[id, ...]" lub tekst wejściowy UTF-8 dla programu aim.gguf.')
+    input_ids = encode_gguf_prompt(meta, prompt)
+    _, gen_ids = run_gguf_forward(gguf_path, cfg, tensors, input_ids, max_new_tokens=16)
+    text_out = decode_gguf_tokens(meta, gen_ids, eos_token_id=cfg["eos_token_id"])
+    if args.json:
+        print(
+            _json(
+                {
+                    "ok": True,
+                    "input_tokens": input_ids,
+                    "generated_tokens": gen_ids,
+                    "text": text_out,
+                }
+            ),
+            end="",
+        )
+    else:
+        print(text_out)
+
+
 def command(args):
     action = args.command
     limits = from_args(args)
@@ -702,7 +777,10 @@ def command(args):
                     getattr(args, key) is not None for key in
                     ("units", "shared", "deadline", "resume", "save_state", "chunk_size")):
                 raise ValueError("--tensor wymaga CPU i pojedynczego wejścia bez opcji strumienia.")
-            _run(args, limits)
+            if _is_gguf_artifact(args.model):
+                _run_gguf(args)
+            else:
+                _run(args, limits)
         elif action == "inspect":
             _inspect(args, snapshot, limits)
         elif action == "build":

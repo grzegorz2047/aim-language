@@ -114,7 +114,7 @@ def check_structure(sized, pairs):
         if name in weights:
             if _tensor_key(weights[name]) != _tensor_key(tensor):
                 refuse(f"inna waga {name!r}")
-        elif name not in made or name in kept or name not in sizes or name in tests:
+        elif name in kept or name not in sizes or name in tests:
             refuse(f"stała {name!r} nie zależy tylko od rozmiaru wejścia")
         else:
             ready.add(name)
@@ -223,6 +223,7 @@ def compare_origin(sized, candidate, cases, auto, matched):
             actual = dict(zip(others, _run(right, others, {candidate.graph.input[0].name: x}, index)))
             found = [*(actual[other] for _, other in pairs), *(value for _, value in constants)]
             tally.case(zip(names, expected, found, strict=True), x, index, user_count)
+            del expected, actual, found  # Bez tego w następnej próbie byłyby w pamięci cztery komplety wyników.
         return tally.report()
 
     final = [(output, candidate.graph.output[0].name)]

@@ -103,11 +103,11 @@ Najpierw AIM sprawdza budowę, bez patrzenia na liczby. Każde działanie orygin
 | Nietknięty plik bez optymalizacji | te same bity |
 | Nietknięty plik, zwykłe uruchomienie | nic, AIM tylko podaje różnicę |
 
-Ostatni wiersz wynika z działania ONNX Runtime. Gdy nie zna długości, inaczej łączy działania, a to potrafi zmienić ostatnie bity. W naszych próbach różnica sięgała około 0,0000001 wartości wyniku. Raport podaje, w ilu próbach wystąpiła i jaka była największa. Nie jest to błąd konwersji.
+Ostatni wiersz wynika z działania ONNX Runtime. Gdy nie zna długości, inaczej łączy działania, a to potrafi zmienić ostatnie bity. Zwykle to około 0,0000001 wartości wyniku (1,2e-7), a przy wynikach bliskich zera względnie więcej. Raport podaje, w ilu próbach wystąpiła i jaka była największa. Nie jest to błąd konwersji.
 
 Wszystko liczone jest na jednym wątku. Oryginał uruchomiony na kilku wątkach może różnić się ostatnimi bitami, np. w `Log` i `Sin`.
 
-W `--json` wymiary są w polu `dimensions`, policzone stałe w `precomputed`, a porównanie z oryginałem w `original`. Różnica w jednym z trzech pierwszych wierszy tabeli daje kod 1 i `convert` niczego nie zapisuje. Dla liczb `f16` takie odmowy są częstsze, bo ONNX Runtime pomija część zaokrągleń, gdy działania stoją obok siebie. Jeśli różnica pojawia się dopiero po optymalizacji, komunikat mówi o tym wprost.
+W `--json` wymiary są w polu `dimensions`, policzone stałe w `precomputed`, a porównanie z oryginałem w `original`. Różnica w jednym z trzech pierwszych wierszy tabeli daje kod 1 i `convert` niczego nie zapisuje. Dla liczb `f16` takie odmowy są częstsze, bo ONNX Runtime pomija część zaokrągleń, gdy działania stoją obok siebie. Jeśli różnica pojawia się dopiero po optymalizacji, komunikat mówi o tym wprost. Zdarza się to w sieciach, które czytają rozmiar przez `Size`, bo ONNX Runtime nie zamienia go na stałą i łączy działania inaczej niż w programie AIM.
 
 ## Warunek if
 

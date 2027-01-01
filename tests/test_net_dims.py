@@ -14,7 +14,7 @@ import onnx
 from onnx import TensorProto as T, helper, numpy_helper
 
 import aim
-from aim_lang.net import cli, precompute, sizes
+from aim_lang.net import cli, origin, precompute, sizes
 from aim_lang.net.convert import load_reference
 from aim_lang.net.limits import DEFAULT, Limits
 from aim_lang.net.origin import check_structure, compare_origin
@@ -122,6 +122,11 @@ class Options(Commands):
         self.assertIn("już stałe", self.refused(model, N=2))
         self.assertIn("już stały", self.refused(model, "--dim", "x:0=2"))
 
+    def test_name_equal_to_its_own_position_is_accepted(self):
+        for shape in (["x:0", 3], [3, "x:0"]):
+            self.convert(network([node("Relu", ["x"], ["y"])], shape, shape), "--dim", "x:0=2")
+            self.cli("verify", self.program, "--against", self.model, "--dim", "x:0=2")
+
     def test_name_that_looks_like_a_position_is_refused(self):
         model = network([node("Relu", ["x"], ["y"])], ["x:1", None], ["x:1", None])
         self.assertIn("Niejednoznaczny", self.refused(model, "--dim", "x:1=3"))
@@ -131,7 +136,7 @@ class Options(Commands):
         plain = self.root / "zwykly.aim"
         plain.write_text('print "a"\n', encoding="utf-8")
         for source in (plain, self.program):
-            self.assertIn("--against", self.cli("verify", source, "--dim", "batch=2", code=2))
+            self.assertIn("--dim w verify działa", self.cli("verify", source, "--dim", "batch=2", code=2))
 
     def test_other_commands_do_not_know_the_option(self):
         for command in ("build", "check", "run", "inspect"):
@@ -144,6 +149,9 @@ class Options(Commands):
         self.assertIn("'batch', 'seq_len'", message)
         self.assertIn("--dim batch=32 --dim seq_len=32.", message)
         self.assertIn("np. --dim batch=32.", self.refused(sequence(), seq_len=5))
+        unknown = sequence()
+        unknown.graph.input[0].type.tensor_type.ClearField("shape")
+        self.assertIn("nawet liczby wymiarów", self.refused(unknown, batch=2))
         self.assertIn("--dim x:1=32", self.refused(network([node("Relu", ["x"], ["y"])], [2, None], [2, None])))
 
     def test_example_never_contains_shell_syntax_from_the_file(self):
@@ -158,7 +166,9 @@ class Options(Commands):
         model = network([node("Relu", ["x"], ["y"])], ["N", 3], ["N", 3])
         model.graph.input[0].type.tensor_type.shape.dim[1].dim_value = 0
         self.assertIn("już stały", self.refused(model, "--dim", "N=2", "--dim", "x:1=3"))
-        self.assertIn("Pusty lub dynamiczny", self.refused(model, N=2))
+        message = self.refused(model, N=2)
+        self.assertIn("Pusty lub dynamiczny", message)
+        self.assertNotIn("Nieustalone wymiary", message)
         model = network([node("Relu", ["x"], ["y"])], ["N", 3], ["N", 0])
         self.assertIn("'y'", self.refused(model, N=2))
         model = network([node("Relu", ["x"], ["h"]), node("Neg", ["h"], ["y"])], ["N", 3], ["N", 3],
@@ -228,6 +238,13 @@ class Lengths(Commands):
         self.assertIn("'y' ma typ f32 [5]", self.refused(model, N=5))
         model = network([node("Relu", ["x"], ["y"])], ["N"], ["N"], result=T.DOUBLE)
         self.assertIn("'y'", self.refused(model, N=5))
+        # Opis wyniku, który zniknie z programu, też nie może kłamać.
+        for kind, shape, name in ((T.FLOAT, [3], "sh"), (T.INT64, [3, 1], "sh"), (T.INT64, [0], "sh"),
+                                  (T.INT64, [3], "obcy")):
+            model = heads()
+            model.graph.value_info.append(info(name, kind, shape))
+            with self.subTest(kind=kind, shape=shape):
+                self.assertIn(f"'{name}'", self.refused(model, batch=2, seq=3))
         broken = choice()
         broken.graph.node[3].attribute[0].g.value_info[0].type.tensor_type.shape.dim[0].dim_value = 9
         self.assertIn("'m'", self.refused(broken, N=5))
@@ -235,7 +252,7 @@ class Lengths(Commands):
     def test_model_that_works_only_for_its_own_length(self):
         self.convert(fixed_length(), batch=2, seq_len=32)
         message = self.refused(fixed_length(), batch=2, seq_len=5)
-        self.assertIn("'x' [2, 5], 'w' [1, 32]", message)
+        self.assertIn("'x' f32 [2, 5], 'w' f32 [1, 32]", message)
         self.assertIn("tylko dla długości, dla której go zapisano", message)
         # ONNX nie liczy elementów przed Reshape, a indeks poza zakresem widać dopiero w obliczeniach.
         model = network([node("Reshape", ["x", "s"], ["h"]), node("Relu", ["h"], ["y"])], [1, "N"], [1, 80],
@@ -353,6 +370,39 @@ class Differences(Commands):
         self.assertFalse(report["exact"] or report["layers"]["exact"] or report["untouched"]["plain"]["exact"])
         self.assertEqual(report["first_mismatch"]["tensor"], "y")
 
+    def test_tally_notices_type_and_shape(self):
+        for other in (np.zeros((1, 2), np.float32), np.zeros((2, 1), np.int32)):
+            tally = origin._Tally("final")
+            tally.case([("y", np.zeros((2, 1), np.float32), other)], np.zeros(1), 0, 0)
+            self.assertFalse(tally.report()["exact"])
+            self.assertEqual(tally.report()["first_mismatch"]["reference"], "float32 [2, 1]")
+
+    def test_each_comparison_uses_the_right_model_and_settings(self):
+        sized, program = self.prepared(sequence(), batch=2, seq_len=5)
+        seen, real = [], make_session
+
+        def recorded(model, *, optimize):
+            dims = model.graph.input[0].type.tensor_type.shape.dim
+            seen.append((optimize, dims[1].dim_param or dims[1].dim_value, len(model.graph.output)))
+            return real(model, optimize=optimize)
+        with patch.object(origin, "make_session", recorded):
+            compare_origin(sized, program, None, True, True)
+        self.assertEqual(seen, [(True, 5, 1)] * 2 + [(False, 5, 3)] * 2 + [
+            (False, "seq_len", 1), (False, 5, 1), (True, "seq_len", 1), (True, 5, 1)])
+
+    def test_which_comparisons_decide(self):
+        sized, program = self.prepared(sequence(), batch=2, seq_len=5)
+        real = origin._Tally.report
+        for stage, exact, optimized in (("final", False, True), ("layer", False, False), ("untouched", False, False),
+                                        ("untouched_optimized", True, False)):
+            def report(tally):
+                found = real(tally)
+                return {**found, "exact": False, "first_mismatch": tally.stage} if tally.stage == stage else found
+            with self.subTest(stage), patch.object(origin._Tally, "report", report):
+                found = compare_origin(sized, program, None, True, True)
+                self.assertEqual((found["exact"], found["only_after_optimization"]), (exact, optimized))
+                self.assertEqual(found["first_mismatch"], None if exact else stage)
+
     def test_untouched_file_is_restored(self):
         sized, program = self.prepared(sequence(), batch=2, seq_len=5)
         before = sized.source.SerializeToString(deterministic=True)
@@ -375,6 +425,17 @@ class Differences(Commands):
 
 
 class Untouched(Commands):
+    def test_size_that_stays_in_the_original_can_change_the_last_bits(self):
+        """ONNX Runtime nie zamienia Size na stałą, więc nie łączy MatMul z dzieleniem tak jak w programie."""
+        model = network([node("MatMul", ["x", "w"], ["h"]), node("Size", ["x"], ["n"]), node("Cast", ["n"], ["f"], to=T.FLOAT),
+                         node("Sqrt", ["f"], ["s"]), node("Div", ["h", "s"], ["y"])], ["N", 4], ["N", 3], {"w": floats(4, 3)})
+        sized, program = Differences.prepared(self, model, N=3)
+        report = compare_origin(sized, program, None, True, True)
+        self.assertTrue(report["layers"]["exact"] and report["untouched"]["plain"]["exact"])
+        if report["exact"]:
+            self.skipTest("Ta wersja ONNX Runtime daje te same bity.")
+        self.assertIn("różnią się po jej włączeniu", self.convert(model, code=1, N=3))
+
     def test_optimizer_difference_is_reported_but_allowed(self):
         """Gdy długość jest nieznana, ONNX Runtime nie łączy MatMul z dzieleniem przez jej pierwiastek."""
         report = self.convert(attention(), "--json", N=1, T=7)
@@ -516,6 +577,18 @@ class FromSizes(Commands):
             self.assertEqual([v["name"] for v in report["precomputed"]["values"]], ["all", "n"])
             self.assertIn("if top > limit", self.program.read_text(encoding="utf-8"))
 
+    def test_older_comparisons_without_a_shape_in_onnx(self):
+        """Przed opsetem 16 ONNX nie podaje kształtu LessOrEqual i GreaterOrEqual."""
+        for opset in (13, 15, 16):
+            for kind in ("LessOrEqual", "GreaterOrEqual"):
+                model = network([node("Shape", ["x"], ["shape"]), node("Gather", ["shape", "one"], ["t"], axis=0),
+                                 node("Range", ["zero", "t", "one"], ["steps"]), node(kind, ["steps", "one"], ["early"]),
+                                 node("Where", ["early", "a", "b"], ["mask"]), node("Mul", ["x", "mask"], ["y"])],
+                                ["N", "T"], ["N", "T"], {"zero": np.int64(0), "one": np.int64(1),
+                                                         "a": np.float32(2), "b": np.float32(3)}, opset=opset)
+                for _ in self.accepted(model, (1, 2, 5), N=2, T=None):
+                    pass
+
     def test_condition_on_sizes_alone_is_never_computed(self):
         then = helper.make_graph([node("Relu", ["x"], ["a"])], "then", [], [info("a", T.FLOAT, None)])
         other = helper.make_graph([node("Neg", ["x"], ["b"])], "else", [], [info("b", T.FLOAT, None)])
@@ -536,6 +609,16 @@ class FromSizes(Commands):
                          node("If", ["test"], ["y"], then_branch=then, else_branch=other)], ["N", 2], ["N", 2],
                         {"limit": np.float32(1)})
         self.assertIn("'Shape'", self.refused(model, N=3))
+
+    def test_values_inside_a_branch_are_never_computed(self):
+        then = helper.make_graph([node("Concat", ["n", "two"], ["s"], axis=0), node("Reshape", ["x", "s"], ["a"])],
+                                 "then", [], [info("a", T.FLOAT, None)])
+        other = helper.make_graph([node("Neg", ["x"], ["b"])], "else", [], [info("b", T.FLOAT, None)])
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "first"], ["n"]),
+                         node("ReduceMax", ["x"], ["top"], keepdims=0), node("Greater", ["top", "limit"], ["test"]),
+                         node("If", ["test"], ["y"], then_branch=then, else_branch=other)], ["N", 2], ["N", 2],
+                        {"limit": np.float32(1), "first": ints(0), "two": ints(2)})
+        self.assertIn("Nie udało się ustalić wymiarów wyniku 'a'", self.refused(model, N=3))
 
     def test_every_listed_operator_gives_the_value_from_the_original(self):
         f, i = np.float32, np.int64
@@ -668,6 +751,48 @@ class Traps(Commands):
         self.assertIn("'d'", self.refused(model, N=30000))
         self.convert(model, N=3)
 
+    def test_size_beyond_64_bits_is_refused(self):
+        """4 razy 2^62 to w liczbach 64-bitowych zero, więc samo wnioskowanie ONNX widzi pusty tensor."""
+        model = from_size([node("Concat", ["n"] * 4, ["c"], axis=0), node("Tile", ["c", "huge"], ["t"]),
+                           node("Size", ["t"], ["s"]), node("Cast", ["s"], ["v"], to=T.FLOAT)], {"huge": ints(2**62)})
+        self.assertIn("Zbyt duży tensor", self.refused(model, N=3))
+
+    def test_range_beyond_exact_floats_is_refused(self):
+        """Wnioskowanie ONNX liczy długość w f64, a tam 2^60 i 2^60 + 3 to ta sama liczba."""
+        model = from_size([node("Squeeze", ["n"], ["s"]), node("Add", ["s", "far"], ["e"]),
+                           node("Range", ["far", "e", "one"], ["r"]), node("Size", ["r"], ["q"]),
+                           node("Cast", ["q"], ["v"], to=T.FLOAT)], {"far": np.int64(2**60), "one": np.int64(1)})
+        self.assertIn("spoza bezpiecznego zakresu", self.refused(model, N=3))
+        model = from_size([node("Squeeze", ["n"], ["s"]), node("Add", ["s", "far"], ["e"]),
+                           node("Range", ["far", "e", "one"], ["r"]), node("Sub", ["r", "far"], ["q"]),
+                           node("Cast", ["q"], ["v"], to=T.FLOAT)], {"far": np.int64(2**60), "one": np.int64(1)})
+        with patch.object(precompute.Values, "refuse_unsafe", lambda *args: None):
+            self.assertIn("a ONNX zapowiada", self.refused(model, N=3))
+
+    def test_weights_that_disappear_are_checked(self):
+        nodes = [node("Cast", ["n"], ["f"], to=T.FLOAT), node("Mul", ["f", "extra"], ["m"]), node("Size", ["m"], ["s"]),
+                 node("Cast", ["s"], ["v"], to=T.FLOAT)]
+        self.assertIn("NaN", self.refused(from_size(nodes, {"extra": np.float32(np.nan)}), N=2))
+        model = from_size(nodes, {"extra": np.float32(1)})
+        model.graph.initializer.append(numpy_helper.from_array(np.ones(2, np.float32), "x"))
+        with patch.object(precompute, "make_session", side_effect=AssertionError):
+            self.assertIn("nie może być równocześnie wejściem", self.refused(model, N=2))
+        for value, reason in (([1, 2], "pojedynczej liczby"), ([np.inf], "NaN lub nieskończoność")):
+            value = numpy_helper.from_array(np.array(value, np.float32))
+            model = from_size([node("ConstantOfShape", ["n"], ["c"], value=value), node("Size", ["c"], ["s"]),
+                               node("Cast", ["s"], ["v"], to=T.FLOAT)])
+            self.assertIn(reason, self.refused(model, N=2))
+
+    def test_sum_of_sizes_in_the_original_has_a_limit(self):
+        nodes = [node("Relu", ["x" if i == 0 else f"r{i - 1}"], [f"r{i}"]) for i in range(5)]
+        model = network([*nodes, node("Size", ["r4"], ["s"]), node("Cast", ["s"], ["f"], to=T.FLOAT),
+                         node("Add", ["x", "f"], ["y"])], ["N", 160], ["N", 160])
+        resize({"N": 50}, model, Limits(bytes=1 << 16))
+        model = network([*nodes, node("Size", ["r4"], ["s"]), node("Cast", ["s"], ["f"], to=T.FLOAT),
+                         node("Add", ["x", "f"], ["y"])], ["N", 160], ["N", 160])
+        with self.assertRaisesRegex(ValueError, "Za duża suma"):
+            resize({"N": 100}, model, Limits(bytes=1 << 16))
+
     def test_sum_of_computed_values_has_a_limit(self):
         """Każda tablica mieści się w limicie, a wszystkie razem nie."""
         nodes = [node("Squeeze", ["n"], ["s"]), node("Range", ["zero", "s", "one"], ["p0"])]
@@ -713,6 +838,68 @@ class Traps(Commands):
             model = network([node(op, ["x", "x"], ["q"]), node("Size", ["q"], ["s"]), node("Mul", ["x", "s"], ["y"])],
                             ["N"], ["N"], kind=T.INT64, result=T.INT64)
             self.assertIn("wymaga liczb zmiennoprzecinkowych", self.refused(model, N=2))
+
+    def only_size(self, nodes, weights, shape=("N", 1, 1, 1)):
+        """Sieć, w której wynik 'q' służy tylko do odczytania rozmiaru, więc znika z programu."""
+        return network([*nodes, node("Shape", ["q"], ["shape"]), node("Cast", ["shape"], ["f"], to=T.FLOAT),
+                        node("ReduceSum", ["f"], ["sum"], keepdims=0), node("Add", ["x", "sum"], ["y"])],
+                       list(shape), list(shape), weights)
+
+    def test_removed_operation_gets_the_same_checks(self):
+        """Za krótkie przesunięcie Conv kończy proces ONNX Runtime, a wnioskowanie ONNX go nie zauważa."""
+        conv = node("Conv", ["x", "k", "b"], ["q"])
+        weights = {"k": np.ones((64, 1, 1, 1), np.float32), "b": np.ones(1, np.float32)}
+        branches = [helper.make_graph([node(*args)], name, [], [info(args[2][0], T.FLOAT, None)]) for args, name in (
+            (("Conv", ["x", "k", "b"], ["c"]), "then"), (("Conv", ["x", "k", "k0"], ["d"]), "else"))]
+        inside = [node("ReduceMax", ["x"], ["top"], keepdims=0), node("Greater", ["top", "limit"], ["test"]),
+                  node("If", ["test"], ["q"], then_branch=branches[0], else_branch=branches[1])]
+        gemm = [node("Flatten", ["x"], ["flat"]), node("Gemm", ["flat", "g"], ["q"])]
+        clip = [node("Clip", ["x", "low", "high"], ["q"])]
+        for nodes, more, reason in (
+                ([conv], {}, "Conv"), (inside, {"k0": np.ones(64, np.float32), "limit": np.float32(1)}, "Conv"),
+                (gemm, {"g": np.ones((2, 3), np.float32)}, "Gemm"),
+                (clip, {"low": np.zeros(2, np.float32), "high": np.float32(1)}, "Clip")):
+            with self.subTest(reason), patch.object(precompute, "make_session", side_effect=AssertionError), \
+                    patch.object(cli, "compare", side_effect=AssertionError):
+                keep = {name: value for name, value in {**weights, **more}.items()
+                        if reason == "Conv" or name not in weights}
+                self.assertIn(reason, self.refused(self.only_size(nodes, keep), N=2))
+        weights["b"] = np.ones(64, np.float32)
+        self.convert(self.only_size([conv], weights), N=2)
+        branches = [helper.make_graph([node(*args)], name, [], [info(args[2][0], T.FLOAT, None)]) for args, name in (
+            (("ReduceMax", ["x"], ["c"]), "then"), (("Neg", ["x"], ["d"]), "else"))]
+        inside[2] = node("If", ["test"], ["q"], then_branch=branches[0], else_branch=branches[1])
+        self.assertIn("Gałęzie if dla 'q'", self.refused(self.only_size(inside, {"limit": np.float32(1)}), N=2))
+
+    def test_wrong_types_are_refused_without_a_trace(self):
+        i64, f64 = np.ones(4, np.int64), np.ones(4, np.float64)
+        cases = {"Add f64": [node("Add", ["x", "w"], ["y"])], "Exp i64": [node("Exp", ["w"], ["e"]), node("Add", ["x", "e"], ["y"])],
+                 "Where": [node("Where", ["w", "x", "x"], ["y"])], "Gather": [node("Gather", ["x", "w"], ["y"])],
+                 "Reshape": [node("Reshape", ["x", "w"], ["y"])],
+                 "Cast": [node("Cast", ["x"], ["c"], to=T.COMPLEX64), node("Cast", ["c"], ["y"], to=T.FLOAT)]}
+        for name, nodes in cases.items():
+            weight = {} if name == "Cast" else {"w": i64 if name in ("Exp i64", "Where") else f64}
+            with self.subTest(name):
+                self.assertIn("Niepoprawna sieć ONNX", self.refused(network(nodes, ["N", 4], ["N", 4], weight), N=4))
+
+    def test_scalar_instead_of_a_shape_is_refused(self):
+        for kind in ("Reshape", "Expand", "Tile"):
+            with self.subTest(kind):
+                self.refused(network([node(kind, ["x", "w"], ["y"])], ["N", 4], ["N", 4], {"w": np.int64(-1)}), N=3)
+        self.refused(network([node("Shape", ["x"], ["shape"]), node("Gather", ["shape", "zero"], ["n"]),
+                              node("ConstantOfShape", ["n"], ["c"]), node("Add", ["x", "c"], ["y"])],
+                             ["N"], ["N"], {"zero": np.int64(0)}), N=3)
+
+    def test_shape_up_to_the_largest_end(self):
+        model = network([node("Shape", ["x"], ["shape"], start=1, end=2**63 - 1), node("Cast", ["shape"], ["f"], to=T.FLOAT),
+                         node("Add", ["x", "f"], ["y"])], ["N", "T"], ["N", "T"])
+        self.assertTrue(self.convert(model, "--json", N=2, T=3)["ok"])
+
+    def test_description_that_is_not_a_tensor_is_refused(self):
+        kind = helper.make_sequence_type_proto(helper.make_tensor_type_proto(T.INT64, [1]))
+        model = self.only_size([node("Relu", ["x"], ["q"])], {})
+        model.graph.value_info.append(helper.make_value_info("shape", kind))
+        self.assertIn("'shape'", self.refused(model, N=2))
 
     def test_long_chain_of_sizes(self):
         nodes = [node("Identity", ["n"], ["p0"]), *(node("Neg", [f"p{i}"], [f"p{i + 1}"]) for i in range(1500)),
@@ -817,6 +1004,7 @@ class DeliberateFaults(Commands):
                 ("inna waga 'freq'", constant("freq", np.ones((1, 2), np.float32))),
                 ("brakuje rzeczy potrzebnej", drop("sin")), ("brakuje rzeczy potrzebnej", drop("root")),
                 ("została zbędna wynik 'p'", constant("p", np.arange(5))),
+                ("stała 'tf' nie zależy tylko od rozmiaru", constant("tf", np.float32(5))),
                 ("powtórzona waga 't'", constant("t", np.int64(5))),
                 ("inna kolejność", swap), ("została zbędna wynik 'sh'", restore)):
             with self.subTest(reason):
@@ -837,6 +1025,37 @@ class DeliberateFaults(Commands):
         graph.initializer.append(numpy_helper.from_array(np.ones(1, np.float32), "m"))
         with self.assertRaisesRegex(ValueError, "stała 'm' nie zależy tylko od rozmiaru"):
             check_structure(sized, {"N": 3})
+
+    def test_constant_instead_of_a_condition_or_an_unlisted_operation(self):
+        def replaced(model, name, value, **values):
+            sized, _ = self.check(model, **values)
+            graph = sized.model.graph
+            for i, item in enumerate(graph.node):
+                if item.output[0] == name:
+                    del graph.node[i:i + 1]
+            del graph.initializer[:]
+            graph.initializer.append(numpy_helper.from_array(value, name))
+            with self.assertRaisesRegex(ValueError, f"stała '{name}' nie zależy tylko od rozmiaru"):
+                check_structure(sized, values)
+
+        branches = [helper.make_graph([node(op, ["x"], [op])], op, [], [info(op, T.FLOAT, None)]) for op in ("Relu", "Neg")]
+        replaced(network([node("Size", ["x"], ["n"]), node("Greater", ["n", "three"], ["test"]),
+                          node("If", ["test"], ["y"], then_branch=branches[0], else_branch=branches[1])],
+                         ["N"], ["N"], {"three": np.int64(3)}), "test", np.bool_(True), N=5)
+        # Tanh nie ma na liście działań liczonych z góry.
+        replaced(from_size([node("Cast", ["n"], ["f"], to=T.FLOAT), node("Tanh", ["f"], ["v"])]), "v",
+                 np.ones(1, np.float32), N=5)
+
+    def test_wrong_original_is_refused(self):
+        sized, _ = self.check(sequence(), batch=1, seq_len=2)
+        for graph in (sized.source.graph, sized.model.graph):
+            graph.input[0].type.tensor_type.elem_type = T.DOUBLE
+        with self.assertRaisesRegex(ValueError, "inny typ wejścia"):
+            check_structure(sized, {"batch": 1, "seq_len": 2})
+        sized, _ = self.check(sequence(), batch=1, seq_len=2)
+        sized.source.graph.initializer.append(sized.source.graph.initializer[0])
+        with self.assertRaisesRegex(ValueError, "powtórzone nazwy w oryginale"):
+            check_structure(sized, {"batch": 1, "seq_len": 2})
 
     def test_removed_waste_of_the_original_is_refused(self):
         sized, _ = self.check(sequence(), batch=1, seq_len=2)

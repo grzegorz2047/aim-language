@@ -13,9 +13,9 @@ import re
 import onnx
 from onnx import TensorProto as T, TypeProto, helper, numpy_helper
 
-from .branches import check_ifs, flat_nodes, has_if, subgraphs
-from .build import (_TYPES, _check_node, _check_shape, _check_tensor, _outline, check_frame, dims_hint,
-                    inferred_shapes, open_dims, source_port, standard_domain)
+from .branches import check_ifs, flat_nodes, has_if, match_ifs, subgraphs
+from .build import (Port, _TYPES, _check_node, _check_shape, _check_tensor, _outline, check_frame, check_sizes,
+                    dims_hint, inferred_shapes, open_dims, source_port, standard_domain)
 from .precompute import PRECOMPUTED, STARTS, Values, shape_of
 from .wire import copy_fields
 
@@ -47,15 +47,16 @@ def _axes(source, key):
     dims = source.type.tensor_type.shape.dim
     named = [i for i, name in open_dims(source) if name and name == key]
     place = re.fullmatch("(.*):(0|[1-9][0-9]{0,3})", key, re.DOTALL)
-    if place is None or place[1] != source.name:
-        if named:
-            return named
+    numbered = place is not None and place[1] == source.name
+    if named:
+        if numbered and (int(place[2]), "") in open_dims(source):
+            raise ValueError(f"Niejednoznaczny --dim {key!r}: to nazwa wymiaru i zarazem numer wymiaru wejścia.")
+        return named
+    if not numbered:
         known = ", ".join(dict.fromkeys(repr(name) for _, name in open_dims(source) if name))
         raise ValueError(f"Wejście {source.name!r} nie ma wymiaru o nazwie {key!r}. "
                          + (f"Nazwy do ustalenia: {known}." if known else dims_hint(source) if open_dims(source)
                             else "Wszystkie jego wymiary są już stałe."))
-    if named:
-        raise ValueError(f"Niejednoznaczny --dim {key!r}: to nazwa wymiaru i zarazem numer wymiaru wejścia.")
     i = int(place[2])
     if i >= len(dims):
         raise ValueError(f"Wejście {source.name!r} ma {len(dims)} wymiarów, liczonych od zera. Nie ma wśród nich {i}.")
@@ -81,9 +82,7 @@ def bind(source, pairs, limits):
             dim = source.type.tensor_type.shape.dim[i]
             changes.append({"input": source.name, "axis": i, "name": dim.dim_param or None, "size": size})
             dim.dim_value = size
-    if open_dims(source):
-        raise ValueError(f"Wejście {source.name!r} ma jeszcze wymiary bez liczby. {dims_hint(source)}")
-    source_port(source, limits)
+    source_port(source, limits)  # Odmawia też, gdy któregoś wymiaru jeszcze brakuje.
     return sorted(changes, key=lambda change: change["axis"])
 
 
@@ -94,7 +93,7 @@ def _shown(kind):
 def _settle(value, found):
     """Uzupełnij opis wyniku. Sprzeczność między plikiem a wyliczonym kształtem to odmowa."""
     if value.type.WhichOneof("value") != "tensor_type":
-        return  # Brak typu lub inny rodzaj wartości oceniają dalsze kontrole.
+        raise ValueError(f"Opis wyniku {value.name!r} w pliku ONNX nie mówi, że to tensor.")
     tensor, known = value.type.tensor_type, found.tensor_type
     if not tensor.HasField("shape"):
         tensor.shape.CopyFrom(known.shape)
@@ -165,17 +164,21 @@ class _Walk:
             self.values.refuse_unsafe(node)
         elif node.op_type in ("Div", "Mod") and kind.tensor_type.elem_type not in _FLOATS:
             raise ValueError(f"{node.op_type} w sieci AIM wymaga liczb zmiennoprzecinkowych.")
+        check_sizes(node, self.ports(*node.input, name))
+
+    def ports(self, *names):
+        return {name: Port(name, _TYPES[self.types[name].tensor_type.elem_type], tuple(shape_of(self.types[name])))
+                for name in names}
 
     def choose(self, node):
         found = []
         for branch in subgraphs(node):
             for inner in branch.node:
                 self.visit(inner, inside=True)
-            found.append(self.types[branch.output[0].name])
-        if _shown(found[0]) != _shown(found[1]):
-            raise ValueError(f"Gałęzie if dla {node.output[0]!r} dają różne wyniki: {_shown(found[0])} "
-                             f"i {_shown(found[1])}. Typ i wymiary muszą być takie same.")
-        self.add(node.output[0], found[0])
+            found.append(branch.output[0].name)
+        names = node.input[0], *found
+        match_ifs({node.output[0]: names}, self.ports(*names))
+        self.add(node.output[0], self.types[found[0]])
 
     def data(self, node, name, ready):
         """Wartość, od której może zależeć kształt: krótka lista liczb całkowitych, np. wymiary lub osie."""
@@ -194,14 +197,19 @@ class _Walk:
         kinds = {name: self.types[name] for name in node.input}
         data = {name: value for name in kinds if (value := self.data(node, name, ready)) is not None}
         if node.op_type in ("Reshape", "Expand", "Tile", "ConstantOfShape"):
-            largest = max((int(abs(numpy_helper.to_array(data[name]).astype(object)).max(initial=0))
-                           for name in node.input[-1:] if name in data), default=0)
+            largest = max((abs(size) for name in node.input[-1:] if name in data
+                           for size in numpy_helper.to_array(data[name]).reshape(-1).tolist()), default=0)
             if largest > self.limits.elements:
                 raise self.limits.weights_error(f"Zbyt duży tensor {node.output[0]!r}", 4 * largest)
+        # Przed opsetem 16 opis tych dwóch porównań w ONNX nie podaje kształtu, a działanie jest to samo.
+        opset = max(self.opset, 16) if node.op_type in ("LessOrEqual", "GreaterOrEqual") else self.opset
         try:
             found = onnx.shape_inference.infer_node_outputs(
-                onnx.defs.get_schema(node.op_type, self.opset, ""), node, kinds, data,
+                onnx.defs.get_schema(node.op_type, opset, ""), node, kinds, data,
                 opset_imports=list(self.opsets), ir_version=self.ir)
+        except onnx.checker.ValidationError as exc:
+            raise ValueError(f"Niepoprawna sieć ONNX. Działanie {node.op_type}, które daje {node.output[0]!r}. "
+                             f"{exc}") from exc
         except (onnx.shape_inference.InferenceError, ValueError, RuntimeError):
             raise self.misfit(node, data) from None
         kind = found.get(node.output[0], TypeProto())
@@ -217,7 +225,7 @@ class _Walk:
         return kind
 
     def misfit(self, node, data):
-        shown = ", ".join(f"{name!r} {shape_of(self.types[name])}" + (
+        shown = ", ".join(f"{name!r} {_shown(self.types[name])}" + (
             f" o wartości {numpy_helper.to_array(data[name]).tolist()}" if name in data else "")
             for name in dict.fromkeys(node.input))
         return ValueError(f"Działanie {node.op_type}, które daje {node.output[0]!r}, nie przyjmuje wymiarów "

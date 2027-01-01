@@ -131,7 +131,8 @@ def _check_node(node, limits, extra=()):
             raise ValueError(f"Nieobsługiwany atrybut {op}.{attr.name}.")
         if attr.name == "training_mode" and attr.i:
             raise ValueError("BatchNormalization nie obsługuje trybu treningu.")
-        if (not math.isfinite(attr.f) or len(attr.ints) > 32 or abs(attr.i) > limits.elements
+        # Koniec zakresu w Shape bywa największą liczbą i64, co znaczy „do końca”.
+        if (not math.isfinite(attr.f) or len(attr.ints) > 32 or abs(attr.i) > limits.elements and op != "Shape"
                 or any(abs(d) > limits.elements for d in attr.ints)):
             raise ValueError(f"Nieprawidłowa wartość {op}.{attr.name}.")
         if attr.name in ("kernel_shape", "strides", "dilations") and any(d < 1 for d in attr.ints):
@@ -166,6 +167,26 @@ def _check_conv(node, tensors):
         raise ValueError("Niezgodne wymiary wejścia, filtra lub przesunięcia Conv.")
 
 
+def check_sizes(node, tensors):
+    """Wymiary, których nie sprawdza ONNX. Zły Conv potrafi zakończyć cały proces ONNX Runtime."""
+    if node.op_type == "Clip" and any(math.prod(tensors[n].shape) != 1 for n in node.input[1:]):
+        raise ValueError("Granice Clip muszą być pojedynczymi liczbami.")
+    if node.op_type == "Conv":
+        _check_conv(node, tensors)
+    if node.op_type == "Gemm":
+        # ONNX wnioskuje M i N, ale może nie sprawdzić wspólnego wymiaru K.
+        a, b = (tensors[name].shape for name in node.input[:2])
+        attrs = {attr.name: attr.i for attr in node.attribute}
+        if (len(a) != 2 or len(b) != 2
+                or a[0 if attrs.get("transA") else 1] != b[1 if attrs.get("transB") else 0]):
+            raise ValueError("Niezgodne wymiary macierzy Gemm.")
+        if len(node.input) == 3:
+            bias = tensors[node.input[2]].shape
+            shape = tensors[node.output[0]].shape
+            if len(bias) > 2 or any(b not in (1, d) for b, d in zip(bias[::-1], shape[::-1])):
+                raise ValueError("Niezgodny wymiar przesunięcia Gemm.")
+
+
 def _check_inferred(graph, tensors, limits, selects):
     total = sum(math.prod(t.shape) for t in tensors.values())
     if total > 4 * limits.elements:
@@ -180,22 +201,7 @@ def _check_inferred(graph, tensors, limits, selects):
             raise ValueError(f"Nie udało się ustalić typu wyjścia {node.output[0]!r}.")
         if node.op_type == "Div" and not tensors[node.input[0]].dtype.startswith("f"):
             raise ValueError("Div w sieci AIM wymaga liczb zmiennoprzecinkowych.")
-        if node.op_type == "Clip" and any(math.prod(tensors[n].shape) != 1 for n in node.input[1:]):
-            raise ValueError("Granice Clip muszą być pojedynczymi liczbami.")
-        if node.op_type == "Conv":
-            _check_conv(node, tensors)
-        if node.op_type == "Gemm":
-            # ONNX wnioskuje M i N, ale może nie sprawdzić wspólnego wymiaru K.
-            a, b = (tensors[name].shape for name in node.input[:2])
-            attrs = {attr.name: attr.i for attr in node.attribute}
-            if (len(a) != 2 or len(b) != 2
-                    or a[0 if attrs.get("transA") else 1] != b[1 if attrs.get("transB") else 0]):
-                raise ValueError("Niezgodne wymiary macierzy Gemm.")
-            if len(node.input) == 3:
-                bias = tensors[node.input[2]].shape
-                shape = tensors[node.output[0]].shape
-                if len(bias) > 2 or any(b not in (1, d) for b, d in zip(bias[::-1], shape[::-1])):
-                    raise ValueError("Niezgodny wymiar przesunięcia Gemm.")
+        check_sizes(node, tensors)
 
 
 def standard_domain(model):

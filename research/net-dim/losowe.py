@@ -172,7 +172,11 @@ class Builder:
         branches = []
         for name in ("then", "else"):
             first, last = f"{test}_{name}_1", f"{test}_{name}_2"
-            steps = [helper.make_node(self.rng.choice(["Add", "Mul", "Div"]), [self.current, value], [first]),
+            inner, steps = value, []
+            if self.rng.random() < .5:  # Stała, która po optymalizacji powstaje dopiero w gałęzi.
+                inner = f"{test}_{name}_0"
+                steps = [helper.make_node("Sqrt", [value], [inner])]
+            steps += [helper.make_node(self.rng.choice(["Add", "Mul", "Div"]), [self.current, inner], [first]),
                      helper.make_node(self.rng.choice(["Tanh", "Relu", "Neg", "Softmax", "LeakyRelu"]), [first], [last])]
             branches.append(helper.make_graph(steps, name, [], [helper.make_tensor_value_info(
                 last, T.FLOAT, self.rng.choice([None, ["N", "T", self.width]]))]))

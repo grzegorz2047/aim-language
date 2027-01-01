@@ -535,6 +535,27 @@ class Folding(Commands):
                         {"zero": np.int64(0), "axis": ints(0), "rest": ints(-1), "limit": np.float32(1), "half": np.float32(.5)})
         self.assertTrue(self.convert(model, "--json", N=3)["ok"])
 
+    def test_constant_made_inside_a_branch(self):
+        """ONNX Runtime zapisuje wagę utworzoną w gałęzi dwa razy i sam takiego pliku nie otwiera."""
+        branches = [helper.make_graph([node("Sqrt", ["f"], [name + "s"]), node(op, ["r", name + "s"], [name])], name, [],
+                                      [info(name, T.FLOAT, None)]) for name, op in (("a", "Div"), ("b", "Mul"))]
+        model = network([node("Shape", ["x"], ["sh"]), node("Gather", ["sh", "zero"], ["n"]), node("Cast", ["n"], ["f"], to=T.FLOAT),
+                         node("Reshape", ["x", "target"], ["r"]), node("ReduceMax", ["x"], ["top"], keepdims=0),
+                         node("Greater", ["top", "limit"], ["test"]),
+                         node("If", ["test"], ["c"], then_branch=branches[0], else_branch=branches[1]),
+                         node("Mul", ["c", "half"], ["y"])], ["N", 2, 2], ["N", 4],
+                        {"zero": np.int64(0), "target": ints(-1, 4), "limit": np.float32(1), "half": np.float32(.5)})
+        self.assertTrue(self.convert(model, "--json", N=3)["ok"])
+
+    def test_network_that_works_only_for_given_cases(self):
+        """Samo --cases oznacza, że sieci nie wolno uruchamiać na próbach automatycznych."""
+        model = network([node("Sub", ["x", "first"], ["i"]), node("Gather", ["w", "i"], ["e"]), node("Reshape", ["e", "target"], ["r"]),
+                         node("Relu", ["r"], ["y"])], ["N"], ["N", 2, 2],
+                        {"first": np.int64(100), "w": floats(50, 4), "target": ints(-1, 2, 2)}, kind=T.INT64)
+        cases = self.root / "dane.npy"
+        np.save(cases, np.array([[100, 120, 149], [101, 102, 103]]))
+        self.assertTrue(self.convert(model, "--cases", cases, "--json", N=3)["ok"])
+
     def chosen(self, *nodes, shape, **weights):
         """Ułamek 1 wybrany przez Where. Zostaje wagą programu, a w oryginale powstaje po pierwszym kroku."""
         weights = {"zero": np.int64(0), "four": np.int64(4), "one": np.float32(1), "other": np.float32(2), **weights}
@@ -608,7 +629,8 @@ class Folding(Commands):
     def test_every_part_of_the_optimized_network_counts(self):
         """Zmiana wagi, atrybutu, argumentu albo gałęzi daje inny skrót, a zmiana nazwy nie."""
         def form(model):
-            return origin._Optimized(model, "Próba").outputs
+            x = np.ones([d.dim_value for d in model.graph.input[0].type.tensor_type.shape.dim], np.float32)
+            return origin._Optimized(model, "Próba", x).outputs
 
         def conv(weights, strides=(1, 1), pair=("x", "h")):
             return network([node("Conv", ["x", "w"], ["h"], strides=list(strides), kernel_shape=[1, 1], group=1),

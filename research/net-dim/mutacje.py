@@ -110,7 +110,7 @@ CHANGES = [
     ("usunięta zbędna rzecz oryginału", O, "        if name not in before and not present:", "        if False:"),
     ("kontrola budowy w poleceniu", C, "        built = check_structure(sized, pairs)\n", "        built = {}\n"),
     # Ta sama sieć po optymalizacji.
-    ("porównanie po optymalizacji w poleceniu", C, "            check_optimized(sized, model)  #", "            pass  #"),
+    ("porównanie po optymalizacji w poleceniu", C, "            check_optimized(sized, model, cases, auto)  #", "            pass  #"),
     ("różnica tylko po optymalizacji też do sprawdzenia", C, '(origin["exact"] or origin["only_after_optimization"])', 'origin["exact"]'),
     ("najpierw różnice liczb", C, ' and (origin["exact"] or origin["only_after_optimization"]):', ":"),
     ("równe skróty wyjść", O, "    if bound.outputs == program.outputs:\n", "    if True:\n"),
@@ -125,6 +125,8 @@ CHANGES = [
     ("nazwa pierwszej różnicy", O, "for outputs, key in bound.nodes if key not in known for", "for outputs, key in bound.nodes for"),
     ("kształt zapisany jako 0 i -1", O, "            if not inside and node.output[0] in self.shapes:", "            if False:"),
     ("prawdziwy kształt", O, "                args[1], attributes = self.shapes[node.output[0]], ()", "                args[1], attributes = 0, ()"),
+    ("waga gałęzi zapisana dwa razy", O, "if len(unique) < len(branch.initializer):", "if False:"),
+    ("wymiary na własnych danych", C, "check_optimized(sized, model, cases, auto)", "check_optimized(sized, model)"),
     ("kształt liczony w trakcie", O, ' and node.input[1] in fixed]', "]"),
     ("wartości domyślne", O, "            if attr.default_value.type:\n                found", "            if False:\n                found"),
     ("gałęzie w skrócie", O, "self.visit(attr.g, scope, inside=True) if attr.type == attr.GRAPH", "0 if attr.type == attr.GRAPH"),

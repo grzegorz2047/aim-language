@@ -107,7 +107,7 @@ Na końcu AIM prosi ONNX Runtime o zapisanie obu sieci po optymalizacji i sprawd
 | Oryginał z wpisaną długością, zwykłe uruchomienie | te same bity |
 | Ten sam oryginał bez optymalizacji, także wyniki pośrednie i policzone stałe | te same bity |
 | Nietknięty plik bez optymalizacji | te same bity |
-| Nietknięty plik, zwykłe uruchomienie | nic, AIM tylko podaje różnicę |
+| Nietknięty plik, zwykłe uruchomienie | musi się dać uruchomić, a różnicę AIM tylko podaje |
 
 Ostatni wiersz wynika z działania ONNX Runtime. Gdy nie zna długości, inaczej łączy działania, a to potrafi zmienić ostatnie bity. Zwykle to około 0,0000001 wartości wyniku (1,2e-7), a przy wynikach bliskich zera względnie więcej. Raport podaje, w ilu próbach wystąpiła i jaka była największa. Nie jest to błąd konwersji.
 

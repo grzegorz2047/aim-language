@@ -339,7 +339,7 @@ def _verify(args, limits):
     if sized:
         origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
         if proof["exact"] and graph_check["exact"] and (origin["exact"] or origin["only_after_optimization"]):
-            check_optimized(sized, model)  # Próby niczego tu nie rozstrzygają.
+            check_optimized(sized, model, cases, auto)  # Próby niczego tu nie rozstrzygają.
         report.update(dimensions=sized.dimensions, precomputed=sized.precomputed, original=origin)
     # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
     unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."

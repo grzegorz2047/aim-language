@@ -160,41 +160,48 @@ class _Optimized:
     Równe skróty wyjść oznaczają więc te same obliczenia. Nazwy i działania bez wpływu na wynik pomijamy.
     """
 
-    def __init__(self, model, what):
+    def __init__(self, model, what, x):
         self.nodes = []  # Działania jako pary: nazwy wyników i skrót.
-        with TemporaryDirectory() as folder:
+        # Po błędzie Windows może jeszcze trzymać plik otwarty. Ważniejszy jest wtedy powód odmowy.
+        with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             self.folder = Path(folder)
             path = self.folder / "siec.onnx"
             try:
                 make_session(model, save=path)  # Sesja znika od razu, więc pliki są już zamknięte.
                 saved = onnx.load(path, load_external_data=False)
-                self.shapes = self.reshaped(saved)
+                self.shapes = self.reshaped(saved, x)
             except ValueError as exc:
                 raise ValueError(f"{what}: {exc}") from exc
             self.opsets = {item.domain or "ai.onnx": item.version for item in saved.opset_import}
             self.outputs = self.visit(saved.graph, {value.name: f"wejście {i}"
                                                     for i, value in enumerate(saved.graph.input)})
 
-    def reshaped(self, saved):
+    def reshaped(self, saved, x):
         """Prawdziwe wymiary po Reshape ze stałym kształtem.
 
         Ten sam kształt bywa zapisany liczbami albo jako 0 i -1. Nie bierzemy go z przygotowania, bo ONNX Runtime
-        mógł policzyć go inaczej. Wymiary nie zależą od danych, więc wystarczy jedna próba.
+        mógł policzyć go inaczej. Wymiary nie zależą od danych, więc wystarczy jedno wejście x.
         """
         fixed = {tensor.name for tensor in saved.graph.initializer}
         names = [node.output[0] for node in saved.graph.node if node.op_type == "Reshape" and node.input[1] in fixed]
         if not names:
             return {}
         measured = onnx.ModelProto.FromString(saved.SerializeToString())  # Duże wagi są w osobnym pliku.
+        for _, node in flat_nodes(measured.graph):  # Wagę utworzoną w gałęzi ONNX Runtime zapisuje dwa razy.
+            for branch in subgraphs(node) if node.op_type == "If" else ():
+                unique = {tensor.name: tensor for tensor in branch.initializer}
+                if len(unique) < len(branch.initializer):
+                    unique = [onnx.TensorProto.FromString(tensor.SerializeToString()) for tensor in unique.values()]
+                    del branch.initializer[:]
+                    branch.initializer.extend(unique)
         outputs = [f"{name} (wymiary)" for name in names]  # Zajęta nazwa dałaby odmowę.
         for name, output in zip(names, outputs):
             measured.graph.node.append(onnx.helper.make_node("Shape", [name], [output]))
             measured.graph.output.append(onnx.ValueInfoProto(name=output))
         path = self.folder / "wymiary.onnx"
         onnx.save(measured, path)
-        session, entry = make_session(path, optimize=False), saved.graph.input[0]
-        index, x = next(_inputs(None, True, _layout(entry)))
-        return {name: shape.tolist() for name, shape in zip(names, _run(session, outputs, {entry.name: x}, index))}
+        found = _run(make_session(path, optimize=False), outputs, {saved.graph.input[0].name: x}, 0)
+        return {name: shape.tolist() for name, shape in zip(names, found)}
 
     def attributes(self, node, scope):
         found = {attr.name: self.visit(attr.g, scope, inside=True) if attr.type == attr.GRAPH else
@@ -223,14 +230,16 @@ class _Optimized:
         return [scope[value.name] for value in graph.output]
 
 
-def check_optimized(sized, candidate):
+def check_optimized(sized, candidate, cases=None, auto=True):
     """Odmów, gdy ONNX Runtime po optymalizacji liczy oryginał inaczej niż program o sprawdzonej budowie.
 
     Próby mogą takiej różnicy nie pokazać, dlatego porównujemy same sieci po optymalizacji. Różnią się, gdy
     ONNX Runtime nie zamienia rozmiaru na stałą, zamienia go na inną liczbę albo łączy działania w innej kolejności.
     """
     source = sized.source
-    bound, program = _Optimized(source, "Oryginał z wpisanymi wymiarami"), _Optimized(candidate, "Program AIM")
+    _, x = next(_inputs(cases, auto, _layout(source.graph.input[0])))
+    bound = _Optimized(source, "Oryginał z wpisanymi wymiarami", x)
+    program = _Optimized(candidate, "Program AIM", x)
     if bound.outputs == program.outputs:
         return
     reason = ("Oryginał i program mogłyby więc dać inne bity, nawet gdy próby tego nie pokazują. "

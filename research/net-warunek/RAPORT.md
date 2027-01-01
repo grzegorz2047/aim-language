@@ -1,13 +1,14 @@
 # Raport: warunek `if` w programie `net`
 
-Prototyp na gałęzi `claude/net-warunek`, od `main` = `4662387`. Bez PR, scalania i wydania.
+Gałąź `claude/net-warunek`, od `main` = `4662387`, z dołączonym `main` = `f90c553`.
+Opis dla użytkownika: [Warunek if](../../docs/onnx-net-23.md#warunek-if).
 Projekt i uzasadnienie składni: [PROJEKT.md](PROJEKT.md).
 
 ## Wniosek
 
 Warto. Jedna sieć w jednym pliku wybiera drogę sama, a niewybrana gałąź nic nie liczy. Wszystkie
 wymagane kontrole udało się utrzymać bez osłabiania obecnych. Programy bez `if` dają te same bajty,
-decyzje i komunikaty. Przed wydaniem zostają sprawy z listy na końcu.
+decyzje i komunikaty. Ograniczenia są na końcu.
 
 ## Co działa
 
@@ -40,7 +41,8 @@ Każda odmowa ma własny komunikat.
 2. **Liczby.** Dla każdej próby liczy warunek, obie gałęzie i koniec niezmienionej sieci. Kopia
    diagnostyczna ma znacznik wybranej gałęzi, bo dwie gałęzie mogą dać te same liczby.
 3. **Pokrycie.** Pisze, ile prób weszło w każdą gałąź. Zero to „Brak pełnego pokrycia”. Kod
-   zakończenia pozostaje 0, bo struktura, wagi i osobno policzone wyniki są zgodne.
+   zakończenia pozostaje 0, bo struktura, wagi i osobno policzone wyniki są zgodne. Z opcją
+   `--require-branches` brak próby daje kod 2. Różnica między sieciami zawsze daje kod 1.
 
 NaN („to nie liczba”) w warunku:
 
@@ -91,47 +93,102 @@ starsza wersja pomiaru, bez uruchomień na przemian, dała w czterech próbach 0
 krótkiej i 0,03–0,33 ms na pełnej ścieżce (przy około 1,0–1,5 ms). To może być szum, ale nie zostało
 to rozstrzygnięte.
 
+## Pamięć `verify`
+
+Dawniej wszystkie sesje działały naraz i każda gałąź miała własne kopie wag. Teraz sesje powstają
+jedna po drugiej, więc naraz istnieje najwyżej jedna kopia. Przyrost szczytu pamięci ponad to, co
+proces zajmował przed porównaniem, mediana z 5 uruchomień na przemian:
+
+| Sieć | Szczyt dawniej | Szczyt teraz | Czas dawniej | Czas teraz |
+|---|---:|---:|---:|---:|
+| Jeden `if`, waga 64 MiB w obu gałęziach | 1931 MiB | 270 MiB | 4,74 s | 4,85 s |
+| 40 `if`, wspólna waga 4 MiB | 2002 MiB | 57 MiB | 4,62 s | 3,59 s |
+| 120 `if`, wspólna waga 1 MiB | 1355 MiB | 59 MiB | 2,37 s | 1,73 s |
+| 200 małych `if` | 148 MiB | 38 MiB | 1,12 s | 0,88 s |
+| Mały `if`, 20 000 własnych prób | 12 MiB | 32 MiB | 2,05 s | 2,22 s |
+
+Powtórzenie pomiaru. `0e92220` to ostatni commit ze starym sposobem:
+
+```sh
+git worktree add --detach ../aim-przed 0e92220
+python research/net-warunek/pamiec.py ../aim-przed .
+```
+
+Skrypt czyta pamięć z `/proc`, więc działa tylko na Linuksie.
+
+**Kiedy jest wolniej.** Gdy jedna próba daje dziesiątki lub setki megabajtów wyników pośrednich,
+16 prób nie mieści się w jednej porcji i sesje powstają wielokrotnie. Zmierzone przypadki:
+
+| Przypadek | Dawniej | Teraz |
+|---|---:|---:|
+| 290 MiB wyników na próbę, 2 `if` z wagą 60 MiB, 40 własnych prób | 10,6 s i 3,3 GiB | 31,7 s i 1,6 GiB |
+| 4000 drobnych wag w każdej gałęzi | 5,9 s i 611 MiB | 12,0 s i 449 MiB |
+| Jedna waga użyta 200 razy w gałęzi | 9,1 s i 395 MiB | 14,6 s i 425 MiB |
+
+Tu podano cały szczyt procesu, a każdy przypadek zmierzono raz.
+
+**Złośliwy plik.** Najcięższy zbadany plik tuż pod limitem (130 `if` z wagą 61 MiB) liczył się
+5 minut i zajął 509 MiB ponad stan początkowy. Cięższy dostaje odmowę przed utworzeniem sesji.
+Limit nie obejmuje czasu tworzenia całej sieci. Dla pliku 2 MB z 50 `if` i tysiącami drobnych wag
+przegląd oszacował przed ostatnią poprawką około 25 minut. Sieć bez `if` też potrafi liczyć się tak
+długo, więc dla cudzych plików nadal potrzebny jest limit czasu procesu.
+
 ## Sprawdzone
 
-Kod z commita `786b835`, Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, o ile nie zaznaczono inaczej.
+Kod z commita `2e02aae`, Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, o ile nie zaznaczono inaczej.
 
 | Kontrola | Wynik |
 |---|---|
-| Pełny zestaw testów | 3058 testów, w tym 55 nowych. Nie przechodzą tylko 2 pliki, te same co na czystym `main` |
-| Nowe testy na najstarszych wersjach (ONNX 1.17, ONNX Runtime 1.20, Python 3.12) | przechodzą |
-| Programy bez `if`, stary kod kontra nowy | 40 044 przypadki, 0 różnic w bajtach, decyzjach i komunikatach |
-| Wyłączanie nowych kontroli po kolei (`mutacje.py`) | 65 z 65 zauważonych przez testy |
+| Pełny zestaw testów | 3072 testy, w tym 69 nowych. Nie przechodzą tylko 2 pliki, te same co na czystym `main` |
+| CI na Windowsie i Ubuntu | przechodzi |
+| Testy `net` na najstarszych wersjach (ONNX 1.17, ONNX Runtime 1.20, Python 3.12) | 156, wszystkie przechodzą |
+| Programy bez `if`, `main` kontra ta gałąź (`zgodnosc.py`) | 40 044 przypadki, 0 różnic w bajtach, decyzjach i komunikatach |
+| `verify` z sesjami po kolei kontra wszystkie naraz (`kolejno.py`) | 2397 par sieci, 11 985 porównań, każde w 3 wielkościach porcji, 0 różnic w raporcie i komunikatach |
+| Wyłączanie nowych kontroli po kolei (`mutacje.py`) | 101 ze 101 zauważonych przez testy |
 | Losowe sieci z `if` kontra program bez `if` (`losowe.py`, dwa zestawy) | 3000 sieci, 18 000 przebiegów, 0 różnic |
-| Losowe uszkodzenia tych sieci | 36 000, z tego 173 nic nie zmieniały, a wszystkie pozostałe wykryto lub odrzucono |
-| RAM bez `if`, 6 poleceń przy 64 MiB wag | `verify` 4 MiB mniej, pozostałe 0,1–0,2 MiB więcej na 276–515 MiB |
+| Losowe uszkodzenia tych sieci | 36 000, z tego 164 nic nie zmieniały, a wszystkie pozostałe wykryto lub odrzucono |
+| Przykład z dokumentacji | test wykonuje polecenia i porównuje wypisany tekst |
 
-Te 0,1–0,2 MiB to sam większy kod: tyle samo przybywa zaraz po jego wczytaniu, przed pracą z siecią.
+Porównania `kolejno.py` obejmują NaN, nieskończoność, błędy wykonania, uszkodzone modele oraz
+wstrzyknięte błędy budowy sesji i przebiegu.
 
 Dwa pliki, które nie przechodzą także na `main`: `test_persistence` wymaga konta innego niż root,
 a w `test_roadmap_propose` ONNX Runtime przerywa pracę na pustej paczce danych. Pozostałe 11 testów
 z tego drugiego pliku przechodzi.
 
-Na Windowsie (Python 3.14, ONNX Runtime 1.32) inna sesja sprawdziła wcześniejszy commit `7f1455d`:
-51 nowych testów i 49 testów pamięci i limitów przeszło, pokaz dał zgodność 200 z 200. Późniejszych
-poprawek na Windowsie nie sprawdzono.
+Wcześniejszy commit `0e92220` inna sesja sprawdziła na Windowsie z Pythonem 3.14 i ONNX Runtime 1.32.
+Przeszło 55 testów `if` i 79 testów pamięci, limitów i dokumentacji. `losowe.py` dał 1500 sieci,
+9000 przebiegów i 18 000 uszkodzeń bez niezgodności, a pokaz zgodność 200 z 200. Jej 5 celowych zmian
+w kodzie też zostało wykrytych.
 
-### Przegląd nastawiony na obalenie kontroli
+### Przeglądy nastawione na obalenie kontroli
 
-Osobny agent nie znalazł sposobu na fałszywe „zgodne” ani na obejście kontroli budowy grafu.
-Odtworzył za to sześć innych błędów. Wszystkie są poprawione, a testy je obejmują:
+Żaden z trzech przeglądów nie znalazł fałszywego „zgodne”, innego wyniku ani dwóch sesji naraz.
+Znalazły inne błędy. Wszystkie poniższe są poprawione i mają testy.
+
+Pierwszy przegląd, przed liczeniem gałęzi po kolei:
 
 1. `verify` odrzucał poprawną sieć, gdy gałąź używała stałej z głównego grafu.
-2. To samo działo się przy liczbach f16 i kilku działaniach w gałęzi. W obu przypadkach graf
-   pomocniczy zaokrąglał inaczej niż prawdziwa gałąź.
-3. Uszkodzona nazwa gałęzi w pliku ONNX kończyła się surowym błędem Pythona zamiast odmową.
-4. Mały plik z wieloma `if` mógł zająć w `verify` ogromną ilość pamięci. Teraz jest limit.
-5. „Górna granica” szczytu aktywacji była za niska, bo ONNX Runtime trzyma argumenty do końca `If`.
+2. To samo działo się przy liczbach f16 i kilku działaniach w gałęzi.
+3. Uszkodzona nazwa gałęzi kończyła się surowym błędem Pythona zamiast odmową.
+4. Mały plik z wieloma `if` mógł zająć w `verify` ogromną ilość pamięci.
+5. „Górna granica” szczytu aktywacji była za niska.
 6. `convert` odrzucał cudze modele z samym opisem tekstowym przy `If`.
+
+Drugi i trzeci przegląd, po tej zmianie:
+
+1. Gdy oba modele zawodziły w różnych próbach, komunikat podawał późniejszą z nich.
+2. Limit liczył małe liczby całkowite według rozmiaru w pliku, do 8 razy za mało.
+3. Duże wyniki pośrednie dawały porcje po jednej próbie i nawet 10 razy dłuższy czas.
+4. Gałąź z `identity(...)` po własnym `let` gubiła to działanie przy zapisie. `build` i `convert`
+   odmawiały. Błąd był w prototypie od początku.
+5. Komunikat `--require-branches` nie wspominał o próbach, których wybór zmieniła optymalizacja.
+6. Odmowy dla zagnieżdżonego `If` i dla opcji użytej poza `net` podawały mylący powód.
 
 ## Rozmiar
 
-W `aim_lang` przybyło 883 wierszy, ubyło 69. Z tego 207 to nowy plik `branches.py`, a najwięcej
-z reszty trafiło do `verify.py`. Testy mają 906 wierszy.
+W `aim_lang` i `aim.py` przybyło 1048 wierszy, ubyło 76. Z tego 208 to nowy plik `branches.py`,
+a najwięcej z reszty trafiło do `verify.py`.
 
 ## Czego nie sprawdzono
 
@@ -144,17 +201,11 @@ z reszty trafiło do `verify.py`. Testy mają 906 wierszy.
 - Zgłoszenia microsoft/onnxruntime#32131. Wagi używane tylko w gałęzi mają własne testy na
   wszystkich poziomach optymalizacji.
 
-## Przed PR
+## Ograniczenia, które zostają
 
-1. **Decyzja: czy brak pokrycia ma być błędem.** Dziś `verify` bez żadnej próby w jednej gałęzi pisze
-   „Brak pełnego pokrycia”, ale kończy się kodem 0. Skrypt CI tego nie zauważy. Propozycja: zostawić
-   0 domyślnie i dodać opcję, na przykład `--require-branches`, która wtedy daje kod 2. JSON już dziś
-   ma pole `branches_complete`.
-2. **Pamięć `verify` przy dużych sieciach z `if`.** Każda gałąź ma własne kopie wag, a wszystkie sesje
-   działają naraz. Limit to 1 GiB kopii i 256 warunków. Tuż pod limitem proces zajął 2,5 GB. Większe
-   sieci dostają odmowę, także w `convert`. Docelowo gałęzie trzeba liczyć po kolei.
-3. **Cudze modele.** Zdecydować, czy przyjmować stałe w gałęziach i inne warunki. Bez tego `convert`
-   przyda się głównie do plików zbudowanych przez AIM.
-4. **Dokumentacja języka** i opis składni po polsku i angielsku. Teraz jest tylko ten katalog.
-5. **Windows i Python 3.10–3.12** na ostatecznym kodzie, w CI.
-6. Osobna zgoda na PR. `main` prowadzi Codex.
+- **Cudze modele.** `convert` przyjmuje tylko porównanie, a zaraz po nim `If`. Modele z innych
+  narzędzi często mają stałe w gałęziach lub warunek złożony i dostają odmowę z powodem.
+- **Brak pokrycia domyślnie nie jest błędem.** Kod 2 daje dopiero `--require-branches`.
+- **Czas `verify`** przy ogromnych wynikach pośrednich, opisany wyżej. Stałe trzymanie wszystkich
+  sesji byłoby szybsze, ale wróciłoby dawne zużycie pamięci.
+- **`if` w `if`, w `fn` i w `net multi`** nie jest obsługiwane.

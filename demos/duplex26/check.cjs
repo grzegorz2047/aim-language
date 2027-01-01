@@ -301,6 +301,7 @@ async function check(browser, baseUrl, fixtures) {
         stoppedTracks: 0,
         spoken: [],
         cancelCount: 0,
+        autoNetworkFail: false,
         emitInterim(index, transcript) {
           if (!this.sr || !this.sr.onresult) return;
           this.results[index] = Object.assign([{transcript}], {isFinal: false});
@@ -409,11 +410,22 @@ async function check(browser, baseUrl, fixtures) {
           this.onerror = null;
           this.onend = null;
           this.startCalls = 0;
+          this.startTimestamps = [];
+          this.results = [];
           rig.sr = this;
-          rig.results = [];
+          rig.results = this.results;
         }
         start() {
           this.startCalls++;
+          this.startTimestamps.push(performance.now());
+          this.results = [];
+          rig.results = this.results;
+          if (rig.autoNetworkFail) {
+            setTimeout(() => {
+              if (typeof this.onerror === "function") this.onerror({error: "network"});
+              if (typeof this.onend === "function") this.onend();
+            }, 10);
+          }
         }
         stop() {
           if (typeof this.onend === "function") this.onend();
@@ -913,8 +925,167 @@ async function check(browser, baseUrl, fixtures) {
     assert.equal(await page.locator(".msg.user").count(), usersBeforeDedup + 1, "Corrected isFinal for already-committed result indices must not duplicate");
     await page.evaluate(() => window.__micTestRig.finishTts());
 
-    //    7f) recognition.onerror("not-allowed") must shut down microphone cleanly without restart loop,
-    //        and AudioContext failure must stop the opened MediaStreamTrack cleanly.
+    //    7f) Echo-rejected result index must NOT be marked committed: if recognition later appends user words
+    //        to that same result index during barge-in, the glued echo is trimmed and the user's words are answered!
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Gdy twój głos zabrzmi, przerywam w mniej niż ćwierć sekundy.");
+    });
+    const usersBeforeEchoGrow = await page.locator(".msg.user").count();
+    const notesBeforeEchoGrow = await page.locator(".msg.note").count();
+    await page.evaluate(() => {
+      window.__micTestRig.emitInterim(6, "Gdy twój głos zabrzmi");
+    });
+    // Simulate premature VAD/interim commit or first pass rejected as pure echo:
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(6, "Gdy twój głos zabrzmi");
+    });
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeEchoGrow);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeEchoGrow);
+
+    // User now barges in and recognition extends that SAME index 6 with user speech:
+    const aiBeforeEchoGrow = await page.locator(".msg.ai").count();
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.18;
+    });
+    await page.waitForFunction(() => window.speechSynthesis.speaking === false);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01;
+      window.__micTestRig.emitFinal(6, "Gdy twój głos zabrzmi Poproszę bilet ulgowy");
+    });
+    await page.waitForFunction(
+      expected => document.querySelectorAll(".msg.user").length === expected,
+      usersBeforeEchoGrow + 1
+    );
+    assert.equal(
+      await page.locator(".msg.user").last().locator("div").first().textContent(),
+      "Poproszę bilet ulgowy"
+    );
+    await page.waitForFunction(expected => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length === expected && list[list.length - 1].dataset.genState === "done";
+    }, aiBeforeEchoGrow + 1);
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7g) Words spoken after an 800 ms pause in the SAME SpeechRecognition result index
+    //        ("ile kosztuje bilet", 800 ms pause, "do Gdyni jutro rano") must BOTH be sent and answered!
+    const usersBeforePauseCont = await page.locator(".msg.user").count();
+    await page.evaluate(() => {
+      window.aimDuplex.resetVadTurnState();
+      window.__micTestRig.rms = 0.16;
+      window.__micTestRig.emitInterim(7, "ile kosztuje bilet");
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 150);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01; // 800 ms pause -> at 650 ms VAD commits "ile kosztuje bilet"
+    });
+    await page.waitForFunction(
+      expected => document.querySelectorAll(".msg.user").length === expected,
+      usersBeforePauseCont + 1
+    );
+    assert.equal(
+      await page.locator(".msg.user").last().locator("div").first().textContent(),
+      "ile kosztuje bilet"
+    );
+    await page.waitForTimeout(160); // complete ~800 ms total pause
+
+    // User continues the sentence in the SAME result index 7 ("ile kosztuje bilet do Gdyni jutro rano"):
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.18;
+      window.__micTestRig.emitInterim(7, "ile kosztuje bilet do Gdyni jutro rano");
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 225);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.01; // silence -> VAD commits the added words "do Gdyni jutro rano"
+    });
+    await page.waitForFunction(
+      expected => document.querySelectorAll(".msg.user").length === expected,
+      usersBeforePauseCont + 2
+    );
+    assert.equal(
+      await page.locator(".msg.user").last().locator("div").first().textContent(),
+      "do Gdyni jutro rano"
+    );
+    // Late capitalized/punctuated isFinal on the same index 7 must NOT re-send or abort the answer!
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(7, "Ile kosztuje bilet do Gdyni jutro rano?");
+    });
+    await page.waitForFunction(() => {
+      const list = document.querySelectorAll(".msg.ai");
+      return list.length > 0 && list[list.length - 1].dataset.genState === "done";
+    });
+    assert.equal(await page.locator(".msg.user").count(), usersBeforePauseCont + 2);
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7h) Silent-mic garbled echo ("godzinę" instead of "godziny") and ~2.1 s delayed echo after AI stops
+    //        must be rejected, whereas real user replies 600 ms after AI stops repeating the AI's words
+    //        ("godziny pociągów do Sopotu", "ceny biletów poproszę", "godziny pociągów") must be sent COMPLETE!
+    const trainPromptTts = "Mogę podać godziny pociągów albo ceny biletów.";
+    await page.evaluate(tts => {
+      window.__micTestRig.rms = 0.01;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.finishTts();
+    }, trainPromptTts);
+
+    const usersBeforeTrainEcho = await page.locator(".msg.user").count();
+    const notesBeforeTrainEcho1 = await page.locator(".msg.note").count();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(8, "Mogę podać godzinę pociągów");
+    });
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeTrainEcho1);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeTrainEcho, "Garbled echo ('godzinę') must be rejected");
+
+    const notesBeforeTrainEcho2 = await page.locator(".msg.note").count();
+    await page.waitForTimeout(1750); // ~2.15 s total after TTS ended!
+    await page.evaluate(() => {
+      window.__micTestRig.emitFinal(9, "godzinę pociągów");
+    });
+    await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeTrainEcho2);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeTrainEcho, "~2.15 s delayed garbled echo must be rejected");
+
+    const postTtsUserReplies = [
+      "godziny pociągów do Sopotu",
+      "ceny biletów poproszę",
+      "godziny pociągów"
+    ];
+    for (let idx = 0; idx < postTtsUserReplies.length; idx++) {
+      const replyText = postTtsUserReplies[idx];
+      await page.evaluate(tts => {
+        window.__micTestRig.rms = 0.01;
+        window.aimDuplex.resetVadTurnState();
+        window.aimDuplex.speakSentenceChunk(tts);
+        window.__micTestRig.finishTts();
+      }, trainPromptTts);
+      await page.waitForTimeout(600);
+
+      const uBefore = await page.locator(".msg.user").count();
+      const aBefore = await page.locator(".msg.ai").count();
+      await page.evaluate(() => {
+        window.__micTestRig.rms = 0.16; // user's voice starts AFTER AI speech ended!
+      });
+      await page.waitForTimeout(180);
+      await page.evaluate(args => {
+        window.__micTestRig.rms = 0.01;
+        window.__micTestRig.emitFinal(args.slot, args.text);
+      }, {slot: 10 + idx, text: replyText});
+      await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, uBefore + 1);
+      assert.equal(
+        await page.locator(".msg.user").last().locator("div").first().textContent(),
+        replyText,
+        `Post-TTS user reply '${replyText}' must not be trimmed or rejected`
+      );
+      await page.waitForFunction(expected => {
+        const list = document.querySelectorAll(".msg.ai");
+        return list.length === expected && list[list.length - 1].dataset.genState === "done";
+      }, aBefore + 1);
+      await page.evaluate(() => window.__micTestRig.finishTts());
+    }
+
+    //    7i) recognition.onerror("not-allowed") immediate shutdown, repeated "network" error growing backoff
+    //        with a single chat note and clean stop after 4 failures, and AudioContext failure stream cleanup.
     const srShutdown = await page.evaluate(() => {
       const sr = window.__micTestRig.sr;
       const startsBefore = sr.startCalls;
@@ -936,6 +1107,37 @@ async function check(browser, baseUrl, fixtures) {
       srShutdown.opened,
       "MediaStreamTrack must be stopped when SpeechRecognition is refused"
     );
+
+    // Repeated offline "network" failures: must emit ONE note, back off with growing delays, and turn off mic after 4 failures.
+    const notesBeforeNetFail = await page.locator(".msg.note").count();
+    await page.evaluate(() => {
+      window.__micTestRig.autoNetworkFail = true;
+    });
+    await page.click("#micBtn");
+    await page.waitForFunction(() =>
+      !document.getElementById("micBtn").disabled &&
+      /Włącz mikrofon Full-Duplex/.test(document.getElementById("micBtn").textContent)
+    );
+    const netFailReport = await page.evaluate(() => {
+      window.__micTestRig.autoNetworkFail = false;
+      const ts = window.__micTestRig.sr ? window.__micTestRig.sr.startTimestamps.slice() : [];
+      return {
+        timestamps: ts,
+        opened: window.__micTestRig.openedTracks,
+        stopped: window.__micTestRig.stoppedTracks,
+        noteCount: document.querySelectorAll(".msg.note").length,
+        lastNote: document.querySelector(".msg.note:last-of-type")?.textContent || ""
+      };
+    });
+    assert.equal(netFailReport.timestamps.length, 4, "Expected initial start + 3 growing retries before stopping");
+    const d1 = netFailReport.timestamps[1] - netFailReport.timestamps[0];
+    const d2 = netFailReport.timestamps[2] - netFailReport.timestamps[1];
+    const d3 = netFailReport.timestamps[3] - netFailReport.timestamps[2];
+    assert.ok(d1 >= 180 && d2 > d1 + 150 && d3 > d2 + 350, `Expected growing retry delays, got ${d1.toFixed(0)}, ${d2.toFixed(0)}, ${d3.toFixed(0)} ms`);
+    assert.equal(netFailReport.noteCount, notesBeforeNetFail + 1, "Expected exactly ONE chat note across repeated network failures");
+    assert.match(netFailReport.lastNote, /network/);
+    assert.match(netFailReport.lastNote, /wyłączono mikrofon po 4 nieudanych próbach/);
+    assert.equal(netFailReport.stopped, netFailReport.opened, "MediaStreamTrack must be stopped after network retry limit");
 
     await page.evaluate(() => {
       window.__SavedAudioContext = window.AudioContext;
@@ -964,6 +1166,18 @@ async function check(browser, baseUrl, fixtures) {
     assert.equal(tracksAfterThrow.opened, tracksBeforeThrow.opened + 1);
     assert.equal(tracksAfterThrow.stopped, tracksBeforeThrow.stopped + 1, "Opened MediaStreamTrack must be stopped if AudioContext fails");
     assert.match(tracksAfterThrow.lastNote, /Syntetyczny błąd AudioContext/);
+
+    // 7j) Verify Worker Qwen2 pre-tokenizer U+0085 (NEL) and U+FEFF (BOM) parity with aim_lang.weights.bind.
+    const pretokParity = await page.evaluate(async () => ({
+      nel: await window.aimDuplex.pretokenizeInWorker("+\u0085+"),
+      bom: await window.aimDuplex.pretokenizeInWorker("  \ufeff  "),
+      nelSpaces: await window.aimDuplex.pretokenizeInWorker("  \u0085  "),
+      bomWord: await window.aimDuplex.pretokenizeInWorker("\ufeffPolska")
+    }));
+    assert.deepEqual(pretokParity.nel, ["+", "\u0085", "+"]);
+    assert.deepEqual(pretokParity.bom, [" ", " \ufeff", "  "]);
+    assert.deepEqual(pretokParity.nelSpaces, ["  \u0085  "]);
+    assert.deepEqual(pretokParity.bomWord, ["\ufeffPolska"]);
 
     // 8. Verify context window wrap-around past maxSeq (context_length = 44) and prompt_truncated notice.
     await page.locator("#ggufFile").setInputFiles({
@@ -1027,7 +1241,7 @@ async function check(browser, baseUrl, fixtures) {
     assert.deepEqual(problems, []);
     console.log(
       browser.name(),
-      "128/128 probes, OPFS URL-hash & scoped clear, prefill-abort system rollback, live barge-in, post-TTS echo+glued barge-in+click+2-part dedup+mic error cleanup, maxSeq wrap+trunc notice, 4 widths OK"
+      "128/128 probes, OPFS URL-hash, prefill rollback, pause continuation, post-TTS AI-words replies, ~2.1s garbled echo, SR network backoff, U+0085/U+FEFF parity, 4 widths OK"
     );
   } finally {
     await instance.close();
@@ -1037,7 +1251,7 @@ async function check(browser, baseUrl, fixtures) {
 (async () => {
   const htmlBytes = fs.readFileSync(htmlPath);
   const fixtures = {
-    valid: buildSyntheticGgufBuffer({layers: 2, contextLength: 384, suppressEos: true}),
+    valid: buildSyntheticGgufBuffer({layers: 2, contextLength: 512, suppressEos: true}),
     shortCtx: buildSyntheticGgufBuffer({layers: 1, contextLength: 44, suppressEos: true}),
     badLlama: buildSyntheticGgufBuffer({arch: "llama", layers: 1}),
     badQ50: buildSyntheticGgufBuffer({layers: 1, badKType: 6}),

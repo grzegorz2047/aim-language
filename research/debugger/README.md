@@ -186,19 +186,30 @@ Głowica czytająca dostaje Q ze stanu, w którym zmieniły się tylko wybrane g
 |---|---|
 | **D** | jak bardzo zmienia się zapis głowicy, gdy zmienią się wszystkie grupy |
 | **S** | to samo, gdy zmieni się tylko jedna grupa |
-| **N** | ile z tej zmiany znika, gdy jedna grupa zostanie bez zmian |
+| **E** | to samo, gdy zmienią się wszystkie grupy oprócz tej jednej, czyli ile zostaje bez niej |
+| **N** | kwadrat odległości dwóch zapisów: ze wszystkimi grupami i ze wszystkimi bez tej jednej |
 | **kierunek** (`cos`) | czy zmiana od jednej grupy idzie w tę samą stronę co cała |
 | **pełna zmiana** (`pelna`) | gdy zmienią się Q, K i V |
+| **iloczyny** (`iloczyn_S`, `iloczyn_ME`) | zmiana od jednej grupy razy cała zmiana oraz razy zmiana bez tej grupy |
+
+**N nie mówi, czy zmiana maleje.** Może być większe od D. Przykład: jedna grupa ciągnie zapis w lewo, a reszta w prawo. Wtedy D jest małe, a N i E duże.
 
 To kwadraty długości, średnia po słowach od numeru 2. Zdania krótsze niż 3 słowa program odrzuca i o tym pisze. Brak pomiaru to `null`, nigdy zero.
 
 - `--wylaczanie` wybiera, co wstawić zamiast wyniku źródeł: `zero`, `srednia` z innych zdań, `dawca` (drugie zdanie tej samej długości) albo `stala` (podany wektor).
 - `--grupa nazwa=L15.MLP+L16.uwaga` tworzy własne grupy. Każdy składnik musi być w dokładnie jednej.
-- `--kanal L16.H3` liczy osobno zmianę tej głowicy przez V oraz przez Q i K. Suma tych dwóch zwykle nie równa się całości, więc resztę podajemy jako osobną liczbę.
+- `--kanal L16.H3` liczy osobno zmianę tej głowicy przez V oraz przez Q i K. `L16.V1` to wszystkie głowice grupy V1. Pierwszy wiersz pokazuje wielkość zmian w warstwie pośredniej, a drugi ich skutek w głowicy czytającej, gdy nic innego się nie zmienia. To kwadraty długości, więc się nie sumują. Resztę podajemy osobno.
+- `--rodzina` (albo `--rodzina-plik`) dopisuje do zapisu nazwę rodziny zdania.
+
+Przy dwóch i trzech źródłach program liczy też osobny przebieg dla każdego ich podzbioru i podaje **interakcje**: co robią razem ponad to, co robi każde z osobna. Są dwie liczby. Interakcja wektorów dotyczy samych zapisów: to średni kwadrat długości różnicy, nigdy ujemny. Interakcja energii dotyczy kwadratów ich długości: to różnica średnich dla całego zapisu głowicy, więc może być ujemna. **Druga nie oznacza pierwszej:** dwie niezależne zmiany w tę samą stronę nie mają interakcji wektorów, a kwadrat długości i tak rośnie bardziej niż suma.
+
+Zapis JSON ma oprócz miar dla każdego zdania listę `wiersze`: jeden wiersz na zdanie i grupę. Układ opisuje początek pliku `netdbg/paths.py`.
 
 S i N nie muszą się sumować do D, bo uwaga i skala normy nie są liniowe. Liczby dotyczą podanych zdań i jednego sposobu zastępowania. Program nie liczy udziałów ani przedziałów.
 
-Od warstwy źródeł liczymy w FP64, a stan przed nią pochodzi ze zwykłego przebiegu FP32. Na sztucznej sieci wynik zgadza się z osobnym, wolnym rachunkiem słowo po słowie, a 20 celowych błędów zostało wykrytych (`tests/test_paths.py`). Na prawdziwym modelu tego polecenia jeszcze nie uruchomiono.
+Średnia z innych zdań ma osobne wartości dla słowa 0, słowa 1 i dalszych słów, a każde zdanie waży tyle samo. Z `--rozmowa` miara obejmuje też słowa szablonu rozmowy.
+
+Od warstwy źródeł liczymy w FP64, a stan przed nią i tablice RoPE pochodzą ze zwykłego przebiegu FP32. Na sztucznej sieci wynik zgadza się z osobnym, wolnym rachunkiem słowo po słowie, a 34 celowe błędy zostały wykryte (`tests/test_paths.py`). Na prawdziwym modelu tego polecenia jeszcze nie uruchomiono.
 
 ## Czas i pamięć
 

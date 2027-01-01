@@ -111,6 +111,7 @@ class Trace:
         self.resid, self.mid = [], []   # stan przed warstwą i po uwadze
         self.s1, self.s2 = [], []       # skala normalizacji przed uwagą i przed MLP
         self.attn, self.q, self.v, self.z = [], [], [], []   # q po RoPE, takie, jakiego głowica naprawdę użyła
+        self.v_used = {}   # (warstwa, głowica) -> V, którego głowica użyła po przecięciu połączenia. W self.v zostaje V bez przecięcia.
         self.gate, self.act = [], []
         self.logits = self.sf = None
 
@@ -253,7 +254,8 @@ class Runner:
                         inputs[part] = inputs.get(part, x) - self._hidden(t, e, others)
             if inputs:
                 q2, a2, v2, z2 = self._attend(l, *(inputs.get(p, x) for p in "QKV"))
-                q[h], a[h], z[h], vh[h] = q2[h], a2[h], z2[h], v2[g]
+                q[h], a[h], z[h], vh[h] = q2[h], a2[h], z2[h], v2[g].copy()
+                t.v_used[l, h] = vh[h]
         for e in here:
             h = e.piece.index
             at = slice(None) if e.pos is None else e.pos

@@ -85,7 +85,7 @@ def porownaj(s, a):
 
 def step(text):
     piece, _, pos = text.partition(":")
-    if not pos.isdigit():
+    if not pos.isdecimal():
         raise argparse.ArgumentTypeError("Podaj część i numer słowa, np. L23.H4:4.")
     return piece, int(pos)
 
@@ -125,6 +125,8 @@ def read(name):
         return Path(name).read_text("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError(f"Plik {Path(name).name} nie jest zapisany w UTF-8. Zapisz go w tym kodowaniu.") from None
+    except OSError:
+        raise ValueError(f"Nie można odczytać pliku {Path(name).name}. Sprawdź nazwę i katalog.") from None
 
 
 def save_place(name):
@@ -153,9 +155,10 @@ def save(target, r):
 
 
 def saved_result(name):
+    text = read(name)
     try:
-        return json.loads(read(name))
-    except json.JSONDecodeError:
+        return json.loads(text)
+    except (ValueError, RecursionError):   # Także za długa liczba i zbyt głębokie zagnieżdżenie.
         raise ValueError(f"Plik {Path(name).name} nie jest poprawnym zapisem JSON.") from None
 
 
@@ -341,6 +344,12 @@ def ab(s, a):
 
 def drogi(s, a):
     target = save_place(a.zapisz)
+    for method, option, given in (("srednia", "--srednia-plik", a.srednia_plik), ("dawca", "--dawca albo --dawca-plik", a.dawca or a.dawca_plik),
+                                  ("stala", "--stala-plik", a.stala_plik)):
+        if a.wylaczanie == method and not given:
+            raise ValueError(f"--wylaczanie {method} wymaga opcji {option}.")
+        if given and a.wylaczanie != method:
+            raise ValueError(f"Opcja {option} działa tylko razem z --wylaczanie {method}.")
 
     def encode(texts):
         return [s._ids(t, chat=a.rozmowa) for t in texts]
@@ -354,27 +363,50 @@ def drogi(s, a):
         if not name.strip() or not parts.strip() or name.strip() in groups:
             raise ValueError("Grupę podaj raz, jako nazwa=części, np. uwaga=L16.uwaga+L15.uwaga.")
         groups[name.strip()] = parts.split("+")
-    given = {"fit_rows": encode(lines_of(a.srednia_plik)) if a.srednia_plik else None, "constants": saved_result(a.stala_plik) if a.stala_plik else None,
+    constants = saved_result(a.stala_plik) if a.stala_plik else None
+    if a.stala_plik and not isinstance(constants, dict):
+        raise ValueError(f'Plik {Path(a.stala_plik).name} z opcji --stala-plik ma mieć wektor dla każdego źródła: {{"L15.H6": [...]}}.')
+    families = [*a.rodzina, *(lines_of(a.rodzina_plik) if a.rodzina_plik else [])]
+    given = {"fit_rows": encode(lines_of(a.srednia_plik)) if a.srednia_plik else None, "constants": constants, "rodziny": families or None,
              "donors": encode([*a.dawca, *(lines_of(a.dawca_plik) if a.dawca_plik else [])]) if a.dawca or a.dawca_plik else None}
     r = count(lambda **o: paths.Paths(s.m).run(encode(texts), [p for x in a.zrodla for p in x.replace(",", " ").split()], a.czytajaca, a.wylaczanie,
                                                groups or None, channels=a.kanal, texts=texts, **given, **o))
     r["chat"] = a.rozmowa
     end = save(target, r) if target else None
 
-    def value(x):
-        return "nie zmierzono" if x is None else f"{x:.4g}"
+    def value(x, none="nie zmierzono"):
+        return none if x is None else f"{x:.4g}"
+
+    def ways(x):
+        return f"tylko V {value(x['v'])}, tylko Q i K {value(x['qk'])}, cała {value(x['whole'])}"
     lines = [f"Drogi od {', '.join(r['sources'])} do {r['reader']}. Zastępowanie: {r['method_text']}.", *r["notes"]]
+    if a.rozmowa:
+        lines.append("Przy --rozmowa miara obejmuje też słowa szablonu rozmowy, a nie tylko Twoje zdanie.")
     for n, x in enumerate(r["texts"][:a.ile]):
         lines.append(f"Tekst {n + 1} „{x['text']}”: " + (x["reason"] if x["reason"] else f"D {value(x['h']['D'])}, pełna zmiana Q, K i V {value(x['h']['pelna'])}"))
         if x["reason"]:
             continue
-        lines.append(f"  {'grupa':22}{'S: tylko ona':>14}{'N: bez niej':>14}{'kierunek':>14}")
-        lines += [f"  {g:22}{value(x['h']['S'][g]):>14}{value(x['h']['N'][g]):>14}{value(x['h']['cos'][g]):>14}" for g in x["h"]["S"]]
-        lines += [f"  {name}: tylko V {value(c['S']['v'])}, tylko Q i K {value(c['S']['qk'])}, cała {value(c['S']['whole'])}, reszta składnika {value(c['size']['rest'])}"
-                  for name, c in x["channels"].items()]
+        lines.append(f"  {'grupa':22}{'S: tylko ona':>14}{'E: bez niej':>14}{'N: odległość':>14}{'kierunek':>14}")
+        lines += [f"  {g:22}{value(x['h']['S'][g]):>14}{value(x['h']['E'][g]):>14}{value(x['h']['N'][g]):>14}{value(x['h']['cos'][g], 'całość: 0' if x['h']['S'][g] else 'brak zmiany'):>14}" for g in x["h"]["S"]]
+        for name, c in x["channels"].items():
+            lines += [f"  {name}, zmiana w warstwie pośredniej: {ways(c['size'])}, reszta {value(c['size']['rest'])}", f"  {name}, skutek w {r['reader']}: {ways(c['S'])}"]
+        for m in x["maski"]["masks"][1:] if x["maski"] and len(r["sources"]) > 1 else ():
+            lines.append(f"  zastąpione {'+'.join(m['sources'])}: D {value(m['h']['D']['Q'])}, pełna zmiana {value(m['h']['D']['pelna'])}")
+        for m in x["maski"]["interactions"] if x["maski"] else ():
+            vectors, energy = m["h"]["wektory"], m["h"]["energia"]
+            lines.append(f"  razem {' i '.join(m['sources'])}: interakcja wektorów {value(vectors['Q'])} (pełna zmiana {value(vectors['pelna'])}), "
+                         f"interakcja energii {value(energy['Q'])} (pełna zmiana {value(energy['pelna'])})")
     if len(r["texts"]) > a.ile:
-        lines.append(f"Dalsze teksty: {len(r['texts']) - a.ile}. Wszystkie są w zapisie JSON.")
-    lines.append("D, S i N to kwadrat długości zmiany zapisu głowicy, średnia po słowach od 2. N mówi, ile zmiany znika bez tej grupy.")
+        lines.append(f"Dalsze teksty: {len(r['texts']) - a.ile}. " + ("Wszystkie są w zapisie JSON." if target else "Więcej pokaże --ile."))
+    lines.append("D, S, E i N to kwadraty długości, średnia po słowach od 2. D, S i E mówią, jak daleko jest zapis głowicy od zapisu bez zmian: "
+                 "gdy zmienią się wszystkie grupy, tylko ta jedna albo wszystkie bez niej.")
+    lines.append("N to kwadrat odległości dwóch zapisów: ze wszystkimi grupami i ze wszystkimi bez tej jednej. N nie mówi, czy zmiana maleje, i może być większe od D. "
+                 "Ile zostaje bez grupy, mówi E.")
+    if any(x["maski"] and x["maski"]["interactions"] for x in r["texts"][:a.ile]):
+        lines.append("Interakcja wektorów to średni kwadrat długości różnicy, nigdy ujemny. Interakcja energii to różnica średnich kwadratów długości całego zapisu głowicy, "
+                     "więc może być ujemna. Tych dwóch liczb nie porównuje się ze sobą.")
+    if r["channels"]:
+        lines.append("Liczby kanałów to też kwadraty długości. Nie sumują się.")
     lines.append("Dotyczy tylko tych tekstów i tego sposobu zastępowania.")
     if end:
         lines.append(end)
@@ -438,8 +470,14 @@ def kod(s, a):
     return r, f"{r['source']}\n{note}"
 
 
+def at_least_one(text):
+    if not text.isdecimal() or int(text) < 1:
+        raise argparse.ArgumentTypeError("potrzebna jest liczba od 1 w górę")
+    return int(text)
+
+
 def port_number(text):
-    if not text.isdigit() or int(text) > 65535:
+    if not text.isdecimal() or int(text) > 65535:
         raise argparse.ArgumentTypeError("port to liczba od 0 do 65535")
     return int(text)
 
@@ -523,9 +561,11 @@ def main():
     x.add_argument("--dawca-plik", metavar="PLIK", help="to samo z pliku")
     x.add_argument("--stala-plik", metavar="PLIK", help='JSON z wektorem dla każdego źródła: {"L15.H6": [...]}')
     x.add_argument("--grupa", action="append", default=[], metavar="NAZWA=CZĘŚCI", help="np. mlp=L15.MLP+L16.MLP; grupy razem muszą objąć wszystko")
-    x.add_argument("--kanal", action="append", default=[], metavar="GŁOWICE", help="głowice warstwy pośredniej osobno przez V oraz przez Q i K, np. L16.H3+L16.H5")
+    x.add_argument("--kanal", action="append", default=[], metavar="GŁOWICE", help="głowice warstwy pośredniej osobno przez V oraz przez Q i K, np. L16.H3+L16.H5 albo cała grupa L16.V1")
+    x.add_argument("--rodzina", action="append", default=[], metavar="NAZWA", help="rodzina tekstu do zapisu, po jednej na każde zdanie")
+    x.add_argument("--rodzina-plik", metavar="PLIK", help="to samo z pliku")
     x.add_argument("--rozmowa", action="store_true", help="zapisz zdania jako pytania w rozmowie")
-    x.add_argument("--ile", type=int, default=5, help="ile tekstów wypisać")
+    x.add_argument("--ile", type=at_least_one, default=5, help="ile tekstów wypisać")
     x.add_argument("--zapisz", metavar="PLIK", help="zapisz pełny wynik w JSON")
     x = sub.add_parser("wagi", help="jedna część sieci bez żadnego tekstu")
     x.add_argument("czesc")

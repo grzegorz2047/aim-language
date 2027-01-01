@@ -141,6 +141,7 @@ W poniższej tabeli `aim` oznacza zainstalowane polecenie albo wywołanie przez 
 | `aim build siec.aim --max-weights 512MiB --max-steps 8192` | Buduje [większy program `net`](onnx-net-23.md#większe-sieci). Domyślne limity to 64 MiB wag z grafem i 2048 działań. |
 | `aim verify siec.aim --against wzorzec.onnx --cases dane.npy` | [Porównuje program `net` z modelem](onnx-net-23.md#jak-ocenić-wynik) na Twoich danych, warstwa po warstwie. Kod 1 oznacza różnicę, a kod 2 odmowę lub wynik nierozstrzygający. |
 | `aim convert model.onnx --dim seq_len=32 -o siec.aim` | Zamienia sieć zapisaną dla dowolnej długości na [program `net` dla jednej długości](onnx-net-23.md#sieć-dla-dowolnej-długości). Tę samą opcję podaj w `aim verify`. |
+| `aim run siec.aim --tensor '[[2,-4,1,0]]'` | Uruchamia program `net` na podanym wejściu. Przy [kilku wyjściach](onnx-net-23.md#kilka-wyjść) wypisuje obiekt JSON z nazwami wyjść. |
 | `aim verify siec.aim --against wzorzec.onnx --require-branches` | Kończy się kodem 2 także wtedy, gdy w sieci z [warunkiem `if`](onnx-net-23.md#warunek-if) żadna próba nie wybrała którejś gałęzi. |
 | `aim build -O program.aim` | Zapisuje [mniejsze pliki programu](optymalizacja.md) z końcówką `.opt.onnx` i `.opt.safetensors`. |
 | `aim train program.aim` | [Trenuje](trening.md) klasyfikatory i zapisuje po dwa pliki dla każdego, np. `program.rgb.onnx` i `program.rgb.safetensors`. |

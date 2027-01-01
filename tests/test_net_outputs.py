@@ -3,8 +3,10 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import re
+import shlex
 import sys
 import tempfile
 import unittest
@@ -875,6 +877,32 @@ class SizeTests(Commands):
         self.assertFalse(found["exact"])
         self.assertEqual((found["finals"][1]["first_mismatch"]["output"], found["finals"][1]["first_mismatch"]["output_name"]),
                          (1, "b"))
+
+
+class GuideTests(Commands):
+    def test_guide_shows_what_the_commands_really_do(self):
+        """Polecenia z rozdziału o kilku wyjściach wykonujemy po kolei. Blok text to pełny wynik na ekranie."""
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "docs" / "onnx-net-23.md").read_text(encoding="utf-8")
+        section = page.split("\n## Kilka wyjść\n")[1].split("\n## ")[0]
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.root)
+        shown, checked = None, 0
+        for kind, text in re.findall(r"^```([\w-]+)\n(.*?)^```$", section, re.S | re.M):
+            if kind == "aim-net":
+                self.assertEqual(text, (root / "examples" / "net" / "pomiar.aim").read_text(encoding="utf-8"))
+                Path("pomiar.aim").write_text(text, encoding="utf-8")
+                swapped = text.replace("szczyt", "@").replace("srednia", "szczyt").replace("@", "srednia")
+                Path("zamiana.aim").write_text(swapped, encoding="utf-8")
+            elif kind == "sh":
+                shown = "".join(self.cli(*shlex.split(line)[1:]) for line in text.splitlines())
+            elif text.startswith("Zamienione nazwy"):
+                self.assertIn(text, self.cli("verify", "zamiana.aim", "--against", "pomiar.onnx", code=1))
+                checked += 1
+            else:
+                self.assertEqual((kind, text), ("text", shown))
+                checked += 1
+        self.assertEqual(checked, 3)
 
 
 if __name__ == "__main__":

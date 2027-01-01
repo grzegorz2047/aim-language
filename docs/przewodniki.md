@@ -8,7 +8,7 @@ Lista zebrana według wydań. Na początek lepsze są [README](../README.pl.md),
 
 **AIM 24.0** · [Spakuj model GGUF bezstratnie albo wyodrębnij pojedynczy filtr jako kod AIM](gguf-24.md). Polecenie `aim gguf pack` porównuje odtworzone bajty z oryginałem. Polecenie `aim gguf extract` tworzy program `net` z wektorami `vector_f32` i testuje go na CPU. W przykładzie wystarcza plik utworzony przez [generator danych](../tools/gguf_demo24.py).
 
-**AIM 23.0** · [Przetłumacz ONNX na edytowalny kod AIM i sprawdź każdą warstwę](onnx-net-23.md). Polecenie `aim convert` generuje program `net`, zapisuje wagi i wskazuje ewentualne fragmenty `graph`. [Przykładowy program napisany ręcznie](../examples/net/energia.aim) oblicza sumę kwadratów trzech próbek. Sieć może też [wybierać jedną z dwóch części warunkiem `if`](onnx-net-23.md#warunek-if). Model zapisany dla dowolnej długości zamienisz po [podaniu jej w `--dim`](onnx-net-23.md#sieć-dla-dowolnej-długości).
+**AIM 23.0** · [Przetłumacz ONNX na edytowalny kod AIM i sprawdź każdą warstwę](onnx-net-23.md). Polecenie `aim convert` generuje program `net`, zapisuje wagi i wskazuje ewentualne fragmenty `graph`. [Przykładowy program napisany ręcznie](../examples/net/energia.aim) oblicza sumę kwadratów trzech próbek. Sieć może też [wybierać jedną z dwóch części warunkiem `if`](onnx-net-23.md#warunek-if). Jedna sieć może dawać [kilka wyników](onnx-net-23.md#kilka-wyjść). Model zapisany dla dowolnej długości zamienisz po [podaniu jej w `--dim`](onnx-net-23.md#sieć-dla-dowolnej-długości).
 
 **AIM 22.2** · [Które testy pominął program?](aim-222.md) · [Testy funkcji i całego programu](test-programu.md)
 

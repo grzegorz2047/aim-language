@@ -1,0 +1,9 @@
+# Dwa wyniki z jednego przebiegu: największa i średnia głośność sygnału.
+# Uruchom: aim run examples/net/pomiar.aim --tensor "[[2,-4,1,0]]"
+opset 17 ir 8
+net pomiar(probki: [f32; 1, 4]) -> ([f32; 1, 1], [f32; 1, 1]) {
+    let modul = abs(probki)
+    let szczyt = reducemax(modul, axes=[1])
+    let srednia = reducemean(modul, axes=[1])
+    return (szczyt, srednia)
+}

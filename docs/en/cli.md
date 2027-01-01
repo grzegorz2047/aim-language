@@ -141,6 +141,7 @@ In the table below, `aim` means the installed command or a call through `python 
 | `aim build siec.aim --max-weights 512MiB --max-steps 8192` | Builds [a larger `net` program](../onnx-net-23.md#większe-sieci) (guide in Polish). The default limits are 64 MiB of weights with the graph and 2048 operations. |
 | `aim verify siec.aim --against wzorzec.onnx --cases dane.npy` | [Compares a `net` program with a model](../onnx-net-23.md#jak-ocenić-wynik) on your data, layer by layer (guide in Polish). Exit code 1 means a difference and 2 a refusal or an inconclusive result. |
 | `aim convert model.onnx --dim seq_len=32 -o siec.aim` | Turns a network saved for any length into [a `net` program for one length](../onnx-net-23.md#sieć-dla-dowolnej-długości) (guide in Polish). Pass the same option to `aim verify`. |
+| `aim run siec.aim --tensor '[[2,-4,1,0]]'` | Runs a `net` program on the given input. With [several outputs](../onnx-net-23.md#kilka-wyjść) it prints a JSON object with the output names (guide in Polish). |
 | `aim verify siec.aim --against wzorzec.onnx --require-branches` | Also exits with code 2 when a network has an [`if` condition](../onnx-net-23.md#warunek-if) and no sample took one of its branches (guide in Polish). |
 | `aim build -O program.aim` | Saves [smaller program files](../optymalizacja.md) ending in `.opt.onnx` and `.opt.safetensors`. |
 | `aim train program.aim` | [Trains](trening.md) the classifiers and saves two files for each, for example `program.rgb.onnx` and `program.rgb.safetensors`. |

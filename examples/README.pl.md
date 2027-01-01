@@ -66,6 +66,7 @@ Każdy folder w tabelach ma obok link do opisu. Foldery nazwane `lab`, `use` i `
 |---|---|---|
 | [net/energia.aim](net/energia.aim) | Najmniejsza sieć `net`. Suma kwadratów trzech liczb. | [Czytaj](../docs/onnx-net-23.md) |
 | [net/glosnosc.aim](net/glosnosc.aim) | Sieć z warunkiem `if`. Ścisza zbyt głośny sygnał, a cichy zostawia bez zmian. | [Czytaj](../docs/onnx-net-23.md#warunek-if) |
+| [net/pomiar.aim](net/pomiar.aim) | Sieć z dwoma wyjściami. Podaje największą i średnią głośność sygnału. | [Czytaj](../docs/onnx-net-23.md#kilka-wyjść) |
 | [net/uwaga](net/uwaga) | Dwie głowice uwagi, czyli części modelu językowego wybierające ważne słowa. Jedna ma losowe wagi, druga znajduje ostatnie powtórzenie słowa. Kod w trzech plikach, funkcje wołają inne funkcje. | [Czytaj](../docs/funkcje-net-25.md) |
 
 ## Małe aplikacje

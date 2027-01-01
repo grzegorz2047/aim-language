@@ -217,6 +217,91 @@ NaN to wynik działania bez sensownej odpowiedzi, np. logarytmu z liczby ujemnej
 
 Modele z innych programów często wyglądają inaczej, na przykład mają `Not`, `And` lub `Cast` między porównaniem a `If`, warunek podany jako wejście, wagi wewnątrz gałęzi, kilka wyników `If` albo `If` wewnątrz `If`. AIM odmawia wtedy konwersji i podaje powód. Nie próbuje przerabiać takiego grafu.
 
+## Kilka wyjść
+
+Jedna sieć może dawać kilka wyników naraz, np. rozpoznać w zdaniu i zamiar, i przedmiot. Liczy wtedy wspólną część tylko raz. Zwykły `net` przyjmuje jedno wejście i od 1 do 256 wyjść. Dodano to po wydaniu 26.0.
+
+[Przykład pomiar.aim](../examples/net/pomiar.aim) podaje największą i średnią głośność sygnału. Nie wymaga pliku wag. Skopiuj go do nowego katalogu i tam wykonaj poniższe polecenia.
+
+```aim-net
+# Dwa wyniki z jednego przebiegu: największa i średnia głośność sygnału.
+# Uruchom: aim run examples/net/pomiar.aim --tensor "[[2,-4,1,0]]"
+opset 17 ir 8
+net pomiar(probki: [f32; 1, 4]) -> ([f32; 1, 1], [f32; 1, 1]) {
+    let modul = abs(probki)
+    let szczyt = reducemax(modul, axes=[1])
+    let srednia = reducemean(modul, axes=[1])
+    return (szczyt, srednia)
+}
+```
+
+```sh
+aim run pomiar.aim --tensor "[[2,-4,1,0]]"
+```
+
+```text
+{"szczyt": [[4.0]], "srednia": [[1.75]]}
+```
+
+Typy wyjść stoją w nawiasach po `->`, a nazwy w nawiasach po `return`, w tej samej kolejności. Kolejność jest taka jak w pliku ONNX. Jedno wyjście zapisuj bez nawiasów, tak jak dotąd. Funkcja `fn` i gałąź `if` nadal dają jeden wynik.
+
+Dla modelu ONNX z kilkoma wyjściami `convert`, `check`, `build`, `verify`, `inspect` i `run` działają tak samo jak dla jednego. Możesz też użyć `--dim`, `--names`, `--flat` i `--cases`.
+
+### Kiedy net, a kiedy net multi
+
+| Sieć | Czego użyć |
+|---|---|
+| jedno wejście, kilka wyjść, działania znane AIM | zwykły `net` |
+| kilka wejść, działania z kilkoma wynikami (np. `Split`), nieznane działania | [`net multi`](multi-net-25.md) z opcją `--multi` |
+
+Zwykły `net` uruchamia sieć i porównuje jej wyniki z oryginałem. `net multi` sprawdza tylko, czy z kodu da się odtworzyć ten sam graf, a samej sieci nie uruchamia. Zacznij więc od zwykłego `net`.
+
+### Jak AIM porównuje kilka wyjść
+
+```sh
+aim build pomiar.aim
+```
+
+```sh
+aim verify pomiar.aim --against pomiar.onnx
+```
+
+```text
+Zgodna struktura i wagi. Zgodność bitowa warstw i każdego z 2 wyjść na 16 próbach, w tym 0 własnych.
+Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych.
+```
+
+- **Każde wyjście osobno, co do bitu.** Program jest zgodny dopiero wtedy, gdy zgadzają się wszystkie. Przy różnicy `verify` podaje numer i nazwę wyjścia. Numery zaczynają się od zera.
+- **Wyjście, które się nie zmienia.** Jeśli wynik zależy od danych, ale we wszystkich próbach był taki sam, AIM kończy pracę kodem 2 i podaje jego nazwę. Nie wystarczy, że zmieniają się inne wyjścia. Dodaj w `--cases` dane, które go zmienią.
+- **Wyjście, które nie zależy od wejścia**, np. zapisany w modelu numer wersji. AIM je przyjmuje, jeśli zgadzają się budowa, wagi i wartość, a co najmniej jedno inne wyjście zależy od danych. Takie wyjścia są wymienione w komunikacie i w raporcie.
+
+### Zamienione nazwy
+
+Aplikacja często odczytuje wynik po nazwie. Gdy dwa wyjścia zamienią się nazwami, program liczy to samo, a aplikacja dostaje złe liczby. Zamień w kopii przykładu `szczyt` ze `srednia` we wszystkich miejscach i porównaj ją z `pomiar.onnx`. Zobaczysz po jednym takim zdaniu na każde z dwóch wyjść:
+
+```text
+Zamienione nazwy wyjść: program nazywa 'srednia' wynik, który we wzorcu nazywa się 'szczyt', a ta nazwa należy do wyjścia 'srednia'. Aplikacja czytająca wyniki po nazwie dostałaby złe liczby.
+```
+
+To błąd z kodem 1. Każde wyjście ma dwie dobre nazwy: z pliku ONNX i tę, którą nadaje `convert`, np. `present.0.key` i `present_0_key`. Zupełnie nowa nazwa to tylko ostrzeżenie, tak jak przy jednym wyjściu.
+
+### Czego AIM nie przyjmie
+
+Każde wyjście musi być wynikiem osobnego działania. AIM odmawia, gdy wyjściem jest wprost wejście sieci, wprost waga albo warunek `if`, gdy to samo wyjście podano dwa razy i gdy wyjść jest więcej niż 256. Przy [`--dim`](#sieć-dla-dowolnej-długości) odmawia też, gdy którekolwiek wyjście zależy tylko od rozmiaru wejścia.
+
+### Raport JSON
+
+Przy jednym wyjściu raport się nie zmienił. Przy kilku wyjściach zamiast dawnego pola jest lista, po jednym wpisie na wyjście. Dawnego pola wtedy nie ma, więc program, który czyta tylko jedno wyjście, od razu to zauważy.
+
+| Jedno wyjście | Kilka wyjść |
+|---|---|
+| `output` | `outputs`, także w `inspect --json` i `run --json` |
+| `verification.final`, `constant_reference`, `classes_checked`, `class_mismatches` | `verification.finals`, a w każdym wpisie także trzy pozostałe pola |
+| `original.final`, `original.untouched.plain` i `optimized` (przy `--dim`) | `original.finals`, a w `untouched` listy |
+| `renamed_ports` i `missing_metadata.fields` z rodzajem portu | wpisy z rodzajem portu (`port`), numerem (`position`) i nazwą |
+| – | `swapped_ports`: zamienione nazwy |
+| – | `independent_outputs`: wyjścia, które nie zależą od wejścia |
+
 ## Co zostaje w hybrydzie
 
 Dla sieci cyfr z pięcioma operacjami wynik może wyglądać tak. To fragment programu po deklaracjach wag i `graph`.
@@ -259,7 +344,7 @@ Skróty powstają z tych samych bajtów, których użyto do obliczeń. Pole `ref
 
 ### Co sprawdzić przed podmianą modelu w aplikacji
 
-`convert` zachowuje nazwy wejścia i wyjścia, jeśli da się je zapisać w AIM. Nazwa zawierająca na przykład kropkę, jak `input.1`, oraz słowo zastrzeżone, jak `net`, dostaje zamiennik. `convert` i `verify` wypisują wtedy starą i nową nazwę, a w raporcie JSON podają je w polu `renamed_ports`. Użyj nowej nazwy w kodzie, który uruchamia model.
+`convert` zachowuje nazwy wejścia i wyjścia, jeśli da się je zapisać w AIM. Nazwa zawierająca na przykład kropkę, jak `input.1`, oraz słowo zastrzeżone, jak `net`, dostaje zamiennik. `convert` i `verify` wypisują wtedy starą i nową nazwę, a w raporcie JSON podają je w polu `renamed_ports`. Użyj nowej nazwy w kodzie, który uruchamia model. Przy kilku wyjściach AIM pilnuje też, czy ich nazwy [nie są zamienione](#zamienione-nazwy).
 
 Program `net` nie przechowuje metadanych modelu, takich jak nazwy klas w `metadata_props`, opis czy wersja. Brakujące lub inne pozycje modelu, grafu, wejścia i wyjścia są wypisane i zapisane w `missing_metadata`. Kontrola nie obejmuje nazwy producenta ani nazw i opisów poszczególnych węzłów. Obie informacje są ostrzeżeniami i nie zmieniają wyniku porównania.
 
@@ -268,7 +353,7 @@ Jeśli aplikacja potrzebuje metadanych, zachowaj oryginalny model. Oryginalne na
 ### Jak interpretować porównanie
 
 1. **Czy obliczenia są zapisane tak samo?** `structure` sprawdza wersje, typy i kształty wejścia i wyjścia, kolejność i argumenty operacji, atrybuty, połączenia, współdzielenie i bajty używanych wag. Różnice nazw nie wpływają na wynik tej kontroli. Równoważne przekształcenie algebraiczne może nie spełnić tego ścisłego warunku.
-2. **Czy wyniki są identyczne?** `verification.layers` porównuje każdą warstwę bez optymalizacji, `verification.final` cały model w osobnych sesjach z optymalizacjami. Jeśli po edycji warstw nie da się zestawić parami, `layers_compared` ma wartość `false`. Nadal można sprawdzić wynik końcowy. `exact` wymaga identycznych bajtów. Tolerancja `atol=1e-6`, `rtol=1e-5` i różnice pierwszego maksimum dla wyjść wektorowych są raportowane osobno. Stały wynik wzorca, NaN, nieskończoność albo wyjście poza dziedzinę na którejkolwiek próbie uniemożliwiają zaliczenie.
+2. **Czy wyniki są identyczne?** `verification.layers` porównuje każdą warstwę bez optymalizacji, `verification.final` cały model w osobnych sesjach z optymalizacjami ([przy kilku wyjściach](#raport-json) `verification.finals`). Jeśli po edycji warstw nie da się zestawić parami, `layers_compared` ma wartość `false`. Nadal można sprawdzić wynik końcowy. `exact` wymaga identycznych bajtów. Tolerancja `atol=1e-6`, `rtol=1e-5` i różnice pierwszego maksimum dla wyjść wektorowych są raportowane osobno. Stały wynik wzorca, NaN, nieskończoność albo wyjście poza dziedzinę na którejkolwiek próbie uniemożliwiają zaliczenie.
 3. **Ile grafu udało się przepisać?** W raporcie konwersji `native_ops` liczy operacje zapisane w `net`, a `total_ops` obejmuje też operacje w `graph`. Oba liczniki pomijają `Constant` i `Identity`. Te kroki liczone są osobno w `auxiliary_ops` i nadal sprawdzane w oryginalnej kolejności. Pole `fragments` wymienia zachowane fragmenty.
 
 Jeśli wyjście ma dokładnie jeden wymiar większy od 1, `classes_checked` ma wartość `true`, a `class_mismatches` podaje liczbę różnych decyzji. Zero oznacza zgodność porównanych klas. W pozostałych przypadkach `classes_checked` ma wartość `false`, a `class_mismatches` wynosi `null`.
@@ -279,7 +364,7 @@ Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznac
 
 ## Zakres wersji 23.0
 
-Program `net` jest samodzielny. Obsługuje jedno wejście i jedno wyjście o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, domyślnie do 2048 działań i 64 MiB grafu z wagami ([jak zwiększyć limity](#większe-sieci)). Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
+Program `net` jest samodzielny. Obsługuje jedno wejście i [od 1 do 256 wyjść](#kilka-wyjść) o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, domyślnie do 2048 działań i 64 MiB grafu z wagami ([jak zwiększyć limity](#większe-sieci)). Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
 
 Konwerter odrzuca m.in. nieznane operatory, pętle, inne postacie `If` niż [opisana wyżej](#modele-onnx-z-działaniem-if), własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary, których nie podano w [`--dim`](#sieć-dla-dowolnej-długości). Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.
 

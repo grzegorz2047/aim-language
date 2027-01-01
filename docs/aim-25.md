@@ -47,7 +47,7 @@ Na CPU z ONNX Runtime 1.32.0 ten przykład przeszedł 16 automatycznych prób bi
 
 | Funkcja | Co sprawdzamy | Granice wyniku |
 |---|---|---|
-| [Funkcje w kodzie `net`](funkcje-net-25.md) | Konwerter wydziela powtórzenia i porównuje strukturę, wagi oraz obliczenia na próbkach. | Jedno wejście i jedno wyjście o stałych wymiarach. Sugestia nazwy opisuje strukturę. Do ustalenia roli wyuczonej funkcji potrzebny jest eksperyment. |
+| [Funkcje w kodzie `net`](funkcje-net-25.md) | Konwerter wydziela powtórzenia i porównuje strukturę, wagi oraz obliczenia na próbkach. | Jedno wejście o stałych wymiarach i jedno wyjście, a po wydaniu 26.0 także [kilka wyjść](onnx-net-23.md#kilka-wyjść). Sugestia nazwy opisuje strukturę. Do ustalenia roli wyuczonej funkcji potrzebny jest eksperyment. |
 | [Odtwarzanie macierzy FP32](macierz-net-25.md) | AIM sprawdza wszystkie bity, w tym znak zera. Przy braku oszczędności zachowuje pełne tablice. | Po zbudowaniu ONNX macierze mają pełny rozmiar. `--flat` wyłącza też wydzielanie funkcji. |
 | [Graf ze stanem i wieloma portami](multi-net-25.md) | `--multi` sprawdza odtworzenie grafu. `source_bytes_exact` dotyczy bajtów pliku ONNX. Zmiana chronionego zakresu wag blokuje budowę. | Bez wag można obejrzeć kod. Po uzupełnieniu wag ponów konwersję. `inference_verified` i `optimization_enabled` pozostają fałszywe. |
 | [Indeks oferty](aim-6.0.md#wybór-oferty-po-indeksie) i [formularze HTML](pakowanie-html.md) | Sprawdzamy zakres indeksu, remisy, brak dopuszczalnej opcji i zgodność przykładów JSON z wynikiem programu. | Obowiązują zadeklarowane granice tablic. Błędna odpowiedź w przykładach blokuje zapis strony. |

@@ -774,12 +774,13 @@ def compare(original: onnx.ModelProto, candidate: onnx.ModelProto,
     if cases is None and not auto:
         raise ValueError("Bez prób automatycznych trzeba podać dane do porównania.")
     xinfo, yinfos = _layout(a.input[0]), list(map(_layout, a.output))
-    others = list(map(_layout, b.output))
-    if len(yinfos) > 1 and xinfo == _layout(b.input[0]) and yinfos != others:
+    alike = xinfo == _layout(b.input[0])
+    others = list(map(_layout, b.output)) if alike else []
+    if alike and len(yinfos) > 1 and yinfos != others:
         i = next(i for i, (u, v) in enumerate(zip(yinfos, others)) if u != v)
         raise ValueError(f"Niezgodny kształt lub typ wyjścia {i}: wzorzec ma {a.output[i].name!r} {yinfos[i][1]} "
                          f"{list(yinfos[i][0])}, a program {b.output[i].name!r} {others[i][1]} {list(others[i][0])}.")
-    if xinfo != _layout(b.input[0]) or yinfos != others:
+    if not alike or yinfos != others:
         raise ValueError("Niezgodny kształt lub typ wejścia albo wyjścia.")
     shape, dtype = xinfo
     if cases is not None and (not isinstance(cases, np.ndarray) or cases.dtype != dtype

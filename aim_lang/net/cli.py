@@ -499,7 +499,7 @@ def _verify(args, limits):
                       "Bez pomiaru RAM procesu.")
                 if memory.get("both_branches_counted"):
                     print("Szczyt aktywacji to górna granica. Policzono obie gałęzie if, choć działa jedna.")
-            what = f"wszystkich {len(original.graph.output)} wyjść" if several else "wyniku"
+            what = f"każdego z {len(original.graph.output)} wyjść" if several else "wyniku"
             print(f"Zgodna struktura i wagi. Zgodność bitowa warstw i {what} na {proof['cases']} próbach, "
                   f"w tym {proof['user_cases']} własnych.")
             if independent:

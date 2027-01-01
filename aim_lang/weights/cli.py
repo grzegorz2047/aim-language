@@ -122,7 +122,7 @@ def _text(data):
     if action == "fetch":
         return f'Pobrano {data["output"]} ({data["gguf_bytes"]} B, SHA-256: {data["gguf_sha256"]}).'
     if action == "run":
-        return data["text"] if data["text"] else " ".join(map(str, data["generated_tokens"]))
+        return data["text"]
     if action in ("bind", "bind-iq"):
         verb = "Sprawdzono" if data["verified_existing"] else "Zapisano"
         return (f'{verb} graf AIM i plan dla {data["tensors"]} tensorów. '

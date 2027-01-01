@@ -1,10 +1,10 @@
 # Puzzle · Przewidywanie dla K2 Horizon 3.7B
 
-> **Szkic.** Treść zamrozi dopiero następny commit, po ostatnim sprawdzeniu. Model nie jest jeszcze pobrany.
+> **Zamrożone.** Treść obowiązuje od commitu, w którym pojawiło się to zdanie. Model nie był wtedy jeszcze pobrany.
 
 Zapisane 1 stycznia 2027, **przed pobraniem wag i słownika tego modelu**. Znamy tylko jego `config.json`, kod i metadane strony: listę plików, liczbę wag, nazwy znaków początku i końca, szablon rozmowy i nazwy zbiorów treningowych. Niczego w nim nie mierzyliśmy.
 
-**Spodziewamy się obrazu takiego jak w Nanbeige.** Powtarzanie będzie rozłożone na wiele głowic. Jedna reguła „co było potem” zastąpi je razem na powtórzonych ciągach, ale nie opisze większości z nich osobno i nie wystarczy na zwykłym tekście.
+**Spodziewamy się obrazu takiego jak w Nanbeige.** Powtarzanie będzie rozłożone na wiele głowic. Jedna reguła „co było potem” zastąpi je razem na powtórzonych ciągach, ale nie opisze większości z nich osobno i nie wystarczy na zwykłym tekście. Każdą z tych części osobno uważamy za bardziej prawdopodobną niż nie, ale szansę, że sprawdzą się wszystkie naraz, oceniamy tylko na około 30%.
 
 **Obraz z puzzli:** zanim otworzymy czwarte pudełko, zapisujemy, co w nim znajdziemy. Spodziewamy się wielu elementów o podobnej roli, a nie kilku wyraźnych. Nadruki, czyli co elementy przekazują, zostawimy, a wszystkim damy ten sam kształt, czyli gdzie patrzą. Na ciągach obrazek powinien wyjść prawie taki sam, choć ten kształt dobrze pasuje do niewielu elementów. Na zwykłym tekście obrazek się nie zgodzi.
 
@@ -20,7 +20,7 @@ Zapisane 1 stycznia 2027, **przed pobraniem wag i słownika tego modelu**. Znamy
 | Model | Liczby w modelu | Głowice | Ile zysku zabiera wybrany mały obwód |
 |---|---:|---|---|
 | [SmolLM2-135M](WYNIKI-SMOL-2.md) | 0,1 mld | 270 | 59%, 4 klocki |
-| [LFM3-1.7B](WYNIKI-LFM3.md) | 1,7 mld | 176 i 13 warstw splotowych | 39%, 3 klocki |
+| [LFM3-1.7B](WYNIKI-LFM3.md) | 1,7 mld | 176 i 13 warstw splotowych | 39%, 3 klocki: dwie głowice i splot, czyli część łącząca sąsiednie słowa |
 | [Nanbeige4.3-3B](WYNIKI-NANBEIGE.md) | 4,2 mld | 1056, każda użyta dwa razy | 5%, 2 klocki. Najsilniejszy zestaw do 6 klocków zabrał 10,5% na tekstach roboczych |
 | **K2 Horizon 3.7B** | **5,1 mld** | **1152, każda użyta raz** | **przewidujemy mniej niż 20% dla najsilniejszego zestawu do 6 klocków** |
 
@@ -50,12 +50,12 @@ Cztery **główne** składają się na obraz z Nanbeige. Pewność to nasza ocen
 - **P2 ma mniejszy zapas, niż się wydaje.** W Nanbeige 80 klocków zabierało 50% zysku, ale 40 klocków już tylko 27%.
 - **P3 jest ryzykowne, bo liczb reguły nie dopasowujemy do K2.** W Nanbeige sama zmiana punktów za początek tekstu ze 100 na 300 obniżyła wierność na ciągach z 94% do 77%.
 - **P7:** we wcześniejszych modelach przecięcie dawało 144%, 78% i 68% szkody.
-- **P8:** w odpowiadającej części modelu leżało 9 z 10 takich klocków w SmolLM2 i 9 z 10 w Nanbeige, ale tylko 4 z 10 w LFM3.
+- **P8:** w odpowiadającej części modelu leżało 9 z 10 takich klocków w SmolLM2 i 9 z 10 w Nanbeige, ale tylko 4 z 10 w LFM3. W Nanbeige liczymy numer warstwy od 0 do 21, tak samo w obu przejściach.
 - **Naprawy na zwykłym tekście nie przewidujemy.** W Nanbeige pomyliliśmy się co do niej, a wynik wypadł na samej granicy progu.
 
 ## Co powiemy po pomiarze
 
-- **Cztery główne trafione:** obraz z Nanbeige powtórzył się w drugim modelu. Dwa przejścia nie są wtedy konieczne, żeby praca się rozłożyła. Nadal nie znaczy to, że reguła opisuje pojedyncze klocki.
+- **Cztery główne trafione:** obraz z Nanbeige powtórzył się w drugim modelu, o ile przeszły też dwa dodatkowe sprawdziany reguły, C4 i C6, opisane w zasadach niżej. Jeśli któryś nie przeszedł, powiemy tylko, że trafiliśmy cztery główne przewidywania. Dwa przejścia nie są wtedy konieczne, żeby praca się rozłożyła. Nadal nie znaczy to, że reguła opisuje pojedyncze klocki.
 - **P1 chybione:** w K2 mały obwód jest ważny, choć nie musi wystarczać do całego powtarzania. Sama wielkość modelu nie wystarcza więc, żeby rozłożyć pracę. Dwa przejścia Nanbeige są wtedy jednym z możliwych powodów.
 - **P3 chybione:** reguła z liczbami z Nanbeige nie wystarcza w K2. Nie będziemy wiedzieć, czy zawodzi jej postać, czy tylko liczby. Podamy, który próg zawiódł.
 - **P5 albo P6 chybione:** reguła jest lepszym opisem, niż sądzimy.
@@ -82,12 +82,12 @@ Z kryteriów [pierwszej](KRYTERIA-NANBEIGE.md) i [drugiej](KRYTERIA-NANBEIGE-2.m
 | **Nierozstrzygnięte** | Każdy inny przypadek. | Tylko gdy mówi tak reguła poniżej. |
 
 - Wartość równa progowi spełnia „co najmniej”, a nie spełnia „mniej niż” ani „powyżej”.
-- W P2 porównanie z losowymi zestawami liczymy na samych wartościach. Jeśli choć jeden losowy zestaw szkodzi tak samo albo bardziej, P2 jest chybione.
+- W P2 porównanie z losowymi zestawami liczymy na samych wartościach, dla obu stron na tych samych pierwszych 16 ciągach końcowych. Jeśli choć jeden losowy zestaw szkodzi tak samo albo bardziej, P2 jest chybione.
 - Jeśli P2 nie jest trafione, P3–P6 są nierozstrzygnięte. Ich liczby podamy do wiadomości.
 - P6 oceniamy także wtedy, gdy wyłączenie klocków nie szkodzi na zwykłym tekście. Szkodę podamy obok.
 - Jeśli wyłączenie „co było potem” z obwodu P7 szkodzi mniej niż o 0,01 nata, licząc wartość, P7 jest nierozstrzygnięte.
 - Jeśli dolny koniec przedziału zysku na ciągach końcowych jest niższy niż 1 nat, całe przewidywanie jest nierozstrzygnięte. Spodziewamy się 10–14 natów.
-- C4, C6, C8, T0, T1, T3 i T4 z drugiej rundy policzymy do wiadomości i podamy wszystkie. Jeśli zawiedzie C4 albo C6, napiszemy to razem z wynikiem P3 i nie powiemy, że reguła zastępuje klocki.
+- C4, C6, C8, T0, T1, T3 i T4 z drugiej rundy policzymy do wiadomości i podamy wszystkie. W C8 słabsza połowa to tutaj miejsca 23–44, a miejsca 1–22 zostają bez zmian. Jeśli C4 albo C6 nie przejdzie, także gdy będzie nierozstrzygnięte, napiszemy to razem z wynikiem P3. Nie powiemy wtedy, że reguła zastępuje klocki ani że obraz z Nanbeige się powtórzył.
 
 ## Klocki
 

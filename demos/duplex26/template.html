@@ -289,6 +289,7 @@ const ACTION_NAMES = {
 
 const ECHO_TAIL_MS = 3500;
 const BARGE_LATCH_MS = 4500;
+const MIN_WORD_MS = 130;
 let aiSpeaking = false;
 let modelGenerating = false;
 let modelReady = false;
@@ -329,12 +330,19 @@ function wordsRoughlyMatch(a, b) {
   return minLen >= 4 && a.slice(0, 4) === b.slice(0, 4);
 }
 
+function startsLike(words, reference) {
+  return [0, 1].every(k => wordsRoughlyMatch(words[k]?.norm, reference[k]?.norm));
+}
+
 function looksLikeDelayedAiSentenceEcho(text, ttsReference, lastSentence, postTtsBurstMs) {
   if (!ttsReference && !lastSentence) return false;
   const tWords = tokenizeWords(text);
   const ttsWords = tokenizeWords(ttsReference || lastSentence);
   const sentWords = tokenizeWords(lastSentence || ttsReference);
   if (tWords.length === 0 || (ttsWords.length === 0 && sentWords.length === 0)) return false;
+  // A cough is too short to hold the sentence. A user who really repeats the AI's words
+  // ("dzień dobry", "chcę kupić bilet") speaks for at least about 130 ms per word.
+  if (postTtsBurstMs >= tWords.length * MIN_WORD_MS) return false;
 
   if (
     tWords.length >= 2 &&
@@ -351,49 +359,55 @@ function looksLikeDelayedAiSentenceEcho(text, ttsReference, lastSentence, postTt
     }
   }
   const nonTtsWords = tWords.length - matchedCount;
-  const startsLikeSentence =
-    tWords.length >= 3 &&
-    sentWords.length >= 3 &&
-    wordsRoughlyMatch(tWords[0].norm, sentWords[0].norm) &&
-    wordsRoughlyMatch(tWords[1].norm, sentWords[1].norm);
   const startsLikeTts =
-    startsLikeSentence ||
-    (tWords.length >= 3 &&
-      ttsWords.length >= 3 &&
-      wordsRoughlyMatch(tWords[0].norm, ttsWords[0].norm) &&
-      wordsRoughlyMatch(tWords[1].norm, ttsWords[1].norm));
+    tWords.length >= 3 &&
+    ((sentWords.length >= 3 && startsLike(tWords, sentWords)) ||
+      (ttsWords.length >= 3 && startsLike(tWords, ttsWords)));
 
   if (nonTtsWords > 0 && !(startsLikeTts && tWords.length >= 5 && matchedCount >= tWords.length - 1)) {
     return false;
   }
-  if (startsLikeTts && (tWords.length >= 4 || postTtsBurstMs < tWords.length * 130)) {
-    return true;
-  }
-  if (tWords.length >= 3 && nonTtsWords === 0 && postTtsBurstMs < tWords.length * 95) {
-    return true;
-  }
-  return false;
+  return startsLikeTts || (tWords.length >= 3 && nonTtsWords === 0);
 }
 
+// Results that got text while the AI was speaking: key -> {seenAt, words, firstWord, tts}.
 const echoTaintedResultMap = new Map();
 
-function isResultTaintedByDuringTts(resultKeys) {
-  if (!Array.isArray(resultKeys) || resultKeys.length === 0) return false;
-  for (const k of resultKeys) {
-    const seenAt = echoTaintedResultMap.get(k);
-    if (seenAt === undefined) continue;
+function findDuringTtsTaint(resultKeys) {
+  for (const k of resultKeys || []) {
+    const mark = echoTaintedResultMap.get(k);
+    if (!mark) continue;
+    // The user started just before the AI ended. Text seen sooner than it could be said is still an echo.
     if (
       audioState.promotedOverlapTurn &&
       !aiSpeaking &&
       audioState.overlapVoiceStartAt > 0 &&
-      seenAt >= audioState.overlapVoiceStartAt - 25 &&
-      lastTtsEndTime >= seenAt
+      mark.seenAt >= audioState.overlapVoiceStartAt + 80 * mark.words - 25 &&
+      lastTtsEndTime >= mark.seenAt
     ) {
       continue;
     }
-    return true;
+    return mark;
   }
-  return false;
+  return null;
+}
+
+// Words that follow the longest run of AI words at the start of a mixed result.
+function wordsAfterEcho(text, ttsReference) {
+  const spoken = tokenizeWords(text);
+  const tts = tokenizeWords(ttsReference);
+  let echo = 0;
+  let unheard = 0;
+  for (let j = 0; j < tts.length; j++) {
+    let k = 0;
+    while (k < spoken.length && j + k < tts.length && wordsRoughlyMatch(spoken[k].norm, tts[j + k].norm)) k++;
+    if (k > echo) {
+      echo = k;
+      unheard = tts.length - j - k;
+    }
+  }
+  // As many words as the AI still had to say may be the rest of its sentence, heard wrongly.
+  return echo >= 2 && spoken.length - echo > unheard ? spoken.slice(echo).map(t => t.raw) : [];
 }
 
 function isUserPostTtsSpeech() {
@@ -407,19 +421,6 @@ function isRawEchoWindow() {
   if (!lastSpokenTts) return false;
   const now = performance.now();
   return aiSpeaking || (now - lastTtsEndTime < ECHO_TAIL_MS) || (now < latchedBargeInUntil);
-}
-
-function isEchoWindowActive() {
-  if (!lastSpokenTts) return false;
-  if (isUserPostTtsSpeech()) return false;
-  return isRawEchoWindow();
-}
-
-function hasConfirmedMicVoice() {
-  const now = performance.now();
-  if (audioState.turnHadBargeIn === 1 || now < latchedBargeInUntil) return true;
-  if (isUserPostTtsSpeech()) return true;
-  return false;
 }
 
 function clearPostTtsCleanState() {
@@ -620,6 +621,7 @@ window.aimDuplex = {
   resetVadTurnState,
   sliceUtf8Prefix,
   speakSentenceChunk: text => { lastSpokenTts = ""; speakSentenceChunk(text); },
+  speakNextSentence: speakSentenceChunk,
   audioState,
   getLastSpokenTts: () => lastSpokenTts,
   getActiveGenId: () => activeGenId
@@ -1926,32 +1928,49 @@ function ensureWorker() {
 }
 
 function submitUserUtterance(rawTranscript, sourceLabel, opts = {}) {
-  const text = (rawTranscript || "").trim();
+  let text = (rawTranscript || "").trim();
   if (!text) return {accepted: false, cleaned: ""};
   const fromMic = Boolean(opts.fromMic);
   const now = performance.now();
   const hasBargeIn = audioState.turnHadBargeIn === 1 || now < latchedBargeInUntil;
-  const taintedByTts = fromMic && isResultTaintedByDuringTts(opts.resultKeys);
-  const delayedSentenceEcho =
+  let taint = fromMic ? findDuringTtsTaint(opts.resultKeys) : null;
+  // The AI may have added a sentence after the last recognizer event.
+  if (taint && lastSpokenTts.includes(taint.tts)) taint = {...taint, tts: lastSpokenTts};
+  // A result that arrives while the user is still speaking holds something heard earlier,
+  // so the voice measured now does not prove that the user said it.
+  const stillSpeaking = audioState.phase !== 0 && audioState.silenceMs < 100;
+  let delayedSentenceEcho =
     fromMic &&
     !aiSpeaking &&
     (now - lastTtsEndTime < ECHO_TAIL_MS) &&
-    looksLikeDelayedAiSentenceEcho(text, lastSpokenTts, lastSpokenSentence, audioState.maxPostTtsVoiceMs);
+    looksLikeDelayedAiSentenceEcho(text, lastSpokenTts, lastSpokenSentence, stillSpeaking ? 0 : audioState.maxPostTtsVoiceMs);
+  let echoWordsRemoved = false;
+  if ((taint || delayedSentenceEcho) && !hasBargeIn && !audioState.promotedOverlapTurn && isUserPostTtsSpeech()) {
+    // One result may hold the AI's sentence and then the user's short answer ("... do Gdyni tak").
+    const own = wordsAfterEcho(text, taint ? taint.tts : lastSpokenTts);
+    // At least 250 ms: a cough must not turn one wrongly heard word into an answer.
+    if (own.length > 0 && audioState.maxPostTtsVoiceMs >= Math.max(250, own.length * MIN_WORD_MS)) {
+      text = own.join(" ");
+      taint = null;
+      delayedSentenceEcho = false;
+      echoWordsRemoved = true;
+    }
+  }
   const postTtsCleanUser =
     fromMic &&
     !hasBargeIn &&
-    !taintedByTts &&
+    !taint &&
     !delayedSentenceEcho &&
     isUserPostTtsSpeech();
   const echoActive =
     opts.aiSpeaking !== undefined
       ? Boolean(opts.aiSpeaking)
-      : (postTtsCleanUser ? false : isRawEchoWindow());
+      : (postTtsCleanUser ? false : Boolean(taint) || isRawEchoWindow());
   const confirmedMic =
     opts.hadBargeIn !== undefined
       ? Boolean(opts.hadBargeIn)
       : (hasBargeIn || postTtsCleanUser);
-  const ttsRef = opts.ttsReference !== undefined ? opts.ttsReference : (echoActive ? lastSpokenTts : "");
+  const ttsRef = opts.ttsReference !== undefined ? opts.ttsReference : (echoActive ? (taint ? taint.tts : lastSpokenTts) : "");
 
   const gate = runTurnGate(text, ttsRef, {
     fromMic,
@@ -1962,12 +1981,14 @@ function submitUserUtterance(rawTranscript, sourceLabel, opts = {}) {
     appendMessage("note", "AIM turn.wasm odrzucił pogłos głośnika („" + text + "”, pokrycie " + gate.overlapPct + "%)");
     return {accepted: false, cleaned: ""};
   }
+  // The user's own words were accepted, so what these results add later is theirs too.
+  for (const k of opts.resultKeys || []) echoTaintedResultMap.delete(k);
   const interruptedPrev = (confirmedMic && echoActive) || aiSpeaking || modelGenerating;
   resetVadTurnState();
   if (aiSpeaking || modelGenerating) interruptAiNow("Przerwano poprzednią wypowiedź AI");
 
   const metaParts = [sourceLabel || "Wejście"];
-  if (gate.trimmedPrefixBytes > 0) metaParts.push("odcięto echo AI z początku (trim_prefix)");
+  if (gate.trimmedPrefixBytes > 0 || echoWordsRemoved) metaParts.push("odcięto echo AI z początku (trim_prefix)");
   if (interruptedPrev) metaParts.push("barge-in");
   appendMessage("user", gate.cleaned, metaParts.join(" · "));
 
@@ -2076,6 +2097,16 @@ function extractUncommittedRemainder(fullPiece, prevSubmitted) {
   return cur.slice(consume).map(t => t.raw).join(" ").trim();
 }
 
+// Part of `piece` that was not sent yet, when the words `expected` of the sent phrase have not been
+// seen in earlier results. Another index takes them over only if it really repeats one of them.
+function extractAfterSentPhrase(piece, expected, sameSlot) {
+  if (expected.length === 0) return piece;
+  const cur = tokenizeWords(piece);
+  const repeats = expected.some((w, k) => cur[k] && wordsRoughlyMatch(cur[k].norm, w.norm));
+  if (!sameSlot && !repeats) return piece;
+  return extractUncommittedRemainder(piece, expected.map(w => w.raw).join(" "));
+}
+
 let micActive = false;
 let micBusy = false;
 let audioCtx = null;
@@ -2087,10 +2118,27 @@ let recognitionSessionId = 0;
 let recognitionBlocked = false;
 let interimTranscript = "";
 let activeInterimEntries = [];
+// The phrase sent by the VAD before its final result: {first, words, parts, shown, closed}. The recognizer
+// may later join its parts, split them again or move them to other indices, so its words are counted from
+// result `first` on. `parts` keeps the text of each index at the time of sending, also of an index that
+// left the list, because it may come back. `shown` has only the indices that never left.
+// `closed` is set when result `first` is final.
+let sentPhrase = null;
+let currentPieces = [];
 const committedResultMap = new Map();
 const rejectedResultMap = new Map();
-const coalescedChildrenMap = new Map();
 const staleAbsorbedInterimMap = new Map();
+
+function resetRecognitionState() {
+  committedResultMap.clear();
+  rejectedResultMap.clear();
+  echoTaintedResultMap.clear();
+  staleAbsorbedInterimMap.clear();
+  sentPhrase = null;
+  currentPieces = [];
+  activeInterimEntries = [];
+  interimTranscript = "";
+}
 
 async function closeMicrophoneResources() {
   micActive = false;
@@ -2110,13 +2158,7 @@ async function closeMicrophoneResources() {
     audioCtx = null;
     try { await ctx.close(); } catch (_) {}
   }
-  interimTranscript = "";
-  activeInterimEntries = [];
-  committedResultMap.clear();
-  rejectedResultMap.clear();
-  echoTaintedResultMap.clear();
-  coalescedChildrenMap.clear();
-  staleAbsorbedInterimMap.clear();
+  resetRecognitionState();
   el("micBtn").textContent = "Włącz mikrofon Full-Duplex";
   el("micBtn").classList.remove("danger");
   el("micBtn").classList.add("primary");
@@ -2151,13 +2193,7 @@ async function toggleMicrophone() {
 
       micStream = localStream;
       audioCtx = localCtx;
-      committedResultMap.clear();
-      rejectedResultMap.clear();
-      echoTaintedResultMap.clear();
-      coalescedChildrenMap.clear();
-      staleAbsorbedInterimMap.clear();
-      activeInterimEntries = [];
-      interimTranscript = "";
+      resetRecognitionState();
       recognitionBlocked = false;
 
       localTimer = setInterval(() => {
@@ -2178,30 +2214,28 @@ async function toggleMicrophone() {
             resultKeys: pendingEntries.map(e => e.key)
           });
           if (res && res.accepted) {
-            if (pendingEntries.length === 1) {
-              const entry = pendingEntries[0];
-              committedResultMap.set(entry.key, entry.fullPiece);
-              rejectedResultMap.delete(entry.key);
-            } else if (pendingEntries.length > 1) {
-              const first = pendingEntries[0];
-              const mergedText = [first.fullPiece, ...pendingEntries.slice(1).map(e => e.delta)].join(" ").trim();
-              committedResultMap.set(first.key, mergedText);
-              rejectedResultMap.delete(first.key);
-              const children = [];
-              let cumulative = first.fullPiece;
-              for (const child of pendingEntries.slice(1)) {
-                cumulative = (cumulative + " " + child.delta).trim();
-                committedResultMap.set(child.key, child.fullPiece);
-                rejectedResultMap.delete(child.key);
-                children.push({
-                  key: child.key,
-                  index: child.index,
-                  fullPiece: child.fullPiece,
-                  neededWords: tokenizeWords(cumulative).length
-                });
-              }
-              coalescedChildrenMap.set(first.key, children);
+            // A later index may hold words that were sent before these.
+            const last = Math.max(pendingEntries[pendingEntries.length - 1].index, ...(sentPhrase ? sentPhrase.shown : []));
+            let first = pendingEntries[0].index;
+            // Words added to a phrase that the recognizer may still change belong to that phrase.
+            const before = currentPieces.filter(p => p.index < first).pop();
+            if (sentPhrase && before && !before.isFinal && before.index >= sentPhrase.first) {
+              first = sentPhrase.first;
             }
+            // Results before the new phrase keep their own record of what was sent.
+            for (const k of sentPhrase ? sentPhrase.shown : []) {
+              const key = recognitionSessionId + ":" + k;
+              if (k < first && !committedResultMap.has(key)) committedResultMap.set(key, sentPhrase.parts.get(k));
+            }
+            const parts = currentPieces.filter(p => p.index >= first && p.index <= last);
+            sentPhrase = {
+              first,
+              words: tokenizeWords(parts.map(p => p.piece).join(" ")),
+              parts: new Map(parts.map(p => [p.index, p.piece])),
+              shown: parts.map(p => p.index),
+              closed: false
+            };
+            for (const entry of pendingEntries) rejectedResultMap.delete(entry.key);
           } else {
             for (const entry of pendingEntries) {
               rejectedResultMap.set(entry.key, entry.fullPiece);
@@ -2231,58 +2265,91 @@ async function toggleMicrophone() {
               committedResultMap.delete(staleKey);
               rejectedResultMap.delete(staleKey);
               echoTaintedResultMap.delete(staleKey);
-              coalescedChildrenMap.delete(staleKey);
               staleAbsorbedInterimMap.delete(staleKey);
             }
+            if (sentPhrase && sentPhrase.first >= ev.results.length) sentPhrase = null;
+            if (sentPhrase) sentPhrase.shown = sentPhrase.shown.filter(k => k < ev.results.length);
           }
           lastResultsLen = ev.results.length;
           const finalEntries = [];
           const interimEntries = [];
+          let phraseWordsSeen = 0;
+          currentPieces = [];
           for (let i = 0; i < ev.results.length; i++) {
             const key = curSession + ":" + i;
             const piece = (ev.results[i][0].transcript || "").trim();
             if (!piece) continue;
+            const isFinal = ev.results[i].isFinal;
+            const words = tokenizeWords(piece);
+            const mark = echoTaintedResultMap.get(key);
+            if (aiSpeaking) {
+              const alreadySent = (sentPhrase && sentPhrase.parts.get(i) === piece) || committedResultMap.get(key) === piece;
+              if (!mark && !alreadySent) {
+                echoTaintedResultMap.set(key, {
+                  seenAt: performance.now(), words: words.length, firstWord: words[0]?.norm, tts: lastSpokenTts
+                });
+              } else if (mark && !mark.tts.includes(lastSpokenTts)) {
+                // The next sentence of the same turn, or a new turn while the old echo is still open.
+                mark.tts = lastSpokenTts.includes(mark.tts) ? lastSpokenTts : mark.tts + " " + lastSpokenTts;
+              }
+            } else if (
+              mark && !audioState.promotedOverlapTurn && isUserPostTtsSpeech() &&
+              !wordsRoughlyMatch(words[0]?.norm, mark.firstWord) && !startsLike(words, tokenizeWords(mark.tts))
+            ) {
+              // The recognizer replaced the echo with what the user says now.
+              echoTaintedResultMap.delete(key);
+            }
+
+            const prevSubmitted = committedResultMap.get(key);
+            let delta;
+            let partOfSentPhrase = false;
+            if (sentPhrase && i >= sentPhrase.first) {
+              const expected = sentPhrase.words.slice(phraseWordsSeen);
+              const knownPiece = sentPhrase.parts.get(i);
+              // Old text whose words had already moved to an earlier result is not a part of the phrase.
+              if (knownPiece !== undefined || staleAbsorbedInterimMap.get(key) !== piece) phraseWordsSeen += words.length;
+              if (i > sentPhrase.first && knownPiece === piece &&
+                  prevSubmitted === undefined && sentPhrase.shown.includes(i)) {
+                if (expected.length > 0) {
+                  // Sent before and not changed since.
+                  currentPieces.push({index: i, piece, isFinal});
+                  if (isFinal) committedResultMap.set(key, piece);
+                  continue;
+                }
+                // Its words moved to an earlier result and the old text stayed behind.
+                staleAbsorbedInterimMap.set(key, piece);
+              }
+              // Once the first result is final, an index that the phrase never used holds new speech.
+              if (prevSubmitted === undefined && expected.length > 0 && (knownPiece !== undefined || !sentPhrase.closed)) {
+                partOfSentPhrase = true;
+                // Much longer text with none of the expected words is a new phrase under an old index.
+                const sameSlot = i === sentPhrase.first || (sentPhrase.shown.includes(i) && words.length <= expected.length + 1);
+                delta = extractAfterSentPhrase(piece, expected, sameSlot);
+              }
+            }
             if (staleAbsorbedInterimMap.has(key)) {
-              if (!ev.results[i].isFinal && staleAbsorbedInterimMap.get(key) === piece) continue;
+              if (staleAbsorbedInterimMap.get(key) === piece) {
+                if (isFinal) committedResultMap.set(key, piece);
+                continue;
+              }
               staleAbsorbedInterimMap.delete(key);
             }
-            if (aiSpeaking && !echoTaintedResultMap.has(key)) {
-              echoTaintedResultMap.set(key, performance.now());
-            }
-            if (coalescedChildrenMap.has(key)) {
-              const curWordsLen = tokenizeWords(piece).length;
-              const remaining = [];
-              for (const child of coalescedChildrenMap.get(key)) {
-                if (curWordsLen >= child.neededWords) {
-                  committedResultMap.delete(child.key);
-                  rejectedResultMap.delete(child.key);
-                  echoTaintedResultMap.delete(child.key);
-                  const childRes = ev.results[child.index];
-                  if (childRes && !childRes.isFinal && (childRes[0].transcript || "").trim() === child.fullPiece) {
-                    staleAbsorbedInterimMap.set(child.key, child.fullPiece);
-                  }
-                } else {
-                  remaining.push(child);
-                }
-              }
-              if (remaining.length > 0 && !ev.results[i].isFinal) coalescedChildrenMap.set(key, remaining);
-              else coalescedChildrenMap.delete(key);
-            }
+            currentPieces.push({index: i, piece, isFinal});
             if (rejectedResultMap.get(key) === piece) continue;
-            const prevSubmitted = committedResultMap.get(key);
-            const delta = prevSubmitted !== undefined ? extractUncommittedRemainder(piece, prevSubmitted) : piece;
+            if (!partOfSentPhrase) {
+              delta = prevSubmitted !== undefined ? extractUncommittedRemainder(piece, prevSubmitted) : piece;
+            }
             if (!delta) {
-              if (ev.results[i].isFinal && prevSubmitted !== undefined) {
-                committedResultMap.set(key, piece);
-              }
+              if (isFinal) committedResultMap.set(key, piece);
               continue;
             }
-            if (ev.results[i].isFinal) {
+            if (isFinal) {
               finalEntries.push({key, index: i, fullPiece: piece, delta});
             } else {
               interimEntries.push({key, index: i, fullPiece: piece, delta});
             }
           }
+          if (sentPhrase && ev.results[sentPhrase.first]?.isFinal) sentPhrase.closed = true;
           activeInterimEntries = interimEntries;
           interimTranscript = interimEntries.map(e => e.delta).join(" ").trim();
           if (finalEntries.length > 0) {
@@ -2342,8 +2409,8 @@ async function toggleMicrophone() {
             if (!micActive || recognition !== localRec || recognitionBlocked) return;
             curSession = ++recognitionSessionId;
             lastResultsLen = 0;
-            activeInterimEntries = [];
-            interimTranscript = "";
+            // Keys of the previous session are never used again.
+            resetRecognitionState();
             try {
               localRec.start();
             } catch (_) {

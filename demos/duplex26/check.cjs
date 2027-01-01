@@ -1076,7 +1076,7 @@ async function check(browser, baseUrl, fixtures) {
       await page.evaluate(() => {
         window.__micTestRig.rms = 0.16; // user's voice starts AFTER AI speech ended!
       });
-      await page.waitForTimeout(180);
+      await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 150);
       await page.evaluate(args => {
         window.__micTestRig.rms = 0.01;
         window.__micTestRig.emitFinal(args.slot, args.text);
@@ -1100,14 +1100,15 @@ async function check(browser, baseUrl, fixtures) {
       window.aimDuplex.resetVadTurnState();
       window.aimDuplex.speakSentenceChunk("Dzień dobry! Witam na dworcu.");
       window.__micTestRig.finishTts();
-      window.aimDuplex.speakSentenceChunk(tts);
+      window.aimDuplex.speakNextSentence(tts);
       window.__micTestRig.finishTts();
     }, trainPromptTts);
+    assert.equal(await page.evaluate(() => window.aimDuplex.getLastSpokenTts()), "Dzień dobry! Witam na dworcu. " + trainPromptTts);
     const usersBeforeCoughEcho = await page.locator(".msg.user").count();
     const notesBeforeCoughEcho1 = await page.locator(".msg.note").count();
     await page.waitForTimeout(300);
     await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 150);
     await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
     await page.waitForTimeout(400);
     await page.evaluate(tts => {
@@ -1128,7 +1129,7 @@ async function check(browser, baseUrl, fixtures) {
     }, trainPromptTts);
     await page.waitForTimeout(300);
     await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 150);
     await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
     await page.waitForTimeout(400);
     await page.evaluate(tts => {
@@ -1259,6 +1260,456 @@ async function check(browser, baseUrl, fixtures) {
     await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notesBeforeTailReject);
     assert.equal(await page.locator(".msg.user").count(), usersBeforeOverlap + 1, "Short speaker tail must still be rejected as echo");
     assert.match(await page.locator(".msg.note").last().textContent(), /odrzucił pogłos głośnika/);
+
+    //    7h_repeat) A user who really says the AI's last words again must be sent complete.
+    //               The same words after a short cough are still an echo (7h_cough).
+    const repeatedReplies = [
+      ["Dzień dobry!", "dzień dobry"],
+      ["Chcesz kupić bilet do Gdyni?", "chcę kupić bilet do Gdyni"],
+      ["Pociąg do Gdyni odjeżdża o ósmej.", "pociąg do Gdyni o dziewiątej"]
+    ];
+    for (let idx = 0; idx < repeatedReplies.length; idx++) {
+      const [aiText, replyText] = repeatedReplies[idx];
+      const usersBefore = await page.locator(".msg.user").count();
+      await page.evaluate(tts => {
+        window.__micTestRig.rms = 0.005;
+        window.aimDuplex.resetVadTurnState();
+        window.aimDuplex.speakSentenceChunk(tts);
+        window.__micTestRig.finishTts();
+      }, aiText);
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
+      const neededMs = replyText.split(" ").length * 150;
+      await page.waitForFunction(ms => window.aimDuplex.audioState.postTtsVoiceMs >= ms, neededMs);
+      // The recognizer gives the final result after the user has stopped speaking.
+      await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+      await page.waitForFunction(() => window.aimDuplex.audioState.silenceMs >= 100);
+      await page.evaluate(args => window.__micTestRig.emitFinal(args.slot, args.text), {slot: 22 + idx, text: replyText});
+      await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBefore + 1);
+      assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), replyText);
+      await waitForActiveGenDone();
+      await page.evaluate(() => window.__micTestRig.finishTts());
+    }
+
+    //    7h_rejected) Echo which only one rule can stop.
+    async function expectEchoRejected(label, emit) {
+      const users = await page.locator(".msg.user").count();
+      const notes = await page.locator(".msg.note").count();
+      await emit();
+      await page.waitForFunction(prev => document.querySelectorAll(".msg.note").length > prev, notes);
+      assert.match(await page.locator(".msg.note").last().textContent(), /odrzucił pogłos głośnika/, label);
+      assert.equal(await page.locator(".msg.user").count(), users, label);
+    }
+
+    // A new AI sentence cancels the "user is speaking" state left by earlier noise.
+    await page.evaluate(() => {
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Chwileczkę.");
+      window.__micTestRig.finishTts();
+      window.__micTestRig.rms = 0.167;
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 700);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForFunction(() => window.aimDuplex.audioState.phase === 0);
+    await page.evaluate(tts => {
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.finishTts();
+    }, trainPromptTts);
+    await page.waitForTimeout(300);
+    await expectEchoRejected("Echo of a new AI sentence after earlier noise", () =>
+      page.evaluate(() => window.__micTestRig.emitFinal(25, "ceny biletów")));
+
+    // Interim text heard while the AI was speaking stays an echo when a later cough ends the turn.
+    await page.evaluate(tts => {
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.emitInterim(26, "godziny pociągów");
+      window.__micTestRig.finishTts();
+    }, trainPromptTts);
+    await page.waitForTimeout(300);
+    await expectEchoRejected("VAD commit of an interim heard during AI speech", async () => {
+      await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
+      await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 300);
+      await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    });
+
+    // The first text of the echo arrives just after the user started over the end of the AI.
+    await page.evaluate(tts => {
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.rms = 0.167;
+    }, trainPromptTts);
+    await page.waitForFunction(() => window.aimDuplex.audioState.duringTtsVoiceMs >= 75);
+    await page.evaluate(() => {
+      window.__micTestRig.emitInterim(27, "godziny pociągów albo");
+      window.__micTestRig.finishTts();
+    });
+    // At least 675 ms, so that the rule for a short cough does not stop the echo first.
+    await page.waitForFunction(() => window.aimDuplex.audioState.promotedOverlapTurn === true && window.aimDuplex.audioState.postTtsVoiceMs >= 675);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await expectEchoRejected("Three words seen sooner than the user could say them", () =>
+      page.evaluate(() => window.__micTestRig.emitFinal(27, "godziny pociągów albo ceny biletów")));
+
+    //    7h_mixed) One result holds the AI's words and then the user's answer, or the recognizer
+    //              replaces the echo with the answer. Only the answer may be sent.
+    const mixedAnswers = [
+      {ai: "Chcesz kupić bilet do Gdyni?", interim: "chcesz kupić bilet", final: "chcesz kupić bilet do gdyni tak", answer: "tak"},
+      {ai: "Chcesz kupić bilet do Gdyni?", interim: "", final: "chcesz kupić bilet do gdyni nie", answer: "nie"},
+      {ai: trainPromptTts, interim: "mogę podać godziny", final: "ceny biletów", answer: "ceny biletów"}
+    ];
+    for (let idx = 0; idx < mixedAnswers.length; idx++) {
+      const mixed = mixedAnswers[idx];
+      const usersBefore = await page.locator(".msg.user").count();
+      await page.evaluate(args => {
+        window.aimDuplex.resetVadTurnState();
+        window.aimDuplex.speakSentenceChunk(args.ai);
+        if (args.interim) window.__micTestRig.emitInterim(args.slot, args.interim);
+        window.__micTestRig.finishTts();
+        window.__micTestRig.rms = 0.167;
+      }, {...mixed, slot: 28 + idx});
+      await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 300);
+      await page.evaluate(args => {
+        window.__micTestRig.rms = 0.005;
+        window.__micTestRig.emitFinal(args.slot, args.final);
+      }, {...mixed, slot: 28 + idx});
+      await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBefore + 1);
+      assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), mixed.answer);
+      if (mixed.final !== mixed.answer) assert.match(await page.locator(".msg.user").last().locator("small").textContent(), /trim_prefix/);
+      await waitForActiveGenDone();
+      await page.evaluate(() => window.__micTestRig.finishTts());
+    }
+
+    // The echo of the previous AI sentence arrives after the user's turn was sent.
+    const usersBeforePreviousEcho = await page.locator(".msg.user").count();
+    await page.evaluate(tts => {
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      window.__micTestRig.emitInterim(31, "mogę podać godziny");
+      window.__micTestRig.finishTts();
+      window.__micTestRig.rms = 0.167;
+    }, trainPromptTts);
+    await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 300);
+    await page.evaluate(() => {
+      window.__micTestRig.rms = 0.005;
+      window.__micTestRig.emitFinal(32, "poproszę");
+    });
+    await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBeforePreviousEcho + 1);
+    await expectEchoRejected("Late echo after the user's turn", () =>
+      page.evaluate(tts => window.__micTestRig.emitFinal(31, tts), trainPromptTts));
+    await waitForActiveGenDone();
+    await page.evaluate(() => window.__micTestRig.finishTts());
+
+    //    7h_resplit) The recognizer joins the parts already sent, leaves a stale interim behind,
+    //                then splits them again. Only words that were not sent may follow.
+    const usersBeforeResplit = await page.locator(".msg.user").count();
+    await page.evaluate(() => {
+      window.aimDuplex.resetVadTurnState();
+      window.__micTestRig.rms = 0.167;
+      window.__micTestRig.emitMulti(33, [
+        {index: 33, transcript: "ile kosztuje", isFinal: false},
+        {index: 34, transcript: "bilet", isFinal: false}
+      ]);
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 200);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBeforeResplit + 1);
+    const resplitGenId = await page.evaluate(() => String(window.aimDuplex.getActiveGenId()));
+    await page.evaluate(() => window.__micTestRig.emitInterim(33, "ile kosztuje bilet"));
+    await waitForActiveGenDone();
+    await page.evaluate(() => {
+      window.__micTestRig.finishTts();
+      window.aimDuplex.resetVadTurnState();
+      window.__micTestRig.rms = 0.167;
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 300);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForFunction(() => window.aimDuplex.audioState.phase === 0);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeResplit + 1, "Noise must not send the stale interim 'bilet' again");
+    await page.evaluate(() => window.__micTestRig.emitMulti(33, [
+      {index: 33, transcript: "ile kosztuje", isFinal: true},
+      {index: 34, transcript: "bilet", isFinal: true}
+    ]));
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator(".msg.user").count(), usersBeforeResplit + 1, "A phrase split again must not be sent twice");
+    assert.equal(await page.evaluate(() => String(window.aimDuplex.getActiveGenId())), resplitGenId);
+
+    // Other orders of the same phrase: the first part becomes final alone, or three parts become two.
+    const phraseOrders = [
+      {parts: ["ile kosztuje", "bilet"], finals: [["ile kosztuje"], ["ile kosztuje", "bilet"]]},
+      {parts: ["ile kosztuje", "bilet", "do Gdyni"], finals: [["ile kosztuje bilet", "do Gdyni"]]}
+    ];
+    for (const order of phraseOrders) {
+      const usersBefore = await page.locator(".msg.user").count();
+      await page.evaluate(parts => {
+        const rig = window.__micTestRig;
+        window.aimDuplex.resetVadTurnState();
+        window.__phraseBase = rig.results.length;
+        rig.rms = 0.167;
+        rig.emitMulti(rig.results.length, parts.map((t, k) => ({index: window.__phraseBase + k, transcript: t, isFinal: false})));
+      }, order.parts);
+      await page.waitForFunction(() => window.aimDuplex.audioState.speechMs >= 200);
+      await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+      await page.waitForFunction(expected => document.querySelectorAll(".msg.user").length === expected, usersBefore + 1);
+      assert.equal(await page.locator(".msg.user").last().locator("div").first().textContent(), order.parts.join(" "));
+      for (const finals of order.finals) {
+        await page.evaluate(list => {
+          const rig = window.__micTestRig;
+          rig.results.length = window.__phraseBase;
+          rig.emitMulti(window.__phraseBase, list.map((t, k) => ({index: window.__phraseBase + k, transcript: t, isFinal: true})));
+        }, finals);
+        await page.waitForTimeout(100);
+      }
+      await waitForActiveGenDone();
+      assert.equal(await page.locator(".msg.user").count(), usersBefore + 1, "Sent once: " + order.parts.join(" | "));
+      await page.evaluate(() => window.__micTestRig.finishTts());
+    }
+
+    //    7h_rules) Each case below is stopped by one rule only.
+    // A cough of 200 ms after the AI, then an echo that is not an exact copy of the sentence.
+    const coughEchoes = [
+      [["Dzień dobry!"], "dzień dobry", 175],
+      [["Dzień dobry!", "Mogę podać godziny pociągów."], "dzień dobry mogą podać godziny pociągów", 175],
+      [["Dzień dobry!", "Witam na dworcu.", trainPromptTts], "mogę podać godziny pociągów albo sceny biletów", 175],
+      [[trainPromptTts], "godziny pociągów albo ceny", 175],
+      [["Chcesz kupić bilet do Gdyni?"], "chcesz kupić bilet do dyni", 175],
+      [["Chcesz kupić bilet do Gdyni?"], "chcesz kupić bilet do gdyni i", 175],
+      [["Wolisz kawę czy herbatę?"], "wolisz kawę czy herbatę czy herbatę", 175],
+      [["Chcesz bilet normalny czy ulgowy?"], "ulgowy bilet normalny", 275]
+    ];
+    for (const [sentences, echoText, coughMs] of coughEchoes) {
+      await page.evaluate(list => {
+        window.aimDuplex.resetVadTurnState();
+        window.aimDuplex.speakSentenceChunk(list[0]);
+        for (const s of list.slice(1)) window.aimDuplex.speakNextSentence(s);
+        window.__micTestRig.finishTts();
+        window.__micTestRig.rms = 0.167;
+      }, sentences);
+      await page.waitForFunction(ms => window.aimDuplex.audioState.postTtsVoiceMs >= ms, coughMs);
+      await expectEchoRejected("Cough and echo: " + echoText, () => page.evaluate(t => {
+        window.__micTestRig.rms = 0.005;
+        window.__micTestRig.emitFinal(window.__micTestRig.results.length, t);
+      }, echoText));
+    }
+
+    // An echo corrected in silence stays an echo, also when a later cough ends the turn.
+    await page.evaluate(tts => {
+      const rig = window.__micTestRig;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk(tts);
+      rig.emitInterim(rig.results.length, "mogę podać");
+      rig.finishTts();
+      rig.emitInterim(rig.results.length - 1, "godziny pociągów");
+    }, trainPromptTts);
+    await expectEchoRejected("Echo corrected in silence", async () => {
+      await page.evaluate(() => { window.__micTestRig.rms = 0.167; });
+      await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 300);
+      await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    });
+
+    // A result opened during the first AI sentence also holds the second one.
+    await page.evaluate(() => {
+      const rig = window.__micTestRig;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Dzień dobry.");
+      rig.emitInterim(rig.results.length, "dzień dobry");
+      window.aimDuplex.speakNextSentence("Wolisz kawę czy herbatę?");
+      rig.emitInterim(rig.results.length - 1, "dzień dobry wolisz kawę");
+      rig.finishTts();
+    });
+    await expectEchoRejected("Echo of two sentences in one result", () =>
+      page.evaluate(() => window.__micTestRig.emitFinal(window.__micTestRig.results.length - 1, "dzień dobry wolisz kawę czy herbatę")));
+
+    // The second sentence starts after the last recognizer event of the first one.
+    await page.evaluate(() => {
+      const rig = window.__micTestRig;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Dzień dobry.");
+      rig.emitInterim(rig.results.length, "dzień dobry");
+      window.aimDuplex.speakNextSentence("W czym mogę pomóc?");
+      rig.finishTts();
+    });
+    await expectEchoRejected("Echo with a sentence added after its interim", () =>
+      page.evaluate(() => window.__micTestRig.emitFinal(window.__micTestRig.results.length - 1, "dzień dobry w czym mogę pomóc")));
+
+    // The recognizer corrects the first word of the echo while there is noise.
+    await page.evaluate(() => {
+      const rig = window.__micTestRig;
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Wolisz kawę czy herbatę?");
+      rig.emitInterim(rig.results.length, "wolę kawę");
+      rig.finishTts();
+      rig.rms = 0.167;
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 600);
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+    await page.waitForFunction(() => window.aimDuplex.audioState.silenceMs >= 100);
+    await expectEchoRejected("Echo with a corrected first word", () =>
+      page.evaluate(() => window.__micTestRig.emitFinal(window.__micTestRig.results.length - 1, "wolisz kawę czy herbatę")));
+
+    // A final that arrives while the user is still answering is the AI's sentence, not the answer.
+    await page.evaluate(() => {
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Dokąd chcesz jechać?");
+      window.__micTestRig.finishTts();
+      window.__micTestRig.rms = 0.167;
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 600);
+    await expectEchoRejected("Late echo during the user's answer", () =>
+      page.evaluate(() => window.__micTestRig.emitFinal(window.__micTestRig.results.length, "dokąd chcesz jechać")));
+    await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+
+    // An old echo that is still open while the AI says its next turn keeps its own sentence.
+    // The same result may also take in the new turn.
+    for (const ending of ["mogę podać godziny pociągów albo ceny biletów", "mogę podać godziny proszę chwilę poczekać"]) {
+      await page.evaluate(tts => {
+        const rig = window.__micTestRig;
+        window.aimDuplex.resetVadTurnState();
+        window.aimDuplex.speakSentenceChunk(tts);
+        rig.emitInterim(rig.results.length, "mogę podać godziny");
+        rig.finishTts();
+        window.aimDuplex.speakSentenceChunk("Proszę chwilę poczekać.");
+        rig.emitInterim(rig.results.length - 1, "mogę podać godziny");
+        rig.finishTts();
+      }, trainPromptTts);
+      await expectEchoRejected("Old echo ends after the AI's next turn: " + ending, () =>
+        page.evaluate(t => window.__micTestRig.emitFinal(window.__micTestRig.results.length - 1, t), ending));
+    }
+
+    // Noise across the end of the AI's sentence does not turn one wrongly heard word into an answer.
+    await page.evaluate(() => {
+      window.aimDuplex.resetVadTurnState();
+      window.aimDuplex.speakSentenceChunk("Chcesz kupić bilet do Gdyni?");
+      window.__micTestRig.rms = 0.167;
+    });
+    await page.waitForFunction(() => window.aimDuplex.audioState.duringTtsVoiceMs >= 100);
+    await page.evaluate(() => window.__micTestRig.finishTts());
+    await page.waitForFunction(() => window.aimDuplex.audioState.promotedOverlapTurn === true);
+    await expectEchoRejected("Noise across the end of the AI's sentence", () => page.evaluate(() => {
+      const rig = window.__micTestRig;
+      rig.rms = 0.005;
+      rig.emitFinal(rig.results.length, "chcesz kupić bilet do gdyni i");
+    }));
+
+    // Sends user phrases step by step and compares everything that was sent.
+    // say: interim results sent by the VAD; final: final results; ai: the AI speaks while they arrive.
+    async function expectSent(label, steps, expected) {
+      const before = await page.locator(".msg.user").count();
+      await page.evaluate(() => {
+        window.aimDuplex.resetVadTurnState();
+        window.__micTestRig.rms = 0.005;
+        window.__phraseBase = window.__micTestRig.results.length;
+      });
+      for (const step of steps) {
+        const users = await page.locator(".msg.user").count();
+        const notes = await page.locator(".msg.note").count();
+        await page.evaluate(s => {
+          const rig = window.__micTestRig;
+          if (s.ai) window.aimDuplex.speakSentenceChunk(s.ai);
+          if (s.restart) { rig.sr.onend(); window.__phraseBase = 0; }
+          const list = s.say || s.final || s.during || [];
+          const isFinal = k => Boolean(s.final) || k === s.finalIndex;
+          rig.results.length = window.__phraseBase;
+          rig.emitMulti(window.__phraseBase, list.map((t, k) => ({index: window.__phraseBase + k, transcript: t, isFinal: isFinal(k)})));
+          if (s.ai) rig.finishTts();
+          if (s.say || s.voice) rig.rms = 0.167;
+        }, step);
+        if (step.say || step.voice) {
+          await page.waitForFunction(() => window.aimDuplex.audioState.postTtsVoiceMs >= 300);
+          await page.evaluate(() => { window.__micTestRig.rms = 0.005; });
+        }
+        if (step.rejected) await page.waitForFunction(n => document.querySelectorAll(".msg.note").length > n, notes);
+        if (step.say) await page.waitForFunction(n => document.querySelectorAll(".msg.user").length > n, users);
+        else await page.waitForTimeout(50);
+        await waitForActiveGenDone();
+        await page.evaluate(() => window.__micTestRig.finishTts());
+      }
+      const sent = await page.locator(".msg.user").evaluateAll((els, n) => els.slice(n).map(e => e.querySelector("div").textContent), before);
+      assert.deepEqual(sent, expected, label);
+    }
+
+    await expectSent("Words added to a phrase that is still open", [
+      {say: ["ile kosztuje", "bilet"]}, {say: ["ile kosztuje", "bilet", "do Gdyni"]}, {final: ["ile kosztuje bilet do Gdyni"]}
+    ], ["ile kosztuje bilet", "do Gdyni"]);
+    await expectSent("The same word said again after the list was shortened", [
+      {say: ["ile kosztuje", "bilet"]}, {final: ["ile kosztuje bilet"]}, {final: ["ile kosztuje bilet", "bilet"]}
+    ], ["ile kosztuje bilet", "bilet"]);
+    await expectSent("The same phrase said again after its result vanished", [
+      {say: ["ile kosztuje bilet"]}, {final: []}, {final: ["ile kosztuje bilet"]}
+    ], ["ile kosztuje bilet", "ile kosztuje bilet"]);
+    await expectSent("New words under an index whose words moved", [
+      {say: ["ile kosztuje", "bilet"]}, {final: ["ile kosztuje bilet", "do Gdyni"]}
+    ], ["ile kosztuje bilet", "do Gdyni"]);
+    await expectSent("The final corrects a word", [
+      {say: ["ile kosztuje", "pilot"]}, {final: ["ile kosztuje", "bilet"]}
+    ], ["ile kosztuje pilot"]);
+    await expectSent("The final corrects the first word and adds others", [
+      {say: ["pilot"]}, {final: ["bilet do Gdyni"]}
+    ], ["pilot", "do Gdyni"]);
+    await expectSent("A long new phrase under an old index", [
+      {say: ["ile kosztuje", "bilet"]}, {final: ["ile kosztuje", "a do Sopotu jutro rano"]}
+    ], ["ile kosztuje bilet", "a do Sopotu jutro rano"]);
+    await expectSent("A short new phrase under a new index", [
+      {say: ["ile kosztuje bilet"]}, {final: ["ile kosztuje", "dziękuję"]}
+    ], ["ile kosztuje bilet", "dziękuję"]);
+    await expectSent("One result split in two", [
+      {say: ["ile kosztuje bilet"]}, {final: ["ile kosztuje", "bilet"]}
+    ], ["ile kosztuje bilet"]);
+    await expectSent("A word added by the final is sent once", [
+      {say: ["ile kosztuje"]}, {final: ["ile kosztuje bilet"]}, {final: ["ile kosztuje bilet", "poproszę"]}
+    ], ["ile kosztuje", "bilet", "poproszę"]);
+    await expectSent("Old echo + answer after the user's turn", [
+      {ai: "Chcesz kupić bilet do Gdyni?", during: ["chcesz kupić bilet"]},
+      {voice: true, during: ["chcesz kupić bilet"]},
+      {during: ["chcesz kupić bilet", "poproszę"], finalIndex: 1},
+      {voice: true, during: ["chcesz kupić bilet", "poproszę"], finalIndex: 1},
+      {final: ["chcesz kupić bilet do gdyni nie", "poproszę"]}
+    ], ["poproszę", "nie"]);
+    await expectSent("AI's word added to an accepted result", [
+      {ai: "Wolisz kawę czy herbatę?", during: ["proszę"]}, {say: ["proszę kawę"]}, {voice: true, during: ["proszę kawę"]}, {final: ["proszę kawę herbatę"]}
+    ], ["proszę kawę", "herbatę"]);
+    await expectSent("The recognizer starts a new session", [
+      {restart: true, say: ["ile kosztuje bilet"]}, {final: ["ile kosztuje bilet"]}, {restart: true, final: ["a do Sopotu"]}
+    ], ["ile kosztuje bilet", "a do Sopotu"]);
+    await expectSent("Before the microphone is switched off", [{restart: true, say: ["ile kosztuje bilet"]}], ["ile kosztuje bilet"]);
+    await page.click("#micBtn");
+    await page.waitForFunction(() => /Włącz mikrofon/.test(document.getElementById("micBtn").textContent));
+    await page.click("#micBtn");
+    await page.waitForFunction(() => /Wyłącz mikrofon/.test(document.getElementById("micBtn").textContent));
+    await expectSent("After the microphone is switched on", [{final: ["a do Sopotu"]}], ["a do Sopotu"]);
+
+    await expectSent("New text under an earlier index", [
+      {say: ["", "ile kosztuje"]}, {say: ["dzień dobry", "ile kosztuje"]}, {final: ["dzień dobry", "ile kosztuje"]}
+    ], ["ile kosztuje", "dzień dobry"]);
+    await expectSent("New text between a rejected echo and a sent phrase", [
+      {restart: true, ai: "Chcesz kupić bilet do Gdyni?", during: ["chcesz kupić bilet"]},
+      {voice: true, rejected: true, during: ["chcesz kupić bilet"]},
+      {say: ["chcesz kupić bilet", "", "ile kosztuje"]},
+      {say: ["chcesz kupić bilet", "dzień dobry", "ile kosztuje"]},
+      {final: ["chcesz kupić bilet", "dzień dobry", "ile kosztuje"]}
+    ], ["ile kosztuje", "dzień dobry"]);
+    await expectSent("Numbers written as digits, then a short answer", [
+      {say: ["pociąg do Gdyni o", "siedemnastej trzydzieści"]}, {final: ["pociąg do Gdyni o 17:30"]},
+      {final: ["pociąg do Gdyni o 17:30", "dziękuję"]}
+    ], ["pociąg do Gdyni o siedemnastej trzydzieści", "dziękuję"]);
+    await expectSent("A dropped word, then a phrase that starts with the last word", [
+      {say: ["ile kosztuje ten bilet"]}, {final: ["ile kosztuje bilet"]}, {final: ["ile kosztuje bilet", "bilet do Gdyni"]}
+    ], ["ile kosztuje ten bilet", "bilet do Gdyni"]);
+    await expectSent("Two words added to the first part", [
+      {say: ["ile kosztuje", "bilet do Gdyni jutro rano"]}, {final: ["a ile to kosztuje", "bilet do Gdyni jutro rano"]}
+    ], ["ile kosztuje bilet do Gdyni jutro rano"]);
+    await expectSent("An old text left behind is not counted", [
+      {say: ["ile kosztuje", "bilet"]}, {during: ["ile kosztuje bilet", "bilet"]},
+      {say: ["ile kosztuje bilet", "bilet", "do Gdyni"]}, {final: ["ile kosztuje bilet", "bilet", "do Gdyni proszę"]}
+    ], ["ile kosztuje bilet", "do Gdyni", "proszę"]);
+    await expectSent("An old result that stays open", [
+      {say: ["ile kosztuje bilet"]}, {during: ["ile kosztuje bilet", "a do Sopotu"], finalIndex: 1},
+      {say: ["ile kosztuje bilet", "a do Sopotu", "dziękuję bardzo"], finalIndex: 1},
+      {say: ["ile kosztuje bilet", "a do Sopotu", "dziękuję bardzo", "do widzenia"], finalIndex: 1}
+    ], ["ile kosztuje bilet", "a do Sopotu", "dziękuję bardzo", "do widzenia"]);
+    await expectSent("A sent phrase is not marked as an echo of the next AI turn", [
+      {say: ["ile kosztuje bilet"]}, {ai: "Bilet do Gdyni kosztuje dwadzieścia złotych.", during: ["ile kosztuje bilet"]},
+      {voice: true, during: ["ile kosztuje bilet"]}, {final: ["ile kosztuje bilet a do Gdyni"]}
+    ], ["ile kosztuje bilet", "a do Gdyni"]);
 
     //    7i) recognition.onerror("not-allowed") immediate shutdown, repeated "network" error growing backoff
     //        with a single chat note and clean stop after 4 failures, and AudioContext failure stream cleanup.

@@ -375,6 +375,18 @@ const oobNegPos = inst.forward(spec.tokens[0], -1, 1);
 const oobTok = inst.forward(cfg.vocab, 0, 1);
 const oobBatchSeq = inst.forward_batch(tokBuf, 5, maxSeq - 3, 1);
 const oobBatchMax = inst.forward_batch(tokBuf, maxBatch + 1, 0, 1);
+dv.setInt32(148, 0, true);
+const zeroMaxBatch = inst.forward_batch(tokBuf, 2, 0, 1);
+dv.setInt32(148, maxBatch, true);
+
+dv.setInt32(20, 62, true);
+const badHeadDim = inst.forward(spec.tokens[0], 0, 1);
+dv.setInt32(20, headDim, true);
+
+dv.setInt32(8, 258, true);
+const badInner = inst.forward_batch(tokBuf, 2, 0, 1);
+dv.setInt32(8, cfg.inner, true);
+
 let layer1Intact = true;
 for (let i = 0; i < kvDim * 4; i++) {
   if (u8[layer1KStart + i] !== 0x5A) { layer1Intact = false; break; }
@@ -392,7 +404,8 @@ const aborted = inst.forward(spec.tokens[0], 0, 1);
 const abortedBatch = inst.forward_batch(tokBuf, spec.tokens.length, 0, 1);
 process.stdout.write(JSON.stringify({
   steps, batchBest, batchLogits, aborted, abortedBatch,
-  oobPos, oobNegPos, oobTok, oobBatchSeq, oobBatchMax, layer1Intact,
+  oobPos, oobNegPos, oobTok, oobBatchSeq, oobBatchMax,
+  zeroMaxBatch, badHeadDim, badInner, layer1Intact,
   q5Trapped, bf16Trapped
 }));
 """
@@ -500,6 +513,9 @@ class GGUFBindAndWasmTests(unittest.TestCase):
                 self.assertEqual(result["oobTok"], -2)
                 self.assertEqual(result["oobBatchSeq"], -2)
                 self.assertEqual(result["oobBatchMax"], -2)
+                self.assertEqual(result["zeroMaxBatch"], -2)
+                self.assertEqual(result["badHeadDim"], -2)
+                self.assertEqual(result["badInner"], -2)
                 self.assertTrue(result["layer1Intact"])
                 self.assertTrue(result["q5Trapped"])
                 self.assertTrue(result["bf16Trapped"])
@@ -644,6 +660,221 @@ class GGUFBindAndWasmTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, str(bad_typ)):
                     bind_gguf(bad_gguf)
 
+    def test_qwen2_pre_tokenizer_special_tokens_and_tokenizer_allow_list(self):
+        from aim_lang.weights.bind import (
+            _gpt2_byte_maps,
+            decode_gguf_tokens,
+            encode_gguf_prompt,
+            extract_architecture,
+            validate_tokenizer_metadata,
+        )
+        from aim_lang.weights.gguf import Tensor
+
+        b2u, _ = _gpt2_byte_maps()
+        tokens = [b2u[b] for b in range(256)]
+        tok_types = [1] * 256
+        merges: list[str] = []
+
+        def add_merge(a: str, b: str) -> int:
+            merges.append(f"{a} {b}")
+            merged = a + b
+            tokens.append(merged)
+            tok_types.append(1)
+            return len(tokens) - 1
+
+        id_dot_nl = add_merge(".", b2u[10])  # ".Ċ"
+        add_merge(b2u[32], b2u[32])  # "ĠĠ"
+        id_sp3 = add_merge(b2u[32] + b2u[32], b2u[32])  # "ĠĠĠ"
+        id_sp_b = add_merge(b2u[32], "b")  # "Ġb"
+        id_sp_x = add_merge(b2u[32], "x")  # "Ġx"
+        add_merge(".", "b")
+        add_merge(".b", "a")
+        id_dot_bar = add_merge(".ba", "r")  # ".bar"
+        id_12_unsplit = add_merge("1", "2")  # Must NOT fire because Qwen2 splits \p{N} per digit!
+
+        def add_special(s: str, ttype: int) -> int:
+            tokens.append(s)
+            tok_types.append(ttype)
+            return len(tokens) - 1
+
+        id_im_start = add_special("<|im_start|>", 3)
+        id_im_end = add_special("<|im_end|>", 3)
+        id_tool_open = add_special("<tool_call>", 4)
+        id_tool_close = add_special("</tool_call>", 4)
+
+        meta = {
+            "tokenizer.ggml.model": "gpt2",
+            "tokenizer.ggml.pre": "qwen2",
+            "tokenizer.ggml.add_bos_token": False,
+            "tokenizer.ggml.eos_token_id": id_im_end,
+            "tokenizer.ggml.tokens": tokens,
+            "tokenizer.ggml.merges": merges,
+            "tokenizer.ggml.token_type": tok_types,
+        }
+
+        # 1. Full stop + newline becomes ".Ċ", not "." + "Ċ"
+        ids_dot_nl = encode_gguf_prompt(meta, "a.\nb")
+        self.assertIn(id_dot_nl, ids_dot_nl)
+
+        # 2. Two spaces: "a  b" -> "a", " ", " b"
+        ids_spaces = encode_gguf_prompt(meta, "a  b")
+        self.assertEqual([tokens[i] for i in ids_spaces], ["a", b2u[32], b2u[32] + "b"])
+        self.assertIn(id_sp_b, ids_spaces)
+
+        # 3. "foo.bar" keeps ".bar" together
+        ids_foobar = encode_gguf_prompt(meta, "f.bar")
+        self.assertEqual(ids_foobar[-1], id_dot_bar)
+
+        # 4. Indented code: 4 spaces before 'x' splits into 3 spaces ("ĠĠĠ") + " x" ("Ġx")
+        ids_indent = encode_gguf_prompt(meta, "\n    x")
+        self.assertEqual(ids_indent[-2:], [id_sp3, id_sp_x])
+
+        # 5. Numbers split into single \p{N} digits (so "12" never merges into "12"!)
+        ids_num = encode_gguf_prompt(meta, "https://a/b?x=12")
+        self.assertNotIn(id_12_unsplit, ids_num)
+
+        # 6. Both token_type=3 (<|im_start|>, <|im_end|>) and token_type=4 (<tool_call>) are matched intact,
+        #    and decode_gguf_tokens strips control/EOS (<|im_end|>) while keeping <tool_call>.
+        tool_prompt = "<|im_start|>a<tool_call>1</tool_call><|im_end|>"
+        ids_tool = encode_gguf_prompt(meta, tool_prompt)
+        self.assertIn(id_im_start, ids_tool)
+        self.assertIn(id_tool_open, ids_tool)
+        self.assertIn(id_tool_close, ids_tool)
+        self.assertIn(id_im_end, ids_tool)
+        decoded = decode_gguf_tokens(meta, [id_tool_open, tokens.index("a"), id_tool_close, id_im_end])
+        self.assertEqual(decoded, "<tool_call>a</tool_call>")
+
+        # 7. Tokenizer metadata allow-list refuses unapplied settings
+        for bad_patch in (
+            {"tokenizer.ggml.pre": "deepseek-r1-qwen"},
+            {"tokenizer.ggml.model": "llama"},
+            {"tokenizer.ggml.add_bos_token": True},
+            {"tokenizer.ggml.scores": [0.0] * len(tokens)},
+        ):
+            with self.assertRaises(ValueError):
+                validate_tokenizer_metadata({**meta, **bad_patch}, require_bpe=False)
+
+        # 8. Missing epsilon, context_length, rope_base, eos_token_id, or non-multiple-of-4 head_dim/inner refused
+        base_arch_meta = {
+            "general.architecture": "qwen2",
+            "qwen2.block_count": 1,
+            "qwen2.embedding_length": 64,
+            "qwen2.feed_forward_length": 128,
+            "qwen2.attention.head_count": 4,
+            "qwen2.attention.head_count_kv": 2,
+            "qwen2.context_length": 64,
+            "qwen2.rope.freq_base": 1000000.0,
+            "qwen2.attention.layer_norm_rms_epsilon": 1e-6,
+            "tokenizer.ggml.eos_token_id": 2,
+        }
+        emb_t = {"token_embd.weight": Tensor("token_embd.weight", 0, (64, 16), 64, 64 * 16 * 4)}
+        self.assertEqual(extract_architecture(base_arch_meta, emb_t)["eos_token_id"], 2)
+        for missing_key in (
+            "qwen2.context_length",
+            "qwen2.rope.freq_base",
+            "qwen2.attention.layer_norm_rms_epsilon",
+            "tokenizer.ggml.eos_token_id",
+        ):
+            trimmed = dict(base_arch_meta)
+            del trimmed[missing_key]
+            with self.assertRaises(ValueError):
+                extract_architecture(trimmed, emb_t)
+
+        # head_dim = 64 / 32 = 2 (not multiple of 4) and inner = 130 (not multiple of 4) must be refused
+        with self.assertRaises(ValueError):
+            extract_architecture({**base_arch_meta, "qwen2.attention.head_count": 32}, emb_t)
+        with self.assertRaises(ValueError):
+            extract_architecture({**base_arch_meta, "qwen2.feed_forward_length": 130}, emb_t)
+
+    def test_tampered_onnx_ordinary_onnx_docstring_and_chunked_fetch_json_errors(self):
+        import onnx
+        from onnx import TensorProto as T, helper as h
+        import sys
+        from aim_lang.weights.bind import load_bound_gguf
+
+        root_aim = Path(__file__).resolve().parents[1] / "aim.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            gguf_path = d / "tiny.gguf"
+            build_synthetic_qwen_gguf(gguf_path)
+            bind_gguf(gguf_path)
+            aim_path = gguf_path.with_suffix(".aim")
+            subprocess.run(
+                [sys.executable, str(root_aim), "build", str(aim_path)],
+                capture_output=True,
+                encoding="utf-8",
+                timeout=30,
+                check=True,
+            )
+            onnx_path = aim_path.with_suffix(".onnx")
+
+            # 1. Tamper with rope_base in built .onnx -> load_bound_gguf must reject it!
+            tampered_model = onnx.load_model_from_string(onnx_path.read_bytes())
+            for prop in tampered_model.metadata_props:
+                if prop.key == "gguf.rope_base":
+                    prop.value = "10000.0"
+            tampered_path = d / "tampered.onnx"
+            tampered_path.write_bytes(tampered_model.SerializeToString())
+            with self.assertRaisesRegex(ValueError, "nie zgadza się"):
+                load_bound_gguf(tampered_path)
+
+            # 2. Ordinary ONNX network containing 'domain "aim.gguf" 1' in doc_string must still run normally!
+            x_in = h.make_tensor_value_info("x", T.FLOAT, [1, 2])
+            y_out = h.make_tensor_value_info("y", T.FLOAT, [1, 2])
+            node = h.make_node("Relu", ["x"], ["y"])
+            graph = h.make_graph([node], "PlainNet", [x_in], [y_out], doc_string='mentions domain "aim.gguf" 1')
+            plain = h.make_model(graph, opset_imports=[h.make_opsetid("", 17)], ir_version=8)
+            plain.doc_string = 'Note about aim.gguf in doc_string'
+            plain_path = d / "plain.onnx"
+            plain_path.write_bytes(plain.SerializeToString())
+            plain_run = subprocess.run(
+                [sys.executable, str(root_aim), "run", str(plain_path), "--tensor", "[[-1.5, 2.5]]", "--json"],
+                capture_output=True,
+                encoding="utf-8",
+                timeout=30,
+                check=True,
+            )
+            self.assertEqual(json.loads(plain_run.stdout)["output"], [[0.0, 2.5]])
+
+            # 3. Interrupted HTTP chunked download & URL with spaces return clean JSON errors (code 2, no traceback)
+            class BadChunkHandler(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    self.send_response(200)
+                    self.send_header("Transfer-Encoding", "chunked")
+                    self.end_headers()
+                    # Claim a 0x1000-byte chunk, send only 8 bytes, then drop connection -> IncompleteRead!
+                    self.wfile.write(b"1000\r\nGGUF\x03\x00\x00\x00")
+                    self.wfile.flush()
+
+                def log_message(self, *args):
+                    pass
+
+            srv = HTTPServer(("127.0.0.1", 0), BadChunkHandler)
+            th = threading.Thread(target=srv.serve_forever, daemon=True)
+            th.start()
+            try:
+                for bad_url, out_name in (
+                    (f"http://127.0.0.1:{srv.server_port}/broken_chunk.gguf", "chunk_fail.gguf"),
+                    (f"http://127.0.0.1:{srv.server_port}/bad space.gguf", "space_fail.gguf"),
+                ):
+                    out_f = d / out_name
+                    proc = subprocess.run(
+                        [sys.executable, str(root_aim), "gguf", "fetch", bad_url, "-o", str(out_f), "--json"],
+                        capture_output=True,
+                        encoding="utf-8",
+                        timeout=30,
+                    )
+                    self.assertEqual(proc.returncode, 2)
+                    self.assertEqual(proc.stderr, "")
+                    err_json = json.loads(proc.stdout)
+                    self.assertFalse(err_json["ok"])
+                    self.assertTrue(err_json["error"])
+                    self.assertFalse(out_f.exists())
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
+

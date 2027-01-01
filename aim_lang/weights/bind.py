@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from errno import ENOENT
 from functools import lru_cache
 from hashlib import sha256
+import http.client
 import math
 from math import prod
 import os
@@ -13,6 +14,8 @@ import re
 import stat
 import struct
 from typing import BinaryIO
+import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -52,6 +55,23 @@ _ALLOWED_QWEN2_KEYS: frozenset[str] = frozenset({
     "qwen2.attention.causal",
 })
 
+_ALLOWED_TOKENIZER_KEYS: frozenset[str] = frozenset({
+    "tokenizer.ggml.model",
+    "tokenizer.ggml.pre",
+    "tokenizer.ggml.tokens",
+    "tokenizer.ggml.merges",
+    "tokenizer.ggml.token_type",
+    "tokenizer.ggml.bos_token_id",
+    "tokenizer.ggml.eos_token_id",
+    "tokenizer.ggml.unknown_token_id",
+    "tokenizer.ggml.padding_token_id",
+    "tokenizer.ggml.add_bos_token",
+    "tokenizer.ggml.add_eos_token",
+    "tokenizer.ggml.add_space_prefix",
+    "tokenizer.chat_template",
+    "tokenizer.vocab_size",
+})
+
 # Single shared GGML quantization table imported from wasm_gguf.
 GGML_BLOCKS: dict[int, tuple[int, int]] = {
     tid: (elems, nbytes) for tid, (_, elems, nbytes) in SUPPORTED_GGML_TYPES.items()
@@ -78,6 +98,8 @@ def resolve_gguf_url(spec: str) -> str:
     spec = spec.strip()
     if not spec:
         raise ValueError("Pusty adres źródłowy GGUF.")
+    if any(ch.isspace() or ord(ch) < 32 for ch in spec):
+        raise ValueError("Adres źródłowy GGUF nie może zawierać spacji ani znaków sterujących.")
     parsed = urllib.parse.urlparse(spec)
     if parsed.scheme in ("https", "http"):
         if not parsed.netloc:
@@ -126,24 +148,34 @@ def fetch_gguf(
     expected_len: int | None = None
     created_stat = None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "AIM-GGUF/1.0"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp, output.open("xb") as dst:
-            created_stat = os.fstat(dst.fileno())
-            raw_cl = resp.headers.get("Content-Length") if resp.headers is not None else None
-            if raw_cl is not None:
-                raw_cl = raw_cl.strip()
-                if not raw_cl.isascii() or not raw_cl.isdecimal():
-                    raise ValueError(f"Nieprawidłowy nagłówek Content-Length: {raw_cl!r}.")
-                expected_len = int(raw_cl)
-            while True:
-                chunk = resp.read(chunk_bytes)
-                if not chunk:
-                    break
-                if not written and len(chunk) >= 4 and chunk[:4] != b"GGUF":
-                    raise ValueError("Pobierany zasób nie zaczyna się od nagłówka GGUF.")
-                dst.write(chunk)
-                digest.update(chunk)
-                written += len(chunk)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "AIM-GGUF/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp, output.open("xb") as dst:
+                created_stat = os.fstat(dst.fileno())
+                raw_cl = resp.headers.get("Content-Length") if resp.headers is not None else None
+                if raw_cl is not None:
+                    raw_cl = raw_cl.strip()
+                    if not raw_cl.isascii() or not raw_cl.isdecimal():
+                        raise ValueError(f"Nieprawidłowy nagłówek Content-Length: {raw_cl!r}.")
+                    expected_len = int(raw_cl)
+                while True:
+                    chunk = resp.read(chunk_bytes)
+                    if not chunk:
+                        break
+                    if not written and len(chunk) >= 4 and chunk[:4] != b"GGUF":
+                        raise ValueError("Pobierany zasób nie zaczyna się od nagłówka GGUF.")
+                    dst.write(chunk)
+                    digest.update(chunk)
+                    written += len(chunk)
+        except http.client.IncompleteRead as exc:
+            got = written + len(exc.partial or b"")
+            raise ValueError(f"Pobieranie GGUF zostało przerwane (ucięty strumień po {got} B).") from exc
+        except http.client.HTTPException as exc:
+            raise ValueError(f"Błąd protokołu HTTP podczas pobierania GGUF: {exc}.") from exc
+        except urllib.error.HTTPError as exc:
+            raise ValueError(f"Błąd HTTP {exc.code} podczas pobierania GGUF z {url}.") from exc
+        except urllib.error.URLError as exc:
+            raise ValueError(f"Nie udało się połączyć z adresem GGUF: {exc.reason}.") from exc
         if expected_len is not None and written != expected_len:
             raise ValueError(
                 f"Pobieranie GGUF zostało przerwane: odebrano {written} z {expected_len} B."
@@ -200,6 +232,8 @@ def _read_metadata(stream: BinaryIO, file_size: int, *, include_tokenizer: bool 
             if arr_len > reader.remaining_items:
                 raise ValueError("Tablica metadanych GGUF przekracza limit elementów.")
             reader.remaining_items -= arr_len
+            if key.startswith("tokenizer.") and key not in _ALLOWED_TOKENIZER_KEYS:
+                raise ValueError(f"Nieobsługiwane pole metadanych tokenizera GGUF {key!r}.")
             if key == "tokenizer.ggml.tokens" and elem_type == 8:
                 if include_tokenizer:
                     meta[key] = [read_scalar(8) for _ in range(arr_len)]
@@ -210,7 +244,6 @@ def _read_metadata(stream: BinaryIO, file_size: int, *, include_tokenizer: bool 
             elif include_tokenizer and key in (
                 "tokenizer.ggml.merges",
                 "tokenizer.ggml.token_type",
-                "tokenizer.ggml.scores",
             ):
                 meta[key] = [read_scalar(elem_type) for _ in range(arr_len)]
             else:
@@ -218,6 +251,46 @@ def _read_metadata(stream: BinaryIO, file_size: int, *, include_tokenizer: bool 
         else:
             meta[key] = read_scalar(typ)
     return meta
+
+
+def validate_tokenizer_metadata(meta: dict, *, require_bpe: bool = False) -> None:
+    """Enforce the Qwen2 byte-level BPE tokenizer metadata allow-list."""
+    for key in sorted(k for k in meta if k.startswith("tokenizer.")):
+        if key not in _ALLOWED_TOKENIZER_KEYS:
+            raise ValueError(f"Nieobsługiwane pole metadanych tokenizera GGUF {key!r}.")
+    tok_model = meta.get("tokenizer.ggml.model")
+    if tok_model is not None and tok_model != "gpt2":
+        raise ValueError(f"Nieobsługiwany model tokenizera GGUF {tok_model!r} (wymagany 'gpt2').")
+    tok_pre = meta.get("tokenizer.ggml.pre")
+    if tok_pre is not None and tok_pre != "qwen2":
+        raise ValueError(f"Nieobsługiwany pre-tokenizer GGUF {tok_pre!r} (wymagany 'qwen2').")
+    for flag_key in (
+        "tokenizer.ggml.add_bos_token",
+        "tokenizer.ggml.add_eos_token",
+        "tokenizer.ggml.add_space_prefix",
+    ):
+        if flag_key in meta and meta[flag_key] is not False:
+            raise ValueError(f"Nieobsługiwana wartość {flag_key}={meta[flag_key]!r} (wymagane False dla qwen2).")
+    if require_bpe:
+        if tok_model != "gpt2":
+            raise ValueError(
+                "Kodowanie tekstu --prompt wymaga tokenizer.ggml.model='gpt2'; użyj --tokens lub --tensor."
+            )
+        if tok_pre != "qwen2":
+            raise ValueError(
+                "Kodowanie tekstu --prompt wymaga tokenizer.ggml.pre='qwen2'; użyj --tokens lub --tensor."
+            )
+        merges = meta.get("tokenizer.ggml.merges")
+        if not isinstance(merges, list) or not merges:
+            raise ValueError(
+                "Tokenizer GGUF nie zawiera reguł BPE (tokenizer.ggml.merges); użyj --tokens lub --tensor."
+            )
+        tok_types = meta.get("tokenizer.ggml.token_type")
+        tokens = meta.get("tokenizer.ggml.tokens")
+        if not isinstance(tok_types, list) or not isinstance(tokens, list) or len(tok_types) != len(tokens):
+            raise ValueError(
+                "Kodowanie tekstu --prompt wymaga pełnej tablicy tokenizer.ggml.token_type zgodnej ze słownikiem."
+            )
 
 
 def _exact_tensor(t: Tensor) -> Tensor:
@@ -252,6 +325,7 @@ def extract_architecture(meta: dict, tensors_by_name: dict[str, Tensor]) -> dict
     for key in sorted(k for k in meta if k.startswith(arch_prefix)):
         if key not in _ALLOWED_QWEN2_KEYS:
             raise ValueError(f"Nieobsługiwane pole metadanych GGUF {key!r}.")
+    validate_tokenizer_metadata(meta, require_bpe=False)
 
     def req_int(suffix: str, low: int = 1, high: int = 1 << 24) -> int:
         val = meta.get(f"{arch}.{suffix}")
@@ -262,12 +336,16 @@ def extract_architecture(meta: dict, tensors_by_name: dict[str, Tensor]) -> dict
     layers = req_int("block_count", 1, 512)
     dim = req_int("embedding_length", 8, 65536)
     inner = req_int("feed_forward_length", 8, 262144)
+    if inner % 4 != 0:
+        raise ValueError(f"Szerokość warstwy FFN ({inner}) musi być wielokrotnością 4 dla SIMD128.")
     heads = req_int("attention.head_count", 1, 1024)
     kv_heads_raw = meta.get(f"{arch}.attention.head_count_kv", heads)
     if type(kv_heads_raw) is not int or not (1 <= kv_heads_raw <= heads) or heads % kv_heads_raw != 0:
         raise ValueError(f"Nieprawidłowa wartość head_count_kv {kv_heads_raw!r} dla head_count {heads}.")
-    if dim % heads != 0 or (dim // heads) % 2 != 0:
-        raise ValueError(f"Wymiar zanurzenia {dim} musi dzielić się na parzyste głowice ({heads}).")
+    if dim % heads != 0 or (dim // heads) % 4 != 0:
+        raise ValueError(
+            f"Wymiar głowicy ({dim} / {heads}) musi być całkowitą wielokrotnością 4 dla RoPE i SIMD128."
+        )
     head_dim = dim // heads
     kv_dim = kv_heads_raw * head_dim
 
@@ -280,17 +358,21 @@ def extract_architecture(meta: dict, tensors_by_name: dict[str, Tensor]) -> dict
     if causal_key in meta and meta[causal_key] is not True:
         raise ValueError(f"Nieobsługiwana wartość {causal_key}={meta[causal_key]!r} (wymagane True).")
 
-    context_raw = meta.get(f"{arch}.context_length", 2048)
-    if type(context_raw) is not int or not (1 <= context_raw <= (1 << 24)):
-        raise ValueError(f"Nieprawidłowa długość kontekstu {arch}.context_length: {context_raw!r}.")
-    context_length = int(context_raw)
+    context_length = req_int("context_length", 1, 1 << 24)
 
-    rope_raw = meta.get(f"{arch}.rope.freq_base", 10000.0)
+    rope_key = f"{arch}.rope.freq_base"
+    if rope_key not in meta:
+        raise ValueError(f"Brak wymaganego pola metadanych GGUF {rope_key!r}.")
+    rope_raw = meta[rope_key]
     if isinstance(rope_raw, bool) or not isinstance(rope_raw, (int, float)) or not math.isfinite(rope_raw) or rope_raw <= 0:
-        raise ValueError(f"Nieprawidłowa wartość {arch}.rope.freq_base: {rope_raw!r}.")
-    eps_raw = meta.get(f"{arch}.attention.layer_norm_rms_epsilon", 1e-5)
+        raise ValueError(f"Nieprawidłowa wartość {rope_key}: {rope_raw!r}.")
+
+    eps_key = f"{arch}.attention.layer_norm_rms_epsilon"
+    if eps_key not in meta:
+        raise ValueError(f"Brak wymaganego pola metadanych GGUF {eps_key!r}.")
+    eps_raw = meta[eps_key]
     if isinstance(eps_raw, bool) or not isinstance(eps_raw, (int, float)) or not math.isfinite(eps_raw) or eps_raw <= 0:
-        raise ValueError(f"Nieprawidłowa wartość {arch}.attention.layer_norm_rms_epsilon: {eps_raw!r}.")
+        raise ValueError(f"Nieprawidłowa wartość {eps_key}: {eps_raw!r}.")
 
     if "token_embd.weight" not in tensors_by_name:
         raise ValueError("W pliku GGUF brakuje wymaganego tensora 'token_embd.weight'.")
@@ -308,6 +390,17 @@ def extract_architecture(meta: dict, tensors_by_name: dict[str, Tensor]) -> dict
                 f"Rozmiar słownika tokenizera ({meta_vocab}) nie zgadza się z liczbą wierszy zanurzeń ({vocab})."
             )
 
+    eos_raw = meta.get("tokenizer.ggml.eos_token_id")
+    if type(eos_raw) is not int or not (0 <= eos_raw < vocab):
+        raise ValueError(
+            f"Brak lub nieprawidłowe pole tokenizer.ggml.eos_token_id ({eos_raw!r}); oczekiwano 0…{vocab - 1}."
+        )
+    bos_raw = meta.get("tokenizer.ggml.bos_token_id", -1)
+    if type(bos_raw) is not int or not (-1 <= bos_raw < vocab):
+        raise ValueError(
+            f"Nieprawidłowe pole tokenizer.ggml.bos_token_id ({bos_raw!r}); oczekiwano -1…{vocab - 1}."
+        )
+
     tied_output = "output.weight" not in tensors_by_name
     return dict(
         architecture=arch,
@@ -323,8 +416,8 @@ def extract_architecture(meta: dict, tensors_by_name: dict[str, Tensor]) -> dict
         rope_base=float(rope_raw),
         rms_norm_eps=float(eps_raw),
         tied_output=tied_output,
-        bos_token_id=int(meta.get("tokenizer.ggml.bos_token_id", 0)),
-        eos_token_id=int(meta.get("tokenizer.ggml.eos_token_id", 0)),
+        bos_token_id=int(bos_raw),
+        eos_token_id=int(eos_raw),
     )
 
 
@@ -621,13 +714,14 @@ def check_binding(model, ranges, pins=None):
 
 
 def checked_pins(path: Path, model, ranges) -> dict[str, str]:
-    filename, _, expected_tensors = check_binding(model, ranges)
+    filename, cfg, expected_tensors = check_binding(model, ranges)
     props = {p.key: p.value for p in model.metadata_props}
     gguf_path = path.parent / filename
-    _, tensors, _, full_sha, pins, file_size, _, _ = inspect_gguf_file(gguf_path)
+    real_cfg, tensors, _, full_sha, pins, file_size, _, _ = inspect_gguf_file(gguf_path)
     if (
         file_size != int(props["gguf.size"])
         or full_sha != props["gguf.sha256"]
+        or real_cfg != cfg
         or tensors != expected_tensors
         or _manifest_digest(tensors, pins) != props["gguf.manifest_sha256"]
     ):
@@ -769,20 +863,42 @@ def _gpt2_byte_maps() -> tuple[dict[int, str], dict[str, int]]:
     return b2u, u2b
 
 
+_QWEN2_WS = r"\t\n\x0b\x0c\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
+
+
+def _compile_qwen2_pre_regex(text: str) -> re.Pattern[str]:
+    """Compile the exact Qwen2 Unicode pre-tokenization pattern covering all codepoints in text."""
+    extra_l = "".join(
+        re.escape(ch)
+        for ch in sorted({c for c in text if ord(c) >= 128 and unicodedata.category(c)[0] == "L"})
+    )
+    extra_n = "".join(
+        re.escape(ch)
+        for ch in sorted({c for c in text if ord(c) >= 128 and unicodedata.category(c)[0] == "N"})
+    )
+    pl = "A-Za-z" + extra_l
+    pn = "0-9" + extra_n
+    ws = _QWEN2_WS
+    return re.compile(
+        r"(?:(?i:'s|'t|'re|'ve|'m|'ll|'d))"
+        rf"|[^\r\n{pl}{pn}]?[{pl}]+"
+        rf"|[{pn}]"
+        rf"| ?[^{ws}{pl}{pn}]+[\r\n]*"
+        rf"|[{ws}]*[\r\n]+"
+        rf"|[{ws}]+(?![^{ws}])"
+        rf"|[{ws}]+"
+    )
+
+
 def encode_gguf_prompt(meta: dict, text: str) -> list[int]:
-    """Encode UTF-8 text into token IDs using the GGUF GPT-2/Qwen2 byte-level BPE vocabulary."""
+    """Encode UTF-8 text into token IDs using the exact Qwen2 byte-level BPE pre-tokenizer and vocabulary."""
     tokens = meta.get("tokenizer.ggml.tokens")
     if not isinstance(tokens, list) or not tokens:
         raise ValueError("Plik GGUF nie zawiera tablicy słownika tokenizer.ggml.tokens; przekaż identyfikatory tokenów.")
+    validate_tokenizer_metadata(meta, require_bpe=True)
     tok_to_id = {tok: idx for idx, tok in enumerate(tokens)}
-    merges_raw = meta.get("tokenizer.ggml.merges")
-    if not isinstance(merges_raw, list) or not merges_raw:
-        if text in tok_to_id:
-            return [tok_to_id[text]]
-        parts = [tok_to_id[p] for p in text.split() if p in tok_to_id]
-        if parts:
-            return parts
-        raise ValueError("Tokenizer GGUF nie posiada reguł BPE (tokenizer.ggml.merges); podaj --tokens lub --tensor.")
+    merges_raw = meta["tokenizer.ggml.merges"]
+    tok_types = meta["tokenizer.ggml.token_type"]
 
     merge_ranks: dict[tuple[str, str], int] = {}
     for rank, line in enumerate(merges_raw):
@@ -792,7 +908,11 @@ def encode_gguf_prompt(meta: dict, text: str) -> list[int]:
                 merge_ranks[(line[:sp], line[sp + 1 :])] = rank
 
     b2u, _ = _gpt2_byte_maps()
-    specials = [t for t in ("<|im_start|>", "<|im_end|>", "<|endoftext|>") if t in tok_to_id]
+    # Discover all CONTROL (3) and USER_DEFINED (4) added/special tokens (e.g. <|im_start|>, <tool_call>).
+    specials = sorted(
+        (tok for idx, tok in enumerate(tokens) if tok and tok_types[idx] in (3, 4)),
+        key=lambda t: (-len(t), tok_to_id[t]),
+    )
 
     def bpe_piece(piece: str) -> list[int]:
         if not piece:
@@ -830,7 +950,7 @@ def encode_gguf_prompt(meta: dict, text: str) -> list[int]:
 
     ids: list[int] = []
     pos = 0
-    pat = re.compile(r"'s|'t|'re|'ve|'m|'ll|'d| ?\w+| ?\d+| ?[^\s\w\d]+|\s+")
+    pat = _compile_qwen2_pre_regex(unicodedata.normalize("NFC", text))
     while pos < len(text):
         hit_spec = None
         hit_at = len(text)
@@ -839,7 +959,7 @@ def encode_gguf_prompt(meta: dict, text: str) -> list[int]:
             if idx != -1 and idx < hit_at:
                 hit_at = idx
                 hit_spec = sp_tok
-        segment = text[pos:hit_at]
+        segment = unicodedata.normalize("NFC", text[pos:hit_at])
         for m in pat.finditer(segment):
             ids.extend(bpe_piece(m.group(0)))
         if hit_spec is not None:
@@ -852,21 +972,38 @@ def encode_gguf_prompt(meta: dict, text: str) -> list[int]:
     return ids
 
 
-def decode_gguf_tokens(meta: dict, token_ids: list[int]) -> str:
+def decode_gguf_tokens(meta: dict, token_ids: list[int], *, eos_token_id: int | None = None) -> str:
     tokens = meta.get("tokenizer.ggml.tokens")
+    tok_types = meta.get("tokenizer.ggml.token_type")
+    has_types = isinstance(tok_types, list) and isinstance(tokens, list) and len(tok_types) == len(tokens)
+    eos_id = meta.get("tokenizer.ggml.eos_token_id") if eos_token_id is None else eos_token_id
+
+    def is_skipped_special(tid: int) -> bool:
+        if type(eos_id) is int and eos_id >= 0 and tid == eos_id:
+            return True
+        if has_types and 0 <= tid < len(tok_types) and tok_types[tid] == 3:
+            return True
+        return False
+
+    filtered_ids = [tid for tid in token_ids if not is_skipped_special(tid)]
     if not isinstance(tokens, list) or not tokens:
-        return " ".join(map(str, token_ids))
+        return " ".join(map(str, filtered_ids))
     has_merges = isinstance(meta.get("tokenizer.ggml.merges"), list) and bool(meta.get("tokenizer.ggml.merges"))
     if not has_merges:
-        return " ".join(tokens[t] if 0 <= t < len(tokens) else str(t) for t in token_ids)
+        return " ".join(tokens[t] if 0 <= t < len(tokens) else str(t) for t in filtered_ids)
     _, u2b = _gpt2_byte_maps()
     raw = bytearray()
     pieces: list[str] = []
-    for tid in token_ids:
+    for tid in filtered_ids:
         if not (0 <= tid < len(tokens)):
             continue
         piece = tokens[tid]
-        if all(ch in u2b for ch in piece):
+        if has_types and tok_types[tid] in (4, 5):
+            if raw:
+                pieces.append(raw.decode("utf-8", errors="replace"))
+                raw.clear()
+            pieces.append(piece)
+        elif all(ch in u2b for ch in piece):
             for ch in piece:
                 raw.append(u2b[ch])
         else:
@@ -907,12 +1044,13 @@ def load_bound_gguf(path: Path, *, include_tokenizer: bool = False) -> tuple[Pat
     filename, cfg, expected_tensors = check_binding(model, ranges)
     props = {p.key: p.value for p in model.metadata_props}
     gguf_path = target.parent / filename
-    _, tensors, _, full_sha, pins, file_size, _, meta = inspect_gguf_file(
+    real_cfg, tensors, _, full_sha, pins, file_size, _, meta = inspect_gguf_file(
         gguf_path, include_tokenizer=include_tokenizer
     )
     if (
         file_size != int(props["gguf.size"])
         or full_sha != props["gguf.sha256"]
+        or real_cfg != cfg
         or tensors != expected_tensors
         or _manifest_digest(tensors, pins) != props["gguf.manifest_sha256"]
     ):
@@ -1121,5 +1259,5 @@ def run_gguf_cli(
         input_tokens=input_ids,
         next_token=top_id,
         generated_tokens=gen_ids,
-        text=decode_gguf_tokens(meta, gen_ids),
+        text=decode_gguf_tokens(meta, gen_ids, eos_token_id=cfg["eos_token_id"]),
     )

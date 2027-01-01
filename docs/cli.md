@@ -198,6 +198,8 @@ python aim.py run qwen25.aim --tensor "[1, 2, 3]" --json
 python aim.py gguf run qwen25.aim --prompt "Cześć!" --max-tokens 16
 ```
 
+Opcje `--tokens` oraz `--tensor` przyjmują dokładne identyfikatory tokenów, natomiast `--prompt` stosuje pre-tokenizację i słownik BPE `qwen2` z nagłówka pliku GGUF. Wykonawca CPU w Pythonie rozpakowuje skwantyzowane macierze strumieniowo z dysku przy każdym kroku, aby nie ładować całego modelu jako FP32 do pamięci RAM (dla modelu 1,5B zajmuje to około 10–25 s na token i służy do weryfikacji referencyjnej oraz krótkich prób; do interaktywnego generowania służy jądro WebAssembly SIMD128 utrzymujące wagi w pamięci).
+
 ## Przewodniki według wydania
 
 **AIM 18.0** · [Miary i zakresy](miary-18.md) · [Dane w JSON](schemat.md) · [Testy rekordów](test-programu.md#rekordy-z-nazwami-pól-w-pliku-testowym)

@@ -27,8 +27,10 @@ def main():
         out[f"A1 wspólny obraz słowa, {g}"] = [c["opis"] for c in acc if c["wynik"][1] <= 0.5] or "każdy opis powyżej 50%"
         out[f"A2 podobne słowa rozchodzą się od, {g}"] = first_to_end([c["wobec_dzwieku"][3] > 0 for c in gain])
     for name, s in a["serie"].items():
-        out[f"A2 pomocniczo, {name}"] = first_to_end([c["wobec_dzwieku"][3] > 0 for c in s["słowo"]["podobne"]["przewaga"]])
-        out[f"A3 głos zanika od, {name}"] = first_to_end([c["wynik"][1] <= 0.5 for c in s["głos"]["różne"]["trafność"]])
+        # Przy oknie przesuniętym „dźwięk” też jest przesunięty, więc porównanie z nim nic nie mówi. Poprawne liczy po_fakcie.py.
+        if "okno" not in name:
+            out[f"A2 pomocniczo, {name}"] = first_to_end([c["wobec_dzwieku"][3] > 0 for c in s["słowo"]["podobne"]["przewaga"]])
+        out[f"A3 {'' if name == 'główna' else 'pomocniczo, '}głos zanika od, {name}"] = first_to_end([c["wynik"][1] <= 0.5 for c in s["głos"]["różne"]["trafność"]])
     out["A3 słowo wygrywa z głosem (dolny koniec > 50%), podobne"] = [c["opis"] for c in main_["słowo czy głos"]["podobne"]["trafność"] if c["wynik"][1] > 0.5]
     means = [c["srednia"] for g in a["zamienione etykiety"].values() for c in g]
     out["kontrola: etykiety, najmniejsza i największa średnia"] = [min(means), max(means)]
@@ -41,8 +43,8 @@ def main():
         out[f"B3 podpowiedź rozstrzyga zapis, {side}"] = t["dobrze"][1] > 0.5
         for ms in (0, 240):
             rows = b["warstwy"][f"{side}, okno +{ms} ms"]
-            out[f"B4 pierwsza różnica opisu, {side}, +{ms}"] = next((r["opis"] for r in rows if r["zmiana_wobec_innego_slowa"][0] > 0), None)
-            out[f"B4 znaczenie da się odczytać od, {side}, +{ms}"] = first_to_end([r["znaczenie_trafnosc"][1] > 0.5 for r in rows])
+            out[f"B4 {'pomocniczo, ' * bool(ms)}pierwsza różnica opisu, {side}, +{ms}"] = next((r["opis"] for r in rows if r["zmiana_wobec_innego_slowa"][0] > 0), None)
+            out[f"B4 {'pomocniczo, ' * bool(ms)}znaczenie da się odczytać od, {side}, +{ms}"] = first_to_end([r["znaczenie_trafnosc"][1] > 0.5 for r in rows])
     (HERE / "rozstrzygniecia.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for k, v in out.items():
         print(k, "→", v)

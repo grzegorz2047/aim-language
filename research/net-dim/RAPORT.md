@@ -51,8 +51,8 @@ Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, commit `7130753`, o ile nie za
 | Cały zestaw testów AIM | 3170 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
 | Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 410 testów `net` przechodzi, 2 pominięte. 2000 losowych sieci: 1507 przyjętych, 493 odmowy, 0 błędów |
 | Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | 412 testów `net` przechodzi. 2000 losowych sieci: 1466 przyjętych, 534 odmowy, 0 błędów |
-| Windows, Python 3.14, ONNX Runtime 1.32 | tylko dla commitów `f7757ef` i `3cb89f4`, czyli przed poprawkami z trzeciej rundy, opis niżej |
-| Niezależny przegląd | w pierwszej rundzie zero fałszywych „zgodne”, w drugiej znalezione i poprawione, opis niżej. Poprawki z trzeciej rundy bez osobnego przeglądu |
+| Windows, Python 3.14, ONNX Runtime 1.32 | sprawdzone commity `f7757ef`, `3cb89f4` i `0a64e66`, opis niżej. Później zmieniło się tylko jedno zdanie komunikatu |
+| Niezależny przegląd | w pierwszej rundzie zero fałszywych „zgodne”, w drugiej znalezione i poprawione, opis niżej. Poprawki z trzeciej rundy sprawdziła osobna sesja na Windows |
 
 ### Gdy ONNX Runtime optymalizuje oryginał inaczej niż program
 
@@ -154,11 +154,16 @@ Znalezione uwagi:
 | Niesłuszna odmowa przy `if` i `Reshape`, bo ONNX Runtime tak samo nazywa wynik w gałęzi i poza nią | poprawione, kopia do pomiaru ma w gałęziach własne nazwy |
 | Zajęta nazwa dodatkowego wyniku w kopii do pomiaru | poprawione |
 | Nieudany pomiar opisany jako błąd oryginału, ze ścieżką tymczasową | poprawione. Bez pomiaru wystarcza też równość sieci tak, jak są zapisane |
-| Nieprawdziwe zdanie, gdy inne bity daje tylko nietknięty plik | poprawione |
+| Nieprawdziwe zdanie przy kodzie 1, gdy pierwsza różnica dotyczy nietkniętego pliku | poprawione w dwóch krokach. Komunikat mówi tylko, co zmierzono: w zwykłym użyciu te same bity co oryginał z wymiarami, a bez optymalizacji inne niż nietknięty plik. W sieciach `f16` odstaje wtedy program, a oba oryginały dają to samo |
 
 `losowe.py` tworzy teraz także sieci z `if` i `Reshape`: `f16` oraz `f32` ze splotami. Na 250 takich sieciach
 commit `3cb89f4` niesłusznie odrzucał 130 z 131 sieci `f16` i 59 ze 119 sieci `f32`. Teraz przyjmuje wszystkie,
-bez różnic bitów. Poprawki z tej rundy mają testy, ale nie przeszły osobnego przeglądu.
+bez różnic bitów.
+
+Ta sama osobna sesja sprawdziła potem na Windows poprawiony commit `0a64e66`: 3182 testy AIM i 32 testy
+dokumentacji przechodzą, 300 losowych sieci bez błędów (226 przyjętych). Z 95 niesłusznie odrzucanych sieci
+92 są przyjęte z tymi samymi bitami na 240 wejściach, a 3 mają odmowę z prawdziwym powodem. Osobny generator
+dał około 2670 przyjętych sieci bez różnic bitów, każda na 220–240 wejściach. Nie zostają pliki tymczasowe.
 
 ## Decyzje
 
@@ -189,7 +194,6 @@ w sieci, a AIM widzi w tym różnicę.
 ## Czego nie sprawdzono
 
 - Modeli z prawdziwych programów uczących. Nic nie było pobierane, wszystkie sieci są sztuczne.
-- Ostatnich poprawek na Windows. Wyniki stamtąd dotyczą `f7757ef` i `3cb89f4`.
 - macOS i innych procesorów niż x86_64.
 - Wyników oryginału na kilku wątkach. Raport i dokumentacja mówią, że mogą się różnić.
 - Wag bliskich 2 GiB.

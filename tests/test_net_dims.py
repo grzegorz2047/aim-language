@@ -427,17 +427,25 @@ class Differences(Commands):
         with sized.untouched() as model:
             self.assertEqual(model.graph.input[0].type.tensor_type.shape.dim[1].dim_param, "seq_len")
 
-    def test_difference_from_the_untouched_file_only(self):
-        """Program zgadza się z oryginałem z wymiarami, więc zdanie nie może twierdzić inaczej."""
-        real = origin._Tally.report
+    def test_difference_from_the_untouched_file(self):
+        """Przy f16 bez optymalizacji odstaje program, a oba oryginały dają to samo. Komunikat nie może mówić inaczej."""
+        half = T.FLOAT16
+        model = network([node("Sigmoid", ["x"], ["s"]), node("Concat", ["s", "s"], ["c"], axis=0), node("Shape", ["c"], ["sh"]),
+                         node("Slice", ["sh", "one", "two"], ["n"]), node("Cast", ["n"], ["f"], to=half),
+                         node("Add", ["c", "f"], ["a"]), node("Identity", ["a"], ["y"])], [2, "d1"], [4, "d1"],
+                        {"one": ints(1), "two": ints(2)}, kind=half, result=half)
+        message = self.convert(model, code=1, d1=3)
+        self.assertIn("W zwykłym użyciu program daje te same bity co oryginał z wymiarami z --dim, ale bez optymalizacji "
+                      "ONNX Runtime daje inne bity niż nietknięty plik.", message)
+        sized, program = self.prepared(model, d1=3)
+        samples = [floats(2, 3, seed=seed).astype(np.float16) for seed in range(40)]
 
-        def report(tally):
-            found = real(tally)
-            return {**found, "exact": False, "first_mismatch": {"stage": "untouched"}} if tally.stage == "untouched" else found
-        with patch.object(origin._Tally, "report", report):
-            message = self.convert(sequence(), code=1, batch=2, seq_len=5)
-        self.assertIn("inne bity niż nietknięty plik", message)
-        self.assertNotIn("Program daje inne bity niż oryginał z wymiarami", message)
+        def bits(network, optimize):
+            session = make_session(network, optimize=optimize)
+            return [session.run(None, {"x": x})[0].tobytes() for x in samples]
+        self.assertEqual(bits(sized.source, True), bits(program, True))
+        self.assertEqual(bits(sized.source, False), bits(model, False))
+        self.assertNotEqual(bits(sized.source, False), bits(program, False))
 
     def test_difference_only_after_optimization_is_an_error(self):
         real = cli.compare_origin

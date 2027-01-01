@@ -1,7 +1,5 @@
 # Puzzle · Wyniki drugiej rundy na Nanbeige4.3-3B
 
-> **Szkic.** Czeka na niezależne sprawdzenie liczb i na porównanie bitów.
-
 **Na powtórzonych ciągach jedna reguła „co było potem” zastępuje wzory patrzenia 80 klocków naraz i usuwa 97% szkody z ich wyłączenia. Osobno pasuje jednak tylko do 1 klocka z 80.** Ten sam wzór wstawiony w losowe głowice też czasem naprawia do połowy szkody. Dobry wynik razem nie dowodzi więc, że reguła opisuje te klocki. **Na zwykłym tekście jedna reguła nie wystarcza.** Nie przeszły warunki C5, C7, T2 i T3.
 
 **Obraz z puzzli:** każdy z 80 elementów ma kształt, czyli gdzie patrzy, i nadruk, czyli co przekazuje. Nadruki zostawiliśmy, a wszystkim elementom daliśmy ten sam kształt. Na ciągach obrazek wyszedł prawie taki sam, choć prawdziwe kształty prawie wszystkich elementów wyraźnie różnią się od naszego. Na zwykłym tekście obrazek się nie zgadza.
@@ -90,9 +88,22 @@ Nie zmieniają ocen. Przy każdej wierności podajemy, ile szkody i rozbieżnoś
 - **Na zwykłym tekście osobne liczby pomagają**, o 28 punktów (23–33), ale 35% to nadal za mało. Możliwe, że brakuje czegoś w samej postaci reguły. Nie wiemy tego na pewno, bo osobnych liczb nie próbowaliśmy w modelu przed pomiarem.
 - **Mocniejsza połowa, klocki 1–40:** naprawa 92% (szkoda spada z 3,38 do 0,28 nata), wierność 92% (rozbieżność z 2,75 do 0,22).
 
-<!-- GDZIE -->
+## Gdzie klocki patrzą inaczej niż reguła
 
-<!-- BITY -->
+Sprawdziliśmy to po pomiarze końcowym, na 16 ciągach i 16 fragmentach **roboczych**. To wskazówka, a nie wynik według kryteriów.
+
+| Dokąd idzie uwaga | Ciągi: reguła | Ciągi: klocki, średnio | Tekst: reguła | Tekst: klocki, średnio |
+|---|---:|---:|---:|---:|
+| Słowo po wcześniejszym wystąpieniu | 33% | 32% | 6% | 7% |
+| Początek tekstu | 46% | 13% | 43% | 18% |
+| Pozostałe miejsca | 21% | 55% | 50% | 76% |
+
+- **W ważne miejsce klocki patrzą średnio tak samo mocno jak reguła**, ale każdy inaczej: na ciągach od 15% do 92%. Może to tłumaczyć, dlaczego razem wychodzi dobrze, a osobno nie. Tego wyjaśnienia nie sprawdzaliśmy.
+- **Resztę uwagi klocki kładą gdzie indziej niż reguła.** Reguła odkłada ją głównie na początek tekstu. Klocki rozkładają ją po pozostałych miejscach. Każdy z 80 patrzy na początek słabiej niż reguła.
+
+## Bity: model się nie zmienił
+
+**B1 przeszło ✅.** Program AIM z opisem i bez niego dał te same bity na **112 ze 112** tekstów końcowych, czyli w 50,7 miliona porównanych liczb. Program obejmuje użycia warstw od 2 do 43, a nie cały model. Wzór w AIM jest identyczny ze wzorem z NumPy. Opis dokłada do programu ten wzór i 80 miar zgodności, a niczego nie podmienia.
 
 ## Ograniczenia
 
@@ -114,7 +125,7 @@ Na tych tekstach niczego już nie dobieramy. Są dwie drogi:
 
 ## Powtórzenie
 
-`MODEL` i `WIKI` jak w [pierwszej rundzie](WYNIKI-NANBEIGE.md), a `nan` to jej katalog ze średnimi. Potrzeba 16 GB pamięci, około 13 GB dysku na program AIM i około 4 godzin na 4 rdzeniach.
+`MODEL` i `WIKI` jak w [pierwszej rundzie](WYNIKI-NANBEIGE.md), a `nan` to jej katalog ze średnimi. Potrzeba 16 GB pamięci, około 13 GB dysku na program AIM i około 5 godzin na 4 rdzeniach.
 
 ```sh
 python research/puzzle/nan_wiele.py dobierz MODEL WIKI nan

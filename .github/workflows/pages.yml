@@ -18,6 +18,7 @@ on:
       - "demos/kurs20/**"
       - "demos/zwroty21/**"
       - "demos/dojazd221/**"
+      - "demos/duplex26/**"
       - "demos/paczka22/**"
       - "demos/semantyka20/**"
       - "demos/zrodla19/**"
@@ -101,6 +102,7 @@ jobs:
           npm run test:playground
           npm run test:rysik
           npm run test:13
+          node ../demos/duplex26/check.cjs ../dist/site/duplex26.html
           node ../demos/dojazd221/check.cjs ../dist/site/dojazd221.html
           node ../demos/paczka22/check.cjs ../dist/site/paczka22.html
           node ../demos/zwroty21/check.cjs ../dist/site/zwroty21.html

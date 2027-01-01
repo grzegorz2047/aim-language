@@ -264,6 +264,8 @@ const texts={pl:{
   'Enter the tasks and their times. The program divides them between two people so that everything is finished as early as possible.':'Wpisz zadania i czasy. Program podzieli je między dwie osoby tak, by całość skończyła się jak najwcześniej.',
   'Will I pick up my parcel in time?':'Czy zdążę po paczkę?',
   'Change the pick-up point and see why the answer is different.':'Zmień punkt odbioru i zobacz, dlaczego odpowiedź jest inna.',
+  'Full-duplex Polish voice chat':'Rozmowa głosowa full-duplex po polsku',
+  'Import a Qwen2.5 GGUF model into WebAssembly and interrupt speech in mid-sentence.':'Wczytaj model Qwen2.5 GGUF do WebAssembly i przerywaj wypowiedź w połowie zdania.',
   'Where can I return a book or a game?':'Gdzie oddać książkę lub grę?',
   'Ask the assistant of an imaginary library and see where the answer comes from.':'Zapytaj asystenta wymyślonej biblioteki i zobacz, skąd wziął odpowiedź.',
   'Teach an assistant a new question':'Naucz asystenta nowego pytania',

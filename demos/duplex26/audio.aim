@@ -1,0 +1,122 @@
+# Full-duplex voice activity detector (25 ms frame step).
+# Tracks adaptive ambient noise floor, adds loudspeaker echo margin while AI speaks,
+# filters out short coughs/interjections (< barge_in_ms), and emits immediate
+# barge-in (code 7 = INTERRUPT_AI) and user turn completion (code 3 = COMMIT_TURN).
+record AudioFrame {
+    energy: u8,
+    ai_speaking: u8 in 0..=1,
+    base_threshold: u8 in 4..=120,
+    echo_margin: u8 in 0..=120,
+    barge_in_ms: u16le in 50..=1500,
+    breath_pause_ms: u16le in 50..=1500,
+    turn_end_ms: u16le in 150..=3000,
+    prev_noise_floor: u8,
+    prev_phase: u8 in 0..=2,
+    prev_speech_ms: u16le,
+    prev_silence_ms: u16le,
+    prev_interrupted: u8 in 0..=1
+}
+
+immutable fn clamp_noise(value: i32) -> i32 {
+    return min(80, max(2, value))
+}
+
+# Output (10 bytes):
+# [0] action: 0=SILENCE, 1=LISTENING, 2=BREATH_PAUSE, 3=COMMIT_TURN,
+#             4=DISCARD_NOISE, 6=FILTER_INTERJECTION, 7=INTERRUPT_AI
+# [1] next_noise_floor (u8)
+# [2] next_phase (u8: 0=idle, 1=speaking, 2=paused)
+# [3..4] next_speech_ms (u16le)
+# [5..6] next_silence_ms (u16le)
+# [7] next_interrupted (u8)
+# [8] turn_interrupted (u8: preserves barge-in flag on COMMIT_TURN frame)
+# [9] active_threshold (u8)
+frame f: AudioFrame output 10 {
+    let noise_base = clamp_noise(f.prev_noise_floor)
+    let echo_offset = if f.ai_speaking == 1 { f.echo_margin } else { 0 }
+    let active_threshold = min(240, max(f.base_threshold, noise_base + 8) + echo_offset)
+    let voice_detected = f.energy >= active_threshold
+
+    let next_noise = if !voice_detected && f.ai_speaking == 0 {
+        clamp_noise((noise_base * 7 + f.energy + 4) / 8)
+    } else {
+        noise_base
+    }
+
+    let acc_speech = min(30000, f.prev_speech_ms + 25)
+    let acc_silence = min(30000, f.prev_silence_ms + 25)
+
+    let short_ai_blip = !voice_detected && f.prev_phase != 0 && f.ai_speaking == 1 && f.prev_speech_ms < f.barge_in_ms
+    let turn_complete = !voice_detected && f.prev_phase != 0 && !short_ai_blip && acc_silence >= f.turn_end_ms
+
+    let action = if voice_detected {
+        if f.ai_speaking == 1 {
+            if acc_speech >= f.barge_in_ms { 7 } else { 6 }
+        } else {
+            1
+        }
+    } else {
+        if f.prev_phase == 0 {
+            0
+        } else {
+            if short_ai_blip {
+                4
+            } else {
+                if turn_complete {
+                    if f.prev_speech_ms >= 125 { 3 } else { 4 }
+                } else {
+                    if acc_silence >= f.breath_pause_ms { 2 } else { 1 }
+                }
+            }
+        }
+    }
+
+    let next_phase = if voice_detected {
+        1
+    } else {
+        if f.prev_phase == 0 || short_ai_blip || turn_complete {
+            0
+        } else {
+            if acc_silence >= f.breath_pause_ms { 2 } else { 1 }
+        }
+    }
+
+    let next_speech = if voice_detected {
+        acc_speech
+    } else {
+        if f.prev_phase == 0 || short_ai_blip || turn_complete {
+            0
+        } else {
+            f.prev_speech_ms
+        }
+    }
+
+    let next_silence = if voice_detected || turn_complete {
+        0
+    } else {
+        acc_silence
+    }
+
+    let turn_interrupted = if voice_detected && f.ai_speaking == 1 && acc_speech >= f.barge_in_ms {
+        1
+    } else {
+        f.prev_interrupted
+    }
+
+    let next_interrupted = if next_phase == 0 {
+        0
+    } else {
+        turn_interrupted
+    }
+
+    emit action
+    emit next_noise
+    emit next_phase
+    emit next_speech % 256
+    emit next_speech / 256
+    emit next_silence % 256
+    emit next_silence / 256
+    emit next_interrupted
+    emit turn_interrupted
+    emit active_threshold
+}

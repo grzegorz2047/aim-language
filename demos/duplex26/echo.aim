@@ -1,0 +1,19 @@
+# UTF-8 loudspeaker echo cancellation filter:
+# 1) trim_prefix(transcript, last_tts) strips glued AI speech prefix before user speech,
+# 2) overlap(trimmed, last_tts) computes 4-byte window overlap percentage against last TTS.
+record EchoWindow {
+    max_overlap_pct: u8 in 20..=95,
+    transcript: [u8; 64],
+    last_tts: [u8; 64]
+}
+
+frame w: EchoWindow output 66 {
+    let trimmed = trim_prefix(w.transcript, w.last_tts)
+    let overlap_pct = overlap(trimmed, w.last_tts)
+    let reject = trimmed[0] == 0 || overlap_pct >= w.max_overlap_pct
+    if reject { emit 1 } else { emit 0 }
+    emit overlap_pct
+    for i in 0..64 {
+        if reject { emit 0 } else { emit trimmed[i] }
+    }
+}

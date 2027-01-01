@@ -1,0 +1,64 @@
+# Full-duplex UTF-8 turn gate before the aim.gguf causal transformer:
+# - Typed inputs (from_mic == 0) and speech after AI playback finished (ai_speaking == 0)
+#   are never discarded or truncated as loudspeaker echo ("7", "kawę", "herbatę poproszę", "stop").
+# - During active AI loudspeaker playback (from_mic == 1 && ai_speaking == 1):
+#   1) trim_prefix strips glued multi-word loudspeaker prefixes (>= 12 UTF-8 bytes) when
+#      at least 4 bytes of user speech follow ("gdy twój głos No mówię..." -> "No mówię..."),
+#   2) pure loudspeaker bleed without confirmed user barge-in energy (had_barge_in == 0)
+#      is rejected when prefix-matched or 4-gram overlap >= echo_limit_pct.
+record TurnGate {
+    echo_limit_pct: u8 in 20..=95,
+    from_mic: u8 in 0..=1,
+    ai_speaking: u8 in 0..=1,
+    had_barge_in: u8 in 0..=1,
+    transcript: [u8; 252],
+    last_tts: [u8; 252]
+}
+
+# Output (256 bytes):
+# [0] action: 0 = REJECT_ECHO, 1 = FORWARD_TO_LLM
+# [1] echo_overlap_pct (0..100)
+# [2] cleaned_bytes (0..252)
+# [3] trimmed_prefix_bytes (0..252)
+# [4..255] cleaned_utf8 (252 bytes)
+frame t: TurnGate output 256 {
+    let raw_len = count(t.transcript)
+    let candidate = trim_prefix(t.transcript, t.last_tts)
+    let cand_len = count(candidate)
+    let stripped = max(0, raw_len - cand_len)
+
+    let active_echo = t.from_mic == 1 && t.ai_speaking == 1 && t.last_tts[0] != 0
+    let use_trimmed = active_echo && stripped >= 12 && cand_len >= 4
+
+    let ov_cand = overlap(candidate, t.last_tts)
+    let ov_raw = overlap(t.transcript, t.last_tts)
+    let echo_overlap = if active_echo {
+        if use_trimmed { ov_cand } else { ov_raw }
+    } else {
+        0
+    }
+
+    let unconfirmed_bleed = active_echo && t.had_barge_in == 0 && ((cand_len == 0 && stripped >= 4) || echo_overlap >= t.echo_limit_pct)
+    let verbatim_long_echo = active_echo && t.had_barge_in == 1 && cand_len == 0 && stripped >= 16
+    let reject = raw_len == 0 || unconfirmed_bleed || verbatim_long_echo
+
+    let out_len = if use_trimmed { cand_len } else { raw_len }
+    let trim_off = if use_trimmed { stripped } else { 0 }
+
+    if reject { emit 0 } else { emit 1 }
+    emit echo_overlap
+    if reject { emit 0 } else { emit out_len }
+    if reject { emit 0 } else { emit trim_off }
+
+    for i in 0..252 {
+        if reject {
+            emit 0
+        } else {
+            if use_trimmed {
+                emit candidate[i]
+            } else {
+                emit t.transcript[i]
+            }
+        }
+    }
+}

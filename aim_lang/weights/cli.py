@@ -32,6 +32,8 @@ def _parser():
     parser = _Parser(prog="aim gguf", description="Analiza i bezstratna kompresja GGUF v3 LE.")
     sub = parser.add_subparsers(dest="action", required=True)
     for action, help_text in (
+            ("fetch", "Pobierz dynamicznie plik modelu GGUF z adresu URL lub HuggingFace"),
+            ("bind", "Powiąż dowolny dekoder GGUF z grafem aim.gguf bez kopiowania wag"),
             ("bind-iq", "Powiąż Qwen2.5 32B IQ1_M z grafem AIM bez kopiowania wag"),
             ("discover", "Dopasuj reguły wag FP32 i wzorce czteroelementowych filtrów"),
             ("extract", "Zapisz i sprawdź samodzielny program AIM dla jednego kanału"),
@@ -39,10 +41,19 @@ def _parser():
             ("verify", "Sprawdź archiwum, opcjonalnie porównaj z oryginalnym GGUF"),
             ("unpack", "Odtwórz plik .gguf i sprawdź sumy kontrolne")):
         cmd = sub.add_parser(action, help=help_text, description=help_text)
+        if action == "fetch":
+            cmd.add_argument("source", type=str, metavar="URL_LUB_REPO")
+            cmd.add_argument("-o", "--output", type=Path, required=True, metavar="NOWY_PLIK")
+            cmd.add_argument("--sha256", type=str, default=None, metavar="SKROT",
+                             help="Opcjonalny oczekiwany skrót SHA-256 pliku GGUF")
+            cmd.add_argument("--json", action="store_true", help="Wynik w formacie JSON")
+            continue
         cmd.add_argument("source", type=Path, metavar="ARCHIWUM" if action in ("unpack", "verify") else "MODEL")
         cmd.add_argument("--json", action="store_true", help="Wynik w formacie JSON")
-        if action == "bind-iq":
+        if action in ("bind", "bind-iq"):
             cmd.add_argument("--verify", action="store_true", help="Sprawdź istniejący graf, plan i wagi")
+        if action == "bind":
+            cmd.add_argument("-o", "--output", type=Path, default=None, metavar="PROGRAM_AIM")
         if action in ("pack", "unpack", "extract"):
             cmd.add_argument("-o", "--output", type=Path, required=True, metavar="NOWY_PLIK")
         if action in ("verify", "unpack"):
@@ -64,6 +75,12 @@ def _run(args):
     for path in vars(args).values():
         if isinstance(path, Path) and path.is_dir():
             raise ValueError(f"„{path}” jest katalogiem. Podaj ścieżkę do pliku.")
+    if args.action == "fetch":
+        from .bind import fetch_gguf
+        return fetch_gguf(args.source, args.output, expected_sha256=args.sha256)
+    if args.action == "bind":
+        from .bind import bind_gguf
+        return bind_gguf(args.source, output=args.output, verify=args.verify)
     if args.action == "bind-iq":
         from .iq import convert
         return convert(args.source, verify=args.verify)
@@ -88,7 +105,9 @@ def _run(args):
 
 def _text(data):
     action = data["action"]
-    if action == "bind-iq":
+    if action == "fetch":
+        return f'Pobrano {data["output"]} ({data["gguf_bytes"]} B, SHA-256: {data["gguf_sha256"]}).'
+    if action in ("bind", "bind-iq"):
         verb = "Sprawdzono" if data["verified_existing"] else "Zapisano"
         return (f'{verb} graf AIM i plan dla {data["tensors"]} tensorów. '
                 f'Pliki dodatkowe zajmują {data["sidecar_bytes"]} B. '

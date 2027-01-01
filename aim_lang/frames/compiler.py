@@ -131,10 +131,14 @@ class Parser(Tokens):
                 if self.accept("."):
                     self.expect(".")
                     self.expect(".")
-                    view = self.plan.type(self.expression(active, depth + 1))
+                    ref = self.expression(active, depth + 1)
+                    view = self.plan.type(ref)
                     if view.kind != "vector" or not view.width:
                         self.error("Rozwiń niepustą tablicę bajtów lub wycinek.")
-                    args.extend(self.node("field", view.low + i) for i in range(view.width))
+                    if self.plan.ops[ref][0] == "vector":
+                        args.extend(self.node("field", view.low + i) for i in range(view.width))
+                    else:
+                        args.extend(self.node("at", ref, i) for i in range(view.width))
                 else:
                     args.append(self.expression(active, depth + 1))
                 if len(args) > self.sizes[name][0]:
@@ -198,6 +202,37 @@ class Parser(Tokens):
         if self.token == self.row and self.peek() != "(":
             self.advance()
             return self.view(0, self.plan.width)
+        fns = getattr(self, "functions", ())
+        if self.token == "margin" and self.peek() == "(" and "margin" not in self.sizes and "margin" not in fns:
+            self.advance()
+            self.expect("(")
+            if self.token not in self.sizes:
+                self.error("margin wymaga bezpośredniego wywołania modelu, np. margin(model(wektor)).")
+            call = self.call(active, depth + 1)
+            self.expect(")")
+            return self.node("margin", call)
+        if self.token == "ngrams" and self.peek() == "(" and "ngrams" not in self.sizes and "ngrams" not in fns:
+            self.advance()
+            self.expect("(")
+            vec = self.expression(active, depth + 1)
+            if self.plan.type(vec).kind != "vector":
+                self.error("ngrams wymaga wektora bajtów.")
+            self.expect(",")
+            buckets = self.bounded_literal("Liczba kubełków ngrams", 8, MAX_SIZE)
+            self.expect(")")
+            return self.node("ngrams", vec, buckets)
+        if (self.token in ("overlap", "trim_prefix") and self.peek() == "("
+                and self.token not in self.sizes and self.token not in fns):
+            op = self.token
+            self.advance()
+            self.expect("(")
+            a = self.expression(active, depth + 1)
+            self.expect(",")
+            b = self.expression(active, depth + 1)
+            self.expect(")")
+            if self.plan.type(a).kind != "vector" or self.plan.type(b).kind != "vector":
+                self.error(f"{op} wymaga dwóch wektorów bajtów.")
+            return self.node(op, a, b)
         if self.token in self.sizes:
             return self.node("label", self.call(active, depth))
         if (self.token in REDUCTIONS or self.token == "len") and self.peek() == "(":
@@ -207,7 +242,14 @@ class Parser(Tokens):
             self.advance()
             t = self.plan.type(x)
             if t.kind == "vector" and self.token == "[":
-                return self.view(t.low, t.width)
+                if self.plan.ops[x][0] == "vector":
+                    return self.view(t.low, t.width)
+                self.expect("[")
+                first = self.bounded_literal("Indeks", 0, t.width)
+                if first >= t.width or self.token == ":":
+                    self.error("Dla wyliczonego wektora podaj pojedynczy indeks w zakresie.")
+                self.expect("]")
+                return self.node("at", x, first)
             return x
         self.error(f"Oczekiwano wyrażenia ramki. Nieznana nazwa lub symbol {self.token!r}.")
 
@@ -404,10 +446,12 @@ def _prepare(source, base_dir, precision, checking, *, trained=None, warnings=No
         validation = base / config.validate if config.validate else None
         try:
             if checking:
-                _, _, contracts[name] = load_datasets(path, sizes[name], validation, classes=config.classes)
+                _, _, contracts[name] = load_datasets(path, sizes[name], validation, classes=config.classes,
+                                                      text_ngrams=config.text_ngrams)
                 continue
             result = fit(path, sizes[name], epochs=config.epochs, seed=config.seed,
-                         learning_rate=config.learning_rate, validation=validation, classes=config.classes)
+                         learning_rate=config.learning_rate, validation=validation, classes=config.classes,
+                         weights=config.weights, text_ngrams=config.text_ngrams)
             if trained is not None:
                 trained[name] = result
             networks[name] = result.layers

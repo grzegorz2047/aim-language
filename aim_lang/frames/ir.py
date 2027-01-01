@@ -23,6 +23,88 @@ BINARY = {
     "and": np.logical_and, "or": np.logical_or,
 }
 
+NORM_LUT = np.array([
+    0 if b == 0 else (
+        b + 32 if 65 <= b <= 90 else (
+            b if (48 <= b <= 57 or 97 <= b <= 122 or b >= 128) else 32
+        )
+    )
+    for b in range(256)
+], dtype=np.int64)
+
+
+def margin_batch(scores):
+    n, c = scores.shape
+    if c < 2:
+        return np.zeros((n, 1), dtype=np.int64)
+    part = np.partition(scores.astype(np.float64), -2, axis=1)
+    top1, top2 = part[:, -1:], part[:, -2:-1]
+    denom = np.maximum(np.maximum(np.abs(top1), np.abs(top2)), 1.0)
+    return np.minimum(100.0, np.floor(((top1 - top2) * 100.0) / denom)).astype(np.int64)
+
+
+def ngrams_batch(x, buckets):
+    n, w = x.shape
+    out = np.zeros((n, buckets), dtype=np.int64)
+    if w < 3:
+        return out
+    nb = NORM_LUT[x]
+    idx = np.arange(buckets, dtype=np.int64)
+    b0, b1, b2 = nb[:, :-2], nb[:, 1:-1], nb[:, 2:]
+    valid3 = (b0 != 0) & (b1 != 0) & (b2 != 0) & ~((b0 == 32) & (b1 == 32))
+    raw3 = (b0 * 131 + b1) * 131 + b2
+    h3 = raw3 % buckets
+    out += ((h3[:, :, None] == idx) * (valid3[:, :, None] * 4)).sum(axis=1)
+    if w >= 4:
+        b3 = nb[:, 3:]
+        valid4 = valid3[:, :-1] & (b3 != 0)
+        h4 = (raw3[:, :-1] * 131 + b3) % buckets
+        out += ((h4[:, :, None] == idx) * (valid4[:, :, None] * 8)).sum(axis=1)
+    return np.minimum(out, 64)
+
+
+def overlap_batch(a, b):
+    n, wa = a.shape
+    wb = b.shape[1]
+    if wa < 4 or wb < 4:
+        return np.zeros((n, 1), dtype=np.int64)
+    na, nb = NORM_LUT[a], NORM_LUT[b]
+    valid = (na[:, :-3] != 0) & (na[:, 1:-2] != 0) & (na[:, 2:-1] != 0) & (na[:, 3:] != 0)
+    eq = na[:, :, None] == nb[:, None, :]
+    win_eq = eq[:, :-3, :-3] & eq[:, 1:-2, 1:-2] & eq[:, 2:-1, 2:-1] & eq[:, 3:, 3:]
+    matched = win_eq.any(axis=2) & valid
+    return (matched.sum(axis=1, keepdims=True) * 100) // np.maximum(valid.sum(axis=1, keepdims=True), 1)
+
+
+def trim_prefix_batch(a, b):
+    n, wa = a.shape
+    wb = b.shape[1]
+    raw_a = a.astype(np.int64, copy=False)
+    if wa < 4 or wb < 4:
+        return raw_a.copy()
+    na, nb = NORM_LUT[a], NORM_LUT[b]
+    steps = np.arange(1, wa + 1, dtype=np.int64)[None, :]
+    nz_all = (np.cumsum((na != 0).astype(np.int64), axis=1) == steps) & (na[:, 0:1] != 32)
+    na_tail = np.concatenate([na[:, 1:], np.zeros((n, 1), dtype=np.int64)], axis=1)
+    a_right = (na_tail == 0) | (na_tail == 32)
+    nb_pad = np.concatenate([nb, np.full((n, wa + 1), -1, dtype=np.int64)], axis=1)
+    i_idx = np.arange(wa, dtype=np.int64)[:, None]
+    j_idx = np.arange(wb, dtype=np.int64)[None, :]
+    diag = (na[:, :, None] == nb_pad[:, i_idx + j_idx]).astype(np.int64)
+    contig = np.cumsum(diag, axis=1) == steps[:, :, None]
+    nb_prev = np.concatenate([np.zeros((n, 1), dtype=np.int64), nb[:, :-1]], axis=1)
+    b_left = ((nb_prev == 0) | (nb_prev == 32))[:, None, :]
+    nb_end = np.concatenate([nb, np.zeros((n, 1), dtype=np.int64), np.full((n, wa), -1, dtype=np.int64)], axis=1)
+    b_right = (nb_end[:, (i_idx + 1) + j_idx] == 0) | (nb_end[:, (i_idx + 1) + j_idx] == 32)
+    any_j = (contig & b_left & b_right).any(axis=2)
+    valid_l = (steps >= 4) & nz_all & a_right & any_j
+    best_l = np.where(valid_l, steps, 0).max(axis=1, keepdims=True)
+    na_ext = np.concatenate([na, np.zeros((n, 1), dtype=np.int64)], axis=1)
+    at_best = np.take_along_axis(na_ext, best_l, axis=1)
+    shift = best_l + ((best_l > 0) & (at_best == 32)).astype(np.int64)
+    raw_pad = np.concatenate([raw_a, np.zeros((n, wa + 1), dtype=np.int64)], axis=1)
+    return np.take_along_axis(raw_pad, np.arange(wa, dtype=np.int64)[None, :] + shift, axis=1)
+
 
 def require(ok, message="Niepoprawne połączenie w planie ramki."):
     if not ok:
@@ -123,17 +205,32 @@ class Plan:
                 require(len(inputs) == sizes[0] and all(byte(self.type(i)) for i in inputs),
                         f"Model wymaga {sizes[0]} argumentów z zakresu 0…255.")
             return Type("logits", 0, sizes[-1] - 1)
-        if op in ("label", "score", "not", "abs"):
+        if op in ("label", "score", "margin", "not", "abs"):
             require(len(args) == 1)
             a = self.type(args[0])
-            if op in ("label", "score"):
+            if op in ("label", "score", "margin"):
                 require(a.kind == "logits")
-                return number(0, 100 if op == "score" else a.high)
+                return number(0, 100 if op in ("score", "margin") else a.high)
             if op == "not":
                 require(a == BOOL, "Negacja wymaga bool.")
                 return BOOL
             require(a.kind == "int")
             return number(0, max(abs(a.low), abs(a.high)))
+        if op == "at":
+            require(len(args) == 2 and type(args[1]) is int)
+            v = self.type(args[0])
+            require(v.kind == "vector" and 0 <= args[1] < v.width, "Indeks poza zakresem wektora.")
+            return BYTE
+        if op == "ngrams":
+            require(len(args) == 2 and self.type(args[0]).kind == "vector"
+                    and type(args[1]) is int and 8 <= args[1] <= MAX_SIZE,
+                    "ngrams wymaga wektora bajtów oraz liczby kubełków 8…256.")
+            return Type("vector", 0, args[1])
+        if op in ("overlap", "trim_prefix"):
+            require(len(args) == 2 and self.type(args[0]).kind == "vector"
+                    and self.type(args[1]).kind == "vector",
+                    f"{op} wymaga dwóch wektorów bajtów.")
+            return number(0, 100) if op == "overlap" else Type("vector", 0, self.type(args[0]).width)
         if op == "select":
             require(len(args) == 3 and self.type(args[0]) == BOOL)
             a, b = map(self.type, args[1:])
@@ -211,6 +308,10 @@ class Plan:
                 units += args[1] - args[0]
             elif op in ("count", "masked_sum"):
                 units += 2 * self.type(args[0]).width
+            elif op == "ngrams":
+                units += max(1, self.type(args[0]).width) * args[1]
+            elif op in ("overlap", "trim_prefix"):
+                units += max(1, self.type(args[0]).width) * max(1, self.type(args[1]).width) * 4
         return min(MAX_BATCH, MAX_BYTES // (8 * units))
 
     def manifest(self, models):
@@ -350,8 +451,16 @@ def execute(plan, networks, batch):
             value = np.full((n, 1), value, np.int64 if op == "const" else np.bool_)
         elif op == "field":
             value = batch[:, args[0]:args[0]+1].astype(np.int64)
+        elif op == "at":
+            value = values[args[0]][:, args[1]:args[1]+1]
         elif op == "vector":
             value = batch[:, args[0]:args[1]].astype(np.int64)
+        elif op == "ngrams":
+            value = ngrams_batch(values[args[0]], args[1])
+        elif op == "overlap":
+            value = overlap_batch(values[args[0]], values[args[1]])
+        elif op == "trim_prefix":
+            value = trim_prefix_batch(values[args[0]], values[args[1]])
         elif op in REDUCTIONS:
             x = values[args[0]] if args else batch
             value = _reduce(op, x, values[args[1]] if len(args) == 2 else None)
@@ -360,6 +469,8 @@ def execute(plan, networks, batch):
             value = logits(networks[args[0]], x, plan.precision)
         elif op == "label":
             value = np.argmax(values[args[0]], axis=1, keepdims=True).astype(np.int64)
+        elif op == "margin":
+            value = margin_batch(values[args[0]])
         elif op == "score":
             x = values[args[0]].astype(np.float64)
             total = np.exp(x - x.max(axis=1, keepdims=True)).sum(axis=1, keepdims=True)

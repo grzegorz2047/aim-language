@@ -112,7 +112,7 @@ class ModuleLoader:
 class Record(Parser):
     """Expand immutable function calls and constant iterators without evaluating Python."""
 
-    def __init__(self, source, base_dir):
+    def __init__(self, source, base_dir, *, check_only=False):
         Tokens.__init__(self, source, tokens(source))
         self.functions, self.fields, self.sizes, self.tensors = {}, {}, {}, {}
         self.measures = {}
@@ -179,8 +179,10 @@ class Record(Parser):
                 self.error("Zakresy pól i skale wymagają zwykłego frame bez action.")
             self.action = self.action_declaration()
         entries = []
+        local_models = {}
+        trainings = {}
         self.adapters = {}
-        while imports or self.token in ("model", "immutable", "fn", "adapter"):
+        while imports or self.token in ("model", "train", "immutable", "fn", "adapter"):
             if not imports and self.scaled and self.peek(2 if self.token == "immutable" else 1) == "raw":
                 self.error("W rekordzie ze skalą raw(p.pole) oznacza odczyt liczby surowej. "
                            "Wybierz inną nazwę deklaracji.")
@@ -195,25 +197,65 @@ class Record(Parser):
                         or fn.name in self.sizes or fn.name in self.modules):
                     self.error("Wymagana unikalna funkcja z typem wyniku.", fn.position)
                 self.functions[fn.name] = fn
+            elif not imports and self.token == "train":
+                t_name, config = self.training()
+                if t_name in trainings:
+                    self.error(f"Powtórzony blok train dla modelu {t_name!r}.", config.position)
+                if t_name not in local_models:
+                    self.error("Trening wymaga lokalnej deklaracji modelu.", config.position)
+                data_path = local_path(self, loader.root, config.data, config.position, loader.root, ".csv")
+                self.dependencies.add(data_path)
+                if config.validate:
+                    val_path = local_path(self, loader.root, config.validate, config.position, loader.root, ".csv")
+                    self.dependencies.add(val_path)
+                trainings[t_name] = config
             elif imports or self.token == "model":
-                name, path, pos = imports.pop(0) if imports else self.model()
+                name, spec, pos = imports.pop(0) if imports else self.model()
                 if self.scaled and name == "raw":
                     self.error("Nazwa raw jest zajęta przez odczyt pola ze skalą.", pos)
-                if (not isinstance(path, str) or name in self.adapters or name in self.modules
+                if (name in self.adapters or name in self.modules
                         or name in self.sizes or name in self.functions or len(entries) >= 16):
-                    self.error("Podaj osobny model z pliku i unikalną nazwę (do 16 modeli).", pos)
-                path = (Path(base_dir) / path).resolve()
-                self.dependencies.add(path)
-                layers, schema = _load_layers(path)
-                self.sizes[name] = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
-                for i, (w, bias) in enumerate(layers):
-                    prefix = f"model.{len(entries)}.layers.{i}."
-                    self.tensors[prefix+"weight"] = np.ascontiguousarray(w)
-                    self.tensors[prefix+"bias"] = np.ascontiguousarray(bias)
-                entries.append(dict(name=name, index=len(entries), policy="immutable",
-                                    schema=schema.describe() if schema else None))
+                    self.error("Podaj osobny model i unikalną nazwę (do 16 modeli).", pos)
+                if isinstance(spec, tuple):
+                    self.sizes[name] = spec
+                    local_models[name] = (spec, pos, len(entries))
+                    entries.append(dict(name=name, index=len(entries), policy="immutable", schema=None))
+                else:
+                    path = (Path(base_dir) / spec).resolve()
+                    self.dependencies.add(path)
+                    layers, schema = _load_layers(path)
+                    self.sizes[name] = (layers[0][0].shape[1], *(w.shape[0] for w, _ in layers))
+                    for i, (w, bias) in enumerate(layers):
+                        prefix = f"model.{len(entries)}.layers.{i}."
+                        self.tensors[prefix+"weight"] = np.ascontiguousarray(w)
+                        self.tensors[prefix+"bias"] = np.ascontiguousarray(bias)
+                    entries.append(dict(name=name, index=len(entries), policy="immutable",
+                                        schema=schema.describe() if schema else None))
             else:
                 self.error("Funkcja rekordu wymaga immutable fn.")
+        for name, (shape, pos, idx) in local_models.items():
+            if name not in trainings:
+                self.error(f"Brakuje bloku train dla modelu {name!r}.", pos)
+            config = trainings[name]
+            from aim_lang.core.training import fit, load_datasets
+            data_path = loader.root / config.data
+            val_path = loader.root / config.validate if config.validate else None
+            try:
+                if check_only:
+                    _, _, schema = load_datasets(data_path, shape, val_path, classes=config.classes,
+                                                 text_ngrams=config.text_ngrams)
+                else:
+                    trained = fit(data_path, shape, epochs=config.epochs, learning_rate=config.learning_rate,
+                                  seed=config.seed, validation=val_path, classes=config.classes,
+                                  weights=config.weights, text_ngrams=config.text_ngrams)
+                    schema = trained.contract
+                    for i, (w, bias) in enumerate(trained.layers):
+                        prefix = f"model.{idx}.layers.{i}."
+                        self.tensors[prefix+"weight"] = np.ascontiguousarray(w)
+                        self.tensors[prefix+"bias"] = np.ascontiguousarray(bias)
+                entries[idx]["schema"] = schema.describe() if schema else None
+            except (OSError, ValueError) as error:
+                self.error(f"Trening {name!r}: {error}", config.position)
         if entries:
             self.tensors[KEY] = encode(version=2, models=entries)
         self.models = {e["name"]: {k: v for k, v in e.items() if k != "name"} for e in entries}
@@ -796,7 +838,9 @@ class Record(Parser):
             vector = self.plan.type(x)
             index = self.index(vector.width-1)
             self.expect("]")
-            return self.node("field", vector.low + index)
+            if self.plan.ops[x][0] == "vector":
+                return self.node("field", vector.low + index)
+            return self.node("at", x, index)
         if self.token in ("len", "min", "max") and self.peek(2) == self.row and self.peek(3) == ")":
             self.error("Wybierz konkretne pole.")
         return super().atom(active, depth)

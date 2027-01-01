@@ -14,6 +14,7 @@ const fontBase = modules + '/@fontsource-variable';
 function expectedFiles() {
   const entries = [
     ['index.html', 'site/index.html'],
+    ['duplex26.html', 'dist/pages-catalog/duplex26.html'],
     ['dojazd221.html', 'dist/pages-catalog/dojazd221.html'],
     ['paczka22.html', 'dist/pages-catalog/paczka22.html'],
     ['zwroty21.html', 'dist/pages-catalog/zwroty21.html'],

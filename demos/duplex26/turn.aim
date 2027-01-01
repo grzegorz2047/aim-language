@@ -1,0 +1,30 @@
+# Full-duplex UTF-8 turn gate before the aim.gguf causal transformer:
+# 1) trim_prefix(transcript, last_tts) removes glued loudspeaker echo prefixes
+#    (e.g. "gdy twój głos No mówię coś innego" -> "No mówię coś innego"),
+# 2) overlap(cleaned, last_tts) rejects pure loudspeaker echo (>= echo_limit_pct),
+# 3) count(cleaned) rejects empty or single-byte noise fragments.
+record TurnGate {
+    echo_limit_pct: u8 in 20..=95,
+    transcript: [u8; 160],
+    last_tts: [u8; 160]
+}
+
+# Output (163 bytes):
+# [0] action: 0 = REJECT_ECHO, 1 = FORWARD_TO_LLM
+# [1] echo_overlap_pct (0..100)
+# [2] cleaned_bytes (0..160)
+# [3..162] cleaned_utf8 (160 bytes)
+frame t: TurnGate output 163 {
+    let cleaned = trim_prefix(t.transcript, t.last_tts)
+    let echo_overlap = overlap(cleaned, t.last_tts)
+    let used_bytes = min(160, count(cleaned))
+    let reject = cleaned[0] == 0 || used_bytes < 2 || (t.last_tts[0] != 0 && echo_overlap >= t.echo_limit_pct)
+
+    if reject { emit 0 } else { emit 1 }
+    emit echo_overlap
+    if reject { emit 0 } else { emit used_bytes }
+
+    for i in 0..160 {
+        if reject { emit 0 } else { emit cleaned[i] }
+    }
+}

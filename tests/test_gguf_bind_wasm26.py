@@ -1,5 +1,7 @@
+from contextlib import redirect_stdout
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import io
 import json
 import math
 from pathlib import Path
@@ -14,6 +16,7 @@ import numpy as np
 
 from aim_lang.net import multi
 from aim_lang.tools.wasm_gguf import compile_gguf_wasm, dequantize_numpy
+from aim_lang.weights import cli as gguf_cli
 from aim_lang.weights.bind import bind_gguf, fetch_gguf, inspect_gguf_file, resolve_gguf_url
 
 
@@ -50,6 +53,7 @@ def build_synthetic_qwen_gguf(
     arch: str = "qwen2",
     extra_str_meta: dict[str, str] | None = None,
     override_q_typ: int | None = None,
+    eos_id: int = 2,
 ) -> dict:
     """Create a 2-layer GGUF v3 file exercising F32, Q4_0, Q4_K, and Q6_K (or custom negative cases)."""
     rng = np.random.default_rng(42)
@@ -90,7 +94,7 @@ def build_synthetic_qwen_gguf(
         for ek, ev in extra_str_meta.items():
             add_str(ek, ev)
     add_u32("tokenizer.ggml.bos_token_id", 1)
-    add_u32("tokenizer.ggml.eos_token_id", 2)
+    add_u32("tokenizer.ggml.eos_token_id", eos_id)
     add_str_arr("tokenizer.ggml.tokens", [f"tok_{i}" for i in range(vocab)])
 
     def make_q_or_k(typ_id: int, rows: int, cols: int) -> bytes:
@@ -451,6 +455,29 @@ class GGUFBindAndWasmTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 server.server_close()
+
+    def test_run_prints_blank_line_when_answer_is_empty(self):
+        def run(path, *extra):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = gguf_cli.main(["run", str(path), "--tokens", "3,11,7", *extra])
+            self.assertEqual(code, 0)
+            return out.getvalue()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            build_synthetic_qwen_gguf(d / "a.gguf")
+            bind_gguf(d / "a.gguf")
+            first = json.loads(run(d / "a.aim", "--max-tokens", "1", "--json"))["next_token"]
+            self.assertNotEqual(first, 2)
+            self.assertEqual(run(d / "a.aim", "--max-tokens", "1"), f"tok_{first}\n")
+
+            # Same weights, but the first generated token now ends the answer.
+            build_synthetic_qwen_gguf(d / "b.gguf", eos_id=first)
+            bind_gguf(d / "b.gguf")
+            self.assertEqual(run(d / "b.aim"), "\n")
+            data = json.loads(run(d / "b.aim", "--json"))
+            self.assertEqual((data["text"], data["generated_tokens"]), ("", [first]))
 
     def test_generic_bind_inspect_check_and_wasm_forward_parity(self):
         for tied in (False, True):

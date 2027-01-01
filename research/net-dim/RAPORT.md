@@ -40,17 +40,17 @@ Linux, Python 3.13, ONNX 1.24, ONNX Runtime 1.29, o ile nie zaznaczono inaczej.
 | Kryterium | Wynik |
 |---|---|
 | Sztuczne sieci 1–9, po co najmniej 3 długości, w tym 1 | spełnione, `tests/test_net_dims.py` |
-| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 4548 przyjętych, 1452 odmowy, 0 błędów. Opis niżej |
-| Losowe uszkodzenia B albo B i C | 4094, wszystkie wykryte |
+| Losowe sieci, co najmniej 1000 | 6000 sieci z ziaren 0–5999: 4169 przyjętych, 1831 odmów, 0 błędów. Opis niżej |
+| Losowe uszkodzenia B albo B i C | 3739, wszystkie wykryte |
 | Celowe błędy 1–6 | wszystkie wykryte, testy `Differences` i `DeliberateFaults` |
-| Wyłączanie kontroli po kolei | 120 zmian, wszystkie wykryte przez testy |
+| Wyłączanie kontroli po kolei | 126 zmian, wszystkie wykryte przez testy |
 | Sześć pułapek jako testy | spełnione |
 | Zgodność wstecz | 40 624 przypadki, zero różnic poza dopisanym zdaniem o dynamicznym wejściu |
 | Przykłady `net` przez zwykłe polecenia | 24 polecenia, te same kody, raporty i pliki |
 | Pamięć i czas bez `--dim` | bez zmian, tabela niżej |
-| Cały zestaw testów AIM | 3162 testy w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
-| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | NETOLD testów `net` przechodzi, 2 pominięte. 2000 losowych sieci: 1566 przyjętych, 434 odmowy, 0 błędów |
-| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | NETNEW testów `net` przechodzi. 2000 losowych sieci: 1491 przyjętych, 509 odmów, 0 błędów |
+| Cały zestaw testów AIM | 3165 testów w 337 plikach. Nie przechodzą te same dwa pliki co na `main`: `test_persistence` (wymaga konta innego niż root) i `test_roadmap_propose` (ONNX Runtime kończy proces) |
+| Najstarsze wersje (Python 3.12, ONNX 1.17, ONNX Runtime 1.20) | 405 testów `net` przechodzi, 2 pominięte. 2000 losowych sieci: 1425 przyjętych, 575 odmów, 0 błędów |
+| Najnowszy ONNX Runtime 1.32 (Python 3.13, ONNX 1.24) | 407 testów `net` przechodzi. 2000 losowych sieci: 1379 przyjętych, 621 odmów, 0 błędów |
 | Windows, Python 3.14, ONNX Runtime 1.32 | tylko dla commita `f7757ef`, czyli przed poprawkami z drugiej rundy, opis niżej |
 | Niezależny przegląd | zero fałszywych „zgodne”, potwierdzone uwagi poprawione, opis niżej |
 
@@ -69,14 +69,14 @@ Teraz decydują same sieci, a nie próby. ONNX Runtime zapisuje A i C po optymal
 całości. Różnica to odmowa z kodem 2 i nazwą działania. Jeśli liczby różnią się już bez optymalizacji, zostaje
 kod 1 ze wskazaniem miejsca, jak dotąd.
 
-W 6000 losowych sieci było 1080 takich odmów. W 459 różnicę widziały też zwykłe próby. W 9 pokazały ją dopiero
-dodatkowe wejścia, więc poprzednia wersja przyjęłaby te sieci. W pozostałych 612 żadne wejście nie dało
+W 6000 losowych sieci było 1137 takich odmów. W 412 różnicę widziały też zwykłe próby. W 51 pokazały ją dopiero
+dodatkowe wejścia, więc commit `f7757ef` przyjąłby te sieci. W pozostałych 674 żadne wejście nie dało
 innych bitów, ale sieci po optymalizacji naprawdę się różnią i nic nie dowodzi zgodności. Następne 372 odmowy to
-sieci, które liczą NaN lub nieskończoność w próbie. Udział odmów nie mówi nic o prawdziwych modelach, bo generator
+sieci, które liczą NaN lub nieskończoność w próbie, a 322 to sieci z kształtem niepasującym do długości. Udział odmów nie mówi nic o prawdziwych modelach, bo generator
 celowo często używa takich wzorców.
 
-Każdą z 4548 przyjętych sieci `losowe.py` uruchamia na 205 własnych wejściach w zwykłych sesjach. Porównuje też
-postać po optymalizacji własnym kodem, niezależnym od `origin.py`. Wynik zawsze był ten sam. Sieci typu
+Każdą z 4169 przyjętych sieci `losowe.py` uruchamia na 205 własnych wejściach w zwykłych sesjach. Porównuje też
+postać po optymalizacji własnym kodem, niezależnym od `origin.py`. Bity i postać zawsze były te same. Sieci typu
 transformer z 4, 12 i 24 warstwami, maską i kształtami liczonymi z wejścia są przyjmowane.
 
 ### Pamięć i czas bez `--dim`
@@ -104,7 +104,7 @@ Przegląd robiła osobna sesja, która dostała kod bez wniosków autora. Uwagi 
 | `Conv` ze zbyt krótkim przesunięciem, potrzebny tylko dla rozmiaru, omijał zwykłą kontrolę i mógł zakończyć cały proces | poprawione, kontrole obejmują każde działanie oryginału |
 | Zły typ argumentu kończył się śladem Pythona | poprawione, zwykła odmowa z kodem 2 |
 | Pojedyncza liczba zamiast listy wymiarów w `Reshape` kończyła się śladem Pythona | poprawione |
-| `<=` i `>=` sprzed opsetu 16 zawsze odrzucane | poprawione, także dla ONNX 1.17 |
+| `<=` i `>=` sprzed opsetu 16 zawsze odrzucane z błędnym powodem | AIM ustala już ich wymiary. W drugiej rundzie doszła odmowa z prawdziwym powodem, opis wyżej |
 | Porównanie z oryginałem brało dwa razy więcej pamięci niż potrzeba | poprawione, 1154 → 635 MiB w tej samej próbie |
 | Wymiar o nazwie takiej jak własny numer (`x:0`) nie dawał się podać | poprawione |
 | `Shape` z końcem równym największej liczbie i64 odrzucany | poprawione |
@@ -127,7 +127,18 @@ uszkodzonymi działaniami bez śladów Pythona, 4191 poleceń bez `--dim` bez r�
 | Komunikat o danych, gdy rozmiar przechodzi przez działanie spoza listy, np. `ReduceMax` | poprawione, podaje nazwę działania |
 | Podpowiedź o `--dim`, gdy zmienny wymiar ma program, a nie oryginał | poprawione |
 
-PRZEGLAD
+Same poprawki sprawdziły jeszcze dwie osobne sesje, druga z nich dwa razy:
+
+| Commit | Co znalazł przegląd | Stan |
+|---|---|---|
+| `f0c2740` | trzy rodzaje przyjętych sieci z innymi bitami, choć ONNX Runtime zamienił wszystkie rozmiary na stałe | poprawione, porównujemy całe sieci po optymalizacji |
+| `f0c2740` | niesłuszna odmowa, gdy rozmiar jest czytany z wyniku `if`, i zła nazwa działania w komunikacie | poprawione |
+| `e005313` | przyjęta sieć z innym wynikiem, gdy ONNX Runtime policzył inaczej kształt w `Reshape` | poprawione, kształt mierzymy w zapisanej sieci |
+| `e005313` | niesłuszna odmowa przy pominiętych wartościach domyślnych w gałęzi `if` | poprawione |
+| `91428a1` | żadnej przyjętej sieci z innymi bitami, ponad 6000 przyjętych sieci z kilku generatorów | |
+| `91428a1` | dwie niesłuszne odmowy: waga utworzona w gałęzi `if` oraz sieć działająca tylko dla danych z `--cases` | poprawione w `f15fb48` |
+
+Ostatnia poprawka ma testy, ale nie przeszła już osobnego przeglądu.
 
 ## Decyzje
 

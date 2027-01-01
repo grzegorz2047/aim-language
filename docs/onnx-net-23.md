@@ -65,6 +65,39 @@ Bez `-o` powstaje `MODEL-net.aim` obok wzorca. Konwersja i budowanie sieci wymag
 - Funkcje takie jak `gemm`, `relu`, `reshape`, `transpose`, `flatten`, `softmax` i `argmax` zachowują semantykę danego opsetu. Atrybuty podaje się po argumentach, np. `transpose(x, perm=[1, 0])`. Pełna lista znajduje się w [OPS i GRAPH_OPS](../aim_lang/net/build.py).
 - W `--tensor` podaj zagnieżdżoną tablicę JSON o dokładnie wymaganym kształcie lub `@plik.json`. Dla liczb całkowitych wartość musi mieścić się w zakresie typu.
 
+## Sieć dla dowolnej długości
+
+Model zapisany „dla dowolnej długości” ma w opisie wejścia nazwę zamiast liczby, np. `[1, seq_len]`. Program `net` ma stałe wymiary, więc podaj długość, dla której ma powstać. Opcję dodano po wydaniu 26.0.
+
+```sh
+aim convert model.onnx --dim seq_len=32 -o siec.aim
+aim verify siec.aim --against model.onnx --dim seq_len=32
+```
+
+Nazwy wymiarów poznasz bez dodatkowych narzędzi. Uruchom `aim convert model.onnx`, a komunikat wymieni je i pokaże gotową opcję.
+
+- Opcję można powtarzać: `--dim batch=1 --dim seq_len=32`. Jeśli dwa wymiary wejścia mają tę samą nazwę, dostaną tę samą liczbę.
+- Wymiar bez nazwy wskaż przez wejście i numer liczony od zera: `--dim x:1=32`.
+- Powstaje zwykły program dla jednej długości. Dla innej zrób osobny, pod inną nazwą. Plik `--names` i dane `--cases` też pasują do jednej długości.
+- W `verify` podaj te same wymiary co w `convert`. Opcję mają tylko te dwa polecenia.
+
+AIM odmawia, gdy wejście nie ma takiego wymiaru, gdy wymiar jest już stały lub podany dwa razy i gdy liczba jest mniejsza niż 1, niecałkowita albo za duża. Nazwa wymiaru to tylko obietnica autora pliku. Część modeli działa wyłącznie dla długości, dla której je zapisano. Wtedy zobaczysz, które działanie nie pasuje.
+
+### Co jest sprawdzane
+
+| Porównanie z programem AIM | Czego wymaga AIM |
+|---|---|
+| Oryginał z wpisaną długością, zwykłe uruchomienie | te same bity |
+| Ten sam oryginał bez optymalizacji, także wyniki pośrednie | te same bity |
+| Nietknięty plik bez optymalizacji | te same bity |
+| Nietknięty plik, zwykłe uruchomienie | nic, AIM tylko podaje różnicę |
+
+Ostatni wiersz wynika z działania ONNX Runtime. Gdy nie zna długości, inaczej łączy działania, a to potrafi zmienić ostatnie bity. W naszych próbach różnica sięgała około 0,0000001 wartości wyniku. Raport podaje, w ilu próbach wystąpiła i jaka była największa. Nie jest to błąd konwersji.
+
+Wszystko liczone jest na jednym wątku. Oryginał uruchomiony na kilku wątkach może różnić się ostatnimi bitami, np. w `Log` i `Sin`.
+
+W `--json` wymiary są w polu `dimensions`, a porównanie z oryginałem w `original`. Różnica w jednym z trzech pierwszych wierszy tabeli daje kod 1 i `convert` niczego nie zapisuje. Dla liczb `f16` częściej zdarza się różnica, która pojawia się dopiero po optymalizacji. AIM mówi o tym wprost i też jej nie przyjmuje.
+
 ## Warunek if
 
 Sieć może liczyć jedną z dwóch części, zależnie od danych. Typowy powód to oszczędność czasu: gdy wczesny wynik jest wystarczająco pewny, reszta sieci nie jest potrzebna. Warunek dodano po wydaniu 26.0.
@@ -231,7 +264,7 @@ Kod 0 oznacza zaliczenie obu kontroli. Kod 1 sygnalizuje różnicę. Kod 2 oznac
 
 Program `net` jest samodzielny. Obsługuje jedno wejście i jedno wyjście o stałych wymiarach, po jednym wyniku na krok, standardową domenę ONNX od opsetu 13 i IR 7, domyślnie do 2048 działań i 64 MiB grafu z wagami ([jak zwiększyć limity](#większe-sieci)). Zewnętrzne gęste wagi muszą mieścić się w katalogu modelu. Pliki zależności kodu AIM muszą leżeć obok źródła. Używaj zaufanych modeli.
 
-Konwerter odrzuca m.in. nieznane operatory, pętle, inne postacie `If` niż [opisana wyżej](#modele-onnx-z-działaniem-if), własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary. Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.
+Konwerter odrzuca m.in. nieznane operatory, pętle, inne postacie `If` niż [opisana wyżej](#modele-onnx-z-działaniem-if), własne funkcje, operacje losowe, wagi rzadkie i nieustalone wymiary, których nie podano w [`--dim`](#sieć-dla-dowolnej-długości). Nie rozwija po cichu sieci kwantyzowanych do f32. Zapis odsłania wyuczone obliczenia i ich parametry. Interpretacja, za co odpowiada konkretny neuron, wymaga dodatkowego eksperymentu.
 
 ### Większe sieci
 

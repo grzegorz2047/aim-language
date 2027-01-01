@@ -93,8 +93,11 @@ def reference(path, limits=DEFAULT):
     return model, shaped_copy(model, shapes), info
 
 
-def load_reference(path, limits=DEFAULT):
-    """Jak reference, ale zamiast kopii z wagami zwraca tylko zarys z inferred_shapes."""
+def load_reference(path, limits=DEFAULT, prepare=inferred_shapes):
+    """Jak reference, ale zamiast kopii z wagami zwraca tylko zarys z inferred_shapes.
+
+    Inne prepare dostaje ten sam wczytany model i limity, a jego wynik zastępuje zarys.
+    """
     if path.suffix.lower() != ".onnx":
         raise ValueError("Wzorcem musi być model .onnx.")
     name = path.name
@@ -116,7 +119,7 @@ def load_reference(path, limits=DEFAULT):
     for tensor in model.graph.initializer:
         if tensor.data_location == onnx.TensorProto.EXTERNAL:
             used += _bind_external(tensor, path.parent, files, used, limits)
-    shapes = inferred_shapes(model, limits)
+    shapes = prepare(model, limits)
     if name in files:
         raise ValueError("Nazwa pliku zewnętrznych wag koliduje z nazwą modelu ONNX.")
     manifest.update({k: file_info(v) for k, v in files.items()})

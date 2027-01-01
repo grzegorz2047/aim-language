@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+import re
 from collections import Counter
 from dataclasses import replace
 from contextlib import contextmanager
@@ -51,6 +52,25 @@ def _check_shape(name, dtype, shape, limits):
         raise limits.weights_error(f"Zbyt duży tensor {name!r}", 4 * math.prod(shape))
 
 
+def open_dims(value_info):
+    """Pary (numer, nazwa) wymiarów bez liczby. Zapisane zero to liczba, a nie brak wymiaru."""
+    return [(i, dim.dim_param) for i, dim in enumerate(value_info.type.tensor_type.shape.dim)
+            if dim.WhichOneof("value") != "dim_value"]
+
+
+def dims_hint(source):
+    """Nazwy brakujących wymiarów wejścia i gotowa opcja. Wymiar bez nazwy wskazuje numer od zera."""
+    missing = open_dims(source)
+    shown = ", ".join(dict.fromkeys(repr(name) if name else f"numer {i} bez nazwy" for i, name in missing))
+    keys = list(dict.fromkeys(name or f"{source.name}:{i}" for i, name in missing))
+    example = "opcją --dim NAZWA=LICZBA"
+    # Przykład trafi do powłoki, więc nazwa z cudzego pliku nie może zawierać jej znaków specjalnych.
+    if all(isinstance(key, str) and re.fullmatch(r"[\w.:+][\w.:+*/, ()-]*", key) for key in keys):
+        example = "np. " + " ".join(f"--dim {key}=32" if re.fullmatch(r"[\w.:+-]+", key)
+                                    else f'--dim "{key}=32"' for key in keys)
+    return f"Nieustalone wymiary wejścia: {shown}. Podaj je w aim convert lub aim verify, {example}."
+
+
 def port(value_info, limits=DEFAULT) -> Port:
     tensor = value_info.type.tensor_type
     if not tensor.HasField("shape"):
@@ -58,6 +78,16 @@ def port(value_info, limits=DEFAULT) -> Port:
     shape = tuple(dim.dim_value for dim in tensor.shape.dim)
     _check_shape(value_info.name, tensor.elem_type, shape, limits)
     return Port(value_info.name, _TYPES[tensor.elem_type], shape)
+
+
+def source_port(value_info, limits=DEFAULT) -> Port:
+    """Jak port, ale dla wejścia sieci. Podpowiada, jak ustalić brakujące wymiary."""
+    try:
+        return port(value_info, limits)
+    except ValueError as exc:
+        if value_info.type.tensor_type.elem_type not in _TYPES or not open_dims(value_info):
+            raise
+        raise ValueError(f"{exc} {dims_hint(value_info)}") from None
 
 
 def _check_tensor(tensor, limits):
@@ -310,11 +340,8 @@ def _with_shapes(model, inferred):
     return model
 
 
-def _inferred(model, limits):
-    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami.
-
-    Zarys sieci z If jest spłaszczony. Opisy typów w value_info obejmują też obie gałęzie.
-    """
+def check_frame(model, limits):
+    """Rozmiar, wersje i budowa modelu, zanim zajrzymy do pojedynczych działań."""
     graph = model.graph
     if not graph.node:
         raise ValueError("Pusta sieć AIM.")
@@ -334,7 +361,17 @@ def _inferred(model, limits):
                          "treningu i rzadkich wag.")
     if not graph.input or len(graph.output) != 1:
         raise ValueError("Sieć AIM wymaga wejścia i jednego wyjścia.")
-    declared = [port(v, limits) for v in (*graph.input, *graph.value_info, *graph.output)]
+
+
+def _inferred(model, limits):
+    """Sprawdź cały model i zwróć jego zarys bez danych dużych wag, za to z kształtami.
+
+    Zarys sieci z If jest spłaszczony. Opisy typów w value_info obejmują też obie gałęzie.
+    """
+    graph = model.graph
+    check_frame(model, limits)
+    declared = [*(source_port(v, limits) for v in graph.input),
+                *(port(v, limits) for v in (*graph.value_info, *graph.output))]
     conditional = has_if(graph)
     inputs = {v.name for v in graph.input}
     for tensor in graph.initializer:

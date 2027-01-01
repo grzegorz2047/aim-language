@@ -1,6 +1,7 @@
 """Polecenia dla programów net i ich samodzielnych artefaktów."""
 
 from dataclasses import asdict
+from functools import partial
 from io import BytesIO
 import json
 import os
@@ -19,6 +20,8 @@ from .convert import LIMIT, digest, file_info, load_reference, read_limited, rea
 from .limits import DEFAULT, from_args, given
 from .modules import Modules
 from .names import MAX_NAMES_BYTES, names_template, read_names
+from .origin import check_structure, compare_origin
+from .sizes import parse_dims, resize
 from .verify import compare, make_session, structure
 from .wire import same_bytes
 
@@ -241,10 +244,50 @@ def _branch_lines(proof):
                    "dała błąd, NaN lub nieskończoność. Zwykłe wykonanie jej wtedy nie liczy.")
 
 
+def _bits_line(what, part):
+    if part["exact"]:
+        return f"{what}: te same bity w {part['cases']} próbach."
+    size = "są wartości nieskończone lub NaN" if part["nonfinite"] else (
+        f"największa różnica {part['max_absolute']:.2g}, względnie {part['max_relative']:.2g}")
+    return f"{what}: inne bity w {part['mismatches']} z {part['cases']} prób, {size}."
+
+
+def _origin_lines(report):
+    """Co ustalono na podstawie --dim i jak program ma się do oryginału."""
+    sizes = ", ".join(f"{d['name'] or '{input}:{axis}'.format(**d)} = {d['size']}" for d in report["dimensions"])
+    yield f"Wymiary wejścia z --dim: {sizes}."
+    found = report["original"]
+    yield _bits_line("Oryginał z tymi wymiarami", found["final"])
+    yield _bits_line("Nietknięty oryginał bez optymalizacji ONNX Runtime", found["untouched"]["plain"])
+    yield _bits_line("Nietknięty oryginał z optymalizacją", found["untouched"]["optimized"])
+    threads, optimized = found["notes"]
+    if not found["untouched"]["optimized"]["exact"]:
+        yield optimized
+    yield threads
+
+
+def _sized_compare(original, model, cases, auto):
+    """Jak compare, ale błąd wykonania tłumaczy się tym, że sieć może nie pasować do długości."""
+    try:
+        return compare(original, model, cases, auto=auto)
+    except ValueError as exc:
+        if "ONNX Runtime" not in str(exc):
+            raise
+        raise ValueError("Sieć z wymiarami z --dim nie daje się policzyć. Model może działać tylko dla długości, "
+                         f"dla której go zapisano, albo próba wykracza poza jego dane. Szczegóły: {exc}") from exc
+
+
 def _verify(args, limits):
     converting = args.command == "convert"
     ref = args.model if converting else args.against
-    original, shapes, snapshot = load_reference(ref, limits)
+    sized = None
+    if getattr(args, "dim", None):
+        pairs = parse_dims(args.dim)
+        _, sized, snapshot = load_reference(ref, limits, partial(resize, pairs))
+        built = check_structure(sized, pairs)
+        original, shapes = sized.model, sized.shapes
+    else:
+        original, shapes, snapshot = load_reference(ref, limits)
     files = {}
     if converting:
         dest = args.output or ref.with_name(ref.stem + "-net.aim")
@@ -275,8 +318,18 @@ def _verify(args, limits):
     report["files"] = manifest
     report["program_bytes"] = sum(item["bytes"] for item in manifest.values())
     cases, checksum = _cases(args.cases)
+    auto = cases is None or args.with_probes
+    if sized:
+        expected, found = (port(m.graph.input[0], limits) for m in (original, model))
+        if (expected.dtype, expected.shape) != (found.dtype, found.shape):
+            raise ValueError(f"Program ma wejście {found.dtype} {list(found.shape)}, a oryginał z --dim "
+                             f"{expected.dtype} {list(expected.shape)}. Podaj te same wymiary co przy konwersji.")
     graph_check = structure(original, model)
-    proof = compare(original, model, cases, auto=cases is None or args.with_probes)
+    proof = (_sized_compare if sized else compare)(original, model, cases, auto=auto)
+    origin = None
+    if sized:
+        origin = {"structure": built, **compare_origin(sized, model, cases, auto, graph_check["exact"])}
+        report.update(dimensions=sized.dimensions, original=origin)
     # Powody, dla których zgodne wyniki niczego nie rozstrzygają.
     unsettled = ["Wzorzec daje wynik stały na całej próbie. Sprawdzenie nierozstrzygające."
                  ] if proof["constant_reference"] else []
@@ -287,7 +340,7 @@ def _verify(args, limits):
                           f" Nie zaliczono {changed[name]} prób, w których optymalizacja ONNX Runtime zmieniła "
                           "wybór gałęzi." if changed[name] else "") for name, missing in _missing_branches(proof)]
     report.update(reference=snapshot, structure=graph_check, verification=proof, cases_sha256=checksum,
-                  ok=proof["exact"] and graph_check["exact"] and not unsettled,
+                  ok=proof["exact"] and graph_check["exact"] and not unsettled and (not origin or origin["exact"]),
                   **_losses(original, model))
     if cases is None:
         report["warning"] = "Nie sprawdzono na Twoich danych. Użyto tylko prób automatycznych."
@@ -295,6 +348,11 @@ def _verify(args, limits):
         report["error"] = "Wynik lub warstwa różni się bitowo od wzorca."
     elif not graph_check["exact"]:
         report["error"] = "Wyniki prób są zgodne, ale struktura grafu lub wagi się różnią."
+    elif origin and origin["only_after_optimization"]:
+        report["error"] = ("Program i oryginał z wymiarami z --dim dają te same bity bez optymalizacji ONNX Runtime, "
+                           "ale różnią się po jej włączeniu, czyli w zwykłym użyciu. AIM nie przyjmuje takiej różnicy.")
+    elif origin and not origin["exact"]:
+        report["error"] = "Program daje inne bity niż oryginał z wymiarami z --dim."
     elif unsettled:
         report["error"] = "\n".join(unsettled)
     if report["ok"] and converting:
@@ -310,7 +368,8 @@ def _verify(args, limits):
         if not report["ok"]:
             for line in report["error"].split("\n"):
                 print(_terminal(line), file=sys.stderr)
-            mismatch = proof["first_mismatch"] or graph_check["first_mismatch"]
+            mismatch = (proof["first_mismatch"] or graph_check["first_mismatch"]
+                        or origin and origin["first_mismatch"])
             if mismatch:
                 print(_json(mismatch), file=sys.stderr)
         else:
@@ -353,6 +412,8 @@ def _verify(args, limits):
                   f"w tym {proof['user_cases']} własnych.")
             for line in _branch_lines(proof):
                 print(_terminal(line))
+            for line in _origin_lines(report) if sized else ():
+                print(_terminal(line))
         if report["ok"] and converting and report["discovery"].get("names", {}).get("unused"):
             print(f"Wpisy z pliku nazw bez funkcji w tym modelu: {len(report['discovery']['names']['unused'])}. "
                   "Ich sygnatury są w raporcie.", file=sys.stderr)
@@ -361,7 +422,8 @@ def _verify(args, limits):
                 print(_terminal(warning), file=sys.stderr)
         if "warning" in report:
             print(report["warning"], file=sys.stderr)
-    return 0 if report["ok"] else (1 if not (proof["exact"] and graph_check["exact"]) else 2)
+    agree = proof["exact"] and graph_check["exact"] and (not origin or origin["exact"])
+    return 0 if report["ok"] else (2 if agree else 1)
 
 
 def _run(args, limits):
@@ -455,6 +517,8 @@ def _multi(args, path=None, source=None):
             raise ValueError("--multi sprawdza strukturę bez --strict, --flat, --cases i --with-probes.")
         if args.names or args.names_template:
             raise ValueError("--multi nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
+        if getattr(args, "dim", None):
+            raise ValueError("--multi zachowuje zmienne wymiary, więc nie łączy się z --dim.")
         dest = args.output or args.model.with_name(args.model.stem + "-multi.aim")
         files, report = translate_multi(args.model, dest, args.lower_op)
         files[dest.with_suffix(".report.json")] = _json(report).encode()
@@ -486,6 +550,8 @@ def command(args):
     try:
         if getattr(args, "require_branches", False) and not args.against:
             raise ValueError("--require-branches działa tylko dla programu net z --against MODEL.onnx.")
+        if getattr(args, "dim", None) and action == "verify" and not args.against:
+            raise ValueError("--dim w verify działa tylko dla programu net z --against MODEL.onnx.")
         if action in ("build", "check", "verify"):
             if any(getattr(args, key, None) for key in
                    ("target", "precision", "layout", "optimize", "stream", "rows_json",

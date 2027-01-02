@@ -132,18 +132,34 @@ def _build_baseline(
     pos_a: np.ndarray | None,
     pos_b: np.ndarray | None,
     separate_pos0: bool,
-) -> tuple[np.ndarray, np.ndarray | None]:
-    """Compute Stage-A baseline array for Stage B (splitting pos==0 vs pos>=1 when provided)."""
-    mu_pool = np.mean(y_a, axis=0)
+) -> tuple[np.ndarray | None, np.ndarray | None]:
+    """Compute Stage-A baseline array for Stage B (splitting pos==0 vs pos>=1 when provided).
+
+    When `separate_pos0=True` and positions are provided, class means are estimated
+    exclusively from Stage A and applied separately to each class present in Stage B.
+    Never falls back to a pooled Stage-A mean; returns `(None, None)` if Stage B contains
+    a position class (`pos==0` or `pos>=1`) absent from Stage A.
+    """
     if separate_pos0 and pos_a is not None and pos_b is not None:
         a0 = pos_a == 0
         b0 = pos_b == 0
-        if np.any(a0) and np.any(~a0) and np.any(b0) and np.any(~b0):
-            mu0 = np.mean(y_a[a0], axis=0)
-            mu_rest = np.mean(y_a[~a0], axis=0)
-            y_base = np.broadcast_to(mu_rest, (n_b, y_a.shape[1])).copy()
+        has_a0 = bool(np.any(a0))
+        has_a_rest = bool(np.any(~a0))
+        has_b0 = bool(np.any(b0))
+        has_b_rest = bool(np.any(~b0))
+        if (has_b0 and not has_a0) or (has_b_rest and not has_a_rest):
+            return None, None
+        mu0 = np.mean(y_a[a0], axis=0) if has_a0 else None
+        mu_rest = np.mean(y_a[~a0], axis=0) if has_a_rest else None
+        y_base = np.empty((n_b, y_a.shape[1]), dtype=y_a.dtype)
+        if has_b0:
+            assert mu0 is not None
             y_base[b0] = mu0
-            return y_base, mu_rest
+        if has_b_rest:
+            assert mu_rest is not None
+            y_base[~b0] = mu_rest
+        return y_base, (mu_rest if has_b_rest else None)
+    mu_pool = np.mean(y_a, axis=0)
     return np.broadcast_to(mu_pool, (n_b, y_a.shape[1])).copy(), None
 
 
@@ -241,6 +257,8 @@ def evaluate_unique_outlier_controls(
             raise ValueError(f"pos_b shape {pos_b_arr.shape} != ({Xb.shape[0]},).")
     else:
         pos_b_arr = None
+    if separate_pos0 and (pos_a_arr is None) != (pos_b_arr is None):
+        raise ValueError("pos_a and pos_b must both be provided (or both omitted) when separate_pos0=True.")
 
     s_idx = _validate_group_s(group_s, H)
 
@@ -252,6 +270,8 @@ def evaluate_unique_outlier_controls(
 
     s_prof = _neuron_energy_profile(Ha, Wd, s_idx)
     y_base_s_b, mu_rest_s = _build_baseline(y_s_a, Xb.shape[0], pos_a_arr, pos_b_arr, separate_pos0)
+    if y_base_s_b is None:
+        return {"verdict": "INSUFFICIENT_SIGNAL", "reason": "missing_stage_a_position_class_baseline"}
 
     # Fit and evaluate real group S (learned trigger direction)
     rule_s = fit_fn(Xa, y_s_a, None)
@@ -280,8 +300,11 @@ def evaluate_unique_outlier_controls(
     iso_scales: list[float] = []
     prof_recs: list[float] = []
     prof_neffs: list[float] = []
+    prof_matched_neffs: list[float] = []
 
+    eps_rms = 1e-12
     s_sorted_rms = s_prof["sorted_rms"]
+    s_pos_mask = s_sorted_rms > eps_rms
     for r_idx in iso_groups:
         y_r_a = Ha[:, r_idx] @ Wd[:, r_idx].T
         y_r_b = Hb[:, r_idx] @ Wd[:, r_idx].T
@@ -292,6 +315,8 @@ def evaluate_unique_outlier_controls(
         y_r_a_scaled = mu_r[None, :] + alpha * (y_r_a - mu_r[None, :])
         y_r_b_scaled = mu_r[None, :] + alpha * (y_r_b - mu_r[None, :])
         y_base_r_b, _ = _build_baseline(y_r_a_scaled, Xb.shape[0], pos_a_arr, pos_b_arr, separate_pos0)
+        if y_base_r_b is None:
+            continue
         rule_r = fit_fn(Xa, y_r_a_scaled, None)
         pred_r_b = eval_fn(rule_r, Xb)
         rec_r = _mse_recovery(y_r_b_scaled, pred_r_b, y_base_r_b)
@@ -299,22 +324,31 @@ def evaluate_unique_outlier_controls(
             iso_recs.append(rec_r)
             iso_scales.append(float(alpha))
 
-        # Per-neuron energy-profile-matched composite (matches S's sorted per-neuron RMS / N_eff)
+        # Per-neuron energy-profile-matched composite (matches S's sorted per-neuron RMS / N_eff).
+        # Require full positive-spectrum coverage and verify the realized post-weight profile.
         r_prof = _neuron_energy_profile(Ha, Wd, r_idx)
         r_ord = r_prof["sorted_indices"]
         r_rms = r_prof["sorted_rms"]
-        weights = np.where(r_rms > 1e-12, s_sorted_rms / np.maximum(r_rms, 1e-12), 0.0)
-        if float(np.sum(weights)) > 0.0:
+        if bool(np.all(r_rms[s_pos_mask] > eps_rms)):
+            weights = np.where(s_pos_mask, s_sorted_rms / np.maximum(r_rms, eps_rms), 0.0)
             wd_r_weighted = Wd[:, r_ord] * weights[None, :]
-            y_p_a = Ha[:, r_ord] @ wd_r_weighted.T
-            y_p_b = Hb[:, r_ord] @ wd_r_weighted.T
-            y_base_p_b, _ = _build_baseline(y_p_a, Xb.shape[0], pos_a_arr, pos_b_arr, separate_pos0)
-            rule_p = fit_fn(Xa, y_p_a, None)
-            pred_p_b = eval_fn(rule_p, Xb)
-            rec_p = _mse_recovery(y_p_b, pred_p_b, y_base_p_b)
-            if rec_p is not None:
-                prof_recs.append(rec_p)
-                prof_neffs.append(float(r_prof["n_eff"]))
+            if bool(np.all(np.isfinite(wd_r_weighted))):
+                p_prof = _neuron_energy_profile(Ha[:, r_ord], wd_r_weighted, list(range(len(r_ord))))
+                if (
+                    np.allclose(p_prof["sorted_rms"], s_sorted_rms, rtol=1e-6, atol=1e-9)
+                    and abs(float(p_prof["n_eff"]) - float(s_prof["n_eff"])) <= 1e-6
+                ):
+                    y_p_a = Ha[:, r_ord] @ wd_r_weighted.T
+                    y_p_b = Hb[:, r_ord] @ wd_r_weighted.T
+                    y_base_p_b, _ = _build_baseline(y_p_a, Xb.shape[0], pos_a_arr, pos_b_arr, separate_pos0)
+                    if y_base_p_b is not None:
+                        rule_p = fit_fn(Xa, y_p_a, None)
+                        pred_p_b = eval_fn(rule_p, Xb)
+                        rec_p = _mse_recovery(y_p_b, pred_p_b, y_base_p_b)
+                        if rec_p is not None:
+                            prof_recs.append(rec_p)
+                            prof_neffs.append(float(r_prof["n_eff"]))
+                            prof_matched_neffs.append(float(p_prof["n_eff"]))
 
     # Control 2: 20 random unit trigger directions on S itself
     rng = np.random.default_rng(seed + 10_000)
@@ -400,6 +434,7 @@ def evaluate_unique_outlier_controls(
             "mean": prof_mean,
             "max": prof_max,
             "raw_n_eff_mean": float(np.mean(prof_neffs)),
+            "matched_n_eff_mean": float(np.mean(prof_matched_neffs)),
             "records": prof_recs,
         },
         "random_trigger_controls": {

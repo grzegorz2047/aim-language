@@ -470,7 +470,7 @@ class TestFFNControlsHarness(unittest.TestCase):
         self.assertGreater(shift_zero, shift_mean)
 
         # Canary 3b: true fitted mechanism on top of the SAME scale trap -> PASS
-        # (pre-committing primary_metric="kl" before Stage B per claude-aim #17)
+        # (pre-committing primary_metric="kl" before Stage B)
         lock_true = build_stage_a_lock(
             model,
             stage_a,
@@ -1067,6 +1067,171 @@ class TestFFNControlsHarness(unittest.TestCase):
         rp_sm = evaluate_stage_b(model, lk_sm, stage_b, thresholds=th_strict_m)
         self.assertEqual(rp_sm["verdict"], "insufficient_signal")
         self.assertIn("insufficient_valid_random_controls", rp_sm["failure_reasons"])
+
+    def test_sop_pool_unseen_ratio_division_free_and_index_bounds_regressions(self):
+        import copy
+        import math
+        from dataclasses import replace
+        from ffn_controls import (
+            PROTOCOL_THRESHOLDS_80,
+            assert_sop_thresholds,
+            canonical_sha256,
+            collect_stage_a_activations,
+            run_blind_suite_case,
+        )
+
+        # 1) Division-free unseen/seen ratio gate: seen_mse ~= 1e-14, unseen_mse ~= 1.0, limit = 2.0
+        #    MUST fail (NOT silently pass because seen_mse <= 1e-12!).
+        cfg = MiniTransformerConfig(vocab_size=24, d_model=16, d_ff=48, n_layers=2, n_heads=2)
+        m_lex = init_random_transformer(cfg, seed=91)
+        # Zero L0 attention so L0.MLP input depends purely on token_id (zero context noise)
+        m_lex.layers[0].w_q[:] = 0.0
+        m_lex.layers[0].w_k[:] = 0.0
+        m_lex.layers[0].w_v[:] = 0.0
+        m_lex.layers[0].w_o[:] = 0.0
+        # Amplify S=[0,1,2,3] write vectors so unseen tokens have ~1.0 MSE vs zero default
+        m_lex.layers[0].w_down[:, :4] *= 3.0
+
+        rng = np.random.default_rng(92)
+        # Stage A: only tokens 0..11 (20 unique sequences of length 8)
+        toks_a = rng.integers(0, 12, size=(20, 8), dtype=np.int64)
+        # Ensure all 0..11 appear in Stage A
+        toks_a[0, :8] = np.arange(0, 8, dtype=np.int64)
+        toks_a[1, :4] = np.arange(8, 12, dtype=np.int64)
+        sa_lex = TokenDataset(ids=[f"A_{i:02d}" for i in range(20)], tokens=toks_a)
+
+        # Stage B: mix of seen tokens (0..11) and unseen tokens (12..23), disjoint from Stage A
+        toks_b = rng.integers(0, 24, size=(16, 8), dtype=np.int64)
+        toks_b[:, 0] = rng.integers(12, 24, size=16, dtype=np.int64)  # guarantees unseen tokens & disjoint prefixes
+        toks_b[:, 1] = rng.integers(0, 12, size=16, dtype=np.int64)   # guarantees seen tokens
+        sb_lex = TokenDataset(ids=[f"B_{i:02d}" for i in range(16)], tokens=toks_b)
+
+        acts_a = collect_stage_a_activations(m_lex, sa_lex, target_layer=0)
+        y_s_a = acts_a["h"][:, :4] @ m_lex.layers[0].w_down[:, :4].T
+        seen_toks = list(range(12))
+        table_vecs = np.zeros((12, cfg.d_model), dtype=np.float64)
+        for ti, tok in enumerate(seen_toks):
+            vec = np.mean(y_s_a[acts_a["tokens"] == tok], axis=0)
+            # Perturb by 1e-7 * sqrt(d_model) on coord 0 -> exact seen_mse == 1e-14!
+            vec[0] += 1e-7 * math.sqrt(cfg.d_model)
+            table_vecs[ti] = vec
+        lookup_override = {
+            "family": "token_lookup",
+            "vocab_size": cfg.vocab_size,
+            "table_tokens": seen_toks,
+            "table_vecs": table_vecs,
+            "default_vec": np.zeros(cfg.d_model, dtype=np.float64),
+            "stage_a_mse": 1e-14,
+        }
+        th_ratio2 = replace(PROTOCOL_THRESHOLDS_80, max_unseen_to_seen_mse_ratio=2.0)
+        lk_lex = build_stage_a_lock(
+            m_lex, sa_lex, sb_lex.ids,
+            target_layer=0, group_size=4, family="token_lookup",
+            forced_group_s=[0, 1, 2, 3], forced_donor_s=[4, 5, 6, 7],
+            num_controls=4, l2_rel_tol=5.0, fire_rel_tol=5.0,
+            thresholds=th_ratio2, aim_params_override=lookup_override, seed=3,
+        )
+        rep_lex = evaluate_stage_b(m_lex, lk_lex, sb_lex, thresholds=th_ratio2)
+        seen_mse = rep_lex["token_context_audit"]["seen_in_stage_a_mse"]
+        unseen_mse = rep_lex["token_context_audit"]["unseen_in_stage_a_mse"]
+        self.assertIsNotNone(seen_mse)
+        self.assertIsNotNone(unseen_mse)
+        self.assertLess(seen_mse, 1e-12)
+        self.assertGreater(unseen_mse, 0.05)
+        self.assertFalse(rep_lex["checks"]["unseen_id_generalization_ok"])
+        self.assertEqual(rep_lex["checks"]["unseen_gate_status"], "failed_ratio_limit")
+        self.assertEqual(rep_lex["token_context_audit"]["unseen_gate_status"], "failed_ratio_limit")
+        self.assertIn("poor_unseen_id_generalization", rep_lex["failure_reasons"])
+        self.assertEqual(rep_lex["verdict"], "REJECTED")
+
+        # 2) Missing unseen tokens in Stage B when max_unseen_to_seen_mse_ratio is active
+        #    MUST report missing data explicitly and return insufficient_signal (NOT PASS!).
+        model, stage_a, stage_b, s_true, s_donor = _build_canary1_directional(seed=42)
+        lk_miss_unseen = build_stage_a_lock(
+            model, stage_a, stage_b.ids,
+            target_layer=0, group_size=4, family="threshold_rank1",
+            discovery_mode="rank1_write", num_controls=4,
+            l2_rel_tol=0.40, fire_rel_tol=0.40, primary_metric="both",
+            thresholds=th_ratio2, seed=7,
+        )
+        rep_miss_unseen = evaluate_stage_b(model, lk_miss_unseen, stage_b, thresholds=th_ratio2)
+        self.assertEqual(rep_miss_unseen["token_context_audit"]["n_stage_b_positions_unseen_in_stage_a"], 0)
+        self.assertEqual(rep_miss_unseen["checks"]["unseen_gate_status"], "missing_seen_or_unseen_data")
+        self.assertFalse(rep_miss_unseen["checks"]["unseen_id_generalization_ok"])
+        self.assertIn("missing_unseen_or_seen_data_for_ratio_gate", rep_miss_unseen["failure_reasons"])
+        self.assertEqual(rep_miss_unseen["verdict"], "insufficient_signal")
+
+        # 3) assert_sop_thresholds MUST reject weakening min_valid_random_controls=1
+        th_weak_pool = replace(PROTOCOL_THRESHOLDS_80, min_valid_random_controls=1)
+        with self.assertRaises(ValueError):
+            assert_sop_thresholds(th_weak_pool)
+        with self.assertRaises(ValueError):
+            assert_sop_thresholds(th_weak_pool, expected_num_controls=4)
+        # Full pool (None or >= expected_num_controls) is accepted
+        assert_sop_thresholds(PROTOCOL_THRESHOLDS_80)
+        assert_sop_thresholds(replace(PROTOCOL_THRESHOLDS_80, min_valid_random_controls=4), expected_num_controls=4)
+
+        model_dict = {
+            "config": dict(
+                vocab_size=model.config.vocab_size, d_model=model.config.d_model,
+                d_ff=model.config.d_ff, n_layers=model.config.n_layers,
+                n_heads=model.config.n_heads, rms_eps=model.config.rms_eps,
+            ),
+            "embed": model.embed, "final_gamma": model.final_gamma, "lm_head": model.lm_head,
+            "layers": [
+                {"gamma_attn": lw.gamma_attn, "w_q": lw.w_q, "w_k": lw.w_k,
+                 "w_v": lw.w_v, "w_o": lw.w_o, "gamma_mlp": lw.gamma_mlp,
+                 "w_gate": lw.w_gate, "w_up": lw.w_up, "w_down": lw.w_down}
+                for lw in model.layers
+            ],
+        }
+        with self.assertRaises(ValueError):
+            run_blind_suite_case(
+                model_dict,
+                {"ids": stage_a.ids, "tokens": stage_a.tokens},
+                {"ids": stage_b.ids, "tokens": stage_b.tokens},
+                lock_kwargs={"num_controls": 4},
+                thresholds=th_weak_pool,
+                enforce_sop_protocol=True,
+            )
+
+        # 4) Out-of-range / negative wraparound neuron indices (-1 aliasing H-1, >= H, bool)
+        #    MUST be rejected BEFORE disjointness checks in both build_stage_a_lock and verify_stage_a_lock.
+        H = model.config.d_ff
+        for bad_donor in ([-1, 5, 6, 7], [H, 5, 6, 7], [True, 5, 6, 7]):
+            with self.assertRaises(ValueError, msg=repr(bad_donor)):
+                build_stage_a_lock(
+                    model, stage_a, stage_b.ids,
+                    target_layer=0, group_size=4,
+                    forced_group_s=[H - 1, 0, 1, 2],
+                    forced_donor_s=bad_donor,
+                    num_controls=4, l2_rel_tol=0.60, fire_rel_tol=0.60, seed=1,
+                )
+        with self.assertRaises(ValueError):
+            build_stage_a_lock(
+                model, stage_a, stage_b.ids,
+                target_layer=0, group_size=4,
+                forced_group_s=[True, 1, 2, 3],
+                num_controls=4, l2_rel_tol=0.60, fire_rel_tol=0.60, seed=1,
+            )
+
+        # Tampered lock with negative / >= H donor_s (even with recomputed SHA-256) -> StageALockError
+        base_lock = build_stage_a_lock(
+            model, stage_a, stage_b.ids,
+            target_layer=0, group_size=4,
+            forced_group_s=s_true, forced_donor_s=s_donor,
+            num_controls=4, l2_rel_tol=0.45, fire_rel_tol=0.45, seed=4,
+        )
+        for bad_donor in ([-1, s_donor[1], s_donor[2], s_donor[3]], [H, s_donor[1], s_donor[2], s_donor[3]]):
+            tamp = copy.deepcopy(base_lock)
+            tamp["donor_s"] = bad_donor
+            body = {k: v for k, v in tamp.items() if k != "plan_sha256"}
+            tamp["plan_sha256"] = canonical_sha256(body)
+            with self.assertRaises(StageALockError, msg=repr(bad_donor)):
+                verify_stage_a_lock(tamp, model=model)
+            if bad_donor[0] < 0:
+                with self.assertRaises(StageALockError):
+                    verify_stage_a_lock(tamp)
 
 
 if __name__ == "__main__":

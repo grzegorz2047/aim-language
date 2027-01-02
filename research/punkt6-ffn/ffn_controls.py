@@ -1309,7 +1309,11 @@ PROTOCOL_THRESHOLDS_80 = FalsificationThresholds(
 )
 
 
-def assert_sop_thresholds(th: FalsificationThresholds) -> None:
+def assert_sop_thresholds(
+    th: FalsificationThresholds,
+    *,
+    expected_num_controls: int | None = None,
+) -> None:
     """Enforce ALL SOP protocol invariants (never allows weakening secondary gates)."""
     _thresholds_to_dict(th)
     if th.min_recovery_vs_mean_kl < 0.80 or th.min_recovery_vs_mean_nll < 0.80:
@@ -1322,6 +1326,17 @@ def assert_sop_thresholds(th: FalsificationThresholds) -> None:
         )
     if not th.require_controls_matched:
         raise ValueError("SOP protocol requires require_controls_matched=True")
+    if th.min_valid_random_controls is not None:
+        if (
+            expected_num_controls is None
+            or type(expected_num_controls) is not int
+            or expected_num_controls < 1
+            or th.min_valid_random_controls < expected_num_controls
+        ):
+            raise ValueError(
+                "SOP protocol requires the full matched random-control pool "
+                "(min_valid_random_controls must be None or >= expected_num_controls)"
+            )
     if th.min_random_recovery_margin < 0.10:
         raise ValueError("SOP protocol requires min_random_recovery_margin >= 0.10")
     if th.min_mean_deficit_kl < 1e-4 or th.min_mean_deficit_nll < 1e-4:
@@ -1332,6 +1347,44 @@ def assert_sop_thresholds(th: FalsificationThresholds) -> None:
         raise ValueError("SOP protocol requires scale_explosion_threshold <= 2.0")
     if th.max_causal_prefix_overlap > 0.05:
         raise ValueError("SOP protocol requires max_causal_prefix_overlap <= 0.05")
+
+
+def _validate_strict_neuron_indices(
+    indices: Any,
+    *,
+    expected_k: int | None,
+    d_ff: int | None,
+    err_cls: type[Exception],
+    name: str,
+    require_python_int: bool = False,
+) -> list[int]:
+    """Validate neuron index sequence strictly within [0, d_ff) before set/disjointness checks."""
+    if isinstance(indices, np.ndarray):
+        if indices.ndim != 1:
+            raise err_cls(f"Invalid {name}: must be a 1D sequence of neuron indices")
+        raw_items = indices.tolist()
+    elif isinstance(indices, (list, tuple)):
+        raw_items = list(indices)
+    else:
+        raise err_cls(f"Invalid {name}: must be a list, tuple, or 1D array of neuron indices")
+    if len(raw_items) == 0 or (expected_k is not None and len(raw_items) != expected_k):
+        raise err_cls(f"Invalid {name}: unexpected group size {len(raw_items)}")
+    out: list[int] = []
+    for j in raw_items:
+        if require_python_int:
+            if type(j) is not int:
+                raise err_cls(f"Invalid {name}: neuron index {j!r} must be an int")
+            ji = j
+        else:
+            if isinstance(j, bool) or not isinstance(j, (int, np.integer)):
+                raise err_cls(f"Invalid {name}: neuron index {j!r} must be an integer")
+            ji = int(j)
+        if ji < 0 or (d_ff is not None and ji >= d_ff):
+            raise err_cls(f"Invalid {name}: neuron index {ji} out of range [0, {d_ff})")
+        out.append(ji)
+    if len(set(out)) != len(out):
+        raise err_cls(f"Invalid {name}: duplicate neuron indices")
+    return out
 
 _THRESHOLD_FLOAT_KEYS = (
     "min_recovery_vs_zero_nll",
@@ -1461,9 +1514,15 @@ def build_stage_a_lock(
 
     # 1) Target group S (Stage-A discovery or explicit test override)
     if forced_group_s is not None:
-        group_s = sorted(int(j) for j in forced_group_s)
-        if len(set(group_s)) != len(group_s) or not all(0 <= j < model.config.d_ff for j in group_s):
-            raise ValueError("Invalid forced_group_s")
+        group_s = sorted(
+            _validate_strict_neuron_indices(
+                forced_group_s,
+                expected_k=None,
+                d_ff=model.config.d_ff,
+                err_cls=ValueError,
+                name="forced_group_s",
+            )
+        )
         s_discovery = {
             "neurons": group_s,
             "discovery_mode": "forced",
@@ -1486,8 +1545,16 @@ def build_stage_a_lock(
 
     # 2) Disjoint donor group S' for foreign_fn(S)
     if forced_donor_s is not None:
-        donor_s = sorted(int(j) for j in forced_donor_s)
-        if len(donor_s) != k or len(set(donor_s)) != k or (set(donor_s) & set(group_s)):
+        donor_s = sorted(
+            _validate_strict_neuron_indices(
+                forced_donor_s,
+                expected_k=k,
+                d_ff=model.config.d_ff,
+                err_cls=ValueError,
+                name="forced_donor_s",
+            )
+        )
+        if set(donor_s) & set(group_s):
             raise ValueError("forced_donor_s must be disjoint from S and have size |S|")
         donor_discovery = {
             "neurons": donor_s,
@@ -1730,20 +1797,47 @@ def verify_stage_a_lock(
     if lock["plan_sha256"] != canonical_sha256(body):
         raise StageALockError("plan_sha256 mismatch: Stage-A lock was tampered with")
 
-    # Verify disjointness between S, donor S', and all matched random groups R_m
-    group_s = lock["group_s"]
-    donor_s = lock["donor_s"]
+    # Verify strict index bounds [0, d_ff) and disjointness between S, donor S', and all R_m
     k = lock["group_size"]
-    if len(group_s) != k or len(donor_s) != k:
-        raise StageALockError("Group size mismatch in lock")
+    if type(k) is not int or k < 1:
+        raise StageALockError("Invalid group_size in lock")
+    target_layer = lock["target_layer"]
+    if type(target_layer) is not int or target_layer < 0 or (model is not None and target_layer >= model.config.n_layers):
+        raise StageALockError("Invalid target_layer in lock")
+    d_ff_bound = model.config.d_ff if model is not None else None
+    group_s = _validate_strict_neuron_indices(
+        lock["group_s"],
+        expected_k=k,
+        d_ff=d_ff_bound,
+        err_cls=StageALockError,
+        name="group_s",
+        require_python_int=True,
+    )
+    donor_s = _validate_strict_neuron_indices(
+        lock["donor_s"],
+        expected_k=k,
+        d_ff=d_ff_bound,
+        err_cls=StageALockError,
+        name="donor_s",
+        require_python_int=True,
+    )
     if set(group_s) & set(donor_s):
         raise StageALockError("group_s and donor_s must be disjoint")
     seen_neurons = set(group_s) | set(donor_s)
     controls = lock["matched_controls"]
+    if controls.get("status") == "matched":
+        req_c = controls.get("requested_controls")
+        if type(req_c) is not int or req_c < 1 or len(controls["groups"]) != req_c:
+            raise StageALockError("Matched controls count does not match requested_controls")
     for g in controls["groups"]:
-        rn = g["neurons"]
-        if len(rn) != k:
-            raise StageALockError("Matched random control size mismatch")
+        rn = _validate_strict_neuron_indices(
+            g["neurons"],
+            expected_k=k,
+            d_ff=d_ff_bound,
+            err_cls=StageALockError,
+            name="matched_controls.neurons",
+            require_python_int=True,
+        )
         if seen_neurons & set(rn):
             raise StageALockError("Matched random control overlaps S, donor S', or another control")
         if g["l2_rel_err"] > controls["l2_rel_tol"] + 1e-12:
@@ -2557,17 +2651,31 @@ def evaluate_stage_b(
     has_valid_random_nll = len(r_valid_mean_nll) >= max(1, req_valid_controls)
     has_valid_random = (has_valid_random_kl if use_kl else True) and (has_valid_random_nll if use_nll else True)
 
-    unseen_generalization_ok = True
-    if (
-        th.max_unseen_to_seen_mse_ratio is not None
-        and token_context_audit["n_stage_b_positions_unseen_in_stage_a"] > 0
-        and token_context_audit["n_stage_b_positions_seen_in_stage_a"] > 0
-        and token_context_audit["seen_in_stage_a_mse"] is not None
-        and token_context_audit["unseen_in_stage_a_mse"] is not None
-        and token_context_audit["seen_in_stage_a_mse"] > 1e-12
-    ):
-        ratio_us = token_context_audit["unseen_in_stage_a_mse"] / token_context_audit["seen_in_stage_a_mse"]
-        unseen_generalization_ok = ratio_us <= th.max_unseen_to_seen_mse_ratio
+    unseen_data_available = True
+    if th.max_unseen_to_seen_mse_ratio is None:
+        unseen_generalization_ok = True
+        unseen_gate_status = "disabled"
+    else:
+        n_unseen_pos = token_context_audit["n_stage_b_positions_unseen_in_stage_a"]
+        n_seen_pos = token_context_audit["n_stage_b_positions_seen_in_stage_a"]
+        seen_mse = token_context_audit["seen_in_stage_a_mse"]
+        unseen_mse = token_context_audit["unseen_in_stage_a_mse"]
+        if n_unseen_pos <= 0 or n_seen_pos <= 0 or seen_mse is None or unseen_mse is None:
+            unseen_data_available = False
+            unseen_generalization_ok = False
+            unseen_gate_status = "missing_seen_or_unseen_data"
+        elif (
+            not math.isfinite(float(seen_mse))
+            or not math.isfinite(float(unseen_mse))
+            or float(seen_mse) < 0.0
+            or float(unseen_mse) < 0.0
+        ):
+            unseen_generalization_ok = False
+            unseen_gate_status = "invalid_mse"
+        else:
+            unseen_generalization_ok = float(unseen_mse) <= float(th.max_unseen_to_seen_mse_ratio) * float(seen_mse)
+            unseen_gate_status = "passed" if unseen_generalization_ok else "failed_ratio_limit"
+    token_context_audit["unseen_gate_status"] = unseen_gate_status
 
     beats_random_kl = (
         has_valid_random_kl
@@ -2614,19 +2722,28 @@ def evaluate_stage_b(
         failure_reasons.append("low_recovery_vs_mean_kl")
     if not beats_random:
         failure_reasons.append("did_not_beat_matched_random_groups")
-    if not unseen_generalization_ok:
+    if not unseen_data_available:
+        failure_reasons.append("missing_unseen_or_seen_data_for_ratio_gate")
+    elif not unseen_generalization_ok:
         failure_reasons.append("poor_unseen_id_generalization")
 
     # Classify verdict — distinguish scale-only preservation, override provenance, and insufficient signal!
     ok_zero_primary = (ok_rec_zero_kl if use_kl else True) and (ok_rec_zero_nll if use_nll else True)
     failed_mean_primary = (not beats_mean) or (use_kl and not ok_rec_mean_kl) or (use_nll and not ok_rec_mean_nll)
+    _signal_only_reasons = {
+        "no_measurable_deficit_beyond_calib_mean",
+        "insufficient_valid_random_controls",
+        "missing_unseen_or_seen_data_for_ratio_gate",
+    }
     if not replay_ok or not closure_ok:
         verdict = "INVALID_REPLAY"
     elif not failure_reasons:
         verdict = "PASS_OVERRIDE" if lock["aim_params_source"] == "override" else "PASS"
     elif scale_explosion_detected and ok_zero_primary and failed_mean_primary:
         verdict = "REJECTED_SCALE_ONLY"
-    elif not measurable_deficit or not has_valid_random:
+    elif (not measurable_deficit or not has_valid_random) or (
+        not unseen_data_available and set(failure_reasons) <= _signal_only_reasons
+    ):
         verdict = "insufficient_signal"
     else:
         verdict = "REJECTED"
@@ -2679,6 +2796,7 @@ def evaluate_stage_b(
             "has_valid_random_controls": has_valid_random,
             "beats_matched_random": beats_random,
             "unseen_id_generalization_ok": unseen_generalization_ok,
+            "unseen_gate_status": unseen_gate_status,
             "scale_explosion_detected": scale_explosion_detected,
             "mechanism_beyond_scale": bool(
                 beats_mean and (ok_rec_mean_kl if use_kl else True) and (ok_rec_mean_nll if use_nll else True)
@@ -2712,9 +2830,12 @@ def run_blind_suite_case(
     if thresholds is None:
         raise ValueError("thresholds must be explicitly supplied in blind mode (e.g. PROTOCOL_THRESHOLDS_80)")
     th_dict = _thresholds_to_dict(thresholds)
-    if enforce_sop_protocol:
-        assert_sop_thresholds(thresholds)
     lk_kw = dict(lock_kwargs or {})
+    num_ctrl = lk_kw.get("num_controls", 4)
+    if type(num_ctrl) is not int or num_ctrl < 1:
+        raise ValueError("num_controls must be a positive int")
+    if enforce_sop_protocol:
+        assert_sop_thresholds(thresholds, expected_num_controls=num_ctrl)
     if "thresholds" in lk_kw and lk_kw["thresholds"] is not None:
         if canonical_sha256(_thresholds_to_dict(lk_kw["thresholds"])) != canonical_sha256(th_dict):
             raise ValueError("lock_kwargs['thresholds'] must match explicit thresholds argument")

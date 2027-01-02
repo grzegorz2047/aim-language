@@ -403,6 +403,120 @@ class TestIsoEnergyUniqueOutlierControls(unittest.TestCase):
         self.assertEqual(res_dead["verdict"], "INSUFFICIENT_SIGNAL")
         self.assertEqual(res_dead["reason"], "insufficient_valid_controls")
 
+    def test_baseline_class_split_and_profile_matched_spectrum_regressions(self) -> None:
+        # 1) Exact _build_baseline counterexample: Stage A has 2x1000 on pos==0 and 7x(-1,+1)
+        #    on pos>=1 (pooled mean = 125.0, pos>=1 mean = 0.0), while Stage B has ONLY pos>=1
+        #    (12 rows of alternating -1/+1). pred=0 MUST yield recovery == 0.0, NEVER 0.999936.
+        pos_a = np.array([0, 0] + [1] * 14, dtype=np.int64)
+        y_a = np.array([1000.0, 1000.0] + [-1.0, 1.0] * 7, dtype=np.float64).reshape(-1, 1)
+        pos_b = np.ones(12, dtype=np.int64)
+        y_b = np.array([-1.0, 1.0] * 6, dtype=np.float64).reshape(-1, 1)
+
+        y_base, mu_rest = ctrl2._build_baseline(y_a, len(y_b), pos_a, pos_b, True)
+        self.assertIsNotNone(y_base)
+        self.assertIsNotNone(mu_rest)
+        np.testing.assert_allclose(y_base, 0.0, atol=1e-12)
+        np.testing.assert_allclose(mu_rest, 0.0, atol=1e-12)
+        rec0 = ctrl2._mse_recovery(y_b, np.zeros_like(y_b), y_base)
+        self.assertAlmostEqual(rec0, 0.0, places=12)
+
+        # Full evaluate_unique_outlier_controls with pos_b strictly pos>=1 and zero-predicting fit
+        rng = np.random.default_rng(4401)
+        d, H = 8, 44
+        Xa = rng.standard_normal((16, d))
+        Xb = rng.standard_normal((12, d))
+        Ha = rng.standard_normal((16, H))
+        Hb = rng.standard_normal((12, H))
+        Wd = np.eye(d, H, dtype=np.float64)
+        Wd[:, 0] = 1.0
+        Wd[:, 1:] = rng.standard_normal((d, H - 1)) * 0.25
+        Ha[:, 0] = y_a[:, 0]
+        Hb[:, 0] = y_b[:, 0]
+        Ha[:, 1] = 0.0
+        Hb[:, 1] = 0.0
+
+        def fit_zero(_X, _Y, _u):
+            return {"kind": "zero"}
+
+        def eval_zero(_rule, X):
+            return np.zeros_like(X, dtype=np.float64)
+
+        res_ge1_only = ctrl2.evaluate_unique_outlier_controls(
+            Xa, Ha, Xb, Hb, Wd, [0, 1], fit_zero, eval_zero,
+            n_iso_groups=4, n_rand_triggers=4, pos_a=pos_a, pos_b=pos_b, separate_pos0=True, seed=3,
+        )
+        self.assertEqual(res_ge1_only["verdict"], "REJECTED", msg=res_ge1_only)
+        self.assertAlmostEqual(res_ge1_only["recovery_vs_mean_s"], 0.0, places=12)
+        self.assertAlmostEqual(res_ge1_only["recovery_vs_mean_s_pos_ge1"], 0.0, places=12)
+
+        # 2) Missing Stage-A reference class for a class present in Stage B -> INSUFFICIENT_SIGNAL
+        pos_a_no0 = np.ones(16, dtype=np.int64)
+        pos_b_has0 = np.array([0] + [1] * 11, dtype=np.int64)
+        yb_miss, mr_miss = ctrl2._build_baseline(y_a, len(y_b), pos_a_no0, pos_b_has0, True)
+        self.assertIsNone(yb_miss)
+        self.assertIsNone(mr_miss)
+        res_miss = ctrl2.evaluate_unique_outlier_controls(
+            Xa, Ha, Xb, Hb, Wd, [0, 1], fit_zero, eval_zero,
+            n_iso_groups=4, n_rand_triggers=4, pos_a=pos_a_no0, pos_b=pos_b_has0, separate_pos0=True, seed=3,
+        )
+        self.assertEqual(res_miss["verdict"], "INSUFFICIENT_SIGNAL")
+        self.assertEqual(res_miss["reason"], "missing_stage_a_position_class_baseline")
+
+        # Providing only one of pos_a / pos_b when separate_pos0=True raises ValueError
+        with self.assertRaises(ValueError):
+            ctrl2.evaluate_unique_outlier_controls(
+                Xa, Ha, Xb, Hb, Wd, [0, 1], fit_zero, eval_zero,
+                n_iso_groups=4, n_rand_triggers=4, pos_a=pos_a, pos_b=None, separate_pos0=True,
+            )
+
+        # 3) Profile-matched spectrum regression: S has RMS=(1, 1) (N_eff=2), while every
+        #    background control group can have at most 1 active neuron RMS=(1, 0) (N_eff=1).
+        #    Such controls MUST NOT enter profile_matched_controls -> INSUFFICIENT_SIGNAL.
+        n_p = 64
+        d_p, H_p = 6, 42
+        Xp_a = rng.standard_normal((n_p, d_p))
+        Xp_b = rng.standard_normal((n_p, d_p))
+        Wd_p = np.zeros((d_p, H_p), dtype=np.float64)
+        Wd_p[0, :] = 1.0
+        Wd_p[1, 1] = 1.0
+        Hp_a = np.zeros((n_p, H_p), dtype=np.float64)
+        Hp_b = np.zeros((n_p, H_p), dtype=np.float64)
+        # S = [0, 1] has two active neurons with equal RMS=1 (N_eff == 2.0)
+        sig1_a = np.where(np.arange(n_p) % 2 == 0, 1.0, -1.0)
+        sig2_a = np.where((np.arange(n_p) // 2) % 2 == 0, 1.0, -1.0)
+        Hp_a[:, 0] = sig1_a
+        Hp_a[:, 1] = sig2_a
+        Hp_b[:, 0] = sig1_a
+        Hp_b[:, 1] = sig2_a
+        # Background neurons 2..41: only neuron 2 is active (so every disjoint k=2 random
+        # group has at most 1 active neuron: RMS=(1, 0) or (0, 0), NEVER matching S=(1, 1)!)
+        Hp_a[:, 2] = sig1_a
+        Hp_b[:, 2] = sig1_a
+
+        res_partial_spec = ctrl2.evaluate_unique_outlier_controls(
+            Xp_a, Hp_a, Xp_b, Hp_b, Wd_p, [0, 1], fit_zero, eval_zero,
+            n_iso_groups=4, n_rand_triggers=4, seed=5,
+        )
+        self.assertEqual(res_partial_spec["verdict"], "INSUFFICIENT_SIGNAL")
+        self.assertEqual(res_partial_spec["reason"], "insufficient_valid_controls")
+        self.assertEqual(res_partial_spec["n_valid_profile"], 0)
+
+        # Also verify when all background neurons ARE active (k=2), matched_n_eff_mean == s N_eff
+        Hp_a_full = Hp_a.copy()
+        Hp_b_full = Hp_b.copy()
+        Hp_a_full[:, 2:] = rng.standard_normal((n_p, H_p - 2))
+        Hp_b_full[:, 2:] = rng.standard_normal((n_p, H_p - 2))
+        res_full_spec = ctrl2.evaluate_unique_outlier_controls(
+            Xp_a, Hp_a_full, Xp_b, Hp_b_full, Wd_p, [0, 1], fit_zero, eval_zero,
+            n_iso_groups=4, n_rand_triggers=4, seed=5,
+        )
+        self.assertEqual(res_full_spec["profile_matched_controls"]["n_valid"], 4)
+        self.assertAlmostEqual(
+            res_full_spec["profile_matched_controls"]["matched_n_eff_mean"],
+            res_full_spec["s_concentration"]["n_eff"],
+            places=6,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

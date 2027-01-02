@@ -35,7 +35,7 @@ Protokół dopuszcza wybór **co najwyżej jednej pary** (`max_selected_pairs = 
 
 ## 2. Podział danych i pełna separacja etapów (brak przecieku)
 
-Wszystkie zbiory dokumentów są ściśle rozłączne i zrównoważone w trzech domenach (`wiki`, `dialog`, `python`) z równą wagą domenową $\frac{1}{3}$ (zgodnie z trójdomenową konwencją protokołu bazowego):
+Wszystkie zbiory dokumentów są ściśle rozłączne i zrównoważone w trzech domenach (`wiki`, `dialog`, `python`) z równą wagą domenową $\frac{1}{3}$ (zgodnie z trójdomenową konwencją protokołu bazowego). Każdy podział niesie unikalne identyfikatory dokumentów `doc_ids`, a przed uruchomieniem Gate 0 / Stage A egzekwowane są programowo: (1) parami rozłączność `doc_ids` pomiędzy Stage C (`calib_doc_ids`), Stage A, Stage V i `SealedHoldoutVault` (oraz rozłączność surowych macierzy NLL `array_content_sha256`), a także (2) jawny, pre-rejestrowany 64-znakowy skrót parametrów ze Stage C `rule_params_sha256` (naruszenie podnosi `ProtocolLockError` przy `opened_count == 0`):
 
 | Etap | Nazwa | Rozmiar (domyślny) | Rola | Czy wolno dopasowywać parametry? |
 |---|---|---:|---|---|
@@ -90,7 +90,7 @@ Przed rozpoczęciem Stage A (i przed jakimkolwiek wyborem) uruchamiamy co najmni
 Zastąpienie wyjścia głowicy średnią `calib_mean` musi mierzalnie pogorszyć NLL:
 - **Próg efektu punktowego:** $\overline{\Delta\text{NLL}_{\text{mean}}} \ge \tau_{\text{damage}} = \mathbf{0{,}005}$ nata/token.
 - **Próg istotności statystycznej i precyzji:**
-  - **Na Stage A (ochrona FWER dla $M_{\text{heads}} = 480$ głowic):** jednostronny sparowany test $t$ warstwowy względem $H_0: \mu_{\text{damage}} \le 0$ z poprawką Bonferroniego $\alpha_{A,\text{head}} = \frac{\alpha_{A,\text{FWER}}}{480} = \frac{0{,}05}{480} \approx 1{,}0417 \times 10^{-4}$ (dla $df = N_A - 3 = 141$: $t_{\text{crit}} \approx 3{,}81$).
+  - **Na Stage A (ochrona FWER dla $M_{\text{heads}} = 480$ głowic):** jednostronny sparowany test $t$ warstwowy względem $H_0: \mu_{\text{damage}} \le 0$ z poprawką Bonferroniego $\alpha_{A,\text{head}} = \frac{\alpha_{A,\text{FWER}}}{480} = \frac{0{,}05}{480} \approx 1{,}0417 \times 10^{-4}$ przy konserwatywnym ograniczeniu Behrensa–Fishera na liczbę stopni swobody $df = n_d - 1 = 47$ (zamiast równo-wariancyjnego $N_A - 3 = 141$, aby ograniczyć ogon $H_0$ przy dowolnych nierównych wariancjach domenowych $\sigma_0^2, \sigma_1^2, \sigma_2^2$, w tym wariancji skupionej w jednej domenie: $t_{\text{crit}}(47) \approx 4{,}021$, dodatkowo raportowana diagnostyka Welcha–Satterthwaite'a $\text{df}_{\text{WS}}$).
   - **Na Stage V i Holdout (sparowany warstwowy bootstrap `PCG64`):** dolny kres przedziału ufności $\text{CI}_{\text{lo}}(\Delta\text{NLL}_{\text{mean}}) > 0{,}0$, brak losowań bootstrapowych z $\overline{\Delta\text{NLL}_{\text{mean}}}^{(b)} \le 0$, oraz kontrola względnej szerokości przedziału ufności:
     $$\frac{\text{CI}_{\text{hi}}(\Delta\text{NLL}_{\text{mean}}) - \text{CI}_{\text{lo}}(\Delta\text{NLL}_{\text{mean}})}{\overline{\Delta\text{NLL}_{\text{mean}}}} \le w_{\text{dmg,max}} = 0{,}80$$
 - Jeśli $\overline{\Delta\text{NLL}_{\text{mean}}} \ge \tau_{\text{damage}}$, ale $\text{CI}_{\text{lo}} \le 0$ lub szerokość względna przekracza $0{,}80$ $\Rightarrow$ status `insufficient_precision` (`"nierozstrzygnięte: brak precyzji pomiaru"`).
@@ -99,7 +99,7 @@ Zastąpienie wyjścia głowicy średnią `calib_mean` musi mierzalnie pogorszyć
 
 Kandydacka reguła musi odzyskać co najmniej **80%** straty spowodowanej przez `calib_mean`:
 - **Próg punktowy:** $\text{rec\_vs\_mean} \ge \mathbf{0{,}80}$.
-- **Stage A (ochrona FWER dla $M = 2\,400$ par):** jednostronny sparowany test $t$ dla $\text{recovery\_slack} > 0$ z poprawką Bonferroniego $\alpha_{A,\text{pair}} = \frac{0{,}05}{2\,400} \approx 2{,}0833 \times 10^{-5}$ ($df = 141 \Rightarrow t_{\text{crit}} \approx 4{,}21$).
+- **Stage A (ochrona FWER dla $M = 2\,400$ par):** jednostronny sparowany test $t$ dla $\text{recovery\_slack} > 0$ z poprawką Bonferroniego $\alpha_{A,\text{pair}} = \frac{0{,}05}{2\,400} \approx 2{,}0833 \times 10^{-5}$ przy konserwatywnym $df = n_d - 1 = 47 \Rightarrow t_{\text{crit}}(47) \approx 4{,}521$ (gwarantuje kontrolę FWER pod normalnym $H_0$ również dla wariancji skupionej w pojedynczej domenie).
 - **Stage V i Holdout (sparowany warstwowy bootstrap):**
   - Poziom ufności na Stage V skorygowany o rozmiar krótkiej listy $K_A$ ze Stage A: $1 - \frac{0{,}05}{\max(1, K_A)}$ (95% dla $K_A = 1$, 97,5% dla $K_A = 2$ itd.); na Holdout zawsze dwustronne 95% (dokładnie 1 zamrożona para).
   - **Zaliczenie (`pass`):** $\text{rec\_vs\_mean} \ge 0{,}80$ ORAZ $\text{CI}_{\text{lo}}(\text{rec\_vs\_mean}) \ge 0{,}80$ ORAZ $\text{CI}_{\text{lo}}(\text{recovery\_slack}) \ge 0{,}0$ ORAZ szerokość przedziału ufności odzysku $\text{CI}_{\text{hi}}(\text{rec\_vs\_mean}) - \text{CI}_{\text{lo}}(\text{rec\_vs\_mean}) \le w_{\text{rec,max}} = \mathbf{0{,}15}$ (15 punktów procentowych).
@@ -135,7 +135,7 @@ Pozostałe pary ze Stage V trafiają wyłącznie do listy informacyjnej `runner_
    - skrót wyników Stage A (`stage_a_digest`),
    - skrót wyników Stage V i wybranej pary (`stage_v_digest`),
    - wybraną parę `selected_pair = (layer, head, rule_family)`,
-   - skrót zamrożonych parametrów reguły ze Stage C (`rule_params_sha256`),
+   - jawny, pre-rejestrowany przed Stage A 64-znakowy skrót zamrożonych parametrów reguły ze Stage C (`rule_params_sha256`, bez wyliczania post-hoc),
    - łączny skrót integralności `lock_sha256`.
 2. **Ochrona przed manipulacją (`ProtocolLockError`):** Przed otwarciem sejf weryfikuje (a) wewnętrzną zgodność `lock_sha256` i `config_sha256`, (b) zgodność `lock.config_sha256` z konfiguracją zamrożoną w sejfie **przed rozpoczęciem Stage A**, oraz (c) zgodność `stage_v_digest` i wybranej pary z raportem Stage V. Każda próba podmiany pary lub obniżenia progu po Stage V podnosi `ProtocolLockError` **zanim licznik otwarć zostanie zwiększony** (`opened_count == 0`).
 3. **Fizyczna odmowa otwarcia:** Gdy Gate 0 nie przejdzie, gdy `0` par się zakwalifikuje albo gdy brakuje precyzji pomiaru, `SealedHoldoutVault` fizycznie odmawia otwarcia (`holdout_opened == False`, `opened_count == 0`, `verdict == "nierozstrzygnięte"`).

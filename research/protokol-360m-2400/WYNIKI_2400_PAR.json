@@ -205,7 +205,7 @@
         ]
       ],
       "exact_match": true,
-      "lock_sha256": "4d18005bdc02dbc6a1a2dfcbc5b8c6a1545edb932d13d456d2a8a7b02c8054fb",
+      "lock_sha256": "b9713123355d5e7ca09d05e6a4e3c26ee1e571469cceaf728ba9076ef37d9314",
       "holdout_opened": true,
       "opened_count": 1,
       "second_open_blocked_error": true,
@@ -260,7 +260,7 @@
       "opened_count": 1,
       "verdict": "PASSED_SINGLE_PAIR",
       "generalization_scope": "single_pair_only_no_cross_head_generalization",
-      "lock_sha256": "2e848b800922506dac7a41c54a7c504f1f0b06e2e7cf295f27d9c35fff4a6b87"
+      "lock_sha256": "774e1b42e8d67884a9e65a69e53738018852a03267915993a838741a106c6266"
     },
     "regime7_lock_tampering": {
       "pair_tamper_raised_ProtocolLockError": true,
@@ -268,6 +268,6 @@
       "vault_opened_count_after_tampering": 0
     }
   },
-  "benchmark_sha256": "5c91e1dd5e3698dd4006a4d9e6d33b131ed8dc69c9e77113cc5f4e095bf4a11b",
-  "elapsed_seconds": 2.911
+  "benchmark_sha256": "7bae087be4117eea4016384cae81e2f13091b6122157571abb46aeed79b75d8c",
+  "elapsed_seconds": 3.678
 }

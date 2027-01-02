@@ -1016,6 +1016,16 @@ def evaluate_protocol_verdict(
         and clean_hashseed["cross_process_all_bit_exact"]
         and clean_hashseed["intra_process_all_bit_exact"]
     )
+    ort_configs = ort_matrix.get("configs")
+    ort_internal_bit_exact = (
+        isinstance(ort_configs, Mapping)
+        and len(ort_configs) > 0
+        and all(
+            bool(cfg.get("cross_process_all_bit_exact"))
+            and bool(cfg.get("intra_process_all_bit_exact"))
+            for cfg in ort_configs.values()
+        )
+    )
     cross_cfg_any_div = any(
         not pair["first_divergent_net"]["bitwise_identical"]
         for pair in ort_matrix["cross_config_pairs"]
@@ -1024,7 +1034,7 @@ def evaluate_protocol_verdict(
     if not harness_self_test_passed:
         synthetic_verdict = "AWARIA_NARZEDZIA_DIAGNOSTYCZNEGO"
         historical_verdict = "nierozstrzygnięte"
-    elif not clean_bit_exact:
+    elif not clean_bit_exact or not ort_internal_bit_exact:
         synthetic_verdict = "ROZBIEZNOSC_ODTWORZONA"
         historical_verdict = "HIPOTEZA_RUNTIME_POTWIERDZONA_SYNTETYCZNIE"
     elif cross_cfg_any_div:
@@ -1038,6 +1048,7 @@ def evaluate_protocol_verdict(
         "synthetic_runtime_verdict": synthetic_verdict,
         "historical_roadmap_line77_verdict": historical_verdict,
         "clean_canonical_bit_exact": clean_bit_exact,
+        "ort_per_config_internal_bit_exact": ort_internal_bit_exact,
         "ort_cross_config_any_divergence": cross_cfg_any_div,
         "fault_injector_accuracy": {
             "fault_a_unseeded_set_tiebreak": fault_a_ok,
@@ -1148,8 +1159,13 @@ def run_ort_config_matrix(
             "per_layer": summarize_trace_diffs(ref_traces[ref_lbl], ref_traces[cand_lbl]),
         })
 
+    all_cfg_cross = all(bool(c["cross_process_all_bit_exact"]) for c in per_config.values())
+    all_cfg_intra = all(bool(c["intra_process_all_bit_exact"]) for c in per_config.values())
     return {
         "configs": per_config,
+        "all_configs_cross_process_bit_exact": all_cfg_cross,
+        "all_configs_intra_process_bit_exact": all_cfg_intra,
+        "all_configs_internal_bit_exact": all_cfg_cross and all_cfg_intra,
         "cross_config_pairs": cross_config_pairs,
     }
 

@@ -31,6 +31,7 @@ Key guarantees:
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 import hashlib
 import json
@@ -113,6 +114,14 @@ class HoldoutRefusedError(ProtocolError):
 def _require(condition: bool, message: str, exc_type: type[Exception] = ValueError) -> None:
     if not condition:
         raise exc_type(message)
+
+
+def _is_valid_sha256_hex(val: Any) -> bool:
+    return (
+        isinstance(val, str)
+        and len(val) == 64
+        and all(ch in "0123456789abcdef" for ch in val)
+    )
 
 
 def canonical_json_bytes(obj: Any) -> bytes:
@@ -571,12 +580,31 @@ class SplitNLLTensor:
     rule: np.ndarray              # shape (N, 480, 5)
     foreign_rule: np.ndarray      # shape (N, 480, 5)
     simpler_subrule: np.ndarray   # shape (N, 480, 5)
+    doc_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _require(self.domains == DOMAINS, f"domains must be {DOMAINS}")
         _require(
             type(self.n_docs) is int and self.n_docs >= 6 and self.n_docs % 3 == 0,
             f"n_docs must be a multiple of 3 and >= 6, got {self.n_docs}",
+        )
+        if self.doc_ids == ():
+            object.__setattr__(
+                self,
+                "doc_ids",
+                tuple(f"{self.split_name}:doc_{i:04d}" for i in range(self.n_docs)),
+            )
+        _require(
+            isinstance(self.doc_ids, tuple) and len(self.doc_ids) == self.n_docs,
+            f"doc_ids must be a tuple of length {self.n_docs}, got {type(self.doc_ids).__name__} len={len(self.doc_ids) if hasattr(self.doc_ids, '__len__') else 'N/A'}",
+        )
+        _require(
+            all(isinstance(d, str) and len(d.strip()) > 0 for d in self.doc_ids),
+            "Every doc_id in SplitNLLTensor must be a non-empty str.",
+        )
+        _require(
+            len(set(self.doc_ids)) == self.n_docs,
+            f"Duplicate doc_ids detected inside split {self.split_name!r}.",
         )
         expected_shapes = {
             "base": (self.n_docs,),
@@ -611,11 +639,26 @@ class SplitNLLTensor:
             "simpler_subrule": self.simpler_subrule[:, head_idx, rule_idx],
         }
 
+    def array_content_sha256(self) -> str:
+        """SHA-256 of the raw NLL arrays independent of split_name/doc_ids (catches copied splits)."""
+        return sha256_canonical(
+            {
+                "n_docs": self.n_docs,
+                "base": sha256_ndarray(self.base),
+                "calib_mean": sha256_ndarray(self.calib_mean),
+                "zero": sha256_ndarray(self.zero),
+                "rule": sha256_ndarray(self.rule),
+                "foreign_rule": sha256_ndarray(self.foreign_rule),
+                "simpler_subrule": sha256_ndarray(self.simpler_subrule),
+            }
+        )
+
     def content_sha256(self) -> str:
         return sha256_canonical(
             {
                 "split_name": self.split_name,
                 "n_docs": self.n_docs,
+                "doc_ids": list(self.doc_ids),
                 "base": sha256_ndarray(self.base),
                 "calib_mean": sha256_ndarray(self.calib_mean),
                 "zero": sha256_ndarray(self.zero),
@@ -928,6 +971,22 @@ def _stratified_mean_se_t(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.n
     return mean_all, se, t_stat
 
 
+def _stratified_welch_satterthwaite_df(arr: np.ndarray) -> np.ndarray:
+    """Welch-Satterthwaite effective degrees of freedom across the 3 equal-sized domains.
+
+    Always satisfies (n_d - 1) <= df_ws <= 3 * (n_d - 1) = N - 3 when sum(s_d^2) > 0.
+    """
+    n_docs = arr.shape[0]
+    n_d = n_docs // 3
+    by_dom = arr.reshape((3, n_d, *arr.shape[1:]))
+    dom_vars = by_dom.var(axis=1, ddof=1)  # (3, ...)
+    sum_v = dom_vars.sum(axis=0)
+    sum_v2 = np.square(dom_vars).sum(axis=0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        df_ws = np.where(sum_v2 > 0.0, (n_d - 1.0) * np.square(sum_v) / sum_v2, float(n_d - 1))
+    return df_ws
+
+
 def _safe_t_json(val: float) -> float | str:
     """Serialize finite t-statistic as float, or '+inf'/'-inf' for exact zero-variance contrasts."""
     f = float(val)
@@ -940,8 +999,14 @@ def run_stage_a_screening(
     split_a: SplitNLLTensor,
     config: ProtocolConfig,
 ) -> dict[str, Any]:
-    """Vectorized Stage-A screening over all 480 x 5 = 2,400 pairs with FWER control."""
-    df = split_a.n_docs - 3
+    """Vectorized Stage-A screening over all 480 x 5 = 2,400 pairs with FWER control.
+
+    Uses conservative Behrens-Fisher supremum degrees of freedom `df = split_a.per_domain - 1`
+    (47 for 144 docs / 48 per domain), which bounds the normal H0 tail across all domain
+    variance configurations (sigma_0^2, sigma_1^2, sigma_2^2) including single-domain dominance.
+    """
+    df = split_a.per_domain - 1
+    df_equal_var_ref = split_a.n_docs - 3
     alpha_head = config.alpha_stage_a_fwer / config.n_heads
     alpha_pair = config.alpha_stage_a_fwer / config.n_total_pairs
     t_crit_head = student_t_crit_one_sided(df, alpha_head)
@@ -1097,11 +1162,15 @@ def run_stage_a_screening(
                 }
             )
 
+    df_ws_slack = _stratified_welch_satterthwaite_df(slack)
     summary = {
         "stage": "StageA_Screening",
         "split_sha256": split_a.content_sha256(),
+        "array_sha256": split_a.array_content_sha256(),
+        "doc_ids_sha256": sha256_canonical(list(split_a.doc_ids)),
         "n_docs": split_a.n_docs,
         "df": df,
+        "df_equal_var_reference": df_equal_var_ref,
         "n_heads_screened": config.n_heads,
         "n_pairs_screened": config.n_total_pairs,
         "fwer_alpha": config.alpha_stage_a_fwer,
@@ -1116,6 +1185,7 @@ def run_stage_a_screening(
             "n_pairs_shortlisted": len(shortlist_entries),
             "n_pairs_precision_blocked": len(precision_blocked_entries),
             "max_t_recovery_slack": _safe_t_json(float(np.max(t_slack))),
+            "min_df_welch_satterthwaite_slack": float(np.min(df_ws_slack)),
         },
         "shortlist": shortlist_entries,
         "precision_blocked": precision_blocked_entries,
@@ -1152,6 +1222,17 @@ def run_stage_v_validation(
     config: ProtocolConfig,
 ) -> dict[str, Any]:
     """Validate Stage-A shortlist on disjoint Stage-V corpus and select at most 1 pair."""
+    _require(
+        split_v.content_sha256() != stage_a_report.get("split_sha256"),
+        "Stage V split must be strictly disjoint from Stage A (identical split_sha256).",
+        ProtocolLockError,
+    )
+    if "array_sha256" in stage_a_report:
+        _require(
+            split_v.array_content_sha256() != stage_a_report["array_sha256"],
+            "Stage V split NLL arrays are identical to Stage A (possible split reuse).",
+            ProtocolLockError,
+        )
     shortlist = stage_a_report["shortlist"]
     k_short = len(shortlist)
     alpha_v = config.alpha_stage_v_fwer / max(1, k_short)
@@ -1390,6 +1471,14 @@ class SealedHoldoutVault:
     def holdout_sha256(self) -> str:
         return self._holdout_sha256
 
+    @property
+    def doc_ids(self) -> tuple[str, ...]:
+        return self._holdout_split.doc_ids
+
+    @property
+    def array_content_sha256(self) -> str:
+        return self._holdout_split.array_content_sha256()
+
     def _verify_lock_and_stage_v(
         self,
         lock: ProtocolLock,
@@ -1462,7 +1551,7 @@ class SealedHoldoutVault:
                 raise ProtocolLockError(
                     "Stage-V evaluation record does not show all 3 gates passed for selected pair."
                 )
-            if not lock.rule_params_sha256 or len(lock.rule_params_sha256) != 64:
+            if not _is_valid_sha256_hex(lock.rule_params_sha256):
                 raise ProtocolLockError("Missing valid 64-hex rule_params_sha256 on lock.")
 
     def open_and_evaluate(
@@ -1598,11 +1687,66 @@ def run_protocol_2400(
     split_v: SplitNLLTensor,
     holdout_vault: SealedHoldoutVault,
     rule_params_sha256: str | None = None,
+    calib_doc_ids: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Execute the full pre-registered Gate 0 -> Stage A -> Stage V -> Gate 4 pipeline."""
     _require(
         holdout_vault.preregistered_config_sha256 == config.sha256(),
         "Config mismatch against SealedHoldoutVault pre-registered config.",
+        ProtocolLockError,
+    )
+    # Pre-commit Stage-C rule parameters digest BEFORE Gate 0 / Stage A
+    _require(
+        _is_valid_sha256_hex(rule_params_sha256),
+        "Pre-committed 64-hex Stage-C rule_params_sha256 is required before Stage A.",
+        ProtocolLockError,
+    )
+    # Enforce pairwise doc_ids disjointness across C (if provided), A, V, Holdout AND distinct arrays
+    named_id_sets: list[tuple[str, set[str]]] = []
+    if calib_doc_ids is not None:
+        calib_tuple = tuple(calib_doc_ids)
+        _require(
+            len(calib_tuple) > 0 and all(isinstance(d, str) and len(d.strip()) > 0 for d in calib_tuple),
+            "calib_doc_ids must be a non-empty sequence of non-empty str IDs.",
+            ProtocolLockError,
+        )
+        calib_set = set(calib_tuple)
+        _require(
+            len(calib_set) == len(calib_tuple),
+            "Duplicate IDs found inside Stage-C calib_doc_ids.",
+            ProtocolLockError,
+        )
+        named_id_sets.append(("StageC", calib_set))
+    named_id_sets.extend(
+        [
+            ("StageA", set(split_a.doc_ids)),
+            ("StageV", set(split_v.doc_ids)),
+            ("Holdout", set(holdout_vault.doc_ids)),
+        ]
+    )
+    for i in range(len(named_id_sets)):
+        name_i, set_i = named_id_sets[i]
+        for j in range(i + 1, len(named_id_sets)):
+            name_j, set_j = named_id_sets[j]
+            overlap = set_i & set_j
+            _require(
+                len(overlap) == 0,
+                f"Split doc_ids overlap detected between {name_i} and {name_j}: {sorted(overlap)[:5]}",
+                ProtocolLockError,
+            )
+    _require(
+        split_a.array_content_sha256() != split_v.array_content_sha256(),
+        "Stage A and Stage V have identical NLL arrays (disjoint splits required).",
+        ProtocolLockError,
+    )
+    _require(
+        split_a.array_content_sha256() != holdout_vault.array_content_sha256,
+        "Stage A and Holdout have identical NLL arrays (disjoint splits required).",
+        ProtocolLockError,
+    )
+    _require(
+        split_v.array_content_sha256() != holdout_vault.array_content_sha256,
+        "Stage V and Holdout have identical NLL arrays (disjoint splits required).",
         ProtocolLockError,
     )
 
@@ -1641,16 +1785,13 @@ def run_protocol_2400(
     # Stage V: Disjoint validation & strict <= 1 selection
     stage_v = run_stage_v_validation(split_v, stage_a, config)
 
-    # Mint SHA-256 lock
-    params_digest = rule_params_sha256 or sha256_canonical(
-        {"stage_c_synthetic_params": stage_v["selected_pairs"], "config_sha256": config.sha256()}
-    )
+    # Mint SHA-256 lock using strictly pre-committed Stage-C rule_params_sha256
     lock = mint_protocol_lock(
         config=config,
         gate0_report=gate0,
         stage_a_report=stage_a,
         stage_v_report=stage_v,
-        rule_params_sha256=params_digest,
+        rule_params_sha256=rule_params_sha256,
     )
 
     # Gate 4: Physical SealedHoldoutVault decision
@@ -1898,6 +2039,7 @@ def generate_synthetic_world(
     return {
         "config": cfg,
         "repeatability_runs": [probe_ref, probe_run1],
+        "calib_doc_ids": tuple(f"StageC:doc_{i:04d}" for i in range(96)),
         "split_a": split_a,
         "split_v": split_v,
         "vault": vault,
@@ -1929,6 +2071,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
             split_v=w["split_v"],
             holdout_vault=w["vault"],
             rule_params_sha256=w["rule_params_sha256"],
+            calib_doc_ids=w["calib_doc_ids"],
         )
         if len(res["selected_pairs"]) > 0 or res["holdout_opened"]:
             false_selections += 1
@@ -1975,6 +2118,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         split_v=w2a["split_v"],
         holdout_vault=w2a["vault"],
         rule_params_sha256=w2a["rule_params_sha256"],
+        calib_doc_ids=w2a["calib_doc_ids"],
     )
 
     # Regime 2b: insufficient_precision (wide recovery CI straddling 80% on Stage V)
@@ -1999,6 +2143,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         split_v=w2b["split_v"],
         holdout_vault=w2b["vault"],
         rule_params_sha256=w2b["rule_params_sha256"],
+        calib_doc_ids=w2b["calib_doc_ids"],
     )
     regimes_out["regime2_insufficient_precision"] = {
         "noisy_damage": {
@@ -2043,6 +2188,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         split_v=w3["split_v"],
         holdout_vault=w3["vault"],
         rule_params_sha256=w3["rule_params_sha256"],
+        calib_doc_ids=w3["calib_doc_ids"],
     )
     regimes_out["regime3_repeatability_gate_failed"] = {
         "gate0_passed": r3["gate0_passed"],
@@ -2096,6 +2242,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         split_v=w4["split_v"],
         holdout_vault=w4["vault"],
         rule_params_sha256=w4["rule_params_sha256"],
+        calib_doc_ids=w4["calib_doc_ids"],
     )
     regimes_out["regime4_scale_or_simpler_rule_decoy"] = {
         "n_decoys_planted": len(decoys),
@@ -2129,6 +2276,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         split_v=w5["split_v"],
         holdout_vault=w5["vault"],
         rule_params_sha256=w5["rule_params_sha256"],
+        calib_doc_ids=w5["calib_doc_ids"],
     )
     second_open_blocked = False
     try:
@@ -2195,6 +2343,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         split_v=w6["split_v"],
         holdout_vault=w6["vault"],
         rule_params_sha256=w6["rule_params_sha256"],
+        calib_doc_ids=w6["calib_doc_ids"],
     )
     regimes_out["regime6_two_competing_true_pairs"] = {
         "planted_pairs": [[6, 8, "R1_BOS_CURR_PREFIX"], [21, 12, "R4_INDUCTION_MATCH"]],

@@ -723,6 +723,201 @@ class TestHoldoutNonReplicationAndSafety(unittest.TestCase):
         )
         self.assertIn("OK_O_FLAG", proc.stdout)
 
+    def test_split_doc_id_and_payload_disjointness_enforced_across_c_a_v_h(self) -> None:
+        """Overlapping doc_ids across C/A/V/Holdout or reused NLL arrays raise ProtocolLockError."""
+        cfg = _fast_config()
+        world = proto.generate_synthetic_world(seed=901, planted=[], config=cfg)
+        sa = world["split_a"]
+        sv = world["split_v"]
+        vault = world["vault"]
+        sha_c = world["rule_params_sha256"]
+        c_ids = world["calib_doc_ids"]
+
+        # 1. Exact reuse A == V
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sa,
+                holdout_vault=vault,
+                rule_params_sha256=sha_c,
+                calib_doc_ids=c_ids,
+            )
+        self.assertEqual(vault.opened_count, 0)
+
+        # 2. Distinct split_name/doc_ids on V, yet identical underlying NLL arrays copied from A
+        sv_copied = proto.SplitNLLTensor(
+            split_name="StageV_Copied",
+            n_docs=sa.n_docs,
+            domains=sa.domains,
+            base=sa.base.copy(),
+            calib_mean=sa.calib_mean.copy(),
+            zero=sa.zero.copy(),
+            rule=sa.rule.copy(),
+            foreign_rule=sa.foreign_rule.copy(),
+            simpler_subrule=sa.simpler_subrule.copy(),
+            doc_ids=tuple(f"FakeV:doc_{i:04d}" for i in range(sa.n_docs)),
+        )
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv_copied,
+                holdout_vault=vault,
+                rule_params_sha256=sha_c,
+                calib_doc_ids=c_ids,
+            )
+        self.assertEqual(vault.opened_count, 0)
+
+        # 3. Single shared doc_id between Stage C and Stage A
+        c_overlap = (sa.doc_ids[0],) + c_ids[1:]
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv,
+                holdout_vault=vault,
+                rule_params_sha256=sha_c,
+                calib_doc_ids=c_overlap,
+            )
+        self.assertEqual(vault.opened_count, 0)
+
+        # 4. Single shared doc_id between Stage A and Stage V
+        sv_overlap_a = proto.SplitNLLTensor(
+            split_name=sv.split_name,
+            n_docs=sv.n_docs,
+            domains=sv.domains,
+            base=sv.base,
+            calib_mean=sv.calib_mean,
+            zero=sv.zero,
+            rule=sv.rule,
+            foreign_rule=sv.foreign_rule,
+            simpler_subrule=sv.simpler_subrule,
+            doc_ids=(sa.doc_ids[-1],) + sv.doc_ids[1:],
+        )
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv_overlap_a,
+                holdout_vault=vault,
+                rule_params_sha256=sha_c,
+                calib_doc_ids=c_ids,
+            )
+        self.assertEqual(vault.opened_count, 0)
+
+        # 5. Single shared doc_id between Stage V and Holdout432
+        sv_overlap_h = proto.SplitNLLTensor(
+            split_name=sv.split_name,
+            n_docs=sv.n_docs,
+            domains=sv.domains,
+            base=sv.base,
+            calib_mean=sv.calib_mean,
+            zero=sv.zero,
+            rule=sv.rule,
+            foreign_rule=sv.foreign_rule,
+            simpler_subrule=sv.simpler_subrule,
+            doc_ids=(vault.doc_ids[0],) + sv.doc_ids[1:],
+        )
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv_overlap_h,
+                holdout_vault=vault,
+                rule_params_sha256=sha_c,
+                calib_doc_ids=c_ids,
+            )
+        self.assertEqual(vault.opened_count, 0)
+
+        # 6. Duplicate doc_ids inside a single SplitNLLTensor rejected at construction
+        with self.assertRaises(ValueError):
+            proto.SplitNLLTensor(
+                split_name="DupSplit",
+                n_docs=sv.n_docs,
+                domains=sv.domains,
+                base=sv.base,
+                calib_mean=sv.calib_mean,
+                zero=sv.zero,
+                rule=sv.rule,
+                foreign_rule=sv.foreign_rule,
+                simpler_subrule=sv.simpler_subrule,
+                doc_ids=("dup_id",) * sv.n_docs,
+            )
+
+    def test_missing_or_malformed_stage_c_rule_params_sha256_rejected_before_stage_a(self) -> None:
+        """Missing or malformed pre-committed Stage-C digest must raise ProtocolLockError."""
+        cfg = _fast_config()
+        world = proto.generate_synthetic_world(seed=902, planted=[], config=cfg)
+        for bad_digest in (None, "", "abc123", "A" * 64, "g" * 64, "0" * 63):
+            with self.assertRaises(proto.ProtocolLockError):
+                proto.run_protocol_2400(
+                    config=cfg,
+                    repeatability_runs=world["repeatability_runs"],
+                    split_a=world["split_a"],
+                    split_v=world["split_v"],
+                    holdout_vault=world["vault"],
+                    rule_params_sha256=bad_digest,  # type: ignore[arg-type]
+                    calib_doc_ids=world["calib_doc_ids"],
+                )
+            self.assertEqual(world["vault"].opened_count, 0)
+
+    def test_stage_a_unequal_single_domain_variance_fwer_bound_df47(self) -> None:
+        """Under single-domain normal variance sigma=(1,0,0), T ~ t_{47}; df=47 bounds FWER <= 0.05."""
+        cfg = _fast_config()
+        n_d = 48
+        n_docs = 3 * n_d
+        alpha_pair = cfg.alpha_stage_a_fwer / cfg.n_total_pairs
+
+        # Exact Behrens-Fisher worst-case check: under sigma=(1,0,0), T follows t_{47}
+        t_crit_47 = proto.student_t_crit_one_sided(n_d - 1, alpha_pair)
+        t_crit_141 = proto.student_t_crit_one_sided(n_docs - 3, alpha_pair)
+        tail_at_47 = proto.student_t_sf(t_crit_47, n_d - 1)
+        tail_at_141_under_t47 = proto.student_t_sf(t_crit_141, n_d - 1)
+        self.assertAlmostEqual(tail_at_47, alpha_pair, places=12)
+        self.assertGreater(tail_at_141_under_t47, 2.5 * alpha_pair)
+
+        # Multi-seed 2,400-pair null simulation with variance concentrated ONLY in domain 0
+        for seed in (911, 912, 913):
+            rng = np.random.Generator(np.random.PCG64(seed))
+            base = np.full(n_docs, 2.5, dtype=np.float64)
+            # True calib_mean damage > 0 on all heads, but 100% of rule noise lives in domain 0
+            dmg = np.full((n_docs, proto.N_HEADS), 0.05, dtype=np.float64)
+            dmg[:n_d, :] += rng.normal(0.0, 0.002, size=(n_d, proto.N_HEADS))
+            calib_mean = base[:, None] + dmg
+            zero = np.full((n_docs, proto.N_HEADS), 2.8, dtype=np.float64)
+
+            # Null recovery slack = 0 in expectation (rule_loss = 0.2 * dmg + zero-mean noise in dom 0 only)
+            noise_dom0 = np.zeros((n_docs, proto.N_HEADS, proto.N_RULE_FAMILIES), dtype=np.float64)
+            noise_dom0[:n_d, :, :] = rng.normal(0.0, 0.02, size=(n_d, proto.N_HEADS, proto.N_RULE_FAMILIES))
+            rule = np.maximum(0.01, base[:, None, None] + 0.20 * dmg[:, :, None] + noise_dom0)
+            foreign = np.maximum(0.01, rule + 0.05)
+            simpler = np.maximum(0.01, rule + 0.05)
+
+            split_a = proto.SplitNLLTensor(
+                split_name=f"StageA_UnequalVar_{seed}",
+                n_docs=n_docs,
+                domains=proto.DOMAINS,
+                base=base,
+                calib_mean=calib_mean,
+                zero=zero,
+                rule=rule,
+                foreign_rule=foreign,
+                simpler_subrule=simpler,
+            )
+            sa = proto.run_stage_a_screening(split_a, cfg)
+            self.assertEqual(sa["df"], n_d - 1)
+            self.assertEqual(sa["df_equal_var_reference"], n_docs - 3)
+            self.assertAlmostEqual(sa["t_crit_pair_bonferroni"], t_crit_47, places=12)
+            # Welch-Satterthwaite effective df collapses to ~47 under single-domain variance
+            self.assertLess(sa["diagnostics"]["min_df_welch_satterthwaite_slack"], 50.0)
+            self.assertEqual(sa["diagnostics"]["n_pairs_passing_fwer_raw"], 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

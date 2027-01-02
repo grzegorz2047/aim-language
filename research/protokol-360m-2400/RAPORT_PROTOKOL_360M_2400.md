@@ -20,10 +20,10 @@ Zasady ścisłej izolacji zachowane w całym przebiegu:
 | Rodziny reguł | `R1_BOS_CURR_PREFIX`, `R2_LOCAL_WINDOW_EXP`, `R3_PREV_TOKEN_COPY`, `R4_INDUCTION_MATCH`, `R5_SPARSE_TOPK_ANCHOR` |
 | Maksymalna liczba wybieranych par | **`1`** (`max_selected_pairs == 1`, twardy niezmiennik w `ProtocolConfig`, `ProtocolLock`, `SealedHoldoutVault`) |
 | **Gate 0** (Powtarzalność międzyprocesowa) | `max_ulp_tol = 0` (`0 ULP`), `replay_tol = 0.0`, $\ge 2$ świeże procesy; porażka zatrzymuje bieg przed Stage A/V |
-| **Gate 1** (Mierzalna szkoda `calib_mean`) | $\overline{\Delta\text{NLL}_{\text{mean}}} \ge \tau_{\text{damage}} = 0{,}005$, $\text{CI}_{\text{lo}} > 0{,}0$, $\text{CI\_width}/\overline{\Delta\text{NLL}_{\text{mean}}} \le 0{,}80$; Stage A Bonferroni $\alpha = 0{,}05/480$ ($t_{\text{crit}} \approx 3{,}81$) |
-| **Gate 2** (Odzysk $\ge 80\%$ i precyzja) | $\text{rec\_vs\_mean} \ge 0{,}80$, $\text{CI}_{\text{lo}}(\text{rec}) \ge 0{,}80$, $\text{CI}_{\text{lo}}(\text{recovery\_slack}) \ge 0{,}0$, $\text{CI\_width}(\text{rec}) \le 0{,}15$; Stage A Bonferroni $\alpha = 0{,}05/2\,400$ ($t_{\text{crit}} \approx 4{,}21$) |
+| **Gate 1** (Mierzalna szkoda `calib_mean`) | $\overline{\Delta\text{NLL}_{\text{mean}}} \ge \tau_{\text{damage}} = 0{,}005$, $\text{CI}_{\text{lo}} > 0{,}0$, $\text{CI\_width}/\overline{\Delta\text{NLL}_{\text{mean}}} \le 0{,}80$; Stage A Bonferroni $\alpha = 0{,}05/480$, konserwatywne $df = n_d - 1 = 47$ ($t_{\text{crit}} \approx 4{,}021$) |
+| **Gate 2** (Odzysk $\ge 80\%$ i precyzja) | $\text{rec\_vs\_mean} \ge 0{,}80$, $\text{CI}_{\text{lo}}(\text{rec}) \ge 0{,}80$, $\text{CI}_{\text{lo}}(\text{recovery\_slack}) \ge 0{,}0$, $\text{CI\_width}(\text{rec}) \le 0{,}15$; Stage A Bonferroni $\alpha = 0{,}05/2\,400$, konserwatywne $df = n_d - 1 = 47$ ($t_{\text{crit}} \approx 4{,}521$) |
 | **Gate 3** (Pokonanie prostszych zamienników) | Jednoczesne $\text{CI}_{\text{lo}} > 0{,}0$ wobec: `zero`, `calib_mean`, `foreign_head_rule` oraz `simpler_subrule` |
-| **Gate 4** (Fizyczny sejf `SealedHoldoutVault`) | $N_H = 432$ ($3 \times 144$, waga domenowa $\frac{1}{3}$), zamek SHA-256 `ProtocolLock`, odmowa otwarcia przy porażce Gate 0 / 0 kandydatach / braku precyzji, jednokrotne otwarcie (`HoldoutVaultAlreadyOpenedError` przy drugiej próbie), `ProtocolLockError` przy manipulacji |
+| **Gate 4** (Fizyczny sejf `SealedHoldoutVault`) | $N_H = 432$ ($3 \times 144$, waga domenowa $\frac{1}{3}$), programowa rozłączność `doc_ids` i macierzy NLL pomiędzy `C / A / V / H`, obowiązkowy pre-Stage-A 64-hex `rule_params_sha256`, zamek SHA-256 `ProtocolLock`, odmowa otwarcia przy porażce Gate 0 / 0 kandydatach / braku precyzji, jednokrotne otwarcie (`HoldoutVaultAlreadyOpenedError` przy drugiej próbie), `ProtocolLockError` przy manipulacji |
 | Obowiązkowy zakres uogólnienia | `generalization_scope = "single_pair_only_no_cross_head_generalization"` |
 | `config_sha256` | `272e091972258028e171101845e691412739ca022e264260e7f72036bba0aef2` |
 
@@ -33,9 +33,9 @@ Zasady ścisłej izolacji zachowane w całym przebiegu:
 
 Benchmark uruchamia pełną siatkę `480 × 5 = 2 400` par z pełnym warstwowym bootstrapem (`B_A = 2 000`, `B_V = 4 000`, `B_H = 10 000` losowań `PCG64`) oraz rzeczywistym testem Gate 0 w dwóch świeżych izolowanych podprocesach `python -I -B`.
 
-- **Czas wykonania pełnego benchmarku 7 reżimów:** `2.911 s` (powtórny bieg weryfikacyjny: `2.905 s`).
+- **Czas wykonania pełnego benchmarku 7 reżimów:** `3.678 s` (powtórny bieg weryfikacyjny potwierdził bitowo identyczny `benchmark_sha256`).
 - **Deterministyczny skrót benchmarku (`benchmark_sha256`, bitowo identyczny w obu biegach):**  
-  `5c91e1dd5e3698dd4006a4d9e6d33b131ed8dc69c9e77113cc5f4e095bf4a11b`
+  `7bae087be4117eea4016384cae81e2f13091b6122157571abb46aeed79b75d8c`
 - **Rzeczywista kontrola międzyprocesowa Gate 0 (`2` świeże podprocesy `python -I -B`):**  
   `passed = true`, `max_ulp = 0`, `max_abs_diff = 0.0`, identyczne `run_digests`: `9219eef08e28950ac79ec5555ea3f52cc44079e20c08001f032a0324bebc0259`, `digest_sha256 = eacbf42e61b28bb4d6b9973c5ceaead2bc90a3044b6100cecaba5ed0c36985b3`.
 
@@ -70,13 +70,13 @@ Polecenie:
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python -I -B -m unittest discover -s research/protokol-360m-2400 -p "test_*.py" -v
 ```
-Wynik: **`Ran 16 tests in 3.457s — OK (16/16 PASS, 0 FAIL, 0 ERROR)`**.
+Wynik: **`Ran 19 tests in 5.622s — OK (19/19 PASS, 0 FAIL, 0 ERROR)`** (również **`19/19 PASS`** pod flagą `python -I -B -O`).
 
 | Grupa testów | Testy | Status |
 |---|---|---|
 | Prymitywy matematyczne i Gate 0 | `test_grid_dimensions_and_invariants`, `test_student_t_exact_analytical_identities` (Cauchy $df=1$, $df=2$, granica normalna), `test_ieee754_ulp_distance_exactness` (`±0.0`, przejścia przez zero, `float32/64`), `test_real_cross_process_gate0_repeatability` (2 świeże podprocesy `-I -B`) | **4/4 PASS** |
 | 7 reżimów pełnoskalowych (`2 400` par) | `regime1` (5 ziaren), `regime2a` (zaszumiona szkoda), `regime2b` (szeroki CI na Stage V), `regime2c` (szeroki CI na Stage A+V), `regime3` (`1 ULP` halt + `HoldoutRefusedError`), `regime4` (3 pułapki: `zero 95%`, `simpler_subrule`, `foreign_rule`), `regime5` (1 prawdziwa para + `HoldoutVaultAlreadyOpenedError`), `regime6` (2 konkurujące pary `<= 1`), `regime6b` (dokładny remis leksykograficzny), `regime7` (6 wektorów manipulacji `ProtocolLockError` + nienaruszony sejf) | **10/10 PASS** |
-| Bezpieczeństwo i niepowtarzalność holdoutu | `test_holdout_non_replication_rejects_and_seals_permanently` (`REJECTED_ON_HOLDOUT` + trwałe zapieczętowanie przeciw powtórce), `test_validation_safe_under_python_O_flag` (`python -I -B -O`) | **2/2 PASS** |
+| Bezpieczeństwo, rozłączność `C/A/V/H`, FWER `df=47` i niepowtarzalność holdoutu | `test_holdout_non_replication_rejects_and_seals_permanently`, `test_validation_safe_under_python_O_flag` (`-O`), `test_split_doc_id_and_payload_disjointness_enforced_across_c_a_v_h` (`A=V`, skopiowane tablice, nakładki `C∩A`, `A∩V`, `V∩H`, duplikaty), `test_missing_or_malformed_stage_c_rule_params_sha256_rejected_before_stage_a`, `test_stage_a_unequal_single_domain_variance_fwer_bound_df47` (wariancja skupiona w jednej domenie $\sigma=(1,0,0)$) | **5/5 PASS** |
 
 ---
 
@@ -88,18 +88,18 @@ Wynik: **`Ran 16 tests in 3.457s — OK (16/16 PASS, 0 FAIL, 0 ERROR)`**.
 |---|---|
 | `config_sha256` (`ProtocolConfig`) | `272e091972258028e171101845e691412739ca022e264260e7f72036bba0aef2` |
 | `cross_process_gate0.digest_sha256` | `eacbf42e61b28bb4d6b9973c5ceaead2bc90a3044b6100cecaba5ed0c36985b3` |
-| `regime5.lock_sha256` (`(16, 0, R4_INDUCTION_MATCH)`) | `4d18005bdc02dbc6a1a2dfcbc5b8c6a1545edb932d13d456d2a8a7b02c8054fb` |
-| `regime6.lock_sha256` (`(21, 12, R4_INDUCTION_MATCH)`) | `2e848b800922506dac7a41c54a7c504f1f0b06e2e7cf295f27d9c35fff4a6b87` |
-| `benchmark_sha256` (deterministyczny) | `5c91e1dd5e3698dd4006a4d9e6d33b131ed8dc69c9e77113cc5f4e095bf4a11b` |
+| `regime5.lock_sha256` (`(16, 0, R4_INDUCTION_MATCH)`) | `b9713123355d5e7ca09d05e6a4e3c26ee1e571469cceaf728ba9076ef37d9314` |
+| `regime6.lock_sha256` (`(21, 12, R4_INDUCTION_MATCH)`) | `774e1b42e8d67884a9e65a69e53738018852a03267915993a838741a106c6266` |
+| `benchmark_sha256` (deterministyczny) | `7bae087be4117eea4016384cae81e2f13091b6122157571abb46aeed79b75d8c` |
 
 ### 5.2. Pliki w katalogu `research/protokol-360m-2400/`
 
 | Plik | Rozmiar (B) | SHA-256 |
 |---|---:|---|
-| `PLAN_360M_2400_PAR.md` | `17 555` | `19376a0751ab31bcbd5d5fc85f28067c479d273903ef567591f0a7e53cd5bdf6` |
-| `protokol_2400_par.py` | `93 052` | `4ffaaafbd7691adeae8295b851f728c3b5c62c2841e37911d04d2a4dc55b2b87` |
-| `test_protokol_2400_par.py` | `33 541` | `27bc9db64c29715ad3a3ddb6e5c0e8ed5a470cb90b2c14056d59c4ca8ee9ac3a` |
-| `WYNIKI_2400_PAR.json` | `8 006` | `9f8c1b48e668a2b51324081a7b05df764b2b9c8d2cd20aac93b1ff99e55d4ebc` |
+| `PLAN_360M_2400_PAR.md` | `18 617` | `481b81edf4cdc45bebd6ef1f7ad099491a17f8bac9dd38d29b9e85aa0437c562` |
+| `protokol_2400_par.py` | `99 330` | `aa4efdfbd11c03dcacf5609a5ae0c0ac215b631bab67c9dc6903e0c992d98bb6` |
+| `test_protokol_2400_par.py` | `42 213` | `5dbe20b3e21125289488513b8b0d5e05e37a7a8c0477a2409d68d804438cd926` |
+| `WYNIKI_2400_PAR.json` | `8 006` | `2451a09848d622a19b78ac2655d9135c564412cf1603a7111cfcb1f352e03d66` |
 
 *(Liczba `__pycache__` oraz `.pyc` w katalogu: **0**.)*
 

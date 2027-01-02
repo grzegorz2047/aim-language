@@ -159,8 +159,18 @@ class TestProtocolRulesAndSelector(unittest.TestCase):
     def test_protocol_verdict_all_four_branches(self) -> None:
         clean_ok = {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
         clean_bad = {"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": True}
-        ort_ok = {"cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}]}
-        ort_drift = {"cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": False}}]}
+        ort_configs_ok = {
+            "C1_1t_noopt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
+            "C4_4t_opt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
+        }
+        ort_ok = {
+            "configs": ort_configs_ok,
+            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+        }
+        ort_drift = {
+            "configs": ort_configs_ok,
+            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": False}}],
+        }
         fault_a_ok = {
             "cross_process_comparisons": [{
                 "first_divergent_full": {"layer_idx": -1, "tensor_name": "block_precision_mask", "bitwise_identical": False},
@@ -232,6 +242,81 @@ class TestProtocolRulesAndSelector(unittest.TestCase):
         )
         self.assertEqual(v4["synthetic_runtime_verdict"], "AWARIA_NARZEDZIA_DIAGNOSTYCZNEGO")
         self.assertEqual(v4["fault_injector_accuracy"]["passed_count"], 2)
+
+    def test_protocol_verdict_rejects_internal_ort_config_repeatability_drift(self) -> None:
+        """Within-config ORT drift (e.g. 2nd repetition of C4_4t_opt) must block POTWIERDZONO_BIT_EXACT."""
+        clean_ok = {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
+        fault_a_ok = {
+            "cross_process_comparisons": [{
+                "first_divergent_full": {"layer_idx": -1, "tensor_name": "block_precision_mask", "bitwise_identical": False},
+                "first_divergent_net": {"layer_idx": 0, "tensor_name": "layer_0", "bitwise_identical": False},
+                "per_layer": [{"tensor_name": "logits", "texts_diverged": 3}],
+            }]
+        }
+        fault_b_ok = {
+            "k_processes": 1,
+            "intra_process_cold_vs_warm_divergent_procs": 1,
+            "intra_process_warm_vs_warm_divergent_procs": 0,
+            "workers": [{
+                "intra_process_call1_vs_later": [{
+                    "first_divergent_full": {"layer_idx": 2, "tensor_name": "layer_2"},
+                    "first_divergent_net": {"layer_idx": 2, "tensor_name": "layer_2"},
+                }]
+            }],
+        }
+        fault_c_ok = {
+            "k_processes": 1,
+            "cross_process_comparisons": [{
+                "first_divergent_full": {"layer_idx": 1, "tensor_name": "layer_1"},
+                "first_divergent_net": {"layer_idx": 1, "tensor_name": "layer_1", "max_ulp_f32": 2},
+                "per_layer": [
+                    {"tensor_name": "layer_0", "bitwise_identical": True},
+                    {"tensor_name": "logits", "bitwise_identical": False},
+                ],
+            }]
+        }
+
+        # Case 1: traces[0] matches across configs, but C4_4t_opt drifted on 2nd process
+        ort_cross_proc_drift = {
+            "configs": {
+                "C1_1t_noopt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
+                "C4_4t_opt": {"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": True},
+            },
+            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+        }
+        v_cp = harness.evaluate_protocol_verdict(
+            clean_isolated=clean_ok, clean_hashseed=clean_ok, ort_matrix=ort_cross_proc_drift,
+            fault_a=fault_a_ok, fault_b=fault_b_ok, fault_c=fault_c_ok,
+        )
+        self.assertFalse(v_cp["ort_per_config_internal_bit_exact"])
+        self.assertEqual(v_cp["synthetic_runtime_verdict"], "ROZBIEZNOSC_ODTWORZONA")
+
+        # Case 2: C4_4t_opt drifted across warm calls inside one process
+        ort_intra_proc_drift = {
+            "configs": {
+                "C1_1t_noopt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
+                "C4_4t_opt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": False},
+            },
+            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+        }
+        v_ip = harness.evaluate_protocol_verdict(
+            clean_isolated=clean_ok, clean_hashseed=clean_ok, ort_matrix=ort_intra_proc_drift,
+            fault_a=fault_a_ok, fault_b=fault_b_ok, fault_c=fault_c_ok,
+        )
+        self.assertFalse(v_ip["ort_per_config_internal_bit_exact"])
+        self.assertEqual(v_ip["synthetic_runtime_verdict"], "ROZBIEZNOSC_ODTWORZONA")
+
+        # Case 3: Missing/empty configs fails closed (never silently claims POTWIERDZONO_BIT_EXACT)
+        ort_empty = {
+            "configs": {},
+            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+        }
+        v_empty = harness.evaluate_protocol_verdict(
+            clean_isolated=clean_ok, clean_hashseed=clean_ok, ort_matrix=ort_empty,
+            fault_a=fault_a_ok, fault_b=fault_b_ok, fault_c=fault_c_ok,
+        )
+        self.assertFalse(v_empty["ort_per_config_internal_bit_exact"])
+        self.assertEqual(v_empty["synthetic_runtime_verdict"], "ROZBIEZNOSC_ODTWORZONA")
 
 
 class TestAimMultiAndSubprocessHarness(unittest.TestCase):

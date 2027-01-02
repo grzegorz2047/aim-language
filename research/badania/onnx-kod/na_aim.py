@@ -699,7 +699,7 @@ def aim():
     here = Path(__file__).resolve().parents[2]
     if str(here) not in sys.path:
         sys.path.insert(0, str(here))
-    from aim_records import compile_record
+    from aim_lang.records.source import compile_record
     return compile_record
 
 

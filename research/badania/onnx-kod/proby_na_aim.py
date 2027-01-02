@@ -6,7 +6,7 @@ from onnx import helper as h, numpy_helper as nh, TensorProto as T
 import na_aim as na
 AIM = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AIM))
-from aim_records import run_record
+from aim_lang.records.source import run_record
 OUT = Path(__file__).parent / "przyklady-aim"
 def sesja(b):
     o = ort.SessionOptions(); o.intra_op_num_threads = 2; o.log_severity_level = 3

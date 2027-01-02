@@ -169,7 +169,7 @@ def kompiluj(tekst, ktory="ten"):
     aim = str(Path(__file__).resolve().parents[2])
     if aim not in sys.path:
         sys.path.append(aim)
-    from aim_records import compile_record
+    from aim_lang.records.source import compile_record
     try:
         return compile_record(tekst)[1]
     except ValueError as e:

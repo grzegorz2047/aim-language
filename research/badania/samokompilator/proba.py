@@ -1,6 +1,6 @@
 import sys,time,pathlib,json,random,subprocess
 sys.path.insert(0,"."); import numpy as np, onnxruntime as ort
-from safetensors.numpy import load,load_file; from runtime import infer; import aim
+from safetensors.numpy import load,load_file; from aim_lang.core.runtime import infer; import aim
 D=pathlib.Path(sys.argv[1]); part=sys.argv[2]
 o=ort.SessionOptions(); o.intra_op_num_threads=1
 S=ort.InferenceSession(str(D/"kompilator.onnx"),o,providers=["CPUExecutionProvider"])

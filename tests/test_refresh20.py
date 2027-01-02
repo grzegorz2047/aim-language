@@ -39,14 +39,14 @@ class PreviewTests(unittest.TestCase):
         discount = dict(rows[0], id="S", value="10.00", condition="student")
         self.file.write_bytes(encode(rows + [discount]))
         args = dict(file=self.file)
-        confirmed = refresh(self.project, "cennik", **args)
-        refresh(self.project, "cennik", **args, confirm=confirmed["confirm"])
-        self.file.write_bytes(encode(rows + [dict(discount, value="500.00")]))
         class January(date):
             @classmethod
             def today(cls):
                 return cls(2027, 1, 1)
         with patch("aim_lang.assistant.refresh.date", January), patch("aim_lang.assistant.sources.date", January):
+            confirmed = refresh(self.project, "cennik", **args)
+            refresh(self.project, "cennik", **args, confirm=confirmed["confirm"])
+            self.file.write_bytes(encode(rows + [dict(discount, value="500.00")]))
             new = refresh(self.project, "cennik", **args)
         self.assertIn("2027-01-11", new["warnings"][0])
         self.assertEqual(new["changed"][0]["before"]["value"], "10.00")

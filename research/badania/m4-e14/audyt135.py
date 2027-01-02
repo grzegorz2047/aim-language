@@ -4,7 +4,21 @@ from pathlib import Path
 S=Path(sys.argv[1]); LAB=sys.argv[2]; sys.path.insert(0,str(S/"e14/pkg"))
 import numpy as np, onnx
 from onnx import numpy_helper as nh
-import fixtures as fx, audit, prepare, sources, memory_e4 as me
+import importlib.util
+import fixtures as fx
+audit = sys.modules.get("audit")
+if audit is None:
+    _audit_spec = importlib.util.spec_from_file_location("audit", S / "e14/pkg/audit.py")
+    if _audit_spec is None or _audit_spec.loader is None:
+        raise ImportError(f"Cannot load M4-E14 audit module from {S / 'e14/pkg/audit.py'}")
+    audit = importlib.util.module_from_spec(_audit_spec)
+    sys.modules["audit"] = audit
+    try:
+        _audit_spec.loader.exec_module(audit)
+    except BaseException:
+        sys.modules.pop("audit", None)
+        raise
+import prepare, sources, memory_e4 as me
 from pinned import d1
 from decoder import Decoder, Kernels
 t0=time.time(); say=lambda *a: print(round(time.time()-t0,1),*a,flush=True)

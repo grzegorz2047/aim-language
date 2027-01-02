@@ -37,7 +37,7 @@ def wejscia():
 
 
 def porownaj(stary, nowy):
-    from aim_records import compile_record
+    from aim_lang.records.source import compile_record
     y, X = wejscia()
     a, b = (licz(sesja(compile_record(k)[1]), X) for k in (stary, nowy))
     for p, q in zip(a, b):
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     bity, kat = int(sys.argv[1]), Path(sys.argv[2])
     import onnx
     import na_aim
-    from aim_records import compile_record
+    from aim_lang.records.source import compile_record
     m = onnx.load(TU.parent / "claude-onnx-kod/przyklady-aim/cyfry-geste.onnx")
     stary = na_aim.konwertuj(m, "cyfry-geste.onnx", bity=bity)[0]
     t = time.time()

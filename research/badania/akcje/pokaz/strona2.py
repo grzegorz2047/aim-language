@@ -3,7 +3,7 @@ import json, subprocess, sys, base64
 from pathlib import Path
 H = Path(__file__).parent; sys.path[:0] = [str(H.parent / "act")]
 import numpy as np
-from aim_extensions import Artifact
+from aim_lang.records.extensions import Artifact
 JS = """const fs=require('fs'),{czytaj}=require('./czytnik.js'),SILNIK=require('./silnik2.js'),P=JSON.parse(fs.readFileSync('plan2.json','utf8'));
 const e=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(P.modul,'base64')),{}).exports,S=SILNIK(e,P),M=new Uint8Array(e.memory.buffer);
 const Z=JSON.parse(fs.readFileSync(0,'utf8'));console.log(JSON.stringify(Z.map(t=>{const o=Buffer.from(typeof t==='string'?S.uruchom(S.pola(czytaj(t))):S.uruchom(t)).toString('base64');return [Buffer.from(M.slice(0,P.input)).toString('base64'),o]})));"""

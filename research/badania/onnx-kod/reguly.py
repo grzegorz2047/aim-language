@@ -1,5 +1,5 @@
 """Próba: mała sieć → czytelne reguły AIM. Drzewo uczy się wyłącznie z odpowiedzi sieci. python reguly.py REPO"""
-import sys,time; R=sys.argv[1]; sys.path.insert(0,R); import numpy as np,onnx; from onnx import numpy_helper as h; from aim_binding22 import models
+import sys,time; R=sys.argv[1]; sys.path.insert(0,R); import numpy as np,onnx; from onnx import numpy_helper as h; from aim_lang.assistant.binding import models
 w0,b0,w1,b1=[h.to_array(t) for t in onnx.load(R+"/examples/models/color.onnx").graph.initializer]
 def siec(X): return (np.maximum(X.astype(np.float32)@w0.T+b0,0)@w1.T+b1).argmax(1)
 NAZ=["czarny","biały","czerwony","zielony","niebieski","żółty"]

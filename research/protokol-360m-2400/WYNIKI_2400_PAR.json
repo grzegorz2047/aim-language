@@ -1,0 +1,273 @@
+{
+  "schema": "smol360m-2400-benchmark/1",
+  "protocol_version": "smol360m-2400-v1",
+  "model_name": "SmolLM2-360M",
+  "synthetic_only": true,
+  "real_model_accessed": false,
+  "real_held_432_accessed": false,
+  "grid": {
+    "n_layers": 32,
+    "n_heads_per_layer": 15,
+    "n_heads": 480,
+    "n_rule_families": 5,
+    "rule_families": [
+      "R1_BOS_CURR_PREFIX",
+      "R2_LOCAL_WINDOW_EXP",
+      "R3_PREV_TOKEN_COPY",
+      "R4_INDUCTION_MATCH",
+      "R5_SPARSE_TOPK_ANCHOR"
+    ],
+    "n_total_pairs": 2400,
+    "max_selected_pairs": 1,
+    "holdout_n_docs": 432
+  },
+  "config": {
+    "protocol_version": "smol360m-2400-v1",
+    "model_name": "SmolLM2-360M",
+    "n_layers": 32,
+    "n_heads_per_layer": 15,
+    "rule_families": [
+      "R1_BOS_CURR_PREFIX",
+      "R2_LOCAL_WINDOW_EXP",
+      "R3_PREV_TOKEN_COPY",
+      "R4_INDUCTION_MATCH",
+      "R5_SPARSE_TOPK_ANCHOR"
+    ],
+    "max_selected_pairs": 1,
+    "domains": [
+      "wiki",
+      "dialog",
+      "python"
+    ],
+    "holdout_n_docs": 432,
+    "replay_tol": 0.0,
+    "max_ulp_tol": 0,
+    "min_repeatability_runs": 2,
+    "tau_damage": 0.005,
+    "damage_ci_lower_min": 0.0,
+    "max_damage_rel_ci_width": 0.8,
+    "min_recovery": 0.8,
+    "max_recovery_ci_width": 0.15,
+    "control_margin_min": 0.0,
+    "alpha_stage_a_fwer": 0.05,
+    "alpha_stage_v_fwer": 0.05,
+    "alpha_holdout": 0.05,
+    "stage_a_max_shortlist": 10,
+    "bootstrap_draws_stage_a": 2000,
+    "bootstrap_draws_stage_v": 4000,
+    "bootstrap_draws_holdout": 10000,
+    "bootstrap_seed": 20270360
+  },
+  "config_sha256": "272e091972258028e171101845e691412739ca022e264260e7f72036bba0aef2",
+  "cross_process_gate0_real_subprocesses": {
+    "passed": true,
+    "max_ulp": 0,
+    "max_abs_diff": 0.0,
+    "run_digests": [
+      "9219eef08e28950ac79ec5555ea3f52cc44079e20c08001f032a0324bebc0259",
+      "9219eef08e28950ac79ec5555ea3f52cc44079e20c08001f032a0324bebc0259"
+    ],
+    "digest_sha256": "eacbf42e61b28bb4d6b9973c5ceaead2bc90a3044b6100cecaba5ed0c36985b3"
+  },
+  "regimes": {
+    "regime1_pure_2400_null": {
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "total_pair_evaluations": 12000,
+      "false_selections": 0,
+      "all_refused_holdout": true,
+      "all_inconclusive": true,
+      "runs": [
+        {
+          "seed": 101,
+          "n_pairs_screened": 2400,
+          "n_heads_gate1_fwer": 240,
+          "n_stage_a_shortlist": 0,
+          "n_selected": 0,
+          "holdout_opened": false,
+          "opened_count": 0,
+          "verdict": "nierozstrzygnięte",
+          "verdict_detail": "nierozstrzygnięte: brak kwalifikującego się kandydata (0/2400 par)"
+        },
+        {
+          "seed": 102,
+          "n_pairs_screened": 2400,
+          "n_heads_gate1_fwer": 240,
+          "n_stage_a_shortlist": 0,
+          "n_selected": 0,
+          "holdout_opened": false,
+          "opened_count": 0,
+          "verdict": "nierozstrzygnięte",
+          "verdict_detail": "nierozstrzygnięte: brak kwalifikującego się kandydata (0/2400 par)"
+        },
+        {
+          "seed": 103,
+          "n_pairs_screened": 2400,
+          "n_heads_gate1_fwer": 240,
+          "n_stage_a_shortlist": 0,
+          "n_selected": 0,
+          "holdout_opened": false,
+          "opened_count": 0,
+          "verdict": "nierozstrzygnięte",
+          "verdict_detail": "nierozstrzygnięte: brak kwalifikującego się kandydata (0/2400 par)"
+        },
+        {
+          "seed": 104,
+          "n_pairs_screened": 2400,
+          "n_heads_gate1_fwer": 240,
+          "n_stage_a_shortlist": 0,
+          "n_selected": 0,
+          "holdout_opened": false,
+          "opened_count": 0,
+          "verdict": "nierozstrzygnięte",
+          "verdict_detail": "nierozstrzygnięte: brak kwalifikującego się kandydata (0/2400 par)"
+        },
+        {
+          "seed": 105,
+          "n_pairs_screened": 2400,
+          "n_heads_gate1_fwer": 240,
+          "n_stage_a_shortlist": 0,
+          "n_selected": 0,
+          "holdout_opened": false,
+          "opened_count": 0,
+          "verdict": "nierozstrzygnięte",
+          "verdict_detail": "nierozstrzygnięte: brak kwalifikującego się kandydata (0/2400 par)"
+        }
+      ]
+    },
+    "regime2_insufficient_precision": {
+      "noisy_damage": {
+        "planted_pair": [
+          14,
+          7,
+          "R1_BOS_CURR_PREFIX"
+        ],
+        "n_precision_blocked_stage_a": 1,
+        "holdout_opened": false,
+        "opened_count": 0,
+        "verdict": "nierozstrzygnięte",
+        "verdict_detail": "nierozstrzygnięte: brak precyzji pomiaru"
+      },
+      "wide_recovery_ci_stage_v": {
+        "planted_pair": [
+          19,
+          3,
+          "R4_INDUCTION_MATCH"
+        ],
+        "stage_a_shortlist_size": 1,
+        "stage_v_n_imprecise": 1,
+        "stage_v_rec_ci": [
+          0.6373468341334055,
+          0.9308202356633895
+        ],
+        "holdout_opened": false,
+        "opened_count": 0,
+        "verdict": "nierozstrzygnięte",
+        "verdict_detail": "nierozstrzygnięte: brak precyzji pomiaru"
+      }
+    },
+    "regime3_repeatability_gate_failed": {
+      "gate0_passed": false,
+      "gate0_max_ulp": 1,
+      "halted_before_stage_a": true,
+      "halted_before_stage_v": true,
+      "holdout_opened": false,
+      "opened_count": 0,
+      "verdict": "nierozstrzygnięte",
+      "verdict_detail": "nierozstrzygnięte: niezaliczona bramka powtarzalności (Gate 0)"
+    },
+    "regime4_scale_or_simpler_rule_decoy": {
+      "n_decoys_planted": 3,
+      "n_pairs_beating_zero_80pct_only": 2000,
+      "n_pairs_point_g1_g2_failing_g3": 8,
+      "n_selected": 0,
+      "holdout_opened": false,
+      "opened_count": 0,
+      "verdict": "nierozstrzygnięte",
+      "verdict_detail": "nierozstrzygnięte: brak kwalifikującego się kandydata (0/2400 par)"
+    },
+    "regime5_one_true_pair_among_2399_nulls": {
+      "planted_pair": [
+        16,
+        0,
+        "R4_INDUCTION_MATCH"
+      ],
+      "selected_pairs": [
+        [
+          16,
+          0,
+          "R4_INDUCTION_MATCH"
+        ]
+      ],
+      "exact_match": true,
+      "lock_sha256": "b9713123355d5e7ca09d05e6a4e3c26ee1e571469cceaf728ba9076ef37d9314",
+      "holdout_opened": true,
+      "opened_count": 1,
+      "second_open_blocked_error": true,
+      "verdict": "PASSED_SINGLE_PAIR",
+      "generalization_scope": "single_pair_only_no_cross_head_generalization",
+      "holdout_damage_mean": 0.04804683362389674,
+      "holdout_damage_ci95": [
+        0.04759737465917878,
+        0.04849903227326979
+      ],
+      "holdout_rec_vs_mean": 0.9103580315932737,
+      "holdout_rec_ci95": [
+        0.9064204436373362,
+        0.9141724976336629
+      ],
+      "holdout_vs_simpler_ci95": [
+        0.015113754336357858,
+        0.015991344432076216
+      ]
+    },
+    "regime6_two_competing_true_pairs": {
+      "planted_pairs": [
+        [
+          6,
+          8,
+          "R1_BOS_CURR_PREFIX"
+        ],
+        [
+          21,
+          12,
+          "R4_INDUCTION_MATCH"
+        ]
+      ],
+      "n_stage_v_passing_before_cap": 2,
+      "selected_pairs": [
+        [
+          21,
+          12,
+          "R4_INDUCTION_MATCH"
+        ]
+      ],
+      "runner_up_candidates": [
+        [
+          6,
+          8,
+          "R1_BOS_CURR_PREFIX"
+        ]
+      ],
+      "strictly_at_most_one": true,
+      "winner_is_higher_margin": true,
+      "holdout_opened": true,
+      "opened_count": 1,
+      "verdict": "PASSED_SINGLE_PAIR",
+      "generalization_scope": "single_pair_only_no_cross_head_generalization",
+      "lock_sha256": "774e1b42e8d67884a9e65a69e53738018852a03267915993a838741a106c6266"
+    },
+    "regime7_lock_tampering": {
+      "pair_tamper_raised_ProtocolLockError": true,
+      "threshold_tamper_raised_ProtocolLockError": true,
+      "vault_opened_count_after_tampering": 0
+    }
+  },
+  "benchmark_sha256": "7bae087be4117eea4016384cae81e2f13091b6122157571abb46aeed79b75d8c",
+  "elapsed_seconds": 4.025
+}

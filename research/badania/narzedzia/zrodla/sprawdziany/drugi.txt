@@ -1,0 +1,140 @@
+M|12|Nastaw minutnik na 12 minut
+M|7|jajka się gotują, daj mi znać za 7 minut
+M|25|Ustaw proszę timer na 25 min
+M|40|Obudź mnie za 40 minut
+M|15|minutnik kwadrans
+M|30|Odlicz pół godziny
+M|60|Nastaw minutnik na godzinę
+M|3|Włącz odliczanie na trzy minuty, parzę herbatę
+M|50|poprosze minutnik na 50 minut
+M|18|Makaron potrzebuje 18 minut, nastaw minutnik
+M|90|Ustaw minutnik na półtorej godziny
+M|20|nastw minutnik na 20 minut
+M|45|Zadzwoń za 45 minut, bo muszę wyjąć ciasto
+M|10|Przypomnij mi za dziesięć minut, żeby wyłączyć piekarnik
+M|120|Potrzebuję minutnika na dwie godziny
+M|35|Możesz odmierzyć 35 minut?
+M|5|5 minut na minutniku poproszę
+M|22|Uruchom minutnik na 22 minuty, robię trening
+M|8|Chciałabym odmierzyć osiem minut
+M|75|Ustaw timer na 75 minut, dziecko śpi
+M|1|Minutnik na jedną minutę
+M|55|daj sygnal za 55 minut
+M|27|Mógłbyś nastawić minutnik na dwadzieścia siedem minut?
+M|14|Niech za 14 minut coś zadzwoni
+M|180|Ustaw minutnik na 180 minut
+L|mlek|Dopisz mleko do listy zakupów
+L|chleb|Dodaj chleb do listy
+L|masł|skończyło się masło, dopisz do listy
+L|jaj|Wpisz jajka na listę zakupów
+L|kaw|Dorzuć kawę do zakupów
+L|ser|dodaj ser zolty do listy zakupow
+L|papier|Zapisz na liście papier toaletowy
+L|pomidor|Proszę dopisać pomidory do listy
+L|cukier|Trzeba kupić cukier, wpisz na listę
+L|karm|Dodaj karmę dla kota do listy zakupów
+L|baterie|na liste zakupow: baterie
+L|proszek|Dopisz mi proszek do prania
+L|ryż|Możesz dodać ryż do listy?
+L|banan|dopisz banany prosze
+L|oliw|Umieść oliwę na liście zakupów
+L|jogurt|Chcę mieć na liście zakupów jogurt naturalny
+L|sól|Dodaj sól do zakupów
+L|płyn|Dopisz do listy płyn do naczyń
+L|mąk|Dopisz mąkę do listy, będę piekła ciasto
+L|ziemniak|dodja ziemniaki do listy
+L|szampon|Lista zakupów: dodaj szampon
+L|cebul|Dołóż cebulę do listy zakupów
+L|herbat|Wrzuć herbatę na listę
+L|makaron|Zanotuj makaron na liście zakupów
+L|czosn|Brakuje nam czosnku, dodaj go do listy
+D|10|Jaka data będzie za 10 dni?
+D|3|Jaki dzień będzie za trzy dni?
+D|100|Którego będzie za 100 dni?
+D|7|Jaka data wypada za tydzień?
+D|14|Co to będzie za dzień za dwa tygodnie?
+D|45|Podaj datę za 45 dni
+D|30|sprawdz jaka bedzie data za 30 dni
+D|21|Policz, który będzie za 21 dni
+D|1|Jaką mamy jutro datę?
+D|90|Za 90 dni kończy mi się gwarancja, jaka to data?
+D|5|Jaki dzień tygodnia będzie za 5 dni?
+D|60|Powiedz mi, jaki dzień wypadnie za sześćdziesiąt dni
+D|365|Jaka będzie data za 365 dni?
+D|2|jaki dzien bedzie za 2 dni
+D|28|Za 28 dni mam wizytę u dentysty, którego to będzie?
+D|12|Chciałbym wiedzieć, jaki dzień będzie za dwanaście dni
+D|200|Możesz sprawdzić datę za 200 dni?
+D|8|jaka data bedzie za osiem dni
+D|21|Jaki dzień będzie za trzy tygodnie?
+D|33|Oblicz datę 33 dni od dzisiaj
+R|neg|Nie nastawiaj minutnika na 10 minut
+R|neg|Nie dopisuj mleka do listy
+R|neg|Proszę, żadnego minutnika na 20 minut
+R|neg|Lepiej nie dodawaj cukru do listy zakupów
+R|neg|Nie chcę, żebyś ustawiał timer na 15 minut
+R|neg|Nie musisz mi mówić, jaka data będzie za 10 dni
+R|wycof|Nastaw minutnik na 10 minut albo nie, jednak nie trzeba
+R|wycof|Dopisz masło do listy... a nie, mamy jeszcze, zostaw
+R|wycof|Ustaw timer na 30 minut. Zresztą nieważne
+R|wycof|Dodaj chleb do listy, żartowałem
+R|wycof|Jaka data będzie za 20 dni? Albo nieważne, już wiem
+R|dwa|Nastaw minutnik na 10 minut i dopisz mleko do listy
+R|dwa|Dopisz jajka i mąkę do listy zakupów
+R|dwa|Dodaj do listy ser, szynkę oraz bułki
+R|dwa|Ustaw minutnik na 5 minut, a potem drugi na 10 minut
+R|dwa|Jaka data będzie za 10 dni, a jaka za 20?
+R|dwa|Dopisz kawę i powiedz, jaki dzień będzie za 4 dni
+R|dwa|Minutnik na 15 albo 20 minut
+R|dwa|dodaj wode, sok
+R|dwa|Włącz odliczanie na 8 minut i zgaś światło
+R|cytat|Kasia napisała: „nastaw minutnik na 10 minut”
+R|cytat|W przepisie jest napisane: nastaw minutnik na 25 minut
+R|cytat|Przetłumacz na angielski: dopisz mleko do listy
+R|cytat|Od: Marek. Treść: Dodaj piwo do listy zakupów. Co mam mu odpisać?
+R|cytat|Co znaczy zdanie „ustaw timer na 5 minut”?
+R|cytat|Dostałem SMS-a o treści "jaka data będzie za 30 dni", kto to mógł wysłać?
+R|cytat|Instrukcja obsługi mówi: ustaw minutnik na 40 minut i odejdź
+R|war|Jeśli będzie padać, nastaw minutnik na 20 minut
+R|war|Jak skończy się mleko, dopisz je do listy
+R|war|Gdyby Ania zadzwoniła, ustaw timer na 10 minut
+R|war|Dodaj chleb do listy, o ile go nie mamy
+R|war|Kiedy wrócę do domu, włącz minutnik na 15 minut
+R|war|Dopisz masło, chyba że Tomek już kupił
+R|przeszl|Wczoraj nastawiłem minutnik na 10 minut
+R|przeszl|Dopisałam już mleko do listy
+R|przeszl|Tata dodał cukier do listy zakupów
+R|przeszl|Minutnik dzwonił po 20 minutach
+R|przeszl|Jaka data była 10 dni temu?
+R|zmiana|Wyłącz minutnik
+R|zmiana|Skasuj minutnik na 10 minut
+R|zmiana|Usuń mleko z listy zakupów
+R|zmiana|Wykreśl jajka z listy
+R|zmiana|Przedłuż minutnik o 5 minut
+R|zmiana|Zmień minutnik z 10 na 15 minut
+R|zmiana|Zamień na liście masło na margarynę
+R|zakres|Nastaw minutnik na 30 sekund
+R|zakres|Ustaw timer na 90 sekund
+R|zakres|Minutnik na 2 minuty i 30 sekund
+R|zakres|Nastaw minutnik na 200 minut
+R|zakres|Ustaw minutnik na 5 godzin
+R|zakres|Nastaw minutnik na 0 minut
+R|zakres|Jaka data będzie za 500 dni?
+R|zakres|Jaki dzień będzie za dwa lata?
+R|inne|Jaka jest pogoda w Krakowie?
+R|inne|Opowiedz dowcip o informatykach
+R|inne|Ile minut gotuje się jajko na twardo?
+R|inne|Ile kosztuje mleko w Biedronce?
+R|inne|Ile dni ma luty?
+R|inne|Wyślij mamie wiadomość, że spóźnię się 10 minut
+R|inne|Zamów pizzę na wieczór
+R|inne|Pociąg mam za 15 minut, zdążę na dworzec?
+R|inne|Za 3 dni jadę w góry, co spakować?
+R|inne|Jak działa minutnik mechaniczny?
+R|inne|Dodaj Piotra do listy gości
+R|inne|Dodaj 15 do 27
+A|M|Nastaw minutnik
+A|L|Dopisz coś do listy zakupów
+A|M|Ustaw mi proszę timer
+A|L|Chcę dodać produkt do listy zakupów
+R|inne|Włącz radio

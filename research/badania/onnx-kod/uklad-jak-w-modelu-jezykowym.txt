@@ -1,0 +1,48 @@
+opset = 18
+ir = 9
+
+def blok1(x1, w1, w2, w3, w4, w5, w6, w7, w8, w9):
+    a1 = LayerNormalization(x1, w1)
+    a2 = MatMul(a1, w2)
+    a3 = Reshape(a2, i64([0, 0, 4, 8]))
+    a4 = Transpose(a3, perm=[0, 2, 1, 3])
+    a5 = MatMul(a1, w3)
+    a6 = Reshape(a5, i64([0, 0, 4, 8]))
+    a7 = Transpose(a6, perm=[0, 2, 1, 3])
+    a8 = MatMul(a1, w4)
+    a9 = Reshape(a8, i64([0, 0, 4, 8]))
+    a10 = Transpose(a9, perm=[0, 2, 1, 3])
+    a11 = Transpose(a7, perm=[0, 1, 3, 2])
+    a12 = MatMul(a4, a11)
+    a13 = Div(a12, f32(2.8284270763397217))
+    a14 = Add(a13, w5)
+    a15 = Softmax(a14)
+    a16 = MatMul(a15, a10)
+    a17 = Transpose(a16, perm=[0, 2, 1, 3])
+    a18 = Reshape(a17, i64([0, 0, 32]))
+    a19 = MatMul(a18, w6)
+    a20 = Add(x1, a19)
+    a21 = LayerNormalization(a20, w7)
+    a22 = MatMul(a21, w8)
+    a23 = Relu(a22)
+    a24 = MatMul(a23, w9)
+    a25 = Add(a20, a24)
+    return a25
+
+def main(ids: 'i64[b,16]') -> ('f32[b,16,100]',):
+    t1 = Gather(wagi.tokeny, ids)
+    t2 = Add(t1, wagi.pozycje)
+    t27 = blok1(t2, wagi.warstwa_0_norma1, wagi.warstwa_0_zapytanie, wagi.warstwa_0_klucz, wagi.warstwa_0_wartosc, wagi.maska, wagi.warstwa_0_wynik, wagi.warstwa_0_norma2, wagi.warstwa_0_mlp1, wagi.warstwa_0_mlp2)
+    t52 = blok1(t27, wagi.warstwa_1_norma1, wagi.warstwa_1_zapytanie, wagi.warstwa_1_klucz, wagi.warstwa_1_wartosc, wagi.maska, wagi.warstwa_1_wynik, wagi.warstwa_1_norma2, wagi.warstwa_1_mlp1, wagi.warstwa_1_mlp2)
+    t77 = blok1(t52, wagi.warstwa_2_norma1, wagi.warstwa_2_zapytanie, wagi.warstwa_2_klucz, wagi.warstwa_2_wartosc, wagi.maska, wagi.warstwa_2_wynik, wagi.warstwa_2_norma2, wagi.warstwa_2_mlp1, wagi.warstwa_2_mlp2)
+    t102 = blok1(t77, wagi.warstwa_3_norma1, wagi.warstwa_3_zapytanie, wagi.warstwa_3_klucz, wagi.warstwa_3_wartosc, wagi.maska, wagi.warstwa_3_wynik, wagi.warstwa_3_norma2, wagi.warstwa_3_mlp1, wagi.warstwa_3_mlp2)
+    t127 = blok1(t102, wagi.warstwa_4_norma1, wagi.warstwa_4_zapytanie, wagi.warstwa_4_klucz, wagi.warstwa_4_wartosc, wagi.maska, wagi.warstwa_4_wynik, wagi.warstwa_4_norma2, wagi.warstwa_4_mlp1, wagi.warstwa_4_mlp2)
+    t152 = blok1(t127, wagi.warstwa_5_norma1, wagi.warstwa_5_zapytanie, wagi.warstwa_5_klucz, wagi.warstwa_5_wartosc, wagi.maska, wagi.warstwa_5_wynik, wagi.warstwa_5_norma2, wagi.warstwa_5_mlp1, wagi.warstwa_5_mlp2)
+    t177 = blok1(t152, wagi.warstwa_6_norma1, wagi.warstwa_6_zapytanie, wagi.warstwa_6_klucz, wagi.warstwa_6_wartosc, wagi.maska, wagi.warstwa_6_wynik, wagi.warstwa_6_norma2, wagi.warstwa_6_mlp1, wagi.warstwa_6_mlp2)
+    t202 = blok1(t177, wagi.warstwa_7_norma1, wagi.warstwa_7_zapytanie, wagi.warstwa_7_klucz, wagi.warstwa_7_wartosc, wagi.maska, wagi.warstwa_7_wynik, wagi.warstwa_7_norma2, wagi.warstwa_7_mlp1, wagi.warstwa_7_mlp2)
+    t227 = blok1(t202, wagi.warstwa_8_norma1, wagi.warstwa_8_zapytanie, wagi.warstwa_8_klucz, wagi.warstwa_8_wartosc, wagi.maska, wagi.warstwa_8_wynik, wagi.warstwa_8_norma2, wagi.warstwa_8_mlp1, wagi.warstwa_8_mlp2)
+    t252 = blok1(t227, wagi.warstwa_9_norma1, wagi.warstwa_9_zapytanie, wagi.warstwa_9_klucz, wagi.warstwa_9_wartosc, wagi.maska, wagi.warstwa_9_wynik, wagi.warstwa_9_norma2, wagi.warstwa_9_mlp1, wagi.warstwa_9_mlp2)
+    t277 = blok1(t252, wagi.warstwa_10_norma1, wagi.warstwa_10_zapytanie, wagi.warstwa_10_klucz, wagi.warstwa_10_wartosc, wagi.maska, wagi.warstwa_10_wynik, wagi.warstwa_10_norma2, wagi.warstwa_10_mlp1, wagi.warstwa_10_mlp2)
+    t302 = blok1(t277, wagi.warstwa_11_norma1, wagi.warstwa_11_zapytanie, wagi.warstwa_11_klucz, wagi.warstwa_11_wartosc, wagi.maska, wagi.warstwa_11_wynik, wagi.warstwa_11_norma2, wagi.warstwa_11_mlp1, wagi.warstwa_11_mlp2)
+    logits = MatMul(t302, wagi.wyjscie)
+    return logits

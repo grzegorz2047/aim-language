@@ -1,0 +1,305 @@
+{
+ "model": "model.onnx",
+ "sha256": {
+  "model": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+  "kod": "65d17337b9b8a451bb0d01f06b961a22f3e3dbf396d9e3fcb2b08fe261eacee5",
+  "wagi": "177fe5232800f9277aa63755e1748e576b8ba65c528e8c82e21f388bb2dda007"
+ },
+ "sha256_osobnych_wag": {},
+ "narzedzie": {
+  "graf_onnx.py": "19330dda139c539caca81e5b121d5b79c087ba4b318f83af565cbde7a59c7059",
+  "przenies.py": "675bebb569226f02042e89c4d81a51cf0a4102fddd0b9a0ffec98f5f774571cd",
+  "rozjemca.py": "dae977c8534f41c800db9058cade441a9edcb8e6df6a18346ae4c8f819f19e98",
+  "siec.py": "a6996dabdd8405b11cee232bcba3e572765758e97f4b1c87e718ee4fccfa693d",
+  "tlumacz.py": "5013a45329924701b75c8f21787a3f998da1283a92b058c2dc903299fd8d3c85",
+  "uklad_kodu.py": "b841811847a72a9ca96181bedd9d6ba6d499a25ab12e51a86f71825d8728ed66",
+  "z_onnx.py": "340b5fa2d930d57bdc027e787a9be745c58cb5fa21896a476b61a915ab31277b"
+ },
+ "wersje": {
+  "python": "3.14.6",
+  "numpy": "2.5.5",
+  "onnx": "1.24.0",
+  "onnxruntime": "1.32.0"
+ },
+ "role": {
+  "input_ids": "tokens",
+  "attention_mask": "ones",
+  "token_type_ids": "zeros"
+ },
+ "wyjscie": "last_hidden_state",
+ "zalozenia": [
+  "attention_mask: same jedynki, czyli wszystkie miejsca są zajęte.",
+  "token_type_ids: same zera.",
+  "Jeden przykład naraz, czyli pierwszy wymiar wejścia batch_size równy 1."
+ ],
+ "zmiany": [],
+ "bajtow_wag": 90259968,
+ "wierszy_kodu": 48,
+ "nazwy_wag": {
+  "slowa": "embeddings.word_embeddings.weight",
+  "dodaj": "/embeddings/token_type_embeddings/Gather_output_0",
+  "miejsca": "embeddings.position_embeddings.weight",
+  "norma.skala": "embeddings.LayerNorm.weight",
+  "norma.dodaj": "embeddings.LayerNorm.bias",
+  "warstwy.0.uwaga.pytanie": "onnx::MatMul_787",
+  "warstwy.0.uwaga.pytanie_b": "encoder.layer.0.attention.self.query.bias",
+  "warstwy.0.uwaga.klucz": "onnx::MatMul_788",
+  "warstwy.0.uwaga.klucz_b": "encoder.layer.0.attention.self.key.bias",
+  "warstwy.0.uwaga.tresc": "onnx::MatMul_791",
+  "warstwy.0.uwaga.tresc_b": "encoder.layer.0.attention.self.value.bias",
+  "warstwy.0.uwaga.wynik": "onnx::MatMul_797",
+  "warstwy.0.uwaga.wynik_b": "encoder.layer.0.attention.output.dense.bias",
+  "warstwy.0.norma1.skala": "encoder.layer.0.attention.output.LayerNorm.weight",
+  "warstwy.0.norma1.dodaj": "encoder.layer.0.attention.output.LayerNorm.bias",
+  "warstwy.0.mysl.w_gore": "onnx::MatMul_798",
+  "warstwy.0.mysl.w_gore_b": "encoder.layer.0.intermediate.dense.bias",
+  "warstwy.0.mysl.w_dol": "onnx::MatMul_799",
+  "warstwy.0.mysl.w_dol_b": "encoder.layer.0.output.dense.bias",
+  "warstwy.0.norma2.skala": "encoder.layer.0.output.LayerNorm.weight",
+  "warstwy.0.norma2.dodaj": "encoder.layer.0.output.LayerNorm.bias",
+  "warstwy.1.uwaga.pytanie": "onnx::MatMul_800",
+  "warstwy.1.uwaga.pytanie_b": "encoder.layer.1.attention.self.query.bias",
+  "warstwy.1.uwaga.klucz": "onnx::MatMul_801",
+  "warstwy.1.uwaga.klucz_b": "encoder.layer.1.attention.self.key.bias",
+  "warstwy.1.uwaga.tresc": "onnx::MatMul_804",
+  "warstwy.1.uwaga.tresc_b": "encoder.layer.1.attention.self.value.bias",
+  "warstwy.1.uwaga.wynik": "onnx::MatMul_810",
+  "warstwy.1.uwaga.wynik_b": "encoder.layer.1.attention.output.dense.bias",
+  "warstwy.1.norma1.skala": "encoder.layer.1.attention.output.LayerNorm.weight",
+  "warstwy.1.norma1.dodaj": "encoder.layer.1.attention.output.LayerNorm.bias",
+  "warstwy.1.mysl.w_gore": "onnx::MatMul_811",
+  "warstwy.1.mysl.w_gore_b": "encoder.layer.1.intermediate.dense.bias",
+  "warstwy.1.mysl.w_dol": "onnx::MatMul_812",
+  "warstwy.1.mysl.w_dol_b": "encoder.layer.1.output.dense.bias",
+  "warstwy.1.norma2.skala": "encoder.layer.1.output.LayerNorm.weight",
+  "warstwy.1.norma2.dodaj": "encoder.layer.1.output.LayerNorm.bias",
+  "warstwy.2.uwaga.pytanie": "onnx::MatMul_813",
+  "warstwy.2.uwaga.pytanie_b": "encoder.layer.2.attention.self.query.bias",
+  "warstwy.2.uwaga.klucz": "onnx::MatMul_814",
+  "warstwy.2.uwaga.klucz_b": "encoder.layer.2.attention.self.key.bias",
+  "warstwy.2.uwaga.tresc": "onnx::MatMul_817",
+  "warstwy.2.uwaga.tresc_b": "encoder.layer.2.attention.self.value.bias",
+  "warstwy.2.uwaga.wynik": "onnx::MatMul_823",
+  "warstwy.2.uwaga.wynik_b": "encoder.layer.2.attention.output.dense.bias",
+  "warstwy.2.norma1.skala": "encoder.layer.2.attention.output.LayerNorm.weight",
+  "warstwy.2.norma1.dodaj": "encoder.layer.2.attention.output.LayerNorm.bias",
+  "warstwy.2.mysl.w_gore": "onnx::MatMul_824",
+  "warstwy.2.mysl.w_gore_b": "encoder.layer.2.intermediate.dense.bias",
+  "warstwy.2.mysl.w_dol": "onnx::MatMul_825",
+  "warstwy.2.mysl.w_dol_b": "encoder.layer.2.output.dense.bias",
+  "warstwy.2.norma2.skala": "encoder.layer.2.output.LayerNorm.weight",
+  "warstwy.2.norma2.dodaj": "encoder.layer.2.output.LayerNorm.bias",
+  "warstwy.3.uwaga.pytanie": "onnx::MatMul_826",
+  "warstwy.3.uwaga.pytanie_b": "encoder.layer.3.attention.self.query.bias",
+  "warstwy.3.uwaga.klucz": "onnx::MatMul_827",
+  "warstwy.3.uwaga.klucz_b": "encoder.layer.3.attention.self.key.bias",
+  "warstwy.3.uwaga.tresc": "onnx::MatMul_830",
+  "warstwy.3.uwaga.tresc_b": "encoder.layer.3.attention.self.value.bias",
+  "warstwy.3.uwaga.wynik": "onnx::MatMul_836",
+  "warstwy.3.uwaga.wynik_b": "encoder.layer.3.attention.output.dense.bias",
+  "warstwy.3.norma1.skala": "encoder.layer.3.attention.output.LayerNorm.weight",
+  "warstwy.3.norma1.dodaj": "encoder.layer.3.attention.output.LayerNorm.bias",
+  "warstwy.3.mysl.w_gore": "onnx::MatMul_837",
+  "warstwy.3.mysl.w_gore_b": "encoder.layer.3.intermediate.dense.bias",
+  "warstwy.3.mysl.w_dol": "onnx::MatMul_838",
+  "warstwy.3.mysl.w_dol_b": "encoder.layer.3.output.dense.bias",
+  "warstwy.3.norma2.skala": "encoder.layer.3.output.LayerNorm.weight",
+  "warstwy.3.norma2.dodaj": "encoder.layer.3.output.LayerNorm.bias",
+  "warstwy.4.uwaga.pytanie": "onnx::MatMul_839",
+  "warstwy.4.uwaga.pytanie_b": "encoder.layer.4.attention.self.query.bias",
+  "warstwy.4.uwaga.klucz": "onnx::MatMul_840",
+  "warstwy.4.uwaga.klucz_b": "encoder.layer.4.attention.self.key.bias",
+  "warstwy.4.uwaga.tresc": "onnx::MatMul_843",
+  "warstwy.4.uwaga.tresc_b": "encoder.layer.4.attention.self.value.bias",
+  "warstwy.4.uwaga.wynik": "onnx::MatMul_849",
+  "warstwy.4.uwaga.wynik_b": "encoder.layer.4.attention.output.dense.bias",
+  "warstwy.4.norma1.skala": "encoder.layer.4.attention.output.LayerNorm.weight",
+  "warstwy.4.norma1.dodaj": "encoder.layer.4.attention.output.LayerNorm.bias",
+  "warstwy.4.mysl.w_gore": "onnx::MatMul_850",
+  "warstwy.4.mysl.w_gore_b": "encoder.layer.4.intermediate.dense.bias",
+  "warstwy.4.mysl.w_dol": "onnx::MatMul_851",
+  "warstwy.4.mysl.w_dol_b": "encoder.layer.4.output.dense.bias",
+  "warstwy.4.norma2.skala": "encoder.layer.4.output.LayerNorm.weight",
+  "warstwy.4.norma2.dodaj": "encoder.layer.4.output.LayerNorm.bias",
+  "warstwy.5.uwaga.pytanie": "onnx::MatMul_852",
+  "warstwy.5.uwaga.pytanie_b": "encoder.layer.5.attention.self.query.bias",
+  "warstwy.5.uwaga.klucz": "onnx::MatMul_853",
+  "warstwy.5.uwaga.klucz_b": "encoder.layer.5.attention.self.key.bias",
+  "warstwy.5.uwaga.tresc": "onnx::MatMul_856",
+  "warstwy.5.uwaga.tresc_b": "encoder.layer.5.attention.self.value.bias",
+  "warstwy.5.uwaga.wynik": "onnx::MatMul_862",
+  "warstwy.5.uwaga.wynik_b": "encoder.layer.5.attention.output.dense.bias",
+  "warstwy.5.norma1.skala": "encoder.layer.5.attention.output.LayerNorm.weight",
+  "warstwy.5.norma1.dodaj": "encoder.layer.5.attention.output.LayerNorm.bias",
+  "warstwy.5.mysl.w_gore": "onnx::MatMul_863",
+  "warstwy.5.mysl.w_gore_b": "encoder.layer.5.intermediate.dense.bias",
+  "warstwy.5.mysl.w_dol": "onnx::MatMul_864",
+  "warstwy.5.mysl.w_dol_b": "encoder.layer.5.output.dense.bias",
+  "warstwy.5.norma2.skala": "encoder.layer.5.output.LayerNorm.weight",
+  "warstwy.5.norma2.dodaj": "encoder.layer.5.output.LayerNorm.bias"
+ },
+ "prob": 19,
+ "najwieksza_liczba_wyniku": 6.323138236999512,
+ "najwieksza_roznica_onnx": 3.0994415283203125e-06,
+ "najwieksza_roznica_numpy": 3.874301910400391e-06,
+ "prob_numpy": 19,
+ "dopuszczalna": 0.0012646276473999025,
+ "kolumn": 384,
+ "kolumn_bez_zmian": 0,
+ "wobec_pliku": null,
+ "proby": [
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.4901161193847656e-06,
+   "numpy": 2.1457672119140625e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 11
+   },
+   "onnx": 1.4901161193847656e-06,
+   "numpy": 1.7881393432617188e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 17
+   },
+   "onnx": 2.0265579223632812e-06,
+   "numpy": 2.2649765014648438e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 1
+   },
+   "onnx": 3.501772880554199e-07,
+   "numpy": 9.5367431640625e-07
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 2
+   },
+   "onnx": 1.3113021850585938e-06,
+   "numpy": 1.9073486328125e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 3
+   },
+   "onnx": 1.3113021850585938e-06,
+   "numpy": 1.3113021850585938e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 16
+   },
+   "onnx": 1.1920928955078125e-06,
+   "numpy": 1.4901161193847656e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 25
+   },
+   "onnx": 1.430511474609375e-06,
+   "numpy": 1.6689300537109375e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 34
+   },
+   "onnx": 1.4901161193847656e-06,
+   "numpy": 1.7881393432617188e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 256
+   },
+   "onnx": 1.9073486328125e-06,
+   "numpy": 2.1457672119140625e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 512
+   },
+   "onnx": 3.0994415283203125e-06,
+   "numpy": 3.874301910400391e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.1324882507324219e-06,
+   "numpy": 2.0265579223632812e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.5497207641601562e-06,
+   "numpy": 1.9371509552001953e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.0132789611816406e-06,
+   "numpy": 1.7881393432617188e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.6689300537109375e-06,
+   "numpy": 1.7881393432617188e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.0728836059570312e-06,
+   "numpy": 1.7583370208740234e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.430511474609375e-06,
+   "numpy": 1.5497207641601562e-06
+  },
+  {
+   "rodzaj": "trudne słowa",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 2.1457672119140625e-06,
+   "numpy": 2.1457672119140625e-06
+  },
+  {
+   "rodzaj": "trudne słowa",
+   "dlugosc": {
+    "sequence_length": 7
+   },
+   "onnx": 1.6689300537109375e-06,
+   "numpy": 2.2649765014648438e-06
+  }
+ ],
+ "sekund": 8.5
+}

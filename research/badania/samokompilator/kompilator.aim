@@ -1,0 +1,170 @@
+fn digits(x: u16) -> u8 {
+    if x < 10 { return 1 }
+    if x < 100 { return 2 }
+    if x < 1000 { return 3 }
+    if x < 10000 { return 4 }
+    return 5
+}
+
+fn main() {
+    let text: [u8; 64] = [0; 64]
+    let n: u8 = 0
+    let state: u8 = 0
+    let bad = false
+    let h: u8 = 0
+    let vc: u8 = 0
+    let wr: u8 = 0
+    let v2: u16 = 0
+    let v: u16 = 0
+    let w2: u16 = 0
+    let w: u16 = 0
+    let h4: u16 = 0
+    let bo: u16 = 0
+    let ho: u16 = 0
+    let used: u16 = 0
+    let i: u8 = 0
+    let j: u8 = 0
+    let c: u8 = 0
+    for b in input {
+        if b == 128 {
+            if state != 0 { bad = true }
+            if bad {
+                print "BLAD: oczekiwano wierszy print z tekstem ASCII do 63 znakow\n"
+            } else {
+                h = wrap(n + 1)
+                vc = wrap(h + 11)
+                wr = wrap(h + 9)
+                v2 = wrap(h * vc)
+                v = wrap(v2 + v2 + v2 + v2)
+                w2 = wrap(wr * h)
+                w = wrap(v + w2 + w2 + w2 + w2)
+                h4 = wrap(h + h + h + h)
+                bo = wrap(w + h4)
+                ho = wrap(bo + h4)
+                used = wrap(205 + digits(h) + digits(vc) + digits(v))
+                used = wrap(used + digits(wr) + digits(h) + digits(v) + digits(w))
+                used = wrap(used + digits(h) + digits(w) + digits(bo))
+                used = wrap(used + digits(h) + digits(bo) + digits(ho))
+                print "\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000"
+                print "{\"V\":{\"dtype\":\"F32\",\"shape\":["
+                print h
+                print ","
+                print vc
+                print "],\"data_offsets\":[0,"
+                print v
+                print "]},\"W\":{\"dtype\":\"F32\",\"shape\":["
+                print wr
+                print ","
+                print h
+                print "],\"data_offsets\":["
+                print v
+                print ","
+                print w
+                print "]},\"b\":{\"dtype\":\"F32\",\"shape\":["
+                print h
+                print "],\"data_offsets\":["
+                print w
+                print ","
+                print bo
+                print "]},\"h0\":{\"dtype\":\"F32\",\"shape\":["
+                print h
+                print "],\"data_offsets\":["
+                print bo
+                print ","
+                print ho
+                print "]}}"
+                while used < 256 limit 64 {
+                    print " "
+                    used = wrap(used + 1)
+                }
+                i = 0
+                j = 0
+                while i < n limit 63 {
+                    j = 0
+                    while j < h limit 64 {
+                        if j == i + 1 {
+                            print "\u0000\u0000"
+                            print b
+                            print "?"
+                        } else { print "\u0000\u0000\u0000\u0000" }
+                        j = wrap(j + 1)
+                    }
+                    c = text[i]
+                    j = 0
+                    while j < 8 limit 8 {
+                        if c % 2 == 1 {
+                            print "\u0000\u0000"
+                            print b
+                            print "?"
+                        } else { print "\u0000\u0000\u0000\u0000" }
+                        c = c / 2
+                        j = wrap(j + 1)
+                    }
+                    print "\u0000\u0000"
+                    print b
+                    print "?\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+                    i = wrap(i + 1)
+                }
+                j = 0
+                while j < h + 10 limit 74 {
+                    print "\u0000\u0000\u0000\u0000"
+                    j = wrap(j + 1)
+                }
+                print "\u0000\u0000"
+                print b
+                print "?"
+                i = 0
+                while i < wr limit 73 {
+                    j = 0
+                    while j < h limit 64 {
+                        if j == i {
+                            print "\u0000\u0000"
+                            print b
+                            print "?"
+                        } else { print "\u0000\u0000\u0000\u0000" }
+                        j = wrap(j + 1)
+                    }
+                    i = wrap(i + 1)
+                }
+                j = 0
+                while j < h limit 64 {
+                    print "\u0000\u0000\u0000\u0000"
+                    j = wrap(j + 1)
+                }
+                print "\u0000\u0000"
+                print b
+                print "?"
+                j = 1
+                while j < h limit 64 {
+                    print "\u0000\u0000\u0000\u0000"
+                    j = wrap(j + 1)
+                }
+            }
+        } else {
+            if state == 0 {
+                if b == "p" { state = 1 } else {
+                    if b != " " && b != "\n" && b != "\r" { bad = true }
+                }
+            } else { if state == 1 { if b == "r" { state = 2 } else { bad = true } }
+            else { if state == 2 { if b == "i" { state = 3 } else { bad = true } }
+            else { if state == 3 { if b == "n" { state = 4 } else { bad = true } }
+            else { if state == 4 { if b == "t" { state = 5 } else { bad = true } }
+            else { if state == 5 {
+                if b == "\"" { state = 6 } else { if b != " " { bad = true } }
+            } else { if state == 6 {
+                if b == "\"" { state = 0 } else { if b == "\\" { state = 7 } else {
+                    if n < 63 && b >= 32 && b < 127 {
+                        text[n] = b
+                        n = wrap(n + 1)
+                    } else { bad = true }
+                } }
+            } else {
+                state = 6
+                if n < 63 && (b == "n" || b == "\"" || b == "\\") {
+                    if b == "n" { text[n] = 10 } else { text[n] = b }
+                    n = wrap(n + 1)
+                } else { bad = true }
+            } } } } } } }
+        }
+    }
+}

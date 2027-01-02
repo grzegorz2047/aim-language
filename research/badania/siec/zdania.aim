@@ -1,0 +1,65 @@
+# SZKIC: dzisiejszy AIM tego nie czyta. Uruchamia go siec.py z tego folderu.
+# MiniLM: dla każdego słowa zdania podaje 384 liczby opisujące jego sens w tym zdaniu.
+# Średnia z wierszy służy potem do porównywania zdań.
+# Numery słów nadaje słownik modelu. 101 to początek zdania, 102 koniec.
+#
+# Jak czytać: N to liczba słów. @ mnoży macierze: każdy wiersz razy tablica wag.
+# mean i softmax działają osobno w każdym wierszu.
+
+const D = 384          # tyle liczb opisuje jedno słowo
+const G = 12           # głowice uwagi, każda patrzy na zdanie po swojemu
+const S = 1536         # rozmiar środka warstwy
+
+record Norma { skala: [f32; D], dodaj: [f32; D] }
+record Uwaga {
+    pytanie: [f32; D, D], pytanie_b: [f32; D]
+    klucz: [f32; D, D], klucz_b: [f32; D]
+    tresc: [f32; D, D], tresc_b: [f32; D]
+    wynik: [f32; D, D], wynik_b: [f32; D]
+}
+record Myslenie { w_gore: [f32; D, S], w_gore_b: [f32; S], w_dol: [f32; S, D], w_dol_b: [f32; D] }
+record Warstwa { uwaga: Uwaga, norma1: Norma, myslenie: Myslenie, norma2: Norma }
+record Wagi {
+    slowa: [f32; 30522, D]
+    miejsca: [f32; 512, D]
+    ktore_zdanie: [f32; 2, D]    # pierwsze albo drugie zdanie z pary
+    norma: Norma
+    warstwy: [Warstwa; 6]
+}
+
+model w: Wagi from "zdania.safetensors"
+
+# Średnia 0 i rozrzut 1 w każdym wierszu, potem wyuczona skala.
+fn normuj(x: [f32; N, D], p: Norma) -> [f32; N, D] {
+    let r = x - mean(x)
+    return r / sqrt(mean(r * r) + 1e-12) * p.skala + p.dodaj
+}
+
+# Każde słowo pyta wszystkie słowa i zbiera od nich treść.
+fn uwaga(x: [f32; N, D], p: Uwaga) -> [f32; N, D] {
+    let q = split_heads(x @ p.pytanie + p.pytanie_b, G)
+    let k = split_heads(x @ p.klucz + p.klucz_b, G)
+    let v = split_heads(x @ p.tresc + p.tresc_b, G)
+    # Udział każdego słowa. D / G to rozmiar jednej głowicy.
+    let udzial = softmax(q @ transpose(k) / sqrt(D / G))
+    return join_heads(udzial @ v) @ p.wynik + p.wynik_b
+}
+
+fn mysl(x: [f32; N, D], p: Myslenie) -> [f32; N, D] {
+    return gelu(x @ p.w_gore + p.w_gore_b) @ p.w_dol + p.w_dol_b
+}
+
+net opis(numery: [token; N]) -> [f32; N, D] {
+    let x = normuj(w.slowa[numery] + w.miejsca[0:N] + w.ktore_zdanie[0], w.norma)
+    for p in w.warstwy {
+        x = normuj(x + uwaga(x, p.uwaga), p.norma1)
+        x = normuj(x + mysl(x, p.myslenie), p.norma2)
+    }
+    return x
+}
+
+# Przykład policzony oryginalnym modelem.
+test "krótkie zdanie" {
+    assert opis([101, 7592, 2088, 102])[0][0:4] near [0.1764, 0.0394, 0.0779, 0.2585] within 0.0002
+    assert opis([101, 7592, 2088, 102])[2][380:384] near [-0.1420, -0.7797, -0.0643, 0.1419] within 0.0002
+}

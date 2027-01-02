@@ -1,0 +1,83 @@
+# SZKIC: dzisiejszy AIM tego nie czyta. Uruchamia go siec.py z folderu narzędzia.
+# Kod napisany automatycznie z pliku model.onnx (whisper-dekoder-int8).
+# Długość wejścia: N to decoder_sequence_length, M to encoder_sequence_length / 2. Z oryginałem porównano długości 1-3, 7, 11, 13, 16-17, 25, 34, 150 i 300. Dłuższych nie sprawdzono.
+# Założenie: past_key_values.0.decoder.key, past_key_values.0.decoder.value, past_key_values.0.encoder.key i 13 dalszych: puste, czyli bez pamięci poprzednich słów.
+# Założenie: use_cache_branch: wyłączone.
+# Założenie: Jeden przykład naraz, czyli pierwszy wymiar wejścia batch_size równy 1.
+# Zmiana: Liczy tylko wyjście logits. Pozostałe pominięto (24).
+# Zmiana: Zostaje jedna gałąź If (else), właściwa dla podanych założeń.
+# Zmiana: Oryginał zaokrągla liczby do 8 bitów także w trakcie liczenia. Kod liczy bez tego zaokrąglania.
+# Zmiana: Wagi zapisane na 8 bitach są rozwinięte do zwykłych liczb.
+# Zmierzone: wyniki samego pliku i kodu różnią się najwyżej o 2 przy liczbach do 39.6, w sześciu próbach.
+
+const D = 384        # tyle liczb opisuje jedno miejsce
+const G = 6          # głowice
+const SLOW = 51865   # tyle słów zna sieć
+const MIEJSC = 448   # najdłuższe wejście, jakie opisują wagi miejsc
+const S = 1536       # rozmiar środka warstwy
+const WARSTW = 4
+
+record Norma { skala: [f32; D], dodaj: [f32; D] }
+record Uwaga {
+    pytanie: [f32; D, D],
+    pytanie_b: [f32; D],
+    klucz: [f32; D, D],
+    tresc: [f32; D, D],
+    tresc_b: [f32; D],
+    wynik: [f32; D, D],
+    wynik_b: [f32; D]
+}
+record UwagaKrzyzowa {
+    klucz: [f32; D, D],
+    tresc: [f32; D, D],
+    tresc_b: [f32; D],
+    pytanie: [f32; D, D],
+    pytanie_b: [f32; D],
+    wynik: [f32; D, D],
+    wynik_b: [f32; D]
+}
+record Myslenie { w_gore: [f32; D, S], w_gore_b: [f32; S], w_dol: [f32; S, D], w_dol_b: [f32; D] }
+record Warstwa { norma1: Norma, uwaga: Uwaga, norma2: Norma, uwaga_krzyzowa: UwagaKrzyzowa, norma3: Norma, mysl: Myslenie }
+record Wagi { slowa: [f32; SLOW, D], miejsca: [f32; MIEJSC, D], warstwy: [Warstwa; WARSTW], norma: Norma }
+
+model w: Wagi from "whisper-dekoder-int8.safetensors"
+
+fn normuj(x: [f32; N, D], n: Norma) -> [f32; N, D] {
+    let r = x - mean(x)
+    return r / sqrt(mean(r * r) + 1e-5) * n.skala + n.dodaj
+}
+
+# Każde słowo zbiera treść z siebie i ze słów wcześniejszych. Przyszłych nie widzi.
+fn uwaga(x: [f32; N, D], p: Uwaga) -> [f32; N, D] {
+    let q = split_heads(x @ p.pytanie + p.pytanie_b, G)
+    let k = split_heads(x @ p.klucz, G)
+    let udzial = softmax(hide_future((q @ transpose(k)) / sqrt(D / G)))
+    let v = split_heads(x @ p.tresc + p.tresc_b, G)
+    return join_heads(udzial @ v) @ p.wynik + p.wynik_b
+}
+
+# Każde miejsce zbiera treść z drugiego wejścia.
+fn uwaga_krzyzowa(x: [f32; N, D], z: [f32; M, D], p: UwagaKrzyzowa) -> [f32; N, D] {
+    let q = split_heads(x @ p.pytanie + p.pytanie_b, G)
+    let k = split_heads(z @ p.klucz, G)
+    let udzial = softmax((q @ transpose(k)) / sqrt(D / G))
+    let v = split_heads(z @ p.tresc + p.tresc_b, G)
+    return join_heads(udzial @ v) @ p.wynik + p.wynik_b
+}
+
+# Przelicza każdy wiersz osobno.
+fn mysl(x: [f32; N, D], p: Myslenie) -> [f32; N, D] {
+    return gelu(x @ p.w_gore + p.w_gore_b) @ p.w_dol + p.w_dol_b
+}
+
+net siec(numery: [token; N], kodowanie: [f32; M, D]) -> [f32; N, SLOW] {
+    let x = w.slowa[numery] + w.miejsca[0:N]
+    for p in w.warstwy {
+        x = x + uwaga(normuj(x, p.norma1), p.uwaga)
+        x = x + uwaga_krzyzowa(normuj(x, p.norma2), kodowanie, p.uwaga_krzyzowa)
+        x = x + mysl(normuj(x, p.norma3), p.mysl)
+    }
+    return normuj(x, w.norma) @ transpose(w.slowa)
+}
+
+# Bez przykładów do uruchomienia: test w tym szkicu umie podać tylko listę liczb, a ta sieć przyjmuje albo oddaje tablicę.

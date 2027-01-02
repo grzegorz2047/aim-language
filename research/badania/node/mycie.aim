@@ -1,0 +1,14 @@
+# Czy myć teraz auto na dworze? Progi przyjęte dla tego przykładu.
+# temperatura w dziesiątych stopnia, od -60,0 do 60,0; poryw w dziesiątych km/h.
+record Pogoda { temperatura: i16le, poryw: u16le }
+frame p: Pogoda output 96 {
+    if p.temperatura >= 0 - 600 && p.temperatura <= 600 && p.poryw <= 3000 {
+        let n = abs(p.temperatura)
+        if p.temperatura < 0 { print "-" }
+        print n / 10 print "," print n % 10
+        print " °C · "
+        if p.temperatura <= 20 { print "Nie myj, woda może zamarznąć." }
+        else if p.poryw >= 400 { print "Poczekaj, silny wiatr naniesie kurz." }
+        else { print "Możesz myć." }
+    }
+}

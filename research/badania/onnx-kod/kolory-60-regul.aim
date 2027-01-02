@@ -1,0 +1,241 @@
+record Kolor { r: u8, g: u8, b: u8 }
+
+frame p: Kolor output 1 {
+    if p.b <= 128 {
+        if p.r <= 131 {
+            if p.g <= 127 {
+                if p.b <= 121 {
+                    if p.r + 96 <= p.g {
+                        if p.r + p.g + p.b <= 189 {
+                            emit 0  # czarny
+                        } else {
+                            emit 3  # zielony
+                        }
+                    } else {
+                        if p.r <= p.g + 102 {
+                            if p.g <= 111 {
+                                emit 0  # czarny
+                            } else {
+                                if p.r + 25 <= p.b {
+                                    emit 3  # zielony
+                                } else {
+                                    emit 0  # czarny
+                                }
+                            }
+                        } else {
+                            if p.r <= 122 {
+                                emit 0  # czarny
+                            } else {
+                                emit 2  # czerwony
+                            }
+                        }
+                    }
+                } else {
+                    if p.g <= 63 {
+                        if p.r <= 106 {
+                            emit 0  # czarny
+                        } else {
+                            emit 4  # niebieski
+                        }
+                    } else {
+                        if p.r + 76 <= p.g {
+                            emit 3  # zielony
+                        } else {
+                            emit 4  # niebieski
+                        }
+                    }
+                }
+            } else {
+                if p.r + 54 <= p.g {
+                    if p.r <= p.b + 110 {
+                        if p.g <= 136 {
+                            if p.r <= p.b + 10 {
+                                emit 3  # zielony
+                            } else {
+                                emit 0  # czarny
+                            }
+                        } else {
+                            emit 3  # zielony
+                        }
+                    } else {
+                        emit 5  # żółty
+                    }
+                } else {
+                    if p.r <= p.b + 53 {
+                        if p.r + 23 <= p.g {
+                            emit 3  # zielony
+                        } else {
+                            emit 5  # żółty
+                        }
+                    } else {
+                        if p.r <= 114 {
+                            if p.g <= 144 {
+                                emit 0  # czarny
+                            } else {
+                                emit 3  # zielony
+                            }
+                        } else {
+                            emit 5  # żółty
+                        }
+                    }
+                }
+            }
+        } else {
+            if p.g <= 122 {
+                if p.r <= p.g + 46 {
+                    if p.g <= 116 {
+                        if p.r <= 137 {
+                            emit 0  # czarny
+                        } else {
+                            emit 2  # czerwony
+                        }
+                    } else {
+                        emit 5  # żółty
+                    }
+                } else {
+                    emit 2  # czerwony
+                }
+            } else {
+                if p.r <= p.b + 51 {
+                    if p.r + 68 <= p.g {
+                        emit 3  # zielony
+                    } else {
+                        if p.b <= 120 {
+                            emit 5  # żółty
+                        } else {
+                            emit 1  # biały
+                        }
+                    }
+                } else {
+                    if p.r <= p.g + 107 {
+                        if p.r + 104 <= p.g {
+                            emit 3  # zielony
+                        } else {
+                            if p.g <= 129 {
+                                if p.r <= p.g + 74 {
+                                    emit 5  # żółty
+                                } else {
+                                    emit 2  # czerwony
+                                }
+                            } else {
+                                emit 5  # żółty
+                            }
+                        }
+                    } else {
+                        if p.g <= 131 {
+                            emit 2  # czerwony
+                        } else {
+                            emit 5  # żółty
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        if p.r + p.g + p.b <= 480 {
+            if p.g + 7 <= p.b {
+                if p.r <= p.b + 15 {
+                    if p.r + p.g + p.b <= 450 {
+                        if p.g + 18 <= p.b {
+                            emit 4  # niebieski
+                        } else {
+                            if p.r <= 30 {
+                                emit 3  # zielony
+                            } else {
+                                if p.r + p.g + p.b <= 427 {
+                                    emit 4  # niebieski
+                                } else {
+                                    emit 1  # biały
+                                }
+                            }
+                        }
+                    } else {
+                        if p.b <= 202 {
+                            emit 1  # biały
+                        } else {
+                            if p.g + 54 <= p.b {
+                                emit 4  # niebieski
+                            } else {
+                                if p.r + p.g + p.b <= 469 {
+                                    emit 4  # niebieski
+                                } else {
+                                    emit 1  # biały
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if p.g <= 92 {
+                        if p.r <= p.b + 23 {
+                            if p.r + p.g + p.b <= 411 {
+                                emit 2  # czerwony
+                            } else {
+                                emit 4  # niebieski
+                            }
+                        } else {
+                            emit 2  # czerwony
+                        }
+                    } else {
+                        if p.r <= p.b + 55 {
+                            emit 1  # biały
+                        } else {
+                            emit 2  # czerwony
+                        }
+                    }
+                }
+            } else {
+                if p.r + 74 <= p.g {
+                    if p.g <= p.b + 5 {
+                        if p.r <= 53 {
+                            emit 3  # zielony
+                        } else {
+                            if p.r + p.g + p.b <= 436 {
+                                emit 4  # niebieski
+                            } else {
+                                emit 1  # biały
+                            }
+                        }
+                    } else {
+                        emit 3  # zielony
+                    }
+                } else {
+                    if p.r + p.g + p.b <= 417 {
+                        if p.g <= p.b + 7 {
+                            emit 4  # niebieski
+                        } else {
+                            emit 3  # zielony
+                        }
+                    } else {
+                        emit 1  # biały
+                    }
+                }
+            }
+        } else {
+            if p.r + p.g + p.b <= 501 {
+                if p.b <= 229 {
+                    if p.g <= 229 {
+                        if p.r <= 239 {
+                            emit 1  # biały
+                        } else {
+                            emit 2  # czerwony
+                        }
+                    } else {
+                        emit 3  # zielony
+                    }
+                } else {
+                    if p.g + 73 <= p.b {
+                        emit 4  # niebieski
+                    } else {
+                        emit 1  # biały
+                    }
+                }
+            } else {
+                if p.r <= p.b + 108 {
+                    emit 1  # biały
+                } else {
+                    emit 5  # żółty
+                }
+            }
+        }
+    }
+}

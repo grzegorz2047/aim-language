@@ -1,0 +1,42 @@
+{
+ "mycie": {
+  "temperatura": {
+   "offset": 0,
+   "size": 2,
+   "element": "i16le",
+   "shape": []
+  },
+  "poryw": {
+   "offset": 2,
+   "size": 2,
+   "element": "u16le",
+   "shape": []
+  }
+ },
+ "odjazd": {
+  "now": {
+   "offset": 0,
+   "size": 2,
+   "element": "u16le",
+   "shape": []
+  },
+  "departure": {
+   "offset": 2,
+   "size": 2,
+   "element": "u16le",
+   "shape": []
+  },
+  "arrival": {
+   "offset": 4,
+   "size": 2,
+   "element": "u16le",
+   "shape": []
+  },
+  "question": {
+   "offset": 6,
+   "size": 1,
+   "element": "u8",
+   "shape": []
+  }
+ }
+}

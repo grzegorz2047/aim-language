@@ -1,0 +1,33 @@
+record Kolor { r: u8, g: u8, b: u8 }
+
+frame p: Kolor output 1 {
+    if p.b <= 128 {
+        if p.r <= 131 {
+            if p.g <= 127 {
+                emit 0  # czarny
+            } else {
+                emit 3  # zielony
+            }
+        } else {
+            if p.g <= 122 {
+                emit 2  # czerwony
+            } else {
+                emit 5  # żółty
+            }
+        }
+    } else {
+        if p.r + p.g + p.b <= 480 {
+            if p.g + 7 <= p.b {
+                if p.r <= p.b + 15 {
+                    emit 4  # niebieski
+                } else {
+                    emit 2  # czerwony
+                }
+            } else {
+                emit 3  # zielony
+            }
+        } else {
+            emit 1  # biały
+        }
+    }
+}

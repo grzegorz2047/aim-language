@@ -1,0 +1,1954 @@
+diff --git a/aim_actions.py b/aim_actions.py
+new file mode 100644
+index 0000000..3fa5fac
+--- /dev/null
++++ b/aim_actions.py
+@@ -0,0 +1,381 @@
++"""Declared actions: a program may only propose a call. The host decides and runs it at most once."""
++from bisect import bisect_right
++from dataclasses import dataclass
++import json
++from threading import Lock
++
++KIND, FORMAT = "actions", "10"
++EFFECTS = ("changes", "reads")
++MAX_ACTIONS, MAX_PARAMS, MAX_TEXT, MAX_REPLY = 16, 8, 200, 256
++SAY, PROPOSE, ASK = range(3)
++LIMIT = 2**31 - 1
++# Znaki sterujące, formatujące, Default_Ignorable_Code_Point i pusty Braille. Stała lista daje ten sam wynik
++# w Pythonie i JS niezależnie od wersji Unicode.
++HIDDEN = ((0, 0x1F), (0x7F, 0x9F), (0xAD, 0xAD), (0x34F, 0x34F), (0x600, 0x605), (0x61C, 0x61C), (0x6DD, 0x6DD),
++          (0x70F, 0x70F), (0x890, 0x891), (0x8E2, 0x8E2), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F),
++          (0x200B, 0x200F), (0x2028, 0x202E), (0x2060, 0x206F), (0x2800, 0x2800), (0x3164, 0x3164), (0xFE00, 0xFE0F),
++          (0xFEFF, 0xFEFF), (0xFFA0, 0xFFA0), (0xFFF0, 0xFFFB), (0x110BD, 0x110BD), (0x110CD, 0x110CD),
++          (0x13430, 0x1343F), (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF))
++BLANK = " \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000"
++
++
++def hidden(text):
++    starts = [a for a, _ in HIDDEN]
++    return any((i := bisect_right(starts, ord(c)) - 1) >= 0 and ord(c) <= HIDDEN[i][1] for c in text)
++
++
++# ---------------------------------------------------------------- kompilator
++
++def declare(p, actions):
++    """action nazwa(liczba: 1..=180, napis: text 40) changes|reads"""
++    pos = p.pos
++    p.expect("action")
++    name = p.identifier()
++    if (name in actions or name in p.sizes or name in p.functions or name in p.adapters
++            or len(actions) >= MAX_ACTIONS):
++        p.error(f"Podaj unikalną nazwę działania (do {MAX_ACTIONS} działań).", pos)
++    p.expect("(")
++    params = []
++    while not p.accept(")"):
++        if params:
++            p.expect(",")
++        param = p.identifier()
++        if any(param == x["name"] for x in params) or len(params) >= MAX_PARAMS:
++            p.error(f"Podaj unikalny parametr (do {MAX_PARAMS} w działaniu).")
++        p.expect(":")
++        if p.accept("text"):
++            n = p.bounded_literal("Długość tekstu w bajtach", 1, MAX_TEXT)
++            params.append(dict(name=param, type="text", max=n, size=n + 1))
++        else:
++            low = _integer(p)
++            for mark in "..=":
++                p.expect(mark)
++            high = _integer(p)
++            if high < low or high - low > LIMIT:
++                p.error("Podaj zakres od mniejszej do większej liczby.")
++            params.append(dict(name=param, type="int", min=low, max=high, size=_width(high - low)))
++    effect = p.token
++    if effect not in EFFECTS:
++        p.error("Po parametrach podaj changes (działanie coś zmienia) albo reads (tylko odczyt).")
++    p.advance()
++    p.accept(";")
++    actions[name] = dict(name=name, effect=effect, params=params)
++
++
++def _integer(p):
++    negative = p.accept("-")
++    n = p.bounded_literal("Granica", 0, LIMIT)
++    return -n if negative else n
++
++
++def _width(span):
++    return max(1, (span.bit_length() + 7) // 8)
++
++
++def layout(actions):
++    """Odpowiedź: rodzaj, numer działania, numer parametru, dane działania, na końcu tekst dla człowieka."""
++    size = 3
++    for a in actions:
++        at = 3
++        for x in a["params"]:
++            x["at"] = at
++            at += x["size"]
++        if at >= MAX_REPLY:
++            raise ValueError(f"Parametry działania {a['name']} zajmują {at} B. Skróć teksty, limit to {MAX_REPLY - 1} B.")
++        size = max(size, at)
++    return dict(version=1, header=size, actions=actions)
++
++
++class Sites:
++    """Miejsca propose i ask w jednej ramce. Warunki ścieżek wykluczają się dzięki kontroli w parserze."""
++
++    def __init__(self, spec):
++        self.spec, self.names, self.found = spec, {a["name"]: i for i, a in enumerate(spec["actions"], 1)}, []
++
++    def _action(self, p):
++        name = p.identifier()
++        if name not in self.names:
++            p.error(f"Nieznane działanie {name!r}.")
++        return self.names[name], self.spec["actions"][self.names[name] - 1]
++
++    def _once(self, p):
++        if p.acted:
++            p.error("Na tej ścieżce jest już propose albo ask. Program odpowiada jednym ruchem.")
++
++    def ask(self, p, active):
++        self._once(p)
++        number, action = self._action(p)
++        if not p.accept("."):
++            p.error(f"Podaj też parametr, np. ask {action['name']}.{(action['params'] or [dict(name='parametr')])[0]['name']}.")
++        name = p.identifier()
++        names = [x["name"] for x in action["params"]]
++        if name not in names:
++            p.error(f"Działanie {action['name']} nie ma parametru {name!r}.")
++        self.found.append((active, ASK, number, names.index(name) + 1, {}))
++        p.acted = True
++        return []
++
++    def propose(self, p, active, depth):
++        self._once(p)
++        number, action = self._action(p)
++        p.expect("(")
++        inside, data = p.true, {}
++        wants = ", ".join(x["name"] for x in action["params"]) or "żadnych"
++        for i, x in enumerate(action["params"]):
++            if p.token == ")" or i and not p.accept(","):
++                p.error(f"Działanie {action['name']} wymaga danych: {wants}.")
++            ok, raw = (self._text if x["type"] == "text" else self._int)(p, x, active, depth)
++            inside = p.both(inside, ok)
++            data.update({x["at"] + k: b for k, b in enumerate(raw)})
++        if not p.accept(")"):
++            p.error(f"Działanie {action['name']} przyjmuje dane: {wants}.")
++        self.found.append((p.both(active, inside), PROPOSE, number, 0, data))
++        slots = []
++        if p.accept("else"):
++            outside = p.negate(inside)
++            slots = [(b, p.both(outside, live)) for b, live in p.block(p.both(active, outside), depth + 1)]
++        elif inside != p.true:
++            p.error("Dane mogą wyjść poza zadeklarowany zakres. Dopisz else { … } z odpowiedzią na taki przypadek.")
++        p.acted = True
++        return slots
++
++    def _int(self, p, x, active, depth):
++        if p.token == "text" and p.peek(1) == "(" and "text" not in p.locals:
++            p.error(f"Parametr {x['name']} jest liczbą {x['min']}…{x['max']}, a nie tekstem.")
++        value = p.expression(active, depth + 1)
++        t = p.plan.type(value)
++        if t.kind != "int" or t.high < x["min"] or t.low > x["max"]:
++            p.error(f"Parametr {x['name']} wymaga liczby {x['min']}…{x['max']}.")
++        ok = p.true
++        if t.low < x["min"]:
++            ok = p.both(ok, p.node(">=", value, p.const(x["min"])))
++        if t.high > x["max"]:
++            ok = p.both(ok, p.node("<=", value, p.const(x["max"])))
++        value = p.select(ok, value, p.const(x["min"]))
++        if t.low - x["min"] < -LIMIT or t.high - x["min"] > LIMIT:
++            value = self._narrow(p, value, x["min"], x["max"])
++        offset = p.node("-", value, p.const(x["min"]))
++        if p.plan.type(offset).low < 0:
++            offset = p.node("abs", offset)      # po select nigdy nie jest ujemne, abs zawęża typ
++        return ok, [p.node("%", p.node("/", offset, p.const(256**k)), p.const(256)) for k in range(x["size"])]
++
++    @staticmethod
++    def _narrow(p, value, low, high):
++        """Wartość jest już w zakresie, ale typ po select tego nie pokazuje. Osobno ogranicz część dodatnią i ujemną."""
++        def part(cond, limit):
++            size = p.select(cond, p.node("abs", value), p.const(0))
++            return size if limit == LIMIT else p.node("%", size, p.const(limit + 1))
++        negative = p.node("<", value, p.const(0))
++        plus = part(p.negate(negative), high) if high > 0 else p.const(0)
++        return p.node("-", plus, part(negative, -low)) if low < 0 else plus
++
++    def _text(self, p, x, active, depth):
++        if p.token != "text":
++            p.error(f"Parametr {x['name']} podaj jako text(pole, długość).")
++        p.advance()
++        p.expect("(")
++        source = p.plan.type(p.expression(active, depth + 1))
++        if not p.accept(","):
++            p.error(f"Parametr {x['name']} podaj jako text(pole, długość).")
++        size = p.expression(active, depth + 1)
++        t = p.plan.type(size)
++        p.expect(")")
++        if source.kind != "vector" or not source.width:
++            p.error("text wymaga tablicy bajtów z rekordu.")
++        most = min(x["max"], source.width)
++        if t.kind != "int" or t.high < 1 or t.low > most:
++            p.error(f"Długość tekstu musi mieścić się w zakresie 1…{most}.")
++        ok = p.true
++        if t.low < 1:
++            ok = p.both(ok, p.node(">=", size, p.const(1)))
++        if t.high > most:
++            ok = p.both(ok, p.node("<=", size, p.const(most)))
++        zero = p.const(0)
++        size = p.select(ok, size, zero)
++        if p.plan.type(size).low < 0:
++            size = p.node("abs", size)
++        length = p.node("%", size, p.const(256))
++        return ok, [length] + [p.select(p.node(">", size, p.const(i)), p.node("field", source.low + i), zero)
++                               for i in range(most)]
++
++    def header(self, p):
++        out = []
++        for at in range(self.spec["header"]):
++            value = p.const(0)
++            for cond, kind, number, param, data in self.found:
++                byte = (p.const((kind, number, param)[at]) if at < 3 else data.get(at, p.const(0)))
++                value = p.select(cond, byte, value)
++            out.append((value, p.true))
++        return out
++
++
++# ---------------------------------------------------------------- odczyt po stronie aplikacji
++
++@dataclass(frozen=True)
++class Reply:
++    kind: int
++    text: str
++    action: str | None = None
++    effect: str | None = None
++    args: tuple = ()            # pary (nazwa, wartość) w kolejności deklaracji
++    param: str | None = None
++
++    def call(self):
++        return f"{self.action}({', '.join(f'{k}: {json.dumps(v, ensure_ascii=False)}' for k, v in self.args)})"
++
++    def show(self):
++        """Jeden wiersz. Tekst jest w cudzysłowie, więc nie udaje ruchu programu."""
++        line = {SAY: "say", PROPOSE: f"propose {self.call()}", ASK: f"ask {self.action}.{self.param}"}[self.kind]
++        return line + (" " + json.dumps(self.text, ensure_ascii=False) if self.text else "") + "\n"
++
++    def fields(self):
++        out = dict(move=("say", "propose", "ask")[self.kind], text=self.text)
++        if self.kind:
++            out["action"] = self.action
++        if self.kind == PROPOSE:
++            out.update(effect=self.effect, args=dict(self.args))
++        if self.kind == ASK:
++            out["param"] = self.param
++        return out
++
++
++def _need(condition, message="Uszkodzony opis działań."):
++    if not condition:
++        raise ValueError(message)
++
++
++def contract(spec):
++    """Sprawdź opis z pliku. Zwraca go bez zmian albo zgłasza ValueError."""
++    def count(v, low, high):
++        return type(v) is int and low <= v <= high
++    _need(isinstance(spec, dict) and set(spec) == {"version", "header", "actions"} and count(spec["version"], 1, 1))
++    _need(isinstance(spec["actions"], list) and 1 <= len(spec["actions"]) <= MAX_ACTIONS)
++    names, size = set(), 3
++    for a in spec["actions"]:
++        _need(isinstance(a, dict) and set(a) == {"name", "effect", "params"} and isinstance(a["name"], str)
++              and a["name"].isidentifier() and a["name"] not in names and a["effect"] in EFFECTS
++              and isinstance(a["params"], list) and len(a["params"]) <= MAX_PARAMS)
++        names.add(a["name"])
++        at, params = 3, set()
++        for x in a["params"]:
++            _need(isinstance(x, dict) and isinstance(x.get("name"), str) and x["name"].isidentifier()
++                  and x["name"] not in params and count(x.get("at"), at, at))
++            params.add(x["name"])
++            if x.get("type") == "text":
++                _need(set(x) == {"name", "type", "max", "size", "at"} and count(x["max"], 1, MAX_TEXT)
++                      and count(x["size"], x["max"] + 1, x["max"] + 1))
++            else:
++                _need(x.get("type") == "int" and set(x) == {"name", "type", "min", "max", "size", "at"}
++                      and count(x["min"], -LIMIT, LIMIT) and count(x["max"], x["min"], LIMIT)
++                      and x["max"] - x["min"] <= LIMIT)
++                _need(count(x["size"], _width(x["max"] - x["min"]), _width(x["max"] - x["min"])))
++            at += x["size"]
++        size = max(size, at)
++    _need(count(spec["header"], size, size) and size < MAX_REPLY)
++    return spec
++
++
++def read(spec, raw):
++    """Odczytaj odpowiedź ściśle. Każda niezgodność to błąd, nigdy przybliżona propozycja."""
++    bad = "Program zwrócił nieprawidłowy ruch."
++    _need(len(raw) >= spec["header"], bad)
++    kind, number, param, body = raw[0], raw[1], raw[2], raw[:spec["header"]]
++    text = raw[spec["header"]:].decode("utf-8", "replace")
++    if kind == SAY:
++        _need(not any(body), bad)
++        return Reply(SAY, text)
++    _need(kind in (PROPOSE, ASK) and 1 <= number <= len(spec["actions"]), bad)
++    a = spec["actions"][number - 1]
++    if kind == ASK:
++        _need(1 <= param <= len(a["params"]) and not any(body[3:]), bad)
++        return Reply(ASK, text, a["name"], a["effect"], param=a["params"][param - 1]["name"])
++    _need(param == 0, bad)
++    args, end = [], 3
++    for x in a["params"]:
++        cell = body[x["at"]:x["at"] + x["size"]]
++        end = x["at"] + x["size"]
++        if x["type"] == "int":
++            value = x["min"] + int.from_bytes(cell, "little")
++            _need(value <= x["max"], bad)
++        else:
++            _need(1 <= cell[0] <= x["max"] and not any(cell[1 + cell[0]:]), bad)
++            try:
++                value = cell[1:1 + cell[0]].decode("utf-8")
++            except UnicodeDecodeError as error:
++                raise ValueError(f"Parametr {x['name']} nie jest poprawnym tekstem UTF-8.") from error
++            _need(not hidden(value), f"Parametr {x['name']} zawiera niewidoczny znak.")
++            _need(value.strip(BLANK), f"Parametr {x['name']} jest pusty.")
++        args.append((x["name"], value))
++    _need(not any(body[end:]), bad)
++    return Reply(PROPOSE, text, a["name"], a["effect"], tuple(args))
++
++
++def outcome(spec, raw):
++    """Zapis dla wiersza poleceń. Odrzucona odpowiedź jednego wiersza nie przerywa pozostałych."""
++    try:
++        reply = read(spec, raw)
++    except ValueError as error:
++        return f"invalid {json.dumps(str(error), ensure_ascii=False)}\n".encode(), dict(move="invalid", error=str(error))
++    return reply.show().encode(), reply.fields()
++
++
++def promise(action):
++    """To, na co zgadza się aplikacja: nazwa, skutek i zakresy, bez położenia bajtów."""
++    return json.dumps(dict(action, params=[{k: v for k, v in x.items() if k not in ("at", "size")}
++                                           for x in action["params"]]), sort_keys=True)
++
++
++class Ticket:
++    """Jedna propozycja. Liczy się tożsamość obiektu, więc kopia ani zapis w JSON niczego nie odblokują."""
++    __slots__ = ("reply", "consent")
++
++    def __init__(self, reply, consent):
++        self.reply, self.consent = reply, consent
++
++
++class Request:
++    """Znacznik jednej prośby. Odpowiedź policzona dla wcześniejszej prośby nie zastąpi nowszej."""
++    __slots__ = ()
++
++
++class Gate:
++    """Zgoda dotyczy jednego wywołania, działa raz i wygasa przy nowej prośbie.
++
++    `allowed` to umowa zapisana w aplikacji, a nie odczytana z pliku programu, na przykład
++    [dict(name="data", effect="reads", params=[dict(name="dni", type="int", min=1, max=365)])].
++    Program z innym zakresem, parametrem albo skutkiem tego samego działania zostanie odrzucony."""
++
++    def __init__(self, spec, allowed):
++        contract(spec)
++        # Własna kopia: późniejsza zmiana listy w aplikacji nie zmieni umowy.
++        self.allowed = {a["name"]: (promise(a), a["effect"]) for a in allowed}
++        for a in spec["actions"]:
++            if a["name"] in self.allowed and promise(a) != self.allowed[a["name"]][0]:
++                raise ValueError(f"Program inaczej opisuje działanie {a['name']} niż aplikacja.")
++        self.spec, self._current, self._request, self._lock = json.loads(json.dumps(spec)), None, None, Lock()
++
++    def request(self):
++        """Wywołaj przy każdej nowej lub zmienionej prośbie, przed uruchomieniem programu. Zwraca znacznik dla offer."""
++        with self._lock:
++            self._current, self._request = None, Request()
++            return self._request
++
++    def offer(self, request, raw):
++        """Surowa odpowiedź programu na tę prośbę → (Reply, Ticket albo None). Jedna odpowiedź na prośbę."""
++        with self._lock:
++            _need(request is not None and request is self._request, "Ta odpowiedź dotyczy wcześniejszej prośby.")
++            self._request = None
++            reply = read(self.spec, raw)
++            if reply.kind != PROPOSE:
++                return reply, None
++            _need(reply.action in self.allowed, f"Aplikacja nie obsługuje działania {reply.action}.")
++            self._current = Ticket(reply, self.allowed[reply.action][1] != "reads")
++            return reply, self._current
++
++    def take(self, ticket, *, consent=False):
++        """Odbierz wywołanie dokładnie raz. Dopiero wynik tej funkcji wolno wykonać."""
++        with self._lock:
++            _need(ticket is not None and ticket is self._current, "Ta propozycja jest nieaktualna albo już wykorzystana.")
++            _need(consent is True or not ticket.consent, "To działanie wymaga zgody.")
++            self._current = None
++            return ticket.reply.action, dict(ticket.reply.args)
+diff --git a/aim_batch.py b/aim_batch.py
+index 4b5567d..69dc52c 100644
+--- a/aim_batch.py
++++ b/aim_batch.py
+@@ -53,6 +53,8 @@ def compile_batch(source, root=".", *, targets=()):
+         p.error("map wymaga rekordu AIM.")
+     safe, raw = compile_pair(text, path.parent, targets=targets)
+     record = metadata(safe, ".safetensors")
++    if record["aim.kind"] == "actions":
++        p.error("Programy z action nie są tu jeszcze obsługiwane.")
+     frame = frame_spec(record)
+     shared, radix = 0, 1
+     if p.accept("shared"):
+diff --git a/aim_cost_int.py b/aim_cost_int.py
+index 9c30a58..2ae9246 100644
+--- a/aim_cost_int.py
++++ b/aim_cost_int.py
+@@ -323,7 +323,7 @@ def _measure_single(path: Path, raw: bytes, suffix: str, *, batch_sizes: tuple[i
+     from aim_extensions import Artifact
+ 
+     art = Artifact(raw, suffix)
+-    if art.single or art.kind not in ("record", "frames"):
++    if art.single or art.kind not in ("record", "frames", "actions"):
+         return []
+     width = art.width
+     max_batch = art.limit
+@@ -414,7 +414,7 @@ def analyze_model(
+                     "estimated_io_bytes": size * (width + out_dim + 16),
+                 })
+ 
+-    if suffix == ".safetensors" and meta.get("aim.kind") in ("record", "frames"):
++    if suffix == ".safetensors" and meta.get("aim.kind") in ("record", "frames", "actions"):
+         tensors = load_tensors(raw)
+         plan, networks, _ = decode_plan(tensors)
+         for name, layers in networks.items():
+diff --git a/aim_extensions.py b/aim_extensions.py
+index 0088eb4..1ce65c6 100644
+--- a/aim_extensions.py
++++ b/aim_extensions.py
+@@ -11,7 +11,7 @@ from syntax import TOKEN
+ 
+ 
+ SOURCES = ("record", "recognize", "generate", "raster", "pipeline", "batch")
+-KINDS = (*SOURCES, "decide")
++KINDS = (*SOURCES, "decide", "actions")
+ FORMATS = (".safetensors", ".onnx")
+ 
+ 
+@@ -94,13 +94,19 @@ class Artifact:
+             self.width, self.limit, self.run = batch.width, batch.limit, batch.run
+             self.spec.update(batch.spec)
+             return
+-        if self.kind in ("record", "decide"):
++        if self.kind in ("record", "decide", "actions"):
+             self.spec["fields"] = json.loads(self.meta["aim.layout"])
+-        if self.kind == "record":
++        if self.kind in ("record", "actions"):
+             program = FrameProgram(raw, suffix)
+             self.run = program.run
+             self.width, self.limit = program.width, program.limit
+             self.spec.update(program.spec)
++            if self.kind == "actions":
++                from aim_actions import contract
++                try:        # Po aim.frames, żeby klucz z tamtego opisu nie zastąpił sprawdzonej umowy.
++                    self.spec["actions"] = contract(json.loads(self.meta["aim.actions"]))
++                except RecursionError as exc:
++                    raise ValueError("Uszkodzony opis działań.") from exc
+             return
+         if self.kind == "recognize":
+             from recognition import Reader, STATUS, PORTS
+@@ -186,6 +192,9 @@ class Artifact:
+         output, length, status, *other = ports
+         data = output[i, :int(length[i])].tobytes()
+         fields = {}
++        if self.kind == "actions" and not status[i]:
++            from aim_actions import outcome
++            data, fields = outcome(self.spec["actions"], data)
+         if self.kind == "generate":
+             fields.update(text=data.decode("utf8"), path=int(other[0][i]))
+         if self.kind == "recognize":
+@@ -259,7 +268,7 @@ def render(programs, args, data):
+                     raise ValueError(f"Wiersz {count}, status {status}. Szczegóły przez --json.")
+                 else:
+                     sink.write(result)
+-                failed |= status != 0
++                failed |= status != 0 or fields.get("move") == "invalid"
+                 count += 1
+         sink.seek(0)
+         copy_all(sink, sys.stdout.buffer)
+diff --git a/aim_pack.py b/aim_pack.py
+index 90008d3..0f4ab7f 100644
+--- a/aim_pack.py
++++ b/aim_pack.py
+@@ -35,6 +35,8 @@ def load(source):
+             raise ValueError("aim pack obsługuje programy frame oraz record z jedną ramką.")
+     else:
+         raise ValueError("Podaj program .aim albo .safetensors.")
++    if metadata(raw, ".safetensors").get("aim.kind") == "actions":
++        raise ValueError("Programy z action nie są tu jeszcze obsługiwane.")
+     if metadata(raw, ".safetensors").get("aim.kind") not in ("frames", "record"):
+         raise ValueError("aim pack obsługuje programy frame oraz record z jedną ramką.")
+     return raw, FrameProgram(raw, ".safetensors")
+diff --git a/aim_pipeline.py b/aim_pipeline.py
+index 51bc6e9..4d81b51 100644
+--- a/aim_pipeline.py
++++ b/aim_pipeline.py
+@@ -41,6 +41,8 @@ def compile_step(path, targets):
+ 
+ def dimensions(meta):
+     kind = meta["aim.kind"]
++    if kind == "actions":
++        raise ValueError("Programy z action nie są tu jeszcze obsługiwane.")
+     if kind == "plan":
+         return 27, 5
+     if kind == "generate":
+diff --git a/aim_records.py b/aim_records.py
+index 7db7717..fe01efc 100644
+--- a/aim_records.py
++++ b/aim_records.py
+@@ -59,8 +59,12 @@ class Record(Parser):
+         self.accept(";")
+         entries = []
+         self.adapters = {}
+-        while self.token in ("model", "immutable", "fn", "adapter"):
+-            if self.accept("adapter"):
++        actions, self.sites = {}, None
++        while self.token in ("model", "immutable", "fn", "adapter", "action"):
++            if self.token == "action":
++                from aim_actions import declare
++                declare(self, actions)
++            elif self.accept("adapter"):
+                 from aim_probe import adapter
+                 adapter(self, base_dir)
+             elif self.accept("immutable"):
+@@ -87,7 +91,15 @@ class Record(Parser):
+         if entries:
+             self.tensors[KEY] = encode(version=2, models=entries)
+         self.models = {e["name"]: {k: v for k, v in e.items() if k != "name"} for e in entries}
++        if actions:
++            from aim_actions import Sites, layout
++            try:
++                self.sites = Sites(layout(list(actions.values())))
++            except ValueError as error:
++                self.error(str(error))
+         self.decision = self.accept("decide")
++        if self.decision and actions:
++            self.error("Działania są dostępne tylko w ramce.")
+         if not self.decision:
+             self.expect("frame")
+         self.row = self.identifier()
+@@ -341,6 +353,11 @@ class Record(Parser):
+         return super().atom(active, depth)
+ 
+     def extra_statement(self, active, depth):
++        if self.sites and self.token in ("propose", "ask"):
++            if self.accept("ask"):
++                return self.sites.ask(self, active)
++            self.advance()
++            return self.sites.propose(self, active, depth)
+         if self.accept("emit"):
+             x = self.expression(active)
+             if not byte(self.plan.type(x)):
+@@ -362,6 +379,20 @@ class Record(Parser):
+                 self.error("Przekroczono limit output w pętli.")
+         return slots
+ 
++    def parse(self):
++        slots = self.block(self.true)
++        self.accept(";")
++        if self.token:
++            self.error("Po deklaracji frame nie umieszczaj kolejnych instrukcji.")
++        if self.sites:
++            header = self.sites.header(self)
++            if len(header) + self.plan.output > 256:
++                self.error(f"Dane działań zajmują {len(header)} B. Zmniejsz output do {256 - len(header)} albo skróć teksty.")
++            self.plan.output += len(header)
++            slots = header + slots
++        self.plan.finish(slots, self.failure)
++        return self.plan
++
+     def layout(self):
+         return {name: vars(field) for name, field in self.fields.items()}
+ 
+@@ -379,6 +410,10 @@ def compile_record(source, base_dir="."):
+     plan.encode(parser.tensors)
+     meta = {"aim.format": "6", "aim.kind": "record", "aim.frames": json.dumps(info, separators=(",", ":")),
+             "aim.layout": json.dumps(parser.layout(), separators=(",", ":"))}
++    if parser.sites:
++        from aim_actions import FORMAT, KIND
++        meta.update({"aim.format": FORMAT, "aim.kind": KIND,
++                     "aim.actions": json.dumps(parser.sites.spec, separators=(",", ":"), ensure_ascii=False)})
+     return save(parser.tensors, metadata=meta), export(plan, parser.tensors, info, meta)
+ 
+ 
+diff --git a/docs/dzialania.md b/docs/dzialania.md
+new file mode 100644
+index 0000000..2db8c72
+--- /dev/null
++++ b/docs/dzialania.md
+@@ -0,0 +1,112 @@
++# Działania • Program proponuje, aplikacja wykonuje
++
++> Prototyp składni. Format pliku 10 i nazwy mogą się jeszcze zmienić.
++
++Program AIM może wybrać działanie i podać jego dane. **Niczego sam nie uruchamia.** Robi to aplikacja, a przy zmianach dopiero po zgodzie użytkownika.
++
++```text
++record Request { given: u8, amount: u16le }
++
++action minutnik(minuty: 1..=180) changes
++action data(dni: 1..=365) reads
++
++frame r: Request output 80 {
++    if r.given == 0 { ask minutnik.minuty print "Na ile minut?" } else {
++        propose minutnik(r.amount) else { print "Minutnik przyjmuje od 1 do 180 minut." }
++    }
++}
++```
++
++| Zapis | Znaczenie |
++|---|---|
++| `action nazwa(…) changes` | Działanie coś zmienia, więc wymaga zgody |
++| `action nazwa(…) reads` | Działanie tylko odczytuje dane, aplikacja nie pyta o zgodę |
++| `minuty: 1..=180` | Liczba z podanego zakresu, także ujemnego |
++| `produkt: text 40` | Tekst UTF-8 w jednym wierszu, od 1 do 40 bajtów |
++| `propose nazwa(dane) else { … }` | Propozycja. Blok `else` działa, gdy liczba wykracza poza zakres albo tekst ma złą długość |
++| `propose lista(text(r.name, r.size))` | Pierwsze `r.size` bajtów pola `r.name` |
++| `ask nazwa.parametr` | Brakuje danej, aplikacja ma o nią zapytać |
++
++Kompilator wymaga `else`, jeśli nie potrafi dowieść, że dane zawsze mieszczą się w deklaracji. Na jednej ścieżce może być tylko jedno `propose` albo `ask`. Zwykły `print` dopisuje zdanie dla człowieka i nigdy nie staje się propozycją.
++
++Kodowanie i znaki tekstu sprawdza dopiero aplikacja. Odrzuca błędny UTF-8, nowy wiersz, tabulator, same spacje i znaki niewidoczne.
++
++## Wypróbuj
++
++[Przykład](../examples/actions/pomocnik.aim) wybiera minutnik, listę zakupów albo datę.
++
++```sh
++aim build examples/actions/pomocnik.aim
++aim run examples/actions/pomocnik.safetensors --bytes 1 1 10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
++```
++
++```text
++propose minutnik(minuty: 10)
++```
++
++Każda odpowiedź zajmuje jeden wiersz: `say`, `ask`, `propose` albo `invalid`. Zdanie programu jest zawsze w cudzysłowie. `--json` podaje osobno `move`, `action`, `effect` i `args`. Przy `invalid`, czyli odrzuconych danych, polecenie kończy się kodem 1.
++
++## W aplikacji
++
++```python
++import numpy as np
++from aim_actions import Gate
++from aim_extensions import Artifact
++
++UMOWA = [
++    dict(name="minutnik", effect="changes", params=[dict(name="minuty", type="int", min=1, max=180)]),
++    dict(name="lista", effect="changes", params=[dict(name="produkt", type="text", max=40)]),
++    dict(name="data", effect="reads", params=[dict(name="dni", type="int", min=1, max=365)]),
++]
++program = Artifact.open("examples/actions/pomocnik.safetensors")
++gate = Gate(program.spec["actions"], UMOWA)
++
++
++def obsluz(rekord, zgoda):
++    """rekord: 45 bajtów, zgoda: funkcja pytająca użytkownika. Zwraca wywołanie do wykonania albo None."""
++    prosba = gate.request()                     # unieważnia wcześniejszą propozycję
++    out, length, status = program.run(np.array([rekord], np.uint8))
++    if status[0]:
++        raise RuntimeError(f"Błąd programu, status {status[0]}")
++    try:
++        reply, ticket = gate.offer(prosba, out[0, :length[0]].tobytes())
++    except ValueError as error:                 # złe znaki, działanie spoza umowy, spóźniona odpowiedź
++        print(error)
++        return None
++    if reply.text:
++        print(reply.text)
++    if ticket and (not ticket.consent or zgoda(reply.call())):
++        return gate.take(ticket, consent=True)  # działa raz
++    return None
++
++
++print(obsluz([1, 1, 10, 0] + [0] * 41, lambda pytanie: True))
++```
++
++```text
++('minutnik', {'minuty': 10})
++```
++
++`UMOWA` jest częścią aplikacji. Nie kopiuj jej z pliku programu, bo wtedy podmieniony plik sam ustali swoje uprawnienia. Program, który opisuje to samo działanie z innym zakresem lub skutkiem, zostanie odrzucony już przy tworzeniu `Gate`.
++
++Strony WWW i Node mają te same reguły w [actions.mjs](../site/actions.mjs). Opis działań wypisuje `aim inspect` w polu `actions`. Do `offer` przekaż surową odpowiedź modelu, a nie pole `bytes` z `--json`.
++
++```js
++import { call, Gate } from './actions.mjs';
++const gate = new Gate(opis, UMOWA);
++const prosba = gate.request();
++const { reply, ticket } = gate.offer(prosba, await uruchom(rekord));   // Uint8Array
++if (ticket && (!ticket.consent || confirm(call(reply)))) wykonaj(gate.take(ticket, true));
++```
++
++`take` zwraca `{ action, args }`, np. `args.minuty`.
++
++## Czego to nie zapewnia
++
++- Program nadal może zaproponować **niewłaściwe** działanie. Aplikacja pilnuje listy, zakresów i zgody, a nie trafności.
++- W pytaniu o zgodę pokaż `reply.call()`, a nie sam `reply.text`. Zdanie pochodzi z programu i może opisywać co innego.
++- Działanie `reads` wysyłające dane do sieci przekaże je bez pytania. Jeśli parametr może zawierać prywatny tekst, oznacz działanie jako `changes`.
++- Odrzucane są też złożone emoji, które zawierają niewidoczne łączniki. Podobnie wyglądające litery różnych alfabetów przechodzą.
++- `aim pack`, programy `batch` i `pipeline` nie obsługują jeszcze działań.
++
++Limity: 16 działań, 8 parametrów w działaniu, tekst do 200 bajtów. `output` dotyczy samego zdania. Razem z danymi najdłuższego działania może mieć do 256 bajtów, więc przy `text 120` zostają na nie 132 bajty.
+diff --git a/examples/actions/pomocnik.aim b/examples/actions/pomocnik.aim
+new file mode 100644
+index 0000000..5ee16d1
+--- /dev/null
++++ b/examples/actions/pomocnik.aim
+@@ -0,0 +1,28 @@
++# Program wybiera działanie, ale niczego nie uruchamia. Robi to aplikacja, po zgodzie.
++record Request {
++    tool: u8,               # 1 = minutnik, 2 = lista, 3 = data
++    given: u8,              # 1, gdy w prośbie jest liczba albo nazwa
++    amount: u16le,
++    size: u8, name: [u8; 40]
++}
++
++action minutnik(minuty: 1..=180) changes
++action lista(produkt: text 40) changes
++action data(dni: 1..=365) reads
++
++frame r: Request output 80 {
++    if r.tool == 1 {
++        if r.given == 0 { ask minutnik.minuty print "Na ile minut?" } else {
++            propose minutnik(r.amount) else { print "Minutnik przyjmuje od 1 do 180 minut." }
++        }
++    } else {
++        if r.tool == 2 {
++            if r.given == 0 { ask lista.produkt print "Co dopisać?" } else {
++                propose lista(text(r.name, r.size)) else { print "Podaj nazwę do 40 bajtów." }
++            }
++        } else {
++            if r.tool == 3 { propose data(r.amount) else { ask data.dni print "Za ile dni, od 1 do 365?" } }
++            else { print "Nie mam do tego narzędzia." }
++        }
++    }
++}
+diff --git a/examples/actions/pomocnik.onnx b/examples/actions/pomocnik.onnx
+new file mode 100644
+index 0000000000000000000000000000000000000000..6aad5c052f576c9494a06d9329aedfbfd4cd559d
+GIT binary patch
+literal 26575
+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
+ztv*ue%0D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
+EH_&Mzn*aa+
+
+literal 0
+HcmV?d00001
+
+diff --git a/examples/actions/pomocnik.safetensors b/examples/actions/pomocnik.safetensors
+new file mode 100644
+index 0000000000000000000000000000000000000000..4926785e6b78f88aa66461782136f57167444487
+GIT binary patch
+literal 17507
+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
+a*V~J`8~m>YygU4_BJe*N!2c+sdG$|$?wIQU
+
+literal 0
+HcmV?d00001
+
+diff --git a/examples/actions/pomocnik.test.csv b/examples/actions/pomocnik.test.csv
+new file mode 100644
+index 0000000..be51b38
+--- /dev/null
++++ b/examples/actions/pomocnik.test.csv
+@@ -0,0 +1,12 @@
++1 1 10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"propose minutnik(minuty: 10)\n"
++1 1 180 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"propose minutnik(minuty: 180)\n"
++1 1 181 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"say \"Minutnik przyjmuje od 1 do 180 minut.\"\n"
++1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"say \"Minutnik przyjmuje od 1 do 180 minut.\"\n"
++1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"ask minutnik.minuty \"Na ile minut?\"\n"
++2 1 0 0 12 197 188 195 179 197 130 116 121 32 115 101 114 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"propose lista(produkt: \"żółty ser\")\n"
++2 1 0 0 40 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97 97,"propose lista(produkt: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")\n"
++2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"ask lista.produkt \"Co dopisać?\"\n"
++2 1 0 0 4 115 101 114 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"invalid \"Parametr produkt zawiera niewidoczny znak.\"\n"
++3 1 109 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"propose data(dni: 365)\n"
++3 1 110 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"ask data.dni \"Za ile dni, od 1 do 365?\"\n"
++7 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,"say \"Nie mam do tego narzędzia.\"\n"
+diff --git a/frame_compiler.py b/frame_compiler.py
+index 95dcca6..2af7d61 100644
+--- a/frame_compiler.py
++++ b/frame_compiler.py
+@@ -62,6 +62,8 @@ def _load_layers(path):
+ 
+ 
+ class Parser(Tokens):
++    acted = False       # propose albo ask na bieżącej ścieżce (aim_actions)
++
+     def __init__(self, source, script, sizes, precision, *, warn=None):
+         super().__init__(source, script, warn=warn)
+         self.sizes = sizes
+@@ -320,12 +322,15 @@ class Parser(Tokens):
+             elif self.accept("if"):
+                 cond = self.expression(active)
+                 self.boolean(cond)
++                before = self.acted
+                 left = self.block(self.both(active, cond), depth + 1)
++                after, self.acted = self.acted, before
+                 right = []
+                 if self.accept("else"):
+                     if self.token == "if":
+                         self.error("Zagnieżdżony warunek zapisz jako else { if … { … } }.")
+                     right = self.block(self.both(active, self.negate(cond)), depth + 1)
++                self.acted |= after
+                 for i in range(max(len(left), len(right))):
+                     a, b = left[i] if i < len(left) else (self.const(0), self.false)
+                     c, d = right[i] if i < len(right) else (self.const(0), self.false)
+diff --git a/frame_io.py b/frame_io.py
+index f6dd9fe..c3f4264 100644
+--- a/frame_io.py
++++ b/frame_io.py
+@@ -60,7 +60,7 @@ def ort_session(raw):
+ 
+ 
+ def frame_spec(meta):
+-    record = (meta.get("aim.kind"), meta.get("aim.format")) == ("record", "6")
++    record = (meta.get("aim.kind"), meta.get("aim.format")) in (("record", "6"), ("actions", "10"))
+     if not record and (meta.get("aim.kind"), meta.get("aim.format")) != ("frames", "4"):
+         raise ValueError("Oczekiwano programu ramkowego AIM 4.")
+     try:
+diff --git a/pyproject.toml b/pyproject.toml
+index 7db31d1..46c7004 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -24,6 +24,7 @@ py-modules = [
+   "aim_agreement",
+   "aim_chat_reader",
+   "aim_probe",
++  "aim_actions",
+   "aim_device",
+   "aim_diff13",
+   "aim_generations",
+diff --git a/replacement.py b/replacement.py
+index 5fa1380..85ca306 100644
+--- a/replacement.py
++++ b/replacement.py
+@@ -42,7 +42,7 @@ def _reject_kind(meta):
+     kind = (meta or {}).get("aim.kind")
+     if kind == "recognize":
+         raise ValueError("To czytnik recognize. Użyj aim reader update lub aim reader audit.")
+-    if kind in ("record", "decide", "generate", "raster", "pipeline"):
++    if kind in ("record", "decide", "generate", "raster", "pipeline", "actions"):
+         raise ValueError(f"Program {kind} ma stałe wagi. Zmień model źródłowy i zbuduj program ponownie.")
+ 
+ 
+diff --git a/site/actions.mjs b/site/actions.mjs
+new file mode 100644
+index 0000000..3d97c2b
+--- /dev/null
++++ b/site/actions.mjs
+@@ -0,0 +1,122 @@
++// Odpowiednik aim_actions.read i aim_actions.Gate dla stron WWW i Node. Te same reguły i komunikaty.
++// Jedyna różnica: JSON.parse nie odróżnia 1.0 od 1, a Python odrzuca 1.0 w opisie działań.
++export const SAY = 0, PROPOSE = 1, ASK = 2;
++const HIDDEN = [[0, 0x1F], [0x7F, 0x9F], [0xAD, 0xAD], [0x34F, 0x34F], [0x600, 0x605], [0x61C, 0x61C], [0x6DD, 0x6DD],
++  [0x70F, 0x70F], [0x890, 0x891], [0x8E2, 0x8E2], [0x115F, 0x1160], [0x17B4, 0x17B5], [0x180B, 0x180F],
++  [0x200B, 0x200F], [0x2028, 0x202E], [0x2060, 0x206F], [0x2800, 0x2800], [0x3164, 0x3164], [0xFE00, 0xFE0F],
++  [0xFEFF, 0xFEFF], [0xFFA0, 0xFFA0], [0xFFF0, 0xFFFB], [0x110BD, 0x110BD], [0x110CD, 0x110CD],
++  [0x13430, 0x1343F], [0x1BCA0, 0x1BCA3], [0x1D173, 0x1D17A], [0xE0000, 0xE0FFF]];
++const BLANK = /^[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*$/;
++const need = (ok, message = 'Uszkodzony opis działań.') => { if (!ok) throw new Error(message); };
++const BAD = 'Program zwrócił nieprawidłowy ruch.', LIMIT = 2 ** 31 - 1;
++const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }), loose = new TextDecoder('utf-8', { ignoreBOM: true });
++const hidden = text => [...text].some(c => { const n = c.codePointAt(0); return HIDDEN.some(([a, b]) => a <= n && n <= b); });
++const count = (v, low, high) => Number.isInteger(v) && low <= v && v <= high;
++const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
++const keys = (v, ...names) => plain(v) && Object.keys(v).sort().join() === names.sort().join();
++const word = v => typeof v === 'string' && /^[\p{XID_Start}_]\p{XID_Continue}*$/u.test(v);
++const width = span => { let n = 1; while (span >= 256 ** n) n++; return n; };
++const same = (a, b) => plain(a) && plain(b)
++  ? keys(a, ...Object.keys(b)) && Object.keys(a).every(k => same(a[k], b[k]))
++  : Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v, i) => same(v, b[i])) : a === b;
++
++export function contract(spec) {
++  need(keys(spec, 'version', 'header', 'actions') && spec.version === 1);
++  need(Array.isArray(spec.actions) && count(spec.actions.length, 1, 16));
++  const names = new Set(); let size = 3;
++  for (const a of spec.actions) {
++    need(keys(a, 'name', 'effect', 'params') && word(a.name) && !names.has(a.name)
++      && ['changes', 'reads'].includes(a.effect) && Array.isArray(a.params) && a.params.length <= 8);
++    names.add(a.name);
++    const params = new Set(); let at = 3;
++    for (const x of a.params) {
++      need(plain(x) && word(x.name) && !params.has(x.name) && x.at === at);
++      params.add(x.name);
++      if (x.type === 'text') need(keys(x, 'name', 'type', 'max', 'size', 'at') && count(x.max, 1, 200) && x.size === x.max + 1);
++      else need(x.type === 'int' && keys(x, 'name', 'type', 'min', 'max', 'size', 'at') && count(x.min, -LIMIT, LIMIT)
++        && count(x.max, x.min, LIMIT) && x.max - x.min <= LIMIT && x.size === width(x.max - x.min));
++      at += x.size;
++    }
++    size = Math.max(size, at);
++  }
++  need(spec.header === size && size < 256);
++  return spec;
++}
++
++export function read(spec, raw) {
++  need(raw instanceof Uint8Array && raw.length >= spec.header, BAD);
++  const [kind, number, param] = raw, body = raw.slice(0, spec.header), text = loose.decode(raw.slice(spec.header));
++  const zero = from => body.slice(from).every(v => v === 0);
++  if (kind === SAY) { need(zero(0), BAD); return { kind, text }; }
++  need([PROPOSE, ASK].includes(kind) && count(number, 1, spec.actions.length), BAD);
++  const a = spec.actions[number - 1], reply = { kind, text, action: a.name, effect: a.effect };
++  if (kind === ASK) {
++    need(count(param, 1, a.params.length) && zero(3), BAD);
++    return { ...reply, param: a.params[param - 1].name };
++  }
++  need(param === 0, BAD);
++  const args = []; let end = 3;
++  for (const x of a.params) {
++    const cell = body.slice(x.at, x.at + x.size); let value;
++    end = x.at + x.size;
++    if (x.type === 'int') {
++      value = cell.reduceRight((n, b) => n * 256 + b, 0) + x.min;
++      need(value <= x.max, BAD);
++    } else {
++      need(count(cell[0], 1, x.max) && cell.slice(1 + cell[0]).every(v => v === 0), BAD);
++      try { value = strict.decode(cell.slice(1, 1 + cell[0])); }
++      catch { throw new Error(`Parametr ${x.name} nie jest poprawnym tekstem UTF-8.`); }
++      need(!hidden(value), `Parametr ${x.name} zawiera niewidoczny znak.`);
++      need(!BLANK.test(value), `Parametr ${x.name} jest pusty.`);
++    }
++    args.push([x.name, value]);
++  }
++  need(zero(end), BAD);
++  return { ...reply, args };
++}
++
++// Dokładne wywołanie do pokazania w pytaniu o zgodę. Tekst zawsze w cudzysłowie.
++export const call = reply => `${reply.action}(${reply.args.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')})`;
++// Jeden wiersz dla podglądu, taki sam jak w aim run.
++export function show(spec, raw) {
++  let r;
++  try { r = read(spec, raw); } catch (e) { return 'invalid ' + JSON.stringify(e.message); }
++  return ['say', r.kind === PROPOSE && 'propose ' + call(r), r.kind === ASK && `ask ${r.action}.${r.param}`][r.kind]
++    + (r.text ? ' ' + JSON.stringify(r.text) : '');
++}
++
++// To, na co zgadza się aplikacja: nazwa, skutek i zakresy, bez położenia bajtów.
++const promise = a => ({ ...a, params: a.params.map(({ at, size, ...x }) => x) });
++
++// `allowed` to umowa zapisana w aplikacji, a nie odczytana z pliku programu.
++// Zgoda dotyczy jednego wywołania, działa raz i wygasa przy nowej prośbie. Pola # są niedostępne dla reszty strony.
++export class Gate {
++  #spec; #allowed; #current = null; #request = null; #reply; #consent;
++  constructor(spec, allowed) {
++    this.#spec = structuredClone(contract(spec));
++    this.#allowed = new Map(allowed.map(a => [a.name, structuredClone(promise(a))]));
++    for (const a of this.#spec.actions)
++      need(!this.#allowed.has(a.name) || same(promise(a), this.#allowed.get(a.name)), `Program inaczej opisuje działanie ${a.name} niż aplikacja.`);
++  }
++  // Wywołaj przy każdej nowej lub zmienionej prośbie, przed uruchomieniem programu. Zwraca znacznik dla offer.
++  request() { this.#current = null; return this.#request = Object.freeze({}); }
++  // Jedna odpowiedź na prośbę. Spóźniona odpowiedź na wcześniejszą prośbę niczego nie zmienia.
++  offer(request, raw) {
++    need(request && request === this.#request, 'Ta odpowiedź dotyczy wcześniejszej prośby.');
++    this.#request = null;
++    const reply = read(this.#spec, raw);
++    if (reply.kind !== PROPOSE) return { reply, ticket: null };
++    need(this.#allowed.has(reply.action), `Aplikacja nie obsługuje działania ${reply.action}.`);
++    this.#reply = structuredClone(reply); this.#consent = this.#allowed.get(reply.action).effect !== 'reads';
++    this.#current = Object.freeze({ consent: this.#consent });
++    return { reply, ticket: this.#current };
++  }
++  take(ticket, consent = false) {
++    need(ticket && ticket === this.#current, 'Ta propozycja jest nieaktualna albo już wykorzystana.');
++    need(consent === true || !this.#consent, 'To działanie wymaga zgody.');
++    this.#current = null;
++    const args = Object.create(null);
++    for (const [k, v] of this.#reply.args) args[k] = v;
++    return { action: this.#reply.action, args };
++  }
++}
+diff --git a/site/build.mjs b/site/build.mjs
+index 3ed6f32..311de18 100644
+--- a/site/build.mjs
++++ b/site/build.mjs
+@@ -35,7 +35,7 @@ for (const {model} of JSON.parse(await readFile(join(stage, 'catalog.json'), 'ut
+   copies.set(model, join(stage, model));
+ }
+ for (const name of [
+-    'katalog.html', 'katalog.css', 'katalog.mjs', 'record-fields.mjs', 'catalog-engine.mjs',
++    'katalog.html', 'katalog.css', 'katalog.mjs', 'record-fields.mjs', 'catalog-engine.mjs', 'actions.mjs',
+     'catalog-worker.mjs', 'palette.mjs', 'pracownia.html', 'pracownia.css',
+     'pracownia.mjs', 'pracownia-pauza.mjs', 'pracownia-dublety.mjs', 'pracownia-czat.mjs']) {
+   copies.set(name, join(site, name));
+diff --git a/site/catalog-engine.mjs b/site/catalog-engine.mjs
+index 9a4b687..0143110 100644
+--- a/site/catalog-engine.mjs
++++ b/site/catalog-engine.mjs
+@@ -1,4 +1,5 @@
+ import { palette } from './palette.mjs';
++import { show } from './actions.mjs';
+ 
+ const local = file => new URL('./' + file, import.meta.url);
+ export async function catalog() {
+@@ -65,7 +66,7 @@ function render(entry, outputs) {
+     grid.values.forEach((v,i) => rgba.set(colors[v] || [0,0,0,255], i*4));
+     image = {width, height, rgba};
+   }
+-  const textual = ['sequential','frames','generate','recognize','pipeline'].includes(entry.kind) ||
++  const textual = ['sequential','frames','generate','recognize','pipeline','actions'].includes(entry.kind) ||
+     ['decisions/order.aim','pipeline/copy.aim','pipeline/letter.aim','roadmap10/zmiana/zmiana.aim'].includes(entry.id);
+   const record=entry.kind==='record' && ports.length && ports.output &&
+     (textual || entry.recordText || /\bprint\b/.test(entry.source || ''));
+@@ -76,6 +77,7 @@ function render(entry, outputs) {
+     const decoder = new TextDecoder('utf-8', {fatal:!!record});
+     text = lengths.map((n,i) => {
+       const bytes = values.slice(i*stride, i*stride+n);
++      if (entry.kind === 'actions') return ports.status?.values[i] ? '' : show(entry.actions, Uint8Array.from(bytes));
+       if (record) {
+         try {
+           const s=decoder.decode(Uint8Array.from(bytes));
+diff --git a/site/catalog-labels.json b/site/catalog-labels.json
+index d623b7e..021f04b 100644
+--- a/site/catalog-labels.json
++++ b/site/catalog-labels.json
+@@ -1,4 +1,5 @@
+ {
++  "actions/pomocnik.aim": ["Minutnik, zakupy czy data?","Program proponuje działanie i jego dane. Niczego nie uruchamia, robi to aplikacja po zgodzie.","Decyzje"],
+   "offers/porownaj.aim": ["Porównanie abonamentów","Która oferta jest tańsza? Porównaj koszty, zmień cenę routera i sprawdź próg wyboru.","Decyzje"],
+   "lab10/rysik.aim": ["Rysik","Narysuj prosty znak i sprawdź, do której figury model dopasuje szkic.","Obraz i ruch"],
+   "hello.aim": ["Hello world","Pierwszy program AIM. Model zwraca napis „hello world” bez danych wejściowych.","Podstawy"],
+diff --git a/site/katalog.mjs b/site/katalog.mjs
+index f85dc0b..0c00188 100644
+--- a/site/katalog.mjs
++++ b/site/katalog.mjs
+@@ -41,7 +41,7 @@ const kinds = {
+   record:'Rekord', frame:'Ramka', frames:'Ramki', batch:'Partia danych',
+   sequential:'Sekwencja', program:'Program', text:'Tekst', decide:'Decyzja',
+   generate:'Generowanie', recognize:'Rozpoznawanie', plan:'Planowanie',
+-  raster:'Obraz', pipeline:'Potok', stream:'Strumień', classifier:'Klasyfikator',
++  raster:'Obraz', pipeline:'Potok', actions:'Działania', stream:'Strumień', classifier:'Klasyfikator',
+ };
+ const featured = ['hello.aim','raster/north_raster.aim','decisions/crate.aim','greet.aim',
+                   'generation/notice.aim','lab5/mosaic.aim'];
+@@ -569,7 +569,7 @@ function showOutput({outputs,ms,text,image}) {
+     $('save-image').hidden = false;
+   }
+   const main = outputs.find(t=>t.name==='output') || outputs[0];
+-  const textual = ['frames','sequential','generate','recognize','pipeline'].includes(current.kind) ||
++  const textual = ['frames','sequential','generate','recognize','pipeline','actions'].includes(current.kind) ||
+     ['decisions/order.aim','pipeline/copy.aim','pipeline/letter.aim','roadmap10/zmiana/zmiana.aim'].includes(current.id);
+   if (!textual && !text && !image && main?.values.length) {
+     text = format(main.values.slice(0,512),main.shape.length>1 ? main.shape.at(-1) : 16);
+diff --git a/site/python/play.py b/site/python/play.py
+index 853cd8e..5e2635b 100644
+--- a/site/python/play.py
++++ b/site/python/play.py
+@@ -59,4 +59,5 @@ def compile_project():
+     Path("/out.safetensors").write_bytes(safe)
+     return json.dumps(dict(kind=meta.get("aim.kind", "sequential"), inputs=list(map(port, model.graph.input)),
+                            outputs=list(map(port,model.graph.output)), nodes=len(model.graph.node),
+-                           warnings=[str(w) for w in warnings]))
++                           warnings=[str(w) for w in warnings],
++                           **({"actions": json.loads(meta["aim.actions"])} if "aim.actions" in meta else {})))
+diff --git a/tests/actions_node.mjs b/tests/actions_node.mjs
+new file mode 100644
+index 0000000..5acf87b
+--- /dev/null
++++ b/tests/actions_node.mjs
+@@ -0,0 +1,56 @@
++// Wejście: {spec, raw:[[bajty]], specs:[…]}. Wynik porównuje tests/test_actions.py.
++import { readFileSync } from 'node:fs';
++import { call, contract, Gate, read, show } from '../site/actions.mjs';
++const { spec, raw, specs } = JSON.parse(readFileSync(0, 'utf8'));
++const attempt = fn => { try { return fn(); } catch (e) { return { error: e.message }; } };
++const list = r => r.kind === 0 ? [0, r.text] : r.kind === 1 ? [1, r.text, r.action, r.effect, r.args] : [2, r.text, r.action, r.effect, r.param];
++const data = raw.map(v => Uint8Array.from(v)), copy = v => JSON.parse(JSON.stringify(v));
++const NO = 'To działanie wymaga zgody.', OLD = 'Ta propozycja jest nieaktualna albo już wykorzystana.';
++const LATE = 'Ta odpowiedź dotyczy wcześniejszej prośby.', BAD = 'Program zwrócił nieprawidłowy ruch.';
++const gate = new Gate(spec, spec.actions), other = new Gate(spec, spec.actions), say = new Uint8Array(spec.header);
++const first = data.find(v => { const r = attempt(() => read(spec, v)); return r.kind === 1 && r.effect === 'changes' && r.args.length; });
++const name = read(spec, first).action, want = call(read(spec, first));
++const offer = (bytes = first, g = gate) => g.offer(g.request(), bytes);
++const steps = {}, is = (key, ok) => { if (key in steps) throw Error(key); steps[key] = ok; };
++const fails = (key, message, fn) => { const r = attempt(fn); is(key, r?.error === message || r); };
++const done = x => call({ action: x.action, args: Object.entries(x.args) });
++
++fails('take bez biletu', OLD, () => gate.take(null, true));
++let t = offer().ticket; offer(first, other);
++is('bilet wymaga zgody', t.consent === true);
++is('bilet zamrożony', Object.isFrozen(t));
++fails('bez zgody', NO, () => gate.take(t)); fails('zgoda 1', NO, () => gate.take(t, 1)); fails('zgoda tekst', NO, () => gate.take(t, 'tak'));
++fails('kopia biletu', OLD, () => gate.take({ ...t }, true)); fails('inna brama', OLD, () => other.take(t, true));
++is('zgoda działa', done(gate.take(t, true)) === want); fails('drugi raz', OLD, () => gate.take(t, true));
++t = offer().ticket; gate.request(); fails('po nowej prośbie', OLD, () => gate.take(t, true));
++t = offer().ticket; offer(); fails('po nowej propozycji', OLD, () => gate.take(t, true));
++t = offer().ticket; offer(say); fails('po zwykłym tekście', OLD, () => gate.take(t, true));
++t = offer().ticket; attempt(() => offer(new Uint8Array(1))); fails('po złej odpowiedzi', OLD, () => gate.take(t, true));
++const old = gate.request(), now = gate.request(); fails('spóźniona przed nową', LATE, () => gate.offer(old, first));
++t = gate.offer(now, first).ticket;
++for (const [key, v] of [['spóźniona', old], ['ta sama', now], ['brak', undefined], ['cudza', {}]]) fails('prośba ' + key, LATE, () => gate.offer(v, first));
++is('spóźniona nie szkodzi', done(gate.take(t, true)) === want);
++const r = offer(); r.reply.args.forEach(x => { x[1] = 'zmienione'; }); r.reply.action = 'inne';
++is('zmiana odpowiedzi nic nie daje', done(gate.take(r.ticket, true)) === want);
++fails('zwykła tablica', BAD, () => gate.offer(gate.request(), Array.from(first)));
++fails('zły opis', 'Uszkodzony opis działań.', () => new Gate({ ...spec, version: 2 }, spec.actions));
++fails('działanie spoza umowy', `Aplikacja nie obsługuje działania ${name}.`, () => offer(first, new Gate(spec, spec.actions.filter(a => a.name !== name))));
++
++const differs = `Program inaczej opisuje działanie ${name} niż aplikacja.`;
++const changed = fn => { const v = copy(spec.actions), a = v.find(x => x.name === name); fn(a, a.params[0]); return v; };
++fails('inny skutek', differs, () => new Gate(spec, changed(a => { a.effect = 'reads'; })));
++fails('inny zakres', differs, () => new Gate(spec, changed((a, x) => { x.max += 1; })));
++fails('inna nazwa parametru', differs, () => new Gate(spec, changed((a, x) => { x.name = 'zz'; })));
++fails('dodatkowy klucz w umowie', differs, () => new Gate(spec, changed((a, x) => { x.extra = 1; })));
++is('układ bajtów nie należy do umowy', done((g => g.take(offer(first, g).ticket, true))(new Gate(spec, changed((a, x) => { delete x.at; delete x.size; })))) === want);
++// Późniejsza zmiana obu opisów nie zmienia już utworzonej bramy.
++const file = copy(spec), mine = copy(spec.actions), g = new Gate(file, mine);
++file.actions.forEach(a => { a.name = 'inne'; }); mine.forEach(a => { a.effect = 'reads'; a.params.length = 0; });
++is('własna kopia opisu', done(g.take(offer(first, g).ticket, true)) === want);
++fails('własna kopia skutku', NO, () => g.take(offer(first, g).ticket));
++const reads = { ...copy(spec), actions: copy(spec.actions).map(a => ({ ...a, effect: 'reads' })) }, free = new Gate(reads, reads.actions);
++t = offer(first, free).ticket; is('odczyt bez zgody', t.consent === false && done(free.take(t)) === want);
++process.stdout.write(JSON.stringify({
++  read: data.map(v => attempt(() => list(read(spec, v)))), show: data.map(v => show(spec, v)),
++  specs: specs.map(v => attempt(() => { contract(v); return 'ok'; })), steps,
++}));
+diff --git a/tests/test_actions.py b/tests/test_actions.py
+new file mode 100644
+index 0000000..5a9f7e6
+--- /dev/null
++++ b/tests/test_actions.py
+@@ -0,0 +1,537 @@
++"""Działania: typy, zakresy, odczyt odpowiedzi i jednorazowa zgoda."""
++from concurrent.futures import ThreadPoolExecutor
++import copy
++import itertools
++import json
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++import unittest
++
++import numpy as np
++
++from aim_actions import ASK, Gate, HIDDEN, hidden, PROPOSE, SAY, contract, outcome, read
++from aim_extensions import Artifact, compile_pair, FORMATS
++from replacement import _reject_kind
++
++ROOT = Path(__file__).resolve().parents[1]
++SOURCE = (ROOT / "examples/actions/pomocnik.aim").read_text("utf-8")
++SMALL = "record R { a: u8, b: u16le, n: u8, t: [u8; 6] }\n%s\nframe r: R output 60 { %s }"
++
++
++def open_pair(source):
++    return [Artifact(raw, ext) for raw, ext in zip(compile_pair(source, ROOT), FORMATS, strict=True)]
++
++
++def raws(source, rows):
++    """Surowe odpowiedzi obu formatów. Muszą być identyczne."""
++    rows, first = np.asarray(rows, np.uint8), None
++    for program in open_pair(source):
++        out, length, status = [], [], []
++        for start in range(0, len(rows), program.limit):
++            for box, port in zip((out, length, status), program.run(rows[start:start + program.limit]), strict=True):
++                box.append(port)
++        assert not np.concatenate(status).any()
++        got = [bytes(row[:n]) for row, n in zip(np.concatenate(out), np.concatenate(length), strict=True)]
++        assert first is None or got == first
++        first = got
++    return program.spec["actions"], first
++
++
++def attempt(fn):
++    try:
++        return fn()
++    except ValueError as error:
++        return {"error": str(error)}
++
++
++SPACES = "".join(map(chr, (0x20, 0xA0, 0x1680, *range(0x2000, 0x200B), 0x202F, 0x205F, 0x3000)))    # wszystkie Zs
++
++
++def describe(*actions, **changes):
++    """Opis z policzonym układem bajtów, także gdy łamie limity. Dzięki temu test psuje tylko jedną rzecz."""
++    actions, header = copy.deepcopy(actions), 3
++    for a in actions:
++        at = 3
++        for x in a["params"]:
++            size = x["max"] + 1 if x["type"] == "text" else max(1, ((x["max"] - x["min"]).bit_length() + 7) // 8)
++            x.update(size=size, at=at)
++            at += size
++        header = max(header, at)
++    return dict(version=1, header=header, actions=list(actions), **{}) | changes
++
++
++def act(name="x", *params, **extra):
++    return dict(name=name, effect="changes", params=list(params), **extra)
++
++
++def whole(low, high, name="v", **extra):
++    return dict(name=name, type="int", min=low, max=high, **extra)
++
++
++def words(limit, name="t", **extra):
++    return dict(name=name, type="text", max=limit, **extra)
++
++
++RICH = describe(act("żółw", whole(-5, 250, "ą"), whole(0, 256, "b"), whole(7, 7, "c"), whole(0, 65535, "d"),
++                    whole(-1, 65535, "e"), whole(-1073741824, 1073741823, "f"), whole(0, 2147483647, "g")),
++                act("_2", words(200, "__proto__")), act("constructor"))
++
++
++def record(a=0, b=0, n=0, t=b""):
++    return [a, b & 255, b >> 8, n, *t.ljust(6, b"\0")]
++
++
++class ActionTests(unittest.TestCase):
++    def test_every_declared_number_round_trips_and_nothing_else_is_proposed(self):
++        numbers = np.arange(65536)
++        rows = np.zeros((65536, 10), np.uint8)
++        rows[:, 1], rows[:, 2] = numbers & 255, numbers >> 8
++        for low, high in ((1, 180), (0, 65535), (300, 300), (255, 256), (0, 255), (1, 256), (65000, 100000), (0, 65534), (1, 65535)):
++            source = SMALL % (f"action x(v: {low}..={high}) changes", 'propose x(r.b) else { print "poza" }')
++            if (low, high) == (0, 65535):
++                source = source.replace(' else { print "poza" }', "")
++            spec, out = raws(source, rows)
++            for n, raw in enumerate(out):
++                reply = read(spec, raw)
++                if low <= n <= high:
++                    self.assertEqual((reply.kind, reply.args), (PROPOSE, (("v", n),)))
++                else:
++                    self.assertEqual((reply.kind, reply.text), (SAY, "poza"))
++
++    def test_negative_ranges_and_computed_values(self):
++        source = SMALL % ("action x(v: -100..=100, w: -5..=-1) reads",
++                          'propose x(r.a - 128, r.n - 6) else { print "poza" }')
++        rows = [record(a, 0, n) for a in range(256) for n in range(0, 9)]
++        spec, out = raws(source, rows)
++        for row, raw in zip(rows, out, strict=True):
++            v, w, reply = row[0] - 128, row[3] - 6, read(spec, raw)
++            if -100 <= v <= 100 and -5 <= w <= -1:
++                self.assertEqual(reply.args, (("v", v), ("w", w)))
++            else:
++                self.assertEqual(reply.kind, SAY)
++
++    def test_ranges_wider_than_the_expression_allows_to_subtract(self):
++        rng = np.random.default_rng(3)
++        rows = [record(int(a), int(b), int(n)) for a, b, n in zip(rng.integers(0, 256, 400), rng.integers(0, 65536, 400),
++                                                                  rng.integers(0, 256, 400))]
++        rows += [record(a, b, n) for a in (0, 1, 255) for b in (0, 1, 2, 3, 4, 32767, 32768, 65535) for n in (0, 1, 255)]
++        for low, high, source, value in (
++                (-32768, 100000, "r.b * 32768", lambda a, b, n: b * 32768),
++                (-32768, 98304, "r.b * 32768", lambda a, b, n: b * 32768),     # b = 3 trafia dokładnie w koniec zakresu
++                (-65536, 100000, "0 - r.b * 32768", lambda a, b, n: b * -32768),
++                (-10**9, 10**9, "r.b * 32768 + r.a", lambda a, b, n: b * 32768 + a),
++                (-10**9, 10**9, "0 - r.b * 32767 + r.a", lambda a, b, n: a - b * 32767),
++                (-2147483647, 0, "r.b - 5", lambda a, b, n: b - 5),
++                (-2147483647, -3, "r.b * r.n - 5", lambda a, b, n: b * n - 5),
++                (5, 2147483647, "r.a * 65536 - r.b * 32767", lambda a, b, n: a * 65536 - b * 32767)):
++            spec, out = raws(SMALL % (f"action x(v: {low}..={high}) reads", f'propose x({source}) else {{ print "poza" }}'), rows)
++            for (a, b0, b1, n, *_), raw in zip(rows, out, strict=True):
++                want, reply = value(a, b0 + 256 * b1, n), read(spec, raw)
++                self.assertEqual((reply.kind, reply.args), (PROPOSE, (("v", want),)) if low <= want <= high else (SAY, ()))
++
++    def test_text_uses_only_the_given_length(self):
++        source = SMALL % ("action x(t: text 4) changes", 'propose x(text(r.t, r.n)) else { print "poza" }')
++        spec, out = raws(source, [record(n=n, t=b"abcdef") for n in range(256)])
++        for n, raw in enumerate(out):
++            reply = read(spec, raw)
++            self.assertEqual(reply.kind, PROPOSE if 1 <= n <= 4 else SAY)
++            if reply.kind:
++                self.assertEqual(reply.args, (("t", "abcdef"[:n]),))
++                self.assertNotIn(b"abcdef"[n:n + 1], raw)
++
++    def test_computed_text_length_may_be_negative(self):
++        source = SMALL % ("action x(t: text 4) changes", 'propose x(text(r.t, r.b - 3)) else { print "poza" }')
++        numbers = [*range(12), 255, 256, 259, 260, 65535]
++        spec, out = raws(source, [record(b=n, t=b"abcdef") for n in numbers])
++        for n, raw in zip(numbers, out, strict=True):
++            reply = read(spec, raw)
++            self.assertEqual((reply.kind, reply.args),
++                             (PROPOSE, (("t", "abcdef"[:n - 3]),)) if 1 <= n - 3 <= 4 else (SAY, ()))
++
++    def test_arguments_of_a_skipped_proposal_do_not_fail(self):
++        """Dzielenie przez zero w nieużytej gałęzi nie zmienia statusu, a w użytej nie daje propozycji."""
++        for arg, declared in (("r.b / r.n", "v: 0..=65534"), ("text(r.t, 1 + r.n / r.n)", "v: text 6")):
++            source = SMALL % (f"action x({declared}) changes", f'if r.a == 1 {{ propose x({arg}) else {{ print "poza" }} }} else {{ print "nie" }}')
++            for program in open_pair(source):
++                rows = np.array([record(0, 8, 0), record(1, 8, 2, b"abcdef"), record(1, 8, 0)], np.uint8)
++                ports = program.run(rows)
++                self.assertEqual(ports[2].tolist(), [0, 0, 3])
++                self.assertEqual(program.result(ports, 0)[2]["move"], "say")
++                self.assertEqual(program.result(ports, 1)[2]["move"], "propose")
++                self.assertEqual(program.result(ports, 2), (b"", 3, {}))
++
++    def test_example(self):
++        def row(tool, given, amount=0, name=b""):
++            return [tool, given, amount & 255, amount >> 8, len(name), *name.ljust(40, b"\0")]
++        spec, out = raws(SOURCE, [row(1, 1, 10), row(1, 1, 181), row(1, 0), row(2, 1, 0, "żółty ser".encode()),
++                                  row(3, 0, 14), row(3, 0, 0), row(9, 0), row(2, 1, 0, b"ser\0")])
++        self.assertEqual([read(spec, raw).show() for raw in out[:7]], [
++            "propose minutnik(minuty: 10)\n", 'say "Minutnik przyjmuje od 1 do 180 minut."\n',
++            'ask minutnik.minuty "Na ile minut?"\n', 'propose lista(produkt: "żółty ser")\n', "propose data(dni: 14)\n",
++            'ask data.dni "Za ile dni, od 1 do 365?"\n', 'say "Nie mam do tego narzędzia."\n'])
++        with self.assertRaisesRegex(ValueError, "niewidoczny"):
++            read(spec, out[7])
++
++    def test_compiler_refuses_unsafe_or_unclear_programs(self):
++        action = "action x(v: 1..=180) changes"
++        cases = [
++            (action, "propose x(r.b)", "else"),                                  # brak odpowiedzi na wartość spoza zakresu
++            (action, "propose y(r.b)", "Nieznane działanie"),
++            (action, "ask x.w", "nie ma parametru"),
++            (action, "propose x(0)", "wymaga liczby"),
++            (action, "propose x(r.t)", "wymaga liczby"),
++            (action, "propose x(1) propose x(2)", "jednym ruchem"),
++            (action, "if r.a == 1 { propose x(1) } ask x.v", "jednym ruchem"),
++            (action, "if r.a == 1 { print 1 } else { ask x.v } propose x(1)", "jednym ruchem"),
++            (action, "for i in 0..2 { propose x(1) }", "jednym ruchem"),
++            (action, "propose x(r.b) else { propose x(1) } ask x.v", "jednym ruchem"),
++            ("action x(v: 5..=1) changes", "print 1", "zakres"),
++            ("action x(v: 1..=180)", "print 1", "changes"),
++            ("action x(v: 1..=180) writes", "print 1", "changes"),
++            ("action x(v: 1..=2, v: 1..=2) reads", "print 1", "unikalny"),
++            (action + "\n" + action, "print 1", "unikalną"),
++            ("immutable fn x(a: u8) -> u8 { a }\n" + action, "print 1", "unikalną"),
++            ("action x(v: -2147483647..=2147483647) reads", "print 1", "zakres"),
++            ("action x(t: text 0) reads", "print 1", "Długość tekstu"),
++            ("action x(t: text 201) reads", "print 1", "Długość tekstu"),
++            ("action x(t: text 5) reads", "propose x(r.t)", "text"),
++            ("action x(t: text 5) reads", "propose x(text(r.t, r.n))", "else"),
++            ("action x(t: text 5) reads", "propose x(text(r.a, 1))", "tablicy"),
++            ("action x(t: text 5) reads", "propose x(text(r.t, 7))", "Długość"),
++            ("action x(t: text 200) reads", "print 1", "Zmniejsz output do 52"),
++            ("action x(t: text 200, s: text 60) reads", "print 1", "działania x zajmują"),
++            (action, "propose x()", "wymaga danych: v"),
++            (action, "propose x(1, 2)", "przyjmuje dane: v"),
++            (action, 'propose x(text(r.t, 3)) else { print 1 }', "jest liczbą"),
++            ("action x(t: text 5) reads", "propose x(text(r.t)) else { print 1 }", "text.pole, długość."),
++            (action, "ask x", "np. ask x.v"),
++            (action, "ask y.v", "Nieznane działanie"),
++            ("action x(t: text 5) reads", "propose x(text(r.t, 0))", "Długość"),
++            (action, "propose x(1) } print 1 {", "kolejnych instrukcji"),
++            (action, "propose x(r.b) else { " * 60 + "print 1" + " }" * 60, "Zbyt głębokie"),
++            ("action x(" + ", ".join(f"p{i}: 0..=1" for i in range(9)) + ") reads", "print 1", "do 8"),
++            ("action x(t: text 201) reads", "print 1", "1…200"),
++            ("", "propose x(1)", "Nieznana instrukcja"),
++        ]
++        for declared, body, message in cases:
++            with self.subTest(declared=declared, body=body), self.assertRaisesRegex(ValueError, message):
++                compile_pair(SMALL % (declared, body), ROOT)
++        source = SMALL.replace("output 60", "output %d") % ("action x(t: text 120) reads", 132, "print 1")
++        compile_pair(source, ROOT)
++        with self.assertRaisesRegex(ValueError, "do 132"):
++            compile_pair(source.replace("output 132", "output 133"), ROOT)
++        eight = "action x(" + ", ".join(f"p{i}: 0..=1" for i in range(8)) + ") reads"
++        compile_pair(SMALL % (eight, "propose x(0, 1, 0, 1, 0, 1, 0, 1)"), ROOT)
++        crate = (ROOT / "examples/decisions/crate.aim").read_text("utf-8")
++        self.assertEqual(crate.count("\ndecide "), 1)
++        with self.assertRaisesRegex(ValueError, "tylko w ramce"):
++            compile_pair(crate.replace("\ndecide ", "\naction zz() reads\ndecide "), ROOT / "examples/decisions")
++        for size, word in ((50, "do 0|Zmniejsz output"), (51, "Skróć teksty")):
++            with self.assertRaisesRegex(ValueError, word):
++                compile_pair(SMALL % (f"action x(t: text 200, u: text {size}) reads", "print 1"), ROOT)
++        many = "\n".join(f"action a{i}() reads" for i in range(17))
++        with self.assertRaisesRegex(ValueError, "do 16"):
++            compile_pair(SMALL % (many, "print 1"), ROOT)
++
++    def test_exclusive_paths_and_calls_without_parameters(self):
++        source = SMALL % ("action a() reads action b() changes",
++                          "if r.a == 0 { propose a() } else { if r.a == 1 { propose b() } else { print r.b } }")
++        spec, out = raws(source, [record(0), record(1), record(2, 7)])
++        self.assertEqual([read(spec, x).show() for x in out], ["propose a()\n", "propose b()\n", 'say "7"\n'])
++
++    def test_program_text_cannot_forge_a_move(self):
++        """Napis i emit trafiają za nagłówek, więc żadne dane wejściowe nie zamienią tekstu w propozycję."""
++        source = SMALL % ("action x(v: 1..=180) changes", "for i in 0..6 { emit r.t[i] } print r.b")
++        spec, out = raws(source, [record(1, 1, 1, bytes(p)) for p in itertools.product((0, 1, 2), repeat=6)])
++        self.assertTrue(all(read(spec, raw).kind == SAY for raw in out))
++
++    def _replies(self, spec, count=20000):
++        """Losowe i lekko uszkodzone odpowiedzi, jakie mógłby zwrócić podmieniony program."""
++        rng, valid = np.random.default_rng(14), []
++        for i, a in enumerate(spec["actions"], 1):
++            for move in (1, 2) if a["params"] else (1,):
++                body = bytearray(spec["header"])
++                body[:3] = move, i, int(move == 2)
++                for x in a["params"] if move == 1 else ():
++                    if x["type"] == "text":
++                        name = "żółć 🥛".encode()
++                        body[x["at"]:x["at"] + 1 + len(name)] = bytes([len(name)]) + name
++                valid.append(bytes(body))
++        out = [*valid, b"", bytes(spec["header"] - 1), bytes(spec["header"]) + "\ufefftak".encode() + b"\xf0\x9f\xe2\x82a\xff"]
++        at = spec["actions"][1]["params"][0]["at"]
++        edges = {c + d for c in itertools.chain(*HIDDEN) for d in (-1, 0, 1)} - {-1}
++        names = [f"a{chr(c)}b" for c in sorted(edges | {0x20, 0x378, 0xE000, 0x1F95B, 0x10FFFF})]
++        for name in (*names, *SPACES, SPACES[:12], " a ", "\ufeffab", "\u200bab", "ab\u200b", "\U0001f468\u200d\U0001f467"):
++            name = name.encode()
++            body = bytearray(spec["header"]); body[:2] = 1, 2
++            body[at:at + 1 + len(name)] = bytes([len(name)]) + name
++            out.append(bytes(body))
++        for body in valid[:2]:
++            for number in (0, len(spec["actions"]), len(spec["actions"]) + 1, 255):
++                out.append(body[:1] + bytes([number]) + body[2:])
++                out.append(b"\2\1" + bytes([number]) + bytes(spec["header"] - 3))
++        while len(out) < count:
++            raw = bytearray(valid[rng.integers(len(valid))] + b"tekst")
++            if rng.random() < .3:
++                raw = bytearray(rng.integers(0, 256, rng.integers(0, spec["header"] + 9), np.uint8).tobytes())
++            for _ in range(rng.integers(0, 4)):
++                if raw:
++                    raw[rng.integers(min(len(raw), 60))] = rng.choice([0, 1, 2, 3, 180, 255, rng.integers(256)])
++            out.append(bytes(raw))
++        return out
++
++    def test_a_program_returning_anything_runs_only_listed_calls_after_consent(self):
++        spec = open_pair(SOURCE)[0].spec["actions"]
++        effects = {a["name"]: a["effect"] for a in spec["actions"]}
++        gate, taken, refused = Gate(spec, spec["actions"]), 0, 0
++        for raw in self._replies(spec):
++            try:
++                reply, ticket = gate.offer(gate.request(), raw)
++            except ValueError:
++                refused += 1
++                self.assertIsNone(gate._current)
++                continue
++            self.assertEqual(ticket is not None, reply.kind == PROPOSE)
++            if ticket is None:
++                continue
++            if effects[reply.action] == "changes":
++                for no in (False, None, 1, "tak"):
++                    with self.assertRaisesRegex(ValueError, "zgody"):
++                        gate.take(ticket, consent=no)
++            name, args = gate.take(ticket, consent=effects[reply.action] == "changes")
++            with self.assertRaisesRegex(ValueError, "nieaktualna"):
++                gate.take(ticket, consent=True)
++            taken += 1
++            if name == "minutnik":
++                self.assertTrue(1 <= args["minuty"] <= 180)
++            elif name == "data":
++                self.assertTrue(1 <= args["dni"] <= 365)
++            else:
++                self.assertEqual(name, "lista")
++                self.assertTrue(1 <= len(args["produkt"].encode()) <= 40)
++                self.assertTrue(args["produkt"].strip())
++        self.assertGreater(taken, 500)
++        self.assertGreater(refused, 500)
++
++    def test_consent_expires(self):
++        spec, (raw, ask) = raws(SOURCE, [[1, 1, 10, 0, *[0] * 41], [1, 0, 0, 0, *[0] * 41]])
++        gate, other = Gate(spec, spec["actions"]), Gate(spec, spec["actions"])
++
++        def propose(on=gate):
++            return on.offer(on.request(), raw)[1]
++        for change in (gate.request, propose, lambda: gate.offer(gate.request(), ask),
++                       lambda: attempt(lambda: gate.offer(gate.request(), b"zle"))):
++            ticket = propose()
++            change()
++            with self.assertRaisesRegex(ValueError, "nieaktualna"):
++                gate.take(ticket, consent=True)
++        ticket = propose()
++        propose(other)
++        for fake in (copy.copy(ticket), None):
++            with self.assertRaisesRegex(ValueError, "nieaktualna"):
++                gate.take(fake, consent=True)
++        with self.assertRaisesRegex(ValueError, "nieaktualna"):
++            other.take(ticket, consent=True)
++        self.assertEqual(gate.take(ticket, consent=True), ("minutnik", {"minuty": 10}))
++
++    def test_a_late_answer_does_not_replace_the_current_request(self):
++        spec, (slow, fast) = raws(SOURCE, [[3, 1, 7, 0, *[0] * 41], [3, 1, 2, 0, *[0] * 41]])
++        gate = Gate(spec, spec["actions"])
++        old, new = gate.request(), gate.request()
++        _, ticket = gate.offer(new, fast)
++        for request in (old, new, None, object()):      # spóźniona, druga na tę samą prośbę, brak znacznika
++            with self.assertRaisesRegex(ValueError, "wcześniejszej"):
++                gate.offer(request, slow)
++        self.assertEqual(gate.take(ticket), ("data", {"dni": 2}))
++
++    def test_two_threads_take_a_ticket_once(self):
++        spec, (raw,) = raws(SOURCE, [[1, 1, 10, 0, *[0] * 41]])
++        gate, before = Gate(spec, spec["actions"]), sys.getswitchinterval()
++        sys.setswitchinterval(1e-6)
++        self.addCleanup(sys.setswitchinterval, before)
++        with ThreadPoolExecutor(4) as pool:
++            for _ in range(1500):
++                _, ticket = gate.offer(gate.request(), raw)
++                done = list(pool.map(lambda _: attempt(lambda: gate.take(ticket, consent=True)), range(4)))
++                self.assertEqual(sum(isinstance(x, tuple) for x in done), 1)
++
++    def test_application_contract_wins_over_the_file(self):
++        spec = open_pair(SOURCE)[0].spec["actions"]
++        for old, new in (("1..=180", "1..=1000"), ("1..=180", "0..=180"), ("text 40) changes", "text 40) reads"), ("minuty", "sekundy"),
++                         ("text 40", "text 41")):
++            changed = open_pair(SOURCE.replace(old, new))[0].spec["actions"]
++            with self.subTest(new=new), self.assertRaisesRegex(ValueError, "inaczej opisuje"):
++                Gate(changed, spec["actions"])
++        own = [dict(name="minutnik", effect="changes", params=[dict(name="minuty", type="int", min=1, max=180)])]
++        gate = Gate(spec, own)
++        own[0]["effect"] = "reads"          # późniejsza zmiana listy nie zmienia umowy
++        _, (raw,) = raws(SOURCE, [[1, 1, 10, 0, *[0] * 41]])
++        with self.assertRaisesRegex(ValueError, "zgody"):
++            gate.take(gate.offer(gate.request(), raw)[1])
++        _, (raw,) = raws(SOURCE, [[3, 1, 14, 0, *[0] * 41]])
++        with self.assertRaisesRegex(ValueError, "nie obsługuje"):
++            gate.offer(gate.request(), raw)
++
++    def test_late_answer_is_refused_before_the_new_one_arrives(self):
++        spec, (raw,) = raws(SOURCE, [[1, 1, 10, 0, *[0] * 41]])
++        gate = Gate(spec, spec["actions"])
++        old, new = gate.request(), gate.request()
++        with self.assertRaisesRegex(ValueError, "wcześniejszej prośby"):
++            gate.offer(old, raw)
++        self.assertEqual(gate.take(gate.offer(new, raw)[1], consent=True), ("minutnik", {"minuty": 10}))
++
++    def test_gate_checks_and_copies_the_description(self):
++        spec, (raw,) = raws(SOURCE, [[1, 1, 10, 0, *[0] * 41]])
++        for bad in self._bad_specs(spec):
++            with self.assertRaises(ValueError):
++                Gate(bad, spec["actions"])
++        mine = copy.deepcopy(spec)
++        gate = Gate(mine, spec["actions"])
++        mine["actions"][0]["params"][0]["min"] = 100
++        with self.assertRaisesRegex(ValueError, "nieaktualna"):
++            gate.take(None, consent=True)
++        self.assertEqual(gate.take(gate.offer(gate.request(), raw)[1], consent=True), ("minutnik", {"minuty": 10}))
++
++    def _bad_specs(self, spec):
++        def change(fn):
++            value = copy.deepcopy(spec)
++            fn(value)
++            return value
++        a = lambda s: s["actions"][0]
++        x = lambda s: s["actions"][0]["params"][0]
++        flag = whole(0, 1)
++        return [None, [], {}, change(lambda s: s.update(version=2)), change(lambda s: s.update(version=True)),
++                change(lambda s: s.update(header=9)), change(lambda s: s.update(header=300)),
++                change(lambda s: s.update(extra=1)), change(lambda s: s.update(actions=[])),
++                change(lambda s: s["actions"].append(s["actions"][0])), change(lambda s: a(s).update(effect="safe")),
++                change(lambda s: a(s).update(name="a b")), change(lambda s: a(s).update(name=3)),
++                change(lambda s: a(s).update(params={})), change(lambda s: x(s).update(at=4)),
++                change(lambda s: x(s).update(max=0)), change(lambda s: x(s).update(max=300)),
++                change(lambda s: x(s).update(type="float")), change(lambda s: x(s).pop("min")),
++                change(lambda s: x(s).update(size=2)), change(lambda s: s["actions"][1]["params"][0].update(max=39)),
++                change(lambda s: a(s)["params"].append(3)),
++                describe(*(act(f"a{i}") for i in range(17))), describe(act("x", *(dict(flag, name=f"p{i}") for i in range(9)))),
++                describe(act("x", flag, dict(flag))), describe(act("x", words(201))), describe(act("x", words(0))),
++                describe(act("x", whole(-2147483647, 1))), describe(act("x", whole(-2147483648, -2147483648))),
++                describe(act("x", whole(0, 2147483648))), describe(act("x", words(200), words(100, "u"))),
++                describe(act("x", extra=1)), describe(act("x", whole(0, 1, extra=1))), describe(act("x", words(5, extra=1))),
++                describe(act("x", whole(0, 1, "a b"))), describe(act("x", words(5, "")))]
++
++    def _good_specs(self, spec):
++        flag = whole(0, 1)
++        return [spec, RICH, describe(*(act(f"a{i}") for i in range(16))),
++                describe(act("x", *(dict(flag, name=f"p{i}") for i in range(8)))),
++                describe(act("x", words(200), words(50, "u")))]
++
++    def test_damaged_descriptions_are_refused(self):
++        spec = open_pair(SOURCE)[0].spec["actions"]
++        for bad in self._bad_specs(spec):
++            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Uszkodzony opis"):
++                contract(bad)
++        for good in self._good_specs(spec):
++            self.assertIs(contract(good), good)
++
++    def _with_meta(self, **changes):
++        import onnx
++        model = onnx.load_model_from_string(compile_pair(SOURCE, ROOT)[1])
++        for item in model.metadata_props:
++            if (key := item.key.removeprefix("aim.")) in changes:
++                item.value = changes[key](item.value)
++        return model.SerializeToString()
++
++    def test_damaged_files_are_refused(self):
++        for changes in (dict(actions=lambda v: v.replace("180", "300")), dict(actions=lambda v: "[" * 100000),
++                        dict(actions=lambda v: "null"), dict(format=lambda v: "6"), dict(kind=lambda v: "record")):
++            with self.subTest(changes=list(changes)), self.assertRaises(ValueError):
++                Artifact(self._with_meta(**changes), ".onnx")
++        with self.assertRaisesRegex(ValueError, "Program actions ma stałe wagi"):
++            _reject_kind({"aim.kind": "actions"})
++
++    def test_json_fields(self):
++        spec, out = raws(SOURCE, [[1, 1, 10, 0, *[0] * 41], [1, 0, 0, 0, *[0] * 41], [9, *[0] * 44], [2, 1, 0, 0, 1, *[0] * 40]])
++        self.assertEqual([outcome(spec, raw)[1] for raw in out], [
++            dict(move="propose", text="", action="minutnik", effect="changes", args={"minuty": 10}),
++            dict(move="ask", text="Na ile minut?", action="minutnik", param="minuty"),
++            dict(move="say", text="Nie mam do tego narzędzia."),
++            dict(move="invalid", error="Parametr produkt zawiera niewidoczny znak.")])
++
++    @unittest.skipUnless(shutil.which("node"), "Node.js")
++    def test_javascript_gives_the_same_answers(self):
++        spec = open_pair(SOURCE)[0].spec["actions"]
++        good, bad = self._good_specs(spec), self._bad_specs(spec)
++
++        def listed(spec, raw):
++            r = read(spec, raw)
++            return ([SAY, r.text] if r.kind == SAY else [ASK, r.text, r.action, r.effect, r.param] if r.kind == ASK
++                    else [PROPOSE, r.text, r.action, r.effect, [list(x) for x in r.args]])
++        for used in (spec, RICH):
++            replies = self._replies(used, 6000)
++            run = subprocess.run([shutil.which("node"), str(ROOT / "tests/actions_node.mjs")], capture_output=True, check=True,
++                                 input=json.dumps(dict(spec=used, raw=[list(r) for r in replies], specs=good + bad)).encode())
++            got = json.loads(run.stdout)
++            for raw, js in zip(replies, got["read"], strict=True):
++                self.assertEqual(attempt(lambda: listed(used, raw)), js, list(raw))
++            self.assertGreater(sum(isinstance(x, list) and x[0] == PROPOSE for x in got["read"]), 300)
++            self.assertEqual(got["show"], [outcome(used, raw)[0].decode().rstrip("\n") for raw in replies])
++            self.assertEqual(got["specs"], ["ok"] * len(good) + [{"error": "Uszkodzony opis działań."}] * len(bad))
++            self.assertEqual({k: v for k, v in got["steps"].items() if v is not True}, {})
++            self.assertGreater(len(got["steps"]), 25)
++
++    @unittest.skipUnless(shutil.which("node"), "Node.js")
++    def test_every_ignorable_character_is_refused(self):
++        """Lista pochodzi z bazy Unicode w Node, a nie z naszej tabeli."""
++        code = "const o=[];for(let i=0;i<0x110000;i++)if(/\\p{DI}|\\p{Cf}|\\p{Cc}/u.test(String.fromCodePoint(i)))o.push(i);console.log(JSON.stringify(o))"
++        found = json.loads(subprocess.run([shutil.which("node"), "-e", code], capture_output=True, check=True).stdout)
++        self.assertGreater(len(found), 4000)
++        self.assertEqual([hex(c) for c in found if not hidden(chr(c))], [])
++
++    def test_a_second_description_in_the_file_does_not_replace_the_contract(self):
++        raw = self._with_meta(frames=lambda v: json.dumps(dict(json.loads(v), actions={"header": 1, "actions": [{}]})))
++        self.assertEqual(Artifact(raw, ".onnx").spec["actions"], open_pair(SOURCE)[1].spec["actions"])
++
++    def test_browser_compiler_has_the_module(self):
++        self.assertIn(" aim_actions ", (ROOT / "tools/pages_playground.py").read_text("utf-8"))
++
++    def test_programs_without_actions_keep_their_format(self):
++        plain = SOURCE.split("action ")[0] + "frame r: Request output 9 { print r.amount }"
++        for program in open_pair(plain):
++            self.assertEqual((program.kind, program.spec["format_version"]), ("record", "6"))
++            self.assertNotIn("aim.actions", program.meta)
++
++    def test_command_line(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            source = Path(tmp) / "p.aim"
++            source.write_text(SOURCE, "utf-8")
++
++            def aim(*args, ok=True):
++                run = subprocess.run([sys.executable, str(ROOT / "aim.py"), *map(str, args)], capture_output=True,
++                                     encoding="utf-8")
++                self.assertEqual(run.returncode == 0, ok, run.stderr)
++                self.assertNotIn("Traceback", run.stderr)
++                return run.stdout or run.stderr
++            aim("build", source)
++            rows = Path(tmp) / "r.csv"
++            rows.write_text("\n".join(",".join(map(str, r)) for r in
++                                      ([1, 1, 10, 0, *[0] * 41], [2, 1, 0, 0, 1, 7, *[0] * 39], [9, *[0] * 44])), "utf-8")
++            for suffix in FORMATS:
++                model = source.with_suffix(suffix)
++                items = [json.loads(line) for line in aim("run", model, "--rows", rows, "--json", ok=False).splitlines()]
++                self.assertEqual([i["move"] for i in items], ["propose", "invalid", "say"])
++                self.assertEqual((items[0]["action"], items[0]["effect"], items[0]["args"]),
++                                 ("minutnik", "changes", {"minuty": 10}))
++                self.assertEqual(len(json.loads(aim("inspect", model))["actions"]["actions"]), 3)
++                self.assertEqual(aim("run", model, "--rows", rows, ok=False).splitlines(), [
++                    "propose minutnik(minuty: 10)", 'invalid "Parametr produkt zawiera niewidoczny znak."',
++                    'say "Nie mam do tego narzędzia."'])
++                self.assertEqual(aim("run", model, "--bytes", *[1, 1, 10], *[0] * 42), "propose minutnik(minuty: 10)\n")
++            batch = Path(tmp) / "b.aim"
++            batch.write_text('batch L limit 4 { map "p.aim" histogram 3 top 3 }', "utf-8")
++            for command in (("pack", source), ("pack", source.with_suffix(".safetensors")), ("check", batch)):
++                self.assertIn("Programy z action", aim(*command, ok=False))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_package.py b/tests/test_package.py
+index 365b6c9..b852546 100644
+--- a/tests/test_package.py
++++ b/tests/test_package.py
+@@ -72,6 +72,7 @@ class PackageTests(unittest.TestCase):
+             "aim_agreement.py",
+             "aim_chat_reader.py",
+             "aim_probe.py",
++            "aim_actions.py",
+             "aim_device.py",
+             "aim_diff13.py",
+             "aim_generations.py",
+diff --git a/tools/check_pages.mjs b/tools/check_pages.mjs
+index 7cb1424..f88cb96 100644
+--- a/tools/check_pages.mjs
++++ b/tools/check_pages.mjs
+@@ -43,6 +43,7 @@ function expectedFiles() {
+     ['katalog.css', 'site/katalog.css'],
+     ['katalog.mjs', 'site/katalog.mjs'],
+     ['catalog-engine.mjs', 'site/catalog-engine.mjs'],
++    ['actions.mjs', 'site/actions.mjs'],
+     ['catalog-worker.mjs', 'site/catalog-worker.mjs'],
+     ['palette.mjs', 'site/palette.mjs'],
+     ['pracownia.html', 'site/pracownia.html'],
+diff --git a/tools/package_aim.py b/tools/package_aim.py
+index 39e20a8..8fa8c3f 100644
+--- a/tools/package_aim.py
++++ b/tools/package_aim.py
+@@ -13,6 +13,7 @@ MODULES = (
+     "aim_agreement.py",
+     "aim_chat_reader.py",
+     "aim_probe.py",
++    "aim_actions.py",
+     "aim_device.py",
+     "aim_diff13.py",
+     "aim_generations.py",
+diff --git a/tools/pages_catalog.py b/tools/pages_catalog.py
+index 2afb122..8f055ea 100644
+--- a/tools/pages_catalog.py
++++ b/tools/pages_catalog.py
+@@ -35,6 +35,7 @@ NOTES = {
+     "lab2/fields": "Używamy gotowych wag z fields.batch4.onnx i czytamy pola po kolei.",
+ }
+ HINTS = {
++    "actions/pomocnik": "Narzędzie 1–3, czy podano daną, liczba w dwóch bajtach, długość i 40 bajtów nazwy. Zmień 10 na 200.",
+     "adaptive/policy": "Wpisz dwukrotnie tę samą wartość. Porównaj wzorzec z lokalną oceną przed i po nauce.",
+     "adaptive/transfer": "Trzy cyfry oznaczają ocenę ucznia, wzorca i ucznia po ewentualnej korekcie.",
+     "arithmetic/byte_ops": "Pierwsza liczba to dzielna, druga to dzielnik. Spróbuj 27 5 oraz 27 0.",
+@@ -74,7 +75,7 @@ def first_line(relative):
+ 
+ def samples():
+     data = {n: [int(x) for x in first_line(n + ".test.csv").split(",")[0].split()]
+-            for n in ("decisions/crate", "decisions/order", "frames/ratio", "lab4/north",
++            for n in ("actions/pomocnik", "decisions/crate", "decisions/order", "frames/ratio", "lab4/north",
+                       "lab5/mosaic", "lab7/marks", "lab8/pairs", "lab9/gap", "pipeline/ticket",
+                       "recognition/review", "roadmap10/zmiana/zmiana")}
+     digits, ticket = data["recognition/review"], data["pipeline/ticket"]
+@@ -164,6 +165,7 @@ def entry(path, labels, samples, raw):
+                 source=(EXAMPLES / path).read_text("utf-8-sig"), app=APPS.get(name, ""),
+                 inputs=ports, outputs=[port_info(p) for p in model.graph.output],
+                 kind=metadata.get("aim.kind", "sequential"), size=len(raw),
++                **({"actions": json.loads(metadata["aim.actions"])} if "aim.actions" in metadata else {}),
+                 model="examples/program-" + name.replace("/", "--") + ".onnx",
+                 hash=hashlib.sha256(raw).hexdigest())
+ 
+diff --git a/tools/pages_playground.py b/tools/pages_playground.py
+index e66bef0..fefec9c 100644
+--- a/tools/pages_playground.py
++++ b/tools/pages_playground.py
+@@ -11,7 +11,7 @@ from onnx import onnx_ml_pb2
+ ROOT = Path(__file__).resolve().parents[1]
+ OUT = ROOT / "dist/pages-catalog"
+ RUNTIME = ROOT / "site/node_modules/pyodide"
+-MODULES = """aim_evidence aim_offers aim_why aim_batch aim_extensions aim_pipeline aim_raster aim_probe aim_records aim_resolve axes axes_onnx
++MODULES = """aim_evidence aim_offers aim_why aim_batch aim_extensions aim_pipeline aim_raster aim_probe aim_actions aim_records aim_resolve axes axes_onnx
+ compiler contracts decisions frame_compiler frame_io frame_ir frame_onnx generation generation_model
+ generation_onnx integers memory model_onnx models network onnx_export onnx_learning onnx_safety
+ optimizer planner planner_graph planner_graph_onnx planner_training recognition recognition_graph

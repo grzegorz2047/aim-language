@@ -1,0 +1,98 @@
+{
+ "model": "cyfry-geste.onnx",
+ "sha256": {
+  "model": "38b1adae1013c34de7044f30d8c19d804e5ef392fbd289b6c962be6f894a25e1",
+  "kod": "c9c71cf78d9194e6400efe511ea52529349d29549163afd6fad8669643b20d0d",
+  "wagi": "8dec45a5dddff2dedcc7355cd55aa6911c4104c12a4e95cc5f53755f1d33e2e0"
+ },
+ "sha256_osobnych_wag": {},
+ "narzedzie": {
+  "graf_onnx.py": "19330dda139c539caca81e5b121d5b79c087ba4b318f83af565cbde7a59c7059",
+  "przenies.py": "675bebb569226f02042e89c4d81a51cf0a4102fddd0b9a0ffec98f5f774571cd",
+  "rozjemca.py": "dae977c8534f41c800db9058cade441a9edcb8e6df6a18346ae4c8f819f19e98",
+  "siec.py": "a6996dabdd8405b11cee232bcba3e572765758e97f4b1c87e718ee4fccfa693d",
+  "tlumacz.py": "5013a45329924701b75c8f21787a3f998da1283a92b058c2dc903299fd8d3c85",
+  "uklad_kodu.py": "b841811847a72a9ca96181bedd9d6ba6d499a25ab12e51a86f71825d8728ed66",
+  "z_onnx.py": "340b5fa2d930d57bdc027e787a9be745c58cb5fa21896a476b61a915ab31277b"
+ },
+ "wersje": {
+  "python": "3.14.6",
+  "numpy": "2.5.5",
+  "onnx": "1.24.0",
+  "onnxruntime": "1.32.0"
+ },
+ "role": {
+  "x": "float"
+ },
+ "wyjscie": "y",
+ "zalozenia": [],
+ "zmiany": [],
+ "bajtow_wag": 6040,
+ "wierszy_kodu": 10,
+ "nazwy_wag": {
+  "waga": "f (transpozycja)",
+  "waga_b": "fb",
+  "ocena": "W (transpozycja)",
+  "ocena_b": "b"
+ },
+ "prob": 8,
+ "najwieksza_liczba_wyniku": 3.405120849609375,
+ "najwieksza_roznica_onnx": 0.0,
+ "najwieksza_roznica_numpy": 7.152557373046875e-07,
+ "prob_numpy": 8,
+ "dopuszczalna": 0.000681024169921875,
+ "kolumn": 10,
+ "kolumn_bez_zmian": 0,
+ "wobec_pliku": null,
+ "proby": [
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 2.384185791015625e-07
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 2.0116567611694336e-07
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 3.5762786865234375e-07
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 4.76837158203125e-07
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 7.152557373046875e-07
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 1.1920928955078125e-07
+  },
+  {
+   "rodzaj": "razy 10",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 5.7220458984375e-06
+  },
+  {
+   "rodzaj": "zwykła",
+   "dlugosc": {},
+   "onnx": 0.0,
+   "numpy": 2.384185791015625e-07
+  }
+ ],
+ "sekund": 0.3
+}

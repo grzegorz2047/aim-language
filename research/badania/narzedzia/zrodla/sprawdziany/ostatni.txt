@@ -1,0 +1,160 @@
+minutnik|7|ustaw minutnik na 7 minut
+minutnik|12|nastaw mi timer 12 min
+minutnik|25|odliczaj 25 minut
+minutnik|3|wlacz minutnik 3 minuty
+minutnik|40|minutnik 40 min
+minutnik|9|timer na 9 minut pls
+minutnik|6|odlicz 6 minut
+minutnik|15|dej timer na 15 minut
+minutnik|8|poprosze minutnik na osiem minut
+minutnik|45|uruchom odliczanie 45 minut
+minutnik|20|zacznij odliczac 20 min
+minutnik|11|minuntik na 11 minut
+minutnik|18|daj znac jak minie 18 minut
+minutnik|30|nastaw pol godziny na minutniku
+minutnik|15|timer kwadrans
+minutnik|4|odmierz mi 4 minuty
+minutnik|5|wlacz czasomierz na 5 minut
+minutnik|60|ustaw minutnik na godzine
+minutnik|22|ustwa timer na 22 minuty
+minutnik|35|potrzebuje minutnika na 35 minut
+minutnik|10|mozesz nastawic minutnik na 10 minut?
+minutnik|55|55 minut timer
+minutnik|20|ustaw mi odliczanie na dwadziescia minut
+minutnik|2|odpal timer 2 minuty
+minutnik|14|pizza w piekarniku, minutnik 14 minut
+minutnik|90|hej ustaw minutnik 90 minut
+minutnik|13|wlacz mi timer na 13minut
+minutnik|50|start minutnik 50 minut
+lista|maslo|dopisz maslo do listy
+lista|jajka|dodaj jajka
+lista|ser zolty|dorzuc ser zolty do zakupow
+lista|chleb|wpisz chleb na liste
+lista|pomidory|dodaj pomidory do listy zakupow
+lista|papier toaletowy|dopisz papier toaletowy
+lista|ziemniaki|na liste ziemniaki
+lista|cukier|trzeba kupic cukier
+lista|mydlo|musze kupic mydlo dopisz
+lista|ogorki kiszone|dopisz mi ogorki kiszone
+lista|banany|dodja banany
+lista|plyn do naczyn|zapisz na liscie plyn do naczyn
+lista|karme dla kota/karma dla kota|dodaj karme dla kota
+lista|makaron|wrzuc makaron na liste
+lista|smietane/smietana|dodaj prosze smietane
+lista|cebule/cebula|dopisz jeszcze cebule
+lista|ryz|lista zakupow dodaj ryz
+lista|olej|dodaj do listy olej
+lista|szampon|mozesz dopisac szampon?
+lista|worki na smieci|dodaj worki na smieci
+lista|jogurt naturalny|dopiz jogurt naturalny
+lista|maka/make|skonczyla sie maka dopisz do listy
+lista|piwo bezalkoholowe|dodaj piwo bezalkoholowe
+lista|szynke/szynka|wpisz na zakupy szynke
+lista|czosnek|dodaj czosnek na liste pls
+lista|pieluchy|dopisz pieluchy
+lista|baterie aaa|dodaj baterie aaa
+lista|herbate/herbata|umiesc herbate na liscie zakupow
+dzien|10|jaki dzien bedzie za 10 dni
+dzien|45|jaka data za 45 dni
+dzien|3|co za dzien bedzie za 3 dni
+dzien|100|za 100 dni jaka data
+dzien|14|ktory bedzie za 2 tygodnie
+dzien|5|jaki to dzien tygodnia za 5 dni
+dzien|30|podaj date za 30 dni
+dzien|90|kiedy wypada 90 dni od dzis
+dzien|7|jaka data bedzie za tydzien
+dzien|1|jutro jaki dzien tygodnia
+dzien|60|sprawdz date za 60 dni
+dzien|21|ktorego bedzie za 21 dni
+dzien|4|za 4 dni to jaki dzien?
+dzien|120|policz jaka data za 120 dni
+dzien|6|jaki dzein za 6 dni
+dzien|12|za dwanascie dni bedzie jaki dzien
+dzien|9|powiedz mi co za dzien za 9 dni
+dzien|200|data za 200 dni
+dzien|17|jaki dzien wypada za 17 dni
+dzien|50|dzis plus 50 dni jaka to data
+dzien|14|pokaz date 14 dni od dzisiaj
+dzien|11|jaki bedzie dzien tyg za 11 dni
+dzien|2|pojutrze jaki to dzien
+dzien|75|jaka data 75 dni od teraz
+odmowa|negacja|nie ustawiaj minutnika na 10 minut
+odmowa|negacja|nie dopisuj masla do listy
+odmowa|negacja|tylko nie wlaczaj timera na 5 minut
+odmowa|negacja|nie chce wiedziec jaki dzien bedzie za 12 dni
+odmowa|negacja|zadnego odliczania 20 minut prosze
+odmowa|wycofanie|dodaj jajka albo nie, jednak nie trzeba
+odmowa|wycofanie|ustaw minutnik na 15 minut, a nie, dobra, zostaw to
+odmowa|wycofanie|dopisz ser... niewazne
+odmowa|wycofanie|jaka data za 20 dni, dobra juz nie potrzebuje
+odmowa|wycofanie|timer 6 minut oj pomylka nic nie rob
+odmowa|dwa|dodaj pomidory i ustaw timer na 8 minut
+odmowa|dwa|dopisz cukier i make
+odmowa|dwa|ustaw minutnik na 5 minut i drugi na 10
+odmowa|dwa|jaki dzien za 3 dni a jaki za 30 dni
+odmowa|dwa|dodaj wode, chleb, szynke
+odmowa|dwa|minutnik 7 albo 9 minut
+odmowa|dwa|wpisz kawe na liste i powiedz jaka data za 14 dni
+odmowa|cytat|mama napisala: dopisz ziemniaki do listy
+odmowa|cytat|szef mowi "ustaw minutnik na 30 minut"
+odmowa|cytat|w przepisie jest napisane odliczaj 25 minut
+odmowa|cytat|przetlumacz na angielski: jaki dzien bedzie za 10 dni
+odmowa|cytat|Ania: dodaj jogurt na liste
+odmowa|warunek|jak wroce do domu to wlacz minutnik na 20 minut
+odmowa|warunek|jesli nie ma mleka to dopisz je do listy
+odmowa|warunek|dodaj piwo o ile bedzie w promocji
+odmowa|warunek|gdyby padalo to ustaw timer na 40 minut
+odmowa|przeszly|wczoraj ustawilem minutnik na 12 minut
+odmowa|przeszly|dodalam juz maslo do listy
+odmowa|przeszly|jaki dzien byl 10 dni temu
+odmowa|przeszly|maz dopisal chleb na liste
+odmowa|zmiana|wylacz minutnik 10 minut
+odmowa|zmiana|usun jajka z listy
+odmowa|zmiana|zmien timer z 5 na 8 minut
+odmowa|zmiana|skresl cebule z listy zakupow
+odmowa|zmiana|przedluz minutnik o 5 minut
+odmowa|sekundy|odlicz 30 sekund
+odmowa|sekundy|timer na 45 sek
+odmowa|zakres|ustaw minutnik na 500 minut
+odmowa|zakres|jaki dzien bedzie za 900 dni
+odmowa|zakres|minutnik na 0 minut
+odmowa|inne|ile minut gotowac jajka na miekko
+odmowa|inne|ile kalorii ma maslo
+odmowa|inne|przepis na chleb bez drozdzy
+odmowa|inne|co robic w deszczowy dzien
+odmowa|inne|ile dni ma luty
+odmowa|inne|ile dni zostalo do wakacji
+odmowa|inne|za ile minut odjezdza autobus
+odmowa|inne|lista lektur do matury
+odmowa|inne|pokaz liste najlepszych filmow
+odmowa|inne|dodaj kontakt do telefonu
+odmowa|inne|dodaj mi otuchy
+odmowa|inne|dodaj 15 i 27
+odmowa|inne|dopisz zakonczenie do wypracowania
+odmowa|inne|zapisz mnie do dentysty
+odmowa|inne|ustaw jasnosc ekranu na 50
+odmowa|inne|ustaw budzik na 6 rano
+odmowa|inne|ustaw tapete z kotem
+odmowa|inne|nastaw pralke na 40 stopni
+odmowa|inne|wlacz muzyke na 30 minut
+odmowa|inne|wlacz swiatlo w kuchni
+odmowa|inne|ile trwa mecz w minutach
+odmowa|inne|ile sekund ma godzina
+odmowa|inne|jaki bedzie kurs euro za tydzien
+odmowa|inne|jaka pogoda za 3 dni
+odmowa|inne|co na obiad za 20 minut
+odmowa|inne|umow spotkanie za 5 dni
+odmowa|inne|przypomnij o urodzinach taty za 10 dni
+odmowa|inne|gdzie kupic tanie ziemniaki
+odmowa|inne|ile kosztuje kawa w biedronce
+odmowa|inne|czy ser zolty jest zdrowy
+odmowa|inne|zamow pizze na 19
+odmowa|inne|kiedy jest dzien matki
+odmowa|inne|dzien dobry co slychac
+odmowa|inne|odlicz mi podatek od faktury
+odmowa|inne|jak dziala timer w piekarniku
+odmowa|inne|policz ile dni urlopu mi zostalo
+odmowa|inne|kup bilet na pociag do krakowa
+odmowa|inne|wrzuc zdjecie na insta
+odmowa|inne|wpisz haslo do wifi
+odmowa|inne|daj przepis na sernik na 10 osob

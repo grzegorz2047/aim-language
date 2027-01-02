@@ -1,0 +1,100 @@
+# Wybór narzędzia. Program niczego nie uruchamia: zwraca prośbę do aplikacji i czeka na jej wynik.
+# Narzędzia: 1 = minutnik(minuty), 2 = lista(produkt), 3 = dzien(dni). 0 = żadne.
+record Turn {
+    step: u8,           # 0 = nowa prośba, 1 = aplikacja oddaje wynik
+    a: [u8; 256], b: [u8; 256], c: [u8; 256],
+    stop: u8,           # przeszkoda znaleziona przez czytnik, 0 = brak
+    evidence: [u8; 3],  # czy w zdaniu jest słowo wskazujące na narzędzie 1, 2, 3
+    measures: u8, plain: u8, unit: u8, amount: u16le,
+    many: u8, size: u8, product: [u8; 40],
+    tool: u8, outcome: u8,      # krok 1: 0 = brak zgody, 1 = wykonane, 2 = już było, 3 = błąd
+    day: u8, month: u8, weekday: u8, year: u16le, count: u8
+}
+
+# Trzy małe sieci czytają różne cechy zdania. Bez pełnej zgody nie ma propozycji.
+model words from "slowa.safetensors"
+model letters from "litery.safetensors"
+model stems from "rdzenie.safetensors"
+
+frame t: Turn output 256 {
+    if t.step == 0 {
+        let x = words(t.a)
+        let y = letters(t.b)
+        let z = stems(t.c)
+        if t.stop != 0 {
+            print "NIE\n"
+            if t.stop == 1 { print "To zdanie zawiera zaprzeczenie albo rezygnację." } else {
+            if t.stop == 2 { print "Tu są co najmniej dwie prośby. Napisz jedną naraz." } else {
+            if t.stop == 3 { print "To wygląda na wklejony lub cudzy tekst, a nie na Twoją prośbę." } else {
+            if t.stop == 4 { print "Nie pilnuję warunków. Napisz, gdy przyjdzie pora." } else {
+            if t.stop == 5 { print "To opis czegoś, co już było." } else {
+            if t.stop == 6 { print "Nie umiem cofać ani zmieniać. Zrobisz to przyciskiem na stronie." } else {
+            if t.stop == 7 { print "Podaj jedną pełną liczbę minut albo dni." } else {
+            if t.stop == 8 { print "To pytanie o mnie, a nie prośba o użycie narzędzia." } else {
+            if t.stop == 9 { print "Zdanie jest za długie. Limit to 120 znaków." } else {
+            print "Prowadzę tylko listę zakupów."
+            }}}}}}}}}
+        } else {
+            if x != y || y != z || (x == 1 && t.evidence[0] == 0) || (x == 2 && t.evidence[1] == 0) || (x == 3 && t.evidence[2] == 0) {
+                print "NIEPEWNE\nNie mam pewności, o co chodzi. Napisz to inaczej."
+            } else {
+                if x == 0 { print "NIE\nNie mam do tego narzędzia." }
+                if x == 1 {
+                    if t.measures + t.plain == 0 { print "DOPYTAJ 1\nNa ile minut?" } else {
+                        if t.unit == 2 || t.measures + t.plain > 1 || t.amount == 0 || t.amount > 180 {
+                            print "NIE\nMinutnik przyjmuje od 1 do 180 minut."
+                        } else {
+                            print "PYTAJ 1 " print t.amount
+                            print "\nUstawić minutnik na " print t.amount print " min?"
+                        }
+                    }
+                }
+                if x == 2 {
+                    if t.size == 0 { print "DOPYTAJ 2\nCo dopisać do listy?" } else {
+                        if t.many != 0 { print "NIE\nDopisuję jeden produkt naraz." } else {
+                            if t.size > 40 { print "NIE\nTa nazwa jest za długa." } else {
+                                print "PYTAJ 2 "
+                                for i in 0..40 { if i < t.size { emit t.product[i] } }
+                                print "\nDopisać do listy zakupów?"
+                            }
+                        }
+                    }
+                }
+                if x == 3 {
+                    if t.measures == 0 { print "DOPYTAJ 3\nZa ile dni?" } else {
+                        if t.unit != 2 || t.measures + t.plain > 1 || t.amount == 0 || t.amount > 365 {
+                            print "NIE\nPodaję datę od 1 do 365 dni naprzód."
+                        } else {
+                            print "WYKONAJ 3 " print t.amount
+                            print "\nSprawdzam datę. To niczego nie zmienia, więc nie pytam o zgodę."
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        if t.step != 1 || t.tool == 0 || t.tool > 3 || t.outcome > 3 { print "BLAD\nNieznany wynik narzędzia." } else {
+            print "KONIEC\n"
+            if t.outcome == 0 { print "Dobrze, nic nie zrobiłem." } else {
+            if t.outcome == 3 { print "Narzędzie zgłosiło błąd. Nic nie zostało zmienione." } else {
+            if t.outcome == 2 { print "To już jest na liście. Nic nie zmieniłem." } else {
+                if t.tool == 1 { print "Minutnik działa. Zadzwoni za " print t.amount print " min." }
+                if t.tool == 2 { print "Dopisane. Pozycji na liście: " print t.count print "." }
+                if t.tool == 3 {
+                    print "Będzie "
+                    if t.weekday == 0 { print "niedziela" } else {
+                    if t.weekday == 1 { print "poniedziałek" } else {
+                    if t.weekday == 2 { print "wtorek" } else {
+                    if t.weekday == 3 { print "środa" } else {
+                    if t.weekday == 4 { print "czwartek" } else {
+                    if t.weekday == 5 { print "piątek" } else {
+                    print "sobota"
+                    }}}}}}
+                    print ", " print t.day print "."
+                    if t.month < 10 { print "0" }
+                    print t.month print "." print t.year print "."
+                }
+            }}}
+        }
+    }
+}

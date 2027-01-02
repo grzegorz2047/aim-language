@@ -1,0 +1,13 @@
+skroty freeze/raport 33b839a7 6d9955ce | zrodla zmienione: []
+zasilanie {'complete': True, 'restored': True, 'no_standby': True, 'ac': 1, 'rows': 47, 'start': '2026-12-30T18:36:33.612419+00:00', 'end': '2026-12-30T18:43:19.839258+00:00'} zdarzenia po []
+procesow 47 rozne PID 47 dodatkowe pliki child 0 niepuste logi ['child-00.log', 'child-02.log', 'child-03.log', 'child-05.log', 'child-07.log', 'child-08.log', 'child-10.log', 'child-11.log', 'child-12.log', 'child-15.log', 'child-16.log', 'child-18.log', 'child-19.log', 'child-21.log', 'child-22.log', 'child-23.log', 'child-24.log', 'child-26.log', 'child-27.log', 'child-29.log', 'child-31.log', 'child-32.log', 'child-34.log', 'child-35.log', 'child-36.log', 'child-39.log', 'child-40.log', 'child-42.log', 'child-43.log', 'child-44.log', 'child-45.log']
+odpowiedzi zgodne 376 niezgodne 0 pokrycie min 0.9885 odchylenie okna ms -19.1 17.1 szczyt MiB {'A': 1316.61, 'C': 637.05, 'A2': 1286.77}
+odrzucona proba 5 ('C', 200) 41.43
+odrzucona proba 7 ('A', 32) 46.04
+wazne 12 z 14
+32 {'tok': [94.14, 94.15, 120.58], 'ttft_ms': [24.26, 24.49, 18.48], 'calosc_ms': [608.5, 608.7, 474.6], 'zysk': [1.2808, 1.2807], 'skoryg': 1.2095, 'polowki': 1.2005, 'ttft_gora': 0.7815, 'A2_A': [0.9922, 1.008], 'min_trojka': 1.097, 'calosc': [0.78, 0.78]}
+   raport within_limits 1.2095 {'C_vs_A': [1.2106, 1.3551], 'C_vs_A2': [1.2005, 1.3662]}
+200 {'tok': [93.08, 93.28, 117.47], 'ttft_ms': [107.84, 110.91, 55.94], 'calosc_ms': [698.8, 700.9, 524.2], 'zysk': [1.262, 1.2594], 'skoryg': 1.1819, 'polowki': 1.1923, 'ttft_gora': 0.5381, 'A2_A': [0.9877, 1.0167], 'min_trojka': 1.126, 'calosc': [0.75, 0.748]}
+   raport within_limits 1.1819 {'C_vs_A': [1.2094, 1.3169], 'C_vs_A2': [1.1923, 1.3303]}
+decyzja raportu within_limits v2 inconclusive inconclusive strict False
+tok/s C w trojkach {32: [110, 110, 113, 113, 103, 122, 125, 130, 133, 128, 135, 130], 200: [103, 107, 110, 110, 109, 121, 121, 125, 129, 128, 125, 125]} A {32: [91, 91, 91, 93, 94, 94, 95, 96, 96, 96, 96, 96], 200: [90, 91, 90, 87, 93, 93, 95, 95, 96, 95, 95, 96]}

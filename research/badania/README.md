@@ -10,7 +10,7 @@ Plany, programy i wyniki prób, które wcześniej leżały tylko na jednym kompu
 | `zagadka-5/uwaga` | czy inne zmiany ruszają uwagę tak jak znaczniki, z zapisanych liczb | skończone, brak prostego wniosku |
 | `zagadka-6` | czy szkoda idzie przez to, gdzie patrzą głowice | **tylko plan**, bez programu i biegu |
 | `funkcje` | podejścia do szukania funkcji głowic i liczby, na których się opierają | skończone |
-| `zapas` | szukanie głowic zapasowych | skończone, wybór początków szukania do poprawy |
+| `zapas` | szukanie głowic zapasowych | skończone, wybór początków szukania do poprawy; surowe wartości próby w `zapas/surowe` |
 | `obwod` | droga sygnału 15 → 16 → 17: specyfikacja, protokoły, wynik | skończone, odpowiedź „nie” |
 | `detektor` | szukanie porządku w wagach | skończone, pełna lista znalezisk tylko lokalnie |
 | `simplify` | skracanie małej sieci do tego samego wyniku co do bitu | prototyp |
@@ -27,9 +27,19 @@ Plany, programy i wyniki prób, które wcześniej leżały tylko na jednym kompu
 | `pr34` | 53 uwagi do PR 34 z dowodami | do poprawienia w PR 34 |
 | `tinyasr-slowa`, `wstrzykiwanie`, `lazy` | krótkie skrypty sprawdzające | skończone |
 
+**Starsze prototypy i plany z grudnia 2026.** Zachowane, żeby nie zaczynać od zera. Nie są częścią AIM.
+
+| Katalog | Co zawiera | Stan |
+|---|---|---|
+| `siec`, `onnx-kod` | zapis modelu jako kodu w stylu AIM i zamiana małej sieci ONNX na kod | podobną drogę mają dziś `aim convert` i `net` |
+| `narzedzia`, `akcje` | wybór narzędzia ze zdania i działania w składni AIM | szersza wersja `action` odłożona decyzją właściciela |
+| `node` | modele z `aim build` uruchomione w zwykłym JavaScripcie | próba |
+| `samokompilator` | mały kompilator AIM zapisany jako wagi | próba |
+| `zmiesci`, `limit`, `polaczenie` | modele większe niż pamięć: kompresja, doczytywanie z dysku, połączenie obu dróg | zarysy i plany, `limit` odłożony |
+
 ## Co warto wiedzieć przed uruchomieniem
 - Programy zagadek 1–5 potrzebują debuggera z gałęzi `claude/network-debugger`, commit `6f23b2c`.
 - Próby na modelu wymagają osobnej decyzji właściciela projektu. Zamrożonych prób nie powtarzamy.
 - Surowe zapisy prób 2–5 są za duże na ten katalog. Mają osobną gałąź `claude/zagadki-surowe`.
-- Ścieżki z prywatnego komputera zamieniłem na `<dom>`, `<brudnopis>` i `<projekt>`, a imię na „właściciel”. W 30 plikach zmieniło to sumę kontrolną. `SUMY.tsv` podaje sumę oryginału i sumę opublikowaną. Dlatego w tych plikach sumy z `ZAMROZENIE.txt` pasują do kolumny z oryginałem. Skrypty z takimi znacznikami wymagają wpisania własnych ścieżek.
+- Ścieżki z prywatnego komputera zamieniłem na `<dom>`, `<brudnopis>` i `<projekt>`, a imię na „właściciel”. W 34 plikach zmieniło to sumę kontrolną. `SUMY.tsv` podaje sumę oryginału i sumę opublikowaną. Dlatego w tych plikach sumy z `ZAMROZENIE.txt` pasują do kolumny z oryginałem. Skrypty z takimi znacznikami wymagają wpisania własnych ścieżek.
 - Pominąłem dane losowych sieci z `ffn-slepa`, tabele `.npz` z `uszkodzenia` oraz duże listy z `detektor`. Zestaw `ffn-slepa` da się odtworzyć jego generatorem.

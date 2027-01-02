@@ -1,0 +1,17 @@
+manifest efc9b504 raport par 86af4f5b zmienione po probie: []
+commit = zamrozony kod 101 z 101
+kolumny 192 z 192 True
+przypadki 109 z 109 109 kroki 5939 DLL True
+checks dlugosci [17, 8, 201] odpowiedzi jak wczesniej True SYCL audited z oryginalem True DLL True
+memory dlugosci [32, 200, 10] odpowiedzi jak wczesniej True SYCL audited z oryginalem False DLL True
+szczyty MiB (WS, commit) {'audit': [679.55, 882.46], 'checks': [600.7, 810.66], 'memory': [600.02, 810.86]}
+kolejnosc True wiersz=proces True szczyt po wyjsciu True odpowiedzi 128 DLL {'C7a54dfab', 'Bfe3cf24d'}
+WS {'B': [648.52, 648.36, 648.35, 648.9, 649.08, 648.05], 'C': [635.99, 636.01, 636.0, 637.07, 636.09, 636.18]} min-max 10.977
+commit {'B': [857.76, 858.85, 858.05, 858.76, 858.89, 858.31], 'C': [845.89, 845.78, 846.02, 847.17, 844.77, 845.22]} min-max 10.586
+CPU >40% {('B', 32, 2): 40.3, ('C', 32, 4): 48.5, ('B', 200, 7): 42.1}
+32 {'B': 111.87, 'C': 112.43} C/B 1.00501 90% CI 0.9991 1.011 pary [1.006, 1.006, 0.997, 1.0, 1.018, 1.003] bez CPU>40 4 1.0068 TTFT 0.986
+    tok/s kolejno [('B', 106), ('C', 108), ('C', 109), ('B', 108), ('B', 108), ('C', 108), ('C', 112), ('B', 111), ('B', 110), ('C', 110), ('C', 111), ('B', 111), ('B', 114), ('C', 116), ('C', 118), ('B', 118)]
+200 {'B': 108.81, 'C': 110.01} C/B 1.01108 90% CI 0.9965 1.0259 pary [0.999, 0.997, 1.027, 0.992, 1.036, 1.017] bez CPU>40 5 1.01 TTFT 1.011
+    tok/s kolejno [('B', 104), ('C', 105), ('C', 107), ('B', 106), ('B', 106), ('C', 106), ('C', 110), ('B', 110), ('B', 109), ('C', 112), ('C', 106), ('B', 107), ('B', 110), ('C', 114), ('C', 113), ('B', 111)]
+glowne True True True 19:02:00 19:03:54
+pairs/ True True True 19:04:00 19:05:35

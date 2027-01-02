@@ -1,0 +1,24 @@
+"""Składa stronę i porównuje WebAssembly z SafeTensors oraz ONNX na wszystkich zdaniach."""
+import json, subprocess, sys, base64
+from pathlib import Path
+H = Path(__file__).parent; sys.path[:0] = [str(H.parents[2])]
+import numpy as np
+from aim_extensions import Artifact
+JS = """const fs=require('fs'),{czytaj}=require('./czytnik.js'),SILNIK=require('./silnik.js'),P=JSON.parse(fs.readFileSync('plan.json','utf8'));
+const e=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(P.modul,'base64')),{}).exports,S=SILNIK(e,P),M=new Uint8Array(e.memory.buffer);
+const Z=JSON.parse(fs.readFileSync(0,'utf8'));console.log(JSON.stringify(Z.map(t=>{const o=typeof t==='string'?S.uruchom(S.pola(czytaj(t))):S.uruchom(t);return [Buffer.from(M.slice(0,P.input)).toString('base64'),o]})));"""
+Z = [z["text"] for f in ("nauka", "wzory", "sprawdzian-zwykly", "sprawdzian-pulapki") for z in json.loads((H / f"zdania/{f}.json").read_text("utf-8"))]
+kroki = [dict(step=1, tool=t, outcome=o, amount=a, count=o + 7, day=d, month=m, weekday=w, year=2027) for t in range(5) for o in range(5) for a, d, m, w in ((1, 1, 1, 0), (180, 31, 12, 6), (90, 9, 10, 3))]
+R = json.loads(subprocess.run(["node", "-e", JS], input=json.dumps(Z + kroki), cwd=H, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+X = np.stack([np.frombuffer(base64.b64decode(b), np.uint8) for b, _ in R])
+for x in ("safetensors", "onnx"):
+    out, n, st = Artifact((H / f"narzedzia.{x}").read_bytes(), "." + x).run(X)
+    zle = sum(bool(s) or o[:k].tobytes().decode() != t for o, k, s, (_, t) in zip(out, n, st, R)); print(x, len(R), "wejść, różnic", zle); assert not zle
+P = json.loads((H / "plan.json").read_text("utf-8")); s = 2166136261
+for b in base64.b64decode(P["modul"]): s = (s ^ b) * 16777619 & 0xffffffff
+for b in json.dumps([P["slowniki"], P["pola"]], ensure_ascii=False, separators=(",", ":")).encode(): s = (s ^ b) * 16777619 & 0xffffffff
+P.update(suma=s, proby=[[Z[i], R[i][1]] for i in range(0, 360, 6)])
+t = (H / "szablon.html").read_text("utf-8")
+for k, v in (("__CZYTNIK__", (H / "czytnik.js").read_text("utf-8")), ("__SILNIK__", (H / "silnik.js").read_text("utf-8")), ("__DANE__", json.dumps(P, ensure_ascii=False).replace("<", "\\u003c"))):
+    assert t.count(k) == 1; t = t.replace(k, v)
+O = Path(sys.argv[1]); O.mkdir(exist_ok=True); (O / "narzedzia.html").write_text(t, "utf-8", newline="\n"); print("strona", len(t.encode()), "B")

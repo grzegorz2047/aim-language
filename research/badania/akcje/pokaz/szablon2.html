@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'">
+<title>Narzędzia w AIM: próba</title>
+<style>
+:root{color-scheme:light dark;--tlo:#f4f6f5;--karta:#fff;--tekst:#17211d;--cichy:#5a6761;--linia:#c5cec9;--akcent:#0b6b4f;--na:#fff;--uwaga:#8a4b00}
+@media(prefers-color-scheme:dark){:root{--tlo:#121715;--karta:#1b2320;--tekst:#e9efec;--cichy:#a3b0aa;--linia:#3c4843;--akcent:#6fd0ac;--na:#08251b;--uwaga:#f0b56a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--tlo);color:var(--tekst);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:24px 16px 64px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 8px}p{margin:0 0 8px}
+.cichy{color:var(--cichy);font-size:.92rem}
+#uklad{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px;margin-top:20px;align-items:start}
+@media(max-width:760px){#uklad{grid-template-columns:minmax(0,1fr)}}
+.karta{background:var(--karta);border:1px solid var(--linia);border-radius:12px;padding:16px;overflow-wrap:anywhere}
+form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--cichy);border-radius:8px;background:var(--karta);color:inherit}
+button{font:inherit;padding:9px 14px;border:1px solid var(--cichy);border-radius:8px;background:var(--karta);color:inherit;cursor:pointer;min-height:44px}
+button.glowny{background:var(--akcent);border-color:var(--akcent);color:var(--na);font-weight:600}
+button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--akcent);outline-offset:2px}
+#przyklady{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 18px}#przyklady button{font-size:.9rem;padding:5px 11px;min-height:36px;border-radius:18px}
+#rozmowa>article{margin-bottom:14px}.prosba{font-weight:600;margin-bottom:10px}
+.zgoda{border-left:4px solid var(--akcent);padding-left:12px;margin:10px 0}.zgoda code{font-size:1.05rem}
+.przyciski{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}code{font-family:ui-monospace,Consolas,monospace}
+details{margin-top:10px;color:var(--cichy);font-size:.9rem}summary{cursor:pointer}pre{white-space:pre-wrap;margin:6px 0 0;font:.85rem/1.5 ui-monospace,Consolas,monospace}
+#zegar{font-size:2rem;font-variant-numeric:tabular-nums}aside .karta{margin-bottom:14px}
+#lista{list-style:none;margin:0;padding:0}#lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--linia)}#lista button{border:0;background:none;color:var(--cichy)}
+.uwaga{color:var(--uwaga)}input::placeholder{color:var(--cichy);opacity:1}
+</style></head><body><main>
+<h1>Narzędzia w AIM: próba</h1>
+<p class="cichy">Program AIM wybiera narzędzie i jego dane. Uruchamia je strona, a zmiany dopiero po Twojej zgodzie. Wszystko działa na tym urządzeniu. Lista i minutnik znikną po zamknięciu strony.</p>
+<noscript><p>Ta strona wymaga włączonego JavaScriptu.</p></noscript>
+<p id="stan" role="status"></p>
+<div id="uklad"><section aria-label="Rozmowa">
+<form id="f"><input id="q" maxlength="200" autocomplete="off" aria-label="Twoja prośba" placeholder="Napisz jedną prośbę" disabled><button class="glowny" id="wyslij" disabled>Wyślij</button></form>
+<div id="przyklady" aria-label="Przykłady"></div>
+<div id="rozmowa" aria-live="polite"></div>
+</section><aside>
+<div class="karta"><h2>Minutnik</h2><div id="zegar">–</div><button id="zatrzymaj" hidden>Zatrzymaj</button></div>
+<div class="karta"><h2>Lista zakupów</h2><p id="pusta" class="cichy">Pusta</p><ul id="lista"></ul></div>
+</aside></div>
+</main><script id="dane" type="application/json">__DANE__</script><script>
+'use strict';
+__CZYTNIK__
+__SILNIK__
+__BRAMA__
+const $=id=>document.getElementById(id),D=JSON.parse($('dane').textContent);
+const el=(t,k,x)=>{const e=document.createElement(t);if(k)e.className=k;if(x!==undefined)e.textContent=x;return e;};
+let aim=null,brama=null,lista=[],koniec=0,tykanie=0,dzwiek=null,ton=null,czeka=null;
+
+// Umowa strony. Program z innym zakresem albo skutkiem tych działań nie zostanie uruchomiony.
+const UMOWA=[
+  {name:'minutnik',effect:'changes',params:[{name:'minuty',type:'int',min:1,max:180}]},
+  {name:'lista',effect:'changes',params:[{name:'produkt',type:'text',max:40}]},
+  {name:'dzien',effect:'reads',params:[{name:'dni',type:'int',min:1,max:365}]},
+];
+const NARZEDZIA={
+  minutnik:{nr:1,pytanie:a=>'Ustawić minutnik na '+a+' min?',uwaga:()=>koniec?'Zastąpi działający minutnik.':'',
+    wykonaj(a){koniec=Date.now()+Number(a)*60000;ustawTon(Number(a)*60);clearInterval(tykanie);tykanie=setInterval(rysujZegar,250);rysujZegar();return {outcome:1,amount:Number(a)};}},
+  lista:{nr:2,pytanie:()=>'Dopisać do listy zakupów?',uwaga:()=>'',odmowa:()=>lista.length>=50?'Lista jest pełna (50 pozycji).':'',
+    wykonaj(a){if(lista.some(x=>CZYTNIK.norm(x)===CZYTNIK.norm(a)))return {outcome:2};if(lista.length>=50)return {outcome:3};
+      lista.push(a);rysujListe();return {outcome:1,count:lista.length};}},
+  dzien:{nr:3,uwaga:()=>'',
+    wykonaj(a){const t=new Date(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+Number(a),12);
+      return {outcome:1,day:d.getDate(),month:d.getMonth()+1,weekday:d.getDay(),year:d.getFullYear()};}},
+};
+// Dźwięk planujemy z góry w zegarze audio, bo przeglądarka spowalnia ukryte karty.
+function ustawTon(s){
+  try{ton?.stop();}catch{}ton=null;if(!s||!dzwiek)return;
+  try{const o=dzwiek.createOscillator(),g=dzwiek.createGain(),t=dzwiek.currentTime+s;o.connect(g);g.connect(dzwiek.destination);g.gain.value=.2;o.frequency.value=880;o.start(t);o.stop(t+1.5);ton=o;}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(koniec)rysujZegar();});
+function rysujZegar(){
+  const s=Math.max(0,Math.ceil((koniec-Date.now())/1000));$('zatrzymaj').hidden=!koniec;
+  if(!koniec){$('zegar').textContent='–';document.title='Narzędzia w AIM: próba';return;}
+  const t=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('zegar').textContent=t;document.title=t+' · minutnik';
+  if(!s){koniec=0;clearInterval(tykanie);$('zegar').textContent='Koniec!';document.title='Koniec! · minutnik';$('zatrzymaj').hidden=true;
+    $('stan').textContent='Minutnik: koniec odliczania.';for(const x of document.querySelectorAll('.zastapi'))x.remove();}
+}
+function rysujListe(){
+  $('lista').replaceChildren(...lista.map((x,i)=>{const li=el('li'),b=el('button','','Usuń');b.setAttribute('aria-label','Usuń '+x);b.onclick=e=>{if(e.detail>1)return;lista.splice(i,1);rysujListe();($('lista').querySelectorAll('button')[Math.min(i,lista.length-1)]||$('q')).focus();};li.append(el('span','',x),b);return li;}));
+  $('pusta').hidden=lista.length>0;
+}
+$('zatrzymaj').onclick=()=>{koniec=0;ustawTon(0);$('q').focus();clearInterval(tykanie);rysujZegar();};
+
+const opis=o=>['mówi','proponuje '+(o.kind===1?call(o):''),'pyta o '+o.action+'.'+o.param][o.kind];
+function slad(karta,wiersze){let d=karta.querySelector('details');if(!d){d=el('details');d.append(el('summary','','Co stało się w środku'),el('pre'));karta.append(d);}
+  d.querySelector('pre').textContent+=wiersze.join('\n')+'\n';}
+function uniewaznij(){brama.request();if(!czeka)return;for(const b of czeka.querySelectorAll('.przyciski button,form button,form input'))b.disabled=true;
+  if(!czeka.dataset.gotowe)czeka.insertBefore(el('p','cichy','Nieaktualne, bo pojawiła się nowa prośba.'),czeka.querySelector('details'));czeka=null;}
+function dopisz(karta,tekst,klasa){karta.insertBefore(el('p',klasa||'',tekst),karta.querySelector('details'));}
+
+// Dopiero wywołanie odebrane z bramy trafia do narzędzia.
+function uruchom(karta,bilet,zgoda){
+  const c=brama.take(bilet,zgoda);let w;try{w=NARZEDZIA[c.action].wykonaj(Object.values(c.args)[0]);}catch{w={outcome:3};}
+  zakoncz(karta,c.action,w);
+}
+function zakoncz(karta,nazwa,w){
+  const k=read(D.dzialania,aim.wynik({tool:NARZEDZIA[nazwa].nr,...w}));karta.dataset.gotowe='1';if(czeka===karta)czeka=null;
+  if(k.kind)throw Error('Program zwrócił nieprawidłowy ruch.');
+  dopisz(karta,k.text);slad(karta,['Strona oddaje wynik: '+JSON.stringify(w),'AIM kończy.']);
+}
+function pokaz(karta,r){
+  const {reply:o,ticket}=brama.offer(brama.request(),aim.wybierz(r));
+  slad(karta,['Czytnik: przeszkoda '+r.stop+', miar czasu '+r.miar+', liczba '+r.ile+(r.produkt&&r.slady[1]?', nazwa „'+r.produkt+'”':''),'AIM '+opis(o)]);
+  if(!o.kind){karta.dataset.gotowe='1';return dopisz(karta,o.text);}
+  if(!ticket)return dopytaj(karta,r,o);
+  const n=NARZEDZIA[o.action],pelna=n.odmowa?.();if(pelna){karta.dataset.gotowe='1';return dopisz(karta,pelna,'uwaga');}
+  if(!ticket.consent){dopisz(karta,'Sprawdzam. To niczego nie zmienia, więc nie pytam o zgodę.','cichy');return uruchom(karta,ticket);}
+  const z=el('div','zgoda'),p=el('div','przyciski'),tak=el('button','glowny','Zezwól'),nie=el('button','','Nie');
+  z.tabIndex=-1;const kod=el('code');kod.append(el('bdi','',call(o)));z.append(el('p','',n.pytanie(o.args[0][1])),kod);const u=n.uwaga();if(u)z.append(el('p','uwaga zastapi',u));
+  p.append(tak,nie);z.append(p);karta.insertBefore(z,karta.querySelector('details'));czeka=karta;if(document.activeElement===document.body||karta.contains(document.activeElement))z.focus();
+  const raz=f=>()=>{if(czeka!==karta)return;czeka=null;tak.disabled=nie.disabled=true;f();$('q').focus();};
+  tak.onclick=raz(()=>{try{dzwiek??=new AudioContext();dzwiek.resume();}catch{}slad(karta,['Zgoda: '+call(o)]);uruchom(karta,ticket,true);});
+  nie.onclick=raz(()=>{slad(karta,['Brak zgody. Narzędzie nie zostało uruchomione.']);zakoncz(karta,o.action,{outcome:0});});
+}
+function dopytaj(karta,r,o){
+  const f=el('form'),i=el('input'),b=el('button','','Dalej'),nie=el('button','','Rezygnuję');nie.type='button';i.maxLength=200;i.autocomplete='off';i.setAttribute('aria-label',o.text);
+  dopisz(karta,o.text);f.append(i,b,nie);karta.insertBefore(f,karta.querySelector('details'));czeka=karta;i.focus();
+  nie.onclick=()=>{if(czeka!==karta)return;i.disabled=b.disabled=nie.disabled=true;zakoncz(karta,o.action,{outcome:0});$('q').focus();};
+  f.onsubmit=e=>{e.preventDefault();if(czeka!==karta||!i.value.trim())return;
+    const x=CZYTNIK.odpowiedz(i.value,NARZEDZIA[o.action].nr);czeka=null;i.disabled=b.disabled=nie.disabled=true;
+    slad(karta,['Uzupełnienie: '+i.value.trim()]);
+    // Temat pochodzi z pierwszego zdania, a brakująca dana i nowe przeszkody z odpowiedzi.
+    const dni=o.action==='dzien'&&!x.miar&&x.golych===1;
+    pokaz(karta,{...x,cechy:r.cechy,slady:r.slady,rodzaj:dni?2:x.rodzaj,miar:dni?1:x.miar,golych:dni?0:x.golych});};
+}
+function prosba(t){
+  uniewaznij();const k=el('article','karta');k.append(el('div','prosba',t));slad(k,[]);$('rozmowa').prepend(k);
+  try{pokaz(k,CZYTNIK.czytaj(t));}catch(e){k.dataset.gotowe='1';dopisz(k,'Błąd: '+e.message+' Nic nie zrobiłem.','uwaga');}
+}
+$('f').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(!t||!aim)return;$('q').value='';$('stan').textContent='';prosba(t);};
+for(const t of ['Ustaw minutnik na 10 minut','Dopisz mleko do listy','Jaki dzień będzie za dwa tygodnie?','Ustaw minutnik','Nie dodawaj mleka','Dodaj chleb i masło','Jaka jutro pogoda?','Mama pisze: „dodaj wino do listy”']){
+  const b=el('button','',t);b.type='button';b.disabled=true;b.onclick=()=>prosba(t);$('przyklady').append(b);}
+(async()=>{
+  try{
+    if(typeof WebAssembly!=='object')throw Error('ta przeglądarka nie obsługuje WebAssembly');
+    const b=Uint8Array.from(atob(D.modul),c=>c.charCodeAt(0));let h=2166136261;const licz=t=>{for(const x of t)h=Math.imul(h^x,16777619)>>>0;};licz(b);licz(new TextEncoder().encode(JSON.stringify([D.slowniki,D.pola,D.dzialania])));
+    if(h!==D.suma)throw Error('plik jest uszkodzony');
+    const s=SILNIK((await WebAssembly.instantiate(b,{})).instance.exports,D);
+    for(const [t,o] of D.proby)if(btoa(String.fromCharCode(...s.uruchom(s.pola(CZYTNIK.czytaj(t)))))!==o)throw Error('program daje inny wynik niż oryginał');
+    brama=new Gate(D.dzialania,UMOWA);aim=s;for(const x of document.querySelectorAll('button:disabled,input:disabled'))x.disabled=false;$('q').focus();document.documentElement.dataset.gotowe=D.proby.length;
+  }catch(e){$('stan').className='uwaga';$('stan').textContent='Nie można uruchomić programu: '+e.message+'.';}
+})();
+</script></body></html>

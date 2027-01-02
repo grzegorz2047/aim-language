@@ -1,0 +1,22 @@
+# Wszystkie czasy w minutach od wspólnej północy. 65535 oznacza brak.
+record Trip { now:u16le, departure:u16le, arrival:u16le, question:u8 }
+frame t: Trip output 24 {
+    if t.departure >= 2880 || t.question > 2 {
+        print "?"
+    } else {
+        if t.question == 0 {
+            let time = t.departure % 1440
+            if time < 600 { print "0" }
+            print time / 60
+            print ":"
+            if time % 60 < 10 { print "0" }
+            print time % 60
+        } else {
+            if t.question == 1 {
+                if t.now <= t.departure { print t.departure - t.now } else { print "?" }
+            } else {
+                if t.arrival >= t.departure && t.arrival < 2880 { print t.arrival - t.departure } else { print "?" }
+            }
+        }
+    }
+}

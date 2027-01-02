@@ -1,0 +1,49 @@
+# SZKIC: dzisiejszy AIM tego nie czyta. Uruchamia go siec.py z tego folderu.
+# SmolLM2: dostaje numery słów i dla każdego miejsca ocenia, jakie słowo pasuje dalej.
+# N to liczba słów. @ mnoży macierze. mean i softmax działają osobno w każdym wierszu.
+
+const D = 576          # tyle liczb opisuje jedno słowo
+const WARSTW = 30
+const G = 9            # głowice pytań
+const K = 3            # głowice kluczy i treści, każda służy kilku głowicom pytań
+const S = 1536         # rozmiar środka warstwy
+const SLOW = 49152
+
+record Uwaga { pytanie: [f32; D, D], klucz: [f32; D, K * 64], tresc: [f32; D, K * 64], wynik: [f32; D, D] }
+record Myslenie { bramka: [f32; D, S], w_gore: [f32; D, S], w_dol: [f32; S, D] }
+record Warstwa { norma1: [f32; D], uwaga: Uwaga, norma2: [f32; D], myslenie: Myslenie }
+record Wagi { slowa: [f32; SLOW, D], warstwy: [Warstwa; WARSTW], norma: [f32; D] }
+
+model w: Wagi from "pisarz.safetensors"
+
+fn normuj(x: [f32; N, D], skala: [f32; D]) -> [f32; N, D] {
+    return x / sqrt(mean(x * x) + 1e-5) * skala
+}
+
+# Każde słowo zbiera treść z siebie i ze słów wcześniejszych. Przyszłych nie widzi.
+fn uwaga(x: [f32; N, D], p: Uwaga) -> [f32; N, D] {
+    let q = rotary(split_heads(x @ p.pytanie, G), 100000)
+    let k = rotary(split_heads(x @ p.klucz, K), 100000)
+    let v = split_heads(x @ p.tresc, K)
+    let udzial = softmax(hide_future(q @ transpose(repeat_heads(k, G / K)) / sqrt(D / G)))
+    return join_heads(udzial @ repeat_heads(v, G / K)) @ p.wynik
+}
+
+fn mysl(x: [f32; N, D], p: Myslenie) -> [f32; N, D] {
+    return (silu(x @ p.bramka) * (x @ p.w_gore)) @ p.w_dol
+}
+
+net dalej(numery: [token; N]) -> [f32; N, SLOW] {
+    let x = w.slowa[numery]
+    for p in w.warstwy {
+        x = x + uwaga(normuj(x, p.norma1), p.uwaga)
+        x = x + mysl(normuj(x, p.norma2), p.myslenie)
+    }
+    return normuj(x, w.norma) @ transpose(w.slowa)
+}
+
+# Przykłady policzone oryginalnym modelem.
+test "następne słowo" {
+    assert argmax(dalej([504, 260, 2180])[2]) == 282
+    assert argmax(dalej([504, 260, 2180, 282, 260, 808])[5]) == 582
+}

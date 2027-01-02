@@ -1,0 +1,8 @@
+# Liczba liter A z zawijaniem po 255.
+let count: u8 = 0
+for b in input {
+    if b == "A" {
+        count = wrap(count + 1)
+    }
+}
+print count

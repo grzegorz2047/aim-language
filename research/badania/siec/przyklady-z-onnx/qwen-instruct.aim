@@ -1,0 +1,67 @@
+# SZKIC: dzisiejszy AIM tego nie czyta. Uruchamia go siec.py z folderu narzędzia.
+# Kod napisany automatycznie z pliku model_int8.onnx (qwen-instruct).
+# Długość wejścia: N to sequence_length. Z oryginałem porównano długości 1-3, 7, 11, 16-17, 25, 34, 82 i 164. Dłuższych nie sprawdzono.
+# Założenie: attention_mask: same jedynki, czyli wszystkie miejsca są zajęte.
+# Założenie: position_ids: kolejne numery 0, 1, 2, ....
+# Założenie: past_key_values.0.key, past_key_values.0.value, past_key_values.1.key i 45 dalszych: puste, czyli bez pamięci poprzednich słów.
+# Założenie: Jeden przykład naraz, czyli pierwszy wymiar wejścia batch_size równy 1.
+# Zmiana: Liczy tylko wyjście logits. Pozostałe pominięto (48).
+# Zmiana: Wagi zapisane na 8 bitach są rozwinięte do zwykłych liczb.
+# Zmiana: Oryginał zaokrągla liczby do 8 bitów także w trakcie liczenia. Kod liczy bez tego zaokrąglania.
+# Zmierzone: wyniki samego pliku i kodu różnią się najwyżej o 16 przy liczbach do 25.3, w sześciu próbach.
+
+const D = 896         # tyle liczb opisuje jedno miejsce
+const G = 14          # głowice
+const K = 2           # głowice kluczy i treści, każda służy kilku głowicom pytań
+const H = 64          # rozmiar głowicy
+const SLOW = 151936   # tyle słów zna sieć
+const S = 4864        # rozmiar środka warstwy
+const WARSTW = 24
+
+record Uwaga {
+    pytanie: [f32; D, D],
+    pytanie_b: [f32; D],
+    klucz: [f32; D, K * H],
+    klucz_b: [f32; K * H],
+    tresc: [f32; D, K * H],
+    tresc_b: [f32; K * H],
+    wynik: [f32; D, D]
+}
+record Myslenie { bramka: [f32; D, S], w_gore: [f32; D, S], w_dol: [f32; S, D] }
+record Warstwa { norma1: [f32; D], uwaga: Uwaga, norma2: [f32; D], mysl: Myslenie }
+record Wagi { slowa: [f32; SLOW, D], warstwy: [Warstwa; WARSTW], norma: [f32; D] }
+
+model w: Wagi from "qwen-instruct.safetensors"
+
+fn normuj(x: [f32; N, D], skala: [f32; D]) -> [f32; N, D] {
+    return x / sqrt(mean(x * x) + 1e-6) * skala
+}
+
+# Każde słowo zbiera treść z siebie i ze słów wcześniejszych. Przyszłych nie widzi.
+fn uwaga(x: [f32; N, D], p: Uwaga) -> [f32; N, D] {
+    let q = rotary(split_heads(x @ p.pytanie + p.pytanie_b, G), 1000000)
+    let k = rotary(split_heads(x @ p.klucz + p.klucz_b, K), 1000000)
+    let udzial = softmax(hide_future((q @ transpose(repeat_heads(k, G / K))) / sqrt(H)))
+    let v = split_heads(x @ p.tresc + p.tresc_b, K)
+    return join_heads(udzial @ repeat_heads(v, G / K)) @ p.wynik
+}
+
+# Przelicza każdy wiersz osobno.
+fn mysl(x: [f32; N, D], p: Myslenie) -> [f32; N, D] {
+    return (silu(x @ p.bramka) * (x @ p.w_gore)) @ p.w_dol
+}
+
+net siec(numery: [token; N]) -> [f32; N, SLOW] {
+    let x = w.slowa[numery]
+    for p in w.warstwy {
+        x = x + uwaga(normuj(x, p.norma1), p.uwaga)
+        x = x + mysl(normuj(x, p.norma2), p.mysl)
+    }
+    return normuj(x, w.norma) @ transpose(w.slowa)
+}
+
+# Przykłady policzone oryginalnym modelem po zmianach opisanych na górze.
+test "jak oryginał po zmianach" {
+    assert siec([143565, 94974, 103951])[2][0:3] near [6.81687, 9.9043, 7.04847] within 0.003
+    assert siec([136319, 87863, 117854, 126661, 34217, 8437])[5][0:3] near [7.43744, 7.56249, 3.92595] within 0.003
+}

@@ -999,12 +999,12 @@ class NegativeAndInvariants(unittest.TestCase):
         n = 16
         z_lead = np.full(n, 10.0)
         z_m = np.full(n, 5.0)
-        out = {s.ZERO: {"lead": z_lead.copy(), "L6.H0 margin": z_m.copy()}}
+        out = {s.ZERO: {"lead": z_lead.copy(), "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}}
 
         def add_cond(name, harm_free_vec, harm_held_vec, harm_att_vec, m_drop_vec):
-            out[name] = {"lead": z_lead - harm_free_vec, "L6.H0 margin": z_m - m_drop_vec}
-            out[f"{name} | held"] = {"lead": z_lead - harm_held_vec, "L6.H0 margin": z_m.copy()}
-            out[f"{name} | att_only"] = {"lead": z_lead - harm_att_vec, "L6.H0 margin": z_m.copy()}
+            out[name] = {"lead": z_lead - harm_free_vec, "L6.H0 margin": z_m - m_drop_vec, "L7.H0 margin": z_m.copy()}
+            out[f"{name} | held"] = {"lead": z_lead - harm_held_vec, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+            out[f"{name} | att_only"] = {"lead": z_lead - harm_att_vec, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
 
         # Main conditions (all clean positive).
         pair_drop_pos_crossing = np.array([2.0] * 12 + [-1.0] * 4, dtype=np.float64)  # mean=+1.25 > EPS, but draws <= 0!
@@ -1066,12 +1066,27 @@ class NegativeAndInvariants(unittest.TestCase):
         hh_pair = np.full(n, 0.5 + eps, dtype=np.float64)  # removed = 0.5 - 3e-7 < 0.5 -> CAT_MID/UNKNOWN, NOT CAT_HALF
         ha_pair = np.full(n, 0.15 + eps, dtype=np.float64)  # att_only = 0.15 + 3e-7 > 0.15 -> NOT CAT_LOW
 
-        out = {s.ZERO: {"lead": z_lead.copy(), "L6.H0 margin": z_m.copy()}}
+        att_z = np.full((n, s.expected_reader_cols(CFG)), 0.1, dtype=np.float64)
+        out = {
+            s.ZERO: {
+                "lead": z_lead.copy(),
+                "L6.H0 margin": z_m.copy(),
+                "L7.H0 margin": z_m.copy(),
+                "to the first place": att_z.copy(),
+                "to marks own": att_z.copy(),
+            }
+        }
 
         def add_cond(name, hf, hh, ha, md):
-            out[name] = {"lead": z_lead - hf, "L6.H0 margin": z_m - md}
-            out[f"{name} | held"] = {"lead": z_lead - hh, "L6.H0 margin": z_m.copy()}
-            out[f"{name} | att_only"] = {"lead": z_lead - ha, "L6.H0 margin": z_m.copy()}
+            out[name] = {
+                "lead": z_lead - hf,
+                "L6.H0 margin": z_m - md,
+                "L7.H0 margin": z_m.copy(),
+                "to the first place": att_z.copy(),
+                "to marks own": att_z.copy(),
+            }
+            out[f"{name} | held"] = {"lead": z_lead - hh, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+            out[f"{name} | att_only"] = {"lead": z_lead - ha, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
 
         add_cond(s.CLEAN, np.full(n, 2.0), np.full(n, 0.2), np.full(n, 0.1), np.full(n, 1.0))
         add_cond(s.PAIR, hf_pair, hh_pair, ha_pair, np.full(n, 1.0))
@@ -1083,15 +1098,15 @@ class NegativeAndInvariants(unittest.TestCase):
         # Also populate secondary & opis obok conditions so per_document completeness is verified.
         r0, r1 = CFG["readers"]
         for l_s in range(r0, r1 + 1):
-            out[f"{s.PAIR} | held L{l_s}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy()}
+            out[f"{s.PAIR} | held L{l_s}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
         for s_name in CFG["partial_slices"]:
-            out[f"{s.PAIR} | held slice {s_name}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | held later"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | held all_after"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | held {CFG['secondary_head']}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | att_only {CFG['secondary_head']}"] = {"lead": z_lead - ha_pair, "L6.H0 margin": z_m.copy()}
+            out[f"{s.PAIR} | held slice {s_name}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+        out[f"{s.PAIR} | held later"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+        out[f"{s.PAIR} | held all_after"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+        out[f"{s.PAIR} | held {CFG['secondary_head']}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+        out[f"{s.PAIR} | att_only {CFG['secondary_head']}"] = {"lead": z_lead - ha_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
         for g_idx in range(CFG["random_head_groups"]):
-            out[f"{s.PAIR} | held random_group {g_idx}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy()}
+            out[f"{s.PAIR} | held random_group {g_idx}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
         meta_full = dict(
             random_head_groups=s.expected_random_head_groups(CFG["heads"], CFG, seed=s.HEAD_GROUP_SEED),
             head_group_seed=s.HEAD_GROUP_SEED,
@@ -1353,6 +1368,125 @@ class Plan2VerdictBorders(unittest.TestCase):
         self.assertNotIn("ZDANIE 1", buf2.getvalue())
         self.assertNotIn("ZDANIE 2", buf2.getvalue())
         self.assertNotIn("OSOBNE PYTANIE", buf2.getvalue())
+
+    def test_strict_smol_attention_width_63_and_complete_margins(self):
+        """SMOL profile requires exact (64, 63) attention shift matrices and full watch margins on every run."""
+        n_texts = s.SMOL["texts"]
+        exp_cols = s.expected_reader_cols(s.SMOL)
+        self.assertEqual(exp_cols, 63)
+        self.assertEqual(len(s.m_heads(s.SMOL, 63)), 63)
+        with self.assertRaises(ValueError):
+            s.m_heads(s.SMOL, 56)
+
+        # Build a clean synthetic SMOL-shaped raw dict (zero real LLM, zero seed 31013)
+        margin_keys = s.expected_margin_keys(s.SMOL)
+        self.assertEqual(margin_keys, ["L16.H0 margin", "L17.H3 margin", "L18.H6 margin", "L18.H7 margin"])
+        all_conds = [s.ZERO]
+        for cname in s.all_change_names():
+            all_conds.extend([cname, f"{cname} | held", f"{cname} | att_only"])
+        r0, r1 = s.SMOL["readers"]
+        all_conds.extend(f"{s.PAIR} | held L{l}" for l in range(r0, r1 + 1))
+        all_conds.extend(f"{s.PAIR} | held slice {sn}" for sn in s.SMOL["partial_slices"])
+        all_conds.extend([
+            f"{s.PAIR} | held later",
+            f"{s.PAIR} | held all_after",
+            f"{s.PAIR} | held {s.SMOL['secondary_head']}",
+            f"{s.PAIR} | att_only {s.SMOL['secondary_head']}",
+        ])
+        all_conds.extend(f"{s.PAIR} | held random_group {g}" for g in range(s.SMOL["random_head_groups"]))
+
+        def _make_smol_out():
+            base = {}
+            for idx_c, cname in enumerate(all_conds):
+                row = {
+                    "lead": np.full(n_texts, 2.0 - 0.01 * (idx_c % 5), dtype=np.float64),
+                    "to the first place": np.full((n_texts, 63), 0.1, dtype=np.float64),
+                    "to marks own": np.full((n_texts, 63), 0.2, dtype=np.float64),
+                }
+                for mk in margin_keys:
+                    row[mk] = np.full(n_texts, 1.0, dtype=np.float64)
+                base[cname] = row
+            return base
+
+        clean_chk = {k: 0.0 for k in s.REQUIRED_CHECKS}
+        meta_smol = dict(
+            head_group_seed=s.HEAD_GROUP_SEED,
+            model_heads=s.SMOL["heads"],
+            random_head_groups=s.expected_random_head_groups(s.SMOL["heads"], s.SMOL, seed=s.HEAD_GROUP_SEED),
+        )
+        # Valid (64, 63) + all 4 margins -> passes
+        out_ok = _make_smol_out()
+        ev_ok = s.evaluate_run(out_ok, clean_chk, s.SMOL, meta=meta_smol, strict_conditions=True)
+        self.assertTrue(ev_ok["valid"], ev_ok.get("why"))
+
+        # (1) Substitute (64, 56) width in SMOL -> MUST fail judge & evaluate_run
+        out_56 = _make_smol_out()
+        out_56[s.PAIR]["to the first place"] = np.full((n_texts, 56), 0.1, dtype=np.float64)
+        out_56[s.PAIR]["to marks own"] = np.full((n_texts, 56), 0.2, dtype=np.float64)
+        with self.assertRaises(ValueError):
+            s.judge(out_56, s.SMOL, meta=meta_smol, bootstrap_draws=50, strict_conditions=True)
+        ev_56 = s.evaluate_run(out_56, clean_chk, s.SMOL, meta=meta_smol, strict_conditions=True)
+        self.assertFalse(ev_56["valid"])
+        self.assertFalse(ev_56["verdicts_emitted"])
+
+        # (2) Drop L17.H3 margin in PAIR -> MUST fail judge & evaluate_run
+        out_no_l17 = _make_smol_out()
+        del out_no_l17[s.PAIR]["L17.H3 margin"]
+        with self.assertRaises(ValueError):
+            s.judge(out_no_l17, s.SMOL, meta=meta_smol, bootstrap_draws=50, strict_conditions=True)
+        ev_no_l17 = s.evaluate_run(out_no_l17, clean_chk, s.SMOL, meta=meta_smol, strict_conditions=True)
+        self.assertFalse(ev_no_l17["valid"])
+        self.assertFalse(ev_no_l17["verdicts_emitted"])
+
+    def test_monotonic_timeout_enforced_after_last_block(self):
+        """Single MAX_RUN_SECONDS monotonic clock guard must abort when exceeded during the final block."""
+        self.assertEqual(s.MAX_RUN_SECONDS, 20 * 60)
+        m = net(0, "tylko_przez_uwage")
+        w = texts(65040, 4)
+        cfg_2blk = dict(CFG, block=2)
+
+        # Fake monotonic clock: stays within budget on every pre-put check, then jumps over MAX_RUN_SECONDS
+        # right before the post-block stop() of the final block (block 2).
+        t_now = [1000.0]
+        saved_flags = []
+        stop_calls = [0]
+
+        def fake_clock():
+            return t_now[0]
+
+        stop_fn = s.make_runtime_stop(t_now[0], clock=fake_clock, peak=None, max_seconds=s.MAX_RUN_SECONDS)
+
+        def tracked_stop():
+            stop_calls[0] += 1
+            stop_fn()
+
+        def spy_save(out_, chk_, done, finalized=False, meta=None):
+            saved_flags.append((done, finalized))
+            # After block 1 completes (done == 2), push clock past budget only AFTER block 2's puts run:
+            # simulate slow final block by advancing clock once the second block begins saving/finishing.
+            if done == 2 and not finalized:
+                # Let block 2's pre-put checks see 1199s, then trip on post-block check via tell()
+                t_now[0] = 1000.0 + s.MAX_RUN_SECONDS - 1.0
+
+        def spy_tell(msg):
+            if msg == "texts 4/4":
+                # Final block finished computation just past MAX_RUN_SECONDS
+                t_now[0] = 1000.0 + s.MAX_RUN_SECONDS + 0.5
+
+        with self.assertRaises(SystemExit) as cm:
+            s.measure(
+                m,
+                w,
+                cfg_2blk,
+                control_seed=65041,
+                tell=spy_tell,
+                stop=tracked_stop,
+                save=spy_save,
+            )
+        self.assertIn("time limit", str(cm.exception))
+        # Must NEVER have emitted a finalized=True save after exceeding timeout on the last block
+        self.assertFalse(any(fin for _, fin in saved_flags), saved_flags)
+        self.assertGreater(stop_calls[0], 0)
 
 
 if __name__ == "__main__":

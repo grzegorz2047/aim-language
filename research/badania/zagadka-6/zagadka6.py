@@ -43,6 +43,8 @@ BOOTSTRAP_METHOD = "linear"
 BOOTSTRAP_GENERATOR = "PCG64"
 HEAD_GROUP_SEED = 60602
 EPS_DENOM = 1e-12
+MAX_RUN_SECONDS = 20 * 60
+MAX_MEMORY_BYTES = 6_000_000_000
 
 TEXTS, EXACT, DRAWN, MARK, LIKE = 64, 1e-4, 8, 0.1, 0.2
 
@@ -808,8 +810,10 @@ def measure(
 
         tell(f"texts {which[-1] + 1}/{n_all}")
         del clean, note, x_clean_ref, x_zero, seen, zero_att, zero_att_recomp, pair_free_att, pair_free_att_recomp
+        stop()
         save(out, chk, int(which[-1]) + 1, finalized=False, meta=meta)
 
+    stop()
     worst(
         "values that are not finite",
         float(sum(int((~np.isfinite(v)).sum()) for x in out.values() for v in x.values())),
@@ -999,9 +1003,34 @@ def judge_l16h0_question(pair_drop_stat, ctrl_ratios):
     return dict(precondition_ok=True, verdict=verdict)
 
 
-def m_heads(cfg, n_cols):
+def expected_reader_cols(cfg):
+    if "readers" not in cfg or "heads" not in cfg or cfg["heads"] is None:
+        raise ValueError("cfg must define 'readers' and positive integer 'heads'")
     a, b = cfg["readers"]
-    per = n_cols // (b - a + 1)
+    n_heads = int(cfg["heads"])
+    if n_heads <= 0 or b < a:
+        raise ValueError(f"invalid readers={cfg['readers']!r} or heads={n_heads!r}")
+    return (int(b) - int(a) + 1) * n_heads
+
+
+def expected_margin_keys(cfg):
+    watch = cfg.get("watch")
+    if not isinstance(watch, dict):
+        raise ValueError("cfg must define 'watch' head groups")
+    keys = [f"{h} margin" for grp in watch.values() for h in grp]
+    if not keys:
+        raise ValueError("cfg['watch'] must contain at least one copying head")
+    return keys
+
+
+def m_heads(cfg, n_cols):
+    exp_cols = expected_reader_cols(cfg)
+    if int(n_cols) != exp_cols:
+        raise ValueError(
+            f"attention matrix width {n_cols} != expected {exp_cols} for readers={cfg['readers']} heads={cfg['heads']}"
+        )
+    a, b = cfg["readers"]
+    per = int(cfg["heads"])
     return [f"L{l}.H{h}" for l in range(a, b + 1) for h in range(per)]
 
 
@@ -1028,8 +1057,20 @@ def judge(
     if strict_conditions and cfg.get("texts") is not None and n_texts != int(cfg["texts"]):
         raise ValueError(f"text count {n_texts} != profile cfg['texts']={cfg['texts']}")
 
-    # Validate exact leading dimension == n_texts on EVERY metric in EVERY condition (no length-1 margins or truncation!).
+    exp_cols = expected_reader_cols(cfg)
+    exp_margins = expected_margin_keys(cfg)
+    exp_margins_set = set(exp_margins)
+
+    # Validate exact leading dimension == n_texts, exact 2-D attention width (n_texts, exp_cols),
+    # and complete watch-head margins on EVERY measured condition.
     for cond_name, metrics in out.items():
+        has_first = "to the first place" in metrics
+        has_marks = "to marks own" in metrics
+        if has_first != has_marks:
+            raise ValueError(
+                f"incomplete attention shift matrices in {cond_name!r}: "
+                f"to_the_first_place={has_first}, to_marks_own={has_marks}"
+            )
         for metric_name, arr_raw in metrics.items():
             arr = np.asarray(arr_raw, dtype=np.float64)
             if arr.ndim < 1 or arr.shape[0] != n_texts:
@@ -1041,6 +1082,19 @@ def judge(
                     raise ValueError(
                         f"expected 1-D shape ({n_texts},) for {cond_name!r}.{metric_name!r}, got {arr.shape}"
                     )
+            if metric_name in ("to the first place", "to marks own"):
+                if arr.shape != (n_texts, exp_cols):
+                    raise ValueError(
+                        f"expected 2-D shape ({n_texts}, {exp_cols}) for {cond_name!r}.{metric_name!r}, got {arr.shape}"
+                    )
+        if "lead" in metrics:
+            for mk in exp_margins:
+                if mk not in metrics or np.asarray(metrics[mk], dtype=np.float64).shape != (n_texts,):
+                    raise ValueError(f"missing or mismatched margin {mk!r} for {cond_name!r}")
+            if strict_conditions:
+                extra_m = sorted(k for k in metrics if k.endswith(" margin") and k not in exp_margins_set)
+                if extra_m:
+                    raise ValueError(f"unexpected margin keys {extra_m} in {cond_name!r}")
 
     # Validate full condition completeness (no silent omission or renumbering of groups!).
     l16_margin_key = f"{cfg['watch']['previous'][0]} margin"
@@ -1053,6 +1107,14 @@ def judge(
     for k_m in (ZERO, PAIR, *(fn(d) for fn in KINDS.values() for d in range(DRAWN))):
         if l16_margin_key not in out[k_m] or np.asarray(out[k_m][l16_margin_key]).shape != (n_texts,):
             raise ValueError(f"missing or mismatched margin {l16_margin_key!r} for {k_m!r}")
+    if strict_conditions:
+        att_required_conds = (ZERO, CLEAN, PAIR, MORE, *(fn(d) for fn in KINDS.values() for d in range(DRAWN)))
+        for k_att in att_required_conds:
+            for att_key in ("to the first place", "to marks own"):
+                if att_key not in out[k_att] or np.asarray(out[k_att][att_key], dtype=np.float64).shape != (n_texts, exp_cols):
+                    raise ValueError(
+                        f"missing or mismatched attention matrix {att_key!r} (expected ({n_texts}, {exp_cols})) for {k_att!r}"
+                    )
 
     r0_c, r1_c = cfg["readers"]
     n_rg_c = int(cfg.get("random_head_groups", 0))
@@ -1392,8 +1454,8 @@ def judge(
     else:
         random_head_groups_res = None
 
-    # Copying-head margins across all measured conditions.
-    margin_keys = [k for k in out[ZERO] if k.endswith(" margin")]
+    # Copying-head margins across all measured conditions (exact profile watch-head list).
+    margin_keys = list(exp_margins)
     margins = {
         c: {mk.split()[0]: float((np.asarray(out[c][mk], float) - np.asarray(out[ZERO][mk], float)).mean()) for mk in margin_keys}
         for c in out
@@ -1767,9 +1829,20 @@ def again(path, expected_profile=None):
     return ev
 
 
-def main(mode):
+def make_runtime_stop(began, *, clock=time.monotonic, peak=None, max_seconds=MAX_RUN_SECONDS, max_memory_bytes=MAX_MEMORY_BYTES):
+    """Build monotonic runtime and peak-memory guard using a single pre-registered limit."""
+    def _stop():
+        if clock() - began > max_seconds:
+            raise SystemExit("STOPPED: time limit")
+        if peak is not None and peak() > max_memory_bytes:
+            raise SystemExit("STOPPED: memory limit")
+    return _stop
+
+
+def main(mode, *, clock=time.monotonic, max_seconds=MAX_RUN_SECONDS):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    began, last = time.time(), [0.0]
+    began = clock()
+    last = [began]
     if mode == "trial":
         from testy6 import CFG, net, texts
 
@@ -1797,16 +1870,13 @@ def main(mode):
     except ImportError:
         peak = None
 
-    def stop():
-        if time.time() - began > 20 * 60:
-            raise SystemExit("STOPPED: time limit")
-        if peak and peak() > 6_000_000_000:
-            raise SystemExit("STOPPED: memory limit")
+    stop = make_runtime_stop(began, clock=clock, peak=peak, max_seconds=max_seconds, max_memory_bytes=MAX_MEMORY_BYTES)
 
     def tell(t):
-        if time.time() - last[0] > 60:
-            last[0] = time.time()
-            print(round(last[0] - began), "s", t, flush=True)
+        now = clock()
+        if now - last[0] > 60:
+            last[0] = now
+            print(round(now - began), "s", t, flush=True)
 
     def write(path, **more):
         d = dict(seed=run_seed, config=cfg, words=words.tolist(), files=getattr(m, "files", None)) | more
@@ -1829,11 +1899,11 @@ def main(mode):
         if done != shown[0] or finalized:
             shown[0] = done
             tag = "FINALIZED" if finalized else "SAVED"
-            print(tag, "raw-" + name, "texts", done, "seconds", round(time.time() - began), flush=True)
+            print(tag, "raw-" + name, "texts", done, "seconds", round(clock() - began), flush=True)
 
     expected = forecast(m, words, cfg)
     print("FORECAST", round(expected / 60, 1), "minutes at most", flush=True)
-    if expected > 24 * 60:
+    if expected > max_seconds:
         raise SystemExit("STOPPED: too slow here, nothing was measured")
 
     out, chk, meta = measure(
@@ -1846,6 +1916,7 @@ def main(mode):
         stop=stop,
         save=save,
     )
+    stop()
     ev = evaluate_run(out, chk, cfg, meta=meta)
     write(
         name,
@@ -1866,7 +1937,7 @@ def main(mode):
         "sha256",
         hashlib.sha256(Path(name).read_bytes()).hexdigest(),
         "seconds",
-        round(time.time() - began),
+        round(clock() - began),
         "texts",
         len(words),
         "numpy",

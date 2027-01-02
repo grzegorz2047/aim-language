@@ -8,9 +8,12 @@ import importlib.util
 import fixtures as fx
 audit = sys.modules.get("audit")
 if audit is None:
-    _audit_spec = importlib.util.spec_from_file_location("audit", S / "e14/pkg/audit.py")
+    _audit_path = S / "e14/pkg/audit.py"
+    if not _audit_path.is_file():
+        raise ModuleNotFoundError(f"No module named 'audit' in {_audit_path.parent}", name="audit", path=str(_audit_path))
+    _audit_spec = importlib.util.spec_from_file_location("audit", _audit_path)
     if _audit_spec is None or _audit_spec.loader is None:
-        raise ImportError(f"Cannot load M4-E14 audit module from {S / 'e14/pkg/audit.py'}")
+        raise ImportError(f"Cannot load M4-E14 audit module from {_audit_path}")
     audit = importlib.util.module_from_spec(_audit_spec)
     sys.modules["audit"] = audit
     try:

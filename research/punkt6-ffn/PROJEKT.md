@@ -26,6 +26,15 @@ Katalog `research/punkt6-ffn/` zawiera **samowystarczalny, lokalnie reprodukowal
 3. **Granice proporcji uwagi, diagnostyka `< 4 KiB` i most 30 warstw FFN ↔ Uwaga (`attn_proportions.py`, `ffn_attn_bridge.py`):**
    - Ciasne dwupoziomowe górne ograniczenie top-`k` z water-fillingiem Lagrange'a, certyfikowany czysty-NumPy LP na atomach Venna dla przedziału `[M_min, M_max]`, bezwarunkowa wierzchołkowa dolna granica `L2` dla zmiennych proporcji na `12` odczytach, kontrprzykłady (`CE 1a`, `CE 1b`, `CE 3a`, `CE 3b`) oraz walidacja skończoności i maski przyczynowej wejść uwagi.
    - Zwarta diagnostyka per-pozycja `GroupPositionDiagnostic` (`1 180 B` binarnie + CRC32) rozróżniająca Klasy I/II/III i mieszanki adwersarialne, adapter do `netdbg/address_cells.py` (`48 B` FP64), rozszerzenie post-`O` `PostOV0HeadRecord` (`52 B`/głowicę, `≤ 64 B`) oraz jawne indeksowanie nagłówków CSV po identyfikatorze głowicy `L{l}.H{h}` w `ffn_attn_bridge.py`.
+4. **Ślepy zestaw falsyfikacyjny v2 oraz hybrydowy eksporter całego bloku Attention + FFN (`slepy_zestaw_ffn_v2.py`, `hybrid_block_exporter.py`, [RAPORT_SLEPY_V2_I_HYBRYDA.md](RAPORT_SLEPY_V2_I_HYBRYDA.md)):**
+   - Trudniejszy, ściśle odseparowany ślepy zestaw v2 (`18` przypadków adwersarialnych na mini-transformerach syntetycznych: osłabione reguły `< 80%`, organiczna pułapka skali RMSNorm, ataki ujemnymi/poza-zakresowymi ID tokenów, piki na `pos == 1` z/bez pozycji, częściowe widmo i brakujące klasy pozycji Etapu A) — `18/18` (`100%`) dokładnych werdyktów bez wycieku etykiet do runnera.
+   - Samowystarczalny, utwardzony kompilator całych jedno- i wielowarstwowych bloków hybrydowych (GQA Attention: `active_pos0_bias`, `sparse_prev_selector`, `differential_gqa` + podział SwiGLU FFN) do deterministycznych plików `.safetensors` (`F32` i IEEE-754 RNE `BF16`), `.aimdata`, `.multi.aim` i `.onnx` przez `aim_lang.net.multi.read_multi`, z weryfikacją w `onnxruntime` CPU oraz dokładnym audytem bajtów (`0 B` rozbieżności ładunku na syntetycznych wymiarach SmolLM2-135M).
+
+## Kontrakt użycia Etapu A → Etapu B (`ffn_controls.py`)
+
+Funkcja `evaluate_stage_b(...)` sprawdza spójność strukturalną zamrożonego zamka Etapu A, poprawność parametrów wszystkich reguł (w tym zagnieżdżonych `trigger_rule`) oraz rozłączność prefiksów `>= 5` tokenów Etapu B względem zamrożonego indeksu `stage_a_prefix_sha256`, ale nie przyjmuje na wejściu samego korpusu `stage_a`. Przed uruchomieniem oceny w Etapie B wywołujący musi więc:
+1. zachować oryginalny, wcześniej zamrożony skrót `plan_sha256` z Etapu A (nie akceptować odświeżonych sum kontrolnych z niezweryfikowanego pliku),
+2. wywołać jawnie `verify_stage_a_lock(lock, stage_a=stage_a)` wobec rzeczywistego korpusu Etapu A, aby potwierdzić zgodność `stage_a_prefix_sha256` oraz `stage_a_unique_token_ids` z danymi discovery.
 
 ## Budżet bajtów (`SmolLM2-135M`: `d=576, H=1536`, `BF16`, spójny narzut `B_hdr=256 B`)
 
@@ -45,4 +54,4 @@ Każdy pojedynczy neuron SwiGLU kosztuje `3 * d * 2 = 3 456 B` w `BF16`. Poniżs
 PYTHONDONTWRITEBYTECODE=1 python -I -B -m unittest discover -s research/punkt6-ffn -p "test_*.py" -v
 ```
 
-Wszystkie `6` plików testowych (`test_attn_proportions.py`, `test_ffn_aim_proto.py`, `test_ffn_attn_bridge.py`, `test_ffn_controls.py`, `test_ffn_net_exporter.py`, `test_ffn_v2.py`) działa w pełni lokalnie na danych syntetycznych (zero pobierania wag LLM). Testy wymagające zewnętrznych archiwów pomiarowych aktywują się wyłącznie przez opcjonalne zmienne środowiskowe (`AIM_FFN_REPORT_PATH`, `AIM_ADDRESSES_JSON`, `AIM_DYNAMIC_RESULT_GZ`, `AIM_LIMITS_JSON`, `AIM_CONTRASTS_JSON`, `AIM_PILOT_CSV_PATH`, `AIM_DEBUGGER_ROOT`) i czysto się pomijają, gdy archiwów brak.
+Wszystkie `8` plików testowych (`test_attn_proportions.py`, `test_ffn_aim_proto.py`, `test_ffn_attn_bridge.py`, `test_ffn_controls.py`, `test_ffn_net_exporter.py`, `test_ffn_v2.py`, `test_slepy_zestaw_ffn_v2.py`, `test_hybrid_block_exporter.py`) działa w pełni lokalnie na danych syntetycznych (zero pobierania wag LLM). Testy wymagające zewnętrznych archiwów pomiarowych aktywują się wyłącznie przez opcjonalne zmienne środowiskowe (`AIM_FFN_REPORT_PATH`, `AIM_ADDRESSES_JSON`, `AIM_DYNAMIC_RESULT_GZ`, `AIM_LIMITS_JSON`, `AIM_CONTRASTS_JSON`, `AIM_PILOT_CSV_PATH`, `AIM_DEBUGGER_ROOT`) i czysto się pomijają, gdy archiwów brak.

@@ -599,6 +599,113 @@ class TestIsoEnergyUniqueOutlierControls(unittest.TestCase):
         self.assertFalse(sg_short["enforced"])
         self.assertEqual(sg_short["status"], "skipped_insufficient_rows")
 
+    def test_t20_pos1_boundary_and_weak_secondary_spike_regressions(self) -> None:
+        # 1) T=20 pos==1 spike + noise AND T=32 pos==1 with 19x1000 + 1x50 weak spike:
+        #    MUST be REJECTED both WITHOUT positions (median-centered top-5% trim) AND WITH
+        #    positions (all_rows + pos_ge1 + Stage-A dominant-position exclusion guard).
+        for length, weak in ((20, False), (32, True)):
+            n, d, width = 20 * length, 8, 42
+            rng = np.random.default_rng(42)
+            pos = np.arange(n, dtype=np.int64) % length
+            spike = pos == 1
+
+            def _batch():
+                x = rng.standard_normal((n, d))
+                x[spike, 0] = 8.0
+                if weak:
+                    x[spike, 1] = 1.0
+                    x[1, 1] = 0.05
+                h = rng.standard_normal((n, width))
+                h[spike, 0] = 1000.0 * x[spike, 1] if weak else 1000.0
+                h[:, 1] = 0.0
+                return x, h
+
+            def _pred(rule, x):
+                direction, threshold, above, below = rule
+                high = (x @ direction) > threshold
+                return np.where(high[:, None], x[:, 1, None] * above if weak else above, below)
+
+            def _fit(x, y, direction):
+                if direction is None:
+                    direction = (x - x.mean(0)).T @ (y[:, 0] - y[:, 0].mean())
+                    direction /= np.linalg.norm(direction)
+                scores = x @ direction
+                cands = []
+                for q in (1.0 / length, 1.0 - 1.0 / length):
+                    thr = float(np.quantile(scores, q, method="midpoint" if weak else "linear"))
+                    hi = scores > thr
+                    if weak:
+                        feat = x[hi, 1]
+                        above = (feat @ y[hi]) / (feat @ feat)
+                    else:
+                        above = y[hi].mean(0)
+                    rule = (direction, thr, above, y[~hi].mean(0))
+                    cands.append((float(np.mean((_pred(rule, x) - y) ** 2)), rule))
+                return min(cands, key=lambda pair: pair[0])[1]
+
+            xa, ha = _batch()
+            xb, hb = _batch()
+            down = rng.standard_normal((d, width))
+            down[:, 0] = 1.0
+
+            res_no_pos = ctrl2.evaluate_unique_outlier_controls(
+                xa, ha, xb, hb, down, [0, 1], _fit, _pred, seed=0,
+            )
+            self.assertEqual(res_no_pos["verdict"], "REJECTED", msg=(length, weak, False, res_no_pos))
+            self.assertEqual(res_no_pos["claim_scope"], "retained_rows_after_top5pct_trim_only")
+            self.assertFalse(res_no_pos["checks"]["non_spike_recovery_ok"])
+            self.assertGreater(res_no_pos["spike_guard"]["n_trimmed_b"], 0)
+
+            res_with_pos = ctrl2.evaluate_unique_outlier_controls(
+                xa, ha, xb, hb, down, [0, 1], _fit, _pred, pos_a=pos, pos_b=pos, seed=0,
+            )
+            self.assertEqual(res_with_pos["verdict"], "REJECTED", msg=(length, weak, True, res_with_pos))
+            self.assertEqual(res_with_pos["claim_scope"], "position_stratified_pos0_and_stage_a_dominant_pos")
+            self.assertTrue(res_with_pos["dominant_pos_guard"]["triggered"])
+            self.assertEqual(res_with_pos["dominant_pos_guard"]["stage_a_dominant_pos"], 1)
+            self.assertFalse(res_with_pos["checks"]["dominant_pos_exclusion_ok"])
+            self.assertIn("failed_dominant_pos_exclusion_guard", res_with_pos["failure_reasons"])
+
+        # 2) Genuine content rule across ALL pos>=1 positions (even alongside a pos==0 spike!)
+        #    MUST still PASS with positions supplied (dominant_pos_guard not falsely triggered).
+        rng2 = np.random.default_rng(7799)
+        d2, H2, n2 = 16, 128, 400
+        pos2 = np.arange(n2, dtype=np.int64) % 20
+        Xa2 = rng2.standard_normal((n2, d2))
+        Xb2 = rng2.standard_normal((n2, d2))
+        layer2 = proto.SwiGLULayer.random(d2, H2, seed=7799, dtype=np.float64)
+        Ha2 = layer2.hidden(Xa2, dtype=np.float64)
+        Hb2 = layer2.hidden(Xb2, dtype=np.float64)
+        Wd2 = layer2.down.copy()
+        Wd2[:, :4] = 0.0
+        u_t = rng2.standard_normal(d2)
+        u_t /= np.linalg.norm(u_t)
+        v1 = rng2.standard_normal(d2)
+        v1 /= np.linalg.norm(v1)
+        v2 = rng2.standard_normal(d2)
+        v2 /= np.linalg.norm(v2)
+        Wd2[:, 0] = rng2.standard_normal(d2) * 100.0
+        Wd2[:, 1] = rng2.standard_normal(d2) * 100.0
+        for X_c, H_c in ((Xa2, Ha2), (Xb2, Hb2)):
+            g_on = (X_c @ u_t > 0.0).astype(np.float64)
+            H_c[:, 0] = g_on * (X_c @ v1)
+            H_c[:, 1] = g_on * (X_c @ v2)
+            H_c[:, 2:4] = 0.0
+
+        def _fit_pw2(X, Y, u_fixed):
+            return exp2.fit_piecewise_rank2(X, Y, u_fixed=u_fixed, quantiles=(0.35, 0.5, 0.65), rank=2, ridge=1e-6)
+
+        def _eval_pw2(rule, X):
+            return exp2.eval_v2_rule(rule, X, dtype=np.float64)
+
+        res_genuine = ctrl2.evaluate_unique_outlier_controls(
+            Xa2, Ha2, Xb2, Hb2, Wd2, [0, 1, 2, 3], _fit_pw2, _eval_pw2,
+            pos_a=pos2, pos_b=pos2, seed=42,
+        )
+        self.assertEqual(res_genuine["verdict"], "PASSED", msg=res_genuine)
+        self.assertFalse(res_genuine["dominant_pos_guard"]["triggered"])
+        self.assertTrue(res_genuine["checks"]["dominant_pos_exclusion_ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

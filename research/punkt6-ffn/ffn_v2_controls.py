@@ -16,11 +16,14 @@ Implements three complementary Stage-A -> Stage-B local controls:
      tests whether the learned trigger direction u carries genuine signal beyond random directions.
 
 Also enforces separate `pos == 0` vs `pos >= 1` baseline means when positions are supplied,
-and a sparse-spike variance recovery guard (`>90%` variance in top `<=5%` rows, `n >= 20`)
-evaluated on `pos >= 1` when positions are supplied (or on all rows when positions are omitted).
-Note on heuristic scope: without `pos_a`/`pos_b`, a recurring single-position spike satisfies
-`1/T <= 5%` for sequence length `T >= 20`; for shorter sequences (`T < 20`), supply `pos_a`/`pos_b`
-to separate `pos == 0` explicitly.
+a Stage-A dominant-position exclusion guard (when one `pos >= 1` position carries >50% and
+>3x uniform share of Stage-A `pos >= 1` variance), and a median-centered sparse-spike guard
+(`>90%` squared distance in top `floor(0.05 * n)` rows, `n >= 20`) evaluated on BOTH `pos >= 1`
+and `all_rows` when positions are supplied.
+Note on heuristic scope: without `pos_a`/`pos_b`, row trimming only guarantees recovery on the
+retained `>=95%` rows (`claim_scope = "retained_rows_after_top5pct_trim_only"`); a recurring
+single-position spike lies inside `floor(0.05 * n)` when `T >= 20` (`1/T <= 5%`), and for
+shorter sequences (`T < 20`) explicit `pos_a`/`pos_b` must be supplied.
 """
 
 from __future__ import annotations
@@ -181,15 +184,15 @@ def _spike_dominance_check(
     scope: str = "all_rows",
     eps: float = 1e-12,
 ) -> dict[str, Any]:
-    """Detect sparse mega-spike dominance (>90% variance in top <=5% rows, n >= 20).
+    """Detect sparse mega-spike dominance (>90% squared distance in top floor(5%) rows, n >= 20).
 
-    When evaluated on `all_rows` (positions omitted), a once-per-sequence spike lies inside
-    the top 5% window when sequence length `T >= 20` (`1/T <= 0.05`); for `T < 20` supply
-    `pos_a`/`pos_b` so `pos == 0` is separated explicitly. When evaluated on `pos_ge1`
-    (positions supplied), catches sparse spikes occurring at `pos >= 1` (e.g. `pos == 1`
-    for `T >= 21`). Always reports `scope`, `status`, and `enforced`.
+    Uses Stage-A coordinate-wise median as the outlier-ranking center so large one-sided spikes
+    do not shift the reference center and hide weaker secondary spikes of the same sign.
+    Always reports `scope`, `status`, `enforced`, and exact trim counts (`n_rows_b`, `n_trimmed_b`,
+    `n_retained_b`, `trimmed_fraction_b`). When positions are omitted, guarantees recovery only on
+    the retained rows after trimming `floor(0.05 * n_b)` rows.
     """
-    n_b = y_b.shape[0]
+    n_b = int(y_b.shape[0])
     if n_b < 20 or y_a.shape[0] < 20:
         return {
             "scope": scope,
@@ -198,9 +201,13 @@ def _spike_dominance_check(
             "spike_dominated": False,
             "top5_var_share": 0.0,
             "non_spike_recovery": None,
+            "n_rows_b": n_b,
+            "n_trimmed_b": 0,
+            "n_retained_b": n_b,
+            "trimmed_fraction_b": 0.0,
         }
-    mu_a = np.mean(y_a, axis=0)
-    row_var_b = np.mean((y_b - mu_a[None, :]) ** 2, axis=1)
+    center_a = np.median(y_a, axis=0)
+    row_var_b = np.mean((y_b - center_a[None, :]) ** 2, axis=1)
     total_var_b = float(np.sum(row_var_b))
     if total_var_b <= eps:
         return {
@@ -210,6 +217,10 @@ def _spike_dominance_check(
             "spike_dominated": False,
             "top5_var_share": 0.0,
             "non_spike_recovery": None,
+            "n_rows_b": n_b,
+            "n_trimmed_b": 0,
+            "n_retained_b": n_b,
+            "trimmed_fraction_b": 0.0,
         }
 
     k_top = max(1, int(0.05 * n_b))
@@ -223,10 +234,14 @@ def _spike_dominance_check(
             "spike_dominated": False,
             "top5_var_share": top5_share,
             "non_spike_recovery": None,
+            "n_rows_b": n_b,
+            "n_trimmed_b": 0,
+            "n_retained_b": n_b,
+            "trimmed_fraction_b": 0.0,
         }
 
-    # Evaluate recovery on the remaining >=95% non-spike rows against Stage-A non-spike mean
-    row_var_a = np.mean((y_a - mu_a[None, :]) ** 2, axis=1)
+    # Evaluate recovery on the remaining >=95% retained rows against Stage-A retained-row mean
+    row_var_a = np.mean((y_a - center_a[None, :]) ** 2, axis=1)
     k_top_a = max(1, int(0.05 * y_a.shape[0]))
     non_spike_a = np.argsort(row_var_a)[: max(1, y_a.shape[0] - k_top_a)]
     non_spike_b = order_b[k_top:]
@@ -243,6 +258,10 @@ def _spike_dominance_check(
         "spike_dominated": True,
         "top5_var_share": top5_share,
         "non_spike_recovery": ns_rec,
+        "n_rows_b": n_b,
+        "n_trimmed_b": int(k_top),
+        "n_retained_b": int(non_spike_b.size),
+        "trimmed_fraction_b": float(k_top / n_b),
     }
 
 
@@ -325,8 +344,9 @@ def evaluate_unique_outlier_controls(
     if rec_s is None:
         return {"verdict": "INSUFFICIENT_SIGNAL", "reason": "zero_stage_b_variance_in_S"}
 
-    # Separate pos>=1 recovery when positions supplied, plus sparse-spike guard
-    # (evaluated on pos>=1 subset when positions are supplied, or on all_rows otherwise).
+    # Separate pos>=1 recovery when positions supplied, plus median-centered sparse-spike
+    # guard (evaluated on BOTH pos>=1 and all_rows when positions are supplied, or all_rows
+    # otherwise) and Stage-A dominant-position exclusion guard.
     rec_s_pos_ge1: float | None = None
     ok_pos_ge1 = True
     if mu_rest_s is not None and pos_b_arr is not None:
@@ -334,27 +354,104 @@ def evaluate_unique_outlier_controls(
         rec_s_pos_ge1 = _mse_recovery(y_s_b[ge1], pred_s_b[ge1], np.broadcast_to(mu_rest_s, (int(np.sum(ge1)), d)))
         ok_pos_ge1 = rec_s_pos_ge1 is not None and rec_s_pos_ge1 >= min_recovery_vs_mean
 
+    spike_diag_all = _spike_dominance_check(y_s_a, y_s_b, pred_s_b, scope="all_rows")
     if separate_pos0 and pos_a_arr is not None and pos_b_arr is not None:
         ge1_a = pos_a_arr != 0
         ge1_b = pos_b_arr != 0
         if bool(np.any(ge1_a)) and bool(np.any(ge1_b)):
-            spike_diag = _spike_dominance_check(y_s_a[ge1_a], y_s_b[ge1_b], pred_s_b[ge1_b], scope="pos_ge1")
+            spike_diag_ge1 = _spike_dominance_check(y_s_a[ge1_a], y_s_b[ge1_b], pred_s_b[ge1_b], scope="pos_ge1")
         else:
-            spike_diag = {
+            spike_diag_ge1 = {
                 "scope": "pos_ge1",
                 "status": "skipped_no_pos_ge1_rows",
                 "enforced": False,
                 "spike_dominated": False,
                 "top5_var_share": 0.0,
                 "non_spike_recovery": None,
+                "n_rows_b": int(np.sum(ge1_b)),
+                "n_trimmed_b": 0,
+                "n_retained_b": int(np.sum(ge1_b)),
+                "trimmed_fraction_b": 0.0,
             }
-    else:
-        spike_diag = _spike_dominance_check(y_s_a, y_s_b, pred_s_b, scope="all_rows")
+        spike_diag = dict(spike_diag_ge1)
+        spike_diag["all_rows_guard"] = spike_diag_all
 
-    ok_non_spike = True
-    if spike_diag["enforced"] and spike_diag["spike_dominated"]:
-        ns_r = spike_diag["non_spike_recovery"]
-        ok_non_spike = ns_r is not None and ns_r >= min_recovery_vs_mean
+        ok_ge1_spike = (
+            not (spike_diag_ge1["enforced"] and spike_diag_ge1["spike_dominated"])
+            or (spike_diag_ge1["non_spike_recovery"] is not None and spike_diag_ge1["non_spike_recovery"] >= min_recovery_vs_mean)
+        )
+        ok_all_spike = (
+            not (spike_diag_all["enforced"] and spike_diag_all["spike_dominated"])
+            or (spike_diag_all["non_spike_recovery"] is not None and spike_diag_all["non_spike_recovery"] >= min_recovery_vs_mean)
+        )
+        ok_non_spike = bool(ok_ge1_spike and ok_all_spike)
+
+        # Stage-A dominant-position exclusion guard (select dominant pos>=1 EXCLUSIVELY in Stage A)
+        uniq_pos_a = np.unique(pos_a_arr[ge1_a]) if bool(np.any(ge1_a)) else np.array([], dtype=np.int64)
+        if uniq_pos_a.size >= 2 and mu_rest_s is not None:
+            mu_ge1_a = np.mean(y_s_a[ge1_a], axis=0)
+            sq_a = np.mean((y_s_a - mu_ge1_a[None, :]) ** 2, axis=1)
+            tot_ge1_sq_a = float(np.sum(sq_a[ge1_a]))
+            pos_sq_vals = [float(np.sum(sq_a[pos_a_arr == p])) for p in uniq_pos_a]
+            best_i = int(np.argmax(pos_sq_vals))
+            p_dom = int(uniq_pos_a[best_i])
+            dom_share_a = (pos_sq_vals[best_i] / tot_ge1_sq_a) if tot_ge1_sq_a > 1e-12 else 0.0
+            dom_triggered = bool(tot_ge1_sq_a > 1e-12 and dom_share_a > max(0.50, 3.0 / float(uniq_pos_a.size)))
+            if dom_triggered:
+                keep_a = (pos_a_arr != 0) & (pos_a_arr != p_dom)
+                keep_b = (pos_b_arr != 0) & (pos_b_arr != p_dom)
+                if bool(np.any(keep_a)) and bool(np.any(keep_b)):
+                    mu_excl_a = np.mean(y_s_a[keep_a], axis=0)
+                    rec_excl = _mse_recovery(
+                        y_s_b[keep_b],
+                        pred_s_b[keep_b],
+                        np.broadcast_to(mu_excl_a, (int(np.sum(keep_b)), d)),
+                    )
+                    ok_dom_pos = bool(rec_excl is not None and rec_excl >= min_recovery_vs_mean)
+                    dom_status = "enforced_triggered"
+                else:
+                    rec_excl = None
+                    ok_dom_pos = False
+                    dom_status = "triggered_no_remaining_positions"
+            else:
+                rec_excl = None
+                ok_dom_pos = True
+                dom_status = "enforced_not_position_dominated"
+            dominant_pos_diag: dict[str, Any] = {
+                "status": dom_status,
+                "enforced": True,
+                "triggered": dom_triggered,
+                "stage_a_dominant_pos": p_dom,
+                "stage_a_dominant_pos_var_share": float(dom_share_a),
+                "recovery_excluding_dominant_pos": rec_excl,
+            }
+        else:
+            ok_dom_pos = True
+            dominant_pos_diag = {
+                "status": "skipped_insufficient_distinct_positions",
+                "enforced": False,
+                "triggered": False,
+                "stage_a_dominant_pos": None,
+                "stage_a_dominant_pos_var_share": 0.0,
+                "recovery_excluding_dominant_pos": None,
+            }
+        claim_scope = "position_stratified_pos0_and_stage_a_dominant_pos"
+    else:
+        spike_diag = spike_diag_all
+        ok_non_spike = (
+            not (spike_diag["enforced"] and spike_diag["spike_dominated"])
+            or (spike_diag["non_spike_recovery"] is not None and spike_diag["non_spike_recovery"] >= min_recovery_vs_mean)
+        )
+        ok_dom_pos = True
+        dominant_pos_diag = {
+            "status": "skipped_positions_omitted",
+            "enforced": False,
+            "triggered": False,
+            "stage_a_dominant_pos": None,
+            "stage_a_dominant_pos_var_share": 0.0,
+            "recovery_excluding_dominant_pos": None,
+        }
+        claim_scope = "retained_rows_after_top5pct_trim_only"
 
     # Control 1 & 1b: 20 uniform random k-groups AND 20 per-neuron profile-matched k-groups
     iso_groups, pairwise_disjoint = sample_iso_energy_groups(H, s_idx, n_iso_groups=n_iso_groups, seed=seed)
@@ -440,7 +537,7 @@ def evaluate_unique_outlier_controls(
     rt_max = float(np.max(rand_trig_recs))
     rt_mean = float(np.mean(rand_trig_recs))
 
-    ok_threshold = (rec_s >= min_recovery_vs_mean) and ok_pos_ge1 and ok_non_spike
+    ok_threshold = (rec_s >= min_recovery_vs_mean) and ok_pos_ge1 and ok_non_spike and ok_dom_pos
     ok_iso = (rec_s > iso_max) and (rec_s > iso_mean + iso_margin)
     ok_profile = (rec_s > prof_max) and (rec_s > prof_mean + iso_margin)
     ok_trigger = (rec_s > rt_max) and (rec_s > rt_mean + trigger_margin)
@@ -452,6 +549,8 @@ def evaluate_unique_outlier_controls(
         reasons.append("below_80pct_pos_ge1_recovery_threshold")
     if not ok_non_spike:
         reasons.append("failed_non_spike_recovery_guard")
+    if not ok_dom_pos:
+        reasons.append("failed_dominant_pos_exclusion_guard")
     if not ok_iso:
         reasons.append("failed_iso_energy_random_groups")
     if not ok_profile:
@@ -469,6 +568,7 @@ def evaluate_unique_outlier_controls(
     return {
         "verdict": verdict,
         "failure_reasons": reasons,
+        "claim_scope": claim_scope,
         "group_s": s_idx,
         "stage_a_rms_s": rms_s,
         "s_concentration": {
@@ -479,6 +579,7 @@ def evaluate_unique_outlier_controls(
         "recovery_vs_mean_s": float(rec_s),
         "recovery_vs_mean_s_pos_ge1": rec_s_pos_ge1,
         "spike_guard": spike_diag,
+        "dominant_pos_guard": dominant_pos_diag,
         "threshold": float(min_recovery_vs_mean),
         "iso_energy_controls": {
             "n_requested": int(n_iso_groups),
@@ -510,6 +611,7 @@ def evaluate_unique_outlier_controls(
             "recovery_ge_threshold": ok_threshold,
             "pos_ge1_recovery_ok": ok_pos_ge1,
             "non_spike_recovery_ok": ok_non_spike,
+            "dominant_pos_exclusion_ok": ok_dom_pos,
             "spike_guard_enforced": bool(spike_diag["enforced"]),
             "spike_guard_scope": spike_diag["scope"],
             "spike_guard_status": spike_diag["status"],

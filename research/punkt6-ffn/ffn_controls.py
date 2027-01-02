@@ -1579,6 +1579,102 @@ def _thresholds_from_dict(data: Any) -> FalsificationThresholds:
     return FalsificationThresholds(**kwargs)
 
 
+def _validate_rule_params(
+    params: Any,
+    *,
+    vocab_size: int | None,
+    d_model: int | None,
+    err_cls: type[Exception],
+    label: str,
+    _depth: int = 0,
+) -> None:
+    """Recursively validate replacement rule parameters (shared by builder and lock verifier)."""
+    if _depth > 4:
+        raise err_cls(f"{label}: excessive nesting depth in rule parameters")
+    if type(params) is not dict or type(params.get("family")) is not str:
+        raise err_cls(f"{label}: rule parameters must be a dict with string 'family'")
+    fam = params["family"]
+
+    def _is_finite_scalar(val: Any) -> bool:
+        return (
+            not isinstance(val, bool)
+            and isinstance(val, (int, float, np.integer, np.floating))
+            and math.isfinite(float(val))
+        )
+
+    def _check_vec(key: str, expected_d: int | None) -> int:
+        if key not in params:
+            raise err_cls(f"{label}: missing vector field {key!r}")
+        arr = np.asarray(params[key], dtype=np.float64)
+        if arr.ndim != 1 or arr.shape[0] < 1 or not bool(np.all(np.isfinite(arr))):
+            raise err_cls(f"{label}.{key}: must be a non-empty finite 1D float array")
+        if expected_d is not None and int(arr.shape[0]) != expected_d:
+            raise err_cls(f"{label}.{key}: length {arr.shape[0]} != expected d_model={expected_d}")
+        return int(arr.shape[0])
+
+    if fam == "token_lookup":
+        for req in ("vocab_size", "table_tokens", "table_vecs", "default_vec"):
+            if req not in params:
+                raise err_cls(f"{label}: missing required field {req!r} for token_lookup")
+        p_vocab = params["vocab_size"]
+        if isinstance(p_vocab, bool) or not isinstance(p_vocab, (int, np.integer)) or int(p_vocab) < 2:
+            raise err_cls(f"{label}.vocab_size: must be an integer >= 2")
+        p_vocab_i = int(p_vocab)
+        if vocab_size is not None and p_vocab_i != vocab_size:
+            raise err_cls(f"{label}.vocab_size ({p_vocab_i}) != model vocab_size ({vocab_size})")
+        eff_vocab = vocab_size if vocab_size is not None else p_vocab_i
+        tt = _validate_token_vector(
+            params["table_tokens"],
+            min_len=0,
+            vocab_size=eff_vocab,
+            err_cls=err_cls,
+            label=f"{label}.table_tokens",
+        )
+        if len(set(tt.tolist())) != int(tt.shape[0]):
+            raise err_cls(f"{label}.table_tokens contains duplicate token IDs")
+        d_eff = _check_vec("default_vec", d_model)
+        tv = np.asarray(params["table_vecs"], dtype=np.float64)
+        if tv.ndim != 2 or tv.shape != (int(tt.shape[0]), d_eff) or not bool(np.all(np.isfinite(tv))):
+            raise err_cls(
+                f"{label}.table_vecs: expected finite 2D array of shape ({tt.shape[0]}, {d_eff}), got {tv.shape}"
+            )
+    elif fam == "threshold_rank1":
+        if "tau" not in params or not _is_finite_scalar(params["tau"]):
+            raise err_cls(f"{label}.tau: must be a finite scalar")
+        d_eff = d_model
+        for vk in ("u", "mu_lo", "mu_hi", "x_hi_mean", "w_hi", "v_hi"):
+            d_eff = _check_vec(vk, d_eff)
+    elif fam == "constant_mean":
+        _check_vec("mu", d_model)
+    elif fam == "gate_only_threshold":
+        if "tau" not in params or not _is_finite_scalar(params["tau"]):
+            raise err_cls(f"{label}.tau: must be a finite scalar")
+        d_eff = d_model
+        for vk in ("u", "mu_lo", "mu_hi"):
+            d_eff = _check_vec(vk, d_eff)
+    elif fam == "foreign_composite":
+        for req in ("trigger_rule", "trigger_mu", "trigger_proj", "out_dir", "mu_base", "match_scale", "scale_factor"):
+            if req not in params:
+                raise err_cls(f"{label}: missing required field {req!r} for foreign_composite")
+        _validate_rule_params(
+            params["trigger_rule"],
+            vocab_size=vocab_size,
+            d_model=d_model,
+            err_cls=err_cls,
+            label=f"{label}.trigger_rule",
+            _depth=_depth + 1,
+        )
+        d_eff = d_model
+        for vk in ("trigger_mu", "trigger_proj", "out_dir", "mu_base"):
+            d_eff = _check_vec(vk, d_eff)
+        if not _is_finite_scalar(params["scale_factor"]):
+            raise err_cls(f"{label}.scale_factor: must be a finite scalar")
+        if params["match_scale"] is not None and not _is_finite_scalar(params["match_scale"]):
+            raise err_cls(f"{label}.match_scale: must be None or a finite scalar")
+    else:
+        raise err_cls(f"{label}: unknown rule family {fam!r}")
+
+
 def build_stage_a_lock(
     model: MiniTransformer,
     stage_a: TokenDataset,
@@ -1727,6 +1823,13 @@ def build_stage_a_lock(
     if aim_params_override is not None:
         # Caller-supplied Stage-A rule (e.g. scale-only impostor in Canary 3a or gate-only in Canary 4)
         aim_params_s = dict(aim_params_override)
+        _validate_rule_params(
+            aim_params_s,
+            vocab_size=v_sz,
+            d_model=model.config.d_model,
+            err_cls=ValueError,
+            label="aim_params_override",
+        )
     else:
         aim_params_s = fit_rule(
             family,
@@ -1943,18 +2046,43 @@ def verify_stage_a_lock(
     if lock["plan_sha256"] != canonical_sha256(body):
         raise StageALockError("plan_sha256 mismatch: Stage-A lock was tampered with")
 
-    # Validate any locked token_lookup table_tokens lie strictly in [0, vocab_size)
+    # Validate all locked rule parameters (including nested foreign_composite.trigger_rule)
     fp_lock = lock["frozen_params"]
-    for fp_key in ("aim_params_s", "foreign_params"):
-        rule_p = fp_lock.get(fp_key)
-        if type(rule_p) is dict and rule_p.get("table_tokens") is not None:
-            _validate_token_vector(
-                rule_p["table_tokens"],
-                min_len=0,
-                vocab_size=v_bound,
-                err_cls=StageALockError,
-                label=f"{fp_key}.table_tokens",
-            )
+    req_fp_keys = {
+        "calib_mean_s",
+        "calib_mean_s_pos0",
+        "calib_mean_s_rest",
+        "aim_params_s",
+        "foreign_params",
+        "foreign_wrong_trigger",
+        "foreign_wrong_direction",
+        "random_fits",
+    }
+    if not req_fp_keys <= set(fp_lock.keys()):
+        raise StageALockError("Invalid frozen_params keys in lock")
+    d_bound = model.config.d_model if model is not None else None
+    for cm_key in ("calib_mean_s", "calib_mean_s_pos0", "calib_mean_s_rest"):
+        cm_arr = np.asarray(fp_lock[cm_key], dtype=np.float64)
+        if cm_arr.ndim != 1 or cm_arr.shape[0] < 1 or not bool(np.all(np.isfinite(cm_arr))):
+            raise StageALockError(f"Invalid {cm_key} vector in lock")
+        if d_bound is not None and int(cm_arr.shape[0]) != d_bound:
+            raise StageALockError(f"{cm_key} dimension mismatch in lock")
+    for fp_key in ("aim_params_s", "foreign_params", "foreign_wrong_trigger", "foreign_wrong_direction"):
+        _validate_rule_params(
+            fp_lock[fp_key],
+            vocab_size=v_bound,
+            d_model=d_bound,
+            err_cls=StageALockError,
+            label=fp_key,
+        )
+    if lock["aim_params_source"] == "stage_a_fit" and fp_lock["aim_params_s"]["family"] != lock["family"]:
+        raise StageALockError("aim_params_s.family does not match lock['family']")
+    if fp_lock["foreign_params"]["family"] != lock["family"]:
+        raise StageALockError("foreign_params.family does not match lock['family']")
+    if fp_lock["foreign_wrong_trigger"]["family"] != "foreign_composite":
+        raise StageALockError("foreign_wrong_trigger must have family 'foreign_composite'")
+    if fp_lock["foreign_wrong_direction"]["family"] != "foreign_composite":
+        raise StageALockError("foreign_wrong_direction must have family 'foreign_composite'")
 
     # Verify strict index bounds [0, d_ff) and disjointness between S, donor S', and all R_m
     k = lock["group_size"]
@@ -2012,19 +2140,28 @@ def verify_stage_a_lock(
         seen_neurons.update(rn)
 
     random_fits = lock["frozen_params"].get("random_fits", [])
-    if len(random_fits) != len(controls["groups"]):
+    if type(random_fits) is not list or len(random_fits) != len(controls["groups"]):
         raise StageALockError("random_fits count does not match matched_controls groups count")
     for rf, grp in zip(random_fits, controls["groups"]):
-        if rf["slot"] != grp["slot"] or rf["neurons"] != grp["neurons"]:
+        if type(rf) is not dict or rf.get("slot") != grp["slot"] or rf.get("neurons") != grp["neurons"]:
             raise StageALockError("random_fits slot/neurons do not match matched_controls")
-        if type(rf.get("aim_params")) is dict and rf["aim_params"].get("table_tokens") is not None:
-            _validate_token_vector(
-                rf["aim_params"]["table_tokens"],
-                min_len=0,
-                vocab_size=v_bound,
-                err_cls=StageALockError,
-                label="random_fits.table_tokens",
-            )
+        for cm_key in ("calib_mean", "calib_mean_pos0", "calib_mean_rest"):
+            if cm_key not in rf:
+                raise StageALockError(f"random_fits missing {cm_key}")
+            cm_arr = np.asarray(rf[cm_key], dtype=np.float64)
+            if cm_arr.ndim != 1 or cm_arr.shape[0] < 1 or not bool(np.all(np.isfinite(cm_arr))):
+                raise StageALockError(f"Invalid random_fits.{cm_key}")
+            if d_bound is not None and int(cm_arr.shape[0]) != d_bound:
+                raise StageALockError(f"random_fits.{cm_key} dimension mismatch")
+        _validate_rule_params(
+            rf.get("aim_params"),
+            vocab_size=v_bound,
+            d_model=d_bound,
+            err_cls=StageALockError,
+            label=f"random_fits[{rf['slot']}].aim_params",
+        )
+        if rf["aim_params"]["family"] != lock["family"]:
+            raise StageALockError("random_fits.aim_params.family does not match lock['family']")
 
     if model is not None and lock["model_sha256"] != model.weights_sha256():
         raise StageALockError("model_sha256 mismatch: model weights changed after Stage-A lock")
@@ -2040,6 +2177,11 @@ def verify_stage_a_lock(
             raise StageALockError("stage_a_row_sha256 mismatch")
         if sorted(stage_a.context_sha256s()) != ctx_hashes_a:
             raise StageALockError("stage_a_context_sha256 mismatch")
+        if stage_a.prefix_sha256s(min_prefix_len=5) != prefix_hashes_a:
+            raise StageALockError("stage_a_prefix_sha256 mismatch")
+        expected_tok_ids_a = sorted(int(t) for t in np.unique(stage_a.tokens[:, :-1]))
+        if expected_tok_ids_a != tok_ids_a:
+            raise StageALockError("stage_a_unique_token_ids mismatch")
     if stage_b is not None:
         _validate_token_matrix(
             stage_b.tokens, n_ids=len(stage_b.ids), vocab_size=v_bound, err_cls=StageALockError, label="stage_b.tokens"

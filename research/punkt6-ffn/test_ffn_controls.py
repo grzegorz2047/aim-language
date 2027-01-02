@@ -1336,6 +1336,76 @@ class TestFFNControlsHarness(unittest.TestCase):
             with self.assertRaises(StageALockError, msg=f"{field_name}={bad_val!r}"):
                 evaluate_stage_b(m_s, bad_plan, ds_b)
 
+    def test_stage_a_prefix_index_and_nested_rule_validator_regressions(self):
+        from copy import deepcopy
+        from ffn_controls import canonical_sha256, causal_prefix_sha256s
+
+        cfg = MiniTransformerConfig(vocab_size=16, d_model=8, d_ff=16, n_layers=2, n_heads=2)
+        model = init_random_transformer(cfg, seed=10)
+
+        def _rehash(plan: dict) -> dict:
+            plan["params_sha256"] = canonical_sha256(plan["frozen_params"])
+            body = {k: v for k, v in plan.items() if k != "plan_sha256"}
+            plan["plan_sha256"] = canonical_sha256(body)
+            return plan
+
+        # 1) Incomplete stage_a_prefix_sha256 (11/12) and tampered stage_a_unique_token_ids
+        #    MUST be rejected when stage_a is supplied to verify_stage_a_lock!
+        a = _make_dataset("A", 6, 7, 16, 110)
+        b = _make_dataset("B", 6, 7, 16, 210)
+        b.tokens[0, :5] = a.tokens[0, :5]
+        b.tokens[0, 5] = (a.tokens[0, 5] + 1) % 16
+        complete = build_stage_a_lock(
+            model, a, b.ids, family="token_lookup", group_size=2,
+            num_controls=2, l2_rel_tol=1.0, fire_rel_tol=1.0, seed=10,
+        )
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(complete, model=model, stage_a=a, stage_b=b)
+
+        incomplete = deepcopy(complete)
+        incomplete["stage_a_prefix_sha256"].remove(causal_prefix_sha256s(a.tokens[0])[0])
+        _rehash(incomplete)
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(incomplete, model=model, stage_a=a, stage_b=b)
+
+        bad_tok_ids = deepcopy(complete)
+        bad_tok_ids["stage_a_unique_token_ids"] = bad_tok_ids["stage_a_unique_token_ids"][1:]
+        _rehash(bad_tok_ids)
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(bad_tok_ids, model=model, stage_a=a)
+
+        # 2) Nested foreign_wrong_trigger.trigger_rule.table_tokens[0] = -1 and duplicate
+        #    table_tokens in aim_params_s MUST be rejected by BOTH builder and lock verifier!
+        a2 = _make_dataset("A", 6, 6, 16, 110)
+        b2 = _make_dataset("B", 6, 6, 16, 210)
+        ctrl = build_stage_a_lock(
+            model, a2, b2.ids, family="token_lookup", group_size=2,
+            num_controls=2, l2_rel_tol=1.0, fire_rel_tol=1.0, seed=10,
+        )
+        nested_neg = deepcopy(ctrl)
+        nested_neg["frozen_params"]["foreign_wrong_trigger"]["trigger_rule"]["table_tokens"][0] = -1
+        _rehash(nested_neg)
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(nested_neg, model=model, stage_a=a2, stage_b=b2)
+        with self.assertRaises(StageALockError):
+            evaluate_stage_b(model, nested_neg, b2)
+
+        dup_rule = deepcopy(ctrl["frozen_params"]["aim_params_s"])
+        dup_rule["table_tokens"][1] = dup_rule["table_tokens"][0]
+        with self.assertRaises(ValueError):
+            build_stage_a_lock(
+                model, a2, b2.ids, family="token_lookup", group_size=2,
+                num_controls=2, l2_rel_tol=1.0, fire_rel_tol=1.0,
+                aim_params_override=dup_rule, seed=10,
+            )
+        dup_plan = deepcopy(ctrl)
+        dup_plan["frozen_params"]["aim_params_s"] = dup_rule
+        _rehash(dup_plan)
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(dup_plan, model=model, stage_a=a2, stage_b=b2)
+        with self.assertRaises(StageALockError):
+            evaluate_stage_b(model, dup_plan, b2)
+
 
 if __name__ == "__main__":
     unittest.main()

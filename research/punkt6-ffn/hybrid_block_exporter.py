@@ -450,8 +450,11 @@ def _rms_norm_np(x: np.ndarray, w: np.ndarray, eps: float = 1e-5) -> np.ndarray:
 def _softmax_np(scores: np.ndarray) -> np.ndarray:
     s = np.asarray(scores, dtype=np.float32)
     m = np.max(s, axis=-1, keepdims=True)
-    e = np.exp(s - m)
-    return e / np.sum(e, axis=-1, keepdims=True)
+    m_safe = np.where(np.isfinite(m), m, np.float32(0.0))
+    with np.errstate(over="ignore", invalid="ignore"):
+        e = np.where(np.isneginf(s), np.float32(0.0), np.exp(s - m_safe)).astype(np.float32)
+    den = np.sum(e, axis=-1, keepdims=True, dtype=np.float32)
+    return np.where(den > np.float32(0.0), e / den, np.float32(0.0)).astype(np.float32)
 
 
 def _silu_np(z: np.ndarray) -> np.ndarray:
@@ -467,8 +470,16 @@ def make_causal_mask(seq_len: int) -> np.ndarray:
         raise ValueError("seq_len must be >= 1.")
     mask = np.zeros((sl, sl), dtype=np.float32)
     triu = np.triu(np.ones((sl, sl), dtype=bool), k=1)
-    mask[triu] = -1e9
+    mask[triu] = np.float32(-np.inf)
     return mask
+
+
+def _apply_causal_mask_np(scores: np.ndarray, causal_mask: np.ndarray) -> np.ndarray:
+    sl = scores.shape[0]
+    triu = np.triu(np.ones((sl, sl), dtype=bool), k=1)
+    cm = np.asarray(causal_mask, dtype=np.float32)
+    mask_bool = triu | (cm < np.float32(0.0))
+    return np.where(mask_bool, np.float32(-np.inf), np.asarray(scores, dtype=np.float32))
 
 
 def eval_ffn_rule(
@@ -801,13 +812,13 @@ def eval_block_reference(
             o_diff = q(spec["o_diff"])
             q1 = x_norm1 @ w_q[:, h * d_h : (h + 1) * d_h]
             q2 = x_norm1 @ w_q[:, h2 * d_h : (h2 + 1) * d_h]
-            a1 = _softmax_np((q1 @ k_all[:, g, :].T) * scale + causal_mask)
-            a2 = _softmax_np((q2 @ k_all[:, g, :].T) * scale + causal_mask)
+            a1 = _softmax_np(_apply_causal_mask_np((q1 @ k_all[:, g, :].T) * scale, causal_mask))
+            a2 = _softmax_np(_apply_causal_mask_np((q2 @ k_all[:, g, :].T) * scale, causal_mask))
             z_diff = (a1 - lam * a2) @ v_all[:, g, :]
             attn_proj = attn_proj + (z_diff @ o_diff)
             continue
         q_h = x_norm1 @ w_q[:, h * d_h : (h + 1) * d_h]
-        a_h = _softmax_np((q_h @ k_all[:, g, :].T) * scale + causal_mask)
+        a_h = _softmax_np(_apply_causal_mask_np((q_h @ k_all[:, g, :].T) * scale, causal_mask))
         z_h = a_h @ v_all[:, g, :]
         o_h = w_o[h * d_h : (h + 1) * d_h, :]
         attn_proj = attn_proj + (z_h @ o_h)
@@ -1014,11 +1025,11 @@ def _emit_single_layer_graph(
             nodes += [
                 f"    let {p}qk_h{h} = MatMul({p}q_h{h}, {p}kt_{g})",
                 f"    let {p}qks_h{h} = Mul({p}qk_h{h}, {p}inv_sqrt_dh)",
-                f"    let {p}s_h{h} = Add({p}qks_h{h}, causal_mask)",
+                f"    let {p}s_h{h} = Where(_cm_cond, _cm_neg_inf, {p}qks_h{h})",
                 f"    let {p}a_h{h} = Softmax({p}s_h{h}, axis=-1)",
                 f"    let {p}qk_h{h2} = MatMul({p}q_h{h2}, {p}kt_{g})",
                 f"    let {p}qks_h{h2} = Mul({p}qk_h{h2}, {p}inv_sqrt_dh)",
-                f"    let {p}s_h{h2} = Add({p}qks_h{h2}, causal_mask)",
+                f"    let {p}s_h{h2} = Where(_cm_cond, _cm_neg_inf, {p}qks_h{h2})",
                 f"    let {p}a_h{h2} = Softmax({p}s_h{h2}, axis=-1)",
                 f"    let {p}lam_h{h} = Constant(value=f32 [{_fmt_float(lam)}])",
                 f"    let {p}a2_scaled_h{h} = Mul({p}lam_h{h}, {p}a_h{h2})",
@@ -1034,7 +1045,7 @@ def _emit_single_layer_graph(
         nodes += [
             f"    let {p}qk_h{h} = MatMul({p}q_h{h}, {p}kt_{g})",
             f"    let {p}qks_h{h} = Mul({p}qk_h{h}, {p}inv_sqrt_dh)",
-            f"    let {p}s_h{h} = Add({p}qks_h{h}, causal_mask)",
+            f"    let {p}s_h{h} = Where(_cm_cond, _cm_neg_inf, {p}qks_h{h})",
             f"    let {p}a_h{h} = Softmax({p}s_h{h}, axis=-1)",
             f"    let {p}z_h{h} = MatMul({p}a_h{h}, {p}v_{g})",
         ]
@@ -1287,6 +1298,23 @@ def compile_hybrid_stack(
         inputs_decl.append(f"    pos: [i64; {sl}]")
     if uses_mask:
         inputs_decl.append(f"    causal_mask: [f32; {sl}, {sl}]")
+        neg_inf_hex = helper.make_tensor("", T.FLOAT, [1], [float("-inf")]).SerializeToString().hex()
+        nodes = [
+            "    let _cm_zero_i64 = Constant(value=i64 0)",
+            f"    let _cm_limit_i64 = Constant(value=i64 {sl})",
+            "    let _cm_step_i64 = Constant(value=i64 1)",
+            "    let _cm_range = Range(_cm_zero_i64, _cm_limit_i64, _cm_step_i64)",
+            f"    let _cm_row_shape = Constant(value=i64 [{sl}, 1])",
+            f"    let _cm_col_shape = Constant(value=i64 [1, {sl}])",
+            "    let _cm_rows = Reshape(_cm_range, _cm_row_shape)",
+            "    let _cm_cols = Reshape(_cm_range, _cm_col_shape)",
+            "    let _cm_future = Greater(_cm_cols, _cm_rows)",
+            "    let _cm_zero_f32 = Constant(value=f32 [0.0])",
+            "    let _cm_extra = Less(causal_mask, _cm_zero_f32)",
+            "    let _cm_cond = Or(_cm_future, _cm_extra)",
+            f'    let _cm_neg_inf = Constant(value=tensor "{neg_inf_hex}")',
+            *nodes,
+        ]
 
     multi_src = "\n".join([
         f"opset {opset} ir {ir_version} multi",

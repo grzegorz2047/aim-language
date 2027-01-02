@@ -189,6 +189,33 @@ class TestBlindSuiteV2(unittest.TestCase):
         self.assertEqual(res11_a["verdict"], res11_b["verdict"])
         self.assertAlmostEqual(res11_a["recovery_vs_mean_s"], res11_b["recovery_vs_mean_s"], places=12)
 
+    def test_05_scorer_enforces_exact_id_coverage_and_finiteness(self) -> None:
+        # 18 duplicate copies of one passing result MUST be rejected (cannot score 18/18)
+        dup_18 = [dict(self.results[0]) for _ in range(18)]
+        with self.assertRaises(ValueError):
+            sv2.score_blind_suite_v2(dup_18)
+
+        # Missing one case (17/18) MUST be rejected
+        with self.assertRaises(ValueError):
+            sv2.score_blind_suite_v2(list(self.results[:-1]))
+
+        # Unknown case_id MUST be rejected
+        extra_bad = [dict(r) for r in self.results]
+        extra_bad[-1]["case_id"] = "BLIND-V2-99"
+        with self.assertRaises(ValueError):
+            sv2.score_blind_suite_v2(extra_bad)
+
+        # +inf and NaN in recovery metrics MUST fail min_* thresholds (never pass via +inf >= min)
+        for bad_val in (float("inf"), float("-inf"), float("nan")):
+            mutated = [dict(r) for r in self.results]
+            mutated[0]["recovery_vs_mean_kl"] = bad_val
+            mutated[10]["recovery_vs_mean_s"] = bad_val
+            scored = sv2.score_blind_suite_v2(mutated)
+            self.assertEqual(scored["exact_matches"], 16)
+            by_id = {r["case_id"]: r for r in scored["rows"]}
+            self.assertFalse(by_id["BLIND-V2-01"]["passed"])
+            self.assertFalse(by_id["BLIND-V2-11"]["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

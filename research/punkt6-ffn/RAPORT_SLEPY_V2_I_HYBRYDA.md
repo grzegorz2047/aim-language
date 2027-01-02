@@ -98,14 +98,14 @@ Każda warstwa została skompilowana realnym `aim_lang.net.multi.read_multi` zar
 
 ## 4. Audyt testów, higieny plików i skrótów SHA-256
 
-- **Testy jednostkowe (`python -I -B -m unittest discover -s <dir> -p "test_*.py" -v`):** **`11 / 11 OK`** (`37,59 s`, `0` błędów, `0` pominiętych).
-  - `test_hybrid_block_exporter.py`: `7 / 7 OK`
-  - `test_slepy_zestaw_ffn_v2.py`: `4 / 4 OK` (w tym pełny przebieg `18 / 18` zestawu ślepego v2)
+- **Testy jednostkowe (`python -I -B -m unittest discover -s <dir> -p "test_*.py" -v`):** **`13 / 13 OK`** (`0` błędów, `0` pominiętych).
+  - `test_hybrid_block_exporter.py`: `8 / 8 OK` (w tym test niezmienności prefiksu `0 ULP` pod maską `Where` z `-inf` dla logitów `[-2,5e9, +2,5e9]`)
+  - `test_slepy_zestaw_ffn_v2.py`: `5 / 5 OK` (w tym ścisła kontrola pokrycia/unikalności ID i `math.isfinite` w `score_blind_suite_v2`)
 - **Higiena katalogu wyjściowego:** `0` katalogów `__pycache__`, `0` plików `.pyc`, `0` zakończeń CRLF (`\r\n`), `0` ścieżek prywatnych ani odniesień do szyny roboczej.
 
 | Plik | Rozmiar (B) | Linie | CRLF | SHA-256 |
 |---|---:|---:|---:|---|
-| `slepy_zestaw_ffn_v2.py` | `56 148` | `1 510` | `0` | `116b6419077d8ddfdba0ec0927b60e8d2abe3204bbb9a62f0d88f80781200cd8` |
-| `test_slepy_zestaw_ffn_v2.py` | `9 294` | `194` | `0` | `b7e02d3c96fea46eb6e50cc9f5ec1da9f5c486962008b404139ff7d85c2a5eeb` |
-| `hybrid_block_exporter.py` | `68 600` | `1 649` | `0` | `4cb03e85ad459819c8c2fa3f62bee106ff1b70c955a5e01935b668e5bd32a266` |
-| `test_hybrid_block_exporter.py` | `20 691` | `425` | `0` | `59a1e1582dd6f4b6bbfc48992ad4a1cee50f42aba3298eab95ca03a9cf310a69` |
+| `slepy_zestaw_ffn_v2.py` | `57 613` | `1 542` | `0` | `96d51d4fdf4ace99f35d048e12002d523278a9af943e0ffa92cda79c7d7fbad9` |
+| `test_slepy_zestaw_ffn_v2.py` | `10 641` | `221` | `0` | `adc22012bd3024e719e713cd95f2a208855c247b43edd1df33cc5cea626a7422` |
+| `hybrid_block_exporter.py` | `70 384` | `1 677` | `0` | `d3e9e59ff3b50784b3aeee92e1f8a51dea1aff639e013a9f7d52b282c3d7218d` |
+| `test_hybrid_block_exporter.py` | `25 019` | `503` | `0` | `5d5c1255edac943bf8c97c46a7fb6d03852a5cdcc586deaee460ef5985154a98` |

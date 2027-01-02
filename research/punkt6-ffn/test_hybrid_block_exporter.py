@@ -420,6 +420,84 @@ class TestHybridBlockExporter(unittest.TestCase):
             self.assertGreater(exp_b["delta_onnx_bytes"], 955_000)
             self.assertGreater(audit_f32["S3_total"]["delta_onnx_bytes"], 1_175_000)
 
+    def test_08_causal_where_neg_inf_prefix_invariance_under_huge_logits(self) -> None:
+        """Finite logits spanning [-2.5e9, +2.5e9] must keep prefix outputs bit-identical under suffix edits."""
+        seq_len = 8
+        prefix_k = 4
+        d, H, n_heads, n_kv = 16, 32, 4, 2
+        d_h = d // n_heads
+        rng = np.random.default_rng(20270801)
+
+        def _make_huge_layer(seed: int, with_diff: bool) -> dict:
+            r = np.random.default_rng(seed)
+            w = hbe.make_synthetic_block_weights(d=d, H=H, n_heads=n_heads, n_kv=n_kv, seed=seed)
+            # Scale Q and K so (q @ k.T) / sqrt(d_h) reaches magnitude ~2.5e9 (would break additive -1e9 mask)
+            w["w_q"] = (w["w_q"] * np.float32(5.0e4)).astype(np.float32)
+            w["w_k"] = (w["w_k"] * np.float32(5.0e4)).astype(np.float32)
+            diff_pairs = []
+            if with_diff:
+                diff_pairs = [{
+                    "h1": 0,
+                    "h2": 1,
+                    "lam": 0.5,
+                    "o_diff": r.normal(0.0, 0.05, size=(d_h, d)).astype(np.float32),
+                    "c_pair": None,
+                }]
+            return {
+                "weights": w,
+                "diff_pairs": diff_pairs,
+            }
+
+        x_a = rng.normal(0.0, 1.0, size=(seq_len, d)).astype(np.float32)
+        x_b = x_a.copy()
+        # Wildly perturb suffix positions [prefix_k:]
+        x_b[prefix_k:] = -50.0 * x_a[prefix_k:] + rng.normal(0.0, 20.0, size=(seq_len - prefix_k, d)).astype(np.float32)
+        pos = np.arange(seq_len, dtype=np.int64)
+        mask = hbe.make_causal_mask(seq_len)
+        self.assertTrue(np.all(np.isneginf(mask[np.triu(np.ones((seq_len, seq_len), dtype=bool), k=1)])))
+
+        for dtype in ("F32", "BF16"):
+            layers_spec = [_make_huge_layer(801, with_diff=False), _make_huge_layer(802, with_diff=True)]
+            # Verify raw unmasked logits really reach > 1.5e9 (exceeding the old -1e9 additive mask)
+            q0 = hbe._rms_norm_np(x_a, layers_spec[0]["weights"]["rms1_w"]) @ layers_spec[0]["weights"]["w_q"][:, :d_h]
+            k0 = hbe._rms_norm_np(x_a, layers_spec[0]["weights"]["rms1_w"]) @ layers_spec[0]["weights"]["w_k"][:, :d_h]
+            raw_logits = (q0 @ k0.T) / np.float32(np.sqrt(d_h))
+            self.assertTrue(np.all(np.isfinite(raw_logits)))
+            self.assertGreater(float(np.max(np.abs(raw_logits))), 1.5e9)
+
+            with tempfile.TemporaryDirectory() as td:
+                res = hbe.compile_hybrid_stack(
+                    td,
+                    name=f"huge_causal_{dtype.lower()}",
+                    layers_spec=layers_spec,
+                    seq_len=seq_len,
+                    n_heads=n_heads,
+                    n_kv=n_kv,
+                    storage_dtype=dtype,
+                )
+                ort_a = hbe.run_ort_block(res["onnx_path"], x_a, pos, mask)
+                ort_b = hbe.run_ort_block(res["onnx_path"], x_b, pos, mask)
+                np_a = hbe.eval_stack_reference(
+                    layers_spec, x_a, pos=pos, causal_mask=mask, n_heads=n_heads, n_kv=n_kv, weight_dtype=dtype
+                )
+                np_b = hbe.eval_stack_reference(
+                    layers_spec, x_b, pos=pos, causal_mask=mask, n_heads=n_heads, n_kv=n_kv, weight_dtype=dtype
+                )
+
+                # Even passing an all-zeros causal_mask must remain strictly causal via intrinsic Where
+                zero_mask = np.zeros((seq_len, seq_len), dtype=np.float32)
+                ort_a_zm = hbe.run_ort_block(res["onnx_path"], x_a, pos, zero_mask)
+                ort_b_zm = hbe.run_ort_block(res["onnx_path"], x_b, pos, zero_mask)
+
+                for out_k in ("y_out", "attn_out", "ffn_out"):
+                    self.assertTrue(np.all(np.isfinite(ort_a[out_k])))
+                    self.assertTrue(np.all(np.isfinite(ort_b[out_k])))
+                    self.assertTrue(np.array_equal(ort_a[out_k][:prefix_k], ort_b[out_k][:prefix_k]))
+                    self.assertTrue(np.array_equal(ort_a_zm[out_k][:prefix_k], ort_b_zm[out_k][:prefix_k]))
+                    self.assertTrue(np.array_equal(np_a[out_k][:prefix_k], np_b[out_k][:prefix_k]))
+                    max_diff = float(np.max(np.abs(ort_a[out_k][:prefix_k] - np_a[out_k][:prefix_k])))
+                    self.assertLess(max_diff, 5e-5)
+
 
 if __name__ == "__main__":
     unittest.main()

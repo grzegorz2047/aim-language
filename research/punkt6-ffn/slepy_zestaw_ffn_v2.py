@@ -1387,19 +1387,51 @@ def run_blind_suite_v2(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [run_blind_case_v2(c) for c in cases]
 
 
+def _is_finite_number(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val))
+
+
 def score_blind_suite_v2(
     results: list[dict[str, Any]],
     answer_key: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Compare blind runner outputs against the sealed answer key."""
+    """Compare blind runner outputs against the sealed answer key.
+
+    Enforces exact 1-to-1 coverage of answer-key case IDs (no duplicates,
+    no missing cases, no unknown IDs) and strict finiteness before numeric
+    threshold comparisons.
+    """
     key = sealed_answer_key_v2() if answer_key is None else answer_key
+    if not isinstance(results, (list, tuple)):
+        raise ValueError("results must be a list or tuple of case outcome dicts.")
+
+    by_id: dict[str, dict[str, Any]] = {}
+    duplicates: list[str] = []
+    for idx, res in enumerate(results):
+        if not isinstance(res, dict) or not isinstance(res.get("case_id"), str) or not res["case_id"]:
+            raise ValueError(f"Result at index {idx} must be a dict with a non-empty string 'case_id'.")
+        cid = res["case_id"]
+        if cid in by_id:
+            duplicates.append(cid)
+        else:
+            by_id[cid] = res
+
+    expected_ids = set(key.keys())
+    got_ids = set(by_id.keys())
+    missing = sorted(expected_ids - got_ids)
+    unknown = sorted(got_ids - expected_ids)
+    if duplicates or missing or unknown:
+        raise ValueError(
+            "Blind suite coverage mismatch: "
+            f"duplicates={sorted(set(duplicates))}, missing={missing}, unknown={unknown}."
+        )
+
     rows: list[dict[str, Any]] = []
     exact_matches = 0
-    for res in results:
-        cid = res["case_id"]
-        spec = key[cid]
+    for cid, spec in key.items():
+        res = by_id[cid]
         expected = spec["expected_verdict"]
-        got = res["verdict"]
+        got = res.get("verdict")
         ok = got == expected
 
         detail_failures: list[str] = []
@@ -1407,29 +1439,29 @@ def score_blind_suite_v2(
             detail_failures.append(f"verdict {got!r} != {expected!r}")
         if "min_rec_mean_kl" in spec:
             v = res.get("recovery_vs_mean_kl")
-            if v is None or v < spec["min_rec_mean_kl"]:
-                detail_failures.append(f"rec_mean_kl={v} < {spec['min_rec_mean_kl']}")
+            if not _is_finite_number(v) or float(v) < spec["min_rec_mean_kl"]:
+                detail_failures.append(f"rec_mean_kl={v} invalid or < {spec['min_rec_mean_kl']}")
         if "min_rec_mean_nll" in spec:
             v = res.get("recovery_vs_mean_nll")
-            if v is None or v < spec["min_rec_mean_nll"]:
-                detail_failures.append(f"rec_mean_nll={v} < {spec['min_rec_mean_nll']}")
+            if not _is_finite_number(v) or float(v) < spec["min_rec_mean_nll"]:
+                detail_failures.append(f"rec_mean_nll={v} invalid or < {spec['min_rec_mean_nll']}")
         if "rec_mean_kl_range" in spec:
             lo, hi = spec["rec_mean_kl_range"]
             v = res.get("recovery_vs_mean_kl")
-            if v is None or not (lo <= v <= hi):
-                detail_failures.append(f"rec_mean_kl={v} outside [{lo}, {hi}]")
+            if not _is_finite_number(v) or not (lo <= float(v) <= hi):
+                detail_failures.append(f"rec_mean_kl={v} invalid or outside [{lo}, {hi}]")
         if "min_rec_zero_kl" in spec:
             v = res.get("recovery_vs_zero_kl")
-            if v is None or v < spec["min_rec_zero_kl"]:
-                detail_failures.append(f"rec_zero_kl={v} < {spec['min_rec_zero_kl']}")
+            if not _is_finite_number(v) or float(v) < spec["min_rec_zero_kl"]:
+                detail_failures.append(f"rec_zero_kl={v} invalid or < {spec['min_rec_zero_kl']}")
         if "max_rec_mean_kl" in spec:
             v = res.get("recovery_vs_mean_kl")
-            if v is None or v > spec["max_rec_mean_kl"]:
-                detail_failures.append(f"rec_mean_kl={v} > {spec['max_rec_mean_kl']}")
+            if not _is_finite_number(v) or float(v) > spec["max_rec_mean_kl"]:
+                detail_failures.append(f"rec_mean_kl={v} invalid or > {spec['max_rec_mean_kl']}")
         if "min_rec_mean" in spec:
             v = res.get("recovery_vs_mean_s")
-            if v is None or v < spec["min_rec_mean"]:
-                detail_failures.append(f"rec_mean_s={v} < {spec['min_rec_mean']}")
+            if not _is_finite_number(v) or float(v) < spec["min_rec_mean"]:
+                detail_failures.append(f"rec_mean_s={v} invalid or < {spec['min_rec_mean']}")
         if "expected_exceptions" in spec:
             et = res.get("exception_type")
             if et not in spec["expected_exceptions"]:
@@ -1462,9 +1494,9 @@ def score_blind_suite_v2(
 
     summary = {
         "format": BLIND_SUITE_V2_FORMAT,
-        "total_cases": len(rows),
+        "total_cases": len(key),
         "exact_matches": exact_matches,
-        "accuracy": float(exact_matches / max(1, len(rows))),
+        "accuracy": float(exact_matches / max(1, len(key))),
         "rows": rows,
     }
     digest_payload = json.dumps(

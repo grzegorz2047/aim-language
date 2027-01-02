@@ -1,0 +1,2124 @@
+From c631e1d10298a7904f584a4ab3807089af63f797 Mon Sep 17 00:00:00 2001
+From: grzegorz2047 <1348001+grzegorz2047@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 07:26:50 +0100
+Subject: [PATCH 1/3] Add a report of repeated blocks to convert --multi
+
+`aim convert --multi --blocks` adds a `blocks` field to the report. It lists
+repeated blocks (layers, parts, fragments, single operators), their node
+indices and how many weight sets each kind uses, so loops over shared
+weights stand out. The method uses only graph connections: it cuts the
+trunk at dominators between the main input and the main output, groups
+repeated segments with Re-Pair and splits pieces into series parts or
+parallel branches. Node names and node order do not matter. The `.aim`
+code and data stay the same; the field is a hint and nothing checks it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ aim.py                   |   2 +
+ aim_lang/net/blocks.py   | 637 +++++++++++++++++++++++++++++++++++++++
+ aim_lang/net/cli.py      |   7 +-
+ aim_lang/net/multi.py    |   5 +-
+ docs/en/multi-net-25.md  |  14 +-
+ docs/multi-net-25.md     |  14 +-
+ tests/test_net_blocks.py | 165 ++++++++++
+ 7 files changed, 840 insertions(+), 4 deletions(-)
+ create mode 100644 aim_lang/net/blocks.py
+ create mode 100644 tests/test_net_blocks.py
+
+diff --git a/aim.py b/aim.py
+index 9df23ae..aa5f8d4 100644
+--- a/aim.py
++++ b/aim.py
+@@ -537,6 +537,8 @@ def main():
+                            help="Nazwij znalezione funkcje według pliku z nazwami i opisami")
+     converter.add_argument("--names-template", type=Path, metavar="NAZWY.json",
+                            help="Zapisz też plik do uzupełnienia nazw i opisów funkcji")
++    converter.add_argument("--blocks", action="store_true",
++                           help="W --multi dodaj do raportu powtarzane bloki i wspólne wagi (kod bez zmian)")
+     converter.add_argument("--json", action="store_true", help="Wypisz raport porównania w JSON")
+     checker = commands.add_parser("check", help="Sprawdź program i dane bez treningu ani zapisu")
+     checker.add_argument("source", type=Path, metavar="PROGRAM.aim")
+diff --git a/aim_lang/net/blocks.py b/aim_lang/net/blocks.py
+new file mode 100644
+index 0000000..ac9039a
+--- /dev/null
++++ b/aim_lang/net/blocks.py
+@@ -0,0 +1,637 @@
++"""Raport powtarzanych bloków grafu net multi.
++
++Bloki szukamy po przepływie danych, nie po kolejności węzłów w pliku.
++Raport niczego nie zmienia: kod AIM i odtworzony graf ONNX zostają takie same.
++
++Trzy poziomy:
++1. Pień modelu dzielimy w węzłach, przez które przechodzi każda droga od głównego
++   wejścia do głównego wyniku. Warstwa zaczyna się tam, gdzie pierwszy powtarzany
++   odcinek po wejściu. Powtórzenia odcinków w warstwach i powtórzenia całych
++   warstw (na przykład wieża przechodzona dwa razy) łączymy w większe bloki.
++2. Wnętrze odcinka dzielimy tak samo. Kawałek obecny w różnych rodzajach odcinków
++   (na przykład norma) jest osobnym blokiem. Sąsiednie kawałki o tych samych
++   miejscach użycia tworzą jeden blok.
++3. Wewnątrz bloku szukamy łańcuchów bez rozgałęzień oraz fragmentów, które
++   zmieniają kształt i wracają do niego (na przykład zmiana kształtu, norma
++   i powrót).
++
++Podpis bloku zależy od operacji, atrybutów, kształtu i typu wag oraz wartości
++małych stałych całkowitych (kształty, osie). Nazwy i wartości wag, także małych
++tablic liczb zmiennoprzecinkowych, nie wchodzą do podpisu. Wspólne wagi
++rozpoznajemy po nazwach tensorów użytych w tych samych miejscach bloku.
++"""
++
++from collections import Counter, defaultdict
++import hashlib
++import heapq
++import re
++
++from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
++
++
++SMALL = 64
++MAX_SEQUENCE_RULES = 4096
++MAX_LISTED = 2048
++WINDOW = 8
++MAX_DEPTH = 6
++_INTEGER = {T.INT8, T.INT16, T.INT32, T.INT64, T.UINT8, T.UINT16, T.UINT32, T.UINT64, T.BOOL}
++_LAYOUT = {"Reshape", "Transpose", "Unsqueeze", "Squeeze", "Flatten"}
++
++
++def _hash(value):
++    return hashlib.sha256(repr(value).encode()).hexdigest()[:16]
++
++
++def _attribute(a):
++    if a.type in (A.TENSOR, A.SPARSE_TENSOR, A.GRAPH, A.TENSORS, A.GRAPHS, A.TYPE_PROTO, A.TYPE_PROTOS):
++        return _hash(a.SerializeToString())
++    value = helper.get_attribute_value(a)
++    if isinstance(value, list):
++        value = tuple(value)
++    return value
++
++
++def _general(name):
++    return re.sub(r"\d+", "N", name)
++
++
++class _Graph:
++    def __init__(self, graph):
++        self.nodes = list(graph.node)
++        self.inits = {t.name: t for t in graph.initializer}
++        self.inputs = [v.name for v in graph.input if v.name not in self.inits]
++        self.outputs = [v.name for v in graph.output]
++        self.output_set = set(self.outputs)
++        self.shapes = {}
++        for v in [*graph.input, *graph.value_info, *graph.output]:
++            if v.type.HasField("tensor_type") and v.type.tensor_type.HasField("shape"):
++                self.shapes[v.name] = tuple(d.dim_param if d.dim_param else
++                                            (d.dim_value if d.HasField("dim_value") else "?")
++                                            for d in v.type.tensor_type.shape.dim)
++        self.producer = {}
++        self.consumers = defaultdict(list)
++        for i, node in enumerate(self.nodes):
++            for value in node.output:
++                if value:
++                    self.producer[value] = i
++            for value in node.input:
++                if value:
++                    self.consumers[value].append(i)
++        self.preds = [sorted({self.producer[v] for v in n.input if v in self.producer}) for n in self.nodes]
++        self.succs = [sorted({c for v in n.output if v for c in self.consumers[v]}) for n in self.nodes]
++        self.order = self._topological()
++        self.position = {node: k for k, node in enumerate(self.order)}
++        self.local = [self._local(i, exact=True) for i in range(len(self.nodes))]
++        self.shape_free = [self._local(i, exact=False) for i in range(len(self.nodes))]
++
++    def _topological(self):
++        missing = [len(p) for p in self.preds]
++        ready = [i for i, count in enumerate(missing) if not count]
++        heapq.heapify(ready)
++        order = []
++        while ready:
++            i = heapq.heappop(ready)
++            order.append(i)
++            for s in self.succs[i]:
++                missing[s] -= 1
++                if not missing[s]:
++                    heapq.heappush(ready, s)
++        if len(order) != len(self.nodes):
++            raise ValueError("Graf ma cykl, więc nie ma raportu bloków.")
++        return order
++
++    def small_constant(self, t):
++        """Mała stała całkowita, na przykład kształt albo oś. Jej wartość wchodzi do podpisu."""
++        count = 1
++        for d in t.dims:
++            count *= d
++        return t.data_type in _INTEGER and count <= SMALL and t.data_location != T.EXTERNAL
++
++    def weight(self, name):
++        """Waga: inicjalizator, który nie jest małą stałą całkowitą."""
++        t = self.inits.get(name)
++        return t is not None and not self.small_constant(t)
++
++    def _tag(self, value, exact):
++        if value in self.inits:
++            t = self.inits[value]
++            meta = ("w", t.data_type, tuple(t.dims)) if exact else ("w", len(t.dims))
++            if exact and self.small_constant(t):
++                meta += (tuple(numpy_helper.to_array(t).reshape(-1).tolist()),)
++            return meta
++        if value in self.producer or value in self.inputs:
++            # Dla bloku wejście modelu i wartość policzona wcześniej to tak samo dane z zewnątrz.
++            return ("v",)
++        return ("-",) if not value else ("?",)
++
++    def _local(self, i, exact):
++        node = self.nodes[i]
++        attributes = tuple(sorted((a.name, _attribute(a) if exact else a.type) for a in node.attribute))
++        return _hash((node.domain or "", node.op_type, attributes,
++                      tuple(self._tag(v, exact) for v in node.input), len(node.output)))
++
++    # Wspólne narzędzia dla zbiorów węzłów.
++
++    def encode(self, nodes, exact=True):
++        """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów."""
++        inside = set(nodes)
++        base = self.local if exact else self.shape_free
++        labels = {i: base[i] for i in nodes}
++        for _ in range(3):
++            labels = {i: _hash((labels[i],
++                                tuple(labels[self.producer[v]] if self.producer.get(v) in inside else "x"
++                                      for v in self.nodes[i].input),
++                                tuple(sorted((labels[c], port) for v in self.nodes[i].output if v
++                                             for c in self.consumers[v] if c in inside
++                                             for port, w in enumerate(self.nodes[c].input) if w == v))))
++                      for i in nodes}
++        order = sorted(nodes, key=lambda i: (labels[i], self.position[i]))
++        rank = {i: k for k, i in enumerate(order)}
++        outside = {}
++        parts = []
++        for i in order:
++            node = self.nodes[i]
++            refs = []
++            for v in node.input:
++                p = self.producer.get(v)
++                if p in inside:
++                    refs.append(("n", rank[p], list(self.nodes[p].output).index(v)))
++                elif v in self.producer or v in self.inputs:
++                    refs.append(("x", outside.setdefault(v, len(outside))))
++                else:
++                    refs.append(("t",))
++            uses = tuple(("out", _general(v)) if v in self.output_set else
++                         ("used", any(c not in inside for c in self.consumers[v]))
++                         for v in node.output)
++            parts.append((base[i], tuple(refs), uses))
++        return _hash(tuple(parts)), order
++
++    def weights(self, order):
++        return tuple(v for i in order for v in self.nodes[i].input if self.weight(v))
++
++    def ancestors(self, start, allowed=None):
++        seen = set()
++        stack = [start]
++        while stack:
++            i = stack.pop()
++            if i in seen or (allowed is not None and i not in allowed):
++                continue
++            seen.add(i)
++            stack.extend(self.preds[i])
++        return seen
++
++    def descendants(self, starts):
++        seen = set()
++        stack = list(starts)
++        while stack:
++            i = stack.pop()
++            if i in seen:
++                continue
++            seen.add(i)
++            stack.extend(self.succs[i])
++        return seen
++
++    def dominator_chain(self, members, sink, entry=()):
++        """Węzły, przez które przechodzi każda droga do sink w podgrafie members.
++
++        Wartości z entry (na przykład wejście modelu) to wspólny początek wszystkich dróg.
++        """
++        idom = {}
++        def pos(i):
++            return -1 if i == -1 else self.position[i]
++        def meet(a, b):
++            while a != b:
++                while pos(a) > pos(b):
++                    a = idom[a]
++                while pos(b) > pos(a):
++                    b = idom[b]
++            return a
++        for i in sorted(members, key=self.position.__getitem__):
++            ps = [p for p in self.preds[i] if p in members]
++            if ps and any(v in entry for v in self.nodes[i].input):
++                ps.append(-1)
++            if not ps:
++                idom[i] = -1
++                continue
++            d = ps[0]
++            for p in ps[1:]:
++                d = meet(d, p)
++            idom[i] = d
++        chain = []
++        i = sink
++        while i != -1:
++            chain.append(i)
++            i = idom[i]
++        chain.reverse()
++        return chain, idom
++
++    def split(self, members, chain, idom):
++        """Podział members na odcinki zakończone kolejnymi węzłami łańcucha."""
++        index = {c: k for k, c in enumerate(chain)}
++        memo = {}
++        def deepest(i):
++            path = []
++            while i != -1 and i not in index and i not in memo:
++                path.append(i)
++                i = idom[i]
++            found = index[i] if i in index else memo.get(i, -1)
++            for j in path:
++                memo[j] = found
++            return found
++        part = {}
++        for i in members:
++            part[i] = index[i] if i in index else deepest(idom[i]) + 1
++        return part
++
++    def attach(self, part, members):
++        """Przypisz pozostałe węzły do jedynego sąsiedniego odcinka."""
++        left = sorted(set(members) - set(part), key=self.position.__getitem__)
++        changed = True
++        while left and changed:
++            changed = False
++            rest = []
++            for i in left:
++                near = {part[j] for j in [*self.preds[i], *self.succs[i]] if j in part}
++                if len(near) == 1:
++                    part[i] = near.pop()
++                    changed = True
++                else:
++                    rest.append(i)
++            left = rest
++        return left
++
++
++def _components(g, inside):
++    """Słabo spójne składowe zbioru węzłów (krawędzie tylko wewnątrz zbioru)."""
++    left, out = set(inside), []
++    for start in sorted(inside, key=g.position.__getitem__):
++        if start not in left:
++            continue
++        left.discard(start)
++        stack, comp = [start], [start]
++        while stack:
++            i = stack.pop()
++            for j in (*g.preds[i], *g.succs[i]):
++                if j in left:
++                    left.discard(j)
++                    stack.append(j)
++                    comp.append(j)
++        out.append(comp)
++    return out
++
++
++def _decompose(g, kinds, inside, depth):
++    """Dziel zbiór na kolejne części (punkty cięcia), a bez nich na równoległe gałęzie."""
++    if len(inside) < 3 or depth >= MAX_DEPTH:
++        return
++    sinks = [i for i in inside if not any(s in inside for s in g.succs[i])]
++    parts = []
++    if len(sinks) == 1:
++        chain, idom = g.dominator_chain(inside, sinks[0])
++        part = g.split(inside, chain, idom)
++        groups = defaultdict(list)
++        for i, k in part.items():
++            groups[k].append(i)
++        parts = [groups[k] for k in sorted(groups)]
++        if len(parts) == 1:
++            parts = _components(g, inside - {sinks[0]})
++    else:
++        parts = _components(g, inside)
++    if len(parts) < 2:
++        return
++    for nodes in parts:
++        if len(nodes) > 1:
++            kinds.add(nodes, "części", "podział kawałka")
++            _decompose(g, kinds, set(nodes), depth + 1)
++
++
++def _repair(sequences, frequency):
++    """Re-Pair: łącz najczęstsze sąsiednie pary symboli, póki para powtarza się."""
++    rules = {}
++    sequences = [list(s) for s in sequences]
++    while len(rules) < MAX_SEQUENCE_RULES:
++        counts = Counter()
++        first = {}
++        for k, seq in enumerate(sequences):
++            j = 0
++            last = None
++            while j + 1 < len(seq):
++                pair = (seq[j], seq[j + 1])
++                if pair == last and seq[j] == seq[j + 1]:
++                    last = None
++                    j += 1
++                    continue
++                counts[pair] += 1
++                first.setdefault(pair, (k, j))
++                last = pair
++                j += 1
++        if not counts:
++            break
++        pair = max(counts, key=lambda p: (counts[p], frequency.get(p[1], 0), tuple(-x for x in first[p])))
++        if counts[pair] < 2:
++            break
++        symbol = ("R", len(rules))
++        rules[symbol] = pair
++        frequency[symbol] = counts[pair]
++        for seq in sequences:
++            out = []
++            j = 0
++            while j < len(seq):
++                if j + 1 < len(seq) and (seq[j], seq[j + 1]) == pair:
++                    out.append(symbol)
++                    j += 2
++                else:
++                    out.append(seq[j])
++                    j += 1
++            seq[:] = out
++    return rules, sequences
++
++
++def _rule_spans(sequences, frequency):
++    """Wystąpienia reguł Re-Pair jako (początek, koniec) w każdej sekwencji."""
++    rules, compressed = _repair(sequences, dict(frequency))
++    found = defaultdict(lambda: ([], []))
++    def walk(symbol, start, k):
++        if symbol in rules:
++            left, right = rules[symbol]
++            width = len(_expand(left, rules))
++            stop = start + width + len(_expand(right, rules))
++            found[symbol][0].append((start, stop))
++            found[symbol][1].append(k)
++            walk(left, start, k)
++            walk(right, start + width, k)
++    for k, seq in enumerate(compressed):
++        position = 0
++        for symbol in seq:
++            walk(symbol, position, k)
++            position += len(_expand(symbol, rules))
++    return list(found.values())
++
++
++def _expand(symbol, rules):
++    out = []
++    stack = [symbol]
++    while stack:
++        s = stack.pop()
++        if s in rules:
++            stack.extend(reversed(rules[s]))
++        else:
++            out.append(s)
++    return out
++
++
++class _Kinds:
++    """Rodzaje bloków z wystąpieniami."""
++
++    def __init__(self, graph):
++        self.graph = graph
++        self.kinds = {}
++
++    def add(self, nodes, level, source):
++        nodes = sorted(set(nodes), key=self.graph.position.__getitem__)
++        if not nodes:
++            return None
++        signature, order = self.graph.encode(nodes)
++        kind = self.kinds.setdefault(signature, {"level": level, "occurrences": {}, "source": source})
++        key = tuple(sorted(nodes))
++        if key not in kind["occurrences"]:
++            kind["occurrences"][key] = order
++        if _LEVELS.index(level) < _LEVELS.index(kind["level"]):
++            kind["level"] = level
++        return signature
++
++
++_LEVELS = ("warstwy", "części", "fragmenty", "operatory")
++
++
++def find_blocks(model):
++    """Raport powtarzanych bloków i wspólnych wag dla grafu multi."""
++    g = _Graph(model.graph)
++    report = {"version": 1, "diagnostic_only": True, "nodes": len(g.nodes)}
++    if not g.nodes:
++        report["reason"] = "Graf nie ma węzłów."
++        return report
++    produced = [o for o in g.outputs if o in g.producer]
++    if not produced:
++        report["reason"] = "Żaden wynik grafu nie pochodzi z węzła."
++        return report
++    ancestors = {o: g.ancestors(g.producer[o]) for o in produced}
++    main_output = max(produced, key=lambda o: (len(ancestors[o]), -g.outputs.index(o)))
++    above = ancestors[main_output]
++    sink = g.producer[main_output]
++    down = {}
++    for i in reversed(g.order):
++        if i not in above:
++            continue
++        nexts = [down[s] for s in g.succs[i] if s in down]
++        down[i] = 1 + max(nexts) if nexts else (1 if i == sink else None)
++        if down[i] is None:
++            del down[i]
++    scores = {}
++    for name in g.inputs:
++        reach = [down[c] for c in g.consumers[name] if c in down]
++        if reach:
++            scores[name] = max(reach)
++    if not scores:
++        report["reason"] = "Żadne wejście grafu nie prowadzi do głównego wyniku."
++        return report
++    main_input = max(scores, key=lambda n: (scores[n], -g.inputs.index(n)))
++    core = g.descendants(g.consumers[main_input]) & above
++    chain, idom = g.dominator_chain(core, sink, {main_input})
++    segment = g.split(core, chain, idom)
++    loose = g.attach(segment, range(len(g.nodes)))
++    report.update(main_input=main_input, main_output=main_output, trunk_cuts=len(chain),
++                  shared_prelude_nodes=len(loose))
++
++    kinds = _Kinds(g)
++    members = defaultdict(list)
++    for i, k in segment.items():
++        members[k].append(i)
++    segments = [members[k] for k in range(len(chain))]
++    seg_kind = [kinds.add(nodes, "części", "odcinek pnia") for nodes in segments]
++
++    # Poziom 1: warstwy i większe bloki jako powtórzenia odcinków pnia.
++    frequency = Counter(seg_kind)
++    layers = [list(range(len(segments)))]
++    repeated = [k for k, s in enumerate(seg_kind) if frequency[s] > 1]
++    if repeated:
++        start = seg_kind[repeated[0]]
++        before = {seg_kind[k - 1] for k in range(1, len(seg_kind)) if seg_kind[k] == start}
++        layers, current = [], []
++        for k, s in enumerate(seg_kind):
++            current.append(k)
++            if s in before:
++                layers.append(current)
++                current = []
++        if current:
++            layers.append(current)
++    for spans, sources in _rule_spans([[seg_kind[k] for k in layer] for layer in layers], frequency):
++        for layer, (begin, stop) in zip(sources, spans):
++            nodes = [i for k in layers[layer][begin:stop] for i in segments[k]]
++            kinds.add(nodes, "warstwy", f"{stop - begin} odcinków pnia")
++    layer_kind = []
++    for layer in layers:
++        nodes = [i for k in layer for i in segments[k]]
++        layer_kind.append(kinds.add(nodes, "warstwy", "warstwa"))
++    for spans, sources in _rule_spans([layer_kind], Counter(layer_kind)):
++        for _, (begin, stop) in zip(sources, spans):
++            nodes = [i for layer in layers[begin:stop] for k in layer for i in segments[k]]
++            kinds.add(nodes, "warstwy", f"{stop - begin} warstw")
++
++    # Poziom 2: kawałki wnętrza odcinków.
++    pieces_by_segment = []
++    piece_contexts = defaultdict(set)
++    for k, nodes in enumerate(segments):
++        end = chain[k]
++        inside = set(nodes)
++        inner = [g.producer[v] for v in g.nodes[end].input if g.producer.get(v) in inside]
++        if len(set(inner)) != 1 or len(nodes) < 3:
++            pieces_by_segment.append([nodes])
++            continue
++        top = inner[0]
++        branch = g.ancestors(top, inside)
++        entry = set(g.nodes[chain[k - 1]].output) if k else {main_input}
++        sub_chain, sub_idom = g.dominator_chain(branch, top, entry)
++        part = g.split(branch, sub_chain, sub_idom)
++        part[end] = len(sub_chain)
++        rest = g.attach(part, inside)
++        for i in rest:
++            part[i] = len(sub_chain)
++        groups = defaultdict(list)
++        for i, p in part.items():
++            groups[p].append(i)
++        pieces = [groups[p] for p in sorted(groups)]
++        pieces_by_segment.append(pieces)
++        for piece in pieces:
++            signature, _ = g.encode(sorted(piece, key=g.position.__getitem__))
++            piece_contexts[signature].add(seg_kind[k])
++    units = []
++    for k, pieces in enumerate(pieces_by_segment):
++        if len(pieces) == 1:
++            continue
++        run, last = [], None
++        for piece in pieces:
++            signature, _ = g.encode(sorted(piece, key=g.position.__getitem__))
++            contexts = piece_contexts[signature]
++            key = frozenset(contexts) if len(contexts) > 1 else "własny"
++            if run and key != last:
++                units.append(run)
++                run = []
++            run = run + piece
++            last = key
++        if run:
++            units.append(run)
++    known = set()
++    for unit in units:
++        signature = kinds.add(unit, "części", "wnętrze odcinka")
++        if len(unit) > 1:
++            known.add(signature)
++    # Ten sam blok poza warstwami: kilka kolejnych odcinków pnia, na przykład końcowa norma.
++    for k in range(len(segments)):
++        for width in range(2, WINDOW + 1):
++            if k + width > len(segments):
++                break
++            nodes = [i for part in segments[k:k + width] for i in part]
++            if g.encode(sorted(nodes, key=g.position.__getitem__))[0] in known:
++                kinds.add(nodes, "części", "wnętrze odcinka")
++
++    # Poziom 2b: każdy kawałek dzielony dalej na kolejne części albo równoległe gałęzie.
++    for pieces in pieces_by_segment:
++        for piece in pieces:
++            _decompose(g, kinds, set(piece), 0)
++
++    # Poziom 3: łańcuchy bez rozgałęzień i fragmenty wracające do kształtu.
++    for unit in units:
++        inside = set(unit)
++        if len(inside) < 3:
++            continue
++        def single_pred(i):
++            ps = [p for p in g.preds[i] if p in inside]
++            return ps[0] if len(ps) == 1 and [s for s in g.succs[ps[0]] if s in inside] == [i] else None
++        starts = [i for i in sorted(inside, key=g.position.__getitem__) if single_pred(i) is None]
++        for start in starts:
++            path = [start]
++            while True:
++                nexts = [s for s in g.succs[path[-1]] if s in inside and single_pred(s) == path[-1]]
++                if len(nexts) != 1:
++                    break
++                path.append(nexts[0])
++            if 1 < len(path) < len(inside):
++                kinds.add(path, "fragmenty", "łańcuch")
++            for a in range(len(path)):
++                first = g.nodes[path[a]]
++                if first.op_type not in _LAYOUT or not first.input or first.input[0] not in g.shapes:
++                    continue
++                for b in range(a + 2, len(path)):
++                    last = g.nodes[path[b]]
++                    if last.op_type in _LAYOUT and last.output[0] in g.shapes \
++                            and g.shapes[last.output[0]] == g.shapes[first.input[0]]:
++                        kinds.add(path[a:b + 1], "fragmenty", "powrót do kształtu")
++                        break
++    for i in range(len(g.nodes)):
++        kinds.add([i], "operatory", "jeden operator")
++
++    # Opis rodzajów.
++    templates = defaultdict(list)
++    listed = []
++    for signature, kind in kinds.kinds.items():
++        occurrences = list(kind["occurrences"].items())
++        if len(occurrences) < 2:
++            continue
++        occurrences.sort(key=lambda item: g.position[min(item[0], key=g.position.__getitem__)])
++        orders = [order for _, order in occurrences]
++        weight_sets = Counter(g.weights(order) for order in orders)
++        template, _ = g.encode(orders[0], exact=False)
++        operators = Counter(g.nodes[i].op_type for i in orders[0])
++        listed.append({
++            "signature": signature,
++            "level": kind["level"],
++            "source": kind["source"],
++            "nodes_per_occurrence": len(orders[0]),
++            "occurrences": len(orders),
++            "operators": dict(sorted(operators.items())),
++            "first_node": g.nodes[orders[0][0]].name,
++            "weights_per_occurrence": len(g.weights(orders[0])),
++            "weight_sets": len(weight_sets),
++            "calls_per_weight_set": sorted(set(weight_sets.values())),
++            "node_indices": [sorted(nodes) for nodes, _ in occurrences],
++            "template": template,
++        })
++        templates[template].append(signature)
++    listed.sort(key=lambda k: (_LEVELS.index(k["level"]), -k["nodes_per_occurrence"] * k["occurrences"],
++                               k["signature"]))
++    tied = Counter()
++    for node in g.nodes:
++        for v in node.input:
++            if g.weight(v):
++                tied[v] += 1
++    report.update(
++        segments=len(segments),
++        kinds=listed[:MAX_LISTED],
++        kinds_omitted=max(0, len(listed) - MAX_LISTED),
++        similar_templates=[sorted(group) for group in templates.values() if len(group) > 1],
++        shared_weights=[{"signature": k["signature"], "occurrences": k["occurrences"],
++                         "weight_sets": k["weight_sets"], "calls_per_weight_set": k["calls_per_weight_set"]}
++                        for k in listed if k["weights_per_occurrence"]
++                        and k["weight_sets"] < k["occurrences"] and k["level"] != "operatory"],
++        reused_tensors=[{"tensor": name, "uses": count} for name, count in sorted(tied.items()) if count > 1],
++    )
++    return report
++
++
++def summary(report):
++    """Jedno zdanie do terminala."""
++    if "kinds" not in report:
++        return "Bloki: " + report.get("reason", "brak")
++    levels = Counter(k["level"] for k in report["kinds"])
++    loops = report["shared_weights"]
++    text = (f"Bloki: {levels['warstwy']} większych, {levels['części']} części, "
++            f"{levels['fragmenty']} fragmentów, {levels['operatory']} powtarzanych operatorów")
++    big = [k for k in report["kinds"] if k["level"] == "warstwy"]
++    if big:
++        top = max(big, key=lambda k: (k["occurrences"] * k["nodes_per_occurrence"], -k["nodes_per_occurrence"]))
++        text += (f"; najwięcej pokrywa blok {top['nodes_per_occurrence']} węzłów "
++                 f"powtórzony {top['occurrences']} razy")
++    if loops:
++        text += f"; wspólne wagi w {len(loops)} rodzajach bloków"
++    return text + "."
+diff --git a/aim_lang/net/cli.py b/aim_lang/net/cli.py
+index 6afdd89..5a9a8d7 100644
+--- a/aim_lang/net/cli.py
++++ b/aim_lang/net/cli.py
+@@ -370,7 +370,7 @@ def _multi(args, path=None, source=None):
+         if args.names or args.names_template:
+             raise ValueError("--multi nie wydziela funkcji, więc nie łączy się z --names ani --names-template.")
+         dest = args.output or args.model.with_name(args.model.stem + "-multi.aim")
+-        files, report = translate_multi(args.model, dest, args.lower_op)
++        files, report = translate_multi(args.model, dest, args.lower_op, getattr(args, "blocks", False))
+         files[dest.with_suffix(".report.json")] = _json(report).encode()
+         _write_new(files)
+     else:
+@@ -391,6 +391,9 @@ def _multi(args, path=None, source=None):
+             print("Wywołania funkcji: " + _terminal(report["functions"]))
+         if report["unpinned_files"]:
+             print("Brak potwierdzonych wag: " + _terminal(report["unpinned_files"]))
++        if "blocks" in report:
++            from .blocks import summary
++            print(_terminal(summary(report["blocks"])))
+     return 0
+ 
+ 
+@@ -410,6 +413,8 @@ def command(args):
+                 return _multi(args)
+             if getattr(args, "lower_op", None):
+                 raise ValueError("--lower-op wymaga --multi.")
++            if getattr(args, "blocks", False):
++                raise ValueError("--blocks wymaga --multi.")
+         if action in ("convert", "verify"):
+             return _verify(args)
+         snapshot = None
+diff --git a/aim_lang/net/multi.py b/aim_lang/net/multi.py
+index c2dc5fc..f6b5be7 100644
+--- a/aim_lang/net/multi.py
++++ b/aim_lang/net/multi.py
+@@ -941,7 +941,7 @@ def _check_graph(model, ranges, calls=()):
+         raise ValueError(f"{hint}Błąd struktury ONNX: {exc}") from exc
+ 
+ 
+-def translate_multi(path, dest, operators=()):
++def translate_multi(path, dest, operators=(), blocks=False):
+     """Odtwórz graf wyłącznie z kodu AIM i danych bez węzłów. Nie uruchamiaj go."""
+     if path.suffix.lower() != ".onnx" or dest.suffix.lower() != ".aim" or not dest.parent.is_dir():
+         raise ValueError("multi wymaga pliku .onnx i celu .aim w istniejącym katalogu.")
+@@ -986,6 +986,9 @@ def translate_multi(path, dest, operators=()):
+                   roundtrip_exact=True, original_graph_exact=original == rebuilt,
+                   lowered=lowered, expansion_spans=spans, source_bytes=len(source.encode()),
+                   data_bytes=len(data))
++    if blocks:
++        from .blocks import find_blocks
++        report["blocks"] = find_blocks(rebuilt)
+     return {dest: source.encode(), asset: data}, report
+ 
+ 
+diff --git a/docs/en/multi-net-25.md b/docs/en/multi-net-25.md
+index 3a2a9b9..9748024 100644
+--- a/docs/en/multi-net-25.md
++++ b/docs/en/multi-net-25.md
+@@ -36,7 +36,7 @@ The first step has three rows. We add the previous state to each of them and rem
+ - The literal `Constant(value=i64 [-1])` contains a vector of length one. `Constant(value=i64 -1)` contains a scalar. The string after the word `tensor` keeps the bytes of a single TensorProto in hexadecimal.
+ - The attribute `f32bits "ff800000"` keeps the exact representation of minus infinity. The same syntax is used to carry the bits of NaN. Ordinary numbers outside the FP32 range are rejected.
+ - The names of operators and attributes match ONNX. We keep the order of arguments and outputs. Each output name can be defined only once.
+-- Plain `aim convert` still extracts functions and runs the same trials as before. The `--multi` option is a separate mode for analysing the structure. It cannot be combined with `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` or `--names-template`.
++- Plain `aim convert` still extracts functions and runs the same trials as before. The `--multi` option is a separate mode for analysing the structure. It cannot be combined with `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` or `--names-template`. The `--blocks` option works only with `--multi`.
+ 
+ ## Your own functions and modules
+ 
+@@ -90,6 +90,18 @@ You can repeat the `--lower-op` option. There are experimental rules for `GatedR
+ 
+ For `GatedRMSNorm`, we divide the last dimension into groups as wide as the weight vector. Within a group, we sum the squares in the order of the elements, divide by the width and add epsilon. We multiply the data by the reciprocal of the square root, the scale and the result of the gate. On the CPU we studied, an explicit `Reciprocal` keeps the rounding before the multiplication. The engine was able to merge plain `Div(1, x)` and `Mul` into one division. This changed one FP16 result in the AMD sample.
+ 
++## Repeated blocks (report)
++
++```powershell
++python aim.py convert model.onnx --multi --blocks -o model.aim
++```
++
++The `--blocks` option adds a `blocks` field to the report. The `.aim` code and the data stay the same. The report lists repeated blocks at four levels: layers, parts, fragments and single operators. For each kind of block it gives the number of nodes, the number of occurrences and the node numbers. It also says how many different weight sets the block uses. Fewer sets than occurrences means shared weights, for example a loop over the same layers.
++
++The method uses only the connections in the graph. It does not read node names and does not depend on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
++
++The report is only a hint. Nothing checks it, and it does not change the code. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
++
+ ## Test on a GPU
+ 
+ Run it in an environment that contains NumPy, ONNX and ONNX Runtime with DirectML.
+diff --git a/docs/multi-net-25.md b/docs/multi-net-25.md
+index e3f4c1b..357fcbd 100644
+--- a/docs/multi-net-25.md
++++ b/docs/multi-net-25.md
+@@ -36,7 +36,7 @@ Pierwszy krok ma trzy wiersze. Dodajemy do każdego poprzedni stan i zapamiętuj
+ - Literał `Constant(value=i64 [-1])` zawiera wektor długości jeden. `Constant(value=i64 -1)` zawiera skalar. Ciąg po słowie `tensor` zachowuje bajty pojedynczego TensorProto w zapisie szesnastkowym.
+ - Atrybut `f32bits "ff800000"` zachowuje dokładny zapis minus nieskończoności. Ta sama składnia służy do przenoszenia bitów NaN. Zwykłe liczby spoza zakresu FP32 są odrzucane.
+ - Nazwy operatorów i atrybutów odpowiadają ONNX. Zachowujemy kolejność argumentów i wyników. Każda nazwa wyniku może zostać zdefiniowana tylko raz.
+-- Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` ani `--names-template`.
++- Zwykłe `aim convert` nadal wydziela funkcje i uruchamia dotychczasowe próby. Opcja `--multi` jest oddzielnym trybem analizy struktury. Nie łączy się z `--flat`, `--strict`, `--cases`, `--with-probes`, `--names` ani `--names-template`. Opcja `--blocks` działa tylko z `--multi`.
+ 
+ ## Własne funkcje i moduły
+ 
+@@ -90,6 +90,18 @@ Opcję `--lower-op` można powtarzać. Reguły eksperymentalne dotyczą `GatedRM
+ 
+ Dla `GatedRMSNorm` dzielimy ostatni wymiar na grupy o szerokości wektora wag. W grupie sumujemy kwadraty w kolejności elementów, dzielimy przez szerokość i dodajemy epsilon. Mnożymy dane przez odwrotność pierwiastka, skalę i wynik bramki. Użycie jawnego `Reciprocal` zachowuje na badanym CPU zaokrąglenie przed mnożeniem. Zwykłe `Div(1, x)` i `Mul` silnik potrafił połączyć w jedno dzielenie. Zmieniło to jeden wynik FP16 w próbce AMD.
+ 
++## Powtarzane bloki (raport)
++
++```powershell
++python aim.py convert model.onnx --multi --blocks -o model.aim
++```
++
++Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
++
++Metoda korzysta tylko z połączeń w grafie. Nie czyta nazw węzłów i nie zależy od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych. Nie zależy od wartości wag.
++
++Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
++
+ ## Test na GPU
+ 
+ Uruchom w środowisku zawierającym NumPy, ONNX i ONNX Runtime z DirectML.
+diff --git a/tests/test_net_blocks.py b/tests/test_net_blocks.py
+new file mode 100644
+index 0000000..f273eb6
+--- /dev/null
++++ b/tests/test_net_blocks.py
+@@ -0,0 +1,165 @@
++"""Raport powtarzanych bloków w net multi: tylko opis, kod i dane bez zmian."""
++
++from contextlib import redirect_stderr, redirect_stdout
++from io import StringIO
++import json
++from pathlib import Path
++import random
++import tempfile
++from types import SimpleNamespace
++import unittest
++
++import numpy as np
++from onnx import ModelProto, TensorProto as T, helper, numpy_helper
++
++from aim_lang.net.blocks import find_blocks, summary
++from aim_lang.net.cli import command
++from aim_lang.net.multi import translate_multi
++from tests.test_net_multi25 import graph, port
++
++
++def layered(sets=(0, 1, 2), scales=None):
++    """Warstwy z drogą resztkową; sets[k] wybiera zestaw wag warstwy k."""
++    rng = np.random.default_rng(0)
++    nodes, weights, made = [], {}, set()
++    x = "x"
++    for k, s in enumerate(sets):
++        if s not in made:
++            made.add(s)
++            for name, shape in ((f"w{s}", (4, 8)), (f"v{s}", (8, 4))):
++                weights[name] = numpy_helper.from_array(rng.standard_normal(shape).astype("f"), name)
++        h = f"h{k}"
++        nodes += [helper.make_node("MatMul", [x, f"w{s}"], [f"{h}.a"], name=f"/layers.{k}/up"),
++                  helper.make_node("Relu", [f"{h}.a"], [f"{h}.b"], name=f"/layers.{k}/act"),
++                  helper.make_node("MatMul", [f"{h}.b", f"v{s}"], [f"{h}.c"], name=f"/layers.{k}/down")]
++        if scales is not None:
++            name = f"scale{k}"
++            weights[name] = numpy_helper.from_array(np.full(4, scales[k], "f"), name)
++            nodes.append(helper.make_node("Mul", [f"{h}.c", name], [f"{h}.d"], name=f"/layers.{k}/scale"))
++            nodes.append(helper.make_node("Add", [x, f"{h}.d"], [h], name=f"/layers.{k}/add"))
++        else:
++            nodes.append(helper.make_node("Add", [x, f"{h}.c"], [h], name=f"/layers.{k}/add"))
++        x = h
++    weights["head"] = numpy_helper.from_array(rng.standard_normal((4, 3)).astype("f"), "head")
++    nodes.append(helper.make_node("MatMul", [x, "head"], ["y"], name="/head"))
++    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3])],
++                 list(weights.values()))
++
++
++def shuffled(model, seed):
++    """Ten sam graf, inna poprawna kolejność węzłów."""
++    nodes = list(model.graph.node)
++    made = {o: k for k, n in enumerate(nodes) for o in n.output}
++    needs = [{made[v] for v in n.input if v in made} for n in nodes]
++    order, done, r = [], set(), random.Random(seed)
++    while len(order) < len(nodes):
++        ready = [k for k in range(len(nodes)) if k not in done and needs[k] <= done]
++        k = r.choice(ready)
++        order.append(nodes[k])
++        done.add(k)
++    copy = ModelProto()
++    copy.CopyFrom(model)
++    del copy.graph.node[:]
++    copy.graph.node.extend(order)
++    return copy
++
++
++def kinds(report, level=None):
++    return [k for k in report["kinds"] if level is None or k["level"] == level]
++
++
++def names(model, kind):
++    return [sorted(model.graph.node[i].name for i in occ) for occ in kind["node_indices"]]
++
++
++class Blocks(unittest.TestCase):
++    def test_finds_repeated_layers_with_their_weights(self):
++        model = layered()
++        report = find_blocks(model)
++        self.assertTrue(report["diagnostic_only"])
++        self.assertEqual((report["main_input"], report["main_output"]), ("x", "y"))
++        layer = [k for k in kinds(report, "warstwy") if k["nodes_per_occurrence"] == 4]
++        self.assertEqual(len(layer), 1)
++        self.assertEqual(layer[0]["occurrences"], 3)
++        self.assertEqual(layer[0]["weight_sets"], 3)
++        self.assertEqual(names(model, layer[0])[1],
++                         ["/layers.1/act", "/layers.1/add", "/layers.1/down", "/layers.1/up"])
++        self.assertEqual(layer[0]["weights_per_occurrence"], 2)
++        relu = [k for k in kinds(report) if k["operators"] == {"Relu": 1}]
++        self.assertEqual((relu[0]["weights_per_occurrence"], relu[0]["weight_sets"]), (0, 1))
++        self.assertEqual(report["shared_weights"], [])
++        self.assertIn("blok 4 węzłów powtórzony 3 razy", summary(report))
++
++    def test_node_order_does_not_change_the_report(self):
++        model = layered()
++        first = find_blocks(model)
++        key = lambda r: sorted((k["signature"], k["occurrences"], k["weight_sets"]) for k in r["kinds"])
++        for seed in range(3):
++            self.assertEqual(key(find_blocks(shuffled(model, seed))), key(first))
++        self.assertEqual(find_blocks(model), first)
++
++    def test_reused_weights_are_reported_as_one_set_called_many_times(self):
++        model = layered(sets=(0, 1, 0, 1))
++        report = find_blocks(model)
++        pair = [k for k in kinds(report, "warstwy") if k["nodes_per_occurrence"] == 8]
++        self.assertEqual(len(pair), 1)
++        self.assertEqual((pair[0]["occurrences"], pair[0]["weight_sets"]), (2, 1))
++        self.assertEqual(pair[0]["calls_per_weight_set"], [2])
++        self.assertIn(pair[0]["signature"], [s["signature"] for s in report["shared_weights"]])
++        self.assertEqual({t["tensor"]: t["uses"] for t in report["reused_tensors"]},
++                         {"w0": 2, "w1": 2, "v0": 2, "v1": 2})
++
++    def test_small_float_arrays_are_weights_and_do_not_split_kinds(self):
++        report = find_blocks(layered(scales=(0.5, 2.0, 3.0)))
++        layer = [k for k in kinds(report, "warstwy") if k["nodes_per_occurrence"] == 5]
++        self.assertEqual([k["occurrences"] for k in layer], [3])
++
++    def test_a_graph_without_repetition_reports_no_layers(self):
++        report = find_blocks(layered(sets=(0,)))
++        self.assertEqual(kinds(report, "warstwy"), [])
++
++
++class BlocksCommand(unittest.TestCase):
++    def setUp(self):
++        temp = tempfile.TemporaryDirectory()
++        self.addCleanup(temp.cleanup)
++        self.dir = Path(temp.name).resolve()
++        self.ref = self.dir / "ref.onnx"
++        self.ref.write_bytes(layered().SerializeToString())
++
++    def cli(self, out, rc=0, **kwargs):
++        config = dict(command="convert", model=self.ref, output=out, multi=True, lower_op=[],
++                      flat=False, strict=False, cases=None, with_probes=False, json=True,
++                      names=None, names_template=None, blocks=False)
++        with redirect_stdout(StringIO()) as text, redirect_stderr(StringIO()) as err:
++            self.assertEqual(command(SimpleNamespace(**{**config, **kwargs})), rc, err.getvalue())
++        return text.getvalue(), err.getvalue()
++
++    def test_blocks_only_add_a_report_field(self):
++        plain, with_blocks = self.dir / "a.aim", self.dir / "b.aim"
++        first = json.loads(self.cli(plain)[0])
++        second = json.loads(self.cli(with_blocks, blocks=True)[0])
++        self.assertNotIn("blocks", first)
++        self.assertEqual(second.pop("blocks"), find_blocks(layered()))
++        self.assertEqual(plain.read_text("utf8").replace("a.aimdata", "b.aimdata"),
++                         with_blocks.read_text("utf8"))
++        self.assertEqual(plain.with_suffix(".aimdata").read_bytes(),
++                         with_blocks.with_suffix(".aimdata").read_bytes())
++        for key in ("roundtrip_exact", "rebuilt_sha256", "reference_sha256"):
++            self.assertEqual(first[key], second[key])
++
++    def test_blocks_require_multi(self):
++        out = self.dir / "c.aim"
++        text, err = self.cli(out, rc=2, multi=False, blocks=True)
++        self.assertIn("--blocks wymaga --multi", text + err)
++        self.assertFalse(out.exists())
++
++    def test_translate_multi_keeps_old_calls(self):
++        files, report = translate_multi(self.ref, self.dir / "d.aim")
++        self.assertNotIn("blocks", report)
++        files, report = translate_multi(self.ref, self.dir / "d.aim", (), True)
++        self.assertIn("blocks", report)
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.55.0.windows.5
+
+
+From dcb900f42de6f91e112d008d9ebfc622ea7a0d94 Mon Sep 17 00:00:00 2001
+From: grzegorz2047 <1348001+grzegorz2047@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 07:47:01 +0100
+Subject: [PATCH 2/3] Make the blocks report independent of names and node
+ order
+
+Refine node classes until they stop splitting instead of three rounds, so
+twin branches no longer fall back to file order; order block nodes by data
+flow with ties broken by class and predecessor ranks; drop graph output
+names from signatures; count weight sets as sorted name multisets; keep
+attribute values in similar templates. Add `blocks_unfused`: the same report
+on a graph where SkipSimplifiedLayerNormalization and SkipLayerNormalization
+are split into an addition and a norm, with norm attribute defaults filled
+on both sides.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ aim_lang/net/blocks.py   | 161 +++++++++++++++++++++++++++++++++------
+ aim_lang/net/multi.py    |   3 +
+ docs/en/multi-net-25.md  |   4 +-
+ docs/multi-net-25.md     |   4 +-
+ tests/test_net_blocks.py | 141 ++++++++++++++++++++++++++++++++++
+ 5 files changed, 287 insertions(+), 26 deletions(-)
+
+diff --git a/aim_lang/net/blocks.py b/aim_lang/net/blocks.py
+index ac9039a..f41c524 100644
+--- a/aim_lang/net/blocks.py
++++ b/aim_lang/net/blocks.py
+@@ -16,17 +16,18 @@ Trzy poziomy:
+    i powrót).
+ 
+ Podpis bloku zależy od operacji, atrybutów, kształtu i typu wag oraz wartości
+-małych stałych całkowitych (kształty, osie). Nazwy i wartości wag, także małych
+-tablic liczb zmiennoprzecinkowych, nie wchodzą do podpisu. Wspólne wagi
+-rozpoznajemy po nazwach tensorów użytych w tych samych miejscach bloku.
++małych stałych całkowitych (kształty, osie). Nazwy (węzłów, wartości, wag, wejść
++i wyjść) i wartości wag, także małych tablic liczb zmiennoprzecinkowych, nie
++wchodzą do podpisu. Podział na klasy węzłów liczymy do ustalenia się, więc
++kolejność węzłów w pliku nie zmienia podpisu. Wspólne wagi rozpoznajemy po
++wielozbiorze nazw tensorów użytych przez blok.
+ """
+ 
+ from collections import Counter, defaultdict
+ import hashlib
+ import heapq
+-import re
+ 
+-from onnx import AttributeProto as A, TensorProto as T, helper, numpy_helper
++from onnx import AttributeProto as A, ModelProto, TensorProto as T, helper, numpy_helper
+ 
+ 
+ SMALL = 64
+@@ -42,6 +43,12 @@ def _hash(value):
+     return hashlib.sha256(repr(value).encode()).hexdigest()[:16]
+ 
+ 
++def _ranks(keys):
++    """Zamień klucze na numery klas według ich posortowanej kolejności (bez zależności od pliku)."""
++    order = {key: k for k, key in enumerate(sorted(set(keys.values())))}
++    return {i: order[key] for i, key in keys.items()}
++
++
+ def _attribute(a):
+     if a.type in (A.TENSOR, A.SPARSE_TENSOR, A.GRAPH, A.TENSORS, A.GRAPHS, A.TYPE_PROTO, A.TYPE_PROTOS):
+         return _hash(a.SerializeToString())
+@@ -51,10 +58,6 @@ def _attribute(a):
+     return value
+ 
+ 
+-def _general(name):
+-    return re.sub(r"\d+", "N", name)
+-
+-
+ class _Graph:
+     def __init__(self, graph):
+         self.nodes = list(graph.node)
+@@ -83,6 +86,7 @@ class _Graph:
+         self.position = {node: k for k, node in enumerate(self.order)}
+         self.local = [self._local(i, exact=True) for i in range(len(self.nodes))]
+         self.shape_free = [self._local(i, exact=False) for i in range(len(self.nodes))]
++        self._encoded = {}
+ 
+     def _topological(self):
+         missing = [len(p) for p in self.preds]
+@@ -126,7 +130,8 @@ class _Graph:
+ 
+     def _local(self, i, exact):
+         node = self.nodes[i]
+-        attributes = tuple(sorted((a.name, _attribute(a) if exact else a.type) for a in node.attribute))
++        # Szablon bez kształtów zachowuje wartości atrybutów (na przykład szerokość okna uwagi).
++        attributes = tuple(sorted((a.name, _attribute(a)) for a in node.attribute))
+         return _hash((node.domain or "", node.op_type, attributes,
+                       tuple(self._tag(v, exact) for v in node.input), len(node.output)))
+ 
+@@ -134,18 +139,31 @@ class _Graph:
+ 
+     def encode(self, nodes, exact=True):
+         """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów."""
++        key = (frozenset(nodes), exact)
++        if key not in self._encoded:
++            self._encoded[key] = self._encode(nodes, exact)
++        signature, order = self._encoded[key]
++        return signature, list(order)
++
++    def _encode(self, nodes, exact):
+         inside = set(nodes)
+         base = self.local if exact else self.shape_free
+-        labels = {i: base[i] for i in nodes}
+-        for _ in range(3):
+-            labels = {i: _hash((labels[i],
+-                                tuple(labels[self.producer[v]] if self.producer.get(v) in inside else "x"
+-                                      for v in self.nodes[i].input),
+-                                tuple(sorted((labels[c], port) for v in self.nodes[i].output if v
+-                                             for c in self.consumers[v] if c in inside
+-                                             for port, w in enumerate(self.nodes[c].input) if w == v))))
+-                      for i in nodes}
+-        order = sorted(nodes, key=lambda i: (labels[i], self.position[i]))
++        labels = _ranks({i: base[i] for i in nodes})
++        classes = len(set(labels.values()))
++        ins = {i: [self.producer[v] if self.producer.get(v) in inside else -1 for v in self.nodes[i].input]
++               for i in nodes}
++        outs = {i: [(c, port) for v in self.nodes[i].output if v for c in self.consumers[v] if c in inside
++                    for port, w in enumerate(self.nodes[c].input) if w == v] for i in nodes}
++        while True:
++            # Powtarzamy, póki podział na klasy się zmienia: przy krótszym liczeniu
++            # bliźniacze gałęzie zostają nierozróżnione i o kolejności decyduje plik.
++            labels = _ranks({i: (labels[i], tuple(labels[p] if p >= 0 else -1 for p in ins[i]),
++                                 tuple(sorted((labels[c], port) for c, port in outs[i])))
++                             for i in nodes})
++            if len(set(labels.values())) == classes:
++                break
++            classes = len(set(labels.values()))
++        order = self._canonical(nodes, inside, labels)
+         rank = {i: k for k, i in enumerate(order)}
+         outside = {}
+         parts = []
+@@ -160,14 +178,38 @@ class _Graph:
+                     refs.append(("x", outside.setdefault(v, len(outside))))
+                 else:
+                     refs.append(("t",))
+-            uses = tuple(("out", _general(v)) if v in self.output_set else
++            uses = tuple(("out",) if v in self.output_set else
+                          ("used", any(c not in inside for c in self.consumers[v]))
+                          for v in node.output)
+             parts.append((base[i], tuple(refs), uses))
+         return _hash(tuple(parts)), order
+ 
++    def _canonical(self, nodes, inside, labels):
++        """Kolejność węzłów bloku: porządek przepływu danych, remisy rozstrzyga etykieta
++        i numery już ustawionych poprzedników, a nie miejsce węzła w pliku."""
++        missing = {i: len({p for p in self.preds[i] if p in inside}) for i in nodes}
++        rank = {}
++        ready = [i for i in nodes if not missing[i]]
++        def key(i):
++            refs = tuple((rank[self.producer[v]], list(self.nodes[self.producer[v]].output).index(v))
++                         if self.producer.get(v) in inside else (-1, 0) for v in self.nodes[i].input)
++            return (labels[i], refs)
++        order = []
++        while ready:
++            ready.sort(key=lambda i: (key(i), self.position[i]))
++            i = ready.pop(0)
++            rank[i] = len(order)
++            order.append(i)
++            for s in self.succs[i]:
++                if s in missing:
++                    missing[s] -= 1
++                    if not missing[s]:
++                        ready.append(s)
++        return order
++
+     def weights(self, order):
+-        return tuple(v for i in order for v in self.nodes[i].input if self.weight(v))
++        """Wagi bloku jako wielozbiór nazw: nie zależy od kolejności remisujących węzłów."""
++        return tuple(sorted(v for i in order for v in self.nodes[i].input if self.weight(v)))
+ 
+     def ancestors(self, start, allowed=None):
+         seen = set()
+@@ -404,10 +446,81 @@ class _Kinds:
+ _LEVELS = ("warstwy", "części", "fragmenty", "operatory")
+ 
+ 
+-def find_blocks(model):
+-    """Raport powtarzanych bloków i wspólnych wag dla grafu multi."""
++# Połączone operatory rozbijane przed drugim pomiarem: wynik 3 to suma (droga resztkowa),
++# wynik 0 to norma. Zasada zapisana przed pomiarem na grafach sprawdzających.
++_FUSED = {
++    ("com.microsoft", "SkipSimplifiedLayerNormalization"): ("", "SimplifiedLayerNormalization", 2, 3),
++    ("com.microsoft", "SkipLayerNormalization"): ("", "LayerNormalization", 3, 4),
++}
++
++
++# Wartości domyślne atrybutów normy według ONNX i ONNX Runtime; przy rozbiciu uzupełniamy je
++# we wszystkich normach, żeby norma z rozbicia i zwykła norma miały ten sam zapis.
++_NORM_DEFAULTS = {"axis": -1, "epsilon": 1e-5, "stash_type": 1}
++
++
++def _with_defaults(node):
++    if (node.domain or "") != "" or node.op_type not in ("SimplifiedLayerNormalization", "LayerNormalization"):
++        return node
++    have = {a.name for a in node.attribute}
++    missing = [helper.make_attribute(k, v) for k, v in _NORM_DEFAULTS.items() if k not in have]
++    if not missing:
++        return node
++    copy = helper.make_node(node.op_type, node.input, node.output, name=node.name, domain=node.domain)
++    copy.attribute.extend(sorted([*node.attribute, *missing], key=lambda a: a.name))
++    return copy
++
++
++def unfuse(model):
++    """Graf z rozbitymi operatorami Skip…Norm i lista (numer węzła w oryginale, rola)."""
++    graph = model.graph
++    used = {v for n in graph.node for v in n.input} | {v.name for v in graph.output}
++    nodes, origin = [], []
++    for k, node in enumerate(graph.node):
++        rule = _FUSED.get((node.domain or "", node.op_type))
++        extra = [v for v in list(node.output)[1:3] if v and v in used]
++        if rule is None or extra or len(node.input) < 3:
++            nodes.append(_with_defaults(node))
++            origin.append([k, "bez zmian"])
++            continue
++        domain, op, norm_inputs, bias_at = rule
++        total = node.output[3] if len(node.output) > 3 and node.output[3] else f"{node.name}/suma"
++        bias = node.input[bias_at] if len(node.input) > bias_at else ""
++        first = f"{node.name}/suma bez biasu" if bias else total
++        nodes.append(helper.make_node("Add", [node.input[0], node.input[1]], [first], name=f"{node.name}/Add"))
++        origin.append([k, "dodawanie resztkowe"])
++        if bias:
++            nodes.append(helper.make_node("Add", [first, bias], [total], name=f"{node.name}/Add bias"))
++            origin.append([k, "dodawanie biasu"])
++        norm = helper.make_node(op, [total, *node.input[2:2 + norm_inputs - 1]], [node.output[0]],
++                                name=f"{node.name}/Norm", domain=domain)
++        norm.attribute.extend(node.attribute)
++        nodes.append(_with_defaults(norm))
++        origin.append([k, "norma"])
++    copy = ModelProto()
++    copy.CopyFrom(model)
++    del copy.graph.node[:]
++    copy.graph.node.extend(nodes)
++    return copy, origin
++
++
++def find_blocks(model, unfused=False):
++    """Raport powtarzanych bloków i wspólnych wag dla grafu multi.
++
++    Z unfused=True raport dotyczy grafu po rozbiciu operatorów Skip…Norm; numery węzłów
++    odnoszą się wtedy do rozbitego grafu, a pole origin podaje węzeł oryginału i rolę.
++    """
++    origin = None
++    if unfused:
++        model, origin = unfuse(model)
+     g = _Graph(model.graph)
+     report = {"version": 1, "diagnostic_only": True, "nodes": len(g.nodes)}
++    if origin is not None:
++        report["origin"] = origin
++        report["split_nodes"] = len({k for k, role in origin if role != "bez zmian"})
++        if not report["split_nodes"]:
++            report["reason"] = "Graf nie ma operatorów do rozbicia."
++            return report
+     if not g.nodes:
+         report["reason"] = "Graf nie ma węzłów."
+         return report
+diff --git a/aim_lang/net/multi.py b/aim_lang/net/multi.py
+index f6b5be7..94a4b70 100644
+--- a/aim_lang/net/multi.py
++++ b/aim_lang/net/multi.py
+@@ -989,6 +989,9 @@ def translate_multi(path, dest, operators=(), blocks=False):
+     if blocks:
+         from .blocks import find_blocks
+         report["blocks"] = find_blocks(rebuilt)
++        split = find_blocks(rebuilt, unfused=True)
++        if split.get("split_nodes"):
++            report["blocks_unfused"] = split
+     return {dest: source.encode(), asset: data}, report
+ 
+ 
+diff --git a/docs/en/multi-net-25.md b/docs/en/multi-net-25.md
+index 9748024..7a87f38 100644
+--- a/docs/en/multi-net-25.md
++++ b/docs/en/multi-net-25.md
+@@ -98,7 +98,9 @@ python aim.py convert model.onnx --multi --blocks -o model.aim
+ 
+ The `--blocks` option adds a `blocks` field to the report. The `.aim` code and the data stay the same. The report lists repeated blocks at four levels: layers, parts, fragments and single operators. For each kind of block it gives the number of nodes, the number of occurrences and the node numbers. It also says how many different weight sets the block uses. Fewer sets than occurrences means shared weights, for example a loop over the same layers.
+ 
+-The method uses only the connections in the graph. It does not read node names and does not depend on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
++Some exports merge the residual addition and the norm into one operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Then the first layer looks different from the others. If the graph has such operators, the report also has a `blocks_unfused` field. It is the same measurement on a graph in which each such operator is split into an addition and a norm. Node numbers in this field refer to the split graph, and the `origin` list gives the original node and its role.
++
++The method uses only the connections in the graph. It does not depend on names (of nodes, values, weights, inputs and outputs) or on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
+ 
+ The report is only a hint. Nothing checks it, and it does not change the code. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
+ 
+diff --git a/docs/multi-net-25.md b/docs/multi-net-25.md
+index 357fcbd..e37d6e7 100644
+--- a/docs/multi-net-25.md
++++ b/docs/multi-net-25.md
+@@ -98,7 +98,9 @@ python aim.py convert model.onnx --multi --blocks -o model.aim
+ 
+ Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
+ 
+-Metoda korzysta tylko z połączeń w grafie. Nie czyta nazw węzłów i nie zależy od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych. Nie zależy od wartości wag.
++Niektóre eksporty łączą dodawanie resztkowe z normą w jeden operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Wtedy pierwsza warstwa wygląda inaczej niż pozostałe. Jeśli graf ma takie operatory, raport ma też pole `blocks_unfused`. To ten sam pomiar na grafie, w którym każdy taki operator jest rozbity na dodawanie i normę. Numery węzłów w tym polu dotyczą rozbitego grafu, a lista `origin` wskazuje węzeł oryginału i jego rolę.
++
++Metoda korzysta tylko z połączeń w grafie. Nie zależy od nazw (węzłów, wartości, wag, wejść i wyjść) ani od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych. Nie zależy od wartości wag.
+ 
+ Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
+ 
+diff --git a/tests/test_net_blocks.py b/tests/test_net_blocks.py
+index f273eb6..a054f01 100644
+--- a/tests/test_net_blocks.py
++++ b/tests/test_net_blocks.py
+@@ -64,6 +64,110 @@ def shuffled(model, seed):
+     return copy
+ 
+ 
++def twins(sets=(0, 1, 0, 1), depth=5):
++    """Warstwy z dwiema jednakowymi gałęziami (MatMul i kilka Relu), Sub i droga resztkowa."""
++    rng = np.random.default_rng(1)
++    w, nodes, h = {}, [], "x"
++    for k, s in enumerate(sets):
++        ends = []
++        for b in "ab":
++            name = f"w{s}{b}"
++            if name not in w:
++                w[name] = numpy_helper.from_array(rng.standard_normal((4, 4)).astype("f"), name)
++            v = f"{k}{b}0"
++            nodes.append(helper.make_node("MatMul", [h, name], [v], name=f"/layers.{k}/{b}/mm"))
++            for d in range(depth):
++                nodes.append(helper.make_node("Relu", [v], [f"{k}{b}{d + 1}"], name=f"/layers.{k}/{b}/relu{d}"))
++                v = f"{k}{b}{d + 1}"
++            ends.append(v)
++        nodes.append(helper.make_node("Sub", ends, [f"d{k}"], name=f"/layers.{k}/sub"))
++        nodes.append(helper.make_node("Add", [h, f"d{k}"], [f"h{k}"], name=f"/layers.{k}/add"))
++        h = f"h{k}"
++    w["head"] = numpy_helper.from_array(rng.standard_normal((4, 3)).astype("f"), "head")
++    nodes.append(helper.make_node("MatMul", [h, "head"], ["y"], name="/head"))
++    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3])], list(w.values()))
++
++
++def with_layer_outputs(model):
++    """Każda warstwa oddaje też swój stan jako wyjście modelu (jak present.N.key)."""
++    copy = ModelProto()
++    copy.CopyFrom(model)
++    for node in copy.graph.node:
++        if node.name.endswith("/add"):
++            copy.graph.output.append(port(f"present.{node.name.split('.')[1].split('/')[0]}", T.FLOAT, ["n", 4]))
++            copy.graph.node.append(helper.make_node("Identity", [node.output[0]], [copy.graph.output[-1].name],
++                                                    name=node.name + "/present"))
++    return copy
++
++
++def renamed(model):
++    """Wszystkie identyfikatory zamienione na nazwy z samych liter."""
++    copy = ModelProto()
++    copy.CopyFrom(model)
++    names = {}
++    def new(value):
++        if not value:
++            return value
++        if value not in names:
++            k, text = len(names), ""
++            while True:
++                text = chr(97 + k % 26) + text
++                k //= 26
++                if not k:
++                    break
++            names[value] = "id_" + text
++        return names[value]
++    g = copy.graph
++    for t in g.initializer:
++        t.name = new(t.name)
++    for v in (*g.input, *g.output, *g.value_info):
++        v.name = new(v.name)
++    for k, node in enumerate(g.node):
++        node.name = new(node.name)
++        node.input[:] = [new(v) for v in node.input]
++        node.output[:] = [new(v) for v in node.output]
++    return copy
++
++
++def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
++    """Norma przed blokiem; od warstwy 1 norma połączona z dodawaniem (Skip…Norm)."""
++    rng = np.random.default_rng(0)
++    eps = eps or [1e-6] * (layers + 1)
++    w, nodes = {}, []
++    def weight(name, shape):
++        w[name] = numpy_helper.from_array(rng.standard_normal(shape).astype("f"), name)
++        return name
++    n, h = "n0", "x"
++    nodes.append(helper.make_node("SimplifiedLayerNormalization", ["x", weight("g0", (4,))], [n],
++                                  name="/layers.0/norm", epsilon=eps[0], axis=axis0))
++    for k in range(layers):
++        a = f"a{k}"
++        nodes += [helper.make_node("MatMul", [n, weight(f"w{k}", (4, 4))], [a + "m"], name=f"/layers.{k}/mm"),
++                  helper.make_node("Relu", [a + "m"], [a], name=f"/layers.{k}/relu")]
++        outs = [f"n{k + 1}", "", "", f"h{k + 1}"] if k < layers - 1 else ["nF"]
++        nodes.append(helper.make_node("SkipSimplifiedLayerNormalization", [a, h, weight(f"g{k + 1}", (4,))], outs,
++                                      name=f"/layers.{k + 1}/norm", domain="com.microsoft", epsilon=eps[k + 1]))
++        n, h = outs[0], outs[-1]
++    extra = []
++    if used_sum_at is not None:
++        nodes.append(helper.make_node("Identity", [f"h{used_sum_at}"], ["view"], name="/view"))
++        extra = [port("view", T.FLOAT, ["n", 4])]
++    nodes.append(helper.make_node("MatMul", ["nF", weight("head", (4, 3))], ["y"], name="/head"))
++    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3]), *extra],
++                 list(w.values()), ms=True)
++
++
++def same(report):
++    """Wszystko, co nie zależy od nazw."""
++    return sorted((k["signature"], k["occurrences"], k["weight_sets"], tuple(k["calls_per_weight_set"]),
++                   tuple(map(tuple, k["node_indices"]))) for k in report.get("kinds", []))
++
++
++def layer_counts(report, size):
++    return sorted(k["occurrences"] for k in report["kinds"]
++                  if k["nodes_per_occurrence"] == size and k["level"] in ("warstwy", "części"))
++
++
+ def kinds(report, level=None):
+     return [k for k in report["kinds"] if level is None or k["level"] == level]
+ 
+@@ -118,6 +222,37 @@ class Blocks(unittest.TestCase):
+         report = find_blocks(layered(sets=(0,)))
+         self.assertEqual(kinds(report, "warstwy"), [])
+ 
++    def test_twin_branches_do_not_depend_on_file_order(self):
++        model = twins()
++        first = find_blocks(model)
++        key = lambda r: (sorted((k["signature"], k["occurrences"], k["weight_sets"],
++                                 tuple(k["calls_per_weight_set"])) for k in r["kinds"]),
++                         sorted((s["signature"], s["weight_sets"]) for s in r["shared_weights"]))
++        loop = [k for k in kinds(first, "warstwy") if k["nodes_per_occurrence"] == 2 * 14]
++        self.assertEqual([(k["occurrences"], k["weight_sets"]) for k in loop], [(2, 1)])
++        for seed in range(20):
++            self.assertEqual(key(find_blocks(shuffled(model, seed))), key(first), seed)
++
++    def test_renaming_every_identifier_keeps_the_report(self):
++        for model in (with_layer_outputs(layered(sets=(0, 1, 0, 1))), twins(), fused()):
++            self.assertEqual(same(find_blocks(renamed(model))), same(find_blocks(model)))
++            self.assertEqual(same(find_blocks(renamed(model), unfused=True)), same(find_blocks(model, unfused=True)))
++        report = find_blocks(renamed(with_layer_outputs(layered(sets=(0, 1, 0, 1)))))
++        pair = [k for k in kinds(report, "warstwy") if k["nodes_per_occurrence"] == 10]
++        self.assertEqual([(k["occurrences"], k["weight_sets"]) for k in pair], [(2, 1)])
++
++    def test_unfusing_makes_layers_alike_and_keeps_real_differences(self):
++        plain = find_blocks(fused())
++        split = find_blocks(fused(), unfused=True)
++        self.assertNotIn("origin", plain)
++        self.assertEqual(split["split_nodes"], 4)
++        self.assertEqual([role for _, role in split["origin"]].count("dodawanie resztkowe"), 4)
++        self.assertEqual(layer_counts(plain, 4), [])
++        self.assertEqual(layer_counts(split, 4), [4])
++        for other in (fused(eps=[1e-6, 1e-6, 1e-5, 1e-6, 1e-6]), fused(axis0=0), fused(used_sum_at=2)):
++            self.assertEqual(layer_counts(find_blocks(other, unfused=True), 4), [3])
++        self.assertEqual(find_blocks(layered(), unfused=True)["split_nodes"], 0)
++
+ 
+ class BlocksCommand(unittest.TestCase):
+     def setUp(self):
+@@ -148,6 +283,12 @@ class BlocksCommand(unittest.TestCase):
+         for key in ("roundtrip_exact", "rebuilt_sha256", "reference_sha256"):
+             self.assertEqual(first[key], second[key])
+ 
++    def test_unfused_report_only_when_something_was_split(self):
++        self.assertNotIn("blocks_unfused", json.loads(self.cli(self.dir / "e.aim", blocks=True)[0]))
++        self.ref.write_bytes(fused().SerializeToString())
++        report = json.loads(self.cli(self.dir / "f.aim", blocks=True)[0])
++        self.assertEqual(report["blocks_unfused"]["split_nodes"], 4)
++
+     def test_blocks_require_multi(self):
+         out = self.dir / "c.aim"
+         text, err = self.cli(out, rc=2, multi=False, blocks=True)
+-- 
+2.55.0.windows.5
+
+
+From df4ffdf3f7ba75d9c5e87fa10bb0cf3ec47fdfbe Mon Sep 17 00:00:00 2001
+From: grzegorz2047 <1348001+grzegorz2047@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 08:13:44 +0100
+Subject: [PATCH 3/3] Fix block signatures and splitting found in the round 2
+ review
+
+- Break ties left after colour refinement by individualising one node
+  and refining again; values from outside a block and whether a result
+  is used later now take part in the refinement.
+- Arguments of commutative operators have no order in the signature.
+- A weight set is now the signature with each weight name in its place,
+  so weights swapped between places are a different set.
+- Names inside tensor and graph attributes no longer enter the
+  signature; small integer constants from Constant nodes do.
+- Split Skip norms get epsilon 1e-12 when they have none (the ONNX
+  Runtime default), new value names come from the node number, trailing
+  empty inputs are dropped, and uses inside subgraphs count as uses.
+- Walk Re-Pair rules without recursion.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ aim_lang/net/blocks.py   | 312 +++++++++++++++++++++++++++++----------
+ docs/en/multi-net-25.md  |   8 +-
+ docs/multi-net-25.md     |   8 +-
+ tests/test_net_blocks.py | 119 ++++++++++++++-
+ 4 files changed, 354 insertions(+), 93 deletions(-)
+
+diff --git a/aim_lang/net/blocks.py b/aim_lang/net/blocks.py
+index f41c524..3c0e5a8 100644
+--- a/aim_lang/net/blocks.py
++++ b/aim_lang/net/blocks.py
+@@ -16,11 +16,13 @@ Trzy poziomy:
+    i powrót).
+ 
+ Podpis bloku zależy od operacji, atrybutów, kształtu i typu wag oraz wartości
+-małych stałych całkowitych (kształty, osie). Nazwy (węzłów, wartości, wag, wejść
+-i wyjść) i wartości wag, także małych tablic liczb zmiennoprzecinkowych, nie
+-wchodzą do podpisu. Podział na klasy węzłów liczymy do ustalenia się, więc
+-kolejność węzłów w pliku nie zmienia podpisu. Wspólne wagi rozpoznajemy po
+-wielozbiorze nazw tensorów użytych przez blok.
++małych stałych całkowitych (kształty, osie), także tych z węzłów Constant. Nazwy
++(węzłów, wartości, wag, wejść i wyjść, także wewnątrz atrybutów) i wartości wag,
++także małych tablic i skalarów zmiennoprzecinkowych, nie wchodzą do podpisu.
++Podział na klasy węzłów liczymy do ustalenia się, a remisy rozstrzygamy przez
++wyróżnienie jednego węzła i dalsze liczenie, więc kolejność węzłów w pliku nie
++zmienia podpisu. Argumenty działań przemiennych (Add, Mul, …) nie mają kolejności.
++Wspólne wagi rozpoznajemy po tym, który tensor stoi w którym miejscu bloku.
+ """
+ 
+ from collections import Counter, defaultdict
+@@ -37,20 +39,77 @@ WINDOW = 8
+ MAX_DEPTH = 6
+ _INTEGER = {T.INT8, T.INT16, T.INT32, T.INT64, T.UINT8, T.UINT16, T.UINT32, T.UINT64, T.BOOL}
+ _LAYOUT = {"Reshape", "Transpose", "Unsqueeze", "Squeeze", "Flatten"}
++_COMMUTATIVE = {"Add", "Mul", "Sum", "Max", "Min", "Mean", "And", "Or", "Xor", "Equal", "BitwiseAnd",
++                "BitwiseOr", "BitwiseXor"}
+ 
+ 
+ def _hash(value):
+     return hashlib.sha256(repr(value).encode()).hexdigest()[:16]
+ 
+ 
++def _subgraph_uses(node):
++    """Wartości spoza podgrafów węzła (If, Loop, Scan), których te podgrafy używają."""
++    out = set()
++    for a in node.attribute:
++        graphs = [a.g] if a.type == A.GRAPH else list(a.graphs) if a.type == A.GRAPHS else []
++        for g in graphs:
++            defined = ({v.name for v in g.input} | {t.name for t in g.initializer}
++                       | {o for n in g.node for o in n.output})
++            for n in g.node:
++                out |= {v for v in n.input if v and v not in defined}
++                out |= _subgraph_uses(n) - defined
++            out |= {v.name for v in g.output if v.name not in defined}
++    return out
++
++
+ def _ranks(keys):
+     """Zamień klucze na numery klas według ich posortowanej kolejności (bez zależności od pliku)."""
+     order = {key: k for k, key in enumerate(sorted(set(keys.values())))}
+     return {i: order[key] for i, key in keys.items()}
+ 
+ 
++def _small_integer(t):
++    count = 1
++    for d in t.dims:
++        count *= d
++    return t.data_type in _INTEGER and count <= SMALL and t.data_location != T.EXTERNAL
++
++
++def _tensor_key(t):
++    """Tensor bez nazwy: typ i wymiary, a dla małej stałej całkowitej także wartości."""
++    if _small_integer(t):
++        return ("tensor", t.data_type, tuple(t.dims), tuple(numpy_helper.to_array(t).reshape(-1).tolist()))
++    return ("tensor", t.data_type, tuple(t.dims))
++
++
++def _graph_key(g):
++    """Podgraf bez nazw: wartości numerowane w kolejności pierwszego pojawienia się."""
++    names = {}
++    def number(v):
++        return names.setdefault(v, len(names)) if v else -1
++    parts = [tuple(number(v.name) for v in g.input),
++             tuple((_tensor_key(t), number(t.name)) for t in g.initializer)]
++    for node in g.node:
++        parts.append((node.domain or "", node.op_type, tuple(number(v) for v in node.input),
++                      tuple(number(v) for v in node.output),
++                      tuple(sorted((a.name, _attribute(a)) for a in node.attribute))))
++    parts.append(tuple(number(v.name) for v in g.output))
++    return _hash(tuple(parts))
++
++
+ def _attribute(a):
+-    if a.type in (A.TENSOR, A.SPARSE_TENSOR, A.GRAPH, A.TENSORS, A.GRAPHS, A.TYPE_PROTO, A.TYPE_PROTOS):
++    if a.type == A.TENSOR:
++        return _tensor_key(a.t)
++    if a.type == A.TENSORS:
++        return tuple(_tensor_key(x) for x in a.tensors)
++    if a.type == A.GRAPH:
++        return _graph_key(a.g)
++    if a.type == A.GRAPHS:
++        return tuple(_graph_key(x) for x in a.graphs)
++    if a.type == A.SPARSE_TENSOR:
++        s = a.sparse_tensor
++        return ("sparse", _tensor_key(s.values), _tensor_key(s.indices), tuple(s.dims))
++    if a.type in (A.TYPE_PROTO, A.TYPE_PROTOS):
+         return _hash(a.SerializeToString())
+     value = helper.get_attribute_value(a)
+     if isinstance(value, list):
+@@ -73,14 +132,27 @@ class _Graph:
+                                             for d in v.type.tensor_type.shape.dim)
+         self.producer = {}
+         self.consumers = defaultdict(list)
++        # Użycia wewnątrz podgrafów (If, Loop) liczymy jak zwykłe użycia wartości.
++        self.implicit = [sorted(_subgraph_uses(node)) for node in self.nodes]
+         for i, node in enumerate(self.nodes):
+             for value in node.output:
+                 if value:
+                     self.producer[value] = i
+-            for value in node.input:
+-                if value:
++            for value in [*node.input, *self.implicit[i]]:
++                if value and i not in self.consumers[value]:
+                     self.consumers[value].append(i)
+-        self.preds = [sorted({self.producer[v] for v in n.input if v in self.producer}) for n in self.nodes]
++        self.preds = [sorted({self.producer[v] for v in [*n.input, *self.implicit[k]] if v in self.producer})
++                      for k, n in enumerate(self.nodes)]
++        # Małe stałe całkowite z węzłów Constant (kształty, osie) wchodzą do podpisu jak inicjalizatory.
++        self.constants = {}
++        for node in self.nodes:
++            if (node.domain or "") == "" and node.op_type == "Constant" and node.output and node.output[0]:
++                for a in node.attribute:
++                    if a.name == "value" and a.type == A.TENSOR and _small_integer(a.t):
++                        self.constants[node.output[0]] = tuple(numpy_helper.to_array(a.t).reshape(-1).tolist())
++                    elif a.name in ("value_int", "value_ints"):
++                        value = helper.get_attribute_value(a)
++                        self.constants[node.output[0]] = tuple(value) if isinstance(value, list) else (value,)
+         self.succs = [sorted({c for v in n.output if v for c in self.consumers[v]}) for n in self.nodes]
+         self.order = self._topological()
+         self.position = {node: k for k, node in enumerate(self.order)}
+@@ -106,10 +178,7 @@ class _Graph:
+ 
+     def small_constant(self, t):
+         """Mała stała całkowita, na przykład kształt albo oś. Jej wartość wchodzi do podpisu."""
+-        count = 1
+-        for d in t.dims:
+-            count *= d
+-        return t.data_type in _INTEGER and count <= SMALL and t.data_location != T.EXTERNAL
++        return _small_integer(t)
+ 
+     def weight(self, name):
+         """Waga: inicjalizator, który nie jest małą stałą całkowitą."""
+@@ -123,6 +192,8 @@ class _Graph:
+             if exact and self.small_constant(t):
+                 meta += (tuple(numpy_helper.to_array(t).reshape(-1).tolist()),)
+             return meta
++        if exact and value in self.constants:
++            return ("v", self.constants[value])
+         if value in self.producer or value in self.inputs:
+             # Dla bloku wejście modelu i wartość policzona wcześniej to tak samo dane z zewnątrz.
+             return ("v",)
+@@ -132,80 +203,117 @@ class _Graph:
+         node = self.nodes[i]
+         # Szablon bez kształtów zachowuje wartości atrybutów (na przykład szerokość okna uwagi).
+         attributes = tuple(sorted((a.name, _attribute(a)) for a in node.attribute))
+-        return _hash((node.domain or "", node.op_type, attributes,
+-                      tuple(self._tag(v, exact) for v in node.input), len(node.output)))
++        tags = tuple(self._tag(v, exact) for v in node.input)
++        if self._commutative(i):
++            tags = tuple(sorted(tags))
++        return _hash((node.domain or "", node.op_type, attributes, tags, len(node.output)))
++
++    def _commutative(self, i):
++        node = self.nodes[i]
++        return (node.domain or "") == "" and node.op_type in _COMMUTATIVE
+ 
+     # Wspólne narzędzia dla zbiorów węzłów.
+ 
+-    def encode(self, nodes, exact=True):
+-        """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów."""
+-        key = (frozenset(nodes), exact)
++    def encode(self, nodes, exact=True, named=False):
++        """Kanoniczny zapis zbioru węzłów i kolejność jego węzłów.
++
++        Z named=True do zapisu wchodzą też nazwy wag na swoich miejscach: tak porównujemy
++        zestawy wag wystąpień jednego rodzaju.
++        """
++        key = (frozenset(nodes), exact, named)
+         if key not in self._encoded:
+-            self._encoded[key] = self._encode(nodes, exact)
++            self._encoded[key] = self._encode(nodes, exact, named)
+         signature, order = self._encoded[key]
+         return signature, list(order)
+ 
+-    def _encode(self, nodes, exact):
++    def _encode(self, nodes, exact, named):
+         inside = set(nodes)
+         base = self.local if exact else self.shape_free
+-        labels = _ranks({i: base[i] for i in nodes})
+-        classes = len(set(labels.values()))
+-        ins = {i: [self.producer[v] if self.producer.get(v) in inside else -1 for v in self.nodes[i].input]
+-               for i in nodes}
+-        outs = {i: [(c, port) for v in self.nodes[i].output if v for c in self.consumers[v] if c in inside
+-                    for port, w in enumerate(self.nodes[c].input) if w == v] for i in nodes}
+-        while True:
++
++        def uses(i):
++            return tuple(("out",) if v in self.output_set else
++                         ("used", any(c not in inside for c in self.consumers[v]))
++                         for v in self.nodes[i].output)
++
++        def head(i):
++            names = ()
++            if named:
++                names = tuple(v if self.weight(v) else "" for v in self.nodes[i].input)
++                if self._commutative(i):
++                    names = tuple(sorted(names))
++            return (0, base[i], uses(i), names)
++
++        # Wartość spoza bloku jest osobnym punktem: węzły, które czytają tę samą wartość, są powiązane.
++        outside_ids = {}
++        ins = {}
++        for i in nodes:
++            row = []
++            for v in self.nodes[i].input:
++                p = self.producer.get(v)
++                if p in inside:
++                    row.append(p)
++                elif v and (v in self.producer or v in self.inputs):
++                    row.append(outside_ids.setdefault(v, -2 - len(outside_ids)))
++                else:
++                    row.append(-1)
++            ins[i] = row
++        outs = defaultdict(list)
++        for i in nodes:
++            commutative = self._commutative(i)
++            for port, src in enumerate(ins[i]):
++                if src != -1:
++                    outs[src].append((i, 0 if commutative else port))
++        everything = [*nodes, *outside_ids.values()]
++
++        def refine(labels):
+             # Powtarzamy, póki podział na klasy się zmienia: przy krótszym liczeniu
+             # bliźniacze gałęzie zostają nierozróżnione i o kolejności decyduje plik.
+-            labels = _ranks({i: (labels[i], tuple(labels[p] if p >= 0 else -1 for p in ins[i]),
+-                                 tuple(sorted((labels[c], port) for c, port in outs[i])))
+-                             for i in nodes})
+-            if len(set(labels.values())) == classes:
+-                break
+             classes = len(set(labels.values()))
+-        order = self._canonical(nodes, inside, labels)
++            while True:
++                new = {}
++                for i in everything:
++                    into = ()
++                    if i >= 0:
++                        into = [labels[p] if p != -1 else -1 for p in ins[i]]
++                        into = tuple(sorted(into) if self._commutative(i) else into)
++                    new[i] = (labels[i], into, tuple(sorted((labels[c], port) for c, port in outs[i])))
++                labels = _ranks(new)
++                if len(set(labels.values())) == classes:
++                    return labels
++                classes = len(set(labels.values()))
++
++        labels = refine(_ranks({**{i: head(i) for i in nodes}, **{x: (1,) for x in outside_ids.values()}}))
++        # Remisy po ustaleniu klas: wyróżniamy jeden węzeł najmniejszej klasy z remisem
++        # i liczymy dalej. Dla węzłów symetrycznych wybór nie zmienia zapisu.
++        while len({labels[i] for i in nodes}) < len(nodes):
++            counts = Counter(labels[i] for i in nodes)
++            target = min(c for c, n in counts.items() if n > 1)
++            pick = min((i for i in nodes if labels[i] == target), key=self.position.__getitem__)
++            labels = refine(_ranks({i: (labels[i], i == pick) for i in everything}))
++        order = sorted(nodes, key=labels.__getitem__)
+         rank = {i: k for k, i in enumerate(order)}
+         outside = {}
+         parts = []
+         for i in order:
+             node = self.nodes[i]
++            items = list(zip(node.input, ins[i]))
++            if self._commutative(i):
++                items.sort(key=lambda item: (item[1] == -1, labels.get(item[1], 0),
++                                             outside.get(item[0], len(outside))))
+             refs = []
+-            for v in node.input:
+-                p = self.producer.get(v)
+-                if p in inside:
+-                    refs.append(("n", rank[p], list(self.nodes[p].output).index(v)))
+-                elif v in self.producer or v in self.inputs:
++            for v, src in items:
++                if src >= 0:
++                    refs.append(("n", rank[src], list(self.nodes[src].output).index(v)))
++                elif src != -1:
+                     refs.append(("x", outside.setdefault(v, len(outside))))
+                 else:
+                     refs.append(("t",))
+-            uses = tuple(("out",) if v in self.output_set else
+-                         ("used", any(c not in inside for c in self.consumers[v]))
+-                         for v in node.output)
+-            parts.append((base[i], tuple(refs), uses))
++            parts.append((head(i)[1:], tuple(refs)))
+         return _hash(tuple(parts)), order
+ 
+-    def _canonical(self, nodes, inside, labels):
+-        """Kolejność węzłów bloku: porządek przepływu danych, remisy rozstrzyga etykieta
+-        i numery już ustawionych poprzedników, a nie miejsce węzła w pliku."""
+-        missing = {i: len({p for p in self.preds[i] if p in inside}) for i in nodes}
+-        rank = {}
+-        ready = [i for i in nodes if not missing[i]]
+-        def key(i):
+-            refs = tuple((rank[self.producer[v]], list(self.nodes[self.producer[v]].output).index(v))
+-                         if self.producer.get(v) in inside else (-1, 0) for v in self.nodes[i].input)
+-            return (labels[i], refs)
+-        order = []
+-        while ready:
+-            ready.sort(key=lambda i: (key(i), self.position[i]))
+-            i = ready.pop(0)
+-            rank[i] = len(order)
+-            order.append(i)
+-            for s in self.succs[i]:
+-                if s in missing:
+-                    missing[s] -= 1
+-                    if not missing[s]:
+-                        ready.append(s)
+-        return order
++    def weight_set(self, order):
++        """Zestaw wag wystąpienia: które tensory stoją w których miejscach bloku."""
++        return self.encode(order, named=True)[0]
+ 
+     def weights(self, order):
+         """Wagi bloku jako wielozbiór nazw: nie zależy od kolejności remisujących węzłów."""
+@@ -392,21 +500,23 @@ def _repair(sequences, frequency):
+ def _rule_spans(sequences, frequency):
+     """Wystąpienia reguł Re-Pair jako (początek, koniec) w każdej sekwencji."""
+     rules, compressed = _repair(sequences, dict(frequency))
++    lengths = {}
++    for symbol, (left, right) in rules.items():  # reguła używa tylko wcześniejszych reguł
++        lengths[symbol] = lengths.get(left, 1) + lengths.get(right, 1)
+     found = defaultdict(lambda: ([], []))
+-    def walk(symbol, start, k):
+-        if symbol in rules:
+-            left, right = rules[symbol]
+-            width = len(_expand(left, rules))
+-            stop = start + width + len(_expand(right, rules))
+-            found[symbol][0].append((start, stop))
+-            found[symbol][1].append(k)
+-            walk(left, start, k)
+-            walk(right, start + width, k)
+     for k, seq in enumerate(compressed):
+         position = 0
+         for symbol in seq:
+-            walk(symbol, position, k)
+-            position += len(_expand(symbol, rules))
++            stack = [(symbol, position)]
++            while stack:  # bez rekursji: długie łańcuchy reguł nie przekraczają limitu Pythona
++                s, start = stack.pop()
++                if s in rules:
++                    left, right = rules[s]
++                    found[s][0].append((start, start + lengths[s]))
++                    found[s][1].append(k)
++                    stack.append((right, start + lengths.get(left, 1)))
++                    stack.append((left, start))
++            position += lengths.get(symbol, 1)
+     return list(found.values())
+ 
+ 
+@@ -471,10 +581,39 @@ def _with_defaults(node):
+     return copy
+ 
+ 
++def _depths(graph):
++    """Producent każdej wartości i najdłuższa droga od wejść grafu do każdego węzła."""
++    producer = {o: k for k, n in enumerate(graph.node) for o in n.output if o}
++    preds = [{producer[v] for v in n.input if v in producer} for n in graph.node]
++    depth = {}
++    left = list(range(len(graph.node)))
++    while left:
++        rest = [k for k in left if not all(p in depth for p in preds[k])]
++        for k in left:
++            if all(p in depth for p in preds[k]):
++                depth[k] = 1 + max((depth[p] for p in preds[k]), default=0)
++        if len(rest) == len(left):
++            break
++        left = rest
++    return producer, depth
++
++
+ def unfuse(model):
+     """Graf z rozbitymi operatorami Skip…Norm i lista (numer węzła w oryginale, rola)."""
+     graph = model.graph
+-    used = {v for n in graph.node for v in n.input} | {v.name for v in graph.output}
++    used = {v for n in graph.node for v in [*n.input, *_subgraph_uses(n)]} | {v.name for v in graph.output}
++    producer, depth = _depths(graph)
++    taken = ({v.name for v in [*graph.input, *graph.output, *graph.value_info]}
++             | {t.name for t in graph.initializer} | {o for n in graph.node for o in n.output})
++
++    def fresh(stem):
++        # Nowe nazwy z numeru węzła, nie z jego nazwy: puste albo powtórzone nazwy węzłów nie zlewają wartości.
++        name = stem
++        while name in taken:
++            name += "_"
++        taken.add(name)
++        return name
++
+     nodes, origin = [], []
+     for k, node in enumerate(graph.node):
+         rule = _FUSED.get((node.domain or "", node.op_type))
+@@ -484,17 +623,26 @@ def unfuse(model):
+             origin.append([k, "bez zmian"])
+             continue
+         domain, op, norm_inputs, bias_at = rule
+-        total = node.output[3] if len(node.output) > 3 and node.output[3] else f"{node.name}/suma"
++        total = node.output[3] if len(node.output) > 3 and node.output[3] else fresh(f"bloki_{k}_suma")
+         bias = node.input[bias_at] if len(node.input) > bias_at else ""
+-        first = f"{node.name}/suma bez biasu" if bias else total
+-        nodes.append(helper.make_node("Add", [node.input[0], node.input[1]], [first], name=f"{node.name}/Add"))
++        first = fresh(f"bloki_{k}_suma_bez_biasu") if bias else total
++        # Najpierw droga resztkowa (płytszy producent), potem wynik podwarstwy (głębszy).
++        pair = sorted(node.input[:2], key=lambda v: depth.get(producer.get(v), -1))
++        if depth.get(producer.get(node.input[0]), -1) == depth.get(producer.get(node.input[1]), -1):
++            pair = list(node.input[:2])
++        nodes.append(helper.make_node("Add", pair, [first], name=f"{node.name}/Add"))
+         origin.append([k, "dodawanie resztkowe"])
+         if bias:
+             nodes.append(helper.make_node("Add", [first, bias], [total], name=f"{node.name}/Add bias"))
+             origin.append([k, "dodawanie biasu"])
+-        norm = helper.make_node(op, [total, *node.input[2:2 + norm_inputs - 1]], [node.output[0]],
+-                                name=f"{node.name}/Norm", domain=domain)
++        inputs = [total, *node.input[2:2 + norm_inputs - 1]]
++        while inputs and not inputs[-1]:
++            inputs.pop()
++        norm = helper.make_node(op, inputs, [node.output[0]], name=f"{node.name}/Norm", domain=domain)
+         norm.attribute.extend(node.attribute)
++        if not any(a.name == "epsilon" for a in node.attribute):
++            # Domyślny epsilon Skip…Norm w ONNX Runtime to 1e-12, a zwykłej normy 1e-5.
++            norm.attribute.append(helper.make_attribute("epsilon", 1e-12))
+         nodes.append(_with_defaults(norm))
+         origin.append([k, "norma"])
+     copy = ModelProto()
+@@ -693,7 +841,7 @@ def find_blocks(model, unfused=False):
+             continue
+         occurrences.sort(key=lambda item: g.position[min(item[0], key=g.position.__getitem__)])
+         orders = [order for _, order in occurrences]
+-        weight_sets = Counter(g.weights(order) for order in orders)
++        weight_sets = Counter(g.weight_set(order) for order in orders)
+         template, _ = g.encode(orders[0], exact=False)
+         operators = Counter(g.nodes[i].op_type for i in orders[0])
+         listed.append({
+diff --git a/docs/en/multi-net-25.md b/docs/en/multi-net-25.md
+index 7a87f38..dc57009 100644
+--- a/docs/en/multi-net-25.md
++++ b/docs/en/multi-net-25.md
+@@ -96,13 +96,13 @@ For `GatedRMSNorm`, we divide the last dimension into groups as wide as the weig
+ python aim.py convert model.onnx --multi --blocks -o model.aim
+ ```
+ 
+-The `--blocks` option adds a `blocks` field to the report. The `.aim` code and the data stay the same. The report lists repeated blocks at four levels: layers, parts, fragments and single operators. For each kind of block it gives the number of nodes, the number of occurrences and the node numbers. It also says how many different weight sets the block uses. Fewer sets than occurrences means shared weights, for example a loop over the same layers.
++The `--blocks` option adds a `blocks` field to the report. The `.aim` code and the data stay the same. The report lists repeated blocks at four levels: layers, parts, fragments and single operators. For each kind of block it gives the number of nodes, the number of occurrences and the node numbers. It also says how many different weight sets the block uses. A set means the same tensors in the same places of the block. Fewer sets than occurrences means shared weights, for example a loop over the same layers.
+ 
+-Some exports merge the residual addition and the norm into one operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Then the first layer looks different from the others. If the graph has such operators, the report also has a `blocks_unfused` field. It is the same measurement on a graph in which each such operator is split into an addition and a norm. Node numbers in this field refer to the split graph, and the `origin` list gives the original node and its role.
++Some exports merge the residual addition and the norm into one operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Then the first layer looks different from the others. If the graph has such operators, the report also has a `blocks_unfused` field. It is the same measurement on a graph in which each such operator is split into an addition and a norm. Node numbers in this field refer to the split graph, and the `origin` list gives the original node and its role. An operator without an `epsilon` attribute gives a norm with epsilon 1e-12, because that is the ONNX Runtime default.
+ 
+-The method uses only the connections in the graph. It does not depend on names (of nodes, values, weights, inputs and outputs) or on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants. It does not depend on weight values.
++The method uses only the connections in the graph. It does not depend on names (of nodes, values, weights, inputs and outputs) or on the order of nodes in the file. It cuts the model at points that every path from the input to the result passes through. The signature of a block depends on the operations, the attributes, the weight shapes and small integer constants, including those from `Constant` nodes. It does not depend on weight values or on the order of arguments of commutative operations such as `Add` and `Mul`.
+ 
+-The report is only a hint. Nothing checks it, and it does not change the code. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
++The report is only a hint. Nothing checks it, and it does not change the code. The same signature does not mean that the order of operations may change: in floating point, adding in a different order can give a different result. The code keeps the order of the original. The method finds layers with a single residual path well. It is weaker when several branches are computed in parallel, or when the export merges the addition into the norm.
+ 
+ ## Test on a GPU
+ 
+diff --git a/docs/multi-net-25.md b/docs/multi-net-25.md
+index e37d6e7..d20f170 100644
+--- a/docs/multi-net-25.md
++++ b/docs/multi-net-25.md
+@@ -96,13 +96,13 @@ Dla `GatedRMSNorm` dzielimy ostatni wymiar na grupy o szerokości wektora wag. W
+ python aim.py convert model.onnx --multi --blocks -o model.aim
+ ```
+ 
+-Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
++Opcja `--blocks` dopisuje do raportu pole `blocks`. Kod `.aim` i dane pozostają bez zmian. Raport wymienia powtarzane bloki na czterech poziomach: warstwy, części, fragmenty i pojedyncze operatory. Przy każdym rodzaju bloku podaje liczbę węzłów, liczbę wystąpień i numery węzłów. Mówi też, ile różnych zestawów wag używa ten blok. Zestaw to te same tensory na tych samych miejscach bloku. Mniej zestawów niż wystąpień oznacza wspólne wagi, na przykład pętlę po tych samych warstwach.
+ 
+-Niektóre eksporty łączą dodawanie resztkowe z normą w jeden operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Wtedy pierwsza warstwa wygląda inaczej niż pozostałe. Jeśli graf ma takie operatory, raport ma też pole `blocks_unfused`. To ten sam pomiar na grafie, w którym każdy taki operator jest rozbity na dodawanie i normę. Numery węzłów w tym polu dotyczą rozbitego grafu, a lista `origin` wskazuje węzeł oryginału i jego rolę.
++Niektóre eksporty łączą dodawanie resztkowe z normą w jeden operator (`SkipSimplifiedLayerNormalization`, `SkipLayerNormalization`). Wtedy pierwsza warstwa wygląda inaczej niż pozostałe. Jeśli graf ma takie operatory, raport ma też pole `blocks_unfused`. To ten sam pomiar na grafie, w którym każdy taki operator jest rozbity na dodawanie i normę. Numery węzłów w tym polu dotyczą rozbitego grafu, a lista `origin` wskazuje węzeł oryginału i jego rolę. Operator bez atrybutu `epsilon` daje normę z epsilonem 1e-12, bo taką wartość domyślną ma ONNX Runtime.
+ 
+-Metoda korzysta tylko z połączeń w grafie. Nie zależy od nazw (węzłów, wartości, wag, wejść i wyjść) ani od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych. Nie zależy od wartości wag.
++Metoda korzysta tylko z połączeń w grafie. Nie zależy od nazw (węzłów, wartości, wag, wejść i wyjść) ani od kolejności węzłów w pliku. Model tnie w miejscach, przez które przechodzi każda droga od wejścia do wyniku. Podpis bloku zależy od operacji, atrybutów, kształtów wag oraz małych stałych całkowitych, także z węzłów `Constant`. Nie zależy od wartości wag ani od kolejności argumentów działań przemiennych, takich jak `Add` i `Mul`.
+ 
+-Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
++Raport jest tylko podpowiedzią. Nic go nie sprawdza i nie wpływa na kod. Ten sam podpis nie oznacza, że wolno zmienić kolejność działań: w liczbach zmiennoprzecinkowych inna kolejność dodawania może dać inny wynik. Kod zachowuje kolejność z oryginału. Metoda dobrze znajduje warstwy z jedną drogą resztkową. Słabiej sobie radzi, gdy kilka gałęzi liczy się równolegle albo gdy eksport łączy dodawanie z normą.
+ 
+ ## Test na GPU
+ 
+diff --git a/tests/test_net_blocks.py b/tests/test_net_blocks.py
+index a054f01..894c0d6 100644
+--- a/tests/test_net_blocks.py
++++ b/tests/test_net_blocks.py
+@@ -12,7 +12,7 @@ import unittest
+ import numpy as np
+ from onnx import ModelProto, TensorProto as T, helper, numpy_helper
+ 
+-from aim_lang.net.blocks import find_blocks, summary
++from aim_lang.net.blocks import _Graph, _rule_spans, find_blocks, summary, unfuse
+ from aim_lang.net.cli import command
+ from aim_lang.net.multi import translate_multi
+ from tests.test_net_multi25 import graph, port
+@@ -129,7 +129,7 @@ def renamed(model):
+     return copy
+ 
+ 
+-def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
++def fused(eps=None, axis0=-1, used_sum_at=None, layers=4, swap=()):
+     """Norma przed blokiem; od warstwy 1 norma połączona z dodawaniem (Skip…Norm)."""
+     rng = np.random.default_rng(0)
+     eps = eps or [1e-6] * (layers + 1)
+@@ -145,7 +145,8 @@ def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
+         nodes += [helper.make_node("MatMul", [n, weight(f"w{k}", (4, 4))], [a + "m"], name=f"/layers.{k}/mm"),
+                   helper.make_node("Relu", [a + "m"], [a], name=f"/layers.{k}/relu")]
+         outs = [f"n{k + 1}", "", "", f"h{k + 1}"] if k < layers - 1 else ["nF"]
+-        nodes.append(helper.make_node("SkipSimplifiedLayerNormalization", [a, h, weight(f"g{k + 1}", (4,))], outs,
++        pair = [h, a] if k in swap else [a, h]
++        nodes.append(helper.make_node("SkipSimplifiedLayerNormalization", [*pair, weight(f"g{k + 1}", (4,))], outs,
+                                       name=f"/layers.{k + 1}/norm", domain="com.microsoft", epsilon=eps[k + 1]))
+         n, h = outs[0], outs[-1]
+     extra = []
+@@ -157,6 +158,49 @@ def fused(eps=None, axis0=-1, used_sum_at=None, layers=4):
+                  list(w.values()), ms=True)
+ 
+ 
++def pairs(order):
++    """Warstwy MatMul(A) -> Relu -> MatMul(B) -> dodawanie; order[k] = (A, B) warstwy k."""
++    rng = np.random.default_rng(1)
++    weights = {n: numpy_helper.from_array(rng.standard_normal((4, 4)).astype("f"), n) for n in ("P", "Q")}
++    nodes, x = [], "x"
++    for k, (a, b) in enumerate(order):
++        nodes += [helper.make_node("MatMul", [x, a], [f"u{k}"], name=f"/layers.{k}/a"),
++                  helper.make_node("Relu", [f"u{k}"], [f"r{k}"], name=f"/layers.{k}/act"),
++                  helper.make_node("MatMul", [f"r{k}", b], [f"d{k}"], name=f"/layers.{k}/b"),
++                  helper.make_node("Add", [x, f"d{k}"], [f"h{k}"], name=f"/layers.{k}/add")]
++        x = f"h{k}"
++    weights["head"] = numpy_helper.from_array(rng.standard_normal((4, 3)).astype("f"), "head")
++    nodes.append(helper.make_node("MatMul", [x, "head"], ["y"], name="/head"))
++    return graph(nodes, [port("x", T.FLOAT, ["n", 4])], [port("y", T.FLOAT, ["n", 3])], list(weights.values()))
++
++
++def reshaped(targets):
++    """Warstwy z dwiema zmianami kształtu; cele pierwszej podaje węzeł Constant."""
++    rng = np.random.default_rng(2)
++    weights, nodes, x = [], [], "x"
++    back = numpy_helper.from_array(np.array([-1, 8], "int64"), "back")
++    for k, target in enumerate(targets):
++        w = numpy_helper.from_array(rng.standard_normal((8, 8)).astype("f"), f"w{k}")
++        weights.append(w)
++        value = numpy_helper.from_array(np.array(target, "int64"), f"c{k}")
++        nodes += [helper.make_node("Constant", [], [f"c{k}"], name=f"/layers.{k}/c", value=value),
++                  helper.make_node("Reshape", [x, f"c{k}"], [f"s{k}"], name=f"/layers.{k}/s"),
++                  helper.make_node("Reshape", [f"s{k}", "back"], [f"b{k}"], name=f"/layers.{k}/b"),
++                  helper.make_node("MatMul", [f"b{k}", f"w{k}"], [f"m{k}"], name=f"/layers.{k}/m"),
++                  helper.make_node("Add", [x, f"m{k}"], [f"h{k}"], name=f"/layers.{k}/add")]
++        x = f"h{k}"
++    return graph(nodes, [port("x", T.FLOAT, ["n", 8])], [port(x, T.FLOAT, ["n", 8])], [*weights, back])
++
++
++def without(model, attribute, op):
++    for node in model.graph.node:
++        if node.op_type == op:
++            keep = [a for a in node.attribute if a.name != attribute]
++            del node.attribute[:]
++            node.attribute.extend(keep)
++    return model
++
++
+ def same(report):
+     """Wszystko, co nie zależy od nazw."""
+     return sorted((k["signature"], k["occurrences"], k["weight_sets"], tuple(k["calls_per_weight_set"]),
+@@ -252,6 +296,75 @@ class Blocks(unittest.TestCase):
+         for other in (fused(eps=[1e-6, 1e-6, 1e-5, 1e-6, 1e-6]), fused(axis0=0), fused(used_sum_at=2)):
+             self.assertEqual(layer_counts(find_blocks(other, unfused=True), 4), [3])
+         self.assertEqual(find_blocks(layered(), unfused=True)["split_nodes"], 0)
++        # Zamienione wejścia (najpierw droga resztkowa, potem wynik podwarstwy) dają ten sam blok.
++        self.assertEqual(layer_counts(find_blocks(fused(swap=(1, 3)), unfused=True), 4), [4])
++
++    def test_symmetric_pairs_keep_one_encoding(self):
++        rng = np.random.default_rng(2)
++        weights = [numpy_helper.from_array(rng.standard_normal((4, 4)).astype("f"), n) for n in ("w1", "w2")]
++        nodes = []
++        for k, w in ((1, "w1"), (2, "w2")):
++            nodes += [helper.make_node("MatMul", ["x", w], [f"u{k}"], name=f"mm{k}"),
++                      helper.make_node("Relu", ["x"], [f"r{k}"], name=f"relu{k}"),
++                      helper.make_node("Add", [f"u{k}", f"r{k}"], [f"y{k}"], name=f"add{k}")]
++        model = graph(nodes, [port("x", T.FLOAT, ["n", 4])],
++                      [port(f"y{k}", T.FLOAT, ["n", 4]) for k in (1, 2)], weights)
++        encodings = set()
++        for seed in range(12):
++            g = _Graph(shuffled(model, seed).graph)
++            encodings.add(g.encode(list(range(len(g.nodes))))[0])
++        self.assertEqual(len(encodings), 1)
++
++    def test_weights_in_swapped_places_are_a_different_set(self):
++        swapped = find_blocks(pairs([("P", "Q"), ("Q", "P"), ("P", "Q"), ("Q", "P")]))
++        alike = find_blocks(pairs([("P", "Q")] * 4))
++        layer = lambda r: [(k["weight_sets"], k["calls_per_weight_set"]) for k in r["kinds"]
++                           if k["nodes_per_occurrence"] == 4 and k["occurrences"] == 4]
++        self.assertEqual(layer(swapped), [(2, [2])])
++        self.assertEqual(layer(alike), [(1, [4])])
++
++    def test_argument_order_of_commutative_operators_does_not_matter(self):
++        model = layered(sets=(0, 1, 2, 3))
++        flipped = ModelProto()
++        flipped.CopyFrom(model)
++        for node in flipped.graph.node:
++            if node.op_type == "Add" and node.name in ("/layers.1/add", "/layers.3/add"):
++                node.input[0], node.input[1] = node.input[1], node.input[0]
++        self.assertEqual(same(find_blocks(flipped)), same(find_blocks(model)))
++
++    def test_shapes_from_constant_nodes_enter_the_signature(self):
++        alike = find_blocks(reshaped([[-1, 2, 4]] * 4))
++        mixed = find_blocks(reshaped([[-1, 2, 4], [-1, 4, 2]] * 2))
++        self.assertIn(4, layer_counts(alike, 4))
++        self.assertNotIn(4, layer_counts(mixed, 4))
++
++    def test_split_norm_without_epsilon_takes_the_skip_default(self):
++        # Skip…Norm bez epsilon liczy z 1e-12 (ONNX Runtime), zwykła norma bez epsilon z 1e-5.
++        same_eps = without(fused(eps=[1e-12] + [1e-6] * 4), "epsilon", "SkipSimplifiedLayerNormalization")
++        other_eps = without(fused(eps=[1e-5] + [1e-6] * 4), "epsilon", "SkipSimplifiedLayerNormalization")
++        self.assertEqual(layer_counts(find_blocks(same_eps, unfused=True), 4), [4])
++        self.assertEqual(layer_counts(find_blocks(other_eps, unfused=True), 4), [3])
++
++    def test_unfusing_does_not_depend_on_node_names(self):
++        model = fused()
++        for node in model.graph.node:  # bez wyniku 3: rozbicie musi samo nazwać sumy
++            if node.op_type.startswith("Skip"):
++                del node.output[1:]
++            for k, v in enumerate(node.input):
++                if v.startswith("h"):
++                    node.input[k] = "n" + v[1:]
++        blank = ModelProto()
++        blank.CopyFrom(model)
++        for node in blank.graph.node:
++            node.name = ""
++        split, _ = unfuse(blank)
++        made = [v for n in split.graph.node for v in n.output if v]
++        self.assertEqual(len(made), len(set(made)))
++        self.assertEqual(same(find_blocks(blank, unfused=True)), same(find_blocks(model, unfused=True)))
++
++    def test_long_rule_chains_do_not_hit_the_recursion_limit(self):
++        spans = _rule_spans([list(range(1100)) * 2], {})
++        self.assertIn([(0, 1100), (1100, 2200)], [sorted(where) for where, _ in spans])
+ 
+ 
+ class BlocksCommand(unittest.TestCase):
+-- 
+2.55.0.windows.5
+

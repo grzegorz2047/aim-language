@@ -1,0 +1,180 @@
+{
+ "ścisły": {
+  "nazwane_węzły": 0.918,
+  "do_oceny": true,
+  "rodzaje": {
+   "Add_1": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "Add_2": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "attn": {
+    "egzemplarze": 6,
+    "węzły": 11,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "conv": {
+    "egzemplarze": 10,
+    "węzły": 12,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "ffn_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "mlp": {
+    "egzemplarze": 16,
+    "węzły": 6,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "norma głowicy": {
+    "egzemplarze": 12,
+    "węzły": 3,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "operator_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "warstwa: Add_1+Add_2+attn+ffn_layernorm+mlp+operator_layernorm": {
+    "egzemplarze": 6,
+    "węzły": 21,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "warstwa: Add_1+Add_2+conv+ffn_layernorm+mlp+operator_layernorm": {
+    "egzemplarze": 10,
+    "węzły": 22,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   }
+  },
+  "ścisłe": "0/6",
+  "z_podziałem": "0/6",
+  "propozycje": 0,
+  "trafione_propozycje": 0,
+  "objętość_poza_wzorcem": 0,
+  "precyzja_raportu": 0.0,
+  "pominięte_warstwy": []
+ },
+ "rozbity": {
+  "nazwane_węzły": 0.918,
+  "do_oceny": true,
+  "rodzaje": {
+   "Add_1": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "Add_2": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "attn": {
+    "egzemplarze": 6,
+    "węzły": 11,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "conv": {
+    "egzemplarze": 10,
+    "węzły": 12,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "ffn_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "mlp": {
+    "egzemplarze": 16,
+    "węzły": 6,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "norma głowicy": {
+    "egzemplarze": 12,
+    "węzły": 3,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "operator_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "warstwa: Add_1+Add_2+attn+ffn_layernorm+mlp+operator_layernorm": {
+    "egzemplarze": 6,
+    "węzły": 21,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "warstwa: Add_1+Add_2+conv+ffn_layernorm+mlp+operator_layernorm": {
+    "egzemplarze": 10,
+    "węzły": 22,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   }
+  },
+  "ścisłe": "0/6",
+  "z_podziałem": "0/6",
+  "propozycje": 0,
+  "trafione_propozycje": 0,
+  "objętość_poza_wzorcem": 0,
+  "precyzja_raportu": 0.0,
+  "pominięte_warstwy": []
+ }
+}

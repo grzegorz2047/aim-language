@@ -1,0 +1,34 @@
+Rozrzut dokumentów CV 0.6, 400 prób po 1000 losowań. Ile razy TAK:   v2    A     Z     F
+  wyraźny przekaz             zgodna część S 0.360 N 0.360    400   400   400   400
+  przekaz ok. 1,9 progu       zgodna część S 0.250 N 0.250    400   400   399   400
+  tuż nad progiem             zgodna część S 0.160 N 0.160    171   171     3   171
+  S/D dokładnie na progu      zgodna część S 0.128 N 0.360     11    11     1    11
+  S/D i N/D na progu          zgodna część S 0.128 N 0.128      1     1     0     1
+  D/Var na progu              zgodna część S 0.360 N 0.360     16    16    16    16
+  zmiana w bok, bez przekazu  zgodna część S 0.000 N 0.000      0     0     0     0
+  kompensacja                 zgodna część S 0.360 N 0.360      0     0     0     0
+  mała zmiana                 zgodna część S 0.360 N 0.360      0     0     0     0
+  nie przez 16                zgodna część S 0.040 N 0.040      0     0     0     0
+  #2869: ślad i szum w bok    zgodna część S 0.003 N 0.040    274     0     0     0
+  a=b=0,20 i szum w bok       zgodna część S 0.040 N 0.040    398    80     0     0
+  a=b=0,30 i szum w bok       zgodna część S 0.090 N 0.090    400   388     0   127
+  część zgodna na progu       zgodna część S 0.150 N 0.150    398   398     0   398
+  #2870: samo M oddala od B   zgodna część S 0.026 N 0.250    400    38     0     0
+  F na progu                  zgodna część S 0.250 N 0.250    400   400   399    24
+Rozrzut dokumentów CV 1.2, 400 prób po 1000 losowań. Ile razy TAK:   v2    A     Z     F
+  wyraźny przekaz             zgodna część S 0.360 N 0.360    399   399   399   399
+  przekaz ok. 1,9 progu       zgodna część S 0.250 N 0.250    364   364   351   364
+  tuż nad progiem             zgodna część S 0.160 N 0.160     30    30     0    30
+  S/D dokładnie na progu      zgodna część S 0.128 N 0.360     13    13     2    13
+  S/D i N/D na progu          zgodna część S 0.128 N 0.128      0     0     0     0
+  D/Var na progu              zgodna część S 0.360 N 0.360      7     7     7     7
+  zmiana w bok, bez przekazu  zgodna część S 0.000 N 0.000      0     0     0     0
+  kompensacja                 zgodna część S 0.360 N 0.360      0     0     0     0
+  mała zmiana                 zgodna część S 0.360 N 0.360      0     0     0     0
+  nie przez 16                zgodna część S 0.040 N 0.040      0     0     0     0
+  #2869: ślad i szum w bok    zgodna część S 0.003 N 0.040    190     0     0     0
+  a=b=0,20 i szum w bok       zgodna część S 0.040 N 0.040    385    51     0     0
+  a=b=0,30 i szum w bok       zgodna część S 0.090 N 0.090    399   366     0   112
+  część zgodna na progu       zgodna część S 0.150 N 0.150    380   380     0   380
+  #2870: samo M oddala od B   zgodna część S 0.026 N 0.250    398    40     0     0
+  F na progu                  zgodna część S 0.250 N 0.250    399   399   383    30

@@ -1,0 +1,96 @@
+{
+ "rodzaje": {
+  "attn": {
+   "egzemplarze": 10,
+   "węzły": 22,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.955,
+   "przez wspólny szablon": false,
+   "wystąpienia": 10
+  },
+  "attn_hyper_connection": {
+   "egzemplarze": 40,
+   "węzły": 11,
+   "znaleziony": false,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.273,
+   "przez wspólny szablon": false,
+   "wystąpienia": 80
+  },
+  "linear_attn": {
+   "egzemplarze": 30,
+   "węzły": 13,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.923,
+   "przez wspólny szablon": false,
+   "wystąpienia": 30
+  },
+  "mlp": {
+   "egzemplarze": 40,
+   "węzły": 6,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 40
+  },
+  "mlp_hyper_connection": {
+   "egzemplarze": 40,
+   "węzły": 11,
+   "znaleziony": false,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.478,
+   "przez wspólny szablon": false,
+   "wystąpienia": 40
+  },
+  "moe": {
+   "egzemplarze": 40,
+   "węzły": 4,
+   "znaleziony": false,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.75,
+   "przez wspólny szablon": false,
+   "wystąpienia": 40
+  },
+  "norma głowicy": {
+   "egzemplarze": 20,
+   "węzły": 3,
+   "znaleziony": false,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.333,
+   "przez wspólny szablon": false,
+   "wystąpienia": 134
+  },
+  "shared_expert_gate": {
+   "egzemplarze": 40,
+   "węzły": 2,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 40
+  },
+  "warstwa liniowa": {
+   "egzemplarze": 29,
+   "węzły": 47,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 30
+  },
+  "warstwa rzadka": {
+   "egzemplarze": 10,
+   "węzły": 56,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 10
+  }
+ },
+ "znalezione": "6/10",
+ "bez pojedynczych operatorów": "6/10"
+}

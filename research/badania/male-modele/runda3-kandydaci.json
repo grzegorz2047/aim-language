@@ -1,0 +1,105 @@
+{
+  "note": "Tylko metadane API Hugging Face z 2026-12-31; nic nie pobrano. Wersja 2 po przeglądzie.",
+  "glowne": [
+    {
+      "repo": "onnx-community/Falcon-H1-Tiny-90M-Instruct-ONNX",
+      "rev": "330a401293cdaf7628eab9e7fb5d5ad9615bd9cc",
+      "file": "onnx/model.onnx",
+      "bytes": 1506007,
+      "sha256": "8082b3387645941323399072da4261c0ac6155147f018cdd7b71e496bdae50de",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "onnx-community/ettin-decoder-150m-ONNX",
+      "rev": "caa363364910fa5a77b5cbcf17f0a35e1435cd12",
+      "file": "onnx/model.onnx",
+      "bytes": 161940,
+      "sha256": "8e92aa34e5f1f0e80c9a0721059c69f051fab484d828873bc52139551380af98",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "onnx-community/Olmo-3-7B-Instruct-ONNX",
+      "rev": "64cf5a8d2dac83c3b889d44c422de2ae3e2b2e7d",
+      "file": "onnx/model.onnx",
+      "bytes": 260796,
+      "sha256": "1a063734792a1f26afb34b116d8b17bd1e5a3fe6015c9d44f54f4de51310aeb6",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "microsoft/Phi-3-small-8k-instruct-onnx-cuda",
+      "rev": "bc8649337c1456142aed0623c789343c0a4e91ea",
+      "file": "cuda-fp16/phi3-small-8k-instruct-cuda-fp16.onnx",
+      "bytes": 316745,
+      "sha256": "7ecb271f1ac3296ce5318e192c3df06151fb0c7d69c15c54f85d1b3e68a4149b",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "bigscience/bloom-560m",
+      "rev": "ac2ae5fab2ce3f9f40dc79b5ca9f637430d24971",
+      "file": "onnx/decoder_model.onnx",
+      "bytes": 708438,
+      "sha256": "c318453eb4bdb7205e9a33c398de2e9db0e663513279fb065bccf4b00aa973ac",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "onnx-community/nanochat-d32-ONNX",
+      "rev": "8c2dd0d68da197241759d1ab5632bea9d916160c",
+      "file": "onnx/model.onnx",
+      "bytes": 465675,
+      "sha256": "c677af793b923e543aad0342a4b061c14e1d6be0ca8d924764279bbb0c598cc4",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "HuggingFaceTB/SmolLM3-3B-ONNX",
+      "rev": "583cadea149c60c0a737786f61ace5775e165d99",
+      "file": "onnx/model.onnx",
+      "bytes": 225624,
+      "sha256": "3a9e2ba047f604bf76249f4b19ace5093b2d056b2500cfa80bf7344914de54d4",
+      "etykieta": "blizniak"
+    }
+  ],
+  "zapas": [
+    {
+      "repo": "onnx-community/Youtu-LLM-2B-ONNX",
+      "rev": "b61289ee3081719ff8956220904b9a5181c3d612",
+      "file": "onnx/model.onnx",
+      "bytes": 497537,
+      "sha256": "e9f3f61f8c8988df64aefa31a901192e05e354149c9393a933df89bec0ac4f21",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "onnx-community/Apertus-v1.1-0.5B-Instruct-ONNX",
+      "rev": "d51886f246964364bef11f7b4449d604ae10a232",
+      "file": "onnx/model.onnx",
+      "bytes": 1069459,
+      "sha256": "ab2ace0c9f4522892e8343db104ea1b41406de3d23cfde4edbec70edf75b4d74",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "kazssym/stablelm-3b-4e1t-onnx",
+      "rev": "c1451928463ba21692a6c55f521001228f87a2b3",
+      "file": "model.onnx",
+      "bytes": 1156322,
+      "sha256": "78da98c89ce0198535107a02432d2a9304e70a4342baf34d29be38968423c049",
+      "etykieta": "nowa"
+    },
+    {
+      "repo": "onnx-community/Qwen3-0.6B-ONNX-OPT",
+      "rev": "4799e655597b49210adb5c1ebe5b9d3bd04005a0",
+      "file": "onnx/model.onnx",
+      "bytes": 280215,
+      "sha256": "8f6302ba614e5e26e05ddffaa557c6302b1b653640b3069ea611f10d87582322",
+      "etykieta": "blizniak"
+    }
+  ],
+  "odrzucone": [
+    {
+      "repo": "openai-community/gpt2-large",
+      "rev": "32b71b12589c2f8d625668d2335a01cac3249519",
+      "file": "onnx/decoder_model.onnx",
+      "bytes": 2650140,
+      "sha256": "6928b9ea9cefb712ddb36264ac8b572f7df0ee5d3d774f45154ca0cd381ccbc2",
+      "powod": "rodzina GPT-2 widziana; atrybuty w osobnych plikach; ryzyko czasu"
+    }
+  ]
+}

@@ -1,0 +1,1712 @@
+{
+  "kind": "net multi",
+  "name": "main_graph",
+  "opsets": {
+    "ai.onnx": 21,
+    "com.microsoft": 1
+  },
+  "inputs": 38,
+  "outputs": 37,
+  "nodes": 421,
+  "operators": {
+    "Shape": 2,
+    "Gather": 4,
+    "Sub": 2,
+    "Unsqueeze": 5,
+    "Concat": 2,
+    "Expand": 2,
+    "Cast": 3,
+    "Mul": 20,
+    "SimplifiedLayerNormalization": 109,
+    "MatMul": 127,
+    "Reshape": 72,
+    "com.microsoft.GroupQueryAttention": 18,
+    "Add": 36,
+    "Gelu": 18,
+    "Transpose": 1
+  },
+  "external_tensors": 240,
+  "external_bytes": 1139501568,
+  "unpinned_files": [
+    "model.onnx_data"
+  ],
+  "inference_verified": false,
+  "optimization_enabled": false,
+  "constant_scalar_annotations": [],
+  "reference_sha256": "56adf096be205ed53d9a1c59180ab2bdd47649a385705c7ab6a64f12d93e06b4",
+  "rebuilt_sha256": "56adf096be205ed53d9a1c59180ab2bdd47649a385705c7ab6a64f12d93e06b4",
+  "source_bytes_exact": true,
+  "weights_verified": false,
+  "roundtrip_exact": true,
+  "original_graph_exact": true,
+  "lowered": {},
+  "expansion_spans": [],
+  "source_bytes": 126712,
+  "data_bytes": 82122,
+  "blocks": {
+    "version": 1,
+    "diagnostic_only": true,
+    "nodes": 421,
+    "main_input": "input_ids",
+    "main_output": "logits",
+    "trunk_cuts": 4,
+    "shared_prelude_nodes": 0,
+    "segments": 4,
+    "kinds": [
+      {
+        "signature": "e66742a22a80dee4",
+        "level": "cz\u0119\u015bci",
+        "source": "odcinek pnia",
+        "nodes_per_occurrence": 1,
+        "occurrences": 73,
+        "operators": {
+          "SimplifiedLayerNormalization": 1
+        },
+        "first_node": "/model/layers.0/input_layernorm/LayerNorm",
+        "weights_per_occurrence": 1,
+        "weight_sets": 73,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            14
+          ],
+          [
+            34
+          ],
+          [
+            36
+          ],
+          [
+            42
+          ],
+          [
+            44
+          ],
+          [
+            56
+          ],
+          [
+            58
+          ],
+          [
+            64
+          ],
+          [
+            66
+          ],
+          [
+            78
+          ],
+          [
+            80
+          ],
+          [
+            86
+          ],
+          [
+            88
+          ],
+          [
+            100
+          ],
+          [
+            102
+          ],
+          [
+            108
+          ],
+          [
+            110
+          ],
+          [
+            122
+          ],
+          [
+            124
+          ],
+          [
+            130
+          ],
+          [
+            132
+          ],
+          [
+            144
+          ],
+          [
+            146
+          ],
+          [
+            152
+          ],
+          [
+            154
+          ],
+          [
+            166
+          ],
+          [
+            168
+          ],
+          [
+            174
+          ],
+          [
+            176
+          ],
+          [
+            188
+          ],
+          [
+            190
+          ],
+          [
+            196
+          ],
+          [
+            198
+          ],
+          [
+            210
+          ],
+          [
+            212
+          ],
+          [
+            218
+          ],
+          [
+            220
+          ],
+          [
+            232
+          ],
+          [
+            234
+          ],
+          [
+            240
+          ],
+          [
+            242
+          ],
+          [
+            254
+          ],
+          [
+            256
+          ],
+          [
+            262
+          ],
+          [
+            264
+          ],
+          [
+            276
+          ],
+          [
+            278
+          ],
+          [
+            284
+          ],
+          [
+            286
+          ],
+          [
+            298
+          ],
+          [
+            300
+          ],
+          [
+            306
+          ],
+          [
+            308
+          ],
+          [
+            320
+          ],
+          [
+            322
+          ],
+          [
+            328
+          ],
+          [
+            330
+          ],
+          [
+            342
+          ],
+          [
+            344
+          ],
+          [
+            350
+          ],
+          [
+            352
+          ],
+          [
+            364
+          ],
+          [
+            366
+          ],
+          [
+            372
+          ],
+          [
+            374
+          ],
+          [
+            386
+          ],
+          [
+            388
+          ],
+          [
+            394
+          ],
+          [
+            396
+          ],
+          [
+            408
+          ],
+          [
+            410
+          ],
+          [
+            416
+          ],
+          [
+            418
+          ]
+        ],
+        "template": "4b3d51014a89beb5"
+      },
+      {
+        "signature": "01dc4f1585230370",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 54,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.0/attn/q_norm/Reshape_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          54
+        ],
+        "node_indices": [
+          [
+            18
+          ],
+          [
+            21
+          ],
+          [
+            23
+          ],
+          [
+            48
+          ],
+          [
+            51
+          ],
+          [
+            53
+          ],
+          [
+            70
+          ],
+          [
+            73
+          ],
+          [
+            75
+          ],
+          [
+            92
+          ],
+          [
+            95
+          ],
+          [
+            97
+          ],
+          [
+            114
+          ],
+          [
+            117
+          ],
+          [
+            119
+          ],
+          [
+            136
+          ],
+          [
+            139
+          ],
+          [
+            141
+          ],
+          [
+            158
+          ],
+          [
+            161
+          ],
+          [
+            163
+          ],
+          [
+            180
+          ],
+          [
+            183
+          ],
+          [
+            185
+          ],
+          [
+            202
+          ],
+          [
+            205
+          ],
+          [
+            207
+          ],
+          [
+            224
+          ],
+          [
+            227
+          ],
+          [
+            229
+          ],
+          [
+            246
+          ],
+          [
+            249
+          ],
+          [
+            251
+          ],
+          [
+            268
+          ],
+          [
+            271
+          ],
+          [
+            273
+          ],
+          [
+            290
+          ],
+          [
+            293
+          ],
+          [
+            295
+          ],
+          [
+            312
+          ],
+          [
+            315
+          ],
+          [
+            317
+          ],
+          [
+            334
+          ],
+          [
+            337
+          ],
+          [
+            339
+          ],
+          [
+            356
+          ],
+          [
+            359
+          ],
+          [
+            361
+          ],
+          [
+            378
+          ],
+          [
+            381
+          ],
+          [
+            383
+          ],
+          [
+            400
+          ],
+          [
+            403
+          ],
+          [
+            405
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "2e760a183a0ee044",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 36,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/attn/k_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 36,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            16
+          ],
+          [
+            17
+          ],
+          [
+            46
+          ],
+          [
+            47
+          ],
+          [
+            68
+          ],
+          [
+            69
+          ],
+          [
+            90
+          ],
+          [
+            91
+          ],
+          [
+            112
+          ],
+          [
+            113
+          ],
+          [
+            134
+          ],
+          [
+            135
+          ],
+          [
+            156
+          ],
+          [
+            157
+          ],
+          [
+            178
+          ],
+          [
+            179
+          ],
+          [
+            200
+          ],
+          [
+            201
+          ],
+          [
+            222
+          ],
+          [
+            223
+          ],
+          [
+            244
+          ],
+          [
+            245
+          ],
+          [
+            266
+          ],
+          [
+            267
+          ],
+          [
+            288
+          ],
+          [
+            289
+          ],
+          [
+            310
+          ],
+          [
+            311
+          ],
+          [
+            332
+          ],
+          [
+            333
+          ],
+          [
+            354
+          ],
+          [
+            355
+          ],
+          [
+            376
+          ],
+          [
+            377
+          ],
+          [
+            398
+          ],
+          [
+            399
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "35bf993e8e0b7941",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 36,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/mlp/gate_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 36,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            37
+          ],
+          [
+            38
+          ],
+          [
+            59
+          ],
+          [
+            60
+          ],
+          [
+            81
+          ],
+          [
+            82
+          ],
+          [
+            103
+          ],
+          [
+            104
+          ],
+          [
+            125
+          ],
+          [
+            126
+          ],
+          [
+            147
+          ],
+          [
+            148
+          ],
+          [
+            169
+          ],
+          [
+            170
+          ],
+          [
+            191
+          ],
+          [
+            192
+          ],
+          [
+            213
+          ],
+          [
+            214
+          ],
+          [
+            235
+          ],
+          [
+            236
+          ],
+          [
+            257
+          ],
+          [
+            258
+          ],
+          [
+            279
+          ],
+          [
+            280
+          ],
+          [
+            301
+          ],
+          [
+            302
+          ],
+          [
+            323
+          ],
+          [
+            324
+          ],
+          [
+            345
+          ],
+          [
+            346
+          ],
+          [
+            367
+          ],
+          [
+            368
+          ],
+          [
+            389
+          ],
+          [
+            390
+          ],
+          [
+            411
+          ],
+          [
+            412
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "bbd7d47f5f9c1359",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 36,
+        "operators": {
+          "SimplifiedLayerNormalization": 1
+        },
+        "first_node": "/model/layers.0/attn/q_norm/SimplifiedLayerNormalization",
+        "weights_per_occurrence": 1,
+        "weight_sets": 36,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            19
+          ],
+          [
+            22
+          ],
+          [
+            49
+          ],
+          [
+            52
+          ],
+          [
+            71
+          ],
+          [
+            74
+          ],
+          [
+            93
+          ],
+          [
+            96
+          ],
+          [
+            115
+          ],
+          [
+            118
+          ],
+          [
+            137
+          ],
+          [
+            140
+          ],
+          [
+            159
+          ],
+          [
+            162
+          ],
+          [
+            181
+          ],
+          [
+            184
+          ],
+          [
+            203
+          ],
+          [
+            206
+          ],
+          [
+            225
+          ],
+          [
+            228
+          ],
+          [
+            247
+          ],
+          [
+            250
+          ],
+          [
+            269
+          ],
+          [
+            272
+          ],
+          [
+            291
+          ],
+          [
+            294
+          ],
+          [
+            313
+          ],
+          [
+            316
+          ],
+          [
+            335
+          ],
+          [
+            338
+          ],
+          [
+            357
+          ],
+          [
+            360
+          ],
+          [
+            379
+          ],
+          [
+            382
+          ],
+          [
+            401
+          ],
+          [
+            404
+          ]
+        ],
+        "template": "4b3d51014a89beb5"
+      },
+      {
+        "signature": "fa80c531b373314e",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 36,
+        "operators": {
+          "Add": 1
+        },
+        "first_node": "/model/layers.0/Add_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          36
+        ],
+        "node_indices": [
+          [
+            35
+          ],
+          [
+            43
+          ],
+          [
+            57
+          ],
+          [
+            65
+          ],
+          [
+            79
+          ],
+          [
+            87
+          ],
+          [
+            101
+          ],
+          [
+            109
+          ],
+          [
+            123
+          ],
+          [
+            131
+          ],
+          [
+            145
+          ],
+          [
+            153
+          ],
+          [
+            167
+          ],
+          [
+            175
+          ],
+          [
+            189
+          ],
+          [
+            197
+          ],
+          [
+            211
+          ],
+          [
+            219
+          ],
+          [
+            233
+          ],
+          [
+            241
+          ],
+          [
+            255
+          ],
+          [
+            263
+          ],
+          [
+            277
+          ],
+          [
+            285
+          ],
+          [
+            299
+          ],
+          [
+            307
+          ],
+          [
+            321
+          ],
+          [
+            329
+          ],
+          [
+            343
+          ],
+          [
+            351
+          ],
+          [
+            365
+          ],
+          [
+            373
+          ],
+          [
+            387
+          ],
+          [
+            395
+          ],
+          [
+            409
+          ],
+          [
+            417
+          ]
+        ],
+        "template": "fa80c531b373314e"
+      },
+      {
+        "signature": "4a81342023db00b3",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 18,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/mlp/down_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 18,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            41
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            107
+          ],
+          [
+            129
+          ],
+          [
+            151
+          ],
+          [
+            173
+          ],
+          [
+            195
+          ],
+          [
+            217
+          ],
+          [
+            239
+          ],
+          [
+            261
+          ],
+          [
+            283
+          ],
+          [
+            305
+          ],
+          [
+            327
+          ],
+          [
+            349
+          ],
+          [
+            371
+          ],
+          [
+            393
+          ],
+          [
+            415
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "4d8c32a8583f26b2",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 18,
+        "operators": {
+          "Gelu": 1
+        },
+        "first_node": "/model/layers.0/mlp/act_fn/FastGelu",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          18
+        ],
+        "node_indices": [
+          [
+            39
+          ],
+          [
+            61
+          ],
+          [
+            83
+          ],
+          [
+            105
+          ],
+          [
+            127
+          ],
+          [
+            149
+          ],
+          [
+            171
+          ],
+          [
+            193
+          ],
+          [
+            215
+          ],
+          [
+            237
+          ],
+          [
+            259
+          ],
+          [
+            281
+          ],
+          [
+            303
+          ],
+          [
+            325
+          ],
+          [
+            347
+          ],
+          [
+            369
+          ],
+          [
+            391
+          ],
+          [
+            413
+          ]
+        ],
+        "template": "4d8c32a8583f26b2"
+      },
+      {
+        "signature": "9032449caf85ac02",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 18,
+        "operators": {
+          "Mul": 1
+        },
+        "first_node": "/model/layers.0/mlp/Mul",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          18
+        ],
+        "node_indices": [
+          [
+            40
+          ],
+          [
+            62
+          ],
+          [
+            84
+          ],
+          [
+            106
+          ],
+          [
+            128
+          ],
+          [
+            150
+          ],
+          [
+            172
+          ],
+          [
+            194
+          ],
+          [
+            216
+          ],
+          [
+            238
+          ],
+          [
+            260
+          ],
+          [
+            282
+          ],
+          [
+            304
+          ],
+          [
+            326
+          ],
+          [
+            348
+          ],
+          [
+            370
+          ],
+          [
+            392
+          ],
+          [
+            414
+          ]
+        ],
+        "template": "9032449caf85ac02"
+      },
+      {
+        "signature": "95b71f23fff575a4",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 18,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/attn/q_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 18,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            15
+          ],
+          [
+            45
+          ],
+          [
+            67
+          ],
+          [
+            89
+          ],
+          [
+            111
+          ],
+          [
+            133
+          ],
+          [
+            155
+          ],
+          [
+            177
+          ],
+          [
+            199
+          ],
+          [
+            221
+          ],
+          [
+            243
+          ],
+          [
+            265
+          ],
+          [
+            287
+          ],
+          [
+            309
+          ],
+          [
+            331
+          ],
+          [
+            353
+          ],
+          [
+            375
+          ],
+          [
+            397
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "ab4ea5543a152b24",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 18,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/attn/o_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 18,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            33
+          ],
+          [
+            55
+          ],
+          [
+            77
+          ],
+          [
+            99
+          ],
+          [
+            121
+          ],
+          [
+            143
+          ],
+          [
+            165
+          ],
+          [
+            187
+          ],
+          [
+            209
+          ],
+          [
+            231
+          ],
+          [
+            253
+          ],
+          [
+            275
+          ],
+          [
+            297
+          ],
+          [
+            319
+          ],
+          [
+            341
+          ],
+          [
+            363
+          ],
+          [
+            385
+          ],
+          [
+            407
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "ffb9af3f296baeec",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 18,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.0/attn/q_norm/Reshape_2",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          18
+        ],
+        "node_indices": [
+          [
+            20
+          ],
+          [
+            50
+          ],
+          [
+            72
+          ],
+          [
+            94
+          ],
+          [
+            116
+          ],
+          [
+            138
+          ],
+          [
+            160
+          ],
+          [
+            182
+          ],
+          [
+            204
+          ],
+          [
+            226
+          ],
+          [
+            248
+          ],
+          [
+            270
+          ],
+          [
+            292
+          ],
+          [
+            314
+          ],
+          [
+            336
+          ],
+          [
+            358
+          ],
+          [
+            380
+          ],
+          [
+            402
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "e1231a600579af9a",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 15,
+        "operators": {
+          "GroupQueryAttention": 1
+        },
+        "first_node": "/model/layers.0/attn/GroupQueryAttention",
+        "weights_per_occurrence": 2,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          15
+        ],
+        "node_indices": [
+          [
+            32
+          ],
+          [
+            54
+          ],
+          [
+            76
+          ],
+          [
+            98
+          ],
+          [
+            120
+          ],
+          [
+            164
+          ],
+          [
+            186
+          ],
+          [
+            208
+          ],
+          [
+            230
+          ],
+          [
+            252
+          ],
+          [
+            296
+          ],
+          [
+            318
+          ],
+          [
+            340
+          ],
+          [
+            362
+          ],
+          [
+            384
+          ]
+        ],
+        "template": "b3be94a634280ee0"
+      },
+      {
+        "signature": "c7921944b1b95236",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 4,
+        "operators": {
+          "Unsqueeze": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Sub/Unsqueeze",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          4
+        ],
+        "node_indices": [
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            28
+          ],
+          [
+            29
+          ]
+        ],
+        "template": "605e2b8f60b39c84"
+      },
+      {
+        "signature": "cd74aa4a362abd1c",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 3,
+        "operators": {
+          "GroupQueryAttention": 1
+        },
+        "first_node": "/model/layers.5/attn/GroupQueryAttention",
+        "weights_per_occurrence": 2,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          3
+        ],
+        "node_indices": [
+          [
+            142
+          ],
+          [
+            274
+          ],
+          [
+            406
+          ]
+        ],
+        "template": "471a5c149b4864c7"
+      },
+      {
+        "signature": "072328fd4b11292e",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Gather": 1
+        },
+        "first_node": "/model/shared_dims/attention_mask/Gather_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            1
+          ],
+          [
+            4
+          ]
+        ],
+        "template": "41c13164d26d0bb7"
+      },
+      {
+        "signature": "3428299619a9e506",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Mul": 1
+        },
+        "first_node": "/model/embed_tokens/Mul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 2,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            13
+          ],
+          [
+            26
+          ]
+        ],
+        "template": "41bccc8cdb7fc74b"
+      },
+      {
+        "signature": "4fd4698326a7c72d",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Expand": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Expand",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            9
+          ],
+          [
+            31
+          ]
+        ],
+        "template": "4fd4698326a7c72d"
+      },
+      {
+        "signature": "876b0da445f05da0",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Shape": 1
+        },
+        "first_node": "/model/shared_dims/attention_mask/Shape",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            0
+          ],
+          [
+            2
+          ]
+        ],
+        "template": "876b0da445f05da0"
+      },
+      {
+        "signature": "b5d908bfdd138ed4",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Cast": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Expand/Cast",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            10
+          ],
+          [
+            11
+          ]
+        ],
+        "template": "b5d908bfdd138ed4"
+      }
+    ],
+    "kinds_omitted": 0,
+    "similar_templates": [
+      [
+        "bbd7d47f5f9c1359",
+        "e66742a22a80dee4"
+      ],
+      [
+        "2e760a183a0ee044",
+        "35bf993e8e0b7941",
+        "4a81342023db00b3",
+        "95b71f23fff575a4",
+        "ab4ea5543a152b24"
+      ],
+      [
+        "01dc4f1585230370",
+        "ffb9af3f296baeec"
+      ]
+    ],
+    "shared_weights": [],
+    "reused_tensors": [
+      {
+        "tensor": "cos_cache_global",
+        "uses": 3
+      },
+      {
+        "tensor": "cos_cache_local",
+        "uses": 15
+      },
+      {
+        "tensor": "model.embed_tokens.weight",
+        "uses": 2
+      },
+      {
+        "tensor": "sin_cache_global",
+        "uses": 3
+      },
+      {
+        "tensor": "sin_cache_local",
+        "uses": 15
+      }
+    ]
+  }
+}

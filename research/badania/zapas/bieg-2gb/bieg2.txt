@@ -1,0 +1,7 @@
+Zapas. Teksty: 64. Pomiar: następne słowo tam, gdzie bieżące już wystąpiło. Wyłączanie: wynik części zamieniony na zero. Przebiegi: 0.
+Przerwane. Lista zestawów jest niepełna.
+Szukanie na 32 tekstach, sprawdzenie na 32 innych.
+Do chwili przerwania nie oceniono do końca żadnego zestawu.
+„Sama”: strata po wyłączeniu tylko tej części. „Bez reszty”: strata po jej wyłączeniu, gdy pozostałe z zestawu już nie działają.
+Nie widać zapasu, który nie pisze wprost do odpowiedzi. Dotyczy tylko tych tekstów i tego sposobu wyłączania.
+Zapisano bieg2.json.

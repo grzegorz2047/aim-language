@@ -1,0 +1,196 @@
+Pobieram config.json (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+Pobieram tokenizer.json (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+Pobieram model.safetensors (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+FORECAST 5.9 minutes
+26 s texts 32/64, L0.H0
+136 s texts 32/64, L0.H2
+208 s texts 32/64, L0.H5
+275 s texts 32/64, L0.H7
+341 s texts 32/64, L0.MLP
+403 s texts 32/64, L1.H1
+477 s texts 32/64, L1.H4
+541 s texts 32/64, L1.H6
+604 s texts 32/64, L1.H8
+673 s texts 32/64, L2.H0
+745 s texts 32/64, L2.H3
+841 s texts 32/64, L2.H8
+938 s texts 32/64, start none
+SAVED raw-zagadka.json texts 32 seconds 978
+999 s texts 64/64, L0.H0
+1093 s texts 64/64, L0.H2
+1164 s texts 64/64, L0.H5
+1226 s texts 64/64, L0.H7
+1330 s texts 64/64, L1.H0
+1402 s texts 64/64, L1.H3
+1468 s texts 64/64, L1.H6
+1575 s texts 64/64, L1.MLP
+1656 s texts 64/64, L2.H3
+1745 s texts 64/64, L2.H8
+1847 s texts 64/64, start none
+SAVED raw-zagadka.json texts 64 seconds 1891
+1917 s sentences
+SAVED raw-zagadka.json texts 64 seconds 1917
+
+CHECKS OK own pass differs from Batch: 0.0e+00; hold clean patterns: 0.0e+00; first place differs between texts: 0.0e+00; return own write: 0.0e+00; mean moves the first place: 4.0e-07; size of the random change: 1.2e-07; values that are not finite: 0.0e+00;
+
+CLEAN
+   start 0 | clean lead=-2.912 lead_from_3=-2.734 loss=3.521 hit=0.669 norm0 L3=1049.049 norm0 L10=403.455 norm0 L16=20622.252 L16.H0 on start=0.077 L16.H0 on previous=0.862 L17.H8 on start=0.272 L17.H8 on previous=0.346 L17.H3 on start=0.432 L17.H3 on after=0.504 L18.H6 on start=0.143 L18.H6 on after=0.799 L18.H7 on start=0.536 L18.H7 on after=0.421 norm0 L29=5561.538
+   start word | clean lead=-2.029 lead_from_3=-1.767 loss=2.637 hit=0.693
+   start none | clean lead=-2.303 lead_from_3=-2.006 loss=2.922 hit=0.680
+   start 1 | clean lead=-3.002 lead_from_3=-2.726 loss=3.487 hit=0.618
+
+PARTS, improvement in log odds: zero | first | rest | mean
+   L0.H0   -0.443 [-0.767 -0.107] | -2.885 [-3.237 -2.545] | +2.056 [+1.753 +2.380] | -0.050 [-0.164 +0.045]
+   L0.H1 * +3.431 [+2.890 +4.005] | +3.791 [+3.255 +4.359] | -6.348 [-6.807 -5.870] | -0.237 [-0.356 -0.123]
+   L0.H2 * +3.413 [+2.875 +3.986] | +3.398 [+2.863 +3.962] | +1.085 [+0.819 +1.372] | +0.169 [-0.052 +0.422]
+   L0.H3 * +3.748 [+3.219 +4.315] | +3.695 [+3.173 +4.253] | +0.525 [+0.387 +0.663] | +0.061 [-0.006 +0.133]
+   L0.H4   +0.625 [+0.425 +0.847] | -0.133 [-0.317 +0.052] | +0.679 [+0.513 +0.869] | -0.058 [-0.159 +0.044]
+   L0.H5   -6.258 [-6.815 -5.709] | -5.591 [-6.163 -5.025] | -1.118 [-1.288 -0.960] | -0.003 [-0.085 +0.068]
+   L0.H6 * +1.835 [+1.463 +2.222] | -1.243 [-1.444 -1.051] | +2.310 [+1.892 +2.759] | -0.070 [-0.226 +0.097]
+   L0.H7   +1.441 [+1.140 +1.754] | -1.429 [-1.663 -1.200] | +2.200 [+1.832 +2.586] | +0.045 [-0.030 +0.125]
+   L0.H8 * +2.845 [+2.299 +3.422] | +3.455 [+2.920 +4.020] | -0.528 [-0.762 -0.273] | -0.030 [-0.142 +0.085]
+   L0.MLP   -12.907 [-13.582 -12.198] | -6.337 [-6.789 -5.879] | -12.613 [-13.312 -11.886] | -10.335 [-10.909 -9.728]
+   L1.H0 * +2.541 [+2.195 +2.900] | +0.976 [+0.813 +1.150] | +2.186 [+1.880 +2.492] | +0.249 [+0.068 +0.435]
+   L1.H1   +1.525 [+1.302 +1.756] | +0.090 [+0.011 +0.164] | +1.388 [+1.163 +1.624] | +0.159 [-0.020 +0.352]
+   L1.H2 * +1.931 [+1.637 +2.235] | +1.809 [+1.542 +2.088] | +0.140 [-0.006 +0.282] | -0.036 [-0.144 +0.075]
+   L1.H3   -7.109 [-7.587 -6.646] | -1.750 [-1.967 -1.527] | -6.055 [-6.499 -5.619] | +0.061 [-0.108 +0.227]
+   L1.H4   -3.459 [-3.900 -2.991] | +3.122 [+2.648 +3.626] | -8.345 [-8.889 -7.776] | -0.019 [-0.288 +0.257]
+   L1.H5   +0.879 [+0.407 +1.351] | +3.030 [+2.602 +3.480] | -2.598 [-2.945 -2.250] | -0.220 [-0.537 +0.123]
+   L1.H6 * +2.744 [+2.333 +3.155] | +1.356 [+1.138 +1.589] | +2.034 [+1.747 +2.330] | -0.136 [-0.263 -0.020]
+   L1.H7 * +3.778 [+3.259 +4.327] | +2.121 [+1.826 +2.423] | +3.299 [+2.843 +3.776] | +0.145 [+0.049 +0.245]
+   L1.H8   +0.441 [+0.232 +0.666] | +1.600 [+1.367 +1.842] | -1.039 [-1.235 -0.833] | +0.206 [+0.052 +0.374]
+   L1.MLP * +2.605 [+2.058 +3.185] | +2.603 [+2.074 +3.166] | +1.980 [+1.598 +2.393] | -0.191 [-0.473 +0.098]
+   L2.H0   +0.531 [+0.323 +0.756] | +0.293 [+0.195 +0.397] | +0.367 [+0.182 +0.561] | -0.170 [-0.370 +0.016]
+   L2.H1   -1.345 [-1.549 -1.152] | +0.216 [+0.175 +0.259] | -1.537 [-1.750 -1.336] | -0.014 [-0.141 +0.107]
+   L2.H2   -0.174 [-0.420 +0.071] | -0.163 [-0.309 -0.015] | +0.098 [-0.156 +0.359] | +0.197 [-0.055 +0.449]
+   L2.H3 * +2.962 [+2.520 +3.419] | -0.048 [-0.162 +0.071] | +2.950 [+2.508 +3.413] | -0.005 [-0.099 +0.091]
+   L2.H4   +0.132 [-0.044 +0.322] | -0.019 [-0.036 -0.002] | +0.133 [-0.045 +0.322] | +0.158 [-0.009 +0.321]
+   L2.H5   +1.994 [+1.723 +2.277] | +0.255 [+0.187 +0.328] | +1.778 [+1.538 +2.037] | +0.030 [-0.019 +0.080]
+   L2.H6   +0.744 [+0.594 +0.909] | -0.091 [-0.135 -0.047] | +0.809 [+0.638 +0.994] | +0.153 [+0.032 +0.284]
+   L2.H7   +0.243 [+0.040 +0.446] | +0.055 [+0.028 +0.083] | +0.199 [-0.001 +0.396] | -0.164 [-0.375 +0.043]
+   L2.H8 * +2.960 [+2.526 +3.406] | -0.045 [-0.110 +0.023] | +2.982 [+2.542 +3.435] | +0.068 [-0.114 +0.253]
+   L2.MLP   -11.517 [-12.080 -10.933] | -10.406 [-11.045 -9.763] | +3.388 [+2.858 +3.958] | +2.208 [+1.704 +2.757]
+
+BRAKES
+   L0.H1 | niepewne | first=1.105 [1.081 1.135] rest=-1.850 [-2.279 -1.521] both only=1.745 [1.431 2.153] | random -0.162 [-0.927 +0.501] [-1.028, 0.764, 0.696, 0.591, 0.162, 0.664, -2.238, -0.908] | double +0.800 [+0.568 +1.048] | held +2.291 [+1.985 +2.602] | swoisty
+   L0.H2 | po części tu i tu | first=0.996 [0.987 1.004] rest=0.318 [0.262 0.370] both only=-0.313 [-0.366 -0.258] | random -0.413 [-1.996 +1.010] [0.547, 2.414, -1.933, -1.11, -0.934, 1.381, 1.093, -4.762] | double +3.086 [+2.652 +3.512] | held +2.141 [+1.825 +2.475] | swoisty
+   L0.H3 | przez początek | first=0.986 [0.980 0.992] rest=0.140 [0.109 0.171] both only=-0.126 [-0.158 -0.094] | random -0.640 [-1.523 +0.199] [-0.717, -2.511, 0.266, 1.09, -1.284, -2.18, 0.86, -0.646] | double -3.984 [-4.405 -3.558] | held +2.212 [+1.918 +2.516] | swoisty
+   L0.H6 | przez dalsze słowa, początek przeciwnie | first=-0.677 [-0.863 -0.536] rest=1.259 [1.209 1.324] both only=0.418 [0.289 0.579] | random +0.102 [-0.279 +0.489] [-0.255, -0.479, 0.771, 0.629, 0.299, -0.422, -0.513, 0.783] | double +1.299 [+1.095 +1.523] | held -0.817 [-0.987 -0.664] | niepewne
+   L0.H8 | przez początek | first=1.214 [1.171 1.274] rest=-0.186 [-0.298 -0.089] both only=-0.029 [-0.112 0.055] | random -0.124 [-0.916 +0.592] [0.87, 0.599, -0.902, -2.261, 0.468, 0.186, 1.155, -1.11] | double -0.077 [-0.285 +0.131] | held +2.120 [+1.806 +2.447] | swoisty
+   L1.H0 | po części tu i tu | first=0.384 [0.346 0.420] rest=0.860 [0.834 0.885] both only=-0.244 [-0.291 -0.196] | random +0.343 [+0.054 +0.595] [0.698, -0.003, 0.334, -0.392, 0.672, 0.694, 0.179, 0.561] | double -0.642 [-0.802 -0.491] | held +0.594 [+0.483 +0.709] | swoisty
+   L1.H2 | przez początek | first=0.936 [0.897 0.977] rest=0.072 [-0.003 0.141] both only=-0.009 [-0.079 0.064] | random +0.191 [-0.215 +0.589] [0.408, 1.182, 0.56, -0.18, 0.227, -0.936, 0.122, 0.147] | double -0.501 [-0.649 -0.358] | held +1.067 [+0.907 +1.231] | swoisty
+   L1.H6 | po części tu i tu | first=0.494 [0.446 0.543] rest=0.741 [0.709 0.775] both only=-0.235 [-0.308 -0.165] | random +0.061 [-0.399 +0.487] [-0.089, 0.852, -0.649, 0.147, 0.521, 0.629, 0.162, -1.088] | double +0.244 [+0.140 +0.350] | held +0.784 [+0.644 +0.927] | swoisty
+   L1.H7 | po części tu i tu | first=0.561 [0.524 0.596] rest=0.873 [0.852 0.892] both only=-0.435 [-0.478 -0.387] | random +0.152 [-0.199 +0.489] [0.048, 0.826, -0.452, -0.699, -0.023, 0.459, 0.605, 0.454] | double -1.477 [-1.686 -1.273] | held +1.356 [+1.174 +1.539] | swoisty
+   L1.MLP | wystarcza każda z dwóch grup | first=0.999 [0.965 1.041] rest=0.760 [0.662 0.870] both only=-0.759 [-0.893 -0.641] | random +0.379 [-0.242 +0.962] [-0.272, -0.026, -1.194, 1.065, 1.154, 0.219, 0.457, 1.632] | double -0.927 [-1.150 -0.715] | held +1.536 [+1.210 +1.887] | swoisty
+   L2.H3 | przez dalsze słowa | first=-0.016 [-0.055 0.023] rest=0.996 [0.984 1.007] both only=0.020 [-0.020 0.061] | random -0.018 [-0.058 +0.022] [-0.044, -0.066, -0.082, 0.063, 0.026, -0.035, -0.006, 0.002] | double -0.040 [-0.086 +0.003] | held +0.149 [+0.070 +0.236] | niepewne
+   L2.H8 | przez dalsze słowa | first=-0.015 [-0.038 0.008] rest=1.007 [1.001 1.014] both only=0.008 [-0.017 0.033] | random +0.011 [-0.018 +0.040] [0.01, 0.027, 0.036, -0.034, 0.032, 0.07, -0.046, -0.003] | double +0.006 [-0.030 +0.041] | held +0.050 [-0.001 +0.104] | niepewne
+
+WATCH, change against clean
+   L0.H1 first norm0 L3=-408.209; norm0 L10=-225.151; norm0 L16=+2784.980; L16.H0 on start=-0.051; L16.H0 on previous=+0.086; L17.H8 on start=-0.083; L17.H8 on previous=+0.127; L17.H3 on start=-0.212; L17.H3 on after=+0.263; L18.H6 on start=-0.095; L18.H6 on after=+0.145; L18.H7 on start=-0.352; L18.H7 on after=+0.390; norm0 L29=+2490.668;
+   L0.H1 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=+0.177; L18.H6 on after=-0.390; norm0 L29=+0.000;
+   L0.H1 random 1 norm0 L3=-133.694; norm0 L10=-112.051; norm0 L16=+4091.916; L18.H6 on start=+0.027; L18.H6 on after=-0.040; norm0 L29=+3714.206;
+   L0.H1 random 2 norm0 L3=-459.968; norm0 L10=-281.681; norm0 L16=+4408.266; L18.H6 on start=+0.009; L18.H6 on after=+0.028; norm0 L29=+3894.813;
+   L0.H1 double norm0 L3=-161.846; norm0 L10=-168.003; norm0 L16=+6113.564; L18.H6 on start=-0.008; L18.H6 on after=+0.043; norm0 L29=+5618.344;
+   L0.H2 first norm0 L3=-191.076; norm0 L10=-234.175; norm0 L16=+7377.988; L16.H0 on start=-0.044; L16.H0 on previous=+0.077; L17.H8 on start=-0.080; L17.H8 on previous=+0.113; L17.H3 on start=-0.211; L17.H3 on after=+0.260; L18.H6 on start=-0.098; L18.H6 on after=+0.146; L18.H7 on start=-0.297; L18.H7 on after=+0.334; norm0 L29=+6725.238;
+   L0.H2 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.031; L18.H6 on after=+0.062; norm0 L29=+0.000;
+   L0.H2 random 1 norm0 L3=-81.540; norm0 L10=-103.816; norm0 L16=+5536.840; L18.H6 on start=-0.002; L18.H6 on after=+0.036; norm0 L29=+5058.432;
+   L0.H2 random 2 norm0 L3=-248.769; norm0 L10=-200.951; norm0 L16=+5356.979; L18.H6 on start=-0.064; L18.H6 on after=+0.111; norm0 L29=+4838.797;
+   L0.H2 double norm0 L3=-618.889; norm0 L10=-311.212; norm0 L16=+1771.344; L18.H6 on start=-0.076; L18.H6 on after=+0.122; norm0 L29=+1440.708;
+   L0.H3 first norm0 L3=-435.716; norm0 L10=-263.378; norm0 L16=+4468.898; L16.H0 on start=-0.049; L16.H0 on previous=+0.084; L17.H8 on start=-0.084; L17.H8 on previous=+0.129; L17.H3 on start=-0.218; L17.H3 on after=+0.267; L18.H6 on start=-0.098; L18.H6 on after=+0.147; L18.H7 on start=-0.352; L18.H7 on after=+0.390; norm0 L29=+3981.695;
+   L0.H3 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.018; L18.H6 on after=+0.027; norm0 L29=+0.000;
+   L0.H3 random 1 norm0 L3=-198.768; norm0 L10=-194.570; norm0 L16=+5398.211; L18.H6 on start=+0.070; L18.H6 on after=-0.037; norm0 L29=+4917.305;
+   L0.H3 random 2 norm0 L3=+84.007; norm0 L10=+23.413; norm0 L16=+895.229; L18.H6 on start=+0.044; L18.H6 on after=-0.116; norm0 L29=+834.043;
+   L0.H3 double norm0 L3=-536.118; norm0 L10=-267.210; norm0 L16=+3452.619; L18.H6 on start=+0.055; L18.H6 on after=-0.151; norm0 L29=+3226.779;
+   L0.H6 first norm0 L3=+42.217; norm0 L10=+10.498; norm0 L16=+799.676; L16.H0 on start=+0.010; L16.H0 on previous=-0.022; L17.H8 on start=+0.024; L17.H8 on previous=-0.029; L17.H3 on start=+0.044; L17.H3 on after=-0.063; L18.H6 on start=+0.036; L18.H6 on after=-0.054; L18.H7 on start=+0.063; L18.H7 on after=-0.076; norm0 L29=+737.212;
+   L0.H6 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.077; L18.H6 on after=+0.121; norm0 L29=+0.000;
+   L0.H6 random 1 norm0 L3=-32.541; norm0 L10=-30.956; norm0 L16=+1827.160; L18.H6 on start=+0.012; L18.H6 on after=-0.011; norm0 L29=+1636.972;
+   L0.H6 random 2 norm0 L3=+31.194; norm0 L10=+43.119; norm0 L16=-4314.263; L18.H6 on start=-0.004; L18.H6 on after=-0.020; norm0 L29=-3185.472;
+   L0.H6 double norm0 L3=-55.394; norm0 L10=-20.117; norm0 L16=-199.361; L18.H6 on start=-0.038; L18.H6 on after=+0.056; norm0 L29=-201.966;
+   L0.H8 first norm0 L3=-205.350; norm0 L10=-211.534; norm0 L16=+7225.109; L16.H0 on start=-0.047; L16.H0 on previous=+0.080; L17.H8 on start=-0.091; L17.H8 on previous=+0.124; L17.H3 on start=-0.222; L17.H3 on after=+0.269; L18.H6 on start=-0.100; L18.H6 on after=+0.148; L18.H7 on start=-0.322; L18.H7 on after=+0.360; norm0 L29=+6587.800;
+   L0.H8 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.015; L18.H6 on after=+0.016; norm0 L29=+0.000;
+   L0.H8 random 1 norm0 L3=-50.195; norm0 L10=-24.918; norm0 L16=+581.660; L18.H6 on start=-0.028; L18.H6 on after=+0.035; norm0 L29=+499.431;
+   L0.H8 random 2 norm0 L3=-77.911; norm0 L10=-56.139; norm0 L16=+2599.594; L18.H6 on start=-0.012; L18.H6 on after=+0.026; norm0 L29=+2343.100;
+   L0.H8 double norm0 L3=-668.594; norm0 L10=-292.344; norm0 L16=+3351.576; L18.H6 on start=+0.020; L18.H6 on after=+0.006; norm0 L29=+3071.547;
+   L1.H0 first norm0 L3=-104.970; norm0 L10=-65.741; norm0 L16=+3170.752; L16.H0 on start=-0.009; L16.H0 on previous=+0.025; L17.H8 on start=-0.007; L17.H8 on previous=+0.024; L17.H3 on start=-0.026; L17.H3 on after=+0.050; L18.H6 on start=-0.018; L18.H6 on after=+0.041; L18.H7 on start=-0.050; L18.H7 on after=+0.071; norm0 L29=+2869.820;
+   L1.H0 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.062; L18.H6 on after=+0.094; norm0 L29=+0.000;
+   L1.H0 random 1 norm0 L3=-89.129; norm0 L10=-81.874; norm0 L16=+4458.490; L18.H6 on start=-0.005; L18.H6 on after=+0.033; norm0 L29=+4083.371;
+   L1.H0 random 2 norm0 L3=+55.209; norm0 L10=+41.362; norm0 L16=-2348.863; L18.H6 on start=+0.004; L18.H6 on after=-0.002; norm0 L29=-1944.385;
+   L1.H0 double norm0 L3=-87.913; norm0 L10=-68.887; norm0 L16=+2796.186; L18.H6 on start=+0.028; L18.H6 on after=-0.023; norm0 L29=+2530.833;
+   L1.H2 first norm0 L3=-184.114; norm0 L10=-161.434; norm0 L16=+5660.957; L16.H0 on start=-0.023; L16.H0 on previous=+0.055; L17.H8 on start=-0.001; L17.H8 on previous=+0.045; L17.H3 on start=-0.040; L17.H3 on after=+0.088; L18.H6 on start=-0.038; L18.H6 on after=+0.082; L18.H7 on start=-0.080; L18.H7 on after=+0.117; norm0 L29=+5143.247;
+   L1.H2 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.004; L18.H6 on after=+0.014; norm0 L29=+0.000;
+   L1.H2 random 1 norm0 L3=-31.002; norm0 L10=-51.144; norm0 L16=+4630.135; L18.H6 on start=+0.004; L18.H6 on after=+0.018; norm0 L29=+4295.040;
+   L1.H2 random 2 norm0 L3=-81.708; norm0 L10=-37.474; norm0 L16=+255.541; L18.H6 on start=-0.036; L18.H6 on after=+0.050; norm0 L29=+181.670;
+   L1.H2 double norm0 L3=-110.226; norm0 L10=-31.809; norm0 L16=-1842.414; L18.H6 on start=-0.012; L18.H6 on after=-0.031; norm0 L29=-1564.468;
+   L1.H6 first norm0 L3=-32.697; norm0 L10=-25.123; norm0 L16=+2059.537; L16.H0 on start=-0.013; L16.H0 on previous=+0.029; L17.H8 on start=-0.022; L17.H8 on previous=+0.033; L17.H3 on start=-0.051; L17.H3 on after=+0.075; L18.H6 on start=-0.037; L18.H6 on after=+0.061; L18.H7 on start=-0.086; L18.H7 on after=+0.105; norm0 L29=+1850.517;
+   L1.H6 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.056; L18.H6 on after=+0.093; norm0 L29=+0.000;
+   L1.H6 random 1 norm0 L3=+41.425; norm0 L10=+26.147; norm0 L16=-1084.197; L18.H6 on start=+0.002; L18.H6 on after=+0.002; norm0 L29=-914.968;
+   L1.H6 random 2 norm0 L3=-102.697; norm0 L10=-71.750; norm0 L16=+3134.195; L18.H6 on start=-0.010; L18.H6 on after=+0.038; norm0 L29=+2801.203;
+   L1.H6 double norm0 L3=-125.404; norm0 L10=-95.920; norm0 L16=+3755.008; L18.H6 on start=+0.010; L18.H6 on after=+0.015; norm0 L29=+3416.274;
+   L1.H7 first norm0 L3=-284.856; norm0 L10=-174.807; norm0 L16=+3836.322; L16.H0 on start=-0.028; L16.H0 on previous=+0.059; L17.H8 on start=-0.018; L17.H8 on previous=+0.059; L17.H3 on start=-0.082; L17.H3 on after=+0.126; L18.H6 on start=-0.044; L18.H6 on after=+0.086; L18.H7 on start=-0.100; L18.H7 on after=+0.135; norm0 L29=+3440.768;
+   L1.H7 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.084; L18.H6 on after=+0.132; norm0 L29=+0.000;
+   L1.H7 random 1 norm0 L3=-113.638; norm0 L10=-83.544; norm0 L16=+3471.949; L18.H6 on start=+0.010; L18.H6 on after=+0.005; norm0 L29=+3141.124;
+   L1.H7 random 2 norm0 L3=-185.834; norm0 L10=-102.044; norm0 L16=+2722.662; L18.H6 on start=-0.020; L18.H6 on after=+0.037; norm0 L29=+2451.668;
+   L1.H7 double norm0 L3=+179.171; norm0 L10=+129.470; norm0 L16=-7390.764; L18.H6 on start=+0.006; L18.H6 on after=-0.054; norm0 L29=-2838.372;
+   L1.MLP first norm0 L3=-540.001; norm0 L10=-278.789; norm0 L16=+3813.609; L16.H0 on start=-0.058; L16.H0 on previous=+0.090; L17.H8 on start=-0.094; L17.H8 on previous=+0.106; L17.H3 on start=-0.315; L17.H3 on after=+0.354; L18.H6 on start=-0.093; L18.H6 on after=+0.140; L18.H7 on start=-0.159; L18.H7 on after=+0.197; norm0 L29=+3298.571;
+   L1.MLP rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.054; L18.H6 on after=+0.082; norm0 L29=+0.000;
+   L1.MLP random 1 norm0 L3=-175.989; norm0 L10=-111.008; norm0 L16=+2843.104; L18.H6 on start=+0.026; L18.H6 on after=-0.017; norm0 L29=+2563.585;
+   L1.MLP random 2 norm0 L3=-380.130; norm0 L10=-210.871; norm0 L16=+2559.811; L18.H6 on start=+0.027; L18.H6 on after=-0.002; norm0 L29=+2265.057;
+   L1.MLP double norm0 L3=-120.284; norm0 L10=-19.242; norm0 L16=-5321.180; L18.H6 on start=-0.041; L18.H6 on after=-0.052; norm0 L29=-3434.090;
+   L2.H3 first norm0 L3=-304.530; norm0 L10=-171.967; norm0 L16=+3612.268; L16.H0 on start=-0.012; L16.H0 on previous=+0.038; L17.H8 on start=+0.050; L17.H8 on previous=+0.008; L17.H3 on start=+0.062; L17.H3 on after=-0.023; L18.H6 on start=+0.037; L18.H6 on after=-0.008; L18.H7 on start=+0.067; L18.H7 on after=-0.035; norm0 L29=+3209.062;
+   L2.H3 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.076; L18.H6 on after=+0.122; norm0 L29=+0.000;
+   L2.H3 random 1 norm0 L3=-19.209; norm0 L10=-9.058; norm0 L16=+377.834; L18.H6 on start=+0.001; L18.H6 on after=-0.002; norm0 L29=+357.652;
+   L2.H3 random 2 norm0 L3=-42.230; norm0 L10=-18.675; norm0 L16=-184.152; L18.H6 on start=+0.003; L18.H6 on after=-0.004; norm0 L29=-179.344;
+   L2.H3 double norm0 L3=+303.530; norm0 L10=+217.968; norm0 L16=-10321.969; L18.H6 on start=-0.015; L18.H6 on after=+0.006; norm0 L29=-936.316;
+   L2.H8 first norm0 L3=-150.398; norm0 L10=-94.202; norm0 L16=+3366.203; L16.H0 on start=-0.003; L16.H0 on previous=+0.014; L17.H8 on start=+0.022; L17.H8 on previous=+0.002; L17.H3 on start=+0.030; L17.H3 on after=-0.012; L18.H6 on start=+0.016; L18.H6 on after=-0.004; L18.H7 on start=+0.030; L18.H7 on after=-0.014; norm0 L29=+3059.782;
+   L2.H8 rest norm0 L3=+0.000; norm0 L10=+0.000; norm0 L16=+0.000; L18.H6 on start=-0.083; L18.H6 on after=+0.128; norm0 L29=+0.000;
+   L2.H8 random 1 norm0 L3=-43.164; norm0 L10=-29.890; norm0 L16=+1474.682; L18.H6 on start=+0.005; L18.H6 on after=+0.001; norm0 L29=+1320.794;
+   L2.H8 random 2 norm0 L3=+23.134; norm0 L10=+14.175; norm0 L16=-411.848; L18.H6 on start=-0.001; L18.H6 on after=+0.002; norm0 L29=-355.798;
+   L2.H8 double norm0 L3=+146.590; norm0 L10=+101.104; norm0 L16=-5287.256; L18.H6 on start=-0.009; L18.H6 on after=+0.006; norm0 L29=-3430.094;
+   L0.H1 zero: nats -2.522 hits +0.240; first: nats -2.649 hits +0.251; rest: nats +5.799 hits -0.497; mean: nats +0.187 hits -0.020;
+   L0.H2 zero: nats -2.489 hits +0.242; first: nats -2.496 hits +0.241; rest: nats -0.924 hits +0.073; mean: nats -0.127 hits +0.014;
+   L0.H3 zero: nats -2.640 hits +0.249; first: nats -2.629 hits +0.244; rest: nats -0.431 hits +0.035; mean: nats -0.056 hits +0.001;
+   L0.H6 zero: nats -1.563 hits +0.135; first: nats +1.044 hits -0.106; rest: nats -1.886 hits +0.171; mean: nats +0.042 hits -0.005;
+   L0.H8 zero: nats -2.262 hits +0.218; first: nats -2.523 hits +0.242; rest: nats +0.344 hits -0.071; mean: nats +0.027 hits -0.005;
+   L1.H0 zero: nats -1.939 hits +0.186; first: nats -0.790 hits +0.062; rest: nats -1.702 hits +0.168; mean: nats -0.235 hits +0.015;
+   L1.H2 zero: nats -1.581 hits +0.138; first: nats -1.474 hits +0.126; rest: nats -0.151 hits +0.002; mean: nats +0.033 hits -0.004;
+   L1.H6 zero: nats -2.123 hits +0.191; first: nats -1.088 hits +0.096; rest: nats -1.623 hits +0.142; mean: nats +0.105 hits -0.015;
+   L1.H7 zero: nats -2.636 hits +0.242; first: nats -1.664 hits +0.148; rest: nats -2.411 hits +0.224; mean: nats -0.113 hits +0.011;
+   L1.MLP zero: nats -2.095 hits +0.193; first: nats -2.103 hits +0.198; rest: nats -1.577 hits +0.145; mean: nats +0.151 hits -0.024;
+   L2.H3 zero: nats -2.251 hits +0.206; first: nats +0.013 hits -0.025; rest: nats -2.249 hits +0.210; mean: nats +0.002 hits -0.007;
+   L2.H8 zero: nats -2.225 hits +0.209; first: nats +0.023 hits -0.018; rest: nats -2.248 hits +0.213; mean: nats -0.070 hits +0.006;
+
+VERDICTS
+   place {"replicated": 12, "start": 3, "later": 3, "verdict": "mieszany"}
+   C {"unspecific": 0, "specific": 9, "verdict": "swoiście"}
+   attention {"brakes": ["L0.H1", "L0.H2", "L0.H3", "L0.H8", "L1.H2", "L1.H6", "L1.H7", "L1.MLP"], "removed": 0.3923276284327104, "range": [0.36928169824200385, 0.41482352293818053], "verdict": "częściowo albo niepewne"}
+   blind copy heads +0.216 [-0.004 +0.444]; control -2.175 [-2.424 -1.928];
+   D nierozstrzygnięte start word: +0.967 [+0.381 +1.554]; start none: +0.728 [+0.114 +1.339]; start 1: +0.008 [-0.585 +0.590];
+      L0.H1 start 0: +3.499; start word: -0.441; start none: -0.452; start 1: -0.378;
+      L0.H2 start 0: +3.492; start word: -1.370; start none: -1.087; start 1: -0.078;
+      L0.H3 start 0: +3.818; start word: +0.192; start none: +0.201; start 1: +0.185;
+      L0.H6 start 0: +1.878; start word: -1.432; start none: -1.392; start 1: -0.089;
+      L0.H8 start 0: +2.910; start word: -4.166; start none: -3.556; start 1: +1.864;
+      L1.H0 start 0: +2.596; start word: +0.035; start none: +0.133; start 1: +0.127;
+      L1.H2 start 0: +1.973; start word: -0.312; start none: -0.276; start 1: -0.514;
+      L1.H6 start 0: +2.796; start word: -0.743; start none: -0.751; start 1: -0.961;
+      L1.H7 start 0: +3.865; start word: -0.250; start none: -0.307; start 1: +0.598;
+      L1.MLP start 0: +2.690; start word: -9.805; start none: -9.503; start 1: -9.019;
+      L2.H3 start 0: +3.019; start word: -0.451; start none: -0.512; start 1: -0.563;
+      L2.H8 start 0: +3.023; start word: -0.005; start none: -0.036; start 1: -0.116;
+   E otwarte clean loss 3.528 brakes minus others -0.065 [-0.114 -0.016]
+      L0.H0 +0.373; L0.H1 +0.022; L0.H2 +0.152; L0.H3 +0.008; L0.H4 +0.093; L0.H5 +0.479; L0.H6 +0.052; L0.H7 +0.029; L0.H8 +0.118; L0.MLP +8.386; L1.H0 +0.032; L1.H1 +0.018; L1.H2 +0.043; L1.H3 +0.287; L1.H4 +0.070; L1.H5 +0.115; L1.H6 +0.018; L1.H7 +0.024; L1.H8 +0.026; L1.MLP +0.351; L2.H0 +0.198; L2.H1 +0.006; L2.H2 -0.006; L2.H3 +0.027; L2.H4 -0.028; L2.H5 +0.007; L2.H6 -0.003; L2.H7 +0.008; L2.H8 +0.006; L2.MLP +4.733;
+   likeness 
+      L0.H1 change 0.394 [1.0, 0.922, 0.996, -0.969, 0.964, 0.989, 0.99, 0.924, 0.992, 0.981, 0.99, 0.991] 
+      L0.H2 change 0.206 [0.922, 1.0, 0.921, -0.862, 0.983, 0.899, 0.911, 0.847, 0.906, 0.906, 0.903, 0.902] 
+      L0.H3 change 0.418 [0.996, 0.921, 1.0, -0.97, 0.966, 0.989, 0.995, 0.911, 0.995, 0.989, 0.995, 0.995] 
+      L0.H6 change 0.041 [-0.969, -0.862, -0.97, 1.0, -0.91, -0.969, -0.962, -0.861, -0.975, -0.959, -0.977, -0.976] 
+      L0.H8 change 0.208 [0.964, 0.983, 0.966, -0.91, 1.0, 0.946, 0.956, 0.891, 0.952, 0.95, 0.95, 0.95] 
+      L1.H0 change 0.101 [0.989, 0.899, 0.989, -0.969, 0.946, 1.0, 0.987, 0.902, 0.989, 0.98, 0.991, 0.99] 
+      L1.H2 change 0.176 [0.99, 0.911, 0.995, -0.962, 0.956, 0.987, 1.0, 0.895, 0.996, 0.994, 0.995, 0.995] 
+      L1.H6 change 0.035 [0.924, 0.847, 0.911, -0.861, 0.891, 0.902, 0.895, 1.0, 0.887, 0.868, 0.889, 0.894] 
+      L1.H7 change 0.272 [0.992, 0.906, 0.995, -0.975, 0.952, 0.989, 0.996, 0.887, 1.0, 0.995, 0.999, 0.998] 
+      L1.MLP change 0.522 [0.981, 0.906, 0.989, -0.959, 0.95, 0.98, 0.994, 0.868, 0.995, 1.0, 0.993, 0.991] 
+      L2.H3 change 0.291 [0.99, 0.903, 0.995, -0.977, 0.95, 0.991, 0.995, 0.889, 0.999, 0.993, 1.0, 0.999] 
+      L2.H8 change 0.144 [0.991, 0.902, 0.995, -0.976, 0.95, 0.99, 0.995, 0.894, 0.998, 0.991, 0.999, 1.0]
+
+DONE zagadka.json sha256 b450b6acd8037d4333b6f9773991f8b8ba760440ba6764c27b1958228f31bc3a seconds 1918 texts 64 conditions 313 numpy 2.5.3 python 3.13.18

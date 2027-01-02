@@ -1,0 +1,106 @@
+Pobieram config.json (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+Pobieram tokenizer.json (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+Pobieram model.safetensors (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+12 s  każda część osobno: 1/300
+78 s  każda część osobno: 12/300
+144 s  każda część osobno: 23/300
+206 s  każda część osobno: 33/300
+268 s  każda część osobno: 43/300
+330 s  każda część osobno: 53/300
+392 s  każda część osobno: 64/300
+453 s  każda część osobno: 76/300
+515 s  każda część osobno: 89/300
+577 s  każda część osobno: 102/300
+641 s  każda część osobno: 115/300
+704 s  każda część osobno: 130/300
+766 s  każda część osobno: 145/300
+827 s  każda część osobno: 163/300
+887 s  każda część osobno: 182/300
+949 s  każda część osobno: 203/300
+1010 s  każda część osobno: 229/300
+1070 s  każda część osobno: 261/300
+1132 s  łańcuchy zapasu: 303/397
+1194 s  łańcuchy zapasu: 315/397
+1255 s  wyrzucanie zbędnych części: 330/397
+1316 s  łańcuchy zapasu: 337/397
+1379 s  wyrzucanie zbędnych części: 346/397
+1444 s  łańcuchy zapasu: 362/397
+1504 s  wyrzucanie zbędnych części: 383/397
+1566 s  wyrzucanie zbędnych części: 417/417
+{"model": "SmolLM2-135M-Instruct", "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac", "kind": "ciagi", "source": {"sequences": 64, "seed": 31003}, "starts": [], "runs": 428, "stopped": false, "seconds": 1584.2, "notes": ["Zapas bez widocznego przejęcia sprawdzono tylko wśród 8 części o największym wkładzie i małym skutku. Pominięte części: 9.", "Łańcuchy zaczęto od 12 części o największym przejęciu. Pominięte początki: 17. Można je wskazać przez --od."]}
+why [] peak_bytes 3063525376
+sha256 9bc2d72ca31732d2513b47b7cd5479a191a3f6b1591dc89f3c3ae16b84e79694 numpy 2.5.3 python 3.13.18 format zapas 1.1
+
+SET 1: L23.MLP + L27.MLP + L28.MLP + L29.H1 + L29.MLP | czynny | potwierdzony
+  found together=13.125 extra=0.820 sure=True
+     piece=L23.MLP alone=1.059 need=2.807 covered=0.623 usual=0.377 without=0.377 error=0.082 texts=32
+     piece=L27.MLP alone=0.571 need=3.245 covered=0.824 usual=0.352 without=0.400 error=0.084 texts=32
+     piece=L28.MLP alone=1.088 need=6.647 covered=0.836 usual=0.675 without=0.931 error=0.121 texts=32
+     piece=L29.H1 alone=0.815 need=1.634 covered=0.501 usual=1.563 without=1.133 error=0.078 texts=31
+     piece=L29.MLP alone=3.237 need=8.739 covered=0.630 usual=2.893 without=5.452 error=0.150 texts=32
+  checked together=12.300 extra=0.809 sure=True
+     piece=L23.MLP alone=0.952 need=2.419 covered=0.606 usual=0.311 without=0.311 error=0.061 texts=32
+     piece=L27.MLP alone=0.559 need=3.141 covered=0.822 usual=0.358 without=0.403 error=0.074 texts=32
+     piece=L28.MLP alone=1.096 need=6.360 covered=0.828 usual=0.739 without=0.995 error=0.144 texts=32
+     piece=L29.H1 alone=0.805 need=1.614 covered=0.501 usual=1.493 without=1.095 error=0.058 texts=32
+     piece=L29.MLP alone=2.925 need=8.087 covered=0.638 usual=2.680 without=5.142 error=0.172 texts=32
+
+TOP 20 by ahead
+   piece=L0.MLP ahead=13.024 share=-0.035 takes_over=L11.MLP rise=0.262
+   piece=L2.MLP ahead=11.664 share=-0.027 takes_over=L28.MLP rise=2.295
+   piece=L1.H3 ahead=6.843 share=-0.001 takes_over=L24.H4 rise=0.225
+   piece=L16.H0 ahead=6.643 share=0.006 takes_over=L24.H4 rise=0.362
+   piece=L0.H5 ahead=6.018 share=-0.000 takes_over=- rise=-
+   piece=L1.H4 ahead=3.908 share=-0.002 takes_over=- rise=-
+   piece=L9.MLP ahead=3.448 share=-0.027 takes_over=L28.MLP rise=0.306
+   piece=L29.MLP ahead=3.237 share=2.893 takes_over=- rise=-
+   piece=L18.H6 ahead=3.165 share=0.160 takes_over=L24.H4 rise=0.203
+   piece=L10.MLP ahead=2.545 share=0.002 takes_over=- rise=-
+   piece=L11.H7 ahead=2.408 share=0.002 takes_over=- rise=-
+   piece=L19.H8 ahead=2.172 share=0.005 takes_over=- rise=-
+   piece=L11.MLP ahead=1.982 share=0.027 takes_over=L29.MLP rise=0.702
+   piece=L8.MLP ahead=1.704 share=0.028 takes_over=- rise=-
+   piece=L8.H0 ahead=1.654 share=0.000 takes_over=- rise=-
+   piece=L18.MLP ahead=1.465 share=-0.034 takes_over=- rise=-
+   piece=L5.H6 ahead=1.263 share=-0.000 takes_over=- rise=-
+   piece=L15.MLP ahead=1.244 share=-0.019 takes_over=- rise=-
+   piece=L19.H3 ahead=1.184 share=0.002 takes_over=- rise=-
+   piece=L2.H1 ahead=1.126 share=0.001 takes_over=- rise=-
+
+TOP 20 by rise
+   piece=L2.MLP ahead=11.664 share=-0.027 takes_over=L28.MLP rise=2.295
+   piece=L28.MLP ahead=1.088 share=0.675 takes_over=L29.MLP rise=1.156
+   piece=L0.H2 ahead=-3.205 share=-0.005 takes_over=L29.MLP rise=0.869
+   piece=L1.MLP ahead=-2.576 share=-0.000 takes_over=L29.MLP rise=0.824
+   piece=L0.H3 ahead=-3.609 share=0.000 takes_over=L29.MLP rise=0.820
+   piece=L0.H8 ahead=-2.664 share=-0.001 takes_over=L29.MLP rise=0.807
+   piece=L0.H1 ahead=-3.376 share=-0.002 takes_over=L29.MLP rise=0.732
+   piece=L11.MLP ahead=1.982 share=0.027 takes_over=L29.MLP rise=0.702
+   piece=L1.H7 ahead=-3.702 share=0.004 takes_over=L29.MLP rise=0.631
+   piece=L2.H8 ahead=-2.938 share=-0.002 takes_over=L29.MLP rise=0.624
+   piece=L2.H3 ahead=-2.872 share=0.009 takes_over=L29.MLP rise=0.617
+   piece=L1.H0 ahead=-2.562 share=-0.004 takes_over=L29.MLP rise=0.519
+   piece=L1.H6 ahead=-2.720 share=0.012 takes_over=L29.MLP rise=0.496
+   piece=L16.H0 ahead=6.643 share=0.006 takes_over=L24.H4 rise=0.362
+   piece=L0.H6 ahead=-1.901 share=-0.002 takes_over=L29.MLP rise=0.351
+   piece=L1.H2 ahead=-2.043 share=0.001 takes_over=L29.MLP rise=0.343
+   piece=L1.H1 ahead=-1.605 share=-0.000 takes_over=L29.MLP rise=0.320
+   piece=L22.MLP ahead=0.662 share=0.279 takes_over=L24.H4 rise=0.308
+   piece=L9.MLP ahead=3.448 share=-0.027 takes_over=L28.MLP rise=0.306
+   piece=L27.MLP ahead=0.571 share=0.352 takes_over=L29.MLP rise=0.288
+
+NAMED
+   piece=L0.H5 ahead=6.018 share=-0.000 takes_over=- rise=-
+   piece=L2.MLP ahead=11.664 share=-0.027 takes_over=L28.MLP rise=2.295
+   piece=L9.MLP ahead=3.448 share=-0.027 takes_over=L28.MLP rise=0.306
+   piece=L11.MLP ahead=1.982 share=0.027 takes_over=L29.MLP rise=0.702
+   piece=L15.H6 ahead=0.230 share=0.004 takes_over=- rise=-
+   piece=L15.H7 ahead=0.842 share=0.005 takes_over=- rise=-
+   piece=L15.H8 ahead=-0.201 share=-0.009 takes_over=- rise=-
+   piece=L17.H0 ahead=0.909 share=0.006 takes_over=- rise=-
+   piece=L23.H0 ahead=0.033 share=0.118 takes_over=- rise=-
+   piece=L23.MLP ahead=1.059 share=0.377 takes_over=L29.MLP rise=0.223
+   piece=L27.MLP ahead=0.571 share=0.352 takes_over=L29.MLP rise=0.288
+   piece=L28.MLP ahead=1.088 share=0.675 takes_over=L29.MLP rise=1.156
+   piece=L29.H2 ahead=0.088 share=0.250 takes_over=- rise=-
+   piece=L29.MLP ahead=3.237 share=2.893 takes_over=- rise=-

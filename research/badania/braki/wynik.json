@@ -1,0 +1,304 @@
+{
+ "gemma": {
+  "t": 421,
+  "bad": {
+   "SimplifiedLayerNormalization": 109,
+   "com.microsoft.GroupQueryAttention": 18,
+   "Gelu": 18,
+   "Shape": 2,
+   "Expand": 2
+  },
+  "we": 38,
+  "wy": 37,
+  "dyn": 38
+ },
+ "granite": {
+  "t": 845,
+  "bad": {
+   "com.microsoft.SkipSimplifiedLayerNormalization": 64,
+   "Shape": 30,
+   "Equal": 28,
+   "Split": 28,
+   "If": 28,
+   "Reciprocal": 28,
+   "com.microsoft.GroupQueryAttention": 4,
+   "Expand": 2,
+   "SimplifiedLayerNormalization": 1,
+   "Slice": 1
+  },
+  "we": 67,
+  "wy": 65,
+  "dyn": 66
+ },
+ "lfm2": {
+  "t": 378,
+  "bad": {
+   "SimplifiedLayerNormalization": 44,
+   "Slice": 22,
+   "Split": 10,
+   "com.microsoft.GroupQueryAttention": 6,
+   "Shape": 2,
+   "Expand": 2,
+   "com.microsoft.SkipSimplifiedLayerNormalization": 1
+  },
+  "we": 25,
+  "wy": 23,
+  "dyn": 24
+ },
+ "llama": {
+  "t": 220,
+  "bad": {
+   "com.microsoft.SkipSimplifiedLayerNormalization": 32,
+   "com.microsoft.GroupQueryAttention": 16,
+   "Shape": 1,
+   "SimplifiedLayerNormalization": 1
+  },
+  "we": 34,
+  "wy": 33,
+  "dyn": 34
+ },
+ "bloom": {
+  "t": 3436,
+  "bad": {
+   "Shape": 181,
+   "Where": 28,
+   "ConstantOfShape": 5,
+   "Expand": 5,
+   "Equal": 4,
+   "Range": 3,
+   "CumSum": 1,
+   "Less": 1,
+   "Slice": 1,
+   "ScatterND": 1,
+   "Not": 1,
+   "Or": 1
+  },
+  "we": 2,
+  "wy": 49,
+  "dyn": 2
+ },
+ "ettin": {
+  "t": 368,
+  "bad": {
+   "LayerNormalization": 46,
+   "com.microsoft.RotaryEmbedding": 44,
+   "Gelu": 23,
+   "com.microsoft.GroupQueryAttention": 22,
+   "Shape": 1
+  },
+  "we": 47,
+  "wy": 45,
+  "dyn": 47
+ },
+ "falcon": {
+  "t": 653,
+  "bad": {
+   "SimplifiedLayerNormalization": 48,
+   "Shape": 26,
+   "Equal": 24,
+   "Split": 24,
+   "If": 24,
+   "com.microsoft.GroupQueryAttention": 24,
+   "Expand": 2,
+   "com.microsoft.SkipSimplifiedLayerNormalization": 1,
+   "Slice": 1
+  },
+  "we": 99,
+  "wy": 97,
+  "dyn": 98
+ },
+ "nanochat": {
+  "t": 1218,
+  "bad": {
+   "SimplifiedLayerNormalization": 130,
+   "Split": 64,
+   "com.microsoft.GroupQueryAttention": 32,
+   "Shape": 3,
+   "Slice": 2
+  },
+  "we": 66,
+  "wy": 65,
+  "dyn": 66
+ },
+ "olmo": {
+  "t": 555,
+  "bad": {
+   "SimplifiedLayerNormalization": 128,
+   "com.microsoft.GroupQueryAttention": 32,
+   "Shape": 1,
+   "com.microsoft.SkipSimplifiedLayerNormalization": 1
+  },
+  "we": 66,
+  "wy": 65,
+  "dyn": 66
+ },
+ "phi3s": {
+  "t": 793,
+  "bad": {
+   "Where": 65,
+   "com.microsoft.SkipLayerNormalization": 64,
+   "Slice": 64,
+   "IsInf": 64,
+   "com.microsoft.QuickGelu": 32,
+   "com.microsoft.SparseAttention": 16,
+   "com.microsoft.GroupQueryAttention": 16,
+   "Shape": 1,
+   "LayerNormalization": 1
+  },
+  "we": 66,
+  "wy": 65,
+  "dyn": 66
+ },
+ "smollm3": {
+  "t": 496,
+  "bad": {
+   "com.microsoft.SkipSimplifiedLayerNormalization": 72,
+   "com.microsoft.GroupQueryAttention": 36,
+   "com.microsoft.RotaryEmbedding": 18,
+   "Shape": 1,
+   "SimplifiedLayerNormalization": 1
+  },
+  "we": 75,
+  "wy": 73,
+  "dyn": 75
+ },
+ "lfm25": {
+  "t": 348,
+  "bad": {
+   "SimplifiedLayerNormalization": 40,
+   "Slice": 16,
+   "com.microsoft.RotaryEmbedding": 12,
+   "Shape": 9,
+   "Split": 8,
+   "com.microsoft.GroupQueryAttention": 6,
+   "com.microsoft.SkipSimplifiedLayerNormalization": 1
+  },
+  "we": 23,
+  "wy": 21,
+  "dyn": 23
+ },
+ "lfm3": {
+  "t": 704,
+  "bad": {
+   "SimplifiedLayerNormalization": 119,
+   "Slice": 27,
+   "com.microsoft.RotaryEmbedding": 22,
+   "Shape": 14,
+   "Split": 13,
+   "com.microsoft.GroupQueryAttention": 11
+  },
+  "we": 39,
+  "wy": 36,
+  "dyn": 38
+ },
+ "qwen35-tekst": {
+  "t": 2062,
+  "bad": {
+   "com.microsoft.MatMulNBits": 425,
+   "Split": 190,
+   "com.microsoft.BranchwiseRMSNorm": 81,
+   "com.microsoft.ScaledSiLU": 81,
+   "com.microsoft.HyperConnectionPreMix": 81,
+   "com.microsoft.HyperConnectionPostMix": 80,
+   "com.microsoft.QMoE": 40,
+   "com.microsoft.GatedAdd": 40,
+   "com.microsoft.CausalConvWithState": 31,
+   "com.microsoft.GatedDeltaNet": 30,
+   "com.microsoft.GatedRMSNorm": 30,
+   "SimplifiedLayerNormalization": 20,
+   "com.microsoft.MRotaryEmbedding": 20,
+   "Where": 16,
+   "com.microsoft.SparseAttentionIndexer": 10,
+   "GreaterOrEqual": 10,
+   "com.microsoft.DynamicSparseAttention": 10,
+   "Shape": 4,
+   "Expand": 3,
+   "Tile": 1,
+   "com.microsoft.EngramGate": 1,
+   "Slice": 1,
+   "CumSum": 1,
+   "GatherElements": 1
+  },
+  "we": 99,
+  "wy": 93,
+  "dyn": 98
+ },
+ "smol135-fp32": {
+  "t": 460,
+  "bad": {
+   "com.microsoft.RotaryEmbedding": 60,
+   "com.microsoft.SkipSimplifiedLayerNormalization": 60,
+   "com.microsoft.GroupQueryAttention": 30,
+   "Shape": 1,
+   "SimplifiedLayerNormalization": 1
+  },
+  "we": 63,
+  "wy": 61,
+  "dyn": 63
+ },
+ "npc_brain": {
+  "t": 12,
+  "bad": {},
+  "we": 1,
+  "wy": 3,
+  "dyn": 0
+ },
+ "npc_ner": {
+  "t": 8,
+  "bad": {},
+  "we": 1,
+  "wy": 1,
+  "dyn": 1
+ },
+ "npc_nlg": {
+  "t": 14,
+  "bad": {},
+  "we": 1,
+  "wy": 4,
+  "dyn": 0
+ },
+ "npc_retriever": {
+  "t": 5,
+  "bad": {},
+  "we": 1,
+  "wy": 1,
+  "dyn": 1
+ },
+ "chat_recall": {
+  "t": 4,
+  "bad": {
+   "LpNormalization": 1
+  },
+  "we": 1,
+  "wy": 1,
+  "dyn": 1
+ },
+ "chat_pragmatics": {
+  "t": 8,
+  "bad": {},
+  "we": 1,
+  "wy": 3,
+  "dyn": 1
+ },
+ "crate_exit_gen12": {
+  "t": 8,
+  "bad": {},
+  "we": 1,
+  "wy": 1,
+  "dyn": 1
+ },
+ "rsi_synth_best": {
+  "t": 8,
+  "bad": {},
+  "we": 1,
+  "wy": 1,
+  "dyn": 0
+ },
+ "dataforge_policy": {
+  "t": 8,
+  "bad": {},
+  "we": 1,
+  "wy": 1,
+  "dyn": 0
+ }
+}

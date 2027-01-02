@@ -1,0 +1,34 @@
+debugger 21.9 s {'sum': 6.057199751472849e-16, 'linear': 1.7710255415758784e-15, 'full': 7.689722764227792e-16, 'identity': 1.2258118927129067e-16, 'limit': 1e-09, 'ok': True} ['Maski źródeł: interakcja energii (różnica mieszana kwadratów długości) nie oznacza interakcji wektorów. O wektorach mówi osobna liczba.']
+128 wierszy; grupy [('attn15', 'ffn15'), ('attn16', 'ffn16')]
+['D', 'D_q', 'E', 'E_q', 'N', 'N_q', 'S', 'S_q', 'components', 'cos', 'document_id', 'h_kwadrat', 'h_suma', 'iloczyn_ME', 'iloczyn_ME_q', 'iloczyn_S', 'iloczyn_S_q', 'intervention', 'mask', 'n', 'normalization', 'pelna', 'rodzina', 'source_heads', 'source_layer', 'target', 'view']
+{'source_layer': 15, 'source_heads': [6, 7, 8], 'mask': 7, 'intervention': 'mean', 'target': 'L17.H0', 'view': 'Q_only', 'normalization': 'recomputed', 'components': ['attn16', 'ffn16']} 0
+
+surowo: rejestr 96 i wszystkie wiersze 
+ Codex ('STOP', 'rejestr musi mieć 64 wpisy') 
+ AG    ('STOP', 'registry must be a list of exactly 64 objects')
+
+64 wpisy, wiersze M bez zmiany nazw 
+ Codex ('STOP', 'wiersz 1, niezgodny zestaw pól') 
+ AG    ('STOP', "rows[0]: unknown document_id '0'")
+
+dodane document_id, pola dodatkowe zostaja 
+ Codex ('STOP', 'wiersz 1, niezgodny zestaw pól') 
+ AG    ('YES_MEDIATED', 'all lower 95% bounds meet v3.1 criteria')
+
+pelne przeksztalcenie 
+ Codex ('TAK', 'wszystkie L(S/D), L(N/D), L(F), L(R) ≥ 0,15') 
+ AG    ('YES_MEDIATED', 'all lower 95% bounds meet v3.1 criteria')
+D/Var True 0.0872 0.0962 0.1085
+S/D True 0.6067 0.6549 0.7077
+N/D True 0.6478 0.7106 0.7764
+F True 0.419 0.46 0.5002
+R True 0.3982 0.4496 0.5009
+iloczyn_S/D True 0.5254 0.5574 0.5913
+
+zly rejestr: pole pelna z grupy reszta 
+ Codex ('STOP', 'wiersz 1, metadane components') 
+ AG    ('STOP', 'A011: intervention key does not match frozen contract')
+
+real	1m10.447s
+user	0m0.045s
+sys	0m0.015s

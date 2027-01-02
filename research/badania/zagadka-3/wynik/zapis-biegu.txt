@@ -1,0 +1,130 @@
+FORECAST 16.6 minutes at most
+116 s texts 32/64, sizes
+178 s texts 32/64, L0.H2
+266 s texts 32/64, L1.H2
+326 s texts 32/64, L1.H5
+407 s texts 32/64, L1.H8
+SAVED raw-zagadka3.json texts 32 seconds 453
+546 s texts 64/64, sizes
+625 s texts 64/64, L0.H3
+708 s texts 64/64, L1.H4
+795 s texts 64/64, L1.H7
+870 s texts 64/64, heads
+SAVED raw-zagadka3.json texts 64 seconds 870
+
+DONE zagadka3.json sha256 7b742fe4af075f106f777b9cef570b7271ff6f560b730485c78ae0e0a1ca7c9c seconds 871 texts 64 conditions 131 numpy 2.5.3 python 3.13.18
+
+CHECKS OK own pass differs from Batch: 0.0e+00; first place differs between texts: 0.0e+00; keeping the clean write changes something: 0.0e+00; equal cells are not on the curve: 0.0e+00; the change right after the heads is not linear: 1.6e-06; both halves do not give the other write: 0.0e+00; parts of the write do not add up: 1.9e-07; values that are not finite: 0.0e+00; shares of the groups do not add up: 0.0e+00;
+
+CLEAN
+   clean lead=-2.462 hit=0.708 size L2.H3=0.998 size L2.H8=1.001 size L2.H0=0.992 size pair=1.000 hub along pair=0.016 L16.H0 on start=0.075 L16.H0 on previous=0.868 L16.H0 margin=2.855 L17.H3 on start=0.409 L17.H3 on after=0.528 L17.H3 margin=0.064 L18.H6 on start=0.128 L18.H6 on after=0.820 L18.H6 margin=2.338 L18.H7 on start=0.509 L18.H7 on after=0.449 L18.H7 margin=-0.498 asked from start=0.103 asked from own=0.105 asked from previous=0.088 asked from earlier=0.706
+   word | clean lead=-2.179 hit=0.700 size L2.H3=0.342 size L2.H8=0.602 size L2.H0=0.707 size pair=0.358 hub along pair=-0.101 L16.H0 on start=0.051 L16.H0 on previous=0.918 L16.H0 margin=3.121 L17.H3 on start=0.305 L17.H3 on after=0.626 L17.H3 margin=0.682 L18.H6 on start=0.079 L18.H6 on after=0.885 L18.H6 margin=3.085 L18.H7 on start=0.292 L18.H7 on after=0.663 L18.H7 margin=0.703 asked from start=0.016 asked from own=0.087 asked from previous=0.081 asked from earlier=0.418
+
+BACK ok | L2.H3 off +2.652 [+2.233 +3.071] | L2.H8 off +2.739 [+2.319 +3.153] | pair off +2.934 [+2.459 +3.404] | parts 11 of 11
+
+A1. harm at half the note, part of the usual harm 0.075 [0.053 0.097] 
+   0.0: +2.934 [+2.459 +3.404] 
+   0.125: +2.921 [+2.453 +3.382] 
+   0.25: +2.895 [+2.438 +3.349] 
+   0.375: +2.809 [+2.364 +3.243] 
+   0.5: +2.714 [+2.290 +3.128] 
+   0.625: +2.414 [+2.040 +2.779] 
+   0.75: +1.878 [+1.603 +2.150] 
+   0.875: +1.099 [+0.922 +1.276] 
+   1.0: +0.000 [+0.000 +0.000] 
+   1.125: -1.322 [-1.529 -1.120] 
+   1.25: -2.780 [-3.096 -2.457] 
+   1.375: -4.340 [-4.754 -3.934] 
+   1.5: -5.733 [-6.135 -5.346]
+
+A2. JUMP nierozstrzygnięte | words 1343 of 1984 | largest step 0.412 [0.395, 0.427] | part of the words with a step of at least half 0.31
+
+A3. HOW THE NOTES JOIN nierozstrzygnięte | errors as part of the span suma=0.107; większy=0.403; mniejszy=0.149; tylko pierwsza=0.276; tylko druga=0.276; każdy osobno=0.150; potrzebne oba=0.084; | span 8.667 | weights [0.695, 0.305] | better than the sum ['potrzebne oba']
+
+A4. what each layer adds at half the note, 0.5 is linear 
+   L2.att 0.500 length 50.209 
+   L2.mlp 0.356 length 476.256 
+   L3.att 0.439 length 29.209 
+   L3.mlp 0.466 length 50.011 
+   L4.att 0.478 length 39.933 
+   L4.mlp 0.478 length 63.028 
+   L5.att 0.463 length 56.684 
+   L5.mlp 0.443 length 79.917 
+   L6.att 0.445 length 45.970 
+   L6.mlp 0.436 length 81.527 
+   L7.att 0.431 length 58.018 
+   L7.mlp 0.419 length 97.939 
+   L8.att 0.375 length 75.139 
+   L8.mlp 0.320 length 308.266 
+   L9.att 0.340 length 74.614 
+   L9.mlp 0.286 length 189.532 
+   L10.att 0.285 length 93.970 
+   L10.mlp 0.177 length 208.320 
+   L11.att 0.228 length 120.410 
+   L11.mlp 0.027 length 4390.055 
+   L12.att 0.199 length 79.112 
+   L12.mlp 0.165 length 147.133 
+   L13.att 0.277 length 73.672 
+   L13.mlp 0.199 length 155.205 
+   L14.att 0.202 length 97.411 
+   L14.mlp 0.182 length 138.611 
+   L15.att 0.251 length 122.934 
+   L15.mlp 0.205 length 144.778 
+   L16.att 0.247 length 140.603 
+   L16.mlp 0.214 length 149.127 
+   L17.att 0.234 length 147.254 
+   L17.mlp 0.240 length 179.594 
+   L18.att 0.222 length 206.647 
+   L18.mlp 0.193 length 210.772 
+   L19.att 0.217 length 202.798 
+   L19.mlp 0.156 length 255.730 
+   L20.att 0.180 length 269.866 
+   L20.mlp 0.172 length 319.525 
+   L21.att 0.235 length 103.075 
+   L21.mlp 0.132 length 257.104 
+   L22.att 0.216 length 138.257 
+   L22.mlp 0.135 length 360.856 
+   L23.att 0.256 length 391.767 
+   L23.mlp 0.166 length 387.255 
+   L24.att 0.229 length 213.010 
+   L24.mlp 0.168 length 358.108 
+   L25.att 0.202 length 74.026 
+   L25.mlp 0.172 length 236.277 
+   L26.att 0.212 length 118.948 
+   L26.mlp 0.172 length 256.605 
+   L27.att 0.190 length 292.792 
+   L27.mlp 0.135 length 451.120 
+   L28.att 0.183 length 160.408 
+   L28.mlp 0.050 length 7328.872 
+   L29.att 0.174 length 528.848 
+   L29.mlp 0.101 length 1868.742
+   scores before the softmax, copied place minus start 
+   L16.H0 margin 0.0:+3.807 0.125:+3.774 0.25:+3.719 0.375:+3.633 0.5:+3.527 0.625:+3.385 0.75:+3.215 0.875:+3.034 1.0:+2.855 1.125:+2.666 1.25:+2.501 1.375:+2.311 1.5:+2.133 
+   L17.H3 margin 0.0:+1.334 0.125:+1.305 0.25:+1.262 0.375:+1.193 0.5:+1.085 0.625:+0.922 0.75:+0.710 0.875:+0.401 1.0:+0.064 1.125:-0.391 1.25:-0.882 1.375:-1.458 1.5:-1.946 
+   L18.H6 margin 0.0:+3.425 0.125:+3.403 0.25:+3.368 0.375:+3.299 0.5:+3.219 0.625:+3.094 0.75:+2.900 0.875:+2.657 1.0:+2.338 1.125:+1.949 1.25:+1.427 1.375:+0.835 1.5:+0.200 
+   L18.H7 margin 0.0:+1.706 0.125:+1.663 0.25:+1.588 0.375:+1.452 0.5:+1.261 0.625:+0.971 0.75:+0.566 0.875:+0.072 1.0:-0.498 1.125:-1.167 1.25:-1.936 1.375:-2.723 1.5:-3.470
+
+B1. HUB niesie | THREE HEADS nie wystarczają | pair 0.468 [0.447 0.491] | hub 0.187 [0.169 0.212] | rest 0.172 [0.154 0.187] | all nine 0.827 [0.797 0.863] | pair and hub held 0.602 [0.564 0.651]
+   L0.H1 +3.340 [+2.873 +3.813] | pair 0.442 [0.402 0.483]; hub -0.111 [-0.133 -0.091]; rest 0.456 [0.426 0.493]; size L2.H3 -0.143; size L2.H8 0.035; size L2.H0 0.879; size pair -0.167; hub along pair 0.072;
+   L0.H2 +2.924 [+2.454 +3.398] | pair 0.390 [0.353 0.428]; hub -0.126 [-0.148 -0.107]; rest 0.331 [0.303 0.363]; size L2.H3 -0.259; size L2.H8 0.238; size L2.H0 1.006; size pair -0.220; hub along pair 0.096;
+   L0.H3 +3.283 [+2.800 +3.774] | pair 0.285 [0.258 0.313]; hub -0.040 [-0.046 -0.034]; rest 0.142 [0.127 0.158]; size L2.H3 0.186; size L2.H8 0.402; size L2.H0 0.872; size pair 0.197; hub along pair 0.013;
+   L0.H8 +2.990 [+2.518 +3.464] | pair 0.267 [0.240 0.295]; hub -0.114 [-0.129 -0.102]; rest 0.257 [0.233 0.284]; size L2.H3 -0.139; size L2.H8 0.337; size L2.H0 0.979; size pair -0.091; hub along pair 0.101;
+   L1.H2 +1.617 [+1.379 +1.856] | pair 0.025 [0.012 0.037]; hub 0.670 [0.613 0.730]; rest 0.003 [-0.014 0.022]; size L2.H3 0.990; size L2.H8 0.970; size L2.H0 0.946; size pair 0.983; hub along pair -0.034;
+   L1.H4 +2.770 [+2.330 +3.209] | pair 0.964 [0.909 1.028]; hub -0.177 [-0.210 -0.151]; rest 0.450 [0.412 0.490]; size L2.H3 0.432; size L2.H8 0.990; size L2.H0 1.109; size pair 0.579; hub along pair 0.053;
+   L1.H5 +2.698 [+2.285 +3.111] | pair 1.070 [1.018 1.130]; hub -0.183 [-0.213 -0.157]; rest 0.300 [0.266 0.335]; size L2.H3 0.503; size L2.H8 0.911; size L2.H0 1.075; size pair 0.601; hub along pair 0.050;
+   L1.H6 +1.267 [+1.062 +1.476] | pair 0.714 [0.678 0.755]; hub -0.315 [-0.366 -0.273]; rest 0.505 [0.466 0.547]; size L2.H3 0.834; size L2.H8 0.873; size L2.H0 1.012; size pair 0.841; hub along pair 0.036;
+   L1.H7 +1.903 [+1.635 +2.174] | pair 0.581 [0.537 0.626]; hub 0.097 [0.087 0.109]; rest 0.192 [0.165 0.221]; size L2.H3 0.909; size L2.H8 0.917; size L2.H0 0.951; size pair 0.907; hub along pair 0.009;
+   L1.H8 +1.421 [+1.208 +1.634] | pair 0.679 [0.630 0.729]; hub -0.158 [-0.186 -0.130]; rest 0.242 [0.216 0.271]; size L2.H3 0.889; size L2.H8 0.970; size L2.H0 1.022; size pair 0.907; hub along pair 0.027;
+   L1.MLP +2.208 [+1.746 +2.670] | pair -0.258 [-0.339 -0.200]; hub 2.944 [2.545 3.519]; rest -1.177 [-1.532 -0.929]; size L2.H3 1.498; size L2.H8 0.589; size L2.H0 0.648; size pair 1.255; hub along pair -0.418;
+
+B2. ROLE nierozstrzygnięte | hub off +0.260 [+0.078 +0.433] | hub off when the pair is off -0.281 [-0.317 -0.245] | changed write moved -0.326 [-0.444 -0.216] | change of its size -0.037 [-0.039 -0.035]
+
+C1. TOKEN 0 po części | left 0.601 [0.534 0.665] | left of L2.H3 0.343 [0.292 0.394] | left of L2.H8 0.601 [0.534 0.665] | L2.H3 from word +2.976 [+2.535 +3.421] | L2.H8 from word +1.951 [+1.586 +2.326]
+
+C2. WAY nierozstrzygnięte | copying, start +0.459 [+0.277 +0.652] | copying, words +1.304 [+0.944 +1.659] | start 0.168 [0.105 0.221] | words 0.489 [0.369 0.615]
+
+C3. WHERE THE NOTE COMES FROM 
+   clean start=0.103; own=0.105; previous=0.088; earlier=0.706; 
+   word | clean start=0.016; own=0.087; previous=0.081; earlier=0.418;
+
+VERDICTS {"A2": "nierozstrzygnięte", "A3": "nierozstrzygnięte", "B1": "niesie", "three": "nie wystarczają", "B2": "nierozstrzygnięte", "C1": "po części", "C2": "nierozstrzygnięte"}

@@ -1,0 +1,6 @@
+Zamrozone 2027-01-01 17:17 przed biegiem
+4824a7a33b759fe2d23ab8bb3dad32ee31fba90f45321525d502dcd102e608f6 *PLAN.md
+8da225daf69522311963f3f8225ac68d39092be66aebc4be5fadbc22ebb9b390 *skrypty/zagadka.py
+ed9a8ff3e9bd495d5c1910bf7df1fdfc52ff8a32d7e1ded2a03a2a9e421bda45 *skrypty/testy.py
+cd6a5db4b54d4d4722d632de7a90197a19e730a70d1e19ab05a70335b26bb103 *skrypty/niezalezny.py
+55662aa1ec089d64b513627cf3227f0e7a0f7fe1701f2e0e06c4c7b6dcd67101 *skrypty/losowa_siec.py

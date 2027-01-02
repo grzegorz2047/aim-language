@@ -1,0 +1,105 @@
+{
+ "rodzaje": {
+  "MLP": {
+   "egzemplarze": 24,
+   "węzły": 6,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 24
+  },
+  "RoPE": {
+   "egzemplarze": 22,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 22
+  },
+  "blok filtra": {
+   "egzemplarze": 13,
+   "węzły": 15,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.933,
+   "przez wspólny szablon": false,
+   "wystąpienia": 13
+  },
+  "bramka głowicy": {
+   "egzemplarze": 11,
+   "węzły": 5,
+   "znaleziony": false,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.6,
+   "przez wspólny szablon": false,
+   "wystąpienia": 11
+  },
+  "norma RMS": {
+   "egzemplarze": 97,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 97
+  },
+  "norma głowicy Q/K": {
+   "egzemplarze": 22,
+   "węzły": 3,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": true,
+   "wystąpienia": 22
+  },
+  "rdzeń uwagi pełnej": {
+   "egzemplarze": 6,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 6
+  },
+  "rdzeń uwagi w oknie": {
+   "egzemplarze": 5,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 5
+  },
+  "warstwa z filtrem": {
+   "egzemplarze": 13,
+   "węzły": 27,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 13
+  },
+  "warstwa z oknem": {
+   "egzemplarze": 5,
+   "węzły": 31,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 5
+  },
+  "warstwa z pełną uwagą": {
+   "egzemplarze": 6,
+   "węzły": 31,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 6
+  }
+ },
+ "znalezione": "10/11",
+ "bez pojedynczych operatorów": "6/7"
+}

@@ -1,0 +1,4 @@
+# Zamrożone 2027-01-02 02:57, przed policzeniem
+0b995d2b993879ba84f24e6c9880c3945eb9d39e9ab6b26c756c1f69a2a27ae3 *PYTANIA.md
+f1646dec6d8a98df8ecf5ed7c7fda08f4291e7ca8240392cc4f0f29d9bec61b7 *uwaga.py
+123d624f28aa76d9af82182d0cd09048cb5be6f4e8ad60312999626abee2a0a3 *testy_uwaga.py

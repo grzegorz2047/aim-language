@@ -1,0 +1,100 @@
+Pobieram config.json (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+Pobieram tokenizer.json (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+Pobieram model.safetensors (HuggingFaceTB/SmolLM2-135M-Instruct, rewizja 12fd25f77366)…
+18 s block 1/2 set1 L23.MLP
+29 s block 1/2 set1 L27.MLP
+40 s block 1/2 set1 L28.MLP
+48 s block 1/2 set1 L29.MLP
+68 s block 1/2 set2 L11.MLP
+84 s block 1/2 set2 L23.H0
+97 s block 1/2 set2 L28.MLP
+113 s block 1/2 set2 L29.H2
+128 s block 1/2 set2 L29.MLP
+136 s block 1/2 set1 other L28.MLP
+144 s block 1/2 set1 other L29.MLP
+160 s block 1/2 set2 other L28.MLP
+176 s block 1/2 set2 other L29.MLP
+196 s block 1/2 odd L28.MLP
+217 s block 1/2 odd L28.MLP
+233 s block 1/2 odd L28.MLP
+247 s block 2/2 set1 L23.MLP
+256 s block 2/2 set1 L27.MLP
+264 s block 2/2 set1 L28.MLP
+272 s block 2/2 set1 L29.MLP
+291 s block 2/2 set2 L11.MLP
+306 s block 2/2 set2 L23.H0
+319 s block 2/2 set2 L28.MLP
+334 s block 2/2 set2 L29.H2
+348 s block 2/2 set2 L29.MLP
+357 s block 2/2 set1 other L28.MLP
+365 s block 2/2 set1 other L29.MLP
+381 s block 2/2 set2 other L28.MLP
+393 s block 2/2 set2 other L29.MLP
+410 s block 2/2 odd L28.MLP
+429 s block 2/2 odd L28.MLP
+444 s block 2/2 odd L28.MLP
+sha256 effe85c2b56ef83ec79ad447339681043d11bb7b3e3ca43e691b33607f67df8b seconds 444 sequences 64 numpy 2.5.5
+
+set1 | K=L23.MLP | off=L27.MLP+L28.MLP+L29.MLP | first part, cannot react | R>=0.2: 0, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=0.000±0.000 F=0.000±0.000 P=1.427±0.046 I=1.427±0.046 help=2.423±0.068 harm=-2.423±0.068 source_loss=8.517±0.121 alone=0.995±0.047 rise_real=0.000±0.000 rise_frozen=0.000±0.000
+   F/R - harm - norm max 1.000 f00=-2.861 f01=-3.857 f10=-11.378 f11=-13.801 freeze=-11.378 fixed10=-11.378 write_clean=0.308 write_real=0.308 write_frozen=0.308 norm_ratio=1.000
+
+set1 | K=L27.MLP | off=L23.MLP+L28.MLP+L29.MLP | active | R>=0.2: 56, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=0.393±0.021 F=0.260±0.019 P=2.180±0.047 I=2.573±0.049 help=3.146±0.049 harm=-2.753±0.049 source_loss=7.794±0.133 alone=0.573±0.019 rise_real=0.075±0.005 rise_frozen=0.051±0.005
+   F/R 0.662 harm 0.000 norm max 0.991 f00=-2.861 f01=-3.434 f10=-10.655 f11=-13.801 freeze=-11.048 fixed10=-10.788 write_clean=0.345 write_real=0.420 write_frozen=0.396 norm_ratio=0.977
+
+set1 | K=L28.MLP | off=L23.MLP+L27.MLP+L29.MLP | active | R>=0.2: 64, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=1.703±0.045 F=1.767±0.052 P=3.048±0.071 I=4.752±0.085 help=5.880±0.077 harm=-4.177±0.060 source_loss=5.059±0.106 alone=1.129±0.036 rise_real=0.261±0.018 rise_frozen=0.293±0.021
+   F/R 1.037 harm 0.000 norm max 1.045 f00=-2.861 f01=-3.990 f10=-7.920 f11=-13.801 freeze=-9.624 fixed10=-7.857 write_clean=0.684 write_real=0.945 write_frozen=0.977 norm_ratio=1.016
+
+set1 | K=L29.MLP | off=L23.MLP+L27.MLP+L28.MLP | active | R>=0.2: 64, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=2.557±0.189 F=2.695±0.186 P=1.509±0.161 I=4.067±0.116 help=7.198±0.135 harm=-4.640±0.200 source_loss=3.742±0.104 alone=3.131±0.086 rise_real=3.355±0.139 rise_frozen=3.504±0.321
+   F/R 1.054 harm 0.000 norm max 1.139 f00=-2.861 f01=-5.992 f10=-6.603 f11=-13.801 freeze=-9.161 fixed10=-6.465 write_clean=2.722 write_real=6.076 write_frozen=6.226 norm_ratio=0.969
+
+set2 | K=L11.MLP | off=L23.H0+L28.MLP+L29.H2+L29.MLP | first part, cannot react | R>=0.2: 0, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=0.000±0.000 F=0.000±0.000 P=4.357±0.137 I=4.357±0.137 help=6.560±0.198 harm=-6.560±0.198 source_loss=6.251±0.111 alone=2.203±0.177 rise_real=0.000±0.000 rise_frozen=0.000±0.000
+   F/R - harm - norm max 1.000 f00=-2.861 f01=-5.065 f10=-9.112 f11=-15.672 freeze=-9.112 fixed10=-9.112 write_clean=-0.035 write_real=-0.035 write_frozen=-0.035 norm_ratio=1.000
+
+set2 | K=L23.H0 | off=L11.MLP+L28.MLP+L29.H2+L29.MLP | scale | R>=0.2: 34, R<=-0.2: 1 of 64 | checks 0.0e+00
+   R=0.236±0.022 F=0.190±0.023 P=0.121±0.010 I=0.358±0.023 help=0.399±0.022 harm=-0.162±0.010 source_loss=12.412±0.222 alone=0.041±0.005 rise_real=0.175±0.008 rise_frozen=0.266±0.012
+   F/R 0.806 harm 0.000 norm max 1.271 f00=-2.861 f01=-2.902 f10=-15.273 f11=-15.672 freeze=-15.510 fixed10=-15.319 write_clean=0.113 write_real=0.288 write_frozen=0.379 norm_ratio=1.168
+
+set2 | K=L28.MLP | off=L11.MLP+L23.H0+L29.H2+L29.MLP | active | R>=0.2: 64, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=1.553±0.075 F=2.515±0.099 P=2.382±0.065 I=3.935±0.101 help=5.064±0.096 harm=-3.511±0.060 source_loss=7.747±0.201 alone=1.129±0.036 rise_real=0.072±0.035 rise_frozen=0.319±0.047
+   F/R 1.619 harm 0.000 norm max 1.197 f00=-2.861 f01=-3.990 f10=-10.608 f11=-15.672 freeze=-12.161 fixed10=-9.646 write_clean=0.684 write_real=0.756 write_frozen=1.003 norm_ratio=1.127
+
+set2 | K=L29.H2 | off=L11.MLP+L23.H0+L28.MLP+L29.MLP | active | R>=0.2: 64, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=0.756±0.026 F=0.962±0.029 P=0.441±0.021 I=1.197±0.028 help=1.285±0.029 harm=-0.530±0.023 source_loss=11.525±0.217 alone=0.088±0.006 rise_real=0.176±0.012 rise_frozen=0.299±0.015
+   F/R 1.273 harm 0.000 norm max 1.200 f00=-2.861 f01=-2.950 f10=-14.387 f11=-15.672 freeze=-15.142 fixed10=-14.180 write_clean=0.236 write_real=0.412 write_frozen=0.535 norm_ratio=1.114
+
+set2 | K=L29.MLP | off=L11.MLP+L23.H0+L28.MLP+L29.H2 | active | R>=0.2: 64, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=5.715±0.290 F=5.018±0.250 P=0.785±0.232 I=6.501±0.158 help=9.631±0.158 harm=-3.916±0.260 source_loss=3.179±0.202 alone=3.131±0.086 rise_real=4.037±0.148 rise_frozen=5.163±0.202
+   F/R 0.878 harm 0.000 norm max 1.099 f00=-2.861 f01=-5.992 f10=-6.041 f11=-15.672 freeze=-11.756 fixed10=-6.738 write_clean=2.722 write_real=6.759 write_frozen=7.885 norm_ratio=1.044
+
+set1 other | K=L28.MLP | off=L24.MLP+L25.MLP+L26.MLP | passive | R>=0.2: 0, R<=-0.2: 42 of 64 | checks 0.0e+00
+   R=-0.268±0.015 F=-0.454±0.018 P=0.291±0.015 I=0.023±0.015 help=1.152±0.040 harm=-1.420±0.043 source_loss=1.027±0.039 alone=1.129±0.036 rise_real=0.124±0.010 rise_frozen=-0.023±0.010
+   F/R - harm - norm max 0.929 f00=-2.861 f01=-3.990 f10=-3.889 f11=-5.041 freeze=-3.621 fixed10=-4.075 write_clean=0.684 write_real=0.808 write_frozen=0.661 norm_ratio=0.901
+
+set1 other | K=L29.MLP | off=L24.MLP+L25.MLP+L26.MLP | passive | R>=0.2: 0, R<=-0.2: 26 of 64 | checks 0.0e+00
+   R=-0.162±0.019 F=-0.150±0.019 P=0.495±0.022 I=0.333±0.027 help=3.464±0.091 harm=-3.626±0.096 source_loss=1.027±0.039 alone=3.131±0.086 rise_real=0.218±0.026 rise_frozen=-0.288±0.018
+   F/R - harm - norm max 0.943 f00=-2.861 f01=-5.992 f10=-3.889 f11=-7.352 freeze=-3.727 fixed10=-3.877 write_clean=2.722 write_real=2.939 write_frozen=2.434 norm_ratio=0.911
+
+set2 other | K=L28.MLP | off=L12.MLP+L23.H3+L26.MLP+L29.H3 | undecided | R>=0.2: 0, R<=-0.2: 0 of 64 | checks 0.0e+00
+   R=0.044±0.009 F=-0.017±0.009 P=0.054±0.012 I=0.098±0.015 help=1.227±0.042 harm=-1.183±0.039 source_loss=0.938±0.046 alone=1.129±0.036 rise_real=0.035±0.008 rise_frozen=-0.007±0.008
+   F/R - harm - norm max 0.989 f00=-2.861 f01=-3.990 f10=-3.800 f11=-5.027 freeze=-3.844 fixed10=-3.861 write_clean=0.684 write_real=0.719 write_frozen=0.677 norm_ratio=0.966
+
+set2 other | K=L29.MLP | off=L12.MLP+L23.H3+L26.MLP+L29.H3 | passive | R>=0.2: 23, R<=-0.2: 1 of 64 | checks 0.0e+00
+   R=0.141±0.022 F=0.144±0.022 P=0.830±0.038 I=0.972±0.047 help=4.102±0.103 harm=-3.961±0.101 source_loss=0.938±0.046 alone=3.131±0.086 rise_real=0.060±0.023 rise_frozen=-0.133±0.022
+   F/R - harm - norm max 0.979 f00=-2.861 f01=-5.992 f10=-3.800 f11=-7.902 freeze=-3.941 fixed10=-3.797 write_clean=2.722 write_real=2.782 write_frozen=2.589 norm_ratio=0.960
+
+odd | K=L28.MLP | off=L2.MLP | scale | R>=0.2: 41, R<=-0.2: 17 of 64 | checks 0.0e+00
+   R=0.387±0.079 F=-2.063±0.123 P=-0.872±0.040 I=-0.485±0.091 help=0.644±0.081 harm=-0.257±0.016 source_loss=11.584±0.297 alone=1.129±0.036 rise_real=2.596±0.916 rise_frozen=1289.036±433.066
+   F/R -5.327 harm 0.000 norm max 21.955 f00=-2.861 f01=-3.990 f10=-14.446 f11=-15.090 freeze=-14.833 fixed10=-16.896 write_clean=0.684 write_real=3.280 write_frozen=1289.720 norm_ratio=14.576
+
+odd | K=L28.MLP | off=L0.H5 | measure error | R>=0.2: 11, R<=-0.2: 27 of 64 | checks 0.0e+00
+   R=-0.166±0.049 F=-0.212±0.045 P=-0.696±0.037 I=-0.862±0.058 help=0.266±0.058 harm=-0.433±0.049 source_loss=6.067±0.262 alone=1.129±0.036 rise_real=0.122±0.165 rise_frozen=44.081±29.753
+   F/R - harm - norm max 3.627 f00=-2.861 f01=-3.990 f10=-8.928 f11=-9.195 freeze=-8.762 fixed10=-8.974 write_clean=0.684 write_real=0.807 write_frozen=44.766 norm_ratio=1.518
+
+odd | K=L28.MLP | off=L9.MLP | measure error | R>=0.2: 19, R<=-0.2: 21 of 64 | checks 0.0e+00
+   R=-0.044±0.068 F=-0.022±0.052 P=-0.250±0.033 I=-0.294±0.077 help=0.835±0.074 harm=-0.879±0.042 source_loss=4.105±0.252 alone=1.129±0.036 rise_real=0.442±0.196 rise_frozen=8.885±3.562
+   F/R - harm - norm max 1.963 f00=-2.861 f01=-3.990 f10=-6.967 f11=-7.801 freeze=-6.923 fixed10=-6.945 write_clean=0.684 write_real=1.126 write_frozen=9.569 norm_ratio=1.343

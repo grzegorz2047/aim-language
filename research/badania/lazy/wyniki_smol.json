@@ -1,0 +1,122 @@
+{
+ "w_srodku": {
+  "kontrola_ms": 0.0,
+  "otwarcie_ms": 993.9,
+  "pierwszy_wynik_ms": 1009.6,
+  "kolejny_ms": 14.6,
+  "prywatna_MiB": 639.7,
+  "szczyt_prywatnej_MiB": 740.7,
+  "robocza_MiB": 639.9,
+  "max": 24.461,
+  "zakres_pierwszego_ms": [
+   983,
+   1050
+  ],
+  "wyniki": [
+   "447857bcf03e"
+  ],
+  "tokeny": [
+   11173
+  ]
+ },
+ "obok": {
+  "kontrola_ms": 0.0,
+  "otwarcie_ms": 645.1,
+  "pierwszy_wynik_ms": 661.9,
+  "kolejny_ms": 14.6,
+  "prywatna_MiB": 529.0,
+  "szczyt_prywatnej_MiB": 630.0,
+  "robocza_MiB": 529.4,
+  "max": 24.461,
+  "zakres_pierwszego_ms": [
+   658,
+   679
+  ],
+  "wyniki": [
+   "447857bcf03e"
+  ],
+  "tokeny": [
+   11173
+  ]
+ },
+ "obok_bez_przepakowania": {
+  "kontrola_ms": 0.0,
+  "otwarcie_ms": 221.3,
+  "pierwszy_wynik_ms": 387.8,
+  "kolejny_ms": 23.7,
+  "prywatna_MiB": 123.4,
+  "szczyt_prywatnej_MiB": 222.9,
+  "robocza_MiB": 528.9,
+  "max": 24.461,
+  "zakres_pierwszego_ms": [
+   380,
+   428
+  ],
+  "wyniki": [
+   "e602c9780d4d"
+  ],
+  "tokeny": [
+   11173
+  ]
+ },
+ "obok_skrot_calosci": {
+  "kontrola_ms": 277.1,
+  "otwarcie_ms": 585.4,
+  "pierwszy_wynik_ms": 874.9,
+  "kolejny_ms": 13.7,
+  "prywatna_MiB": 529.6,
+  "szczyt_prywatnej_MiB": 630.6,
+  "robocza_MiB": 1044.3,
+  "max": 24.461,
+  "zakres_pierwszego_ms": [
+   872,
+   879
+  ],
+  "wyniki": [
+   "447857bcf03e"
+  ],
+  "tokeny": [
+   11173
+  ]
+ },
+ "obok_skroty_wag": {
+  "kontrola_ms": 282.6,
+  "otwarcie_ms": 584.9,
+  "pierwszy_wynik_ms": 888.2,
+  "kolejny_ms": 13.6,
+  "prywatna_MiB": 530.0,
+  "szczyt_prywatnej_MiB": 631.0,
+  "robocza_MiB": 1045.0,
+  "max": 24.461,
+  "zakres_pierwszego_ms": [
+   875,
+   891
+  ],
+  "wyniki": [
+   "447857bcf03e"
+  ],
+  "tokeny": [
+   11173
+  ]
+ },
+ "obok_skroty_wag_4_watki": {
+  "kontrola_ms": 103.1,
+  "otwarcie_ms": 580.2,
+  "pierwszy_wynik_ms": 702.1,
+  "kolejny_ms": 14.1,
+  "prywatna_MiB": 530.3,
+  "szczyt_prywatnej_MiB": 631.3,
+  "robocza_MiB": 1045.1,
+  "max": 24.461,
+  "zakres_pierwszego_ms": [
+   695,
+   702
+  ],
+  "wyniki": [
+   "447857bcf03e"
+  ],
+  "tokeny": [
+   11173
+  ]
+ }
+}

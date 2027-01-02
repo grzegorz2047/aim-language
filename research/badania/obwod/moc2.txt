@@ -1,0 +1,22 @@
+Rozrzut dokumentów CV 0.6, 400 prób po 1000 losowań
+  wyraźny przekaz            S/D 0.432 N/D 0.432   tak 100%
+  przekaz ok. 1,9 progu      S/D 0.283 N/D 0.283   tak 100%
+  tuż nad progiem            S/D 0.193 N/D 0.193   nie wiadomo 57%, tak 43%
+  S/D dokładnie na progu     S/D 0.150 N/D 0.432   nie wiadomo 97%, tak 3%
+  S/D i N/D na progu         S/D 0.150 N/D 0.150   nie wiadomo 99%, nie: nie przez 16 1%, tak 0%
+  D/Var na progu             S/D 0.432 N/D 0.432   nie wiadomo 91%, nie: mała zmiana 5%, tak 4%
+  zmiana w bok, bez przekazu S/D 0.323 N/D 0.323   nie wiadomo 100%
+  kompensacja                S/D 0.432 N/D 0.432   nie wiadomo 100%
+  mała zmiana                S/D 0.432 N/D 0.432   nie: mała zmiana 100%
+  nie przez 16               S/D 0.083 N/D 0.083   nie: nie przez 16 98%, nie wiadomo 2%
+Rozrzut dokumentów CV 1.2, 400 prób po 1000 losowań
+  wyraźny przekaz            S/D 0.432 N/D 0.432   tak 100%, nie wiadomo 0%
+  przekaz ok. 1,9 progu      S/D 0.283 N/D 0.283   tak 91%, nie wiadomo 9%
+  tuż nad progiem            S/D 0.193 N/D 0.193   nie wiadomo 92%, tak 8%, nie: mała zmiana 0%
+  S/D dokładnie na progu     S/D 0.150 N/D 0.432   nie wiadomo 97%, tak 3%
+  S/D i N/D na progu         S/D 0.150 N/D 0.150   nie wiadomo 99%, nie: nie przez 16 1%
+  D/Var na progu             S/D 0.432 N/D 0.432   nie wiadomo 90%, nie: mała zmiana 8%, tak 2%
+  zmiana w bok, bez przekazu S/D 0.323 N/D 0.323   nie wiadomo 100%
+  kompensacja                S/D 0.432 N/D 0.432   nie wiadomo 100%
+  mała zmiana                S/D 0.432 N/D 0.432   nie: mała zmiana 99%, nie wiadomo 1%
+  nie przez 16               S/D 0.083 N/D 0.083   nie: nie przez 16 94%, nie wiadomo 6%

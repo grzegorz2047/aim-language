@@ -1,0 +1,14 @@
+{
+ "args": [
+  "--siec",
+  "zapasowa",
+  "zapas",
+  "--przyklady",
+  "16"
+ ],
+ "sekundy": 1.1,
+ "szczyt_bajtow": 169730048,
+ "przerwane": [],
+ "kod": null,
+ "blad": null
+}

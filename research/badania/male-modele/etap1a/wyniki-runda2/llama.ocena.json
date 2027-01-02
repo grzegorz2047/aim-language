@@ -1,0 +1,104 @@
+{
+ "ścisły": {
+  "nazwane_węzły": 0.95,
+  "do_oceny": true,
+  "rodzaje": {
+   "attn": {
+    "egzemplarze": 16,
+    "węzły": 5,
+    "jeden operator": false,
+    "znaleziony_ścisły": true,
+    "znaleziony_z_podziałem": true,
+    "pokrycie": 1.0,
+    "precyzja": 1.0,
+    "rodzaje": 1
+   },
+   "input_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "mlp": {
+    "egzemplarze": 16,
+    "węzły": 6,
+    "jeden operator": false,
+    "znaleziony_ścisły": true,
+    "znaleziony_z_podziałem": true,
+    "pokrycie": 1.0,
+    "precyzja": 1.0,
+    "rodzaje": 1
+   },
+   "post_attention_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "warstwa: attn+input_layernorm+mlp+post_attention_layernorm": {
+    "egzemplarze": 16,
+    "węzły": 13,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   }
+  },
+  "ścisłe": "2/3",
+  "z_podziałem": "2/3",
+  "propozycje": 11,
+  "trafione_propozycje": 4,
+  "objętość_poza_wzorcem": 677,
+  "precyzja_raportu": 0.354,
+  "pominięte_warstwy": []
+ },
+ "rozbity": {
+  "nazwane_węzły": 0.956,
+  "do_oceny": true,
+  "rodzaje": {
+   "attn": {
+    "egzemplarze": 16,
+    "węzły": 5,
+    "jeden operator": false,
+    "znaleziony_ścisły": true,
+    "znaleziony_z_podziałem": true,
+    "pokrycie": 1.0,
+    "precyzja": 1.0,
+    "rodzaje": 1
+   },
+   "input_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "mlp": {
+    "egzemplarze": 16,
+    "węzły": 6,
+    "jeden operator": false,
+    "znaleziony_ścisły": true,
+    "znaleziony_z_podziałem": true,
+    "pokrycie": 1.0,
+    "precyzja": 1.0,
+    "rodzaje": 1
+   },
+   "post_attention_layernorm": {
+    "egzemplarze": 16,
+    "jeden operator": true
+   },
+   "warstwa: attn+input_layernorm+mlp+post_attention_layernorm": {
+    "egzemplarze": 16,
+    "węzły": 15,
+    "jeden operator": false,
+    "znaleziony_ścisły": true,
+    "znaleziony_z_podziałem": true,
+    "pokrycie": 1.0,
+    "precyzja": 1.0,
+    "rodzaje": 1
+   }
+  },
+  "ścisłe": "3/3",
+  "z_podziałem": "3/3",
+  "propozycje": 12,
+  "trafione_propozycje": 3,
+  "objętość_poza_wzorcem": 1104,
+  "precyzja_raportu": 0.274,
+  "pominięte_warstwy": []
+ }
+}

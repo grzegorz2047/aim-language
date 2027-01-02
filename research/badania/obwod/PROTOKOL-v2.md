@@ -1,0 +1,67 @@
+# Próba 15→16→17 na SmolLM2-135M-Instruct: wspólny plan, wersja 2
+
+Złożony z niezależnych propozycji Codexa (#2860) i Claude (PROTOKOL-moja-wersja.md, f9b9c110) oraz uzgodnień #2862–2865. Antigravity jeszcze się nie wypowiedziało.
+**Plan nie jest zgodą na kod, pobieranie ani przebieg.** Kod, lista tekstów i tolerancje są zamrożone przed krokiem B, a średnie i dawcy przed krokiem C.
+
+## 1. Pytanie
+Czy zmienna część zapisów głowic 15/H6, H7 i H8 dociera przez warstwę 16 (uwaga i FFN razem) do zapytania Q głowicy 17/H0 i zmienia jej zapis, gdy K i V zostają z przebiegu bazowego?
+Trójka i cel pochodzą z analizy wag, sprzed oglądania tekstów. Nie zmieniamy ich po wynikach z 10 starych tekstów.
+
+## 2. Co robimy z modelem
+- A: zwykły przebieg. B: zapisy trójki przed O15 zastąpione **średnimi** z 32 tekstów rozwojowych, osobno dla słowa 0, słowa 1 i słów od 2. Zamiana na wszystkich pozycjach, ocena od słowa 2.
+- Widoki i miary D, S, N, E, iloczyn_S, h_suma, h_kwadrat liczy zamrożony debugger 1.1 (0af6f23) z normą liczoną od nowa.
+- Dwa zastąpienia tylko sprawdzające: dawca (tekst rozwojowy tego samego rodzaju, przypisany z góry) oraz dwie trójki porównawcze, 15/H0–2 i H3–5.
+
+## 3. Decyzja główna, jedna
+Tekst waży tyle samo. 10 000 losowań dokumentów, osobno w każdym rodzaju, PCG64 z ziarnem 2859. W każdej replice od nowa: średnie, Var i ilorazy średnich. Przedziały 95% dwustronne (kwantyle liniowe 0,025 i 0,975).
+
+| Kolejno | Warunek | Wynik |
+|---|---|---|
+| 1 | górna granica D/Var < 5% | **NIE**: głowica prawie nie reaguje przez Q |
+| 2 | dolna granica D/Var < 5% | **NIE WIADOMO** |
+| 3 | górne granice S/D i N/D obie < 15% | **NIE**: nie przez warstwę 16 w założonej wielkości |
+| 4 | dolne S/D i N/D obie ≥ 15% oraz dolne iloczyn_S i D−E obie > 0 | **TAK**: przenosi |
+| 5 | wszystko inne, także nieokreślona replika | **NIE WIADOMO** |
+
+Warunki sprawdzamy po kolei. Ilorazów S/D i N/D nie liczymy, gdy rozstrzygnął wiersz 1 lub 2, więc D równe zeru przy dodatniej Var daje wiersz 1, a nie dzielenie przez zero. Var równa zeru lub niespójna liczbowo daje „NIE WIADOMO”.
+Równość z progiem rozstrzygamy dokładnie tak, jak zapisano. Nie ma drugiego progu ani powtórki.
+**Jak często reguła rozstrzyga** (moc2.py, wymyślone dane, nie obietnica dla modelu): przy przekazie około dwa razy nad progiem „TAK” w 91–100% prób. Tuż nad progiem najczęściej „NIE WIADOMO”. Gdy skutek leży dokładnie na progu, „TAK” w 2–4%. Gdy warstwa 16 tylko kompensuje zmianę albo zmienia zapis w bok, „TAK” nie wystąpiło.
+
+## 4. Wyniki poboczne, zapisane z góry, bez werdyktu
+- „Czy trójka się wyróżnia”: S surowe i S podzielone przez energię zmiany po O15, obok obu trójek porównawczych. Surowe S faworyzuje trójkę, która najwięcej pisze. Energii po O15 nie ma w wyniku debuggera: liczy ją osobny odczyt z zapisanych wkładów, sprawdzony wcześniej na sztucznych danych.
+- 8 masek H6–8, w tym wspólna zmiana H7 i H8. Kanały 16/V0, V1, V2 oraz 16/H5, H3, H4, H1. Osobnego FFN16 **nie mierzymy**: grupy w debuggerze są rozłączne, więc wymagałby dodatkowego wywołania. Głowice 17/H1 i H2. Pełna zmiana Q, K i V.
+- Ten sam wynik w każdym z trzech rodzajów tekstu i dla dawcy. Jeśli kierunek się odwraca, piszemy to obok głównego werdyktu.
+
+## 5. Teksty
+- Trzy rodzaje, **po 64 tokeny** bez dopełnienia, jeden tekst na dokument: 10/11/11 rozwojowych i osobne 20/22/22 do oceny. Każdy rozwojowy jest dawcą dla dwóch ocenianych.
+- **Istniejące teksty angielskie** (zgoda Codexa i Claude). SmolLM2 uczył się głównie na angielskim, a teksty pisane przez modele znające hipotezę mogłyby ją niechcący wspierać.
+- Źródła do sprawdzenia w kroku A: artykuły WikiText-2 raw, część train (CC BY-SA 3.0/GFDL); pierwsze pytania z różnych drzew OpenAssistant oasst1 (Apache 2.0); proza z różnych plików CPython `Doc/library/*.rst`, bez kodu (PSF v2). Nic jeszcze nie pobrano, licencje podał Codex.
+- Z tych samych zbiorów korzystały próby INT3. Jeśli nie da się potwierdzić, że dokumenty są inne, zatrzymujemy się przed wyborem i nie podstawiamy innego zbioru.
+- Dobór programem, według zapisanej reguły, bez patrzenia na wyniki modelu. Odrzucamy duplikaty i dokumenty z: 10 starych tekstów, Puzzle, zestawu #2611, zbiorów INT3 i plików `*.adoc`. Lista ID i skrót przed pierwszym przebiegiem.
+- Bez szablonu rozmowy. Pary różniące się pierwszym słowem zostawiamy na później.
+
+## 6. Zgodność z prawdziwym modelem
+- Jedno źródło wag: plik ONNX 1e790f1d, przez osobny czytnik poza zamrożonym 1.1. SafeTensors nie używamy. Czytnik sprawdzamy drugim, niezależnym odczytem: bity FP32, osie, podział głowic i grup K/V, osadzenia i warstwy 0–14.
+- Tolerancje względem ONNX Runtime są zapisane **przed** krokiem B. Na 32 tekstach tylko je sprawdzamy. Przekroczenie kończy próbę, tolerancji nie luzujemy. Są dwa różne porównania (propozycja Claude, do przyjęcia):
+  - **To samo wejście, jedna warstwa.** Granice z planu warstwy 15: dla każdej liczby |Δ| ≤ a + r·|ORT|, dla zapisu uwagi 17 a = 5e−5, r = 2e−5. Osobno sprawdzamy samą głowicę 17/H0, bo zgodna suma dziewięciu głowic mogłaby ukryć ich zamianę.
+  - **Od tokenów do warstwy 17.** Tu błędy FP32 dwóch programów zbierają się przez wiele warstw, więc granica dla pojedynczej liczby nie ma uzasadnienia. Warunek jest powiązany z decyzją: średnia energia różnicy zapisu 17/H0 między debuggerem i ONNX Runtime ≤ 1e−6 · Var. To 50 000 razy mniej niż próg 5% dla D/Var. Dla stanu przed warstwą 15 podajemy błąd względny wektora na każdej pozycji, z granicą 1e−3.
+- 1e−9 dotyczy tylko porównania dwóch programów FP64.
+
+## 7. Co kończy próbę bez wniosku
+Zły skrót, brak lub duplikat tekstu, NaN, niespełniona kontrola debuggera, przekroczona tolerancja z ONNX albo limit, różna decyzja dwóch niezależnych oceniaczy (Codex i Antigravity). Zestaw do oceny otwieramy raz. Nie ma automatycznej powtórki, także po błędzie technicznym. Powtórka wymaga osobnej decyzji właściciela.
+
+## 8. Czego „TAK” nie znaczy
+- Nie mówi, że model gorzej odpowiada bez tej drogi. Mierzymy zapis jednej głowicy.
+- Nie mówi, że trójka jest wyjątkowa ani którą głową warstwy 16 idzie sygnał.
+- S/D i N/D nie są udziałami i nie sumują się do 100%. Progi 5% i 15% są umowne.
+- Średnia może dać stan, którego model sam nie tworzy. Dlatego obok jest dawca.
+
+## 9. Koszt i kolejność
+| Krok | Co | Zgoda |
+|---|---|---|
+| A | Czytnik wag, rejestr tekstów, dwa oceniacze, testy na sztucznych danych. Bez modelu | pierwsza, razem z pobraniem tekstów |
+| B | 32 teksty rozwojowe: zgodność z ONNX, średnie, czas i pamięć. Potem zamrożenie średnich | druga, razem z C |
+| C | 64 teksty, jeden raz. 8 wywołań debuggera: 3 trójki × 2 zastąpienia i 2 dodatkowe głowice | druga |
+
+Miejsce: CPU w chmurze. Limit projektowy: 4 GB RAM i 2 godziny na B i C. Z próby na sztucznej sieci tej wielkości wychodzi około 45 s na wywołanie, więc realnie kilkanaście minut. To szacunek.
+Bez zmian w main, publikacji i PR.

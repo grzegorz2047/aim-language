@@ -1,0 +1,4825 @@
+{
+  "kind": "net multi",
+  "name": "main_graph",
+  "opsets": {
+    "ai.onnx": 21,
+    "com.microsoft": 1
+  },
+  "inputs": 25,
+  "outputs": 23,
+  "nodes": 378,
+  "operators": {
+    "Shape": 2,
+    "Gather": 4,
+    "Sub": 2,
+    "Unsqueeze": 8,
+    "Concat": 12,
+    "Expand": 2,
+    "Cast": 4,
+    "SimplifiedLayerNormalization": 44,
+    "Mul": 64,
+    "Slice": 22,
+    "MatMul": 93,
+    "Transpose": 21,
+    "Split": 10,
+    "Conv": 10,
+    "Add": 32,
+    "Sigmoid": 16,
+    "Reshape": 24,
+    "com.microsoft.GroupQueryAttention": 6,
+    "com.microsoft.SkipSimplifiedLayerNormalization": 1,
+    "Neg": 1
+  },
+  "external_tensors": 138,
+  "external_bytes": 1450700800,
+  "unpinned_files": [
+    "model.onnx_data"
+  ],
+  "inference_verified": false,
+  "optimization_enabled": false,
+  "constant_scalar_annotations": [],
+  "reference_sha256": "cfcfc8049ebc7dc76007a9c9a12c8464fb62d2259f11c46bd93345f21be9cc78",
+  "rebuilt_sha256": "cfcfc8049ebc7dc76007a9c9a12c8464fb62d2259f11c46bd93345f21be9cc78",
+  "source_bytes_exact": true,
+  "weights_verified": false,
+  "roundtrip_exact": true,
+  "original_graph_exact": true,
+  "lowered": {},
+  "expansion_spans": [],
+  "source_bytes": 93842,
+  "data_bytes": 64360,
+  "blocks": {
+    "version": 1,
+    "diagnostic_only": true,
+    "nodes": 378,
+    "main_input": "input_ids",
+    "main_output": "logits",
+    "trunk_cuts": 5,
+    "shared_prelude_nodes": 0,
+    "segments": 5,
+    "kinds": [
+      {
+        "signature": "9032449caf85ac02",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 62,
+        "operators": {
+          "Mul": 1
+        },
+        "first_node": "/model/layers.0/conv/Mask_Mul_Input",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          62
+        ],
+        "node_indices": [
+          [
+            19
+          ],
+          [
+            23
+          ],
+          [
+            27
+          ],
+          [
+            36
+          ],
+          [
+            37
+          ],
+          [
+            41
+          ],
+          [
+            45
+          ],
+          [
+            49
+          ],
+          [
+            58
+          ],
+          [
+            59
+          ],
+          [
+            87
+          ],
+          [
+            88
+          ],
+          [
+            92
+          ],
+          [
+            96
+          ],
+          [
+            100
+          ],
+          [
+            109
+          ],
+          [
+            110
+          ],
+          [
+            114
+          ],
+          [
+            118
+          ],
+          [
+            122
+          ],
+          [
+            131
+          ],
+          [
+            132
+          ],
+          [
+            152
+          ],
+          [
+            153
+          ],
+          [
+            157
+          ],
+          [
+            161
+          ],
+          [
+            165
+          ],
+          [
+            174
+          ],
+          [
+            175
+          ],
+          [
+            179
+          ],
+          [
+            183
+          ],
+          [
+            187
+          ],
+          [
+            196
+          ],
+          [
+            197
+          ],
+          [
+            217
+          ],
+          [
+            218
+          ],
+          [
+            222
+          ],
+          [
+            226
+          ],
+          [
+            230
+          ],
+          [
+            239
+          ],
+          [
+            240
+          ],
+          [
+            260
+          ],
+          [
+            261
+          ],
+          [
+            265
+          ],
+          [
+            269
+          ],
+          [
+            273
+          ],
+          [
+            282
+          ],
+          [
+            283
+          ],
+          [
+            303
+          ],
+          [
+            304
+          ],
+          [
+            308
+          ],
+          [
+            312
+          ],
+          [
+            316
+          ],
+          [
+            325
+          ],
+          [
+            326
+          ],
+          [
+            346
+          ],
+          [
+            347
+          ],
+          [
+            351
+          ],
+          [
+            355
+          ],
+          [
+            359
+          ],
+          [
+            368
+          ],
+          [
+            369
+          ]
+        ],
+        "template": "9032449caf85ac02"
+      },
+      {
+        "signature": "05e92073d206e2ac",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 32,
+        "operators": {
+          "SimplifiedLayerNormalization": 1
+        },
+        "first_node": "/model/layers.0/operator_layernorm/LayerNorm",
+        "weights_per_occurrence": 1,
+        "weight_sets": 32,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            13
+          ],
+          [
+            32
+          ],
+          [
+            40
+          ],
+          [
+            54
+          ],
+          [
+            62
+          ],
+          [
+            83
+          ],
+          [
+            91
+          ],
+          [
+            105
+          ],
+          [
+            113
+          ],
+          [
+            127
+          ],
+          [
+            135
+          ],
+          [
+            148
+          ],
+          [
+            156
+          ],
+          [
+            170
+          ],
+          [
+            178
+          ],
+          [
+            192
+          ],
+          [
+            200
+          ],
+          [
+            213
+          ],
+          [
+            221
+          ],
+          [
+            235
+          ],
+          [
+            243
+          ],
+          [
+            256
+          ],
+          [
+            264
+          ],
+          [
+            278
+          ],
+          [
+            286
+          ],
+          [
+            299
+          ],
+          [
+            307
+          ],
+          [
+            321
+          ],
+          [
+            329
+          ],
+          [
+            342
+          ],
+          [
+            350
+          ],
+          [
+            364
+          ]
+        ],
+        "template": "d7b604ce46bc5e72"
+      },
+      {
+        "signature": "55267519ac3036bd",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 32,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/mlp/gate_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 32,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            33
+          ],
+          [
+            34
+          ],
+          [
+            55
+          ],
+          [
+            56
+          ],
+          [
+            84
+          ],
+          [
+            85
+          ],
+          [
+            106
+          ],
+          [
+            107
+          ],
+          [
+            128
+          ],
+          [
+            129
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            171
+          ],
+          [
+            172
+          ],
+          [
+            193
+          ],
+          [
+            194
+          ],
+          [
+            214
+          ],
+          [
+            215
+          ],
+          [
+            236
+          ],
+          [
+            237
+          ],
+          [
+            257
+          ],
+          [
+            258
+          ],
+          [
+            279
+          ],
+          [
+            280
+          ],
+          [
+            300
+          ],
+          [
+            301
+          ],
+          [
+            322
+          ],
+          [
+            323
+          ],
+          [
+            343
+          ],
+          [
+            344
+          ],
+          [
+            365
+          ],
+          [
+            366
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "fa80c531b373314e",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 32,
+        "operators": {
+          "Add": 1
+        },
+        "first_node": "/model/layers.0/Add_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          32
+        ],
+        "node_indices": [
+          [
+            31
+          ],
+          [
+            39
+          ],
+          [
+            53
+          ],
+          [
+            61
+          ],
+          [
+            82
+          ],
+          [
+            90
+          ],
+          [
+            104
+          ],
+          [
+            112
+          ],
+          [
+            126
+          ],
+          [
+            134
+          ],
+          [
+            147
+          ],
+          [
+            155
+          ],
+          [
+            169
+          ],
+          [
+            177
+          ],
+          [
+            191
+          ],
+          [
+            199
+          ],
+          [
+            212
+          ],
+          [
+            220
+          ],
+          [
+            234
+          ],
+          [
+            242
+          ],
+          [
+            255
+          ],
+          [
+            263
+          ],
+          [
+            277
+          ],
+          [
+            285
+          ],
+          [
+            298
+          ],
+          [
+            306
+          ],
+          [
+            320
+          ],
+          [
+            328
+          ],
+          [
+            341
+          ],
+          [
+            349
+          ],
+          [
+            363
+          ],
+          [
+            371
+          ]
+        ],
+        "template": "fa80c531b373314e"
+      },
+      {
+        "signature": "882d901c9a4792ff",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 22,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/conv/out_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 22,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            30
+          ],
+          [
+            52
+          ],
+          [
+            63
+          ],
+          [
+            81
+          ],
+          [
+            103
+          ],
+          [
+            125
+          ],
+          [
+            136
+          ],
+          [
+            146
+          ],
+          [
+            168
+          ],
+          [
+            190
+          ],
+          [
+            201
+          ],
+          [
+            211
+          ],
+          [
+            233
+          ],
+          [
+            244
+          ],
+          [
+            254
+          ],
+          [
+            276
+          ],
+          [
+            287
+          ],
+          [
+            297
+          ],
+          [
+            319
+          ],
+          [
+            330
+          ],
+          [
+            340
+          ],
+          [
+            362
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "c23e278c26cc80d5",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 20,
+        "operators": {
+          "Transpose": 1
+        },
+        "first_node": "/model/layers.0/conv/Transpose_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          20
+        ],
+        "node_indices": [
+          [
+            21
+          ],
+          [
+            29
+          ],
+          [
+            43
+          ],
+          [
+            51
+          ],
+          [
+            94
+          ],
+          [
+            102
+          ],
+          [
+            116
+          ],
+          [
+            124
+          ],
+          [
+            159
+          ],
+          [
+            167
+          ],
+          [
+            181
+          ],
+          [
+            189
+          ],
+          [
+            224
+          ],
+          [
+            232
+          ],
+          [
+            267
+          ],
+          [
+            275
+          ],
+          [
+            310
+          ],
+          [
+            318
+          ],
+          [
+            353
+          ],
+          [
+            361
+          ]
+        ],
+        "template": "c23e278c26cc80d5"
+      },
+      {
+        "signature": "24a29267e92dd4d5",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 16,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/mlp/down_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 16,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            38
+          ],
+          [
+            60
+          ],
+          [
+            89
+          ],
+          [
+            111
+          ],
+          [
+            133
+          ],
+          [
+            154
+          ],
+          [
+            176
+          ],
+          [
+            198
+          ],
+          [
+            219
+          ],
+          [
+            241
+          ],
+          [
+            262
+          ],
+          [
+            284
+          ],
+          [
+            305
+          ],
+          [
+            327
+          ],
+          [
+            348
+          ],
+          [
+            370
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "c6d8f956ca7e7f11",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 16,
+        "operators": {
+          "Sigmoid": 1
+        },
+        "first_node": "/model/layers.0/mlp/act_fn/Sigmoid",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          16
+        ],
+        "node_indices": [
+          [
+            35
+          ],
+          [
+            57
+          ],
+          [
+            86
+          ],
+          [
+            108
+          ],
+          [
+            130
+          ],
+          [
+            151
+          ],
+          [
+            173
+          ],
+          [
+            195
+          ],
+          [
+            216
+          ],
+          [
+            238
+          ],
+          [
+            259
+          ],
+          [
+            281
+          ],
+          [
+            302
+          ],
+          [
+            324
+          ],
+          [
+            345
+          ],
+          [
+            367
+          ]
+        ],
+        "template": "c6d8f956ca7e7f11"
+      },
+      {
+        "signature": "09f556a3309f490c",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 12,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.2/attn/k_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 12,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            64
+          ],
+          [
+            65
+          ],
+          [
+            137
+          ],
+          [
+            138
+          ],
+          [
+            202
+          ],
+          [
+            203
+          ],
+          [
+            245
+          ],
+          [
+            246
+          ],
+          [
+            288
+          ],
+          [
+            289
+          ],
+          [
+            331
+          ],
+          [
+            332
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "ac995918872f7d85",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 12,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.2/attn/q_norm/Reshape_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          12
+        ],
+        "node_indices": [
+          [
+            66
+          ],
+          [
+            69
+          ],
+          [
+            139
+          ],
+          [
+            142
+          ],
+          [
+            204
+          ],
+          [
+            207
+          ],
+          [
+            247
+          ],
+          [
+            250
+          ],
+          [
+            290
+          ],
+          [
+            293
+          ],
+          [
+            333
+          ],
+          [
+            336
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "c77b42772df492e2",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 12,
+        "operators": {
+          "SimplifiedLayerNormalization": 1
+        },
+        "first_node": "/model/layers.2/attn/q_norm/SimplifiedLayerNormalization",
+        "weights_per_occurrence": 1,
+        "weight_sets": 12,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            67
+          ],
+          [
+            70
+          ],
+          [
+            140
+          ],
+          [
+            143
+          ],
+          [
+            205
+          ],
+          [
+            208
+          ],
+          [
+            248
+          ],
+          [
+            251
+          ],
+          [
+            291
+          ],
+          [
+            294
+          ],
+          [
+            334
+          ],
+          [
+            337
+          ]
+        ],
+        "template": "d7b604ce46bc5e72"
+      },
+      {
+        "signature": "0747bc41c64b7281",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Slice": 1
+        },
+        "first_node": "/model/layers.0/conv/Slice_Cache",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            28
+          ],
+          [
+            50
+          ],
+          [
+            101
+          ],
+          [
+            123
+          ],
+          [
+            166
+          ],
+          [
+            188
+          ],
+          [
+            231
+          ],
+          [
+            274
+          ],
+          [
+            317
+          ],
+          [
+            360
+          ]
+        ],
+        "template": "da09367ec7e9c65e"
+      },
+      {
+        "signature": "0d86d3873b97f300",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Split": 1
+        },
+        "first_node": "/model/layers.0/conv/Split",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            22
+          ],
+          [
+            44
+          ],
+          [
+            95
+          ],
+          [
+            117
+          ],
+          [
+            160
+          ],
+          [
+            182
+          ],
+          [
+            225
+          ],
+          [
+            268
+          ],
+          [
+            311
+          ],
+          [
+            354
+          ]
+        ],
+        "template": "5aca885692589933"
+      },
+      {
+        "signature": "69e916b94cc30871",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Concat": 1
+        },
+        "first_node": "/model/layers.0/conv/Conv_Input",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            24
+          ],
+          [
+            46
+          ],
+          [
+            97
+          ],
+          [
+            119
+          ],
+          [
+            162
+          ],
+          [
+            184
+          ],
+          [
+            227
+          ],
+          [
+            270
+          ],
+          [
+            313
+          ],
+          [
+            356
+          ]
+        ],
+        "template": "69e916b94cc30871"
+      },
+      {
+        "signature": "b0ab17c4a102643a",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Slice": 1
+        },
+        "first_node": "/model/layers.0/conv/Slice_Conv_Output",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            26
+          ],
+          [
+            48
+          ],
+          [
+            99
+          ],
+          [
+            121
+          ],
+          [
+            164
+          ],
+          [
+            186
+          ],
+          [
+            229
+          ],
+          [
+            272
+          ],
+          [
+            315
+          ],
+          [
+            358
+          ]
+        ],
+        "template": "5b9a2ad11e066b6a"
+      },
+      {
+        "signature": "f3ed5070e9a05b48",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Conv": 1
+        },
+        "first_node": "/model/layers.0/conv/Conv",
+        "weights_per_occurrence": 1,
+        "weight_sets": 10,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            25
+          ],
+          [
+            47
+          ],
+          [
+            98
+          ],
+          [
+            120
+          ],
+          [
+            163
+          ],
+          [
+            185
+          ],
+          [
+            228
+          ],
+          [
+            271
+          ],
+          [
+            314
+          ],
+          [
+            357
+          ]
+        ],
+        "template": "06e1f214a859ede7"
+      },
+      {
+        "signature": "f920332c654993d9",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/conv/in_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 10,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            20
+          ],
+          [
+            42
+          ],
+          [
+            93
+          ],
+          [
+            115
+          ],
+          [
+            158
+          ],
+          [
+            180
+          ],
+          [
+            223
+          ],
+          [
+            266
+          ],
+          [
+            309
+          ],
+          [
+            352
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "836fd6cefe6ad257",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "GroupQueryAttention": 1
+        },
+        "first_node": "/model/layers.2/attn/GroupQueryAttention",
+        "weights_per_occurrence": 2,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            80
+          ],
+          [
+            145
+          ],
+          [
+            210
+          ],
+          [
+            253
+          ],
+          [
+            296
+          ],
+          [
+            339
+          ]
+        ],
+        "template": "5085d160369026b4"
+      },
+      {
+        "signature": "b27fb8cad5097188",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.2/attn/k_norm/Reshape_2",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            71
+          ],
+          [
+            144
+          ],
+          [
+            209
+          ],
+          [
+            252
+          ],
+          [
+            295
+          ],
+          [
+            338
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "c7921944b1b95236",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "Unsqueeze": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Sub/Unsqueeze",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            15
+          ],
+          [
+            76
+          ],
+          [
+            77
+          ],
+          [
+            374
+          ]
+        ],
+        "template": "605e2b8f60b39c84"
+      },
+      {
+        "signature": "ffb9af3f296baeec",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.2/attn/q_norm/Reshape_2",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            68
+          ],
+          [
+            141
+          ],
+          [
+            206
+          ],
+          [
+            249
+          ],
+          [
+            292
+          ],
+          [
+            335
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "072328fd4b11292e",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Gather": 1
+        },
+        "first_node": "/model/shared_dims/attention_mask/Gather_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            1
+          ],
+          [
+            4
+          ]
+        ],
+        "template": "41c13164d26d0bb7"
+      },
+      {
+        "signature": "4fd4698326a7c72d",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Expand": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Expand",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            9
+          ],
+          [
+            79
+          ]
+        ],
+        "template": "4fd4698326a7c72d"
+      },
+      {
+        "signature": "876b0da445f05da0",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Shape": 1
+        },
+        "first_node": "/model/shared_dims/attention_mask/Shape",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            0
+          ],
+          [
+            2
+          ]
+        ],
+        "template": "876b0da445f05da0"
+      },
+      {
+        "signature": "b5d908bfdd138ed4",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Cast": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Expand/Cast",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            10
+          ],
+          [
+            11
+          ]
+        ],
+        "template": "b5d908bfdd138ed4"
+      },
+      {
+        "signature": "f96293d179da3fae",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Cast": 1
+        },
+        "first_node": "/model/shared_conv/Mask_Cast",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            17
+          ],
+          [
+            72
+          ]
+        ],
+        "template": "f96293d179da3fae"
+      }
+    ],
+    "kinds_omitted": 0,
+    "similar_templates": [
+      [
+        "05e92073d206e2ac",
+        "c77b42772df492e2"
+      ],
+      [
+        "09f556a3309f490c",
+        "24a29267e92dd4d5",
+        "55267519ac3036bd",
+        "882d901c9a4792ff",
+        "f920332c654993d9"
+      ],
+      [
+        "ac995918872f7d85",
+        "b27fb8cad5097188",
+        "ffb9af3f296baeec"
+      ]
+    ],
+    "shared_weights": [],
+    "reused_tensors": [
+      {
+        "tensor": "cos_cache",
+        "uses": 6
+      },
+      {
+        "tensor": "model.embed_tokens.weight",
+        "uses": 2
+      },
+      {
+        "tensor": "sin_cache",
+        "uses": 6
+      }
+    ]
+  },
+  "blocks_unfused": {
+    "version": 1,
+    "diagnostic_only": true,
+    "nodes": 379,
+    "origin": [
+      [
+        0,
+        "bez zmian"
+      ],
+      [
+        1,
+        "bez zmian"
+      ],
+      [
+        2,
+        "bez zmian"
+      ],
+      [
+        3,
+        "bez zmian"
+      ],
+      [
+        4,
+        "bez zmian"
+      ],
+      [
+        5,
+        "bez zmian"
+      ],
+      [
+        6,
+        "bez zmian"
+      ],
+      [
+        7,
+        "bez zmian"
+      ],
+      [
+        8,
+        "bez zmian"
+      ],
+      [
+        9,
+        "bez zmian"
+      ],
+      [
+        10,
+        "bez zmian"
+      ],
+      [
+        11,
+        "bez zmian"
+      ],
+      [
+        12,
+        "bez zmian"
+      ],
+      [
+        13,
+        "bez zmian"
+      ],
+      [
+        14,
+        "bez zmian"
+      ],
+      [
+        15,
+        "bez zmian"
+      ],
+      [
+        16,
+        "bez zmian"
+      ],
+      [
+        17,
+        "bez zmian"
+      ],
+      [
+        18,
+        "bez zmian"
+      ],
+      [
+        19,
+        "bez zmian"
+      ],
+      [
+        20,
+        "bez zmian"
+      ],
+      [
+        21,
+        "bez zmian"
+      ],
+      [
+        22,
+        "bez zmian"
+      ],
+      [
+        23,
+        "bez zmian"
+      ],
+      [
+        24,
+        "bez zmian"
+      ],
+      [
+        25,
+        "bez zmian"
+      ],
+      [
+        26,
+        "bez zmian"
+      ],
+      [
+        27,
+        "bez zmian"
+      ],
+      [
+        28,
+        "bez zmian"
+      ],
+      [
+        29,
+        "bez zmian"
+      ],
+      [
+        30,
+        "bez zmian"
+      ],
+      [
+        31,
+        "bez zmian"
+      ],
+      [
+        32,
+        "bez zmian"
+      ],
+      [
+        33,
+        "bez zmian"
+      ],
+      [
+        34,
+        "bez zmian"
+      ],
+      [
+        35,
+        "bez zmian"
+      ],
+      [
+        36,
+        "bez zmian"
+      ],
+      [
+        37,
+        "bez zmian"
+      ],
+      [
+        38,
+        "bez zmian"
+      ],
+      [
+        39,
+        "bez zmian"
+      ],
+      [
+        40,
+        "bez zmian"
+      ],
+      [
+        41,
+        "bez zmian"
+      ],
+      [
+        42,
+        "bez zmian"
+      ],
+      [
+        43,
+        "bez zmian"
+      ],
+      [
+        44,
+        "bez zmian"
+      ],
+      [
+        45,
+        "bez zmian"
+      ],
+      [
+        46,
+        "bez zmian"
+      ],
+      [
+        47,
+        "bez zmian"
+      ],
+      [
+        48,
+        "bez zmian"
+      ],
+      [
+        49,
+        "bez zmian"
+      ],
+      [
+        50,
+        "bez zmian"
+      ],
+      [
+        51,
+        "bez zmian"
+      ],
+      [
+        52,
+        "bez zmian"
+      ],
+      [
+        53,
+        "bez zmian"
+      ],
+      [
+        54,
+        "bez zmian"
+      ],
+      [
+        55,
+        "bez zmian"
+      ],
+      [
+        56,
+        "bez zmian"
+      ],
+      [
+        57,
+        "bez zmian"
+      ],
+      [
+        58,
+        "bez zmian"
+      ],
+      [
+        59,
+        "bez zmian"
+      ],
+      [
+        60,
+        "bez zmian"
+      ],
+      [
+        61,
+        "bez zmian"
+      ],
+      [
+        62,
+        "bez zmian"
+      ],
+      [
+        63,
+        "bez zmian"
+      ],
+      [
+        64,
+        "bez zmian"
+      ],
+      [
+        65,
+        "bez zmian"
+      ],
+      [
+        66,
+        "bez zmian"
+      ],
+      [
+        67,
+        "bez zmian"
+      ],
+      [
+        68,
+        "bez zmian"
+      ],
+      [
+        69,
+        "bez zmian"
+      ],
+      [
+        70,
+        "bez zmian"
+      ],
+      [
+        71,
+        "bez zmian"
+      ],
+      [
+        72,
+        "bez zmian"
+      ],
+      [
+        73,
+        "bez zmian"
+      ],
+      [
+        74,
+        "bez zmian"
+      ],
+      [
+        75,
+        "bez zmian"
+      ],
+      [
+        76,
+        "bez zmian"
+      ],
+      [
+        77,
+        "bez zmian"
+      ],
+      [
+        78,
+        "bez zmian"
+      ],
+      [
+        79,
+        "bez zmian"
+      ],
+      [
+        80,
+        "bez zmian"
+      ],
+      [
+        81,
+        "bez zmian"
+      ],
+      [
+        82,
+        "bez zmian"
+      ],
+      [
+        83,
+        "bez zmian"
+      ],
+      [
+        84,
+        "bez zmian"
+      ],
+      [
+        85,
+        "bez zmian"
+      ],
+      [
+        86,
+        "bez zmian"
+      ],
+      [
+        87,
+        "bez zmian"
+      ],
+      [
+        88,
+        "bez zmian"
+      ],
+      [
+        89,
+        "bez zmian"
+      ],
+      [
+        90,
+        "bez zmian"
+      ],
+      [
+        91,
+        "bez zmian"
+      ],
+      [
+        92,
+        "bez zmian"
+      ],
+      [
+        93,
+        "bez zmian"
+      ],
+      [
+        94,
+        "bez zmian"
+      ],
+      [
+        95,
+        "bez zmian"
+      ],
+      [
+        96,
+        "bez zmian"
+      ],
+      [
+        97,
+        "bez zmian"
+      ],
+      [
+        98,
+        "bez zmian"
+      ],
+      [
+        99,
+        "bez zmian"
+      ],
+      [
+        100,
+        "bez zmian"
+      ],
+      [
+        101,
+        "bez zmian"
+      ],
+      [
+        102,
+        "bez zmian"
+      ],
+      [
+        103,
+        "bez zmian"
+      ],
+      [
+        104,
+        "bez zmian"
+      ],
+      [
+        105,
+        "bez zmian"
+      ],
+      [
+        106,
+        "bez zmian"
+      ],
+      [
+        107,
+        "bez zmian"
+      ],
+      [
+        108,
+        "bez zmian"
+      ],
+      [
+        109,
+        "bez zmian"
+      ],
+      [
+        110,
+        "bez zmian"
+      ],
+      [
+        111,
+        "bez zmian"
+      ],
+      [
+        112,
+        "bez zmian"
+      ],
+      [
+        113,
+        "bez zmian"
+      ],
+      [
+        114,
+        "bez zmian"
+      ],
+      [
+        115,
+        "bez zmian"
+      ],
+      [
+        116,
+        "bez zmian"
+      ],
+      [
+        117,
+        "bez zmian"
+      ],
+      [
+        118,
+        "bez zmian"
+      ],
+      [
+        119,
+        "bez zmian"
+      ],
+      [
+        120,
+        "bez zmian"
+      ],
+      [
+        121,
+        "bez zmian"
+      ],
+      [
+        122,
+        "bez zmian"
+      ],
+      [
+        123,
+        "bez zmian"
+      ],
+      [
+        124,
+        "bez zmian"
+      ],
+      [
+        125,
+        "bez zmian"
+      ],
+      [
+        126,
+        "bez zmian"
+      ],
+      [
+        127,
+        "bez zmian"
+      ],
+      [
+        128,
+        "bez zmian"
+      ],
+      [
+        129,
+        "bez zmian"
+      ],
+      [
+        130,
+        "bez zmian"
+      ],
+      [
+        131,
+        "bez zmian"
+      ],
+      [
+        132,
+        "bez zmian"
+      ],
+      [
+        133,
+        "bez zmian"
+      ],
+      [
+        134,
+        "bez zmian"
+      ],
+      [
+        135,
+        "bez zmian"
+      ],
+      [
+        136,
+        "bez zmian"
+      ],
+      [
+        137,
+        "bez zmian"
+      ],
+      [
+        138,
+        "bez zmian"
+      ],
+      [
+        139,
+        "bez zmian"
+      ],
+      [
+        140,
+        "bez zmian"
+      ],
+      [
+        141,
+        "bez zmian"
+      ],
+      [
+        142,
+        "bez zmian"
+      ],
+      [
+        143,
+        "bez zmian"
+      ],
+      [
+        144,
+        "bez zmian"
+      ],
+      [
+        145,
+        "bez zmian"
+      ],
+      [
+        146,
+        "bez zmian"
+      ],
+      [
+        147,
+        "bez zmian"
+      ],
+      [
+        148,
+        "bez zmian"
+      ],
+      [
+        149,
+        "bez zmian"
+      ],
+      [
+        150,
+        "bez zmian"
+      ],
+      [
+        151,
+        "bez zmian"
+      ],
+      [
+        152,
+        "bez zmian"
+      ],
+      [
+        153,
+        "bez zmian"
+      ],
+      [
+        154,
+        "bez zmian"
+      ],
+      [
+        155,
+        "bez zmian"
+      ],
+      [
+        156,
+        "bez zmian"
+      ],
+      [
+        157,
+        "bez zmian"
+      ],
+      [
+        158,
+        "bez zmian"
+      ],
+      [
+        159,
+        "bez zmian"
+      ],
+      [
+        160,
+        "bez zmian"
+      ],
+      [
+        161,
+        "bez zmian"
+      ],
+      [
+        162,
+        "bez zmian"
+      ],
+      [
+        163,
+        "bez zmian"
+      ],
+      [
+        164,
+        "bez zmian"
+      ],
+      [
+        165,
+        "bez zmian"
+      ],
+      [
+        166,
+        "bez zmian"
+      ],
+      [
+        167,
+        "bez zmian"
+      ],
+      [
+        168,
+        "bez zmian"
+      ],
+      [
+        169,
+        "bez zmian"
+      ],
+      [
+        170,
+        "bez zmian"
+      ],
+      [
+        171,
+        "bez zmian"
+      ],
+      [
+        172,
+        "bez zmian"
+      ],
+      [
+        173,
+        "bez zmian"
+      ],
+      [
+        174,
+        "bez zmian"
+      ],
+      [
+        175,
+        "bez zmian"
+      ],
+      [
+        176,
+        "bez zmian"
+      ],
+      [
+        177,
+        "bez zmian"
+      ],
+      [
+        178,
+        "bez zmian"
+      ],
+      [
+        179,
+        "bez zmian"
+      ],
+      [
+        180,
+        "bez zmian"
+      ],
+      [
+        181,
+        "bez zmian"
+      ],
+      [
+        182,
+        "bez zmian"
+      ],
+      [
+        183,
+        "bez zmian"
+      ],
+      [
+        184,
+        "bez zmian"
+      ],
+      [
+        185,
+        "bez zmian"
+      ],
+      [
+        186,
+        "bez zmian"
+      ],
+      [
+        187,
+        "bez zmian"
+      ],
+      [
+        188,
+        "bez zmian"
+      ],
+      [
+        189,
+        "bez zmian"
+      ],
+      [
+        190,
+        "bez zmian"
+      ],
+      [
+        191,
+        "bez zmian"
+      ],
+      [
+        192,
+        "bez zmian"
+      ],
+      [
+        193,
+        "bez zmian"
+      ],
+      [
+        194,
+        "bez zmian"
+      ],
+      [
+        195,
+        "bez zmian"
+      ],
+      [
+        196,
+        "bez zmian"
+      ],
+      [
+        197,
+        "bez zmian"
+      ],
+      [
+        198,
+        "bez zmian"
+      ],
+      [
+        199,
+        "bez zmian"
+      ],
+      [
+        200,
+        "bez zmian"
+      ],
+      [
+        201,
+        "bez zmian"
+      ],
+      [
+        202,
+        "bez zmian"
+      ],
+      [
+        203,
+        "bez zmian"
+      ],
+      [
+        204,
+        "bez zmian"
+      ],
+      [
+        205,
+        "bez zmian"
+      ],
+      [
+        206,
+        "bez zmian"
+      ],
+      [
+        207,
+        "bez zmian"
+      ],
+      [
+        208,
+        "bez zmian"
+      ],
+      [
+        209,
+        "bez zmian"
+      ],
+      [
+        210,
+        "bez zmian"
+      ],
+      [
+        211,
+        "bez zmian"
+      ],
+      [
+        212,
+        "bez zmian"
+      ],
+      [
+        213,
+        "bez zmian"
+      ],
+      [
+        214,
+        "bez zmian"
+      ],
+      [
+        215,
+        "bez zmian"
+      ],
+      [
+        216,
+        "bez zmian"
+      ],
+      [
+        217,
+        "bez zmian"
+      ],
+      [
+        218,
+        "bez zmian"
+      ],
+      [
+        219,
+        "bez zmian"
+      ],
+      [
+        220,
+        "bez zmian"
+      ],
+      [
+        221,
+        "bez zmian"
+      ],
+      [
+        222,
+        "bez zmian"
+      ],
+      [
+        223,
+        "bez zmian"
+      ],
+      [
+        224,
+        "bez zmian"
+      ],
+      [
+        225,
+        "bez zmian"
+      ],
+      [
+        226,
+        "bez zmian"
+      ],
+      [
+        227,
+        "bez zmian"
+      ],
+      [
+        228,
+        "bez zmian"
+      ],
+      [
+        229,
+        "bez zmian"
+      ],
+      [
+        230,
+        "bez zmian"
+      ],
+      [
+        231,
+        "bez zmian"
+      ],
+      [
+        232,
+        "bez zmian"
+      ],
+      [
+        233,
+        "bez zmian"
+      ],
+      [
+        234,
+        "bez zmian"
+      ],
+      [
+        235,
+        "bez zmian"
+      ],
+      [
+        236,
+        "bez zmian"
+      ],
+      [
+        237,
+        "bez zmian"
+      ],
+      [
+        238,
+        "bez zmian"
+      ],
+      [
+        239,
+        "bez zmian"
+      ],
+      [
+        240,
+        "bez zmian"
+      ],
+      [
+        241,
+        "bez zmian"
+      ],
+      [
+        242,
+        "bez zmian"
+      ],
+      [
+        243,
+        "bez zmian"
+      ],
+      [
+        244,
+        "bez zmian"
+      ],
+      [
+        245,
+        "bez zmian"
+      ],
+      [
+        246,
+        "bez zmian"
+      ],
+      [
+        247,
+        "bez zmian"
+      ],
+      [
+        248,
+        "bez zmian"
+      ],
+      [
+        249,
+        "bez zmian"
+      ],
+      [
+        250,
+        "bez zmian"
+      ],
+      [
+        251,
+        "bez zmian"
+      ],
+      [
+        252,
+        "bez zmian"
+      ],
+      [
+        253,
+        "bez zmian"
+      ],
+      [
+        254,
+        "bez zmian"
+      ],
+      [
+        255,
+        "bez zmian"
+      ],
+      [
+        256,
+        "bez zmian"
+      ],
+      [
+        257,
+        "bez zmian"
+      ],
+      [
+        258,
+        "bez zmian"
+      ],
+      [
+        259,
+        "bez zmian"
+      ],
+      [
+        260,
+        "bez zmian"
+      ],
+      [
+        261,
+        "bez zmian"
+      ],
+      [
+        262,
+        "bez zmian"
+      ],
+      [
+        263,
+        "bez zmian"
+      ],
+      [
+        264,
+        "bez zmian"
+      ],
+      [
+        265,
+        "bez zmian"
+      ],
+      [
+        266,
+        "bez zmian"
+      ],
+      [
+        267,
+        "bez zmian"
+      ],
+      [
+        268,
+        "bez zmian"
+      ],
+      [
+        269,
+        "bez zmian"
+      ],
+      [
+        270,
+        "bez zmian"
+      ],
+      [
+        271,
+        "bez zmian"
+      ],
+      [
+        272,
+        "bez zmian"
+      ],
+      [
+        273,
+        "bez zmian"
+      ],
+      [
+        274,
+        "bez zmian"
+      ],
+      [
+        275,
+        "bez zmian"
+      ],
+      [
+        276,
+        "bez zmian"
+      ],
+      [
+        277,
+        "bez zmian"
+      ],
+      [
+        278,
+        "bez zmian"
+      ],
+      [
+        279,
+        "bez zmian"
+      ],
+      [
+        280,
+        "bez zmian"
+      ],
+      [
+        281,
+        "bez zmian"
+      ],
+      [
+        282,
+        "bez zmian"
+      ],
+      [
+        283,
+        "bez zmian"
+      ],
+      [
+        284,
+        "bez zmian"
+      ],
+      [
+        285,
+        "bez zmian"
+      ],
+      [
+        286,
+        "bez zmian"
+      ],
+      [
+        287,
+        "bez zmian"
+      ],
+      [
+        288,
+        "bez zmian"
+      ],
+      [
+        289,
+        "bez zmian"
+      ],
+      [
+        290,
+        "bez zmian"
+      ],
+      [
+        291,
+        "bez zmian"
+      ],
+      [
+        292,
+        "bez zmian"
+      ],
+      [
+        293,
+        "bez zmian"
+      ],
+      [
+        294,
+        "bez zmian"
+      ],
+      [
+        295,
+        "bez zmian"
+      ],
+      [
+        296,
+        "bez zmian"
+      ],
+      [
+        297,
+        "bez zmian"
+      ],
+      [
+        298,
+        "bez zmian"
+      ],
+      [
+        299,
+        "bez zmian"
+      ],
+      [
+        300,
+        "bez zmian"
+      ],
+      [
+        301,
+        "bez zmian"
+      ],
+      [
+        302,
+        "bez zmian"
+      ],
+      [
+        303,
+        "bez zmian"
+      ],
+      [
+        304,
+        "bez zmian"
+      ],
+      [
+        305,
+        "bez zmian"
+      ],
+      [
+        306,
+        "bez zmian"
+      ],
+      [
+        307,
+        "bez zmian"
+      ],
+      [
+        308,
+        "bez zmian"
+      ],
+      [
+        309,
+        "bez zmian"
+      ],
+      [
+        310,
+        "bez zmian"
+      ],
+      [
+        311,
+        "bez zmian"
+      ],
+      [
+        312,
+        "bez zmian"
+      ],
+      [
+        313,
+        "bez zmian"
+      ],
+      [
+        314,
+        "bez zmian"
+      ],
+      [
+        315,
+        "bez zmian"
+      ],
+      [
+        316,
+        "bez zmian"
+      ],
+      [
+        317,
+        "bez zmian"
+      ],
+      [
+        318,
+        "bez zmian"
+      ],
+      [
+        319,
+        "bez zmian"
+      ],
+      [
+        320,
+        "bez zmian"
+      ],
+      [
+        321,
+        "bez zmian"
+      ],
+      [
+        322,
+        "bez zmian"
+      ],
+      [
+        323,
+        "bez zmian"
+      ],
+      [
+        324,
+        "bez zmian"
+      ],
+      [
+        325,
+        "bez zmian"
+      ],
+      [
+        326,
+        "bez zmian"
+      ],
+      [
+        327,
+        "bez zmian"
+      ],
+      [
+        328,
+        "bez zmian"
+      ],
+      [
+        329,
+        "bez zmian"
+      ],
+      [
+        330,
+        "bez zmian"
+      ],
+      [
+        331,
+        "bez zmian"
+      ],
+      [
+        332,
+        "bez zmian"
+      ],
+      [
+        333,
+        "bez zmian"
+      ],
+      [
+        334,
+        "bez zmian"
+      ],
+      [
+        335,
+        "bez zmian"
+      ],
+      [
+        336,
+        "bez zmian"
+      ],
+      [
+        337,
+        "bez zmian"
+      ],
+      [
+        338,
+        "bez zmian"
+      ],
+      [
+        339,
+        "bez zmian"
+      ],
+      [
+        340,
+        "bez zmian"
+      ],
+      [
+        341,
+        "bez zmian"
+      ],
+      [
+        342,
+        "bez zmian"
+      ],
+      [
+        343,
+        "bez zmian"
+      ],
+      [
+        344,
+        "bez zmian"
+      ],
+      [
+        345,
+        "bez zmian"
+      ],
+      [
+        346,
+        "bez zmian"
+      ],
+      [
+        347,
+        "bez zmian"
+      ],
+      [
+        348,
+        "bez zmian"
+      ],
+      [
+        349,
+        "bez zmian"
+      ],
+      [
+        350,
+        "bez zmian"
+      ],
+      [
+        351,
+        "bez zmian"
+      ],
+      [
+        352,
+        "bez zmian"
+      ],
+      [
+        353,
+        "bez zmian"
+      ],
+      [
+        354,
+        "bez zmian"
+      ],
+      [
+        355,
+        "bez zmian"
+      ],
+      [
+        356,
+        "bez zmian"
+      ],
+      [
+        357,
+        "bez zmian"
+      ],
+      [
+        358,
+        "bez zmian"
+      ],
+      [
+        359,
+        "bez zmian"
+      ],
+      [
+        360,
+        "bez zmian"
+      ],
+      [
+        361,
+        "bez zmian"
+      ],
+      [
+        362,
+        "bez zmian"
+      ],
+      [
+        363,
+        "bez zmian"
+      ],
+      [
+        364,
+        "bez zmian"
+      ],
+      [
+        365,
+        "bez zmian"
+      ],
+      [
+        366,
+        "bez zmian"
+      ],
+      [
+        367,
+        "bez zmian"
+      ],
+      [
+        368,
+        "bez zmian"
+      ],
+      [
+        369,
+        "bez zmian"
+      ],
+      [
+        370,
+        "bez zmian"
+      ],
+      [
+        371,
+        "bez zmian"
+      ],
+      [
+        372,
+        "dodawanie resztkowe"
+      ],
+      [
+        372,
+        "norma"
+      ],
+      [
+        373,
+        "bez zmian"
+      ],
+      [
+        374,
+        "bez zmian"
+      ],
+      [
+        375,
+        "bez zmian"
+      ],
+      [
+        376,
+        "bez zmian"
+      ],
+      [
+        377,
+        "bez zmian"
+      ]
+    ],
+    "split_nodes": 1,
+    "main_input": "input_ids",
+    "main_output": "logits",
+    "trunk_cuts": 6,
+    "shared_prelude_nodes": 0,
+    "segments": 6,
+    "kinds": [
+      {
+        "signature": "05e92073d206e2ac",
+        "level": "cz\u0119\u015bci",
+        "source": "odcinek pnia",
+        "nodes_per_occurrence": 1,
+        "occurrences": 33,
+        "operators": {
+          "SimplifiedLayerNormalization": 1
+        },
+        "first_node": "/model/layers.0/operator_layernorm/LayerNorm",
+        "weights_per_occurrence": 1,
+        "weight_sets": 33,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            13
+          ],
+          [
+            32
+          ],
+          [
+            40
+          ],
+          [
+            54
+          ],
+          [
+            62
+          ],
+          [
+            83
+          ],
+          [
+            91
+          ],
+          [
+            105
+          ],
+          [
+            113
+          ],
+          [
+            127
+          ],
+          [
+            135
+          ],
+          [
+            148
+          ],
+          [
+            156
+          ],
+          [
+            170
+          ],
+          [
+            178
+          ],
+          [
+            192
+          ],
+          [
+            200
+          ],
+          [
+            213
+          ],
+          [
+            221
+          ],
+          [
+            235
+          ],
+          [
+            243
+          ],
+          [
+            256
+          ],
+          [
+            264
+          ],
+          [
+            278
+          ],
+          [
+            286
+          ],
+          [
+            299
+          ],
+          [
+            307
+          ],
+          [
+            321
+          ],
+          [
+            329
+          ],
+          [
+            342
+          ],
+          [
+            350
+          ],
+          [
+            364
+          ],
+          [
+            373
+          ]
+        ],
+        "template": "d7b604ce46bc5e72"
+      },
+      {
+        "signature": "9032449caf85ac02",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 62,
+        "operators": {
+          "Mul": 1
+        },
+        "first_node": "/model/layers.0/conv/Mask_Mul_Input",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          62
+        ],
+        "node_indices": [
+          [
+            19
+          ],
+          [
+            23
+          ],
+          [
+            27
+          ],
+          [
+            36
+          ],
+          [
+            37
+          ],
+          [
+            41
+          ],
+          [
+            45
+          ],
+          [
+            49
+          ],
+          [
+            58
+          ],
+          [
+            59
+          ],
+          [
+            87
+          ],
+          [
+            88
+          ],
+          [
+            92
+          ],
+          [
+            96
+          ],
+          [
+            100
+          ],
+          [
+            109
+          ],
+          [
+            110
+          ],
+          [
+            114
+          ],
+          [
+            118
+          ],
+          [
+            122
+          ],
+          [
+            131
+          ],
+          [
+            132
+          ],
+          [
+            152
+          ],
+          [
+            153
+          ],
+          [
+            157
+          ],
+          [
+            161
+          ],
+          [
+            165
+          ],
+          [
+            174
+          ],
+          [
+            175
+          ],
+          [
+            179
+          ],
+          [
+            183
+          ],
+          [
+            187
+          ],
+          [
+            196
+          ],
+          [
+            197
+          ],
+          [
+            217
+          ],
+          [
+            218
+          ],
+          [
+            222
+          ],
+          [
+            226
+          ],
+          [
+            230
+          ],
+          [
+            239
+          ],
+          [
+            240
+          ],
+          [
+            260
+          ],
+          [
+            261
+          ],
+          [
+            265
+          ],
+          [
+            269
+          ],
+          [
+            273
+          ],
+          [
+            282
+          ],
+          [
+            283
+          ],
+          [
+            303
+          ],
+          [
+            304
+          ],
+          [
+            308
+          ],
+          [
+            312
+          ],
+          [
+            316
+          ],
+          [
+            325
+          ],
+          [
+            326
+          ],
+          [
+            346
+          ],
+          [
+            347
+          ],
+          [
+            351
+          ],
+          [
+            355
+          ],
+          [
+            359
+          ],
+          [
+            368
+          ],
+          [
+            369
+          ]
+        ],
+        "template": "9032449caf85ac02"
+      },
+      {
+        "signature": "55267519ac3036bd",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 32,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/mlp/gate_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 32,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            33
+          ],
+          [
+            34
+          ],
+          [
+            55
+          ],
+          [
+            56
+          ],
+          [
+            84
+          ],
+          [
+            85
+          ],
+          [
+            106
+          ],
+          [
+            107
+          ],
+          [
+            128
+          ],
+          [
+            129
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            171
+          ],
+          [
+            172
+          ],
+          [
+            193
+          ],
+          [
+            194
+          ],
+          [
+            214
+          ],
+          [
+            215
+          ],
+          [
+            236
+          ],
+          [
+            237
+          ],
+          [
+            257
+          ],
+          [
+            258
+          ],
+          [
+            279
+          ],
+          [
+            280
+          ],
+          [
+            300
+          ],
+          [
+            301
+          ],
+          [
+            322
+          ],
+          [
+            323
+          ],
+          [
+            343
+          ],
+          [
+            344
+          ],
+          [
+            365
+          ],
+          [
+            366
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "fa80c531b373314e",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 32,
+        "operators": {
+          "Add": 1
+        },
+        "first_node": "/model/layers.0/Add_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          32
+        ],
+        "node_indices": [
+          [
+            31
+          ],
+          [
+            39
+          ],
+          [
+            53
+          ],
+          [
+            61
+          ],
+          [
+            82
+          ],
+          [
+            90
+          ],
+          [
+            104
+          ],
+          [
+            112
+          ],
+          [
+            126
+          ],
+          [
+            134
+          ],
+          [
+            147
+          ],
+          [
+            155
+          ],
+          [
+            169
+          ],
+          [
+            177
+          ],
+          [
+            191
+          ],
+          [
+            199
+          ],
+          [
+            212
+          ],
+          [
+            220
+          ],
+          [
+            234
+          ],
+          [
+            242
+          ],
+          [
+            255
+          ],
+          [
+            263
+          ],
+          [
+            277
+          ],
+          [
+            285
+          ],
+          [
+            298
+          ],
+          [
+            306
+          ],
+          [
+            320
+          ],
+          [
+            328
+          ],
+          [
+            341
+          ],
+          [
+            349
+          ],
+          [
+            363
+          ],
+          [
+            371
+          ]
+        ],
+        "template": "fa80c531b373314e"
+      },
+      {
+        "signature": "882d901c9a4792ff",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 22,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/conv/out_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 22,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            30
+          ],
+          [
+            52
+          ],
+          [
+            63
+          ],
+          [
+            81
+          ],
+          [
+            103
+          ],
+          [
+            125
+          ],
+          [
+            136
+          ],
+          [
+            146
+          ],
+          [
+            168
+          ],
+          [
+            190
+          ],
+          [
+            201
+          ],
+          [
+            211
+          ],
+          [
+            233
+          ],
+          [
+            244
+          ],
+          [
+            254
+          ],
+          [
+            276
+          ],
+          [
+            287
+          ],
+          [
+            297
+          ],
+          [
+            319
+          ],
+          [
+            330
+          ],
+          [
+            340
+          ],
+          [
+            362
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "c23e278c26cc80d5",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 20,
+        "operators": {
+          "Transpose": 1
+        },
+        "first_node": "/model/layers.0/conv/Transpose_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          20
+        ],
+        "node_indices": [
+          [
+            21
+          ],
+          [
+            29
+          ],
+          [
+            43
+          ],
+          [
+            51
+          ],
+          [
+            94
+          ],
+          [
+            102
+          ],
+          [
+            116
+          ],
+          [
+            124
+          ],
+          [
+            159
+          ],
+          [
+            167
+          ],
+          [
+            181
+          ],
+          [
+            189
+          ],
+          [
+            224
+          ],
+          [
+            232
+          ],
+          [
+            267
+          ],
+          [
+            275
+          ],
+          [
+            310
+          ],
+          [
+            318
+          ],
+          [
+            353
+          ],
+          [
+            361
+          ]
+        ],
+        "template": "c23e278c26cc80d5"
+      },
+      {
+        "signature": "24a29267e92dd4d5",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 16,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/mlp/down_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 16,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            38
+          ],
+          [
+            60
+          ],
+          [
+            89
+          ],
+          [
+            111
+          ],
+          [
+            133
+          ],
+          [
+            154
+          ],
+          [
+            176
+          ],
+          [
+            198
+          ],
+          [
+            219
+          ],
+          [
+            241
+          ],
+          [
+            262
+          ],
+          [
+            284
+          ],
+          [
+            305
+          ],
+          [
+            327
+          ],
+          [
+            348
+          ],
+          [
+            370
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "c6d8f956ca7e7f11",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 16,
+        "operators": {
+          "Sigmoid": 1
+        },
+        "first_node": "/model/layers.0/mlp/act_fn/Sigmoid",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          16
+        ],
+        "node_indices": [
+          [
+            35
+          ],
+          [
+            57
+          ],
+          [
+            86
+          ],
+          [
+            108
+          ],
+          [
+            130
+          ],
+          [
+            151
+          ],
+          [
+            173
+          ],
+          [
+            195
+          ],
+          [
+            216
+          ],
+          [
+            238
+          ],
+          [
+            259
+          ],
+          [
+            281
+          ],
+          [
+            302
+          ],
+          [
+            324
+          ],
+          [
+            345
+          ],
+          [
+            367
+          ]
+        ],
+        "template": "c6d8f956ca7e7f11"
+      },
+      {
+        "signature": "09f556a3309f490c",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 12,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.2/attn/k_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 12,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            64
+          ],
+          [
+            65
+          ],
+          [
+            137
+          ],
+          [
+            138
+          ],
+          [
+            202
+          ],
+          [
+            203
+          ],
+          [
+            245
+          ],
+          [
+            246
+          ],
+          [
+            288
+          ],
+          [
+            289
+          ],
+          [
+            331
+          ],
+          [
+            332
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "ac995918872f7d85",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 12,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.2/attn/q_norm/Reshape_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          12
+        ],
+        "node_indices": [
+          [
+            66
+          ],
+          [
+            69
+          ],
+          [
+            139
+          ],
+          [
+            142
+          ],
+          [
+            204
+          ],
+          [
+            207
+          ],
+          [
+            247
+          ],
+          [
+            250
+          ],
+          [
+            290
+          ],
+          [
+            293
+          ],
+          [
+            333
+          ],
+          [
+            336
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "c77b42772df492e2",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 12,
+        "operators": {
+          "SimplifiedLayerNormalization": 1
+        },
+        "first_node": "/model/layers.2/attn/q_norm/SimplifiedLayerNormalization",
+        "weights_per_occurrence": 1,
+        "weight_sets": 12,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            67
+          ],
+          [
+            70
+          ],
+          [
+            140
+          ],
+          [
+            143
+          ],
+          [
+            205
+          ],
+          [
+            208
+          ],
+          [
+            248
+          ],
+          [
+            251
+          ],
+          [
+            291
+          ],
+          [
+            294
+          ],
+          [
+            334
+          ],
+          [
+            337
+          ]
+        ],
+        "template": "d7b604ce46bc5e72"
+      },
+      {
+        "signature": "0747bc41c64b7281",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Slice": 1
+        },
+        "first_node": "/model/layers.0/conv/Slice_Cache",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            28
+          ],
+          [
+            50
+          ],
+          [
+            101
+          ],
+          [
+            123
+          ],
+          [
+            166
+          ],
+          [
+            188
+          ],
+          [
+            231
+          ],
+          [
+            274
+          ],
+          [
+            317
+          ],
+          [
+            360
+          ]
+        ],
+        "template": "da09367ec7e9c65e"
+      },
+      {
+        "signature": "0d86d3873b97f300",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Split": 1
+        },
+        "first_node": "/model/layers.0/conv/Split",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            22
+          ],
+          [
+            44
+          ],
+          [
+            95
+          ],
+          [
+            117
+          ],
+          [
+            160
+          ],
+          [
+            182
+          ],
+          [
+            225
+          ],
+          [
+            268
+          ],
+          [
+            311
+          ],
+          [
+            354
+          ]
+        ],
+        "template": "5aca885692589933"
+      },
+      {
+        "signature": "69e916b94cc30871",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Concat": 1
+        },
+        "first_node": "/model/layers.0/conv/Conv_Input",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            24
+          ],
+          [
+            46
+          ],
+          [
+            97
+          ],
+          [
+            119
+          ],
+          [
+            162
+          ],
+          [
+            184
+          ],
+          [
+            227
+          ],
+          [
+            270
+          ],
+          [
+            313
+          ],
+          [
+            356
+          ]
+        ],
+        "template": "69e916b94cc30871"
+      },
+      {
+        "signature": "b0ab17c4a102643a",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Slice": 1
+        },
+        "first_node": "/model/layers.0/conv/Slice_Conv_Output",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          10
+        ],
+        "node_indices": [
+          [
+            26
+          ],
+          [
+            48
+          ],
+          [
+            99
+          ],
+          [
+            121
+          ],
+          [
+            164
+          ],
+          [
+            186
+          ],
+          [
+            229
+          ],
+          [
+            272
+          ],
+          [
+            315
+          ],
+          [
+            358
+          ]
+        ],
+        "template": "5b9a2ad11e066b6a"
+      },
+      {
+        "signature": "f3ed5070e9a05b48",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "Conv": 1
+        },
+        "first_node": "/model/layers.0/conv/Conv",
+        "weights_per_occurrence": 1,
+        "weight_sets": 10,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            25
+          ],
+          [
+            47
+          ],
+          [
+            98
+          ],
+          [
+            120
+          ],
+          [
+            163
+          ],
+          [
+            185
+          ],
+          [
+            228
+          ],
+          [
+            271
+          ],
+          [
+            314
+          ],
+          [
+            357
+          ]
+        ],
+        "template": "06e1f214a859ede7"
+      },
+      {
+        "signature": "f920332c654993d9",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 10,
+        "operators": {
+          "MatMul": 1
+        },
+        "first_node": "/model/layers.0/conv/in_proj/MatMul",
+        "weights_per_occurrence": 1,
+        "weight_sets": 10,
+        "calls_per_weight_set": [
+          1
+        ],
+        "node_indices": [
+          [
+            20
+          ],
+          [
+            42
+          ],
+          [
+            93
+          ],
+          [
+            115
+          ],
+          [
+            158
+          ],
+          [
+            180
+          ],
+          [
+            223
+          ],
+          [
+            266
+          ],
+          [
+            309
+          ],
+          [
+            352
+          ]
+        ],
+        "template": "19c1e248df094970"
+      },
+      {
+        "signature": "836fd6cefe6ad257",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "GroupQueryAttention": 1
+        },
+        "first_node": "/model/layers.2/attn/GroupQueryAttention",
+        "weights_per_occurrence": 2,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            80
+          ],
+          [
+            145
+          ],
+          [
+            210
+          ],
+          [
+            253
+          ],
+          [
+            296
+          ],
+          [
+            339
+          ]
+        ],
+        "template": "5085d160369026b4"
+      },
+      {
+        "signature": "b27fb8cad5097188",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.2/attn/k_norm/Reshape_2",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            71
+          ],
+          [
+            144
+          ],
+          [
+            209
+          ],
+          [
+            252
+          ],
+          [
+            295
+          ],
+          [
+            338
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "c7921944b1b95236",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "Unsqueeze": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Sub/Unsqueeze",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            15
+          ],
+          [
+            76
+          ],
+          [
+            77
+          ],
+          [
+            375
+          ]
+        ],
+        "template": "605e2b8f60b39c84"
+      },
+      {
+        "signature": "ffb9af3f296baeec",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 6,
+        "operators": {
+          "Reshape": 1
+        },
+        "first_node": "/model/layers.2/attn/q_norm/Reshape_2",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          6
+        ],
+        "node_indices": [
+          [
+            68
+          ],
+          [
+            141
+          ],
+          [
+            206
+          ],
+          [
+            249
+          ],
+          [
+            292
+          ],
+          [
+            335
+          ]
+        ],
+        "template": "880926f399d0f858"
+      },
+      {
+        "signature": "072328fd4b11292e",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Gather": 1
+        },
+        "first_node": "/model/shared_dims/attention_mask/Gather_1",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            1
+          ],
+          [
+            4
+          ]
+        ],
+        "template": "41c13164d26d0bb7"
+      },
+      {
+        "signature": "4fd4698326a7c72d",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Expand": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Expand",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            9
+          ],
+          [
+            79
+          ]
+        ],
+        "template": "4fd4698326a7c72d"
+      },
+      {
+        "signature": "876b0da445f05da0",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Shape": 1
+        },
+        "first_node": "/model/shared_dims/attention_mask/Shape",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            0
+          ],
+          [
+            2
+          ]
+        ],
+        "template": "876b0da445f05da0"
+      },
+      {
+        "signature": "b5d908bfdd138ed4",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Cast": 1
+        },
+        "first_node": "/model/attn_mask_reformat/attn_mask_subgraph/Expand/Cast",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            10
+          ],
+          [
+            11
+          ]
+        ],
+        "template": "b5d908bfdd138ed4"
+      },
+      {
+        "signature": "f96293d179da3fae",
+        "level": "operatory",
+        "source": "jeden operator",
+        "nodes_per_occurrence": 1,
+        "occurrences": 2,
+        "operators": {
+          "Cast": 1
+        },
+        "first_node": "/model/shared_conv/Mask_Cast",
+        "weights_per_occurrence": 0,
+        "weight_sets": 1,
+        "calls_per_weight_set": [
+          2
+        ],
+        "node_indices": [
+          [
+            17
+          ],
+          [
+            72
+          ]
+        ],
+        "template": "f96293d179da3fae"
+      }
+    ],
+    "kinds_omitted": 0,
+    "similar_templates": [
+      [
+        "05e92073d206e2ac",
+        "c77b42772df492e2"
+      ],
+      [
+        "09f556a3309f490c",
+        "24a29267e92dd4d5",
+        "55267519ac3036bd",
+        "882d901c9a4792ff",
+        "f920332c654993d9"
+      ],
+      [
+        "ac995918872f7d85",
+        "b27fb8cad5097188",
+        "ffb9af3f296baeec"
+      ]
+    ],
+    "shared_weights": [],
+    "reused_tensors": [
+      {
+        "tensor": "cos_cache",
+        "uses": 6
+      },
+      {
+        "tensor": "model.embed_tokens.weight",
+        "uses": 2
+      },
+      {
+        "tensor": "sin_cache",
+        "uses": 6
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+ "args": [
+  "--model",
+  "<brudnopis>/zapas-smol/model",
+  "zapas",
+  "--ciagi",
+  "64",
+  "--ziarno",
+  "31001",
+  "--od",
+  "L15.H6,L15.H7,L15.H8,L17.H0",
+  "--ile",
+  "100",
+  "--zapisz",
+  "<brudnopis>/zapas-smol/bieg2.json"
+ ],
+ "sekundy": 6.9,
+ "szczyt_bajtow": 2487099392,
+ "przerwane": [
+  "pamiec"
+ ],
+ "kod": null,
+ "blad": null
+}

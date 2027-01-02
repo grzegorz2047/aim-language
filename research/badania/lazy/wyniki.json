@@ -1,0 +1,271 @@
+{
+ "jedna": {
+  "jeden_plik": {
+   "otwarcie_ms": 237.0,
+   "pierwszy_wynik_ms": 238.2,
+   "wszystkie_ms": 238.2,
+   "prywatna_MiB": 260.1,
+   "szczyt_prywatnej_MiB": 291.1,
+   "robocza_MiB": 262.5,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    235.1,
+    252.7
+   ]
+  },
+  "wagi_obok": {
+   "otwarcie_ms": 38.5,
+   "pierwszy_wynik_ms": 49.1,
+   "wszystkie_ms": 49.1,
+   "prywatna_MiB": 35.9,
+   "szczyt_prywatnej_MiB": 35.9,
+   "robocza_MiB": 70.4,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    47.4,
+    61.7
+   ]
+  },
+  "wagi_obok_bez_przepakowania": {
+   "otwarcie_ms": 8.5,
+   "pierwszy_wynik_ms": 19.2,
+   "wszystkie_ms": 19.2,
+   "prywatna_MiB": 4.0,
+   "szczyt_prywatnej_MiB": 4.0,
+   "robocza_MiB": 38.5,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    19.0,
+    20.0
+   ]
+  },
+  "plaski": {
+   "otwarcie_ms": 249.0,
+   "pierwszy_wynik_ms": 250.5,
+   "wszystkie_ms": 250.5,
+   "prywatna_MiB": 260.0,
+   "szczyt_prywatnej_MiB": 260.0,
+   "robocza_MiB": 262.8,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    245.7,
+    379.8
+   ]
+  },
+  "plaski_bez_przepakowania": {
+   "otwarcie_ms": 8.6,
+   "pierwszy_wynik_ms": 19.2,
+   "wszystkie_ms": 19.2,
+   "prywatna_MiB": 4.1,
+   "szczyt_prywatnej_MiB": 4.2,
+   "robocza_MiB": 38.9,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    18.2,
+    19.4
+   ]
+  },
+  "wagi_mapowane_skrot_calosci": {
+   "otwarcie_ms": 176.3,
+   "pierwszy_wynik_ms": 186.3,
+   "wszystkie_ms": 186.3,
+   "prywatna_MiB": 36.7,
+   "szczyt_prywatnej_MiB": 36.7,
+   "robocza_MiB": 326.7,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    184.2,
+    192.4
+   ]
+  },
+  "sesje_wszystkie": {
+   "otwarcie_ms": 405.1,
+   "pierwszy_wynik_ms": 406.7,
+   "wszystkie_ms": 406.7,
+   "prywatna_MiB": 260.1,
+   "szczyt_prywatnej_MiB": 291.2,
+   "robocza_MiB": 262.4,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    383.1,
+    513.5
+   ]
+  },
+  "sesje_na_zadanie": {
+   "otwarcie_ms": 0.5,
+   "pierwszy_wynik_ms": 55.3,
+   "wszystkie_ms": 55.3,
+   "prywatna_MiB": 35.4,
+   "szczyt_prywatnej_MiB": 66.5,
+   "robocza_MiB": 37.7,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    51.5,
+    56.6
+   ]
+  },
+  "na_zadanie_skrot_wagi": {
+   "otwarcie_ms": 0.4,
+   "pierwszy_wynik_ms": 31.4,
+   "wszystkie_ms": 31.4,
+   "prywatna_MiB": 35.3,
+   "szczyt_prywatnej_MiB": 35.4,
+   "robocza_MiB": 69.6,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    30.7,
+    57.4
+   ]
+  }
+ },
+ "wszystkie": {
+  "jeden_plik": {
+   "otwarcie_ms": 238.6,
+   "pierwszy_wynik_ms": 239.9,
+   "wszystkie_ms": 247.8,
+   "prywatna_MiB": 260.0,
+   "szczyt_prywatnej_MiB": 291.1,
+   "robocza_MiB": 262.5,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    233.2,
+    241.9
+   ]
+  },
+  "wagi_obok": {
+   "otwarcie_ms": 37.9,
+   "pierwszy_wynik_ms": 48.1,
+   "wszystkie_ms": 110.8,
+   "prywatna_MiB": 36.0,
+   "szczyt_prywatnej_MiB": 36.0,
+   "robocza_MiB": 262.6,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    47.5,
+    52.3
+   ]
+  },
+  "wagi_obok_bez_przepakowania": {
+   "otwarcie_ms": 8.2,
+   "pierwszy_wynik_ms": 18.6,
+   "wszystkie_ms": 91.9,
+   "prywatna_MiB": 4.0,
+   "szczyt_prywatnej_MiB": 4.0,
+   "robocza_MiB": 262.6,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    18.3,
+    20.6
+   ]
+  },
+  "plaski": {
+   "otwarcie_ms": 249.1,
+   "pierwszy_wynik_ms": 250.8,
+   "wszystkie_ms": 260.3,
+   "prywatna_MiB": 260.1,
+   "szczyt_prywatnej_MiB": 260.1,
+   "robocza_MiB": 263.0,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    249.0,
+    267.5
+   ]
+  },
+  "plaski_bez_przepakowania": {
+   "otwarcie_ms": 9.4,
+   "pierwszy_wynik_ms": 20.0,
+   "wszystkie_ms": 94.1,
+   "prywatna_MiB": 4.2,
+   "szczyt_prywatnej_MiB": 4.3,
+   "robocza_MiB": 263.1,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    19.3,
+    22.9
+   ]
+  },
+  "wagi_mapowane_skrot_calosci": {
+   "otwarcie_ms": 174.6,
+   "pierwszy_wynik_ms": 183.9,
+   "wszystkie_ms": 240.5,
+   "prywatna_MiB": 36.4,
+   "szczyt_prywatnej_MiB": 36.4,
+   "robocza_MiB": 518.6,
+   "identyczne_z_jednym_plikiem": true,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    181.2,
+    200.4
+   ]
+  },
+  "sesje_wszystkie": {
+   "otwarcie_ms": 383.0,
+   "pierwszy_wynik_ms": 384.5,
+   "wszystkie_ms": 393.4,
+   "prywatna_MiB": 267.3,
+   "szczyt_prywatnej_MiB": 291.2,
+   "robocza_MiB": 262.8,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    380.3,
+    407.2
+   ]
+  },
+  "sesje_na_zadanie": {
+   "otwarcie_ms": 0.4,
+   "pierwszy_wynik_ms": 53.0,
+   "wszystkie_ms": 396.9,
+   "prywatna_MiB": 267.8,
+   "szczyt_prywatnej_MiB": 298.9,
+   "robocza_MiB": 262.7,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    52.4,
+    53.8
+   ]
+  },
+  "na_zadanie_skrot_wagi": {
+   "otwarcie_ms": 0.4,
+   "pierwszy_wynik_ms": 32.4,
+   "wszystkie_ms": 225.1,
+   "prywatna_MiB": 267.9,
+   "szczyt_prywatnej_MiB": 267.9,
+   "robocza_MiB": 518.9,
+   "identyczne_z_jednym_plikiem": false,
+   "zgodne_1e-5": true,
+   "zakres_pierwszego_ms": [
+    31.7,
+    33.3
+   ]
+  }
+ },
+ "uszkodzona_5": {
+  "wagi_obok galaz 3": "wynik bez zmian",
+  "wagi_obok galaz 5": "INNY WYNIK BEZ BŁĘDU",
+  "wagi_mapowane_skrot_calosci galaz 3": "ValueError: Zmieniony plik wag",
+  "wagi_mapowane_skrot_calosci galaz 5": "ValueError: Zmieniony plik wag",
+  "na_zadanie_skrot_wagi galaz 3": "wynik bez zmian",
+  "na_zadanie_skrot_wagi galaz 5": "ValueError: Zmieniona waga 5"
+ },
+ "wersje": {
+  "onnxruntime": "1.32.0",
+  "numpy": "2.5.5",
+  "python": "3.14.6"
+ }
+}

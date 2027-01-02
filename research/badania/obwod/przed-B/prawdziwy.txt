@@ -1,0 +1,23 @@
+zmniejszony graf 56828825
+ms15 STOP ValidationError No Op registered for SimplifiedLayerNormalization with domain_version of 14
+
+==> Context: Bad node spec for node. Name: /model/layers.0/input_layernorm/LayerNorm OpType: SimplifiedLayerNormalization
+Traceback (most recent call last):
+  File "<brudnopis>\etapa\prawdziwy.py", line 24, in <module>
+    gr=reader._Graph(raw,sha)
+  File "<brudnopis>/etapa/reader-A-ms15-d64\reader.py", line 142, in __init__
+    onnx.checker.check_model(model)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "<dom>\Documents\<projekt>\aim\.venv\Lib\site-packages\onnx\checker.py", line 189, in check_model
+    C.check_model(
+    ~~~~~~~~~~~~~^
+        protobuf_string,
+        ^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        check_external_data_files,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+onnx.onnx_cpp2py_export.checker.ValidationError: No Op registered for SimplifiedLayerNormalization with domain_version of 14
+
+==> Context: Bad node spec for node. Name: /model/layers.0/input_layernorm/LayerNorm OpType: SimplifiedLayerNormalization

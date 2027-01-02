@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<dom>\Documents\<projekt>\aim\dist\claude-male-modele\etap1a\ocena2.py", line 216, in <module>
+    result = {"ścisły": score(model, data["blocks"])}
+                                     ~~~~^^^^^^^^^^
+KeyError: 'blocks'

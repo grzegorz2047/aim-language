@@ -1,0 +1,59 @@
+memory limit: on
+FORECAST 4.7 minutes at most
+18 s changes ready
+147 s texts 32/64
+SAVED raw-zagadka5.json texts 32 seconds 147
+276 s texts 64/64
+SAVED raw-zagadka5.json texts 64 seconds 277
+
+DONE zagadka5.json sha256 8185323c391a8691037cc5498144a6248ba500b1aa6ccc680699ebdf1e7eecae raw 9f0d83c86ae553528706b7d1f06d4687561c4dbe97c25f49ba2fb6313328656b seconds 277 texts 64 conditions 36 numpy 2.5.3 python 3.13.18
+
+CHECKS OK two neurons and the others do not add up: 1.8e-06; the first place differs between texts: 0.0e+00; a control has another length: 3.3e-16; own pass differs from Batch: 0.0e+00; the state without the note is not as computed: 1.0e-07; the state did not change as asked: 1.0e-05; the first place changed: 0.0e+00; writing the same again changes something: 0.0e+00; the answer and the note together give other log odds than the usual run: 7.3e-06; the same for one word: 1.9e-04; values that are not finite: 0.0e+00;
+
+HARM of the note +2.870 [+2.342 +3.421] ok
+   words where the pair's answer is a mark of at least 0.1 410 of 4096 | texts with any 58 | in one text 0 to 21 | the pair writes 0.765 of all growth along the mark, the first neuron 0.757 of that | part of the pair's squared length along the mark 0.991
+
+QUESTIONS. Harm of the change written without the note, as a part of the harm of the note
+   pair: wystarcza 0.565 [0.523 0.614] | is it this direction: nieswoiste | minus other neurons -0.917 [-1.062 -0.797] | minus random direction -0.887 [-1.028 -0.769] | draws that harm as much: 16
+   mark only: wystarcza 0.741 [0.702 0.782] | is it this direction: swoistość nierozstrzygnięta | minus other neurons -0.741 [-0.884 -0.627] | minus random direction -0.711 [-0.851 -0.600] | draws that harm as much: 16
+   other words: nierozstrzygnięte 0.496 [0.432 0.567]
+   the pair at its own words minus the pair at other words 0.069 [-0.020 0.175]
+   controls as long as the pair's change
+      other neurons: mean 1.482 [1.374 1.622] | draws (cosine with the mark or the pair) 1.078 (0.07) 1.315 (0.16) 1.355 (0.07) 1.394 (0.06) 1.469 (0.16) 1.520 (0.04) 1.623 (0.11) 2.100 (0.13)
+      random direction: mean 1.452 [1.345 1.589] | draws (cosine with the mark or the pair) 1.010 (0.02) 1.207 (0.02) 1.326 (0.07) 1.364 (0.04) 1.460 (0.04) 1.591 (0.01) 1.695 (0.04) 1.962 (0.07)
+
+BESIDE, no verdicts
+   pair without the mark 0.015 [0.009 0.022]
+   mark of the whole answer 1.052 [1.015 1.094]
+   pair of text +1 0.487 [0.383 0.611]
+   pair of text +2 0.512 [0.414 0.642]
+   pair of text +3 0.477 [0.379 0.599]
+   pair of text +4 0.509 [0.412 0.626]
+   pair times 0.5 0.123 [0.102 0.145]
+   pair times 1.5 1.205 [1.141 1.281]
+   pair turned round 0.346 [0.304 0.397]
+   pair spread evenly 0.070 [0.019 0.116]
+   first neuron 0.278 [0.247 0.311]
+   second neuron 0.037 [0.022 0.052]
+   whole answer 0.922 [0.890 0.955]
+   all but the pair 0.020 [-0.008 0.045]
+   with the note, part of the harm that disappears: pair held 1.038 [1.009 1.072]; mark taken away 1.061 [1.038 1.091];
+   rank correlations. given marks: +0.740 [+0.614 +0.832]; own marks: +0.163 [-0.054 +0.353]; harm of the controls, own marks: +0.897 [+0.839 +0.937]; harm of the note, own marks: +0.863 [+0.770 +0.930]; harm of the note, length of the note: +0.173 [-0.077 +0.417]; length of the note, own marks: +0.259 [+0.019 +0.484];
+   harm of one word per 0.1 of a mark from another text: asked from +1.770 [+1.392 +2.174]; to copy +0.529 [+0.182 +0.916]; explained 0.080 | words with such a mark at one of the three places 1420 harm 3.251, words with less than 0.05 at all three 3452 harm 0.645
+   does it harm the same words as the note, correlation over words without the means of text and place: pair 0.575; mark only 0.744; other neurons 0.405; random direction 0.409;
+   scores of the copying heads before the softmax, previous word minus start for L16.H0, copied place minus start for L17.H3, L18.H6, L18.H7, change from the run without the note
+      with the note: L16.H0 -0.944; L17.H3 -1.258; L18.H6 -1.096; L18.H7 -2.207;
+      pair: L16.H0 -0.969; L17.H3 -0.849; L18.H6 -0.867; L18.H7 -1.698;
+      mark only: L16.H0 -0.924; L17.H3 -0.994; L18.H6 -0.961; L18.H7 -1.854;
+      pair of text +1: L16.H0 -1.014; L17.H3 -0.786; L18.H6 -0.843; L18.H7 -1.636;
+      pair of text +2: L16.H0 -1.023; L17.H3 -0.747; L18.H6 -0.864; L18.H7 -1.610;
+      pair of text +3: L16.H0 -1.008; L17.H3 -0.749; L18.H6 -0.809; L18.H7 -1.635;
+      pair of text +4: L16.H0 -1.027; L17.H3 -0.733; L18.H6 -0.840; L18.H7 -1.631;
+   attention of the heads in layers 3 9 from the words asked from. Mean change from the run without the note
+      with the note: to the first place -0.205, to marked words +0.128 from 0.049; heads that look there more by 0.01: 63 of 63. Most: L9.H0 0.02+0.20 (first -0.24); L7.H1 0.02+0.19 (first -0.41); L5.H4 0.03+0.19 (first -0.43); L6.H1 0.03+0.19 (first -0.44); L7.H2 0.02+0.18 (first -0.40);
+      pair: to the first place -0.205, to marked words +0.132 from 0.049; heads that look there more by 0.01: 63 of 63. Most: L5.H4 0.03+0.22 (first -0.48); L7.H1 0.02+0.20 (first -0.43); L6.H1 0.03+0.20 (first -0.44); L5.H5 0.01+0.19 (first -0.39); L7.H2 0.02+0.19 (first -0.38);
+      mark only: to the first place -0.200, to marked words +0.134 from 0.049; heads that look there more by 0.01: 63 of 63. Most: L5.H4 0.03+0.20 (first -0.43); L7.H1 0.02+0.20 (first -0.40); L6.H1 0.03+0.19 (first -0.42); L7.H2 0.02+0.19 (first -0.37); L7.H8 0.06+0.19 (first -0.37);
+      other words: to the first place -0.185, to marked words +0.125 from 0.029; heads that look there more by 0.01: 63 of 63. Most: L5.H4 0.01+0.20 (first -0.46); L6.H1 0.01+0.19 (first -0.42); L7.H8 0.03+0.18 (first -0.36); L7.H1 0.01+0.18 (first -0.40); L5.H3 0.02+0.18 (first -0.34);
+
+VERDICTS {"pair": "wystarcza", "mark only": "wystarcza", "other words": "nierozstrzygnięte", "pair, this direction": "nieswoiste", "mark only, this direction": "swoistość nierozstrzygnięta"}
+READING reakcja pary bez dopisku: co najmniej połowa szkody; inne kierunki tej długości szkodzą co najmniej podobnie, inne dają średnio 148% i 145%; zatrzymanie pary przy dopisku zabiera co najmniej połowę szkody; sam znacznik z zapisu pary: co najmniej połowa szkody, nie wiadomo, czy liczy się jego kierunek; zapis pary bez znacznika: najwyżej 15% szkody; zmiana pary z innego tekstu, w tych samych miejscach: nierozstrzygnięte; WNIOSEK: o znacznikach nic nie wynika

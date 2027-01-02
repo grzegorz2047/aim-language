@@ -1,0 +1,58 @@
+{
+ "grafy": [
+  {
+   "graf": "gemma",
+   "nowa_architektura": true,
+   "nazwane_węzły": 0.943,
+   "do_oceny": true,
+   "rodzaje": 4,
+   "narzędzie": "0/4",
+   "precyzja_raportu": 0.0,
+   "z_podziałem": "0/4",
+   "odniesienie": "3/4",
+   "precyzja_odniesienia": 0.031
+  },
+  {
+   "graf": "granite",
+   "nowa_architektura": true,
+   "nazwane_węzły": 0.967,
+   "do_oceny": true,
+   "rodzaje": 6,
+   "narzędzie": "0/6",
+   "precyzja_raportu": 0.0,
+   "błąd": "'blocks'",
+   "odniesienie": "3/6",
+   "precyzja_odniesienia": 0.048
+  },
+  {
+   "graf": "llama",
+   "nowa_architektura": false,
+   "nazwane_węzły": 0.95,
+   "do_oceny": true,
+   "rodzaje": 3,
+   "narzędzie": "2/3",
+   "precyzja_raportu": 0.354,
+   "z_podziałem": "2/3",
+   "rozbity": "3/3",
+   "odniesienie": "3/3",
+   "precyzja_odniesienia": 0.014
+  },
+  {
+   "graf": "lfm2",
+   "nowa_architektura": false,
+   "nazwane_węzły": 0.918,
+   "do_oceny": true,
+   "rodzaje": 6,
+   "narzędzie": "0/6",
+   "precyzja_raportu": 0.0,
+   "z_podziałem": "0/6",
+   "odniesienie": "5/6",
+   "precyzja_odniesienia": 0.036
+  }
+ ],
+ "łącznie": "2/19",
+ "udział": 0.105,
+ "najsłabszy_graf": 0.0,
+ "najniższa_precyzja_raportu": 0.0,
+ "decyzja": "nie przechodzi"
+}

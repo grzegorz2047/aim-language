@@ -1,0 +1,2512 @@
+{
+ "bloom": {
+  "wejsc": 2,
+  "wyjsc": 49,
+  "dzialan": 3436,
+  "typy_wejsc": {
+   "INT64": 2
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 48,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 2,
+  "wyjscia_bliznieta": 48,
+  "nazwy_do_zmiany": 48,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "sequence_length"
+  ],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     250880
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size x num_heads",
+     64,
+     "past_sequence_length + 1"
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size x num_heads",
+     "past_sequence_length + 1",
+     64
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size x num_heads",
+     64,
+     "past_sequence_length + 1"
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size x num_heads",
+     "past_sequence_length + 1",
+     64
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size x num_heads",
+     64,
+     "past_sequence_length + 1"
+    ]
+   ]
+  ]
+ },
+ "chat_pragmatics": {
+  "wejsc": 1,
+  "wyjsc": 3,
+  "dzialan": 8,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "?"
+  ],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "features",
+    "FLOAT",
+    [
+     "?",
+     384
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "thought_logits",
+    "FLOAT",
+    [
+     "?",
+     12
+    ]
+   ],
+   [
+    "action_logits",
+    "FLOAT",
+    [
+     "?",
+     5
+    ]
+   ],
+   [
+    "auto_conf",
+    "FLOAT",
+    [
+     "?",
+     1
+    ]
+   ]
+  ]
+ },
+ "chat_recall": {
+  "wejsc": 1,
+  "wyjsc": 1,
+  "dzialan": 4,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "?"
+  ],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "features",
+    "FLOAT",
+    [
+     "?",
+     512
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "embedding",
+    "FLOAT",
+    [
+     "?",
+     64
+    ]
+   ]
+  ]
+ },
+ "crate_exit_gen12": {
+  "wejsc": 1,
+  "wyjsc": 1,
+  "dzialan": 8,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch"
+  ],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "x",
+    "FLOAT",
+    [
+     "batch",
+     51
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch",
+     8
+    ]
+   ]
+  ]
+ },
+ "dataforge_policy": {
+  "wejsc": 1,
+  "wyjsc": 1,
+  "dzialan": 8,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "x",
+    "FLOAT",
+    [
+     1,
+     48
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     1,
+     30
+    ]
+   ]
+  ]
+ },
+ "ettin": {
+  "wejsc": 47,
+  "wyjsc": 45,
+  "dzialan": 368,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 44
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 46,
+  "wyjscia_bliznieta": 44,
+  "nazwy_do_zmiany": 88,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 22,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "position_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "past_sequence_length",
+     64
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     50368
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     12,
+     "total_sequence_length",
+     64
+    ]
+   ]
+  ]
+ },
+ "falcon": {
+  "wejsc": 99,
+  "wyjsc": 97,
+  "dzialan": 653,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 96
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 48,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 96,
+  "wyjscia_bliznieta": 96,
+  "nazwy_do_zmiany": 192,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 72,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "num_logits_to_keep",
+    "INT64",
+    []
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     2,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     2,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     896,
+     4
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "num_logits_to_keep",
+     32768
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     896,
+     4
+    ]
+   ],
+   [
+    "present_ssm.0",
+    "FLOAT",
+    [
+     "batch_size",
+     24,
+     32,
+     64
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     64
+    ]
+   ]
+  ]
+ },
+ "gemma": {
+  "wejsc": 38,
+  "wyjsc": 37,
+  "dzialan": 421,
+  "typy_wejsc": {
+   "INT64": 2,
+   "FLOAT": 36
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 36,
+  "wyjscia_bliznieta": 36,
+  "nazwy_do_zmiany": 72,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 18,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "past_sequence_length",
+     256
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "past_sequence_length",
+     256
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "past_sequence_length",
+     256
+    ]
+   ],
+   [
+    "past_key_values.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "past_sequence_length",
+     256
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     262144
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "total_sequence_length",
+     256
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "total_sequence_length",
+     256
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "total_sequence_length",
+     256
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "total_sequence_length",
+     256
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     1,
+     "total_sequence_length",
+     256
+    ]
+   ]
+  ]
+ },
+ "granite": {
+  "wejsc": 67,
+  "wyjsc": 65,
+  "dzialan": 845,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 64
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 56,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 64,
+  "wyjscia_bliznieta": 64,
+  "nazwy_do_zmiany": 128,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 123,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "num_logits_to_keep",
+    "INT64",
+    []
+   ],
+   [
+    "past_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     1792,
+     4
+    ]
+   ],
+   [
+    "past_ssm.0",
+    "FLOAT",
+    [
+     "batch_size",
+     48,
+     32,
+     128
+    ]
+   ],
+   [
+    "past_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     1792,
+     4
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "num_logits_to_keep",
+     100352
+    ]
+   ],
+   [
+    "present_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     1792,
+     4
+    ]
+   ],
+   [
+    "present_ssm.0",
+    "FLOAT",
+    [
+     "batch_size",
+     48,
+     32,
+     128
+    ]
+   ],
+   [
+    "present_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     1792,
+     4
+    ]
+   ],
+   [
+    "present_ssm.1",
+    "FLOAT",
+    [
+     "batch_size",
+     48,
+     32,
+     128
+    ]
+   ],
+   [
+    "present_conv.2",
+    "FLOAT",
+    [
+     "batch_size",
+     1792,
+     4
+    ]
+   ]
+  ]
+ },
+ "lfm25": {
+  "wejsc": 23,
+  "wyjsc": 21,
+  "dzialan": 348,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 20
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 22,
+  "wyjscia_bliznieta": 20,
+  "nazwy_do_zmiany": 40,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 14,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "position_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "past_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "past_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "past_key_values.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     64
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     65536
+    ]
+   ],
+   [
+    "present_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "present_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.2.value",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present_conv.3",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ]
+  ]
+ },
+ "lfm2": {
+  "wejsc": 25,
+  "wyjsc": 23,
+  "dzialan": 378,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 22
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 22,
+  "wyjscia_bliznieta": 22,
+  "nazwy_do_zmiany": 44,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 16,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "num_logits_to_keep",
+    "INT64",
+    []
+   ],
+   [
+    "past_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "past_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "past_key_values.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     64
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "num_logits_to_keep",
+     65536
+    ]
+   ],
+   [
+    "present_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "present_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.2.value",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present_conv.3",
+    "FLOAT",
+    [
+     "batch_size",
+     1024,
+     3
+    ]
+   ]
+  ]
+ },
+ "lfm3": {
+  "wejsc": 39,
+  "wyjsc": 36,
+  "dzialan": 704,
+  "typy_wejsc": {
+   "INT64": 4,
+   "FLOAT": 35
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 37,
+  "wyjscia_bliznieta": 35,
+  "nazwy_do_zmiany": 70,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 24,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "position_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "logits_to_keep",
+    "INT64",
+    [
+     1
+    ]
+   ],
+   [
+    "past_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     2048,
+     7
+    ]
+   ],
+   [
+    "past_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     2048,
+     7
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "num_logits",
+     128000
+    ]
+   ],
+   [
+    "present_conv.0",
+    "FLOAT",
+    [
+     "batch_size",
+     2048,
+     7
+    ]
+   ],
+   [
+    "present_conv.1",
+    "FLOAT",
+    [
+     "batch_size",
+     2048,
+     7
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.2.value",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present_conv.3",
+    "FLOAT",
+    [
+     "batch_size",
+     2048,
+     7
+    ]
+   ]
+  ]
+ },
+ "llama": {
+  "wejsc": 34,
+  "wyjsc": 33,
+  "dzialan": 220,
+  "typy_wejsc": {
+   "INT64": 2,
+   "FLOAT": 32
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 32,
+  "wyjscia_bliznieta": 32,
+  "nazwy_do_zmiany": 64,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 47,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     64
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     128256
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     64
+    ]
+   ]
+  ]
+ },
+ "nanochat": {
+  "wejsc": 66,
+  "wyjsc": 65,
+  "dzialan": 1218,
+  "typy_wejsc": {
+   "INT64": 2,
+   "FLOAT": 64
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 64,
+  "wyjscia_bliznieta": 64,
+  "nazwy_do_zmiany": 128,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 96,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "past_sequence_length",
+     128
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     65536
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     16,
+     "total_sequence_length",
+     128
+    ]
+   ]
+  ]
+ },
+ "npc_brain": {
+  "wejsc": 1,
+  "wyjsc": 3,
+  "dzialan": 12,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "features",
+    "FLOAT",
+    [
+     1,
+     330
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "intent_logits",
+    "FLOAT",
+    [
+     1,
+     13
+    ]
+   ],
+   [
+    "entity_logits",
+    "FLOAT",
+    [
+     1,
+     15
+    ]
+   ],
+   [
+    "tactic_logits",
+    "FLOAT",
+    [
+     1,
+     6
+    ]
+   ]
+  ]
+ },
+ "npc_ner": {
+  "wejsc": 1,
+  "wyjsc": 1,
+  "dzialan": 8,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "seq_len"
+  ],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "token_features",
+    "FLOAT",
+    [
+     "seq_len",
+     192
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "tag_logits",
+    "FLOAT",
+    [
+     "seq_len",
+     4
+    ]
+   ]
+  ]
+ },
+ "npc_nlg": {
+  "wejsc": 1,
+  "wyjsc": 4,
+  "dzialan": 14,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 2,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "discourse_features",
+    "FLOAT",
+    [
+     1,
+     96
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "opening_logits",
+    "FLOAT",
+    [
+     1,
+     6
+    ]
+   ],
+   [
+    "frame_logits",
+    "FLOAT",
+    [
+     1,
+     4
+    ]
+   ],
+   [
+    "memory_logits",
+    "FLOAT",
+    [
+     1,
+     5
+    ]
+   ],
+   [
+    "closing_logits",
+    "FLOAT",
+    [
+     1,
+     5
+    ]
+   ]
+  ]
+ },
+ "npc_retriever": {
+  "wejsc": 1,
+  "wyjsc": 1,
+  "dzialan": 5,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch"
+  ],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "text_features",
+    "FLOAT",
+    [
+     "batch",
+     512
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "embeddings",
+    "FLOAT",
+    [
+     "batch",
+     64
+    ]
+   ]
+  ]
+ },
+ "olmo": {
+  "wejsc": 66,
+  "wyjsc": 65,
+  "dzialan": 555,
+  "typy_wejsc": {
+   "INT64": 2,
+   "FLOAT": 64
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 64,
+  "wyjscia_bliznieta": 64,
+  "nazwy_do_zmiany": 128,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 32,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "past_sequence_length",
+     128
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     100278
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     32,
+     "total_sequence_length",
+     128
+    ]
+   ]
+  ]
+ },
+ "phi3s": {
+  "wejsc": 66,
+  "wyjsc": 65,
+  "dzialan": 793,
+  "typy_wejsc": {
+   "INT64": 2,
+   "FLOAT16": 64
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 64,
+  "wyjscia_bliznieta": 64,
+  "nazwy_do_zmiany": 128,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 95,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.value",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "past_sequence_length",
+     128
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT16",
+    [
+     "batch_size",
+     "sequence_length",
+     100352
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     8,
+     "total_sequence_length",
+     128
+    ]
+   ]
+  ]
+ },
+ "qwen35-tekst": {
+  "wejsc": 99,
+  "wyjsc": 93,
+  "dzialan": 2062,
+  "typy_wejsc": {
+   "INT64": 5,
+   "FLOAT16": 63,
+   "FLOAT": 30,
+   "INT32": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [
+   "past.1.ple_tokens"
+  ],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 92,
+  "wyjscia_bliznieta": 90,
+  "nazwy_do_zmiany": 184,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "kv_cache_dim",
+   "max_cache_length",
+   "past_sequence_length",
+   "rotary_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 272,
+  "wejscia": [
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "position_ids",
+    "INT64",
+    [
+     3,
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "inputs_embeds",
+    "FLOAT16",
+    [
+     "batch_size",
+     "sequence_length",
+     2048
+    ]
+   ],
+   [
+    "past_key_values.3.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "past_sequence_length",
+     "kv_cache_dim"
+    ]
+   ],
+   [
+    "past_key_values.7.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "past_sequence_length",
+     "kv_cache_dim"
+    ]
+   ],
+   [
+    "past_key_values.11.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "past_sequence_length",
+     "kv_cache_dim"
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT16",
+    [
+     "batch_size",
+     1,
+     248320
+    ]
+   ],
+   [
+    "present.3.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     "kv_cache_dim"
+    ]
+   ],
+   [
+    "present.7.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     "kv_cache_dim"
+    ]
+   ],
+   [
+    "present.11.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     "kv_cache_dim"
+    ]
+   ],
+   [
+    "present.15.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     "kv_cache_dim"
+    ]
+   ],
+   [
+    "present.19.key",
+    "FLOAT16",
+    [
+     "batch_size",
+     2,
+     "total_sequence_length",
+     "kv_cache_dim"
+    ]
+   ]
+  ]
+ },
+ "rsi_synth_best": {
+  "wejsc": 1,
+  "wyjsc": 1,
+  "dzialan": 8,
+  "typy_wejsc": {
+   "FLOAT": 1
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 0,
+  "wyjscia_bliznieta": 0,
+  "nazwy_do_zmiany": 0,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [],
+  "wielowynikowe": 0,
+  "wejscia": [
+   [
+    "x",
+    "FLOAT",
+    [
+     1,
+     100
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     1,
+     12
+    ]
+   ]
+  ]
+ },
+ "smol135-fp32": {
+  "wejsc": 63,
+  "wyjsc": 61,
+  "dzialan": 460,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 60
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 62,
+  "wyjscia_bliznieta": 60,
+  "nazwy_do_zmiany": 120,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 89,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "position_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "past_sequence_length",
+     64
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "past_sequence_length",
+     64
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     49152
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "total_sequence_length",
+     64
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     3,
+     "total_sequence_length",
+     64
+    ]
+   ]
+  ]
+ },
+ "smollm3": {
+  "wejsc": 75,
+  "wyjsc": 73,
+  "dzialan": 496,
+  "typy_wejsc": {
+   "INT64": 3,
+   "FLOAT": 72
+  },
+  "wejscia_bez_uzycia": [],
+  "wyjscie_to_wejscie": [],
+  "wyjscie_to_waga": [],
+  "wyjscia_powtorzone": 0,
+  "wyjscia_uzyte_dalej": 0,
+  "wyjscia_bez_danych": [],
+  "wejscia_bliznieta": 74,
+  "wyjscia_bliznieta": 72,
+  "nazwy_do_zmiany": 144,
+  "wagi_jako_wejscia": 0,
+  "wymiary": [
+   "batch_size",
+   "past_sequence_length",
+   "sequence_length",
+   "total_sequence_length"
+  ],
+  "wielowynikowe": 107,
+  "wejscia": [
+   [
+    "input_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "attention_mask",
+    "INT64",
+    [
+     "batch_size",
+     "total_sequence_length"
+    ]
+   ],
+   [
+    "position_ids",
+    "INT64",
+    [
+     "batch_size",
+     "sequence_length"
+    ]
+   ],
+   [
+    "past_key_values.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "past_sequence_length",
+     128
+    ]
+   ],
+   [
+    "past_key_values.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "past_sequence_length",
+     128
+    ]
+   ]
+  ],
+  "wyjscia": [
+   [
+    "logits",
+    "FLOAT",
+    [
+     "batch_size",
+     "sequence_length",
+     128256
+    ]
+   ],
+   [
+    "present.0.key",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.0.value",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.key",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.1.value",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ],
+   [
+    "present.2.key",
+    "FLOAT",
+    [
+     "batch_size",
+     4,
+     "total_sequence_length",
+     128
+    ]
+   ]
+  ]
+ }
+}

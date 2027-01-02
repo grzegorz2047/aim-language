@@ -1,0 +1,79 @@
+{
+ "ścisły": {
+  "nazwane_węzły": 0.943,
+  "do_oceny": true,
+  "rodzaje": {
+   "Add_1": {
+    "egzemplarze": 18,
+    "jeden operator": true
+   },
+   "Add_2": {
+    "egzemplarze": 18,
+    "jeden operator": true
+   },
+   "attn": {
+    "egzemplarze": 18,
+    "węzły": 11,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "input_layernorm": {
+    "egzemplarze": 18,
+    "jeden operator": true
+   },
+   "mlp": {
+    "egzemplarze": 18,
+    "węzły": 5,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "norma głowicy": {
+    "egzemplarze": 36,
+    "węzły": 3,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   },
+   "post_attention_layernorm": {
+    "egzemplarze": 18,
+    "jeden operator": true
+   },
+   "post_feedforward_layernorm": {
+    "egzemplarze": 18,
+    "jeden operator": true
+   },
+   "pre_feedforward_layernorm": {
+    "egzemplarze": 18,
+    "jeden operator": true
+   },
+   "warstwa: Add_1+Add_2+attn+input_layernorm+mlp+post_attention_layernorm+post_feedforward_layernorm+pre_feedforward_layernorm": {
+    "egzemplarze": 18,
+    "węzły": 22,
+    "jeden operator": false,
+    "znaleziony_ścisły": false,
+    "znaleziony_z_podziałem": false,
+    "pokrycie": 0.0,
+    "precyzja": 0.0,
+    "rodzaje": 0
+   }
+  },
+  "ścisłe": "0/4",
+  "z_podziałem": "0/4",
+  "propozycje": 0,
+  "trafione_propozycje": 0,
+  "objętość_poza_wzorcem": 0,
+  "precyzja_raportu": 0.0,
+  "pominięte_warstwy": []
+ }
+}

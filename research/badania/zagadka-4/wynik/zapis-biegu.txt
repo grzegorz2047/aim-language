@@ -1,0 +1,71 @@
+memory limit: on
+FORECAST 5.2 minutes at most, usually two thirds of it
+26 s texts 32/64, sizes
+92 s texts 32/64, parts
+SAVED raw-zagadka4.json texts 32 seconds 112
+192 s texts 64/64, parts
+SAVED raw-zagadka4.json texts 64 seconds 212
+
+DONE zagadka4.json sha256 89e2eb896d4f3cd24d15acb8fd7048c0d19e829d9c051960ebae570b0aa85d34 seconds 213 texts 64 conditions 42 numpy 2.5.3 python 3.13.18
+
+CHECKS OK own pass differs from Batch: 0.0e+00; the note does not have the size asked for: 1.2e-07; the first place differs between texts or sizes: 0.0e+00; writing the same again changes something: 0.0e+00; the note at its usual size changes something: 0.0e+00; writing everything does not give the run without the note: 0.0e+00; two neurons and the others do not add up: 1.5e-06; a random change has another length: 2.5e-08; values that are not finite: 0.0e+00;
+
+HARM +3.332 [+2.765 +3.907] ok | note 0.0: +3.332 [+2.765 +3.907] | note 0.5: +2.973 [+2.509 +3.437] | note 1.0: +0.000 [+0.000 +0.000] | note 1.5: -6.230 [-6.609 -5.859]
+   scores of the copying heads before the softmax, previous word minus start for L16.H0, copied place minus start for L17.H3, L18.H6, L18.H7 
+      L16.H0 clean +2.819, note 0.0: +0.983, note 0.5: +0.645, note 1.5: -0.830 
+      L17.H3 clean -0.237, note 0.0: +1.515, note 0.5: +1.218, note 1.5: -1.864 
+      L18.H6 clean +2.089, note 0.0: +1.282, note 0.5: +1.014, note 1.5: -2.235 
+      L18.H7 clean -0.822, note 0.0: +2.499, note 0.5: +1.974, note 1.5: -2.962
+
+A. MARKS. Words with at least this part of the write at the first place: first copy, repeat
+   L2 length at the first place 1001.5, words in each half 2048
+      note 0.0: 0.1: 4, 12; 0.25: 0, 1; 0.5: 0, 0; texts with any 1 | longest write 0.267
+      note 0.5: 0.1: 21, 128; 0.25: 1, 3; 0.5: 0, 0; texts with any 3 | longest write 0.396
+      note 1.0: 0.1: 190, 703; 0.25: 6, 23; 0.5: 0, 1; texts with any 17 | longest write 0.542
+      note 1.5: 0.1: 708, 1509; 0.25: 44, 252; 0.5: 1, 2; texts with any 61 | longest write 0.702
+      the note adds [6, 22] removes [0, 0] | no mark crosses the line: 47 texts, harm 2.916, largest change there 0.220 | every change below 0.1: 0 texts, harm none
+   L11 length at the first place 20568.0, words in each half 2048
+      note 0.0: 0.1: 0, 1; 0.25: 0, 0; 0.5: 0, 0; texts with any 0 | longest write 0.229
+      note 0.5: 0.1: 0, 3; 0.25: 0, 1; 0.5: 0, 0; texts with any 1 | longest write 0.286
+      note 1.0: 0.1: 1, 46; 0.25: 0, 23; 0.5: 0, 1; texts with any 17 | longest write 0.642
+      note 1.5: 0.1: 39, 224; 0.25: 17, 114; 0.5: 6, 36; texts with any 47 | longest write 0.880
+      the note adds [0, 23] removes [0, 0] | no mark crosses the line: 47 texts, harm 2.699, largest change there 0.226 | every change below 0.1: 37 texts, harm 2.128
+   in both parts at once: no mark crosses the line: 37 texts, harm 2.349 | every change below 0.1: 0 texts, harm none
+   part of the marks written by the two neurons: all 0.844, added by the note 0.844
+
+B. WHAT THE HARM NEEDS: the part of the harm that disappears when the part is held. The weaker note is read from the curve of the third trial
+   L2.MLP potrzebna 1.046 [1.030 1.065] = note weaker by 1.00 or more | random change -1.330 [-1.629 -1.106] | a random change does not help | margins L16.H0 +1.008; L17.H3 +1.557; L18.H6 +1.394; L18.H7 +2.637;
+   L11.MLP nierozstrzygnięte 0.105 [0.062 0.154] = note weaker by 0.04 | random change -0.446 [-0.534 -0.374] | not read, share at most 0.15 | margins L16.H0 +0.147; L17.H3 +0.187; L18.H6 -0.089; L18.H7 -0.424;
+   the two neurons alone 1.036 [1.010 1.067] = note weaker by 1.00 or more | of the whole part 0.991 [0.970 1.013] | margins L16.H0 +1.086; L17.H3 +1.459; L18.H6 +1.422; L18.H7 +2.594;
+   layers 2 15 together 0.387 [0.229 0.510] = note weaker by 0.13 | margins L16.H0 -1.888; L17.H3 +2.309; L18.H6 +0.641; L18.H7 +1.146;
+   L11 minus L10 0.565 [0.482 0.668] | L11 minus L12 0.170 [0.124 0.225] | L11 next to them: nie pytamy
+      L2.MLP held 1.046 [1.030 1.065] = note weaker by 1.00 or more | margins L16.H0 +1.008; L17.H3 +1.557; L18.H6 +1.394; L18.H7 +2.637;
+      L3.MLP held 0.051 [0.033 0.068] = note weaker by 0.02 | margins L16.H0 -0.059; L17.H3 +0.133; L18.H6 +0.078; L18.H7 +0.168;
+      L4.MLP held -0.038 [-0.061 -0.018] = note weaker by 0.00 | margins L16.H0 -0.145; L17.H3 +0.090; L18.H6 +0.025; L18.H7 +0.098;
+      L5.MLP held 0.049 [0.025 0.073] = note weaker by 0.02 | margins L16.H0 +0.081; L17.H3 +0.165; L18.H6 +0.155; L18.H7 +0.273;
+      L6.MLP held -0.079 [-0.115 -0.047] = note weaker by 0.00 | margins L16.H0 -0.064; L17.H3 +0.253; L18.H6 +0.095; L18.H7 -0.005;
+      L7.MLP held 0.142 [0.107 0.176] = note weaker by 0.05 | margins L16.H0 +0.065; L17.H3 +0.364; L18.H6 +0.249; L18.H7 +0.397;
+      L8.MLP held -0.305 [-0.419 -0.214] = note weaker by 0.00 | margins L16.H0 +1.342; L17.H3 -0.067; L18.H6 -0.467; L18.H7 -0.852;
+      L9.MLP held -0.178 [-0.249 -0.105] = note weaker by 0.00 | margins L16.H0 -0.169; L17.H3 +0.168; L18.H6 +0.077; L18.H7 +0.655;
+      L10.MLP held -0.460 [-0.550 -0.391] = note weaker by 0.00 | margins L16.H0 -0.685; L17.H3 +0.315; L18.H6 +0.016; L18.H7 +0.783;
+      L11.MLP held 0.105 [0.062 0.154] = note weaker by 0.04 | margins L16.H0 +0.147; L17.H3 +0.187; L18.H6 -0.089; L18.H7 -0.424;
+      L12.MLP held -0.065 [-0.083 -0.048] = note weaker by 0.00 | margins L16.H0 +0.153; L17.H3 -0.216; L18.H6 -0.067; L18.H7 -0.284;
+      L13.MLP held -0.064 [-0.086 -0.045] = note weaker by 0.00 | margins L16.H0 +0.096; L17.H3 -0.058; L18.H6 -0.061; L18.H7 -0.189;
+      L14.MLP held 0.057 [0.043 0.072] = note weaker by 0.02 | margins L16.H0 +0.066; L17.H3 +0.252; L18.H6 +0.187; L18.H7 +0.305;
+      L15.MLP held -0.008 [-0.030 0.013] = note weaker by 0.00 | margins L16.H0 -0.293; L17.H3 -0.060; L18.H6 -0.144; L18.H7 +0.024;
+      L16.MLP held -0.409 [-0.481 -0.355] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 -2.024; L18.H6 -0.438; L18.H7 -0.811; among the copying heads
+      L17.MLP held -0.400 [-0.478 -0.341] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 -0.544; L18.H7 -1.175; among the copying heads
+      L18.MLP held -0.160 [-0.186 -0.136] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; among the copying heads
+      L19.MLP held -0.070 [-0.093 -0.048] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L20.MLP held -0.070 [-0.098 -0.048] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L21.MLP held -0.025 [-0.042 -0.009] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L22.MLP held 0.025 [0.012 0.038] = note weaker by 0.01 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L23.MLP held 0.009 [-0.004 0.021] = note weaker by 0.00 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L24.MLP held 0.082 [0.071 0.092] = note weaker by 0.03 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L25.MLP held 0.028 [0.022 0.033] = note weaker by 0.01 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L26.MLP held 0.036 [0.029 0.043] = note weaker by 0.01 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L27.MLP held 0.027 [0.018 0.035] = note weaker by 0.01 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L28.MLP held 0.017 [0.001 0.030] = note weaker by 0.01 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+      L29.MLP held 0.144 [0.125 0.163] = note weaker by 0.05 | margins L16.H0 +0.000; L17.H3 +0.000; L18.H6 +0.000; L18.H7 +0.000; after the copying heads
+
+VERDICTS {"L2": "potrzebna", "L11": "nierozstrzygnięte"}

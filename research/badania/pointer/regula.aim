@@ -1,0 +1,68 @@
+# Podpowiadanie powtórzeń: gdzie wcześniej stało to samo co teraz i jaki token był zaraz potem.
+# Bez uczonych wag i dla tekstu dowolnej długości. ids to sam tekst, bez znaku początku.
+# Wiersz i mówi o tokenie, który przyjdzie po miejscu i. Patrzy tylko na miejsca do i włącznie.
+
+# To samo porównanie o jeden token wcześniej: przesunięcie w dół i w prawo.
+fn token_wczesniej(x: [f32; "b", "t", "t"]) -> [f32; "b", "t", "t"] {
+    let o_jeden = Constant(value=i64 [0, 1, 1, 0, -1, -1])
+    let zero = Constant(value=f32 0.0)
+    let y = Pad(x, o_jeden, zero)
+    return y
+}
+
+# Ile tokenów z rzędu, kończąc na i, zgadza się z tymi, które stały tuż przed miejscem k: od 0 do 4.
+fn zgodnosc_miejsc(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    let przesuniecie = Constant(value=i64 [0, 1, 0, -1])
+    let brak = Constant(value=i64 -1)
+    let przed = Pad(ids, przesuniecie, brak)
+    let biezace = Unsqueeze(ids, ax2)
+    let notatki = Unsqueeze(przed, ax1)
+    let zgodne = Equal(biezace, notatki)
+    let zgodne_f = Cast(zgodne, to=1)
+    let jeden = Trilu(zgodne_f, upper=0)
+    let s1 = token_wczesniej(jeden)
+    let dwa = Mul(jeden, s1)
+    let s2 = token_wczesniej(s1)
+    let trzy = Mul(dwa, s2)
+    let s3 = token_wczesniej(s2)
+    let cztery = Mul(trzy, s3)
+    let suma2 = Add(jeden, dwa)
+    let suma3 = Add(suma2, trzy)
+    let dlugosc = Add(suma3, cztery)
+    return dlugosc
+}
+
+# Długość najlepszej zgodności. Zero oznacza brak podpowiedzi.
+fn dlugosc(ids: [i64; "b", "t"]) -> [f32; "b", "t"] {
+    let z = zgodnosc_miejsc(ids)
+    let najlepsza = ReduceMax(z, axes=[2], keepdims=0)
+    return najlepsza
+}
+
+# 1 przy miejscach z najdłuższą zgodnością.
+fn miejsca(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let zero = Constant(value=f32 0.0)
+    let z = zgodnosc_miejsc(ids)
+    let najlepsza = ReduceMax(z, axes=[2], keepdims=1)
+    let rowna = Equal(z, najlepsza)
+    let jest = Greater(z, zero)
+    let dobre = And(rowna, jest)
+    let wynik = Cast(dobre, to=1)
+    return wynik
+}
+
+# Ile miejsc podpowiada token stojący w miejscu k. To samo słowo z kilku miejsc zbiera głosy razem.
+# Prawdopodobieństwo podpowiedzi to głosy podzielone przez liczbę miejsc.
+fn glosy(ids: [i64; "b", "t"]) -> [f32; "b", "t", "t"] {
+    let ax1 = Constant(value=i64 [1])
+    let ax2 = Constant(value=i64 [2])
+    let m = miejsca(ids)
+    let a = Unsqueeze(ids, ax2)
+    let b = Unsqueeze(ids, ax1)
+    let ten_sam = Equal(a, b)
+    let ten_sam_f = Cast(ten_sam, to=1)
+    let wynik = MatMul(m, ten_sam_f)
+    return wynik
+}

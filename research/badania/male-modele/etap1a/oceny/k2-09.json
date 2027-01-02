@@ -1,0 +1,51 @@
+{
+ "rodzaje": {
+  "MLP": {
+   "egzemplarze": 28,
+   "węzły": 6,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 28
+  },
+  "RoPE": {
+   "egzemplarze": 56,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": true,
+   "wystąpienia": 56
+  },
+  "norma RMS": {
+   "egzemplarze": 57,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 57
+  },
+  "rdzeń uwagi": {
+   "egzemplarze": 28,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 28
+  },
+  "warstwa": {
+   "egzemplarze": 28,
+   "węzły": 17,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 28
+  }
+ },
+ "znalezione": "5/5",
+ "bez pojedynczych operatorów": "2/2"
+}

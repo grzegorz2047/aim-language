@@ -1,0 +1,22 @@
+{
+ "args": [
+  "--model",
+  "<brudnopis>/zapas-smol/model",
+  "zapas",
+  "--ciagi",
+  "64",
+  "--ziarno",
+  "31001",
+  "--ile",
+  "100",
+  "--zapisz",
+  "<brudnopis>/zapas-smol/bieg1.json"
+ ],
+ "sekundy": 7.6,
+ "szczyt_bajtow": 2487521280,
+ "przerwane": [
+  "pamiec"
+ ],
+ "kod": null,
+ "blad": null
+}

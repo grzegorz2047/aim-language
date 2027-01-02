@@ -1,0 +1,51 @@
+{
+ "rodzaje": {
+  "attn": {
+   "egzemplarze": 30,
+   "węzły": 7,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 30
+  },
+  "input_layernorm": {
+   "egzemplarze": 30,
+   "węzły": 1,
+   "znaleziony": false,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 0.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 30
+  },
+  "mlp": {
+   "egzemplarze": 30,
+   "węzły": 6,
+   "znaleziony": true,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 30
+  },
+  "post_attention_layernorm": {
+   "egzemplarze": 30,
+   "węzły": 1,
+   "znaleziony": true,
+   "jeden operator": true,
+   "najsłabszy Jaccard": 1.0,
+   "przez wspólny szablon": false,
+   "wystąpienia": 59
+  },
+  "warstwa rzadka": {
+   "egzemplarze": 30,
+   "węzły": 15,
+   "znaleziony": false,
+   "jeden operator": false,
+   "najsłabszy Jaccard": 0.467,
+   "przez wspólny szablon": false,
+   "wystąpienia": 30
+  }
+ },
+ "znalezione": "3/5",
+ "bez pojedynczych operatorów": "2/3"
+}

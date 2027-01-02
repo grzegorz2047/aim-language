@@ -1521,20 +1521,36 @@ class Plan2VerdictBorders(unittest.TestCase):
             old_cwd = os.getcwd()
             try:
                 os.chdir(td)
-                # Case A: elapsed + expected > max_seconds triggers STOPPED before measure()
-                t_a = [100.0]
-
-                def clock_a():
-                    val = t_a[0]
-                    t_a[0] += 0.5  # forecast measures 0.5s * conditions -> huge > max_seconds
-                    return val
+                # Case A1: forecast <= max_seconds (6.0 <= 10.0) BUT forecast > remaining (~4.9) -> MUST abort before measure()
+                # Discriminates `expected > remaining` from the weaker `expected > max_seconds`.
+                trial_scale = s.conditions(CFG) * -(-32 // CFG["block"])
+                dt_a1 = 6.0 / trial_scale
+                ticks_a1 = iter([100.0, 105.0, 105.0 + dt_a1, 105.0 + dt_a1])
 
                 with mock.patch.object(s, "measure") as m_meas:
                     with self.assertRaises(SystemExit) as cm_a:
-                        s.main("trial", clock=clock_a, max_seconds=10.0)
+                        s.main("trial", clock=lambda: next(ticks_a1), max_seconds=10.0)
                 self.assertIn("too slow", str(cm_a.exception))
                 m_meas.assert_not_called()
                 self.assertFalse(Path("trial6.json").exists())
+
+                # Case A2 (converse): forecast < remaining (4.0 < ~4.9) -> MUST proceed to measure()
+                dt_a2 = 4.0 / trial_scale
+                ticks_a2 = [150.0, 155.0, 155.0 + dt_a2, 155.0 + dt_a2]
+                idx_a2 = [0]
+
+                def clock_a2():
+                    i = idx_a2[0]
+                    idx_a2[0] = min(i + 1, len(ticks_a2) - 1)
+                    return ticks_a2[i]
+
+                ok_ev = dict(checks_ok=True, valid=True, verdicts_emitted=True, broken_checks={}, status="OK", why="", result={})
+                with mock.patch.object(s, "measure", return_value=({}, {}, {})) as m_meas_ok, \
+                     mock.patch.object(s, "evaluate_run", return_value=ok_ev):
+                    s.main("trial", clock=clock_a2, max_seconds=10.0)
+                m_meas_ok.assert_called_once()
+                self.assertTrue(Path("trial6.json").exists())
+                Path("trial6.json").unlink()
 
                 # Case B: budget expires during evaluate_run -> post-eval stop() aborts BEFORE os.replace
                 t_b = [200.0]

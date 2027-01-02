@@ -119,6 +119,34 @@ class TestFP64EngineAndJacobian(unittest.TestCase):
         res2 = z.evaluate_unified_multicircuit(seed=20270305, run_oracle=False)
         self.assertEqual(res1, res2)
 
+    def test_cli_main_writes_lf_utf8_bytes_and_reports_exact_byte_count(self) -> None:
+        import contextlib
+        import hashlib
+        import io
+        import json
+        import sys
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        sample = {"verdicts": {"Q1a_decoy_resistance": "NIEROZSTRZYGNIĘTE"}, "note": "zażółć"}
+        expected_str = json.dumps(sample, indent=2, ensure_ascii=False)
+        expected_bytes = expected_str.encode("utf-8")
+        self.assertGreater(len(expected_bytes), len(expected_str))
+
+        with tempfile.TemporaryDirectory() as td:
+            out_path = Path(td) / "out.json"
+            buf = io.StringIO()
+            with mock.patch.object(z, "run_full_benchmark", return_value=sample), \
+                 mock.patch.object(sys, "argv", ["zapas_i_obwody_synth.py", "--output", str(out_path)]), \
+                 contextlib.redirect_stdout(buf):
+                z.main()
+            raw = out_path.read_bytes()
+            self.assertNotIn(b"\r", raw)
+            self.assertEqual(raw, expected_bytes)
+            digest = hashlib.sha256(raw).hexdigest()
+            self.assertIn(f"({len(expected_bytes)} bytes, SHA-256={digest})", buf.getvalue())
+
 
 class TestPlantedArchetypes(unittest.TestCase):
     def test_archetype_a_rmsnorm_scale_decoy(self) -> None:

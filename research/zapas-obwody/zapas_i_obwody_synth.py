@@ -2247,9 +2247,10 @@ def main() -> None:
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(results, indent=2, ensure_ascii=False)
-    args.output.write_text(payload, encoding="utf-8")
-    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
-    print(f"Saved {args.output} ({len(payload)} bytes, SHA-256={digest})")
+    payload_bytes = payload.encode("utf-8")
+    args.output.write_bytes(payload_bytes)
+    digest = hashlib.sha256(payload_bytes).hexdigest()
+    print(f"Saved {args.output} ({len(payload_bytes)} bytes, SHA-256={digest})")
     print("Verdicts:", json.dumps(results["verdicts"], ensure_ascii=False))
 
 

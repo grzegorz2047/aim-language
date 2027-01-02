@@ -139,6 +139,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
                 split_v=world["split_v"],
                 holdout_vault=world["vault"],
                 rule_params_sha256=world["rule_params_sha256"],
+                calib_doc_ids=world["calib_doc_ids"],
             )
             self.assertTrue(res["gate0_passed"], f"seed={s}")
             self.assertEqual(res["stage_a"]["n_pairs_screened"], 2400)
@@ -177,6 +178,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertTrue(res["gate0_passed"])
         self.assertEqual(res["selected_pairs"], [])
@@ -208,6 +210,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertTrue(res["gate0_passed"])
         self.assertGreaterEqual(res["stage_a"]["diagnostics"]["n_pairs_shortlisted"], 1)
@@ -242,6 +245,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertFalse(res["holdout_opened"])
         self.assertEqual(world["vault"].opened_count, 0)
@@ -272,6 +276,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertFalse(res["gate0_passed"])
         self.assertEqual(res["gate0"]["max_ulp"], 1)
@@ -383,6 +388,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertTrue(res["gate0_passed"])
         self.assertGreaterEqual(res["stage_a"]["diagnostics"]["n_pairs_beating_zero_80pct_only"], 1)
@@ -419,6 +425,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertTrue(res["gate0_passed"])
         self.assertEqual(len(res["selected_pairs"]), 1)
@@ -500,6 +507,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         # Both passed Stage V, yet strictly <= 1 pair selected!
         self.assertEqual(res["stage_v"]["n_passing_before_top1_cap"], 2)
@@ -536,6 +544,7 @@ class TestAllSevenProtocolRegimes(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertEqual(res["stage_v"]["n_passing_before_top1_cap"], 2)
         self.assertEqual(len(res["selected_pairs"]), 1)
@@ -674,6 +683,7 @@ class TestHoldoutNonReplicationAndSafety(unittest.TestCase):
             split_v=world["split_v"],
             holdout_vault=world["vault"],
             rule_params_sha256=world["rule_params_sha256"],
+            calib_doc_ids=world["calib_doc_ids"],
         )
         self.assertTrue(res["holdout_opened"])
         self.assertEqual(res["opened_count"], 1)
@@ -909,6 +919,7 @@ class TestHoldoutNonReplicationAndSafety(unittest.TestCase):
                 rule=rule,
                 foreign_rule=foreign,
                 simpler_subrule=simpler,
+                doc_ids=tuple(f"StageA_UnequalVar_{seed}:doc_{i:04d}" for i in range(n_docs)),
             )
             sa = proto.run_stage_a_screening(split_a, cfg)
             self.assertEqual(sa["df"], n_d - 1)
@@ -917,6 +928,191 @@ class TestHoldoutNonReplicationAndSafety(unittest.TestCase):
             # Welch-Satterthwaite effective df collapses to ~47 under single-domain variance
             self.assertLess(sa["diagnostics"]["min_df_welch_satterthwaite_slack"], 50.0)
             self.assertEqual(sa["diagnostics"]["n_pairs_passing_fwer_raw"], 0)
+
+    def test_split_nll_tensor_requires_explicit_valid_doc_ids(self) -> None:
+        """SplitNLLTensor never auto-generates doc_ids; missing/None/str/bytes/bad-length rejected."""
+        cfg = _fast_config()
+        world = proto.generate_synthetic_world(seed=903, planted=[], config=cfg)
+        sv = world["split_v"]
+        common_kwargs = {
+            "split_name": "ExplicitDocIdsCheck",
+            "n_docs": sv.n_docs,
+            "domains": sv.domains,
+            "base": sv.base,
+            "calib_mean": sv.calib_mean,
+            "zero": sv.zero,
+            "rule": sv.rule,
+            "foreign_rule": sv.foreign_rule,
+            "simpler_subrule": sv.simpler_subrule,
+        }
+
+        # 1. Missing doc_ids argument raises TypeError (no silent auto-generation!)
+        with self.assertRaises(TypeError):
+            proto.SplitNLLTensor(**common_kwargs)  # type: ignore[call-arg]
+
+        # 2. None, empty tuple, bare str/bytes of length n_docs, short sequence, blank/non-str elements
+        bad_doc_ids_cases: list[object] = [
+            None,
+            (),
+            "".join(chr(0x0100 + i) for i in range(sv.n_docs)),  # bare str of n_docs unique chars
+            bytes(range(sv.n_docs)),                              # bare bytes of length n_docs
+            sv.doc_ids[:-1],                                      # length n_docs - 1
+            ("",) + sv.doc_ids[1:],                               # empty str entry
+            ("   ",) + sv.doc_ids[1:],                            # whitespace-only entry
+            (123,) + sv.doc_ids[1:],                              # non-str entry
+        ]
+        for bad_ids in bad_doc_ids_cases:
+            with self.assertRaises(ValueError, msg=f"Expected ValueError for doc_ids={type(bad_ids).__name__}"):
+                proto.SplitNLLTensor(**common_kwargs, doc_ids=bad_ids)  # type: ignore[arg-type]
+
+        # 3. Explicit list[str] of n_docs unique non-empty strings is accepted & normalized to tuple
+        explicit_list = [f"CustomSplit:doc_{i:04d}" for i in range(sv.n_docs)]
+        ok_split = proto.SplitNLLTensor(**common_kwargs, doc_ids=explicit_list)  # type: ignore[arg-type]
+        self.assertIsInstance(ok_split.doc_ids, tuple)
+        self.assertEqual(ok_split.doc_ids, tuple(explicit_list))
+
+    def test_calib_doc_ids_mandatory_and_strictly_validated_before_gate0(self) -> None:
+        """calib_doc_ids is mandatory before Gate 0: rejects None, bare 96-char str, len!=96, dups."""
+        cfg = _fast_config()
+        world = proto.generate_synthetic_world(
+            seed=904, planted=[], inject_repeatability_ulp=1, config=cfg
+        )
+        c_ids = world["calib_doc_ids"]
+        self.assertEqual(len(c_ids), proto.STAGE_C_N_DOCS)
+        self.assertEqual(proto.STAGE_C_N_DOCS, 96)
+
+        # Even with a failing Gate-0 repeatability probe, calib_doc_ids check runs BEFORE Gate 0
+        # and raises ProtocolLockError!
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=world["split_a"],
+                split_v=world["split_v"],
+                holdout_vault=world["vault"],
+                rule_params_sha256=world["rule_params_sha256"],
+            )
+        self.assertEqual(world["vault"].opened_count, 0)
+
+        # Bare 96-character str of 96 distinct non-whitespace characters
+        bare_96_str = "".join(chr(0x0100 + i) for i in range(proto.STAGE_C_N_DOCS))
+        self.assertEqual(len(bare_96_str), 96)
+        self.assertEqual(len(set(bare_96_str)), 96)
+
+        # Bare 96-byte bytes object of 96 distinct bytes
+        bare_96_bytes = bytes(range(proto.STAGE_C_N_DOCS))
+
+        invalid_calib_cases: list[tuple[str, object]] = [
+            ("None", None),
+            ("bare_96_str", bare_96_str),
+            ("bare_96_bytes", bare_96_bytes),
+            ("incomplete_len_95", c_ids[:95]),
+            ("oversized_len_97", c_ids + ("StageC:extra_0096",)),
+            ("empty_tuple", ()),
+            ("empty_str_element", ("",) + c_ids[1:]),
+            ("whitespace_str_element", ("   ",) + c_ids[1:]),
+            ("non_str_element", (999,) + c_ids[1:]),
+            ("internal_duplicate", (c_ids[0], c_ids[0]) + c_ids[2:]),
+            ("non_sequence_set", set(c_ids)),
+        ]
+        for label, bad_calib in invalid_calib_cases:
+            with self.assertRaises(proto.ProtocolLockError, msg=f"case={label}"):
+                proto.run_protocol_2400(
+                    config=cfg,
+                    repeatability_runs=world["repeatability_runs"],
+                    split_a=world["split_a"],
+                    split_v=world["split_v"],
+                    holdout_vault=world["vault"],
+                    rule_params_sha256=world["rule_params_sha256"],
+                    calib_doc_ids=bad_calib,  # type: ignore[arg-type]
+                )
+            self.assertEqual(world["vault"].opened_count, 0, msg=f"case={label}")
+
+    def test_single_repeated_doc_id_between_stage_a_and_row_permuted_stage_v_rejected(self) -> None:
+        """Row-permuted Stage V differs in whole-array SHA-256 yet single shared doc_id raises ProtocolLockError."""
+        cfg = _fast_config()
+        world = proto.generate_synthetic_world(seed=905, planted=[], config=cfg)
+        sa = world["split_a"]
+        sv = world["split_v"]
+        vault = world["vault"]
+        c_ids = world["calib_doc_ids"]
+
+        # Permute rows of Stage A (cyclic shift by 1) so whole-array hashes strictly differ!
+        perm = np.roll(np.arange(sa.n_docs), 1)
+        sv_permuted_overlap = proto.SplitNLLTensor(
+            split_name="StageV_RowPermuted",
+            n_docs=sa.n_docs,
+            domains=sa.domains,
+            base=sa.base[perm].copy(),
+            calib_mean=sa.calib_mean[perm].copy(),
+            zero=sa.zero[perm].copy(),
+            rule=sa.rule[perm].copy(),
+            foreign_rule=sa.foreign_rule[perm].copy(),
+            simpler_subrule=sa.simpler_subrule[perm].copy(),
+            # Only ONE single repeated doc_id from Stage A (all other 143 IDs are fresh Stage V IDs)
+            doc_ids=(sa.doc_ids[0],) + tuple(f"StageV_Perm:doc_{i:04d}" for i in range(1, sa.n_docs)),
+        )
+        # Verify whole-array hashes truly differ (cannot rely on array_content_sha256 alone!)
+        self.assertNotEqual(sa.array_content_sha256(), sv_permuted_overlap.array_content_sha256())
+        self.assertNotEqual(sa.content_sha256(), sv_permuted_overlap.content_sha256())
+        self.assertEqual(len(set(sa.doc_ids) & set(sv_permuted_overlap.doc_ids)), 1)
+
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv_permuted_overlap,
+                holdout_vault=vault,
+                rule_params_sha256=world["rule_params_sha256"],
+                calib_doc_ids=c_ids,
+            )
+        self.assertEqual(vault.opened_count, 0)
+
+        # Also verify remaining pairwise overlaps: StageC∩StageV, StageC∩Holdout, StageA∩Holdout
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv,
+                holdout_vault=vault,
+                rule_params_sha256=world["rule_params_sha256"],
+                calib_doc_ids=(sv.doc_ids[0],) + c_ids[1:],
+            )
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa,
+                split_v=sv,
+                holdout_vault=vault,
+                rule_params_sha256=world["rule_params_sha256"],
+                calib_doc_ids=(vault.doc_ids[0],) + c_ids[1:],
+            )
+        sa_overlap_h = proto.SplitNLLTensor(
+            split_name=sa.split_name,
+            n_docs=sa.n_docs,
+            domains=sa.domains,
+            base=sa.base,
+            calib_mean=sa.calib_mean,
+            zero=sa.zero,
+            rule=sa.rule,
+            foreign_rule=sa.foreign_rule,
+            simpler_subrule=sa.simpler_subrule,
+            doc_ids=(vault.doc_ids[-1],) + sa.doc_ids[1:],
+        )
+        with self.assertRaises(proto.ProtocolLockError):
+            proto.run_protocol_2400(
+                config=cfg,
+                repeatability_runs=world["repeatability_runs"],
+                split_a=sa_overlap_h,
+                split_v=sv,
+                holdout_vault=vault,
+                rule_params_sha256=world["rule_params_sha256"],
+                calib_doc_ids=c_ids,
+            )
+        self.assertEqual(vault.opened_count, 0)
 
 
 if __name__ == "__main__":

@@ -129,6 +129,68 @@ class TestUlpAndLocalization(unittest.TestCase):
 class TestProtocolRulesAndSelector(unittest.TestCase):
     """Tests for canonical selector, 'nierozstrzygnięte' rule, and verdict logic."""
 
+    @staticmethod
+    def _make_ort_configs(
+        overrides: dict[str, dict[str, object]] | None = None,
+    ) -> dict[str, dict[str, object]]:
+        configs: dict[str, dict[str, object]] = {
+            key: {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
+            for key in sorted(harness.EXPECTED_ORT_CONFIG_KEYS)
+        }
+        if overrides:
+            for key, val in overrides.items():
+                configs[key] = dict(val)
+        return configs
+
+    @staticmethod
+    def _make_cross_config_pairs(
+        divergent_pair: str | None = None,
+        override_value: dict[str, object] | None = None,
+    ) -> list[dict[str, object]]:
+        pairs: list[dict[str, object]] = []
+        for pair_name in sorted(harness.EXPECTED_CROSS_CONFIG_PAIRS):
+            bit_eq: object = False if pair_name == divergent_pair else True
+            if override_value and pair_name in override_value:
+                bit_eq = override_value[pair_name]
+            pairs.append({
+                "pair": pair_name,
+                "first_divergent_net": {"bitwise_identical": bit_eq},
+            })
+        return pairs
+
+    @staticmethod
+    def _make_passing_faults() -> tuple[dict[str, object], dict[str, object], dict[str, object]]:
+        fault_a_ok = {
+            "cross_process_comparisons": [{
+                "first_divergent_full": {"layer_idx": -1, "tensor_name": "block_precision_mask", "bitwise_identical": False},
+                "first_divergent_net": {"layer_idx": 0, "tensor_name": "layer_0", "bitwise_identical": False},
+                "per_layer": [{"tensor_name": "logits", "texts_diverged": 3}],
+            }]
+        }
+        fault_b_ok = {
+            "k_processes": 1,
+            "intra_process_cold_vs_warm_divergent_procs": 1,
+            "intra_process_warm_vs_warm_divergent_procs": 0,
+            "workers": [{
+                "intra_process_call1_vs_later": [{
+                    "first_divergent_full": {"layer_idx": 2, "tensor_name": "layer_2"},
+                    "first_divergent_net": {"layer_idx": 2, "tensor_name": "layer_2"},
+                }]
+            }],
+        }
+        fault_c_ok = {
+            "k_processes": 1,
+            "cross_process_comparisons": [{
+                "first_divergent_full": {"layer_idx": 1, "tensor_name": "layer_1"},
+                "first_divergent_net": {"layer_idx": 1, "tensor_name": "layer_1", "max_ulp_f32": 2},
+                "per_layer": [
+                    {"tensor_name": "layer_0", "bitwise_identical": True},
+                    {"tensor_name": "logits", "bitwise_identical": False},
+                ],
+            }]
+        }
+        return fault_a_ok, fault_b_ok, fault_c_ok
+
     def test_canonical_selector_ignores_dict_key_order(self) -> None:
         scores_a = {"L0_block": 0.50, "L1_block": 0.50, "L2_block": 0.15, "L3_block": 0.92}
         scores_b = {"L1_block": 0.50, "L2_block": 0.15, "L0_block": 0.50, "L3_block": 0.92}
@@ -159,47 +221,17 @@ class TestProtocolRulesAndSelector(unittest.TestCase):
     def test_protocol_verdict_all_four_branches(self) -> None:
         clean_ok = {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
         clean_bad = {"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": True}
-        ort_configs_ok = {
-            "C1_1t_noopt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
-            "C4_4t_opt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
-        }
         ort_ok = {
-            "configs": ort_configs_ok,
-            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+            "configs": self._make_ort_configs(),
+            "cross_config_pairs": self._make_cross_config_pairs(),
         }
         ort_drift = {
-            "configs": ort_configs_ok,
-            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": False}}],
+            "configs": self._make_ort_configs(),
+            "cross_config_pairs": self._make_cross_config_pairs(
+                divergent_pair="C1_1t_noopt_vs_C4_4t_opt"
+            ),
         }
-        fault_a_ok = {
-            "cross_process_comparisons": [{
-                "first_divergent_full": {"layer_idx": -1, "tensor_name": "block_precision_mask", "bitwise_identical": False},
-                "first_divergent_net": {"layer_idx": 0, "tensor_name": "layer_0", "bitwise_identical": False},
-                "per_layer": [{"tensor_name": "logits", "texts_diverged": 3}],
-            }]
-        }
-        fault_b_ok = {
-            "k_processes": 1,
-            "intra_process_cold_vs_warm_divergent_procs": 1,
-            "intra_process_warm_vs_warm_divergent_procs": 0,
-            "workers": [{
-                "intra_process_call1_vs_later": [{
-                    "first_divergent_full": {"layer_idx": 2, "tensor_name": "layer_2"},
-                    "first_divergent_net": {"layer_idx": 2, "tensor_name": "layer_2"},
-                }]
-            }],
-        }
-        fault_c_ok = {
-            "k_processes": 1,
-            "cross_process_comparisons": [{
-                "first_divergent_full": {"layer_idx": 1, "tensor_name": "layer_1"},
-                "first_divergent_net": {"layer_idx": 1, "tensor_name": "layer_1", "max_ulp_f32": 2},
-                "per_layer": [
-                    {"tensor_name": "layer_0", "bitwise_identical": True},
-                    {"tensor_name": "logits", "bitwise_identical": False},
-                ],
-            }]
-        }
+        fault_a_ok, fault_b_ok, fault_c_ok = self._make_passing_faults()
         fault_c_bad = {
             "k_processes": 1,
             "cross_process_comparisons": [{
@@ -246,43 +278,14 @@ class TestProtocolRulesAndSelector(unittest.TestCase):
     def test_protocol_verdict_rejects_internal_ort_config_repeatability_drift(self) -> None:
         """Within-config ORT drift (e.g. 2nd repetition of C4_4t_opt) must block POTWIERDZONO_BIT_EXACT."""
         clean_ok = {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
-        fault_a_ok = {
-            "cross_process_comparisons": [{
-                "first_divergent_full": {"layer_idx": -1, "tensor_name": "block_precision_mask", "bitwise_identical": False},
-                "first_divergent_net": {"layer_idx": 0, "tensor_name": "layer_0", "bitwise_identical": False},
-                "per_layer": [{"tensor_name": "logits", "texts_diverged": 3}],
-            }]
-        }
-        fault_b_ok = {
-            "k_processes": 1,
-            "intra_process_cold_vs_warm_divergent_procs": 1,
-            "intra_process_warm_vs_warm_divergent_procs": 0,
-            "workers": [{
-                "intra_process_call1_vs_later": [{
-                    "first_divergent_full": {"layer_idx": 2, "tensor_name": "layer_2"},
-                    "first_divergent_net": {"layer_idx": 2, "tensor_name": "layer_2"},
-                }]
-            }],
-        }
-        fault_c_ok = {
-            "k_processes": 1,
-            "cross_process_comparisons": [{
-                "first_divergent_full": {"layer_idx": 1, "tensor_name": "layer_1"},
-                "first_divergent_net": {"layer_idx": 1, "tensor_name": "layer_1", "max_ulp_f32": 2},
-                "per_layer": [
-                    {"tensor_name": "layer_0", "bitwise_identical": True},
-                    {"tensor_name": "logits", "bitwise_identical": False},
-                ],
-            }]
-        }
+        fault_a_ok, fault_b_ok, fault_c_ok = self._make_passing_faults()
 
         # Case 1: traces[0] matches across configs, but C4_4t_opt drifted on 2nd process
         ort_cross_proc_drift = {
-            "configs": {
-                "C1_1t_noopt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
-                "C4_4t_opt": {"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": True},
-            },
-            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+            "configs": self._make_ort_configs(
+                {"C4_4t_opt": {"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": True}}
+            ),
+            "cross_config_pairs": self._make_cross_config_pairs(),
         }
         v_cp = harness.evaluate_protocol_verdict(
             clean_isolated=clean_ok, clean_hashseed=clean_ok, ort_matrix=ort_cross_proc_drift,
@@ -293,11 +296,10 @@ class TestProtocolRulesAndSelector(unittest.TestCase):
 
         # Case 2: C4_4t_opt drifted across warm calls inside one process
         ort_intra_proc_drift = {
-            "configs": {
-                "C1_1t_noopt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True},
-                "C4_4t_opt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": False},
-            },
-            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+            "configs": self._make_ort_configs(
+                {"C4_4t_opt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": False}}
+            ),
+            "cross_config_pairs": self._make_cross_config_pairs(),
         }
         v_ip = harness.evaluate_protocol_verdict(
             clean_isolated=clean_ok, clean_hashseed=clean_ok, ort_matrix=ort_intra_proc_drift,
@@ -306,17 +308,139 @@ class TestProtocolRulesAndSelector(unittest.TestCase):
         self.assertFalse(v_ip["ort_per_config_internal_bit_exact"])
         self.assertEqual(v_ip["synthetic_runtime_verdict"], "ROZBIEZNOSC_ODTWORZONA")
 
-        # Case 3: Missing/empty configs fails closed (never silently claims POTWIERDZONO_BIT_EXACT)
-        ort_empty = {
-            "configs": {},
-            "cross_config_pairs": [{"first_divergent_net": {"bitwise_identical": True}}],
+    def test_protocol_verdict_raises_value_error_on_malformed_schema_or_non_bools(self) -> None:
+        """Malformed ORT configs/pairs or non-bool flags ('false', 0, 1, None) raise ValueError."""
+        clean_ok = {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
+        fault_a_ok, fault_b_ok, fault_c_ok = self._make_passing_faults()
+        valid_ort = {
+            "configs": self._make_ort_configs(),
+            "cross_config_pairs": self._make_cross_config_pairs(),
         }
-        v_empty = harness.evaluate_protocol_verdict(
-            clean_isolated=clean_ok, clean_hashseed=clean_ok, ort_matrix=ort_empty,
-            fault_a=fault_a_ok, fault_b=fault_b_ok, fault_c=fault_c_ok,
-        )
-        self.assertFalse(v_empty["ort_per_config_internal_bit_exact"])
-        self.assertEqual(v_empty["synthetic_runtime_verdict"], "ROZBIEZNOSC_ODTWORZONA")
+
+        # 1. Empty configs={} must raise ValueError (not fall into ROZBIEZNOSC_ODTWORZONA)
+        with self.assertRaises(ValueError):
+            harness.evaluate_protocol_verdict(
+                clean_isolated=clean_ok,
+                clean_hashseed=clean_ok,
+                ort_matrix={"configs": {}, "cross_config_pairs": self._make_cross_config_pairs()},
+                fault_a=fault_a_ok,
+                fault_b=fault_b_ok,
+                fault_c=fault_c_ok,
+            )
+
+        # 2. Partial configs (3 of 4) and extra unexpected config key raise ValueError
+        partial_configs = self._make_ort_configs()
+        partial_configs.pop("C4_4t_opt")
+        with self.assertRaises(ValueError):
+            harness.evaluate_protocol_verdict(
+                clean_isolated=clean_ok,
+                clean_hashseed=clean_ok,
+                ort_matrix={"configs": partial_configs, "cross_config_pairs": self._make_cross_config_pairs()},
+                fault_a=fault_a_ok,
+                fault_b=fault_b_ok,
+                fault_c=fault_c_ok,
+            )
+        extra_configs = self._make_ort_configs()
+        extra_configs["C5_extra"] = {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": True}
+        with self.assertRaises(ValueError):
+            harness.evaluate_protocol_verdict(
+                clean_isolated=clean_ok,
+                clean_hashseed=clean_ok,
+                ort_matrix={"configs": extra_configs, "cross_config_pairs": self._make_cross_config_pairs()},
+                fault_a=fault_a_ok,
+                fault_b=fault_b_ok,
+                fault_c=fault_c_ok,
+            )
+
+        # 3. Missing, empty, short, string, duplicate, or unknown cross_config_pairs raise ValueError
+        valid_pairs = self._make_cross_config_pairs()
+        dup_pairs = list(valid_pairs[:4]) + [dict(valid_pairs[0])]
+        unknown_pairs = list(valid_pairs[:4]) + [
+            {"pair": "C1_1t_noopt_vs_C9_unknown", "first_divergent_net": {"bitwise_identical": True}}
+        ]
+        bad_pair_matrices: list[tuple[str, dict[str, object]]] = [
+            ("missing_key", {"configs": self._make_ort_configs()}),
+            ("none_pairs", {"configs": self._make_ort_configs(), "cross_config_pairs": None}),
+            ("empty_pairs", {"configs": self._make_ort_configs(), "cross_config_pairs": []}),
+            ("short_4_pairs", {"configs": self._make_ort_configs(), "cross_config_pairs": valid_pairs[:4]}),
+            ("bare_5char_str", {"configs": self._make_ort_configs(), "cross_config_pairs": "abcde"}),
+            ("duplicate_pair", {"configs": self._make_ort_configs(), "cross_config_pairs": dup_pairs}),
+            ("unknown_pair", {"configs": self._make_ort_configs(), "cross_config_pairs": unknown_pairs}),
+        ]
+        for label, bad_ort in bad_pair_matrices:
+            with self.assertRaises(ValueError, msg=f"case={label}"):
+                harness.evaluate_protocol_verdict(
+                    clean_isolated=clean_ok,
+                    clean_hashseed=clean_ok,
+                    ort_matrix=bad_ort,
+                    fault_a=fault_a_ok,
+                    fault_b=fault_b_ok,
+                    fault_c=fault_c_ok,
+                )
+
+        # 4. Strict bool enforcement: string "false"/"true", int 0/1, None all raise ValueError
+        for bad_val in ("false", "true", 0, 1, None):
+            # In clean_isolated (also verify eager check when first flag is False)
+            with self.assertRaises(ValueError, msg=f"clean_iso cross={bad_val!r}"):
+                harness.evaluate_protocol_verdict(
+                    clean_isolated={"cross_process_all_bit_exact": bad_val, "intra_process_all_bit_exact": True},
+                    clean_hashseed=clean_ok,
+                    ort_matrix=valid_ort,
+                    fault_a=fault_a_ok,
+                    fault_b=fault_b_ok,
+                    fault_c=fault_c_ok,
+                )
+            with self.assertRaises(ValueError, msg=f"clean_iso intra={bad_val!r}"):
+                harness.evaluate_protocol_verdict(
+                    clean_isolated={"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": bad_val},
+                    clean_hashseed=clean_ok,
+                    ort_matrix=valid_ort,
+                    fault_a=fault_a_ok,
+                    fault_b=fault_b_ok,
+                    fault_c=fault_c_ok,
+                )
+            # In clean_hashseed
+            with self.assertRaises(ValueError, msg=f"clean_hs intra={bad_val!r}"):
+                harness.evaluate_protocol_verdict(
+                    clean_isolated=clean_ok,
+                    clean_hashseed={"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": bad_val},
+                    ort_matrix=valid_ort,
+                    fault_a=fault_a_ok,
+                    fault_b=fault_b_ok,
+                    fault_c=fault_c_ok,
+                )
+            # In ort_matrix['configs'] (with C1 False so short-circuit cannot hide C4's bad value!)
+            with self.assertRaises(ValueError, msg=f"ort_cfg={bad_val!r}"):
+                harness.evaluate_protocol_verdict(
+                    clean_isolated=clean_ok,
+                    clean_hashseed=clean_ok,
+                    ort_matrix={
+                        "configs": self._make_ort_configs({
+                            "C1_1t_noopt": {"cross_process_all_bit_exact": False, "intra_process_all_bit_exact": True},
+                            "C4_4t_opt": {"cross_process_all_bit_exact": True, "intra_process_all_bit_exact": bad_val},
+                        }),
+                        "cross_config_pairs": self._make_cross_config_pairs(),
+                    },
+                    fault_a=fault_a_ok,
+                    fault_b=fault_b_ok,
+                    fault_c=fault_c_ok,
+                )
+            # In ort_matrix['cross_config_pairs'] (with earlier pair False so short-circuit cannot hide it!)
+            with self.assertRaises(ValueError, msg=f"ort_pair={bad_val!r}"):
+                harness.evaluate_protocol_verdict(
+                    clean_isolated=clean_ok,
+                    clean_hashseed=clean_ok,
+                    ort_matrix={
+                        "configs": self._make_ort_configs(),
+                        "cross_config_pairs": self._make_cross_config_pairs(
+                            divergent_pair="C1_1t_noopt_vs_C2_1t_opt",
+                            override_value={"C3_4t_noopt_vs_C4_4t_opt": bad_val},
+                        ),
+                    },
+                    fault_a=fault_a_ok,
+                    fault_b=fault_b_ok,
+                    fault_c=fault_c_ok,
+                )
 
 
 class TestAimMultiAndSubprocessHarness(unittest.TestCase):

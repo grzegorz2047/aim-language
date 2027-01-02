@@ -65,6 +65,7 @@ RULE_FAMILIES: tuple[str, ...] = (
 N_RULE_FAMILIES = len(RULE_FAMILIES)  # 5
 N_TOTAL_PAIRS = N_HEADS * N_RULE_FAMILIES  # 2,400
 DOMAINS: tuple[str, ...] = ("wiki", "dialog", "python")
+STAGE_C_N_DOCS = 96  # 3 x 32
 HOLDOUT_N_DOCS = 432  # 3 x 144
 
 VERDICT_INCONCLUSIVE = "nierozstrzygnięte"
@@ -580,7 +581,7 @@ class SplitNLLTensor:
     rule: np.ndarray              # shape (N, 480, 5)
     foreign_rule: np.ndarray      # shape (N, 480, 5)
     simpler_subrule: np.ndarray   # shape (N, 480, 5)
-    doc_ids: tuple[str, ...] = ()
+    doc_ids: tuple[str, ...]
 
     def __post_init__(self) -> None:
         _require(self.domains == DOMAINS, f"domains must be {DOMAINS}")
@@ -588,24 +589,30 @@ class SplitNLLTensor:
             type(self.n_docs) is int and self.n_docs >= 6 and self.n_docs % 3 == 0,
             f"n_docs must be a multiple of 3 and >= 6, got {self.n_docs}",
         )
-        if self.doc_ids == ():
-            object.__setattr__(
-                self,
-                "doc_ids",
-                tuple(f"{self.split_name}:doc_{i:04d}" for i in range(self.n_docs)),
-            )
         _require(
-            isinstance(self.doc_ids, tuple) and len(self.doc_ids) == self.n_docs,
-            f"doc_ids must be a tuple of length {self.n_docs}, got {type(self.doc_ids).__name__} len={len(self.doc_ids) if hasattr(self.doc_ids, '__len__') else 'N/A'}",
+            self.doc_ids is not None
+            and isinstance(self.doc_ids, Sequence)
+            and not isinstance(self.doc_ids, (str, bytes, bytearray)),
+            (
+                "doc_ids must be explicitly provided as a non-str/bytes sequence of "
+                f"length {self.n_docs}, got {type(self.doc_ids).__name__}."
+            ),
+        )
+        doc_ids_tuple = tuple(self.doc_ids)
+        _require(
+            len(doc_ids_tuple) == self.n_docs,
+            f"doc_ids must have length {self.n_docs}, got {len(doc_ids_tuple)}.",
         )
         _require(
-            all(isinstance(d, str) and len(d.strip()) > 0 for d in self.doc_ids),
+            all(isinstance(d, str) and len(d.strip()) > 0 for d in doc_ids_tuple),
             "Every doc_id in SplitNLLTensor must be a non-empty str.",
         )
         _require(
-            len(set(self.doc_ids)) == self.n_docs,
+            len(set(doc_ids_tuple)) == self.n_docs,
             f"Duplicate doc_ids detected inside split {self.split_name!r}.",
         )
+        if type(self.doc_ids) is not tuple:
+            object.__setattr__(self, "doc_ids", doc_ids_tuple)
         expected_shapes = {
             "base": (self.n_docs,),
             "calib_mean": (self.n_docs, N_HEADS),
@@ -1233,6 +1240,12 @@ def run_stage_v_validation(
             "Stage V split NLL arrays are identical to Stage A (possible split reuse).",
             ProtocolLockError,
         )
+    if "doc_ids_sha256" in stage_a_report:
+        _require(
+            sha256_canonical(list(split_v.doc_ids)) != stage_a_report["doc_ids_sha256"],
+            "Stage V split doc_ids digest is identical to Stage A (disjoint splits required).",
+            ProtocolLockError,
+        )
     shortlist = stage_a_report["shortlist"]
     k_short = len(shortlist)
     alpha_v = config.alpha_stage_v_fwer / max(1, k_short)
@@ -1701,29 +1714,41 @@ def run_protocol_2400(
         "Pre-committed 64-hex Stage-C rule_params_sha256 is required before Stage A.",
         ProtocolLockError,
     )
-    # Enforce pairwise doc_ids disjointness across C (if provided), A, V, Holdout AND distinct arrays
-    named_id_sets: list[tuple[str, set[str]]] = []
-    if calib_doc_ids is not None:
-        calib_tuple = tuple(calib_doc_ids)
-        _require(
-            len(calib_tuple) > 0 and all(isinstance(d, str) and len(d.strip()) > 0 for d in calib_tuple),
-            "calib_doc_ids must be a non-empty sequence of non-empty str IDs.",
-            ProtocolLockError,
-        )
-        calib_set = set(calib_tuple)
-        _require(
-            len(calib_set) == len(calib_tuple),
-            "Duplicate IDs found inside Stage-C calib_doc_ids.",
-            ProtocolLockError,
-        )
-        named_id_sets.append(("StageC", calib_set))
-    named_id_sets.extend(
-        [
-            ("StageA", set(split_a.doc_ids)),
-            ("StageV", set(split_v.doc_ids)),
-            ("Holdout", set(holdout_vault.doc_ids)),
-        ]
+    # Enforce mandatory Stage-C calib_doc_ids (exact STAGE_C_N_DOCS unique non-empty str IDs)
+    # and pairwise doc_ids disjointness across (StageC, StageA, StageV, Holdout) BEFORE Gate 0
+    _require(
+        calib_doc_ids is not None
+        and isinstance(calib_doc_ids, Sequence)
+        and not isinstance(calib_doc_ids, (str, bytes, bytearray)),
+        (
+            "Stage-C calib_doc_ids is mandatory before Gate 0 and must be a non-str/bytes "
+            f"sequence of {STAGE_C_N_DOCS} unique str IDs, got {type(calib_doc_ids).__name__}."
+        ),
+        ProtocolLockError,
     )
+    calib_tuple = tuple(calib_doc_ids)
+    _require(
+        len(calib_tuple) == STAGE_C_N_DOCS,
+        f"Stage-C calib_doc_ids must contain exactly {STAGE_C_N_DOCS} document IDs, got {len(calib_tuple)}.",
+        ProtocolLockError,
+    )
+    _require(
+        all(isinstance(d, str) and len(d.strip()) > 0 for d in calib_tuple),
+        "Every entry in Stage-C calib_doc_ids must be a non-empty str.",
+        ProtocolLockError,
+    )
+    calib_set = set(calib_tuple)
+    _require(
+        len(calib_set) == STAGE_C_N_DOCS,
+        "Duplicate IDs found inside Stage-C calib_doc_ids.",
+        ProtocolLockError,
+    )
+    named_id_sets: list[tuple[str, set[str]]] = [
+        ("StageC", calib_set),
+        ("StageA", set(split_a.doc_ids)),
+        ("StageV", set(split_v.doc_ids)),
+        ("Holdout", set(holdout_vault.doc_ids)),
+    ]
     for i in range(len(named_id_sets)):
         name_i, set_i = named_id_sets[i]
         for j in range(i + 1, len(named_id_sets)):
@@ -1941,6 +1966,7 @@ def _generate_split_2400(
         rule=rule,
         foreign_rule=foreign,
         simpler_subrule=simpler,
+        doc_ids=tuple(f"{split_name}:doc_{i:04d}" for i in range(n_docs)),
     )
 
 
@@ -2039,7 +2065,7 @@ def generate_synthetic_world(
     return {
         "config": cfg,
         "repeatability_runs": [probe_ref, probe_run1],
-        "calib_doc_ids": tuple(f"StageC:doc_{i:04d}" for i in range(96)),
+        "calib_doc_ids": tuple(f"StageC:doc_{i:04d}" for i in range(STAGE_C_N_DOCS)),
         "split_a": split_a,
         "split_v": split_v,
         "vault": vault,
@@ -2450,6 +2476,7 @@ def run_full_2400_benchmark(output_json: Path | None = None) -> dict[str, Any]:
         output_json.write_text(
             json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
     return summary
 

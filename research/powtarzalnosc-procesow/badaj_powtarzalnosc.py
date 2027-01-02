@@ -101,6 +101,21 @@ VALID_OPT_LEVELS: dict[str, ort.GraphOptimizationLevel] = {
     "ENABLE_ALL": ort.GraphOptimizationLevel.ORT_ENABLE_ALL,
 }
 
+EXPECTED_ORT_CONFIG_KEYS: frozenset[str] = frozenset({
+    "C1_1t_noopt",
+    "C2_1t_opt",
+    "C3_4t_noopt",
+    "C4_4t_opt",
+})
+
+EXPECTED_CROSS_CONFIG_PAIRS: frozenset[str] = frozenset({
+    "C1_1t_noopt_vs_C2_1t_opt",
+    "C1_1t_noopt_vs_C3_4t_noopt",
+    "C2_1t_opt_vs_C4_4t_opt",
+    "C3_4t_noopt_vs_C4_4t_opt",
+    "C1_1t_noopt_vs_C4_4t_opt",
+})
+
 
 # ---------------------------------------------------------------------------
 # Core numerical / ULP / hashing / localization utilities
@@ -945,6 +960,15 @@ def run_multiprocess_suite(
     return summary, call1_traces
 
 
+def _require_bool(val: Any, field: str) -> bool:
+    """Require an exact Python `bool` (rejecting strings like 'false'/'true', ints 0/1, None)."""
+    if type(val) is not bool:
+        raise ValueError(
+            f"Expected strict bool for {field!r}, got {type(val).__name__}: {val!r}."
+        )
+    return val
+
+
 def evaluate_protocol_verdict(
     *,
     clean_isolated: Mapping[str, Any],
@@ -1010,26 +1034,112 @@ def evaluate_protocol_verdict(
     )
 
     harness_self_test_passed = fault_a_ok and fault_b_ok and fault_c_ok
-    clean_bit_exact = (
-        clean_isolated["cross_process_all_bit_exact"]
-        and clean_isolated["intra_process_all_bit_exact"]
-        and clean_hashseed["cross_process_all_bit_exact"]
-        and clean_hashseed["intra_process_all_bit_exact"]
-    )
-    ort_configs = ort_matrix.get("configs")
-    ort_internal_bit_exact = (
-        isinstance(ort_configs, Mapping)
-        and len(ort_configs) > 0
-        and all(
-            bool(cfg.get("cross_process_all_bit_exact"))
-            and bool(cfg.get("intra_process_all_bit_exact"))
-            for cfg in ort_configs.values()
+    if not isinstance(clean_isolated, Mapping):
+        raise ValueError(
+            f"clean_isolated must be a Mapping, got {type(clean_isolated).__name__}."
         )
+    if not isinstance(clean_hashseed, Mapping):
+        raise ValueError(
+            f"clean_hashseed must be a Mapping, got {type(clean_hashseed).__name__}."
+        )
+    if not isinstance(ort_matrix, Mapping):
+        raise ValueError(
+            f"ort_matrix must be a Mapping, got {type(ort_matrix).__name__}."
+        )
+
+    clean_iso_cross = _require_bool(
+        clean_isolated.get("cross_process_all_bit_exact"),
+        "clean_isolated['cross_process_all_bit_exact']",
     )
-    cross_cfg_any_div = any(
-        not pair["first_divergent_net"]["bitwise_identical"]
-        for pair in ort_matrix["cross_config_pairs"]
+    clean_iso_intra = _require_bool(
+        clean_isolated.get("intra_process_all_bit_exact"),
+        "clean_isolated['intra_process_all_bit_exact']",
     )
+    clean_hs_cross = _require_bool(
+        clean_hashseed.get("cross_process_all_bit_exact"),
+        "clean_hashseed['cross_process_all_bit_exact']",
+    )
+    clean_hs_intra = _require_bool(
+        clean_hashseed.get("intra_process_all_bit_exact"),
+        "clean_hashseed['intra_process_all_bit_exact']",
+    )
+    clean_bit_exact = clean_iso_cross and clean_iso_intra and clean_hs_cross and clean_hs_intra
+
+    ort_configs = ort_matrix.get("configs")
+    if not isinstance(ort_configs, Mapping):
+        raise ValueError(
+            f"ort_matrix['configs'] must be a Mapping, got {type(ort_configs).__name__}."
+        )
+    actual_config_keys = set(ort_configs.keys())
+    if actual_config_keys != EXPECTED_ORT_CONFIG_KEYS:
+        raise ValueError(
+            "ort_matrix['configs'] keys mismatch: "
+            f"expected {sorted(EXPECTED_ORT_CONFIG_KEYS)}, got {sorted(actual_config_keys)}."
+        )
+    ort_cfg_flags: list[bool] = []
+    for cfg_key in sorted(EXPECTED_ORT_CONFIG_KEYS):
+        cfg_val = ort_configs[cfg_key]
+        if not isinstance(cfg_val, Mapping):
+            raise ValueError(
+                f"ort_matrix['configs'][{cfg_key!r}] must be a Mapping, got {type(cfg_val).__name__}."
+            )
+        cfg_cross = _require_bool(
+            cfg_val.get("cross_process_all_bit_exact"),
+            f"ort_matrix['configs'][{cfg_key!r}]['cross_process_all_bit_exact']",
+        )
+        cfg_intra = _require_bool(
+            cfg_val.get("intra_process_all_bit_exact"),
+            f"ort_matrix['configs'][{cfg_key!r}]['intra_process_all_bit_exact']",
+        )
+        ort_cfg_flags.append(cfg_cross and cfg_intra)
+    ort_internal_bit_exact = all(ort_cfg_flags)
+
+    pairs = ort_matrix.get("cross_config_pairs")
+    if not isinstance(pairs, Sequence) or isinstance(pairs, (str, bytes, bytearray)):
+        raise ValueError(
+            "ort_matrix['cross_config_pairs'] must be a non-str/bytes Sequence, "
+            f"got {type(pairs).__name__}."
+        )
+    if len(pairs) != len(EXPECTED_CROSS_CONFIG_PAIRS):
+        raise ValueError(
+            f"ort_matrix['cross_config_pairs'] must contain exactly "
+            f"{len(EXPECTED_CROSS_CONFIG_PAIRS)} entries, got {len(pairs)}."
+        )
+    seen_pairs: set[str] = set()
+    pair_bit_exact_flags: list[bool] = []
+    for idx, pair in enumerate(pairs):
+        if not isinstance(pair, Mapping):
+            raise ValueError(
+                f"ort_matrix['cross_config_pairs'][{idx}] must be a Mapping, got {type(pair).__name__}."
+            )
+        pair_name = pair.get("pair")
+        if type(pair_name) is not str:
+            raise ValueError(
+                f"ort_matrix['cross_config_pairs'][{idx}]['pair'] must be a str, "
+                f"got {type(pair_name).__name__}: {pair_name!r}."
+            )
+        if pair_name in seen_pairs:
+            raise ValueError(
+                f"Duplicate pair name in ort_matrix['cross_config_pairs']: {pair_name!r}."
+            )
+        seen_pairs.add(pair_name)
+        first_div_net = pair.get("first_divergent_net")
+        if not isinstance(first_div_net, Mapping):
+            raise ValueError(
+                f"ort_matrix['cross_config_pairs'][{idx}]['first_divergent_net'] must be a Mapping, "
+                f"got {type(first_div_net).__name__}."
+            )
+        bit_eq = _require_bool(
+            first_div_net.get("bitwise_identical"),
+            f"ort_matrix['cross_config_pairs'][{pair_name!r}]['first_divergent_net']['bitwise_identical']",
+        )
+        pair_bit_exact_flags.append(bit_eq)
+    if seen_pairs != EXPECTED_CROSS_CONFIG_PAIRS:
+        raise ValueError(
+            "ort_matrix['cross_config_pairs'] pair names mismatch: "
+            f"expected {sorted(EXPECTED_CROSS_CONFIG_PAIRS)}, got {sorted(seen_pairs)}."
+        )
+    cross_cfg_any_div = any(not flag for flag in pair_bit_exact_flags)
 
     if not harness_self_test_passed:
         synthetic_verdict = "AWARIA_NARZEDZIA_DIAGNOSTYCZNEGO"

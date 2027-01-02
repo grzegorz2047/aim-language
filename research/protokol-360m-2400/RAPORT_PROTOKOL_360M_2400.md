@@ -23,7 +23,7 @@ Zasady ścisłej izolacji zachowane w całym przebiegu:
 | **Gate 1** (Mierzalna szkoda `calib_mean`) | $\overline{\Delta\text{NLL}_{\text{mean}}} \ge \tau_{\text{damage}} = 0{,}005$, $\text{CI}_{\text{lo}} > 0{,}0$, $\text{CI\_width}/\overline{\Delta\text{NLL}_{\text{mean}}} \le 0{,}80$; Stage A Bonferroni $\alpha = 0{,}05/480$, konserwatywne $df = n_d - 1 = 47$ ($t_{\text{crit}} \approx 4{,}021$) |
 | **Gate 2** (Odzysk $\ge 80\%$ i precyzja) | $\text{rec\_vs\_mean} \ge 0{,}80$, $\text{CI}_{\text{lo}}(\text{rec}) \ge 0{,}80$, $\text{CI}_{\text{lo}}(\text{recovery\_slack}) \ge 0{,}0$, $\text{CI\_width}(\text{rec}) \le 0{,}15$; Stage A Bonferroni $\alpha = 0{,}05/2\,400$, konserwatywne $df = n_d - 1 = 47$ ($t_{\text{crit}} \approx 4{,}521$) |
 | **Gate 3** (Pokonanie prostszych zamienników) | Jednoczesne $\text{CI}_{\text{lo}} > 0{,}0$ wobec: `zero`, `calib_mean`, `foreign_head_rule` oraz `simpler_subrule` |
-| **Gate 4** (Fizyczny sejf `SealedHoldoutVault`) | $N_H = 432$ ($3 \times 144$, waga domenowa $\frac{1}{3}$), programowa rozłączność `doc_ids` i macierzy NLL pomiędzy `C / A / V / H`, obowiązkowy pre-Stage-A 64-hex `rule_params_sha256`, zamek SHA-256 `ProtocolLock`, odmowa otwarcia przy porażce Gate 0 / 0 kandydatach / braku precyzji, jednokrotne otwarcie (`HoldoutVaultAlreadyOpenedError` przy drugiej próbie), `ProtocolLockError` przy manipulacji |
+| **Gate 4** (Fizyczny sejf `SealedHoldoutVault`) | $N_H = 432$ ($3 \times 144$, waga domenowa $\frac{1}{3}$), jawne `doc_ids` w `SplitNLLTensor` (bez cichej autogeneracji), obowiązkowe `calib_doc_ids` (`STAGE_C_N_DOCS = 96`, odrzucane `None` / goły `str` / `bytes` / `len != 96` / duplikaty) oraz programowa rozłączność `doc_ids` i macierzy NLL pomiędzy `C / A / V / H` przed Gate 0, obowiązkowy pre-Stage-A 64-hex `rule_params_sha256`, zamek SHA-256 `ProtocolLock`, odmowa otwarcia przy porażce Gate 0 / 0 kandydatach / braku precyzji, jednokrotne otwarcie (`HoldoutVaultAlreadyOpenedError` przy drugiej próbie), `ProtocolLockError` przy manipulacji |
 | Obowiązkowy zakres uogólnienia | `generalization_scope = "single_pair_only_no_cross_head_generalization"` |
 | `config_sha256` | `272e091972258028e171101845e691412739ca022e264260e7f72036bba0aef2` |
 
@@ -33,7 +33,7 @@ Zasady ścisłej izolacji zachowane w całym przebiegu:
 
 Benchmark uruchamia pełną siatkę `480 × 5 = 2 400` par z pełnym warstwowym bootstrapem (`B_A = 2 000`, `B_V = 4 000`, `B_H = 10 000` losowań `PCG64`) oraz rzeczywistym testem Gate 0 w dwóch świeżych izolowanych podprocesach `python -I -B`.
 
-- **Czas wykonania pełnego benchmarku 7 reżimów:** `3.678 s` (powtórny bieg weryfikacyjny potwierdził bitowo identyczny `benchmark_sha256`).
+- **Czas wykonania pełnego benchmarku 7 reżimów:** `4.025 s` (powtórny bieg weryfikacyjny potwierdził bitowo identyczny `benchmark_sha256`).
 - **Deterministyczny skrót benchmarku (`benchmark_sha256`, bitowo identyczny w obu biegach):**  
   `7bae087be4117eea4016384cae81e2f13091b6122157571abb46aeed79b75d8c`
 - **Rzeczywista kontrola międzyprocesowa Gate 0 (`2` świeże podprocesy `python -I -B`):**  
@@ -70,13 +70,13 @@ Polecenie:
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python -I -B -m unittest discover -s research/protokol-360m-2400 -p "test_*.py" -v
 ```
-Wynik: **`Ran 19 tests in 5.622s — OK (19/19 PASS, 0 FAIL, 0 ERROR)`** (również **`19/19 PASS`** pod flagą `python -I -B -O`).
+Wynik: **`Ran 22 tests in 6.888s — OK (22/22 PASS, 0 FAIL, 0 ERROR)`** (również **`22/22 PASS`** pod flagą `python -I -B -O`).
 
 | Grupa testów | Testy | Status |
 |---|---|---|
 | Prymitywy matematyczne i Gate 0 | `test_grid_dimensions_and_invariants`, `test_student_t_exact_analytical_identities` (Cauchy $df=1$, $df=2$, granica normalna), `test_ieee754_ulp_distance_exactness` (`±0.0`, przejścia przez zero, `float32/64`), `test_real_cross_process_gate0_repeatability` (2 świeże podprocesy `-I -B`) | **4/4 PASS** |
 | 7 reżimów pełnoskalowych (`2 400` par) | `regime1` (5 ziaren), `regime2a` (zaszumiona szkoda), `regime2b` (szeroki CI na Stage V), `regime2c` (szeroki CI na Stage A+V), `regime3` (`1 ULP` halt + `HoldoutRefusedError`), `regime4` (3 pułapki: `zero 95%`, `simpler_subrule`, `foreign_rule`), `regime5` (1 prawdziwa para + `HoldoutVaultAlreadyOpenedError`), `regime6` (2 konkurujące pary `<= 1`), `regime6b` (dokładny remis leksykograficzny), `regime7` (6 wektorów manipulacji `ProtocolLockError` + nienaruszony sejf) | **10/10 PASS** |
-| Bezpieczeństwo, rozłączność `C/A/V/H`, FWER `df=47` i niepowtarzalność holdoutu | `test_holdout_non_replication_rejects_and_seals_permanently`, `test_validation_safe_under_python_O_flag` (`-O`), `test_split_doc_id_and_payload_disjointness_enforced_across_c_a_v_h` (`A=V`, skopiowane tablice, nakładki `C∩A`, `A∩V`, `V∩H`, duplikaty), `test_missing_or_malformed_stage_c_rule_params_sha256_rejected_before_stage_a`, `test_stage_a_unequal_single_domain_variance_fwer_bound_df47` (wariancja skupiona w jednej domenie $\sigma=(1,0,0)$) | **5/5 PASS** |
+| Bezpieczeństwo, rozłączność `C/A/V/H`, FWER `df=47` i niepowtarzalność holdoutu | `test_holdout_non_replication_rejects_and_seals_permanently`, `test_validation_safe_under_python_O_flag` (`-O`), `test_split_doc_id_and_payload_disjointness_enforced_across_c_a_v_h` (`A=V`, skopiowane tablice, nakładki `C∩A`, `A∩V`, `V∩H`, duplikaty), `test_missing_or_malformed_stage_c_rule_params_sha256_rejected_before_stage_a`, `test_stage_a_unequal_single_domain_variance_fwer_bound_df47` (wariancja skupiona w jednej domenie $\sigma=(1,0,0)$), `test_split_nll_tensor_requires_explicit_valid_doc_ids` (brak/None/str/bytes/zła długość `doc_ids`), `test_calib_doc_ids_mandatory_and_strictly_validated_before_gate0` (`None`, goły 96-znakowy `str`/`bytes`, `len == 95`, duplikaty przed Gate 0), `test_single_repeated_doc_id_between_stage_a_and_row_permuted_stage_v_rejected` (1 wspólny `doc_id` mimo przestawionych wierszy i różnych hashy tablic) | **8/8 PASS** |
 
 ---
 
@@ -97,9 +97,9 @@ Wynik: **`Ran 19 tests in 5.622s — OK (19/19 PASS, 0 FAIL, 0 ERROR)`** (równi
 | Plik | Rozmiar (B) | SHA-256 |
 |---|---:|---|
 | `PLAN_360M_2400_PAR.md` | `18 617` | `481b81edf4cdc45bebd6ef1f7ad099491a17f8bac9dd38d29b9e85aa0437c562` |
-| `protokol_2400_par.py` | `99 330` | `aa4efdfbd11c03dcacf5609a5ae0c0ac215b631bab67c9dc6903e0c992d98bb6` |
-| `test_protokol_2400_par.py` | `42 213` | `5dbe20b3e21125289488513b8b0d5e05e37a7a8c0477a2409d68d804438cd926` |
-| `WYNIKI_2400_PAR.json` | `8 006` | `2451a09848d622a19b78ac2655d9135c564412cf1603a7111cfcb1f352e03d66` |
+| `protokol_2400_par.py` | `100 454` | `d899242f5923a5f4bccd7c21e122d36d4bf915c497f940ad17f7e5523be7c9ca` |
+| `test_protokol_2400_par.py` | `51 736` | `7e3d3eed68e26eebee60ed51ad1dbbfd17589ea911791ebd9bb3fe5e0327e6d1` |
+| `WYNIKI_2400_PAR.json` | `8 006` | `b8eaadd1c00d9bf4fed461370f5b79cc2f69da11f6fe348530388c74a52cdce0` |
 
 *(Liczba `__pycache__` oraz `.pyc` w katalogu: **0**.)*
 

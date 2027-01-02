@@ -262,6 +262,144 @@ class TestPlantedArchetypes(unittest.TestCase):
             "nierozstrzygnięte",
         )
 
+    def test_streaming_two_stage_heap_matches_full_stage1_and_bounds_output(self) -> None:
+        model, x_in, _, _ = z.build_unified_multicircuit_network(seed=20270300)
+        k_ver = 6
+        res = z.run_algo_two_stage_p_plus_jacobian_cosine(model, x_in, k_verify=k_ver)
+        self.assertLessEqual(len(res.ranked_pairs), k_ver)
+        self.assertLessEqual(len(res.pair_scores), k_ver)
+        self.assertEqual(len(res.stage1_top_pairs), k_ver)
+
+        # Independently compute brute-force O(M^2) Stage-1 scores and verify bit-identical top-k shortlist
+        clean = model.forward(x_in, count_pass=False)
+        jacs = model.backward_logit_jacobians(clean, freeze_rmsnorm=True)
+        cdz = {m: np.einsum("bvtd,btd->bv", jacs[m], clean.comp_outputs[m]) for m in model.names}
+        p_frz = {}
+        react = {}
+        for idx_s, src in enumerate(model.names):
+            c_s = model.forward(x_in, ablate=[src], freeze_rmsnorm=True, clean_cache=clean, count_pass=False)
+            p_frz[src] = z.kl_divergence(clean.logits, c_s.logits)
+            for dst in model.names[idx_s + 1 :]:
+                if z.component_stage(dst) > z.component_stage(src):
+                    react[(src, dst)] = c_s.comp_outputs[dst] - clean.comp_outputs[dst]
+        full_s1 = {}
+        for a, b in z.all_candidate_pairs(model.names):
+            sh = 0.0
+            if (a, b) in react:
+                drz = np.einsum("bvtd,btd->bv", jacs[b], react[(a, b)])
+                cov, cos_f = z.fisher_cov_and_cos(clean.probs, cdz[a], drz)
+                if cov > 0.0 and cos_f > 0.0:
+                    sh = cov * cos_f
+            wc = z.cosine_sim(clean.comp_outputs[a][:, -1, :], clean.comp_outputs[b][:, -1, :])
+            sa = (wc * wc) * min(p_frz[a], p_frz[b]) if wc < 0.0 else 0.0
+            full_s1[(a, b)] = max(sh, sa)
+        expected_shortlist = sorted(full_s1.keys(), key=lambda p: (-full_s1[p], p))[:k_ver]
+        self.assertEqual(res.stage1_top_pairs, expected_shortlist)
+
+    def test_preregistered_verdict_q1a_wilson_ci_and_q1b_disjoint_8x_guards(self) -> None:
+        def _stat(mean: float, lo: float, hi: float, mx: float | None = None) -> dict:
+            return {"mean": mean, "ci95_low": lo, "ci95_high": hi, "max": mean if mx is None else mx}
+
+        def _wstat(rate: float, lo: float, hi: float) -> dict:
+            return {"rate": rate, "ci95_low": lo, "ci95_high": hi}
+
+        def _make_summary(safe_hi: float = 0.037, fp_hi: float = 0.3333, ts_lo: float = 1.0, oracle_fwd: float = 596.0) -> dict:
+            alg_a = {
+                "naive_single_kl": {"top1_decoy_wilson": _wstat(1.0, 0.886, 1.0)},
+                "write_l2_norm": {"top1_decoy_wilson": _wstat(1.0, 0.886, 1.0)},
+                "frozen_scale_p_filter": {"top1_decoy_wilson": _wstat(0.0, 0.0, safe_hi)},
+                "two_stage_p_plus_jacobian_cosine": {"top1_decoy_wilson": _wstat(0.0, 0.0, safe_hi)},
+            }
+            alg_u = {
+                "naive_single_kl": {"top1_decoy_wilson": _wstat(0.967, 0.833, 0.994)},
+                "write_l2_norm": {"top1_decoy_wilson": _wstat(1.0, 0.886, 1.0)},
+                "frozen_scale_p_filter": {
+                    "top1_decoy_wilson": _wstat(0.0, 0.0, safe_hi),
+                    "top3_recall": _stat(0.3333, 0.3333, fp_hi),
+                },
+                "two_stage_p_plus_jacobian_cosine": {
+                    "top1_decoy_wilson": _wstat(0.0, 0.0, safe_hi),
+                    "top1_hit": _stat(1.0, 0.886, 1.0),
+                    "top3_recall": _stat(1.0, ts_lo, 1.0),
+                    "forward_passes": _stat(36.67, 36.5, 36.8, mx=37.0),
+                },
+                "bruteforce_oracle_ipr": {"forward_passes": _stat(oracle_fwd, oracle_fwd, oracle_fwd, mx=oracle_fwd)},
+            }
+            sel_block = {
+                "rec_targeted": _stat(0.997, 0.995, 0.999),
+                "rec_rand_orth": _stat(0.0, 0.0, 0.0),
+                "s_sel": _stat(0.997, 0.996, 0.998),
+                "rho_sel": _stat(0.0, 0.0, 0.0),
+                "baseline_kl_rel_diff": _stat(0.01, 0.0, 0.02, mx=0.02),
+            }
+            uni_block = {
+                "rec_targeted": _stat(0.996, 0.994, 0.998),
+                "rec_rand_orth": _stat(0.995, 0.993, 0.997),
+                "s_sel": _stat(0.001, 0.0, 0.002),
+                "rho_sel": _stat(0.999, 0.998, 1.0),
+                "baseline_kl_rel_diff": _stat(0.01, 0.0, 0.02, mx=0.02),
+            }
+            hyb_block = {"verdict_counts": {"selective_subspace_repair": 0, "universal_sharpening": 0, "nierozstrzygnięte": 30}}
+            return {
+                "config": {"n_seeds": 30},
+                "archetype_a_rmsnorm_scale_decoy": {
+                    "kl_normal": _stat(9.4, 9.2, 9.6),
+                    "p_frozen": _stat(1e-16, 0.0, 1e-15),
+                    "rho_scale": _stat(1.0, 1.0, 1.0),
+                    "max_abs_I_frozen": _stat(1e-15, 0.0, 1e-14),
+                    "algorithms": alg_a,
+                },
+                "archetype_b_dormant_hydra_backup": {
+                    "R_normal": _stat(2.08, 2.05, 2.10),
+                    "active_share_R_over_I": _stat(1.0, 0.99, 1.01),
+                    "algorithms": {"two_stage_p_plus_jacobian_cosine": {"top1_hit": _stat(1.0, 0.886, 1.0)}},
+                },
+                "archetype_c_anti_canceling_pair": {
+                    "write_cos": _stat(-0.99, -0.995, -0.99),
+                    "reader_q_cos": _stat(-1.0, -1.0, -1.0),
+                    "kl_single_a": _stat(2.17, 2.0, 2.3),
+                    "kl_single_b": _stat(2.18, 2.0, 2.3),
+                    "cancel_ratio": _stat(1e-5, 0.0, 2e-5),
+                    "I_normal": _stat(-4.36, -4.6, -4.1),
+                    "mediation_drop": _stat(1.0, 0.999, 1.0),
+                    "constructive_write_cos": _stat(0.996, 0.99, 1.0),
+                    "constructive_cancel_ratio": _stat(1.84, 1.8, 1.9),
+                },
+                "archetype_d_late_mlp": {
+                    "selective": {"max_rel_l2_norm_diff": 1e-15, "normal_rmsnorm": sel_block, "frozen_rmsnorm": sel_block},
+                    "universal": {"max_rel_l2_norm_diff": 1e-15, "normal_rmsnorm": uni_block, "frozen_rmsnorm": uni_block},
+                    "hybrid_50_50": {"normal_rmsnorm": hyb_block, "frozen_rmsnorm": hyb_block},
+                },
+                "unified_multicircuit_benchmark": {
+                    "algorithms": alg_u,
+                    "paired_diff_top3_two_stage_minus_frozen_p": _stat(0.6667, 0.6667, 0.6667),
+                    "speedup_vs_oracle_fwd": oracle_fwd / 36.67,
+                },
+            }
+
+        # (1) At N=30, 0/30 has Wilson 95% CI upper bound 0.1135 > 0.05 -> Q1a MUST be NIEROZSTRZYGNIĘTE!
+        v_n30 = z.evaluate_preregistered_verdicts(_make_summary(safe_hi=0.1135))
+        self.assertEqual(v_n30["Q1a_decoy_resistance"], "NIEROZSTRZYGNIĘTE")
+        self.assertEqual(v_n30["Q1b_two_stage_om_recall"], "POTWIERDZONE")
+
+        # (2) When all 8 cells (4 methods x 2 datasets) clear Wilson 95% CIs -> Q1a is POTWIERDZONE
+        v_ok = z.evaluate_preregistered_verdicts(_make_summary(safe_hi=0.037))
+        self.assertEqual(v_ok["Q1a_decoy_resistance"], "POTWIERDZONE")
+
+        # (3) Violation in a previously omitted method x dataset cell (e.g. a['two_stage'] or u['write_l2_norm'])
+        s_bad_a = _make_summary(safe_hi=0.037)
+        s_bad_a["archetype_a_rmsnorm_scale_decoy"]["algorithms"]["two_stage_p_plus_jacobian_cosine"]["top1_decoy_wilson"] = _wstat(0.10, 0.04, 0.22)
+        self.assertEqual(z.evaluate_preregistered_verdicts(s_bad_a)["Q1a_decoy_resistance"], "NIEROZSTRZYGNIĘTE")
+        s_bad_u = _make_summary(safe_hi=0.037)
+        s_bad_u["unified_multicircuit_benchmark"]["algorithms"]["write_l2_norm"]["top1_decoy_wilson"] = _wstat(0.10, 0.03, 0.18)
+        self.assertEqual(z.evaluate_preregistered_verdicts(s_bad_u)["Q1a_decoy_resistance"], "OBALONE")
+
+        # (4) Q1b rejects overlapping top3_recall 95% CIs and rejects forward-pass ratio < 8x
+        s_overlap = _make_summary(safe_hi=0.037, fp_hi=0.92, ts_lo=0.90)
+        self.assertEqual(z.evaluate_preregistered_verdicts(s_overlap)["Q1b_two_stage_om_recall"], "NIEROZSTRZYGNIĘTE")
+        s_slow = _make_summary(safe_hi=0.037, oracle_fwd=250.0)  # 250 / 36.67 = 6.8x < 8x
+        self.assertEqual(z.evaluate_preregistered_verdicts(s_slow)["Q1b_two_stage_om_recall"], "NIEROZSTRZYGNIĘTE")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 import hashlib
+import heapq
 import json
 import math
 from pathlib import Path
@@ -1295,64 +1296,109 @@ def run_algo_frozen_scale_p_filter(
     )
 
 
+class _ReversePair:
+    """Order wrapper so a min-heap evicts lexicographically larger pairs on exact score ties."""
+
+    __slots__ = ("pair",)
+
+    def __init__(self, pair: Tuple[str, str]) -> None:
+        self.pair = pair
+
+    def __lt__(self, other: "_ReversePair") -> bool:
+        return self.pair > other.pair
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _ReversePair) and self.pair == other.pair
+
+
+def _heap_push_topk(
+    heap: List[Tuple[float, _ReversePair, Tuple[str, str]]],
+    score: float,
+    pair: Tuple[str, str],
+    k_cap: int,
+) -> None:
+    item = (float(score), _ReversePair(pair), pair)
+    if len(heap) < k_cap:
+        heapq.heappush(heap, item)
+    elif item > heap[0]:
+        heapq.heapreplace(heap, item)
+
+
 def run_algo_two_stage_p_plus_jacobian_cosine(
     model: SyntheticTransformer,
     x_in: np.ndarray,
     k_verify: int = 6,
 ) -> AlgoResult:
-    """Algorithm 4: 2-stage O(M) frozen-scale P + Jacobian/cosine pre-screen + Stage-2 verification.
+    """Algorithm 4: 2-stage O(M) forward passes & O(M + k_verify) streaming heap memory.
 
     Stage 1: 1 clean fwd + 1 analytical frozen-RMSNorm backward + M frozen-RMSNorm single ablations.
+             Reactions Delta u_D^(S) are scored streamingly inside each single ablation and never
+             retained across ablations; bounded top-k_verify min-heaps avoid O(M^2) pair storage.
     Stage 2: Verify only top k_verify candidate pairs with exact frozen-scale 2x2 decomposition.
     """
+    k_cap = max(1, int(k_verify))
     model.reset_counters()
     clean = model.forward(x_in)
     jacs = model.backward_logit_jacobians(clean, freeze_rmsnorm=True)
 
-    # Precompute clean direct linearized logit contribution delta_m = sum_t J_m * u_m^clean (B, V)
+    # Precompute O(M) clean linearized logit contributions delta_m = sum_t J_m * u_m^clean (B, V)
     clean_delta_z: Dict[str, np.ndarray] = {}
+    last_writes: Dict[str, np.ndarray] = {}
     for m in model.names:
         clean_delta_z[m] = np.einsum("bvtd,btd->bv", jacs[m], clean.comp_outputs[m])
+        last_writes[m] = clean.comp_outputs[m][:, -1, :]
 
-    # Stage 1: M frozen-RMSNorm single ablations capturing P_frozen(S) AND downstream reactions Delta u_D^(S)
+    # Stage 1: M frozen-RMSNorm single ablations with streaming Hydra & anti-cancellation top-K heaps
     p_frozen: Dict[str, float] = {}
-    reactions: Dict[Tuple[str, str], np.ndarray] = {}
+    hydra_heap: List[Tuple[float, _ReversePair, Tuple[str, str]]] = []
+    anti_heap: List[Tuple[float, _ReversePair, Tuple[str, str]]] = []
     for idx_s, src in enumerate(model.names):
         c_s = model.forward(x_in, ablate=[src], freeze_rmsnorm=True, clean_cache=clean)
-        p_frozen[src] = kl_divergence(clean.logits, c_s.logits)
+        p_s = kl_divergence(clean.logits, c_s.logits)
+        p_frozen[src] = p_s
         st_s = component_stage(src)
+
+        # Stream downstream Hydra scores immediately inside this ablation (zero O(M^2) reaction dict!)
         for dst in model.names[idx_s + 1 :]:
+            s_hydra = 0.0
             if component_stage(dst) > st_s:
-                reactions[(src, dst)] = c_s.comp_outputs[dst] - clean.comp_outputs[dst]
+                delta_u = c_s.comp_outputs[dst] - clean.comp_outputs[dst]
+                delta_react_z = np.einsum("bvtd,btd->bv", jacs[dst], delta_u)
+                cov, cos_f = fisher_cov_and_cos(clean.probs, clean_delta_z[src], delta_react_z)
+                if cov > 0.0 and cos_f > 0.0:
+                    s_hydra = cov * cos_f
+            _heap_push_topk(hydra_heap, s_hydra, (src, dst), k_cap)
 
-    # Score all candidate pairs in Stage 1 (0 extra forward passes)
-    pairs = all_candidate_pairs(model.names)
-    stage1_scores: Dict[Tuple[str, str], float] = {}
-    for a, b in pairs:
-        # Active backup / Hydra score (causal a -> b)
-        s_hydra = 0.0
-        if (a, b) in reactions:
-            delta_react_z = np.einsum("bvtd,btd->bv", jacs[b], reactions[(a, b)])
-            cov, cos_f = fisher_cov_and_cos(clean.probs, clean_delta_z[a], delta_react_z)
-            if cov > 0.0 and cos_f > 0.0:
-                s_hydra = cov * cos_f
+        # Stream anti-cancellation scores against all earlier components (both p_frozen now known)
+        u_s = last_writes[src]
+        for prev in model.names[:idx_s]:
+            w_cos = cosine_sim(last_writes[prev], u_s)
+            s_anti = (w_cos * w_cos) * min(p_frozen[prev], p_s) if w_cos < 0.0 else 0.0
+            _heap_push_topk(anti_heap, s_anti, (prev, src), k_cap)
 
-        # Anti-cancellation score (opposite clean writes + large P_frozen on both)
-        u_a = clean.comp_outputs[a][:, -1, :]
-        u_b = clean.comp_outputs[b][:, -1, :]
-        w_cos = cosine_sim(u_a, u_b)
-        s_anti = 0.0
-        if w_cos < 0.0:
-            s_anti = (w_cos * w_cos) * min(p_frozen[a], p_frozen[b])
+    # Merge <= 2 * k_verify heap survivors (exact top-k_verify of max(s_hydra, s_anti))
+    cand_scores: Dict[Tuple[str, str], float] = {}
+    for sc, _, pair in hydra_heap:
+        prev_sc = cand_scores.get(pair, -1.0)
+        if sc > prev_sc:
+            cand_scores[pair] = sc
+    for sc, _, pair in anti_heap:
+        prev_sc = cand_scores.get(pair, -1.0)
+        if sc > prev_sc:
+            cand_scores[pair] = sc
+    # Ensure exact max(s_hydra, s_anti) for every survivor even if only one heap kept it
+    for pair in list(cand_scores.keys()):
+        a, b = pair
+        w_cos = cosine_sim(last_writes[a], last_writes[b])
+        s_anti = (w_cos * w_cos) * min(p_frozen[a], p_frozen[b]) if w_cos < 0.0 else 0.0
+        if s_anti > cand_scores[pair]:
+            cand_scores[pair] = s_anti
 
-        stage1_scores[(a, b)] = max(s_hydra, s_anti)
-
-    stage1_ranked = sorted(pairs, key=lambda p: (-stage1_scores[p], p))
-    shortlist = stage1_ranked[:k_verify]
+    shortlist = sorted(cand_scores.keys(), key=lambda p: (-cand_scores[p], p))[:k_cap]
 
     # Stage 2: Exact frozen-scale 2x2 decomposition ONLY on top k_verify pairs
     verified_details: Dict[Tuple[str, str], Dict[str, float]] = {}
-    stage2_scores: Dict[Tuple[str, str], float] = {p: 0.0 for p in pairs}
+    stage2_scores: Dict[Tuple[str, str], float] = {}
 
     for a, b in shortlist:
         dec = compute_pair_decomposition(
@@ -1365,7 +1411,7 @@ def run_algo_two_stage_p_plus_jacobian_cosine(
             f10_cached=p_frozen[a],
             f01_cached=p_frozen[b],
         )
-        w_cos = cosine_sim(clean.comp_outputs[a][:, -1, :], clean.comp_outputs[b][:, -1, :])
+        w_cos = cosine_sim(last_writes[a], last_writes[b])
         dec["write_cos"] = w_cos
         verified_details[(a, b)] = dec
 
@@ -1378,18 +1424,12 @@ def run_algo_two_stage_p_plus_jacobian_cosine(
         )
         stage2_scores[(a, b)] = max(backup_score, anti_score)
 
-    # Sort shortlisted pairs by Stage-2 verified score, followed by remaining pairs by Stage-1 score
-    shortlist_sorted = sorted(shortlist, key=lambda p: (-stage2_scores[p], -stage1_scores[p], p))
-    rest = [p for p in stage1_ranked if p not in set(shortlist)]
-    final_ranked = shortlist_sorted + rest
-    final_scores = {
-        p: (stage2_scores[p] if p in verified_details else stage1_scores[p] * 1e-4)
-        for p in pairs
-    }
+    shortlist_sorted = sorted(shortlist, key=lambda p: (-stage2_scores[p], -cand_scores[p], p))
+    final_scores = {p: stage2_scores[p] for p in shortlist_sorted}
 
     return AlgoResult(
         name="two_stage_p_plus_jacobian_cosine",
-        ranked_pairs=final_ranked,
+        ranked_pairs=shortlist_sorted,
         pair_scores=final_scores,
         forward_passes=model.forward_passes,
         backward_passes=model.backward_passes,
@@ -2044,50 +2084,77 @@ def evaluate_preregistered_verdicts(summary: Dict) -> Dict[str, str]:
     d = summary["archetype_d_late_mlp"]
     u = summary["unified_multicircuit_benchmark"]
 
-    # Q1a: Decoy resistance
+    # Q1a: Decoy resistance — evaluate ALL 4 methods x BOTH datasets (a, u) with 95% Wilson CI rules.
+    # Under PLAN_ZAPAS_I_OBWODY.md §4.2, any 95% CI crossing a threshold yields NIEROZSTRZYGNIĘTE
+    # (e.g. 0/30 has Wilson 95% CI [0.0%, 11.35%], crossing the 5% threshold at N = 30).
     decoy_sig_ok = (
-        a["kl_normal"]["mean"] >= 0.50
-        and a["p_frozen"]["mean"] <= 0.02
-        and a["rho_scale"]["mean"] >= 0.95
-        and a["max_abs_I_frozen"]["mean"] <= 0.02
+        a["kl_normal"]["ci95_low"] >= 0.50
+        and a["p_frozen"]["ci95_high"] <= 0.02
+        and a["rho_scale"]["ci95_low"] >= 0.95
+        and a["max_abs_I_frozen"]["ci95_high"] <= 0.02
     )
-    naive_decoy_a = a["algorithms"]["naive_single_kl"]["top1_decoy_rate"]["mean"]
-    l2_decoy_a = a["algorithms"]["write_l2_norm"]["top1_decoy_rate"]["mean"]
-    frz_decoy_u = u["algorithms"]["frozen_scale_p_filter"]["top1_decoy_rate"]["mean"]
-    two_decoy_u = u["algorithms"]["two_stage_p_plus_jacobian_cosine"]["top1_decoy_rate"]["mean"]
-    if (
+    naive_rates = [
+        ds["algorithms"][m]["top1_decoy_wilson"]
+        for ds in (a, u)
+        for m in ("naive_single_kl", "write_l2_norm")
+    ]
+    safe_rates = [
+        ds["algorithms"][m]["top1_decoy_wilson"]
+        for ds in (a, u)
+        for m in ("frozen_scale_p_filter", "two_stage_p_plus_jacobian_cosine")
+    ]
+    q1a_refuted = (
+        any(r["rate"] >= 0.20 or r["ci95_low"] >= 0.20 for r in safe_rates)
+        or any(r["rate"] <= 0.20 or r["ci95_high"] <= 0.20 for r in naive_rates)
+    )
+    q1a_confirmed = (
         decoy_sig_ok
-        and naive_decoy_a >= 0.80
-        and l2_decoy_a >= 0.80
-        and frz_decoy_u <= 0.05
-        and two_decoy_u <= 0.05
-    ):
-        v_q1a = "POTWIERDZONE"
-    elif two_decoy_u >= 0.20 or frz_decoy_u >= 0.20 or naive_decoy_a <= 0.20:
+        and all(r["rate"] >= 0.80 and r["ci95_low"] >= 0.80 for r in naive_rates)
+        and all(r["rate"] <= 0.05 and r["ci95_high"] <= 0.05 for r in safe_rates)
+    )
+    if q1a_refuted:
         v_q1a = "OBALONE"
+    elif q1a_confirmed:
+        v_q1a = "POTWIERDZONE"
     else:
         v_q1a = "NIEROZSTRZYGNIĘTE"
 
-    # Q1b: Two-stage recall & O(M) budget
+    # Q1b: Two-stage recall, explicit 95% CI disjointness vs frozen_P, and >= 8x forward-pass reduction
     ts_u = u["algorithms"]["two_stage_p_plus_jacobian_cosine"]
     fp_u = u["algorithms"]["frozen_scale_p_filter"]
     diff_ci = u["paired_diff_top3_two_stage_minus_frozen_p"]
+    oracle_u = u["algorithms"].get("bruteforce_oracle_ipr")
+    fwd_ratio = (
+        oracle_u["forward_passes"]["mean"] / max(ts_u["forward_passes"]["mean"], 1e-12)
+        if oracle_u is not None
+        else u.get("speedup_vs_oracle_fwd")
+    )
+    fwd_ratio_ok = fwd_ratio is not None and float(fwd_ratio) >= 8.0
+    ci_disjoint_ok = ts_u["top3_recall"]["ci95_low"] > fp_u["top3_recall"]["ci95_high"]
     hydra_ok = (
-        b["R_normal"]["mean"] >= 0.70
-        and b["active_share_R_over_I"]["mean"] >= 0.80
+        b["R_normal"]["ci95_low"] >= 0.70
+        and b["active_share_R_over_I"]["ci95_low"] >= 0.80
         and b["algorithms"]["two_stage_p_plus_jacobian_cosine"]["top1_hit"]["mean"] >= 0.90
     )
     budget_ok = ts_u["forward_passes"]["max"] <= 45.0
     if (
         budget_ok
+        and fwd_ratio_ok
+        and ci_disjoint_ok
         and hydra_ok
         and ts_u["top1_hit"]["mean"] >= 0.90
         and ts_u["top3_recall"]["mean"] >= 0.90
+        and ts_u["top3_recall"]["ci95_low"] >= 0.90
         and fp_u["top3_recall"]["mean"] <= 0.50
+        and fp_u["top3_recall"]["ci95_high"] <= 0.50
         and diff_ci["ci95_low"] > 0.20
     ):
         v_q1b = "POTWIERDZONE"
-    elif ts_u["top3_recall"]["mean"] < 0.70 or not budget_ok:
+    elif (
+        ts_u["top3_recall"]["mean"] < 0.70
+        or ts_u["top3_recall"]["mean"] <= fp_u["top3_recall"]["mean"]
+        or not budget_ok
+    ):
         v_q1b = "OBALONE"
     else:
         v_q1b = "NIEROZSTRZYGNIĘTE"

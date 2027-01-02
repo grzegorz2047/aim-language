@@ -431,9 +431,20 @@ class TestHybridBlockExporter(unittest.TestCase):
         def _make_huge_layer(seed: int, with_diff: bool) -> dict:
             r = np.random.default_rng(seed)
             w = hbe.make_synthetic_block_weights(d=d, H=H, n_heads=n_heads, n_kv=n_kv, seed=seed)
-            # Scale Q and K so (q @ k.T) / sqrt(d_h) reaches magnitude ~2.5e9 (would break additive -1e9 mask)
-            w["w_q"] = (w["w_q"] * np.float32(5.0e4)).astype(np.float32)
-            w["w_k"] = (w["w_k"] * np.float32(5.0e4)).astype(np.float32)
+            # Deterministic huge-logit construction: align dim 0 of rms1_w, W_Q, W_K so that
+            # on row i=1 allowed keys (j=0,1) yield ~-2.5e9 and future keys (j=2,3) yield ~+2.5e9
+            # in the very same row (breaking any additive -1e9 mask!).
+            w["rms1_w"] = np.ones(d, dtype=np.float32)
+            w["w_q"] = np.zeros((d, n_heads * d_h), dtype=np.float32)
+            w["w_k"] = np.zeros((d, n_kv * d_h), dtype=np.float32)
+            # sqrt(d_h) = sqrt(8) ~= 2.828427; rms_norm(e_0 * sqrt(d)) -> e_0 * sqrt(d) (norm = 1, entry 0 = sqrt(d)=4)
+            # With q_val = 2.5e4 * sqrt(d_h) / 4 and k_val = 2.5e4 / 4 * 4 = ... simpler: scale directly
+            q_scale = np.float32(5.0e4 * np.sqrt(d_h) / d)
+            k_scale = np.float32(5.0e4 / d)
+            for h_i in range(n_heads):
+                w["w_q"][0, h_i * d_h] = q_scale
+            for kv_i in range(n_kv):
+                w["w_k"][0, kv_i * d_h] = k_scale
             diff_pairs = []
             if with_diff:
                 diff_pairs = [{
@@ -448,22 +459,48 @@ class TestHybridBlockExporter(unittest.TestCase):
                 "diff_pairs": diff_pairs,
             }
 
-        x_a = rng.normal(0.0, 1.0, size=(seq_len, d)).astype(np.float32)
+        # Deterministic inputs: positions 0,1 have x[:,0] = -1 (so rms_norm[:,0] = -sqrt(d)),
+        # except query row i=1 has x[1,0] = +1? Wait: if x[0,0]=-1, x[1,0]=-1, x[2:,0]=+1, then
+        # for row 1 with q = -1? No: put q along dim 1 (+1 on row 1) and k along dim 0 (-1 on j<=1, +1 on j>=2)!
+        x_a = np.zeros((seq_len, d), dtype=np.float32)
+        x_a[:, 2:] = rng.normal(0.0, 0.05, size=(seq_len, d - 2)).astype(np.float32)
+        x_a[:prefix_k, 0] = -1.0   # allowed keys j=0,1 -> negative
+        x_a[prefix_k:, 0] = 1.0    # future keys j=2,3,4,5 -> positive
+        x_a[:, 1] = 1.0            # all query rows positive along dim 1
         x_b = x_a.copy()
-        # Wildly perturb suffix positions [prefix_k:]
-        x_b[prefix_k:] = -50.0 * x_a[prefix_k:] + rng.normal(0.0, 20.0, size=(seq_len - prefix_k, d)).astype(np.float32)
+        # Wildly perturb suffix positions [prefix_k:] (including values and future keys)
+        x_b[prefix_k:, 0] = 10.0
+        x_b[prefix_k:, 2:] = -50.0 * x_a[prefix_k:, 2:] + rng.normal(0.0, 20.0, size=(seq_len - prefix_k, d - 2)).astype(np.float32)
         pos = np.arange(seq_len, dtype=np.int64)
         mask = hbe.make_causal_mask(seq_len)
+        zero_mask = np.zeros((seq_len, seq_len), dtype=np.float32)
         self.assertTrue(np.all(np.isneginf(mask[np.triu(np.ones((seq_len, seq_len), dtype=bool), k=1)])))
 
         for dtype in ("F32", "BF16"):
             layers_spec = [_make_huge_layer(801, with_diff=False), _make_huge_layer(802, with_diff=True)]
-            # Verify raw unmasked logits really reach > 1.5e9 (exceeding the old -1e9 additive mask)
+            # Re-bind W_Q to read dim 1 (positive) and W_K to read dim 0 (-1 on allowed, +1 on future)
+            for lspec in layers_spec:
+                w = lspec["weights"]
+                w["w_q"][:, :] = np.float32(0.0)
+                w["w_k"][:, :] = np.float32(0.0)
+                for h_i in range(n_heads):
+                    w["w_q"][1, h_i * d_h] = np.float32(2.5e4)
+                for kv_i in range(n_kv):
+                    w["w_k"][0, kv_i * d_h] = np.float32(2.5e4)
+                if dtype == "BF16":
+                    # Ensure exact BF16-representable values still produce ~+/-2.5e9
+                    w["w_q"] = hbe.bf16_bits_to_f32(hbe.f32_to_bf16_bits(w["w_q"]))
+                    w["w_k"] = hbe.bf16_bits_to_f32(hbe.f32_to_bf16_bits(w["w_k"]))
+
+            # Verify deterministically in the VERY SAME ROW (row prefix_k - 1):
+            # allowed keys (j < prefix_k) <= -2.0e9 AND future keys (j >= prefix_k) >= +2.0e9
             q0 = hbe._rms_norm_np(x_a, layers_spec[0]["weights"]["rms1_w"]) @ layers_spec[0]["weights"]["w_q"][:, :d_h]
             k0 = hbe._rms_norm_np(x_a, layers_spec[0]["weights"]["rms1_w"]) @ layers_spec[0]["weights"]["w_k"][:, :d_h]
             raw_logits = (q0 @ k0.T) / np.float32(np.sqrt(d_h))
             self.assertTrue(np.all(np.isfinite(raw_logits)))
-            self.assertGreater(float(np.max(np.abs(raw_logits))), 1.5e9)
+            row_chk = prefix_k - 1
+            self.assertTrue(bool(np.all(raw_logits[row_chk, :prefix_k] < -2.0e9)))
+            self.assertTrue(bool(np.all(raw_logits[row_chk, prefix_k:] > 2.0e9)))
 
             with tempfile.TemporaryDirectory() as td:
                 res = hbe.compile_hybrid_stack(
@@ -484,19 +521,38 @@ class TestHybridBlockExporter(unittest.TestCase):
                     layers_spec, x_b, pos=pos, causal_mask=mask, n_heads=n_heads, n_kv=n_kv, weight_dtype=dtype
                 )
 
-                # Even passing an all-zeros causal_mask must remain strictly causal via intrinsic Where
-                zero_mask = np.zeros((seq_len, seq_len), dtype=np.float32)
+                # All-zeros causal_mask MUST stay strictly causal in BOTH ORT and NumPy (F32 & BF16)
                 ort_a_zm = hbe.run_ort_block(res["onnx_path"], x_a, pos, zero_mask)
                 ort_b_zm = hbe.run_ort_block(res["onnx_path"], x_b, pos, zero_mask)
+                np_a_zm = hbe.eval_stack_reference(
+                    layers_spec, x_a, pos=pos, causal_mask=zero_mask, n_heads=n_heads, n_kv=n_kv, weight_dtype=dtype
+                )
+                np_b_zm = hbe.eval_stack_reference(
+                    layers_spec, x_b, pos=pos, causal_mask=zero_mask, n_heads=n_heads, n_kv=n_kv, weight_dtype=dtype
+                )
 
                 for out_k in ("y_out", "attn_out", "ffn_out"):
                     self.assertTrue(np.all(np.isfinite(ort_a[out_k])))
                     self.assertTrue(np.all(np.isfinite(ort_b[out_k])))
                     self.assertTrue(np.array_equal(ort_a[out_k][:prefix_k], ort_b[out_k][:prefix_k]))
                     self.assertTrue(np.array_equal(ort_a_zm[out_k][:prefix_k], ort_b_zm[out_k][:prefix_k]))
+                    self.assertTrue(np.array_equal(ort_a[out_k][:prefix_k], ort_a_zm[out_k][:prefix_k]))
                     self.assertTrue(np.array_equal(np_a[out_k][:prefix_k], np_b[out_k][:prefix_k]))
+                    self.assertTrue(np.array_equal(np_a_zm[out_k][:prefix_k], np_b_zm[out_k][:prefix_k]))
                     max_diff = float(np.max(np.abs(ort_a[out_k][:prefix_k] - np_a[out_k][:prefix_k])))
                     self.assertLess(max_diff, 5e-5)
+
+                # Explicit refusal contract for an all-(-inf) row in BOTH ORT and NumPy
+                all_neg_mask = np.full((seq_len, seq_len), -1.0, dtype=np.float32)
+                with self.assertRaises(ValueError):
+                    hbe.run_ort_block(res["onnx_path"], x_a, pos, all_neg_mask)
+                with self.assertRaises(ValueError):
+                    hbe.eval_stack_reference(
+                        layers_spec, x_a, pos=pos, causal_mask=all_neg_mask, n_heads=n_heads, n_kv=n_kv, weight_dtype=dtype
+                    )
+
+        with self.assertRaises(ValueError):
+            hbe._softmax_np(np.array([[-np.inf, -np.inf], [0.0, -np.inf]], dtype=np.float32))
 
 
 if __name__ == "__main__":

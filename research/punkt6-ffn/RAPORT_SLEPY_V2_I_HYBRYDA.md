@@ -107,5 +107,5 @@ Każda warstwa została skompilowana realnym `aim_lang.net.multi.read_multi` zar
 |---|---:|---:|---:|---|
 | `slepy_zestaw_ffn_v2.py` | `57 613` | `1 542` | `0` | `96d51d4fdf4ace99f35d048e12002d523278a9af943e0ffa92cda79c7d7fbad9` |
 | `test_slepy_zestaw_ffn_v2.py` | `10 641` | `221` | `0` | `adc22012bd3024e719e713cd95f2a208855c247b43edd1df33cc5cea626a7422` |
-| `hybrid_block_exporter.py` | `70 384` | `1 677` | `0` | `d3e9e59ff3b50784b3aeee92e1f8a51dea1aff639e013a9f7d52b282c3d7218d` |
-| `test_hybrid_block_exporter.py` | `25 019` | `503` | `0` | `5d5c1255edac943bf8c97c46a7fb6d03852a5cdcc586deaee460ef5985154a98` |
+| `hybrid_block_exporter.py` | `71 278` | `1 694` | `0` | `a5d94db3ae266d11c42ed624a6f2399499274d5ec33f2150d23afa7ca622e2f9` |
+| `test_hybrid_block_exporter.py` | `28 619` | `559` | `0` | `8af548637484224a2288e4dfbd8b4638928fdc7be7626b2ebe3cb87e01f9a33d` |

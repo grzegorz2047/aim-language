@@ -450,11 +450,14 @@ def _rms_norm_np(x: np.ndarray, w: np.ndarray, eps: float = 1e-5) -> np.ndarray:
 def _softmax_np(scores: np.ndarray) -> np.ndarray:
     s = np.asarray(scores, dtype=np.float32)
     m = np.max(s, axis=-1, keepdims=True)
-    m_safe = np.where(np.isfinite(m), m, np.float32(0.0))
+    if not np.all(np.isfinite(m)):
+        raise ValueError("Softmax row has no finite allowed logits (all -inf or non-finite).")
     with np.errstate(over="ignore", invalid="ignore"):
-        e = np.where(np.isneginf(s), np.float32(0.0), np.exp(s - m_safe)).astype(np.float32)
+        e = np.where(np.isneginf(s), np.float32(0.0), np.exp(s - m)).astype(np.float32)
     den = np.sum(e, axis=-1, keepdims=True, dtype=np.float32)
-    return np.where(den > np.float32(0.0), e / den, np.float32(0.0)).astype(np.float32)
+    if not np.all(den > np.float32(0.0)):
+        raise ValueError("Softmax denominator underflowed to zero.")
+    return (e / den).astype(np.float32)
 
 
 def _silu_np(z: np.ndarray) -> np.ndarray:
@@ -474,10 +477,23 @@ def make_causal_mask(seq_len: int) -> np.ndarray:
     return mask
 
 
+def _validate_causal_mask_rows(causal_mask: np.ndarray, seq_len: int) -> np.ndarray:
+    cm = np.asarray(causal_mask, dtype=np.float32)
+    if cm.shape != (seq_len, seq_len):
+        raise ValueError(f"causal_mask shape {cm.shape} != expected ({seq_len}, {seq_len}).")
+    if bool(np.isnan(cm).any()) or bool(np.isposinf(cm).any()):
+        raise ValueError("causal_mask must not contain NaN or +inf.")
+    triu = np.triu(np.ones((seq_len, seq_len), dtype=bool), k=1)
+    allowed = (~triu) & (cm >= np.float32(0.0))
+    if not bool(np.all(np.any(allowed, axis=-1))):
+        raise ValueError("causal_mask masks out every causal position (all -inf row); softmax is undefined.")
+    return cm
+
+
 def _apply_causal_mask_np(scores: np.ndarray, causal_mask: np.ndarray) -> np.ndarray:
     sl = scores.shape[0]
+    cm = _validate_causal_mask_rows(causal_mask, sl)
     triu = np.triu(np.ones((sl, sl), dtype=bool), k=1)
-    cm = np.asarray(causal_mask, dtype=np.float32)
     mask_bool = triu | (cm < np.float32(0.0))
     return np.where(mask_bool, np.float32(-np.inf), np.asarray(scores, dtype=np.float32))
 
@@ -1449,7 +1465,8 @@ def run_ort_block(
     if "pos" in in_names:
         feed["pos"] = np.ascontiguousarray(pos, dtype=np.int64)
     if "causal_mask" in in_names:
-        feed["causal_mask"] = np.ascontiguousarray(causal_mask, dtype=np.float32)
+        cm = _validate_causal_mask_rows(causal_mask, int(feed["x"].shape[0]))
+        feed["causal_mask"] = np.ascontiguousarray(cm, dtype=np.float32)
     y_out, attn_out, ffn_out = sess.run(None, feed)
     return {"y_out": y_out, "attn_out": attn_out, "ffn_out": ffn_out}
 

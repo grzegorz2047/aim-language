@@ -15,8 +15,12 @@ Implements three complementary Stage-A -> Stage-B local controls:
   3. `random_trigger_controls` (`n_rand_triggers=20` random unit trigger directions on S):
      tests whether the learned trigger direction u carries genuine signal beyond random directions.
 
-Also enforces separate `pos == 0` vs `pos >= 1` baseline means (when positions are supplied)
-and a non-spike variance recovery guard so a single-position spike + noise cannot pass.
+Also enforces separate `pos == 0` vs `pos >= 1` baseline means when positions are supplied,
+and a sparse-spike variance recovery guard (`>90%` variance in top `<=5%` rows, `n >= 20`)
+evaluated on `pos >= 1` when positions are supplied (or on all rows when positions are omitted).
+Note on heuristic scope: without `pos_a`/`pos_b`, a recurring single-position spike satisfies
+`1/T <= 5%` for sequence length `T >= 20`; for shorter sequences (`T < 20`), supply `pos_a`/`pos_b`
+to separate `pos == 0` explicitly.
 """
 
 from __future__ import annotations
@@ -58,12 +62,18 @@ def _neuron_energy_profile(h_a: np.ndarray, w_down: np.ndarray, idx: Sequence[in
         energies[m] = float(np.mean(yc * yc))
     order = np.argsort(-energies)
     sorted_idx = [int(idx[i]) for i in order]
-    sorted_e = energies[order]
-    sorted_rms = np.sqrt(np.maximum(sorted_e, 0.0))
-    sum_e = float(np.sum(sorted_e))
-    sum_e2 = float(np.sum(sorted_e * sorted_e))
-    n_eff = (sum_e * sum_e / sum_e2) if sum_e2 > 1e-24 else 0.0
-    top1_share = float(sorted_e[0] / sum_e) if sum_e > 1e-24 else 0.0
+    sorted_e = np.maximum(energies[order], 0.0)
+    sorted_rms = np.sqrt(sorted_e)
+    max_e = float(sorted_e[0]) if sorted_e.size > 0 else 0.0
+    if max_e > 0.0 and np.isfinite(max_e):
+        norm_e = sorted_e / max_e
+        sum_ne = float(np.sum(norm_e))
+        sum_ne2 = float(np.sum(norm_e * norm_e))
+        n_eff = (sum_ne * sum_ne / sum_ne2) if sum_ne2 > 0.0 else 0.0
+        top1_share = float(1.0 / sum_ne) if sum_ne > 0.0 else 0.0
+    else:
+        n_eff = 0.0
+        top1_share = 0.0
     return {
         "sorted_indices": sorted_idx,
         "sorted_energies": sorted_e,
@@ -167,21 +177,53 @@ def _spike_dominance_check(
     y_a: np.ndarray,
     y_b: np.ndarray,
     pred_b: np.ndarray,
+    *,
+    scope: str = "all_rows",
     eps: float = 1e-12,
 ) -> dict[str, Any]:
-    """Detect single/few-row mega-spike dominance (>90% variance in top <=5% rows) when pos is omitted."""
+    """Detect sparse mega-spike dominance (>90% variance in top <=5% rows, n >= 20).
+
+    When evaluated on `all_rows` (positions omitted), a once-per-sequence spike lies inside
+    the top 5% window when sequence length `T >= 20` (`1/T <= 0.05`); for `T < 20` supply
+    `pos_a`/`pos_b` so `pos == 0` is separated explicitly. When evaluated on `pos_ge1`
+    (positions supplied), catches sparse spikes occurring at `pos >= 1` (e.g. `pos == 1`
+    for `T >= 21`). Always reports `scope`, `status`, and `enforced`.
+    """
     n_b = y_b.shape[0]
+    if n_b < 20 or y_a.shape[0] < 20:
+        return {
+            "scope": scope,
+            "status": "skipped_insufficient_rows",
+            "enforced": False,
+            "spike_dominated": False,
+            "top5_var_share": 0.0,
+            "non_spike_recovery": None,
+        }
     mu_a = np.mean(y_a, axis=0)
     row_var_b = np.mean((y_b - mu_a[None, :]) ** 2, axis=1)
     total_var_b = float(np.sum(row_var_b))
-    if total_var_b <= eps or n_b < 20:
-        return {"spike_dominated": False, "top5_var_share": 0.0, "non_spike_recovery": None}
+    if total_var_b <= eps:
+        return {
+            "scope": scope,
+            "status": "skipped_zero_variance",
+            "enforced": False,
+            "spike_dominated": False,
+            "top5_var_share": 0.0,
+            "non_spike_recovery": None,
+        }
 
     k_top = max(1, int(0.05 * n_b))
     order_b = np.argsort(-row_var_b)
     top5_share = float(np.sum(row_var_b[order_b[:k_top]]) / total_var_b)
     if top5_share <= 0.90:
-        return {"spike_dominated": False, "top5_var_share": top5_share, "non_spike_recovery": None}
+        return {
+            "scope": scope,
+            "status": "enforced_not_spike_dominated",
+            "enforced": True,
+            "spike_dominated": False,
+            "top5_var_share": top5_share,
+            "non_spike_recovery": None,
+        }
 
     # Evaluate recovery on the remaining >=95% non-spike rows against Stage-A non-spike mean
     row_var_a = np.mean((y_a - mu_a[None, :]) ** 2, axis=1)
@@ -195,6 +237,9 @@ def _spike_dominance_check(
         np.broadcast_to(mu_ns_a, (non_spike_b.size, y_b.shape[1])),
     )
     return {
+        "scope": scope,
+        "status": "enforced_triggered",
+        "enforced": True,
         "spike_dominated": True,
         "top5_var_share": top5_share,
         "non_spike_recovery": ns_rec,
@@ -280,7 +325,8 @@ def evaluate_unique_outlier_controls(
     if rec_s is None:
         return {"verdict": "INSUFFICIENT_SIGNAL", "reason": "zero_stage_b_variance_in_S"}
 
-    # Separate pos>=1 recovery when positions supplied, plus spike-dominance guard otherwise
+    # Separate pos>=1 recovery when positions supplied, plus sparse-spike guard
+    # (evaluated on pos>=1 subset when positions are supplied, or on all_rows otherwise).
     rec_s_pos_ge1: float | None = None
     ok_pos_ge1 = True
     if mu_rest_s is not None and pos_b_arr is not None:
@@ -288,9 +334,25 @@ def evaluate_unique_outlier_controls(
         rec_s_pos_ge1 = _mse_recovery(y_s_b[ge1], pred_s_b[ge1], np.broadcast_to(mu_rest_s, (int(np.sum(ge1)), d)))
         ok_pos_ge1 = rec_s_pos_ge1 is not None and rec_s_pos_ge1 >= min_recovery_vs_mean
 
-    spike_diag = _spike_dominance_check(y_s_a, y_s_b, pred_s_b)
+    if separate_pos0 and pos_a_arr is not None and pos_b_arr is not None:
+        ge1_a = pos_a_arr != 0
+        ge1_b = pos_b_arr != 0
+        if bool(np.any(ge1_a)) and bool(np.any(ge1_b)):
+            spike_diag = _spike_dominance_check(y_s_a[ge1_a], y_s_b[ge1_b], pred_s_b[ge1_b], scope="pos_ge1")
+        else:
+            spike_diag = {
+                "scope": "pos_ge1",
+                "status": "skipped_no_pos_ge1_rows",
+                "enforced": False,
+                "spike_dominated": False,
+                "top5_var_share": 0.0,
+                "non_spike_recovery": None,
+            }
+    else:
+        spike_diag = _spike_dominance_check(y_s_a, y_s_b, pred_s_b, scope="all_rows")
+
     ok_non_spike = True
-    if mu_rest_s is None and spike_diag["spike_dominated"]:
+    if spike_diag["enforced"] and spike_diag["spike_dominated"]:
         ns_r = spike_diag["non_spike_recovery"]
         ok_non_spike = ns_r is not None and ns_r >= min_recovery_vs_mean
 
@@ -448,6 +510,9 @@ def evaluate_unique_outlier_controls(
             "recovery_ge_threshold": ok_threshold,
             "pos_ge1_recovery_ok": ok_pos_ge1,
             "non_spike_recovery_ok": ok_non_spike,
+            "spike_guard_enforced": bool(spike_diag["enforced"]),
+            "spike_guard_scope": spike_diag["scope"],
+            "spike_guard_status": spike_diag["status"],
             "beats_iso_energy": ok_iso,
             "beats_profile_matched": ok_profile,
             "beats_random_triggers": ok_trigger,

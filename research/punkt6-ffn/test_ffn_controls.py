@@ -1233,6 +1233,109 @@ class TestFFNControlsHarness(unittest.TestCase):
                 with self.assertRaises(StageALockError):
                     verify_stage_a_lock(tamp)
 
+    def test_token_domain_bounds_and_lock_enum_schema_regressions(self):
+        from dataclasses import asdict, replace
+        from ffn_controls import (
+            PROTOCOL_THRESHOLDS_80,
+            canonical_sha256,
+            forward_sequence,
+            run_blind_suite_case,
+        )
+
+        # 1) Token-ID domain guard: negative wraparound (-vocab_size), out-of-range (>= vocab_size),
+        #    bool, and float token IDs MUST be rejected BEFORE casting, hashing, embedding, or scoring.
+        model, stage_a, stage_b, *_ = _build_canary1_directional(seed=42)
+        v_sz = model.config.vocab_size
+        th = replace(PROTOCOL_THRESHOLDS_80, max_unseen_to_seen_mse_ratio=2.0)
+        kw = dict(
+            target_layer=0, group_size=4, family="threshold_rank1",
+            discovery_mode="rank1_write", num_controls=4,
+            l2_rel_tol=0.40, fire_rel_tol=0.40, primary_metric="both", seed=7,
+        )
+
+        # Shifted copy of first 6 rows of Stage A by -vocab_size (same NumPy embed vectors!)
+        tok_neg = stage_a.tokens[:6].copy()
+        tok_neg[:, 0] -= v_sz
+        self.assertTrue(np.array_equal(model.embed[stage_a.tokens[:6]], model.embed[tok_neg]))
+        with self.assertRaises(ValueError):
+            TokenDataset(ids=list(stage_b.ids[:6]), tokens=tok_neg)
+        with self.assertRaises(ValueError):
+            run_blind_suite_case(
+                asdict(model), asdict(stage_a), {"ids": list(stage_b.ids[:6]), "tokens": tok_neg},
+                lock_kwargs=kw, thresholds=th, enforce_sop_protocol=True,
+            )
+
+        # Positive out-of-range (>= vocab_size), bool, and float tokens
+        tok_hi = stage_b.tokens[:6].copy()
+        tok_hi[0, 0] = v_sz
+        tok_bool = np.zeros((6, stage_b.tokens.shape[1]), dtype=bool)
+        tok_float = stage_b.tokens[:6].astype(np.float64)
+        for bad_tok in (tok_bool, tok_float):
+            with self.assertRaises(ValueError):
+                TokenDataset(ids=list(stage_b.ids[:6]), tokens=bad_tok)
+            with self.assertRaises(ValueError):
+                run_blind_suite_case(
+                    asdict(model), asdict(stage_a), {"ids": list(stage_b.ids[:6]), "tokens": bad_tok},
+                    lock_kwargs=kw, thresholds=th, enforce_sop_protocol=True,
+                )
+        with self.assertRaises(ValueError):
+            run_blind_suite_case(
+                asdict(model), asdict(stage_a), {"ids": list(stage_b.ids[:6]), "tokens": tok_hi},
+                lock_kwargs=kw, thresholds=th, enforce_sop_protocol=True,
+            )
+        # Standalone stages: build_stage_a_lock, verify_stage_a_lock, evaluate_stage_b, forward_sequence
+        ds_hi = TokenDataset(ids=list(stage_b.ids[:6]), tokens=tok_hi)
+        with self.assertRaises(ValueError):
+            build_stage_a_lock(model, ds_hi, list(stage_a.ids[:6]), **kw)
+        with self.assertRaises(ValueError):
+            forward_sequence(model, tok_neg[0])
+        with self.assertRaises(ValueError):
+            forward_sequence(model, tok_hi[0])
+        valid_lock = build_stage_a_lock(model, stage_a, list(stage_b.ids[:6]), **kw)
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(valid_lock, model=model, stage_b=ds_hi)
+        with self.assertRaises(StageALockError):
+            evaluate_stage_b(model, valid_lock, ds_hi, thresholds=th)
+        # Even if TokenDataset.tokens is mutated after construction to hold negative IDs:
+        mutated_ds = TokenDataset(ids=list(stage_b.ids[:6]), tokens=stage_b.tokens[:6].copy())
+        mutated_ds.tokens[:, 0] -= v_sz
+        with self.assertRaises(StageALockError):
+            verify_stage_a_lock(valid_lock, model=model, stage_b=mutated_ds)
+        with self.assertRaises(StageALockError):
+            evaluate_stage_b(model, valid_lock, mutated_ds, thresholds=th)
+
+        # 2) Lock enum validation: re-hashed plan with primary_metric="KL" (wrong case) or invalid
+        #    family / discovery_mode MUST raise StageALockError before Stage B (NEVER vacuous PASS!).
+        cfg_s = MiniTransformerConfig(vocab_size=16, d_model=8, d_ff=16, n_layers=2, n_heads=2)
+        m_s = init_random_transformer(cfg_s, seed=10)
+        ds_a = _make_dataset("A", 6, 6, 16, 110)
+        ds_b = _make_dataset("B", 6, 6, 16, 210)
+        plan = build_stage_a_lock(
+            m_s, ds_a, ds_b.ids, target_layer=0, group_size=2,
+            family="threshold_rank1", discovery_mode="coactivation",
+            num_controls=2, l2_rel_tol=1.0, fire_rel_tol=1.0, seed=10,
+        )
+        for valid_pm in ("both", "kl", "nll"):
+            flds = {k: v for k, v in plan.items() if k != "plan_sha256"}
+            flds["primary_metric"] = valid_pm
+            trial_ok = dict(flds, plan_sha256=canonical_sha256(flds))
+            rep_ok = evaluate_stage_b(m_s, trial_ok, ds_b)
+            self.assertEqual(rep_ok["verdict"], "REJECTED")
+
+        for field_name, bad_val in (
+            ("primary_metric", "KL"),
+            ("primary_metric", ""),
+            ("family", "UNKNOWN"),
+            ("discovery_mode", "UNKNOWN"),
+        ):
+            flds = {k: v for k, v in plan.items() if k != "plan_sha256"}
+            flds[field_name] = bad_val
+            bad_plan = dict(flds, plan_sha256=canonical_sha256(flds))
+            with self.assertRaises(StageALockError, msg=f"{field_name}={bad_val!r}"):
+                verify_stage_a_lock(bad_plan, model=m_s)
+            with self.assertRaises(StageALockError, msg=f"{field_name}={bad_val!r}"):
+                evaluate_stage_b(m_s, bad_plan, ds_b)
+
 
 if __name__ == "__main__":
     unittest.main()

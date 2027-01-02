@@ -469,29 +469,37 @@ class TestIsoEnergyUniqueOutlierControls(unittest.TestCase):
                 n_iso_groups=4, n_rand_triggers=4, pos_a=pos_a, pos_b=None, separate_pos0=True,
             )
 
-        # 3) Profile-matched spectrum regression: S has RMS=(1, 1) (N_eff=2), while every
-        #    background control group can have at most 1 active neuron RMS=(1, 0) (N_eff=1).
-        #    Such controls MUST NOT enter profile_matched_controls -> INSUFFICIENT_SIGNAL.
+        # 3) Profile-matched spectrum regression: S has exact equal-norm orthogonal columns
+        #    RMS=(1, 1) (N_eff=2), while each of the 4 sampled disjoint k=2 control groups has
+        #    exact 1 active + 1 dead neuron RMS=(1, 0) (N_eff=1).
+        #    Such controls MUST enter iso_energy_controls (n_valid_iso=4) yet MUST NOT enter
+        #    profile_matched_controls (n_valid_profile=0) -> INSUFFICIENT_SIGNAL.
         n_p = 64
         d_p, H_p = 6, 42
         Xp_a = rng.standard_normal((n_p, d_p))
         Xp_b = rng.standard_normal((n_p, d_p))
         Wd_p = np.zeros((d_p, H_p), dtype=np.float64)
-        Wd_p[0, :] = 1.0
-        Wd_p[1, 1] = 1.0
+        Wd_p[0, :] = np.sqrt(d_p)
+        Wd_p[0, 1] = 0.0
+        Wd_p[1, 1] = np.sqrt(d_p)
         Hp_a = np.zeros((n_p, H_p), dtype=np.float64)
         Hp_b = np.zeros((n_p, H_p), dtype=np.float64)
-        # S = [0, 1] has two active neurons with equal RMS=1 (N_eff == 2.0)
+        # S = [0, 1] has two active orthogonal neurons with equal RMS=1 (N_eff == 2.0)
         sig1_a = np.where(np.arange(n_p) % 2 == 0, 1.0, -1.0)
         sig2_a = np.where((np.arange(n_p) // 2) % 2 == 0, 1.0, -1.0)
         Hp_a[:, 0] = sig1_a
         Hp_a[:, 1] = sig2_a
         Hp_b[:, 0] = sig1_a
         Hp_b[:, 1] = sig2_a
-        # Background neurons 2..41: only neuron 2 is active (so every disjoint k=2 random
-        # group has at most 1 active neuron: RMS=(1, 0) or (0, 0), NEVER matching S=(1, 1)!)
-        Hp_a[:, 2] = sig1_a
-        Hp_b[:, 2] = sig1_a
+        s_prof_exact = ctrl2._neuron_energy_profile(Hp_a, Wd_p, [0, 1])
+        np.testing.assert_allclose(s_prof_exact["sorted_rms"], [1.0, 1.0], rtol=1e-12, atol=1e-12)
+        self.assertAlmostEqual(s_prof_exact["n_eff"], 2.0, places=12)
+
+        # Activate exactly one neuron per sampled k=2 control pair -> RMS=(1, 0), N_eff=1
+        sampled_groups, _ = ctrl2.sample_iso_energy_groups(H_p, [0, 1], n_iso_groups=4, seed=5)
+        for grp in sampled_groups:
+            Hp_a[:, grp[0]] = sig1_a
+            Hp_b[:, grp[0]] = sig1_a
 
         res_partial_spec = ctrl2.evaluate_unique_outlier_controls(
             Xp_a, Hp_a, Xp_b, Hp_b, Wd_p, [0, 1], fit_zero, eval_zero,
@@ -499,6 +507,7 @@ class TestIsoEnergyUniqueOutlierControls(unittest.TestCase):
         )
         self.assertEqual(res_partial_spec["verdict"], "INSUFFICIENT_SIGNAL")
         self.assertEqual(res_partial_spec["reason"], "insufficient_valid_controls")
+        self.assertEqual(res_partial_spec["n_valid_iso"], 4)
         self.assertEqual(res_partial_spec["n_valid_profile"], 0)
 
         # Also verify when all background neurons ARE active (k=2), matched_n_eff_mean == s N_eff
@@ -516,6 +525,79 @@ class TestIsoEnergyUniqueOutlierControls(unittest.TestCase):
             res_full_spec["s_concentration"]["n_eff"],
             places=6,
         )
+
+    def test_low_amplitude_neff_and_pos_ge1_spike_guard_regressions(self) -> None:
+        # 1) Scale-invariant N_eff: RMS = 8e-7 (e^2 = 4.1e-25 < 1e-24) MUST give N_eff == 2.0
+        signs = np.tile([1.0, -1.0], 32)
+        h_small = 8e-7 * np.column_stack([signs, signs])
+        prof_small = ctrl2._neuron_energy_profile(h_small, np.ones((1, 2), dtype=np.float64), [0, 1])
+        np.testing.assert_allclose(prof_small["sorted_rms"], [8e-7, 8e-7], rtol=1e-12, atol=0.0)
+        self.assertAlmostEqual(prof_small["n_eff"], 2.0, places=12)
+        self.assertAlmostEqual(prof_small["top1_share"], 0.5, places=12)
+
+        # 2) pos==1 mega-spike (20xT32) + noise elsewhere: MUST be REJECTED BOTH without
+        #    positions (scope="all_rows") AND with positions supplied (scope="pos_ge1")!
+        rng = np.random.default_rng(42)
+        length, spike = 32, 1
+        n, d, width = 20 * length, 8, 42
+        positions = np.arange(n, dtype=np.int64) % length
+        at_spike = positions == spike
+
+        def _make_batch():
+            x = rng.standard_normal((n, d))
+            x[at_spike, 0] = 8.0
+            h = rng.standard_normal((n, width))
+            h[at_spike, 0] = 1000.0
+            h[:, 1] = 0.0
+            return x, h
+
+        def _pred_step(rule, x):
+            high = (x @ rule["direction"]) > rule["threshold"]
+            return np.where(high[:, None], rule["above"], rule["below"])
+
+        def _fit_step(x, y, direction):
+            if direction is None:
+                direction = (x - x.mean(0)).T @ (y[:, 0] - y[:, 0].mean())
+                direction = direction / np.linalg.norm(direction)
+            scores = x @ direction
+            cands = []
+            for q in (1.0 / length, 1.0 - 1.0 / length):
+                thr = float(np.quantile(scores, q))
+                hi = scores > thr
+                rule = {"direction": direction, "threshold": thr, "above": y[hi].mean(0), "below": y[~hi].mean(0)}
+                cands.append((float(np.mean((_pred_step(rule, x) - y) ** 2)), rule))
+            return min(cands, key=lambda pair: pair[0])[1]
+
+        xa, ha = _make_batch()
+        xb, hb = _make_batch()
+        down = rng.standard_normal((d, width))
+        down[:, 0] = 1.0
+
+        res_no_pos = ctrl2.evaluate_unique_outlier_controls(
+            xa, ha, xb, hb, down, [0, 1], _fit_step, _pred_step, seed=0,
+        )
+        self.assertEqual(res_no_pos["verdict"], "REJECTED", msg=res_no_pos)
+        self.assertEqual(res_no_pos["spike_guard"]["scope"], "all_rows")
+        self.assertEqual(res_no_pos["spike_guard"]["status"], "enforced_triggered")
+        self.assertTrue(res_no_pos["checks"]["spike_guard_enforced"])
+        self.assertFalse(res_no_pos["checks"]["non_spike_recovery_ok"])
+        self.assertIn("failed_non_spike_recovery_guard", res_no_pos["failure_reasons"])
+
+        res_with_pos = ctrl2.evaluate_unique_outlier_controls(
+            xa, ha, xb, hb, down, [0, 1], _fit_step, _pred_step,
+            pos_a=positions, pos_b=positions, seed=0,
+        )
+        self.assertEqual(res_with_pos["verdict"], "REJECTED", msg=res_with_pos)
+        self.assertEqual(res_with_pos["spike_guard"]["scope"], "pos_ge1")
+        self.assertEqual(res_with_pos["spike_guard"]["status"], "enforced_triggered")
+        self.assertTrue(res_with_pos["checks"]["spike_guard_enforced"])
+        self.assertFalse(res_with_pos["checks"]["non_spike_recovery_ok"])
+        self.assertIn("failed_non_spike_recovery_guard", res_with_pos["failure_reasons"])
+
+        # 3) Short subset (n < 20) explicitly flags spike_guard as skipped_insufficient_rows
+        sg_short = ctrl2._spike_dominance_check(xa[:12], xb[:12], np.zeros_like(xb[:12]), scope="all_rows")
+        self.assertFalse(sg_short["enforced"])
+        self.assertEqual(sg_short["status"], "skipped_insufficient_rows")
 
 
 if __name__ == "__main__":

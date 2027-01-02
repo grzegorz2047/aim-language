@@ -187,12 +187,23 @@ def sequence_nll_and_kl(
     """
     log_p = log_softmax(logits_clean)
     log_q = log_softmax(logits_test)
+    if log_p.shape != log_q.shape or log_q.ndim != 2:
+        raise ValueError("logits_clean and logits_test must have matching 2D shapes (T, vocab_size)")
+    t_arr = _validate_token_vector(
+        targets,
+        min_len=1,
+        vocab_size=int(log_q.shape[-1]),
+        err_cls=ValueError,
+        label="targets",
+    )
+    if t_arr.shape[0] != log_q.shape[0]:
+        raise ValueError(f"targets length {t_arr.shape[0]} != logits length {log_q.shape[0]}")
     p = np.exp(log_p)
     # Full-distribution KL in nats, clamped only against -1e-16 roundoff
     kl_tok = np.sum(p * (log_p - log_q), axis=-1)
     kl_tok = np.maximum(kl_tok, 0.0)
-    idx = np.arange(targets.shape[0])
-    nll_tok = -log_q[idx, targets]
+    idx = np.arange(t_arr.shape[0])
+    nll_tok = -log_q[idx, t_arr]
     return float(np.mean(nll_tok)), float(np.mean(kl_tok)), nll_tok, kl_tok
 
 
@@ -287,27 +298,128 @@ def init_random_transformer(config: MiniTransformerConfig, seed: int = 0) -> Min
     return MiniTransformer(config=config, embed=embed, layers=layers, final_gamma=final_gamma, lm_head=lm_head)
 
 
+def _validate_model_vocab(model: MiniTransformer, err_cls: type[Exception] = ValueError) -> int:
+    """Validate model.config.vocab_size consistency against embed and lm_head shapes."""
+    v = model.config.vocab_size
+    if type(v) is not int or v < 2:
+        raise err_cls(f"Invalid model vocab_size: {v!r}")
+    if model.embed.ndim != 2 or model.embed.shape[0] != v:
+        raise err_cls(f"model.embed shape {model.embed.shape} inconsistent with vocab_size={v}")
+    if model.lm_head.ndim != 2 or model.lm_head.shape[1] != v:
+        raise err_cls(f"model.lm_head shape {model.lm_head.shape} inconsistent with vocab_size={v}")
+    return v
+
+
+def _validate_token_vector(
+    raw_row: Any,
+    *,
+    min_len: int = 2,
+    vocab_size: int | None = None,
+    err_cls: type[Exception] = ValueError,
+    label: str = "row",
+) -> np.ndarray:
+    """Strictly validate a 1D integer token-ID vector (no bool/float, >= 0, < vocab_size) BEFORE casting."""
+    if isinstance(raw_row, np.ndarray):
+        if raw_row.ndim != 1 or raw_row.shape[0] < min_len:
+            raise err_cls(f"{label} must be 1D with length >= {min_len}")
+        if raw_row.dtype.kind not in ("i", "u"):
+            raise err_cls(
+                f"{label} must contain strict integer token IDs (no bool or float), got dtype {raw_row.dtype}"
+            )
+        if raw_row.dtype == np.uint64 and bool(np.any(raw_row > np.iinfo(np.int64).max)):
+            raise err_cls(f"{label} contains uint64 token ID exceeding int64 range")
+        arr = np.asarray(raw_row, dtype=np.int64)
+    elif isinstance(raw_row, (list, tuple)):
+        if len(raw_row) < min_len:
+            raise err_cls(f"{label} must have length >= {min_len}")
+        vals: list[int] = []
+        i64_max = (1 << 63) - 1
+        i64_min = -(1 << 63)
+        for t in raw_row:
+            if isinstance(t, bool) or not isinstance(t, (int, np.integer)):
+                raise err_cls(f"{label} contains non-integer token ID {t!r}")
+            ti = int(t)
+            if ti < i64_min or ti > i64_max:
+                raise err_cls(f"{label} contains token ID {ti} outside int64 range")
+            vals.append(ti)
+        arr = np.asarray(vals, dtype=np.int64)
+    else:
+        raise err_cls(f"{label} must be a 1D integer sequence")
+
+    if bool(np.any(arr < 0)):
+        raise err_cls(f"{label} contains negative token ID(s) < 0")
+    if vocab_size is not None:
+        if type(vocab_size) is not int or vocab_size < 2:
+            raise err_cls(f"Invalid vocab_size {vocab_size!r}")
+        if bool(np.any(arr >= vocab_size)):
+            raise err_cls(f"{label} contains token ID(s) >= vocab_size ({vocab_size})")
+    return arr
+
+
+def _validate_token_matrix(
+    raw_tokens: Any,
+    *,
+    n_ids: int | None = None,
+    vocab_size: int | None = None,
+    err_cls: type[Exception] = ValueError,
+    label: str = "tokens",
+) -> np.ndarray:
+    """Strictly validate a 2D integer token-ID matrix (no bool/float, [0, vocab_size)) BEFORE casting."""
+    if isinstance(raw_tokens, np.ndarray):
+        if raw_tokens.ndim != 2 or raw_tokens.shape[0] < 1 or raw_tokens.shape[1] < 2:
+            raise err_cls(f"{label} must have shape (n_seqs>=1, seq_len>=2)")
+        if n_ids is not None and raw_tokens.shape[0] != n_ids:
+            raise err_cls(f"{label} row count {raw_tokens.shape[0]} != len(ids) {n_ids}")
+        if raw_tokens.dtype.kind not in ("i", "u"):
+            raise err_cls(
+                f"{label} must contain strict integer token IDs (no bool or float), got dtype {raw_tokens.dtype}"
+            )
+        if raw_tokens.dtype == np.uint64 and bool(np.any(raw_tokens > np.iinfo(np.int64).max)):
+            raise err_cls(f"{label} contains uint64 token ID exceeding int64 range")
+        arr = np.asarray(raw_tokens, dtype=np.int64)
+    elif isinstance(raw_tokens, (list, tuple)):
+        if len(raw_tokens) < 1 or (n_ids is not None and len(raw_tokens) != n_ids):
+            raise err_cls(f"{label} row count does not match expected n_ids={n_ids}")
+        rows = [
+            _validate_token_vector(r, min_len=2, vocab_size=vocab_size, err_cls=err_cls, label=label)
+            for r in raw_tokens
+        ]
+        seq_len = rows[0].shape[0]
+        if any(r.shape[0] != seq_len for r in rows):
+            raise err_cls(f"{label} rows must all have identical sequence length")
+        arr = np.stack(rows, axis=0)
+    else:
+        raise err_cls(f"{label} must be a 2D integer token matrix")
+
+    if bool(np.any(arr < 0)):
+        raise err_cls(f"{label} contains negative token ID(s) < 0")
+    if vocab_size is not None:
+        if type(vocab_size) is not int or vocab_size < 2:
+            raise err_cls(f"Invalid vocab_size {vocab_size!r}")
+        if bool(np.any(arr >= vocab_size)):
+            raise err_cls(f"{label} contains token ID(s) >= vocab_size ({vocab_size})")
+    return arr
+
+
 def row_sha256(row: np.ndarray) -> str:
     """Canonical SHA-256 of one token sequence encoded as little-endian int64 bytes."""
-    return hashlib.sha256(np.asarray(row, dtype="<i8").tobytes()).hexdigest()
+    arr = _validate_token_vector(row, min_len=2, err_cls=ValueError, label="row")
+    return hashlib.sha256(np.asarray(arr, dtype="<i8").tobytes()).hexdigest()
 
 
 def context_sha256(row: np.ndarray) -> str:
     """Canonical SHA-256 of KL evaluation context `seq[:-1]` (little-endian int64 bytes)."""
-    arr = np.asarray(row, dtype="<i8")
-    if arr.ndim != 1 or arr.shape[0] < 2:
-        raise ValueError("row must be 1D with length >= 2")
-    return hashlib.sha256(arr[:-1].tobytes()).hexdigest()
+    arr = _validate_token_vector(row, min_len=2, err_cls=ValueError, label="row")
+    return hashlib.sha256(np.asarray(arr[:-1], dtype="<i8").tobytes()).hexdigest()
 
 
 def causal_prefix_sha256s(row: np.ndarray, min_prefix_len: int = 5) -> list[str]:
     """Canonical SHA-256 digests of causal prefixes `row[:L]` for L in [min_L, len(row)-1]."""
-    arr = np.asarray(row, dtype="<i8")
-    if arr.ndim != 1 or arr.shape[0] < 2:
-        raise ValueError("row must be 1D with length >= 2")
-    t_ctx = int(arr.shape[0]) - 1
+    arr = _validate_token_vector(row, min_len=2, err_cls=ValueError, label="row")
+    arr_le = np.asarray(arr, dtype="<i8")
+    t_ctx = int(arr_le.shape[0]) - 1
     start_l = min(max(2, int(min_prefix_len)), t_ctx)
-    return [hashlib.sha256(arr[:L].tobytes()).hexdigest() for L in range(start_l, t_ctx + 1)]
+    return [hashlib.sha256(arr_le[:L].tobytes()).hexdigest() for L in range(start_l, t_ctx + 1)]
 
 
 def _is_hex_sha256(value: Any) -> bool:
@@ -322,7 +434,7 @@ def _is_hex_sha256(value: Any) -> bool:
 class TokenDataset:
     """Collection of named token sequences for Stage A (selection) or Stage B (evaluation)."""
     ids: list[str]
-    tokens: np.ndarray  # shape (n_seqs, seq_len), dtype int64
+    tokens: np.ndarray  # shape (n_seqs, seq_len), dtype int64, non-negative strict integers
 
     def __post_init__(self) -> None:
         if type(self.ids) is not list or not self.ids:
@@ -331,9 +443,9 @@ class TokenDataset:
             _check_id(key, "dataset id")
         if len(set(self.ids)) != len(self.ids):
             raise ValueError("Duplicate dataset id")
-        arr = np.asarray(self.tokens, dtype=np.int64)
-        if arr.ndim != 2 or arr.shape[0] != len(self.ids) or arr.shape[1] < 2:
-            raise ValueError("tokens must have shape (len(ids), seq_len>=2)")
+        arr = _validate_token_matrix(
+            self.tokens, n_ids=len(self.ids), vocab_size=None, err_cls=ValueError, label="tokens"
+        )
         row_hashes = [row_sha256(arr[i]) for i in range(arr.shape[0])]
         if len(set(row_hashes)) != len(row_hashes):
             raise ValueError("Duplicate token sequence row within dataset")
@@ -424,6 +536,8 @@ def forward_sequence(
     MLP output is replaced by `downstream_override` (used for P/R freeze & f01/f11).
     """
     cfg = model.config
+    v_sz = _validate_model_vocab(model, err_cls=ValueError)
+    tokens = _validate_token_vector(tokens, min_len=2, vocab_size=v_sz, err_cls=ValueError, label="tokens")
     eps = cfg.rms_eps
     x = model.embed[tokens].astype(np.float64, copy=True)
 
@@ -942,6 +1056,10 @@ def collect_stage_a_activations(
     """Run clean forward passes on Stage A only and flatten across tokens."""
     if not (0 <= target_layer < model.config.n_layers):
         raise ValueError(f"Invalid target_layer {target_layer}")
+    v_sz = _validate_model_vocab(model, err_cls=ValueError)
+    _validate_token_matrix(
+        stage_a.tokens, n_ids=len(stage_a.ids), vocab_size=v_sz, err_cls=ValueError, label="stage_a.tokens"
+    )
     tok_list, x_list, h_list, pos_list = [], [], [], []
     for i in range(stage_a.tokens.shape[0]):
         seq = stage_a.tokens[i]
@@ -1492,8 +1610,14 @@ def build_stage_a_lock(
     """
     if family not in VALID_FAMILIES:
         raise ValueError(f"Invalid family {family!r}; expected {VALID_FAMILIES}")
+    if discovery_mode not in VALID_DISCOVERY_MODES:
+        raise ValueError(f"Invalid discovery_mode {discovery_mode!r}; expected {VALID_DISCOVERY_MODES}")
     if primary_metric not in VALID_PRIMARY_METRICS:
         raise ValueError(f"Invalid primary_metric {primary_metric!r}; expected {VALID_PRIMARY_METRICS}")
+    v_sz = _validate_model_vocab(model, err_cls=ValueError)
+    _validate_token_matrix(
+        stage_a.tokens, n_ids=len(stage_a.ids), vocab_size=v_sz, err_cls=ValueError, label="stage_a.tokens"
+    )
     verify_disjoint_splits(stage_a.ids, stage_b_ids)
     stage_a_row_hashes = stage_a.row_sha256s()
     if len(set(stage_a_row_hashes)) != len(stage_a_row_hashes):
@@ -1744,12 +1868,32 @@ def verify_stage_a_lock(
     if lock["stage_a_ids"] != sorted(lock["stage_a_ids"]) or lock["stage_b_ids"] != sorted(lock["stage_b_ids"]):
         raise StageALockError("Lock sequence IDs must be sorted")
 
-    # Validate locked thresholds schema & values
+    # Validate locked enum fields, flags, hashes, and thresholds schema & values
     th_locked = _thresholds_from_dict(lock["thresholds"])
+    if lock["family"] not in VALID_FAMILIES:
+        raise StageALockError(f"Invalid family in lock: {lock['family']!r}")
+    if lock["discovery_mode"] not in VALID_DISCOVERY_MODES:
+        raise StageALockError(f"Invalid discovery_mode in lock: {lock['discovery_mode']!r}")
+    if lock["primary_metric"] not in VALID_PRIMARY_METRICS:
+        raise StageALockError(f"Invalid primary_metric in lock: {lock['primary_metric']!r}")
     if lock["aim_params_source"] not in ("stage_a_fit", "override"):
         raise StageALockError("Invalid aim_params_source in lock")
-    if type(lock["forced_group_s_used"]) is not bool or type(lock["forced_donor_s_used"]) is not bool:
-        raise StageALockError("Invalid forced_* flags in lock")
+    if (
+        type(lock["forced_group_s_used"]) is not bool
+        or type(lock["forced_donor_s_used"]) is not bool
+        or type(lock["separate_pos0_calib"]) is not bool
+        or type(lock["random_fit_same_budget"]) is not bool
+    ):
+        raise StageALockError("Invalid boolean metadata flags in lock")
+    if type(lock["seed"]) is not int:
+        raise StageALockError("Invalid seed in lock")
+    ft = lock["fire_threshold"]
+    if type(ft) not in (int, float) or not math.isfinite(float(ft)) or float(ft) < 0.0:
+        raise StageALockError("Invalid fire_threshold in lock")
+    if not _is_hex_sha256(lock["model_sha256"]) or not _is_hex_sha256(lock["stage_a_data_sha256"]):
+        raise StageALockError("Invalid model_sha256 or stage_a_data_sha256 in lock")
+
+    v_bound = _validate_model_vocab(model, err_cls=StageALockError) if model is not None else None
 
     # Validate canonical Stage-A per-row content hashes
     row_hashes_a = lock["stage_a_row_sha256"]
@@ -1784,18 +1928,33 @@ def verify_stage_a_lock(
     tok_ids_a = lock["stage_a_unique_token_ids"]
     if (
         type(tok_ids_a) is not list
-        or not all(type(t) is int for t in tok_ids_a)
+        or not all(type(t) is int and t >= 0 and (v_bound is None or t < v_bound) for t in tok_ids_a)
         or tok_ids_a != sorted(tok_ids_a)
         or len(set(tok_ids_a)) != len(tok_ids_a)
     ):
         raise StageALockError("Invalid stage_a_unique_token_ids in lock")
 
     # Verify params and full plan SHA-256 digests
+    if type(lock["frozen_params"]) is not dict:
+        raise StageALockError("Invalid frozen_params schema in lock")
     if lock["params_sha256"] != canonical_sha256(lock["frozen_params"]):
         raise StageALockError("params_sha256 mismatch: Stage-A frozen parameters were tampered with")
     body = {k: v for k, v in lock.items() if k != "plan_sha256"}
     if lock["plan_sha256"] != canonical_sha256(body):
         raise StageALockError("plan_sha256 mismatch: Stage-A lock was tampered with")
+
+    # Validate any locked token_lookup table_tokens lie strictly in [0, vocab_size)
+    fp_lock = lock["frozen_params"]
+    for fp_key in ("aim_params_s", "foreign_params"):
+        rule_p = fp_lock.get(fp_key)
+        if type(rule_p) is dict and rule_p.get("table_tokens") is not None:
+            _validate_token_vector(
+                rule_p["table_tokens"],
+                min_len=0,
+                vocab_size=v_bound,
+                err_cls=StageALockError,
+                label=f"{fp_key}.table_tokens",
+            )
 
     # Verify strict index bounds [0, d_ff) and disjointness between S, donor S', and all R_m
     k = lock["group_size"]
@@ -1825,6 +1984,12 @@ def verify_stage_a_lock(
         raise StageALockError("group_s and donor_s must be disjoint")
     seen_neurons = set(group_s) | set(donor_s)
     controls = lock["matched_controls"]
+    if (
+        type(controls) is not dict
+        or controls.get("status") not in ("matched", "insufficient_matched_controls")
+        or type(controls.get("groups")) is not list
+    ):
+        raise StageALockError("Invalid matched_controls schema in lock")
     if controls.get("status") == "matched":
         req_c = controls.get("requested_controls")
         if type(req_c) is not int or req_c < 1 or len(controls["groups"]) != req_c:
@@ -1852,10 +2017,21 @@ def verify_stage_a_lock(
     for rf, grp in zip(random_fits, controls["groups"]):
         if rf["slot"] != grp["slot"] or rf["neurons"] != grp["neurons"]:
             raise StageALockError("random_fits slot/neurons do not match matched_controls")
+        if type(rf.get("aim_params")) is dict and rf["aim_params"].get("table_tokens") is not None:
+            _validate_token_vector(
+                rf["aim_params"]["table_tokens"],
+                min_len=0,
+                vocab_size=v_bound,
+                err_cls=StageALockError,
+                label="random_fits.table_tokens",
+            )
 
     if model is not None and lock["model_sha256"] != model.weights_sha256():
         raise StageALockError("model_sha256 mismatch: model weights changed after Stage-A lock")
     if stage_a is not None:
+        _validate_token_matrix(
+            stage_a.tokens, n_ids=len(stage_a.ids), vocab_size=v_bound, err_cls=StageALockError, label="stage_a.tokens"
+        )
         if sorted(stage_a.ids) != lock["stage_a_ids"]:
             raise StageALockError("Stage-A dataset IDs do not match lock")
         if lock["stage_a_data_sha256"] != stage_a.sha256():
@@ -1865,6 +2041,9 @@ def verify_stage_a_lock(
         if sorted(stage_a.context_sha256s()) != ctx_hashes_a:
             raise StageALockError("stage_a_context_sha256 mismatch")
     if stage_b is not None:
+        _validate_token_matrix(
+            stage_b.tokens, n_ids=len(stage_b.ids), vocab_size=v_bound, err_cls=StageALockError, label="stage_b.tokens"
+        )
         if sorted(stage_b.ids) != lock["stage_b_ids"]:
             raise StageALockError(
                 "Stage-B dataset IDs do not match locked stage_b_ids (cannot swap held-out set)"
@@ -2231,6 +2410,17 @@ def _compute_token_context_audit(
       - `in_table` vs `out_of_table` (top-k token_lookup table membership)
       - `seen_in_stage_a` vs `unseen_in_stage_a` (full Stage-A token vocabulary)
     """
+    v_sz = _validate_model_vocab(model, err_cls=ValueError)
+    _validate_token_matrix(
+        stage_b.tokens, n_ids=len(stage_b.ids), vocab_size=v_sz, err_cls=ValueError, label="stage_b.tokens"
+    )
+    _validate_token_vector(
+        stage_a_token_ids, min_len=0, vocab_size=v_sz, err_cls=ValueError, label="stage_a_token_ids"
+    )
+    if table_tokens is not None:
+        _validate_token_vector(
+            table_tokens, min_len=0, vocab_size=v_sz, err_cls=ValueError, label="table_tokens"
+        )
     toks_all, ctx_sigs, y_true_all, y_pred_all = [], [], [], []
     for i in range(stage_b.tokens.shape[0]):
         seq = stage_b.tokens[i]
@@ -2606,8 +2796,12 @@ def evaluate_stage_b(
 
     # Gate checks (honoring pre-committed primary_metric in lock)
     primary = lock["primary_metric"]
+    if primary not in VALID_PRIMARY_METRICS:
+        raise StageALockError(f"Invalid primary_metric in lock: {primary!r}")
     use_nll = primary in ("both", "nll")
     use_kl = primary in ("both", "kl")
+    if not (use_nll or use_kl):
+        raise StageALockError(f"No active primary metric for primary_metric={primary!r}")
 
     replay_ok = all(d["replay_ok"] for d in pr_decomp.values())
     closure_ok = all(d["closure_ok"] for d in pr_decomp.values())
@@ -2850,8 +3044,17 @@ def run_blind_suite_case(
         final_gamma=np.asarray(model_dict["final_gamma"], dtype=np.float64),
         lm_head=np.asarray(model_dict["lm_head"], dtype=np.float64),
     )
-    stage_a = TokenDataset(ids=list(stage_a_dict["ids"]), tokens=np.asarray(stage_a_dict["tokens"], dtype=np.int64))
-    stage_b = TokenDataset(ids=list(stage_b_dict["ids"]), tokens=np.asarray(stage_b_dict["tokens"], dtype=np.int64))
+    v_sz = _validate_model_vocab(model, err_cls=ValueError)
+    ids_a = list(stage_a_dict["ids"])
+    ids_b = list(stage_b_dict["ids"])
+    tok_a = _validate_token_matrix(
+        stage_a_dict["tokens"], n_ids=len(ids_a), vocab_size=v_sz, err_cls=ValueError, label="stage_a_dict['tokens']"
+    )
+    tok_b = _validate_token_matrix(
+        stage_b_dict["tokens"], n_ids=len(ids_b), vocab_size=v_sz, err_cls=ValueError, label="stage_b_dict['tokens']"
+    )
+    stage_a = TokenDataset(ids=ids_a, tokens=tok_a)
+    stage_b = TokenDataset(ids=ids_b, tokens=tok_b)
     lock = build_stage_a_lock(model, stage_a, stage_b.ids, **lk_kw)
     report = evaluate_stage_b(model, lock, stage_b, thresholds=thresholds)
     return lock, report

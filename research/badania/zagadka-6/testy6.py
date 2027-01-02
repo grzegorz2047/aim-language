@@ -1077,16 +1077,19 @@ class NegativeAndInvariants(unittest.TestCase):
             }
         }
 
-        def add_cond(name, hf, hh, ha, md):
-            out[name] = {
-                "lead": z_lead - hf,
-                "L6.H0 margin": z_m - md,
+        def _cond_entry(lead_arr, l6_arr=None):
+            return {
+                "lead": lead_arr,
+                "L6.H0 margin": z_m.copy() if l6_arr is None else l6_arr,
                 "L7.H0 margin": z_m.copy(),
                 "to the first place": att_z.copy(),
                 "to marks own": att_z.copy(),
             }
-            out[f"{name} | held"] = {"lead": z_lead - hh, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
-            out[f"{name} | att_only"] = {"lead": z_lead - ha, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+
+        def add_cond(name, hf, hh, ha, md):
+            out[name] = _cond_entry(z_lead - hf, z_m - md)
+            out[f"{name} | held"] = _cond_entry(z_lead - hh)
+            out[f"{name} | att_only"] = _cond_entry(z_lead - ha)
 
         add_cond(s.CLEAN, np.full(n, 2.0), np.full(n, 0.2), np.full(n, 0.1), np.full(n, 1.0))
         add_cond(s.PAIR, hf_pair, hh_pair, ha_pair, np.full(n, 1.0))
@@ -1098,15 +1101,15 @@ class NegativeAndInvariants(unittest.TestCase):
         # Also populate secondary & opis obok conditions so per_document completeness is verified.
         r0, r1 = CFG["readers"]
         for l_s in range(r0, r1 + 1):
-            out[f"{s.PAIR} | held L{l_s}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+            out[f"{s.PAIR} | held L{l_s}"] = _cond_entry(z_lead - hh_pair)
         for s_name in CFG["partial_slices"]:
-            out[f"{s.PAIR} | held slice {s_name}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | held later"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | held all_after"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | held {CFG['secondary_head']}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
-        out[f"{s.PAIR} | att_only {CFG['secondary_head']}"] = {"lead": z_lead - ha_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+            out[f"{s.PAIR} | held slice {s_name}"] = _cond_entry(z_lead - hh_pair)
+        out[f"{s.PAIR} | held later"] = _cond_entry(z_lead - hh_pair)
+        out[f"{s.PAIR} | held all_after"] = _cond_entry(z_lead - hh_pair)
+        out[f"{s.PAIR} | held {CFG['secondary_head']}"] = _cond_entry(z_lead - hh_pair)
+        out[f"{s.PAIR} | att_only {CFG['secondary_head']}"] = _cond_entry(z_lead - ha_pair)
         for g_idx in range(CFG["random_head_groups"]):
-            out[f"{s.PAIR} | held random_group {g_idx}"] = {"lead": z_lead - hh_pair, "L6.H0 margin": z_m.copy(), "L7.H0 margin": z_m.copy()}
+            out[f"{s.PAIR} | held random_group {g_idx}"] = _cond_entry(z_lead - hh_pair)
         meta_full = dict(
             random_head_groups=s.expected_random_head_groups(CFG["heads"], CFG, seed=s.HEAD_GROUP_SEED),
             head_group_seed=s.HEAD_GROUP_SEED,
@@ -1438,6 +1441,16 @@ class Plan2VerdictBorders(unittest.TestCase):
         self.assertFalse(ev_no_l17["valid"])
         self.assertFalse(ev_no_l17["verdicts_emitted"])
 
+        # (3) Drop BOTH attention matrices from "pair | held" -> MUST fail strict judge & evaluate_run
+        out_no_held_att = _make_smol_out()
+        del out_no_held_att[f"{s.PAIR} | held"]["to the first place"]
+        del out_no_held_att[f"{s.PAIR} | held"]["to marks own"]
+        with self.assertRaises(ValueError):
+            s.judge(out_no_held_att, s.SMOL, meta=meta_smol, bootstrap_draws=50, strict_conditions=True)
+        ev_no_held_att = s.evaluate_run(out_no_held_att, clean_chk, s.SMOL, meta=meta_smol, strict_conditions=True)
+        self.assertFalse(ev_no_held_att["valid"])
+        self.assertFalse(ev_no_held_att["verdicts_emitted"])
+
     def test_monotonic_timeout_enforced_after_last_block(self):
         """Single MAX_RUN_SECONDS monotonic clock guard must abort when exceeded during the final block."""
         self.assertEqual(s.MAX_RUN_SECONDS, 20 * 60)
@@ -1487,6 +1500,77 @@ class Plan2VerdictBorders(unittest.TestCase):
         # Must NEVER have emitted a finalized=True save after exceeding timeout on the last block
         self.assertFalse(any(fin for _, fin in saved_flags), saved_flags)
         self.assertGreater(stop_calls[0], 0)
+
+    def test_forecast_uses_monotonic_clock_and_post_eval_stop_blocks_publish(self):
+        """forecast() uses monotonic clock vs remaining budget, and post-evaluate_run timeout blocks os.replace."""
+        m = net(0, "tylko_przez_uwage")
+        w = texts(65042, 4)
+        cfg_2blk = dict(CFG, block=2)
+        ticks = iter([500.0, 502.5])
+        est = s.forecast(m, w, cfg_2blk, clock=lambda: next(ticks))
+        expected_blocks = -(-len(w) // cfg_2blk["block"])
+        self.assertAlmostEqual(est, 2.5 * s.conditions(cfg_2blk) * expected_blocks, places=9)
+
+        # Verify main() checks forecast against remaining monotonic budget AND checks stop() after evaluate_run
+        # before publishing final JSON via os.replace (mocking measure + evaluate_run for fast deterministic test).
+        import os
+        import tempfile as _tf
+        from unittest import mock
+
+        with _tf.TemporaryDirectory() as td:
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(td)
+                # Case A: elapsed + expected > max_seconds triggers STOPPED before measure()
+                t_a = [100.0]
+
+                def clock_a():
+                    val = t_a[0]
+                    t_a[0] += 0.5  # forecast measures 0.5s * conditions -> huge > max_seconds
+                    return val
+
+                with mock.patch.object(s, "measure") as m_meas:
+                    with self.assertRaises(SystemExit) as cm_a:
+                        s.main("trial", clock=clock_a, max_seconds=10.0)
+                self.assertIn("too slow", str(cm_a.exception))
+                m_meas.assert_not_called()
+                self.assertFalse(Path("trial6.json").exists())
+
+                # Case B: budget expires during evaluate_run -> post-eval stop() aborts BEFORE os.replace
+                t_b = [200.0]
+
+                def eval_that_trips(*_args, **_kwargs):
+                    t_b[0] = 200.0 + s.MAX_RUN_SECONDS + 1.0
+                    return dict(checks_ok=True, valid=True, verdicts_emitted=True, broken_checks={}, status="OK", why="", result={})
+
+                with mock.patch.object(s, "forecast", return_value=1.0), \
+                     mock.patch.object(s, "measure", return_value=({}, {}, {})), \
+                     mock.patch.object(s, "evaluate_run", side_effect=eval_that_trips):
+                    with self.assertRaises(SystemExit) as cm_b:
+                        s.main("trial", clock=lambda: t_b[0])
+                self.assertIn("time limit", str(cm_b.exception))
+                self.assertFalse(Path("trial6.json").exists())
+                self.assertFalse(Path("trial6.json.new").exists())
+
+                # Case C: budget expires inside write() right before os.replace -> .new cleaned up, target unpublished
+                t_c = [300.0]
+                orig_safe = s.safe
+
+                def safe_that_trips(obj):
+                    t_c[0] = 300.0 + s.MAX_RUN_SECONDS + 1.0
+                    return orig_safe(obj)
+
+                with mock.patch.object(s, "forecast", return_value=1.0), \
+                     mock.patch.object(s, "measure", return_value=({}, {}, {})), \
+                     mock.patch.object(s, "evaluate_run", return_value=dict(checks_ok=True, valid=True, verdicts_emitted=True, broken_checks={}, status="OK", why="", result={})), \
+                     mock.patch.object(s, "safe", side_effect=safe_that_trips):
+                    with self.assertRaises(SystemExit) as cm_c:
+                        s.main("trial", clock=lambda: t_c[0])
+                self.assertIn("time limit", str(cm_c.exception))
+                self.assertFalse(Path("trial6.json").exists())
+                self.assertFalse(Path("trial6.json.new").exists())
+            finally:
+                os.chdir(old_cwd)
 
 
 if __name__ == "__main__":

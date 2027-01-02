@@ -1107,15 +1107,6 @@ def judge(
     for k_m in (ZERO, PAIR, *(fn(d) for fn in KINDS.values() for d in range(DRAWN))):
         if l16_margin_key not in out[k_m] or np.asarray(out[k_m][l16_margin_key]).shape != (n_texts,):
             raise ValueError(f"missing or mismatched margin {l16_margin_key!r} for {k_m!r}")
-    if strict_conditions:
-        att_required_conds = (ZERO, CLEAN, PAIR, MORE, *(fn(d) for fn in KINDS.values() for d in range(DRAWN)))
-        for k_att in att_required_conds:
-            for att_key in ("to the first place", "to marks own"):
-                if att_key not in out[k_att] or np.asarray(out[k_att][att_key], dtype=np.float64).shape != (n_texts, exp_cols):
-                    raise ValueError(
-                        f"missing or mismatched attention matrix {att_key!r} (expected ({n_texts}, {exp_cols})) for {k_att!r}"
-                    )
-
     r0_c, r1_c = cfg["readers"]
     n_rg_c = int(cfg.get("random_head_groups", 0))
     if strict_conditions:
@@ -1132,6 +1123,12 @@ def judge(
         for k_req in strict_keys:
             if k_req not in out or "lead" not in out[k_req] or np.asarray(out[k_req]["lead"]).shape != (n_texts,):
                 raise ValueError(f"missing or mismatched condition: {k_req}")
+        for k_att in (*required_base, *strict_keys):
+            for att_key in ("to the first place", "to marks own"):
+                if att_key not in out[k_att] or np.asarray(out[k_att][att_key], dtype=np.float64).shape != (n_texts, exp_cols):
+                    raise ValueError(
+                        f"missing or mismatched attention matrix {att_key!r} (expected ({n_texts}, {exp_cols})) for {k_att!r}"
+                    )
         if n_rg_c > 0:
             if not meta or "random_head_groups" not in meta:
                 raise ValueError(f"missing meta['random_head_groups'] (expected {n_rg_c})")
@@ -1731,14 +1728,14 @@ def conditions(cfg):
     return 4 + 1 + 17 + 19 * 3 + n_single + n_slices + 2 + 2 + n_rg
 
 
-def forecast(m, words, cfg):
+def forecast(m, words, cfg, clock=time.monotonic):
     net = z.Net(m)
     rows = build(words, np.zeros((len(words), 1), int))[: cfg["block"]]
     at, target = places(rows, words.shape[1])
     clean = net.b.clean(rows)
-    t0 = time.time()
+    t0 = clock()
     net.score(run_att(net, clean, start=0), at, target)
-    return (time.time() - t0) * conditions(cfg) * -(-len(words) // cfg["block"])
+    return (clock() - t0) * conditions(cfg) * -(-len(words) // cfg["block"])
 
 
 def load(path):
@@ -1880,8 +1877,14 @@ def main(mode, *, clock=time.monotonic, max_seconds=MAX_RUN_SECONDS):
 
     def write(path, **more):
         d = dict(seed=run_seed, config=cfg, words=words.tolist(), files=getattr(m, "files", None)) | more
-        Path(path + ".new").write_text(json.dumps(safe(d), ensure_ascii=False, allow_nan=False), "utf-8")
-        os.replace(path + ".new", path)
+        tmp = Path(path + ".new")
+        tmp.write_text(json.dumps(safe(d), ensure_ascii=False, allow_nan=False), "utf-8")
+        try:
+            stop()
+        except SystemExit:
+            tmp.unlink(missing_ok=True)
+            raise
+        os.replace(tmp, path)
 
     values = lambda out_: {c: {k: np.asarray(v, dtype=np.float64).tolist() for k, v in x.items()} for c, x in out_.items()}
     shown = [0]
@@ -1901,9 +1904,10 @@ def main(mode, *, clock=time.monotonic, max_seconds=MAX_RUN_SECONDS):
             tag = "FINALIZED" if finalized else "SAVED"
             print(tag, "raw-" + name, "texts", done, "seconds", round(clock() - began), flush=True)
 
-    expected = forecast(m, words, cfg)
+    expected = forecast(m, words, cfg, clock=clock)
+    remaining = max_seconds - (clock() - began)
     print("FORECAST", round(expected / 60, 1), "minutes at most", flush=True)
-    if expected > max_seconds:
+    if expected > remaining:
         raise SystemExit("STOPPED: too slow here, nothing was measured")
 
     out, chk, meta = measure(
@@ -1918,6 +1922,7 @@ def main(mode, *, clock=time.monotonic, max_seconds=MAX_RUN_SECONDS):
     )
     stop()
     ev = evaluate_run(out, chk, cfg, meta=meta)
+    stop()
     write(
         name,
         format="zagadka 6",

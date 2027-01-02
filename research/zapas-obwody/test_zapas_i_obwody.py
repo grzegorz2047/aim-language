@@ -394,7 +394,71 @@ class TestPlantedArchetypes(unittest.TestCase):
         s_bad_u["unified_multicircuit_benchmark"]["algorithms"]["write_l2_norm"]["top1_decoy_wilson"] = _wstat(0.10, 0.03, 0.18)
         self.assertEqual(z.evaluate_preregistered_verdicts(s_bad_u)["Q1a_decoy_resistance"], "OBALONE")
 
-        # (4) Q1b rejects overlapping top3_recall 95% CIs and rejects forward-pass ratio < 8x
+        # (4) Q1a refutation requires the ENTIRE 95% Wilson CI to clear 0.20
+        #     (6/30 rate=0.20 has CI ~[0.0951, 0.3731] straddling 0.20 -> NIEROZSTRZYGNIĘTE;
+        #      boundary equality ci95_low == 0.20 / ci95_high == 0.20 counts as OBALONE)
+        w_6_30 = z.wilson_ci(6, 30)
+        self.assertAlmostEqual(w_6_30["rate"], 0.20, places=12)
+        self.assertLess(w_6_30["ci95_low"], 0.20)
+        self.assertGreater(w_6_30["ci95_high"], 0.20)
+
+        # Safe method (two_stage): 6/30 -> NIEROZSTRZYGNIĘTE, 13/30 -> OBALONE, ci95_low == 0.20 -> OBALONE
+        s_safe_straddle = _make_summary(safe_hi=0.037)
+        s_safe_straddle["unified_multicircuit_benchmark"]["algorithms"]["two_stage_p_plus_jacobian_cosine"][
+            "top1_decoy_wilson"
+        ] = w_6_30
+        self.assertEqual(
+            z.evaluate_preregistered_verdicts(s_safe_straddle)["Q1a_decoy_resistance"],
+            "NIEROZSTRZYGNIĘTE",
+        )
+        w_13_30 = z.wilson_ci(13, 30)
+        self.assertGreaterEqual(w_13_30["ci95_low"], 0.20)
+        s_safe_refute = _make_summary(safe_hi=0.037)
+        s_safe_refute["unified_multicircuit_benchmark"]["algorithms"]["two_stage_p_plus_jacobian_cosine"][
+            "top1_decoy_wilson"
+        ] = w_13_30
+        self.assertEqual(
+            z.evaluate_preregistered_verdicts(s_safe_refute)["Q1a_decoy_resistance"],
+            "OBALONE",
+        )
+        s_safe_eq = _make_summary(safe_hi=0.037)
+        s_safe_eq["archetype_a_rmsnorm_scale_decoy"]["algorithms"]["two_stage_p_plus_jacobian_cosine"][
+            "top1_decoy_wilson"
+        ] = _wstat(0.35, 0.20, 0.50)
+        self.assertEqual(
+            z.evaluate_preregistered_verdicts(s_safe_eq)["Q1a_decoy_resistance"],
+            "OBALONE",
+        )
+
+        # Naive method (write_l2_norm): 6/30 -> NIEROZSTRZYGNIĘTE, 1/30 -> OBALONE, ci95_high == 0.20 -> OBALONE
+        s_naive_straddle = _make_summary(safe_hi=0.037)
+        s_naive_straddle["unified_multicircuit_benchmark"]["algorithms"]["write_l2_norm"][
+            "top1_decoy_wilson"
+        ] = w_6_30
+        self.assertEqual(
+            z.evaluate_preregistered_verdicts(s_naive_straddle)["Q1a_decoy_resistance"],
+            "NIEROZSTRZYGNIĘTE",
+        )
+        w_1_30 = z.wilson_ci(1, 30)
+        self.assertLessEqual(w_1_30["ci95_high"], 0.20)
+        s_naive_refute = _make_summary(safe_hi=0.037)
+        s_naive_refute["unified_multicircuit_benchmark"]["algorithms"]["write_l2_norm"][
+            "top1_decoy_wilson"
+        ] = w_1_30
+        self.assertEqual(
+            z.evaluate_preregistered_verdicts(s_naive_refute)["Q1a_decoy_resistance"],
+            "OBALONE",
+        )
+        s_naive_eq = _make_summary(safe_hi=0.037)
+        s_naive_eq["archetype_a_rmsnorm_scale_decoy"]["algorithms"]["write_l2_norm"][
+            "top1_decoy_wilson"
+        ] = _wstat(0.08, 0.02, 0.20)
+        self.assertEqual(
+            z.evaluate_preregistered_verdicts(s_naive_eq)["Q1a_decoy_resistance"],
+            "OBALONE",
+        )
+
+        # (5) Q1b rejects overlapping top3_recall 95% CIs and rejects forward-pass ratio < 8x
         s_overlap = _make_summary(safe_hi=0.037, fp_hi=0.92, ts_lo=0.90)
         self.assertEqual(z.evaluate_preregistered_verdicts(s_overlap)["Q1b_two_stage_om_recall"], "NIEROZSTRZYGNIĘTE")
         s_slow = _make_summary(safe_hi=0.037, oracle_fwd=250.0)  # 250 / 36.67 = 6.8x < 8x

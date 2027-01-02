@@ -2103,9 +2103,13 @@ def evaluate_preregistered_verdicts(summary: Dict) -> Dict[str, str]:
         for ds in (a, u)
         for m in ("frozen_scale_p_filter", "two_stage_p_plus_jacobian_cosine")
     ]
+    # Refutation requires the ENTIRE 95% Wilson CI to clear the 0.20 threshold
+    # (boundary equality ci95_low == 0.20 for safe methods or ci95_high == 0.20 for naive
+    # methods counts as OBALONE; intervals straddling 0.20 such as 6/30 [0.0951, 0.3731]
+    # yield NIEROZSTRZYGNIĘTE).
     q1a_refuted = (
-        any(r["rate"] >= 0.20 or r["ci95_low"] >= 0.20 for r in safe_rates)
-        or any(r["rate"] <= 0.20 or r["ci95_high"] <= 0.20 for r in naive_rates)
+        any(r["ci95_low"] >= 0.20 for r in safe_rates)
+        or any(r["ci95_high"] <= 0.20 for r in naive_rates)
     )
     q1a_confirmed = (
         decoy_sig_ok

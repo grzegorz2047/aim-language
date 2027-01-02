@@ -136,7 +136,7 @@ Wszystkie pliki źródłowe i raport znajdują się w katalogu `research/zapas-o
 | Plik | Rozmiar (B) | SHA-256 (dysk) |
 |---|---:|---|
 | [PLAN_ZAPAS_I_OBWODY.md](PLAN_ZAPAS_I_OBWODY.md) | `16 976` | `b1efaa12ffbfbd1158a642838fe920a809b40a7320a2dac41d37fc270079760a` |
-| [zapas_i_obwody_synth.py](zapas_i_obwody_synth.py) | `88 648` | `edfcf3d92db17b2f15f5dafb63a3db53e44886fdd031ea62c7d46253eecaacb6` |
-| [test_zapas_i_obwody.py](test_zapas_i_obwody.py) | `21 633` | `b20d86e7fd5d16b0251edb344be589c4ea6591c575a6effe5976a74b90285683` |
+| [zapas_i_obwody_synth.py](zapas_i_obwody_synth.py) | `88 897` | `8150cb9a5dc330dd8eb6cdcb0076e7571cf749690de5a8790568c2f460c01057` |
+| [test_zapas_i_obwody.py](test_zapas_i_obwody.py) | `24 649` | `912bef72860ca83705af17e76b843b06927814313464c1c00ee17c734e8385c3` |
 | `WYNIKI_ZAPAS_I_OBWODY.json` *(generowany przez `zapas_i_obwody_synth.py`)* | `486 181` | `0abe8830768bd0e65a0d85ea9cb012abb3603c8ab753a24bac046719e3a25db0` |
 | [RAPORT_ZAPAS_I_OBWODY.md](RAPORT_ZAPAS_I_OBWODY.md) | *(ten plik)* | *(weryfikowany przez `Get-FileHash` po zapisie)* |
